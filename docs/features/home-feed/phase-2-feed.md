@@ -115,12 +115,38 @@ structure does not. The measured numbers go into "As built".
 | # | Part | Today | Phase 2 (flag on) |
 |---|------|-------|-------------------|
 | 1 | Hidden greeting `<h1>` | screen readers only | unchanged. **No visible title** on any platform (D-design 1). |
-| 2 | Review banner, achievements reveal invite, Getting started | top of Home | unchanged, above the feed |
+| 2 | Review banner, achievements reveal invite, Getting started | top of Home | one of them at a time, above the feed ("One notice, and in its season one card under it") |
 | 3 | Chips | - | **All · Following · Photos · Records · Market · Events**, with ⚙ (Customize feed) pinned to the row's right edge. The row is sticky (D-design 7). |
 | 4 | "Since you were here" line | - | one line, e.g. "Since last night: 8 finishes from people you follow · 2 personal bests · 1 puzzle from your wishlist is for sale". Each part is a shortcut to its chip (Following, Records, Market). Signed in, All chip, first page only, only when something counts. Frozen for the visit (D20). |
 | 5 | Feed | two `RecentActivity` tabs (Everyone / Favorites) | the card list. One marker where the player left off or at 24 h (D-merge). Earlier days as highlights (complete since 2026-12-09). Infinite scroll (D19). |
 | 6 | "↑ N new" | rows appear by themselves every 60 s | new items wait behind a floating pill under the sticky chips; the list never moves |
 | 7 | Desktop rails (≥ 1200 px) | - | left: the chips as a vertical filter list + "Customize feed…". Right: the Community snapshot (today's numbers, this weekend's events, trending puzzles). |
+
+### One notice, and in its season one card under it
+
+Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveTheContent` picks both.
+
+The notice (`PlayerNotice`), the first that is true; the next one comes when it is done or closed:
+
+1. E-mails don't reach the player (base.html.twig's banner)
+2. Results to check
+3. Getting started, open: before the first puzzle
+4. "Confirm your e-mail" (base.html.twig's banner; the page says `page_notice_first` when 2 or 3 stands there)
+5. Achievements to reveal (members)
+
+The season's card (`SeasonCard`) is no notice, it is a present: the month's card (ten days), else Puzzled. It stands
+under the notice or alone. A newcomer before the first puzzle gets none: no year to look back at yet.
+
+With neither of them: getting started folded to one line ("all set" is used up only when it was shown), else "We removed an
+extra copy" (nothing to answer, also on the own profile).
+
+What waits is never lost: 1, 2 and 4 are lines on top of Settings too. In the apps the region `#msp-account-notices` is
+left out while 2 or 3 stands there, so the notices-only refresh cannot bring a second notice.
+
+**The own profile** has the same order (`onOwnProfile()`, `OneNoticeOnOwnProfileTest`), with two differences: after 4 come
+"Add your country" and "Add your time zone" (not while getting started is left, it asks for both) instead of the
+achievements, which have their own place there; and "We removed an extra copy" stands there also above a season's card.
+"Hidden for now" is a part of the page, under them. Somebody else's profile has neither notice nor season's card.
 
 ## Per platform
 
@@ -147,7 +173,7 @@ The apps keep the phone layout at every width, tablets included: no left list an
 - **Customize feed** is a native modal route, `hub_feed_settings`, with `context: modal` and the **default (large)
   detent** (drag to dismiss on). The form has 11 groups and a list, and a medium detent is for short tasks. It is
   served through path configuration, so **no app build** [HIG: a large sheet for a longer form].
-  - The page has an `<h1>` "Customize feed", **Reset** as a text button and one primary **Done**. There is no web
+  - The page has an `<h1>` "Customize feed", one primary **Done**, always in view, and **Reset** as a white button after the last setting. There is no web
     Cancel: the shell's own ✕ is the close (native-chrome.md v5).
   - **Every switch saves on change** (D-design 3), so ✕, swipe-down and Done never lose anything [iOS Settings].
   - Done answers 303 to `/refresh_historical_location` (the modal closes). The `players/scope.html.twig` precedent.
@@ -1155,7 +1181,7 @@ are review items.
 - **D-design 12 Tap areas.** One stretched link, with secondary controls above it; `<details>` expanders; a scroll-snap
   photo strip that never triggers the card; 44 pt / 48 dp; `NativeNoDeadTapsTest`.
 - **D-design 13 ⋯ menu.** A bottom sheet on phones (apps + phone web), a dropdown on desktop, with items per card kind
-  (the table). *Why:* a dropdown in the last card opens under the floating tab bar.
+  (the table). Since 2026-12-24 the site's list behind ⋯ (DESIGN.md "The List Rule"), from 576 px beside its button. *Why:* a dropdown in the last card opens under the floating tab bar.
 - **D-design 14 Overflow.** Names on one line, puzzle names on two, the fact line never cut, "Since" parts wrap as
   segments, chips never wrap; ICU `selectordinal` and `format_number`.
 - **D-design 15 Rails and widths.** The right rail is sticky only when it fits, with max-height + overflow. 768-991 px
@@ -1223,20 +1249,26 @@ Worth a glance, though decided:
 of its own shape, `home_feed/cards/_moment.html.twig`; every other finish is a [row](#rows) or, with photos, the compact
 card.
 
-- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a puzzle without
-  a picture, a result with photos (its photo is the picture), a result inside a group, or a viewer who turned Records
-  off. A record that is a personal best too is a record; the personal best becomes a fact. Order and grouping do not
-  change.
-- **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
-  it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
-  has a layer of its own that ends at the card's edge; the card does not clip, its ⋯ dropdown opens over the next one.
+- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a result with
+  photos (its photo is the picture), a result inside a group, or a viewer who turned Records off. A record that is a
+  personal best too is a record; the personal best becomes a fact. Order and grouping do not change.
+- **The picture beside the words** *(reworked 2026-12-24 after Jan's review: the card with the picture on top took too
+  much space and its light lay under the text)*: from 576 px up the picture fits 216 × 168 px and every word stands
+  beside it, the times on the right. On a phone the headline goes first, then the picture (a wide one fits 148 × 140,
+  others 116 × 140, below 360 px 96 × 128) with the puzzle, the people and the times beside it, and the facts, comment,
+  event and footer under both. The place is kept in the picture's own shape (`--hf-moment-ratio`), nothing moves when it
+  arrives.
+- **Without a picture** (the puzzle has none, or it is still a secret): the same words on a low card.
+- **Its own light:** the same file once more behind the picture, blurred. Both `<img>` carry the same `src`, `srcset`,
+  `sizes` and `loading`, so the browser asks once. The light has a layer of its own that ends at the card's edge and
+  fades out before the words beside and under the picture (`picture-light-inside` in `_mixins.scss`), never under one;
+  the card does not clip, its ⋯ dropdown opens over the next one. The puzzle page's box has the same light
+  (`picture-light` in `_mixins.scss`).
 - **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
   record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
   nothing is lost: a milestone is one more fact here.
-- **The line** shows where the time stands among everybody's, only in the faster half. Decoration (`aria-hidden`), the
-  rank is in the facts.
-- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
-  for a guest, never on an own finish.
+- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best as a pill by the time. Never for a guest, never on
+  an own finish.
 - **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
   `fetchpriority="high"`; everything else is lazy.
 
@@ -1328,8 +1360,7 @@ remember-me check, settings, count).
   **Not built:** Android Back to All (overlay bridge), page recycling, the pill as the Home tab's re-tap target
   (`NativeContractTest` keeps `data-native-tab-retap` on the You page alone), the settings-version check after a
   swiped-away sheet.
-- Web: the ⋯ menu is a bottom sheet below 992 px and a dropdown from 992 px; Customize opens in the site modal on phones
-  too (not a bottom offcanvas); no-JS saves only Reset, Done and Show again.
+- Web: Customize opens in the site modal on phones too (not a bottom offcanvas); no-JS saves only Reset, Done and Show again.
 
 **Tests:** `HomeFeedGateTest`, `HomeFeedCanaryTest` (blocked, private incl. a private viewer's own cards unmasked,
 needs verification, the Hidden players list, photos shown only while the result shows them and never with "Finish

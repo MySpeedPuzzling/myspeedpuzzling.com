@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType\Extension;
 
 use SpeedPuzzling\Web\Value\FieldMark;
+use SplFileInfo;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormErrorIterator;
@@ -146,7 +147,8 @@ final class FieldMarkExtension extends AbstractTypeExtension
                 $wrong,
                 static fn (FormView $field): bool => array_key_exists('checked', $field->vars)
                     ? $field->vars['checked'] === false // its value is what it would send
-                    : in_array($field->vars['value'] ?? null, [null, '', []], true),
+                    // A photo that was refused is not missing: its value never comes back to the page
+                    : in_array($field->vars['value'] ?? null, [null, '', []], true) && ($field->vars['data'] ?? null) instanceof SplFileInfo === false,
             ),
         ];
     }

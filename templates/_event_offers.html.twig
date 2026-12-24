@@ -97,7 +97,7 @@
                                 {%- endfor -%}
                             </span>
                         {% endif %}
-                        <a href="{{ path('marketplace', {event: competition_id}) }}" class="btn btn-sm btn-primary">
+                        <a href="{{ path('marketplace', {event: competition_id}) }}" class="btn btn-sm btn-outline-primary">
                             {{- 'marketplace_events.card.see_whats_coming'|trans -}}
                         </a>
                     </div>
@@ -116,7 +116,7 @@
                     <p class="event-offers-card-text">{{ 'marketplace_events.card.body_seller_empty'|trans }}</p>
                     {% if going %}
                         <div class="event-offers-card-actions">
-                            <a href="{{ picker_url }}" class="btn btn-sm btn-primary">{{ 'marketplace_events.card.choose_puzzles'|trans }}</a>
+                            <a href="{{ picker_url }}" class="btn btn-sm btn-outline-primary">{{ 'marketplace_events.card.choose_puzzles'|trans }}</a>
                         </div>
                     {% endif %}
                 </div>

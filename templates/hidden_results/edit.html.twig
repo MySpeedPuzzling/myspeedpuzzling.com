@@ -5,6 +5,9 @@
     the browser and in the iOS / Android shells (the shell's own back button, no modal).
 #}
 
+{# The bubble would lie over the Save button of a small phone #}
+{% set hide_comparison_launcher = true %}
+
 {% block title %}{{ 'hidden_results.edit.title'|trans }}{% endblock %}
 {% block native_title %}{{ 'hidden_results.edit.title'|trans }}{% endblock %}
 
@@ -15,81 +18,90 @@
         </a>
     </p>
 
-    <h1 class="h3">{{ 'hidden_results.edit.title'|trans }}</h1>
-    <p class="text-muted mb-1">{{ row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName }} · {{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</p>
-    <p class="mb-3">
-        {% set until_words %}
-            {#- A secret round puzzle the viewer sees waits for its reveal (docs/features/hidden-results.md §8) -#}
-            {%- if row.waitsForReveal -%}
-                {{- row.revealsAt is not null
-                    ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
-                    : 'hidden_results.block.until_reveal_manual'|trans -}}
-            {%- elseif row.roundId is not null -%}
-                {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
-            {%- else -%}
-                {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
-            {%- endif -%}
-        {% endset %}
-        {{ include('_label.html.twig', {kind: 'private', label: until_words, attributes: {'data-testid': 'hidden-result-edit-badge'}}, with_context = false) }}
-    </p>
+    {% set until_words %}
+        {#- A secret round puzzle the viewer sees waits for its reveal (docs/features/hidden-results.md §8) -#}
+        {%- if row.waitsForReveal -%}
+            {{- row.revealsAt is not null
+                ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
+                : 'hidden_results.block.until_reveal_manual'|trans -}}
+        {%- elseif row.roundId is not null -%}
+            {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
+        {%- else -%}
+            {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
+        {%- endif -%}
+    {% endset %}
+    {% set pieces %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
+    {{ include('_page_head.html.twig', {
+        title: 'hidden_results.edit.title'|trans,
+        facts: [
+            row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName,
+            pieces,
+            include('_label.html.twig', {kind: 'private', label: until_words, attributes: {'data-testid': 'hidden-result-edit-badge'}}, with_context = false),
+        ],
+    }, with_context = false) }}
 
-    {{ form_start(form, {action: path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}), attr: {class: 'card card-body shadow mb-3', style: 'max-width: 40rem;', 'data-testid': 'hidden-result-edit'}}) }}
+    {% form_theme form 'form/fields.html.twig' %}
+    {{ form_start(form, {action: path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}), attr: {style: 'max-width: 40rem;', 'data-testid': 'hidden-result-edit'}}) }}
         {{ form_errors(form) }}
+        {{ include('form/_fill_in.html.twig') }}
 
-        {% if kind.value != 'relax' %}
+        <div class="field-group">
             {% if kind.value == 'unfinished' %}
-                <div class="mb-3">
-                    {{ form_row(form.piecesPlaced) }}
-                </div>
+                {{ form_row(form.piecesPlaced) }}
             {% endif %}
 
-            <div class="mb-3">
-                <label class="form-label {{ kind.value == 'finished' ? 'required' }}">{{ kind.value == 'unfinished' ? 'unfinished_result.form.time_total'|trans : 'time'|trans }}</label>
-                <div class="d-flex align-items-center gap-1" style="max-width: 20rem;">
-                    <div class="flex-grow-1">
-                        {{ form_widget(form.timeHours) }}
-                        <div class="text-center text-muted small">{{ 'forms.hours_short'|trans }}</div>
+            {% if kind.value != 'relax' %}
+                <fieldset class="field">
+                    {{ include('form/_label.html.twig', {
+                        tag: 'legend',
+                        words: (kind.value == 'unfinished' ? 'unfinished_result.form.time_total' : 'time')|trans,
+                        mark: kind.value == 'unfinished' ? 'optional' : 'needed',
+                    }, with_context = false) }}
+                    {# One mistake is the mistake of all three boxes #}
+                    {% set time_error = [form.timeHours, form.timeMinutes, form.timeSeconds]|filter(field => field.vars.errors|length > 0)|first %}
+                    {% set time_wrong = time_error ? {class: 'form-control text-center time-input is-invalid', 'aria-invalid': 'true', 'aria-describedby': time_error.vars.id ~ '_error1'} : {} %}
+                    <div class="d-flex align-items-center gap-1" style="max-width: 24rem;">
+                        {% for part in [
+                            {field: form.timeHours, unit: 'forms.hours_short', name: 'forms.hours'},
+                            {field: form.timeMinutes, unit: 'forms.minutes_short', name: 'forms.minutes'},
+                            {field: form.timeSeconds, unit: 'forms.seconds_short', name: 'forms.seconds'},
+                        ] %}
+                            {% if not loop.first %}<span class="fs-4 text-muted pb-3">:</span>{% endif %}
+                            <div class="flex-grow-1">
+                                {{ form_widget(part.field, {attr: {'aria-label': part.name|trans}|merge(time_wrong)}) }}
+                                <div class="text-center text-muted small">{{ part.unit|trans }}</div>
+                            </div>
+                        {% endfor %}
                     </div>
-                    <span class="fs-4 text-muted pb-3">:</span>
-                    <div class="flex-grow-1">
-                        {{ form_widget(form.timeMinutes) }}
-                        <div class="text-center text-muted small">{{ 'forms.minutes_short'|trans }}</div>
-                    </div>
-                    <span class="fs-4 text-muted pb-3">:</span>
-                    <div class="flex-grow-1">
-                        {{ form_widget(form.timeSeconds) }}
-                        <div class="text-center text-muted small">{{ 'forms.seconds_short'|trans }}</div>
-                    </div>
+                    {{ form_errors(form.timeHours) }}
+                    {{ form_errors(form.timeMinutes) }}
+                    {{ form_errors(form.timeSeconds) }}
+                    {% if kind.value == 'unfinished' %}
+                        {{ include('form/_help.html.twig', {words: 'unfinished_result.form.time_total_help'|trans}, with_context = false) }}
+                    {% endif %}
+                </fieldset>
+            {% endif %}
+
+            <div class="field">
+                {% set date_wrong = form.finishedAt.vars.errors|length > 0 %}
+                {{ form_label(form.finishedAt) }}
+                <div class="position-relative" style="max-width: 24rem;">
+                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {})}) }}
+                    {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                 </div>
-                {{ form_errors(form.timeHours) }}
-                {{ form_errors(form.timeMinutes) }}
-                {{ form_errors(form.timeSeconds) }}
-                {% if kind.value == 'unfinished' %}
-                    <div class="form-text">{{ 'unfinished_result.form.time_total_help'|trans }}</div>
-                {% endif %}
+                {{ form_errors(form.finishedAt) }}
             </div>
-        {% endif %}
 
-        <div class="mb-3">
-            {{ form_label(form.finishedAt) }}
-            <div class="input-group" style="max-width: 20rem;">
-                {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}}) }}
-                <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-            </div>
-            {{ form_errors(form.finishedAt) }}
+            {% if kind.value != 'relax' %}
+                {{ form_row(form.firstAttempt, {label_attr: {class: 'checkbox-switch'}}) }}
+                {{ form_row(form.unboxed, {label_attr: {class: 'checkbox-switch'}}) }}
+            {% endif %}
+
+            {{ form_row(form.comment) }}
+
+            <p class="form-text" data-testid="hidden-result-edit-keeps">{{ 'hidden_results.edit.keeps'|trans }}</p>
         </div>
 
-        {% if kind.value != 'relax' %}
-            {{ form_row(form.firstAttempt) }}
-            {{ form_row(form.unboxed) }}
-        {% endif %}
-
-        {{ form_row(form.comment) }}
-
-        <p class="text-muted fs-sm mb-3" data-testid="hidden-result-edit-keeps">{{ 'hidden_results.edit.keeps'|trans }}</p>
-
-        <div>
-            <button type="submit" class="btn btn-primary">{{ 'hidden_results.edit.save'|trans }}</button>
-        </div>
+        {{ include('form/_end.html.twig', {main: 'hidden_results.edit.save'|trans, cancel: {href: back_url}, form: form}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

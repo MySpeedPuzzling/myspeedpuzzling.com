@@ -8,7 +8,10 @@ use SpeedPuzzling\Web\Entity\CustomField;
 use SpeedPuzzling\Web\Exceptions\CustomFieldLimitReached;
 use SpeedPuzzling\Web\Exceptions\CustomFieldNameTaken;
 use SpeedPuzzling\Web\Exceptions\InvalidCustomFieldDefinition;
+use SpeedPuzzling\Web\FormData\CustomFieldFormData;
 use SpeedPuzzling\Web\Value\CustomFieldDefinition;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -51,5 +54,33 @@ readonly final class CustomFieldRefusalMessage
         }
 
         throw $exception;
+    }
+
+    /**
+     * The same words at the field they are about, above the form when they are about no single one.
+     *
+     * @param FormInterface<CustomFieldFormData> $form
+     *
+     * @throws HandlerFailedException
+     */
+    public function addTo(FormInterface $form, HandlerFailedException $exception): void
+    {
+        $refusal = $exception->getPrevious();
+
+        $field = match (true) {
+            $refusal instanceof CustomFieldNameTaken => 'name',
+            $refusal instanceof InvalidCustomFieldDefinition => match ($refusal->reason) {
+                InvalidCustomFieldDefinition::NAME_MISSING,
+                InvalidCustomFieldDefinition::NAME_TOO_LONG => 'name',
+                InvalidCustomFieldDefinition::CHOICES_MISSING,
+                InvalidCustomFieldDefinition::TOO_MANY_CHOICES,
+                InvalidCustomFieldDefinition::CHOICE_TOO_LONG => 'choices',
+                default => null,
+            },
+            default => null,
+        };
+
+        $target = $field !== null && $form->has($field) ? $form->get($field) : $form;
+        $target->addError(new FormError($this->of($exception)));
     }
 }

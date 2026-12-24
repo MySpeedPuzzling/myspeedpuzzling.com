@@ -16,7 +16,7 @@
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) %}
 {% set waiting_cards = in_progress|filter(card => not card.quiet) %}
 <div class="mx-auto" style="max-width: 720px;" data-testid="data-imports-page">
-    <h1 class="h3 mb-2">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.home.title'|trans }}</h1>
     <p class="text-muted">{{ 'data_import.after.home.lead'|trans }} <a href="{{ path('import_guide') }}" class="text-nowrap" data-testid="import-guide-link">{{ 'import_guide.to_guide'|trans }}</a></p>
 
     {% if places_taken %}
@@ -47,14 +47,15 @@
 
     {% if finished is not empty %}
         {# Finished imports hold none of the player's places: folded below the ones in progress #}
-        <details class="mb-4" data-testid="data-imports-finished">
-            <summary class="fw-medium d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.finish.group'|trans({'%number%': finished|length}) }}</summary>
-            <div class="d-flex flex-column gap-3 mt-2">
+        <div class="fold-list mb-4">
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.finish.group'|trans({'%number%': finished|length}), wide: true, test_id: 'data-imports-finished'}} %}{% block body %}
+            <div class="d-flex flex-column gap-3">
                 {% for card in finished %}
                     {{ include('data_import/_import_card.html.twig', {card: card, csrf: csrf, results_a_day: results_a_day}, with_context = false) }}
                 {% endfor %}
             </div>
-        </details>
+            {% endblock %}{% endembed %}
+        </div>
     {% endif %}
 
     {# Puzzles of a spreadsheet that are not in our database - the player's own page (docs/features/data-import/unlisted-puzzles.md) #}

@@ -34,13 +34,13 @@
                         <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
                         <div class="d-flex justify-content-center gap-2">
                             <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                                <button type="submit" class="btn btn-sm btn-success">
+                                <button type="submit" class="btn btn-sm btn-primary btn-hit">
                                     <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                                 </button>
                             </form>
                             {% if conversation.status.value == 'pending' %}
                                 <form action="{{ path('ignore_conversation', {conversationId: conversation.id}) }}" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
                                         {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
                                     </button>
                                 </form>
@@ -51,14 +51,12 @@
                     {{ include('messaging/_message_list.html.twig') }}
 
                     <div class="text-center py-2 text-muted">
-                        <i class="bi bi-hourglass-split d-block mb-1"></i>
+                        {{ own_icon('wait', 'line', 'bi d-block mb-1') }}
                         <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}</p>
                     </div>
                 {% elseif conversation.status.value == 'accepted' %}
                     {% if messages is empty %}
-                        <div class="text-center py-3 text-muted">
-                            <p class="mb-0">{{ 'messaging.no_messages_yet'|trans }}</p>
-                        </div>
+                        {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
                     {% else %}
                         {{ include('messaging/_message_list.html.twig') }}
                     {% endif %}
@@ -66,7 +64,7 @@
             </div>
 
             {% if conversation.status.value == 'accepted' or (conversation.status.value in ['pending', 'ignored'] and not is_recipient) %}
-                <div class="border-top position-relative p-3" style="background-color: #f5f5f5;">
+                <div class="border-top position-relative p-3" style="background-color: var(--cz-gray-200);">
                     <div class="d-flex align-items-center text-muted small position-absolute d-none" style="top: -24px; left: 12px;"
                          data-conversation-realtime-target="typingIndicator">
                         <div class="typing-dots me-2"><span></span><span></span><span></span></div>
@@ -82,14 +80,14 @@
                             <i class="bi bi-send"></i>
                         </button>
                     </form>
-                    <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                    <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                 </div>
             {% endif %}
         </div>
     {% else %}
         {# New conversation form #}
         <div class="modal-body">
-            <div class="d-flex align-items-center mb-3 bg-light rounded">
+            <div class="d-flex align-items-center mb-3">
                 {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
                 <div>
                     <strong>{{ player_display_name(recipient.playerName, recipient.code) }}</strong>
@@ -103,20 +101,13 @@
                   action="{{ path('start_conversation', {recipientId: recipient.playerId}) }}"
                   data-turbo="true"
                   data-turbo-frame="modal-frame">
-                <div class="mb-3">
-                    <label for="message" class="form-label">{{ 'messaging.message_label'|trans }}</label>
-                    <textarea name="message" id="message" class="form-control" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"></textarea>
-                    <div class="form-text">{{ 'messaging.max_characters'|trans }}</div>
-                    <div class="form-text d-none d-md-block"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+                    <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"></textarea>
+                    {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
+                    <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                 </div>
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-send me-1"></i> {{ 'messaging.send_message'|trans }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        {{ 'messaging.cancel'|trans }}
-                    </button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         </div>
     {% endif %}

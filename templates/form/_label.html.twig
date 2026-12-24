@@ -10,13 +10,25 @@
       - required (bool): with 'changes', which one it starts with
       - tag ('label'): 'legend' for a group, 'span' for a name beside something else
       - aside: what stands beside the name - {words, href, attributes}, a link at the end of the line
+      - script_words: a script writes the words itself (`textContent`) and toggles `required` on them: the attributes of the
+        <span> that holds only the words, so that the star and "optional" outlive it. With mark 'changes'
       - class, attributes: anything else of the element
 #}
 {%- set field_mark = mark ?? 'none' -%}
 {%- set field_required = field_mark == 'needed' or (field_mark != 'optional' and (required ?? false)) -%}
 {%- set field_tag = tag ?? 'label' -%}
-<{{ field_tag }} {{ html_attr({class: ['field-label', class ?? '', field_required ? 'required' : '']|filter(name => name), for: field_tag == 'label' ? (for ?? null) : null}, attributes ?? {}) }}>
-    {{- '' }}<span class="field-label-text">{{ words }}{% if field_mark in ['needed', 'changes'] %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</span>
+{%- set field_aside = aside ?? null -%}
+{%- set field_script_words = script_words ?? null -%}
+{%- set field_required_class = field_required and field_script_words is null and 'required' not in (class ?? '')|split(' ') ? 'required' : '' -%}
+{%- if field_aside is not null %}<div class="field-label-line">{% endif -%}
+<{{ field_tag }} {{ html_attr({class: ['field-label', class ?? '', field_required_class]|filter(name => name), for: field_tag == 'label' ? (for ?? null) : null}, attributes ?? {}) }}>
+    {{- '' }}<span class="field-label-text">
+        {%- if field_script_words is not null -%}
+            <span {{ html_attr({class: ['field-label-words', field_required ? 'required' : '']|filter(name => name)}, field_script_words) }}>{{ words }}</span>
+        {%- else -%}
+            {{ words }}
+        {%- endif -%}
+        {% if field_mark in ['needed', 'changes'] %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</span>
     {%- if field_mark in ['optional', 'changes'] %} <span class="field-optional">{{ 'forms.mark.optional'|trans }}</span>{% endif -%}
-    {%- if (aside ?? null) is not null %} <a {{ html_attr({class: ['field-label-aside'], href: aside.href}, aside.attributes ?? {}) }}>{{ aside.words }}</a>{% endif -%}
 </{{ field_tag }}>
+{%- if field_aside is not null %}<a {{ html_attr({class: ['field-label-aside'], href: field_aside.href}, field_aside.attributes ?? {}) }}>{{ field_aside.words }}</a></div>{% endif -%}

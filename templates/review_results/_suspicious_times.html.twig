@@ -15,7 +15,7 @@
     {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ReviewResults\\ReviewResultsController::CSRF_TOKEN_ID')) %}
 
     <section id="awaiting-verification" data-testid="awaiting-verification">
-        <h2 class="h5 mt-4 mb-2"><i class="bi bi-hourglass-split me-2"></i>{{ 'suspicious_time.review.title'|trans }}</h2>
+        {{ include('_part_head.html.twig', {title: 'suspicious_time.review.title'|trans, class: 'mt-4'}, with_context = false) }}
 
         {% if suspicious_times is not empty %}
             <p class="text-muted fs-sm">{{ 'suspicious_time.review.intro'|trans }}</p>
@@ -34,13 +34,13 @@
             {% set puzzle = item.puzzle %}
             {% if item.importBatchId is not null and import_results[item.importBatchId] >= 2 and item.importBatchId not in import_groups_said %}
                 {% set import_groups_said = import_groups_said|merge([item.importBatchId]) %}
-                <div class="alert alert-info fs-sm" data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
-                    {{ own_icon('import', 'line', 'bi me-1') }}{{ 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number}) }}
+                <div data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
+                    {{ include('_notice.html.twig', {kind: 'info', icon: 'import', text: 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number})}, with_context = false) }}
                 </div>
             {% endif %}
             {% set edit_params = {timeId: item.timeId, context: 'review-results'} %}
 
-            <div class="card card-body shadow-sm mb-3" data-testid="suspicious-time" data-time-id="{{ item.timeId }}">
+            <div class="card card-body mb-3" data-testid="suspicious-time" data-time-id="{{ item.timeId }}">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     {% if puzzle.image is not null %}
                         <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">
@@ -66,12 +66,9 @@
                 {% endif %}
 
                 {% if item.isAwaitingModerator %}
-                    <div class="alert alert-info fs-sm py-2 mb-0" data-testid="suspicious-time-waiting">
-                        {{ 'suspicious_time.review.waiting'|trans }}
-                        {% if item.responseText is not null %}
-                            <span class="d-block text-muted mt-1">{{ 'suspicious_time.review.your_message'|trans({'%message%': item.responseText}) }}</span>
-                        {% endif %}
-                    </div>
+                    {% embed '_notice.html.twig' with {kind: 'info', icon: 'wait', inside: true, text: 'suspicious_time.review.waiting'|trans, message: item.responseText, testid: 'suspicious-time-waiting'} only %}
+                        {% block body %}{% if message is not null %}<p class="text-muted mt-1">{{ 'suspicious_time.review.your_message'|trans({'%message%': message}) }}</p>{% endif %}{% endblock %}
+                    {% endembed %}
                 {% else %}
                     {% if item.answer is not null %}
                         <p class="fs-sm mb-2" data-testid="suspicious-time-kept">
@@ -85,7 +82,7 @@
 
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <a href="{{ path('edit_time', edit_params|merge(item.suggestedSeconds is not null ? {suggested_seconds: item.suggestedSeconds, suggested_for: item.secondsToSolve} : {})) }}" class="btn btn-sm btn-primary" data-testid="suspicious-time-fix">
-                            <i class="bi bi-pencil me-1"></i>{{ 'suspicious_time.review.fix_time'|trans }}
+                            {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'suspicious_time.review.fix_time'|trans }}
                         </a>
                         {% if item.suggestsGroup %}
                             <a href="{{ path('edit_time', edit_params) }}" class="btn btn-sm btn-outline-primary" data-testid="suspicious-time-add-people">
@@ -108,18 +105,18 @@
                             <summary class="btn btn-sm btn-outline-secondary">{{ 'suspicious_time.review.correct'|trans }}</summary>
                             <form method="post" action="{{ path('review_results_suspicious_correct', {caseId: item.caseId}) }}" class="mt-2">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
-                                <label class="form-label fs-sm" for="verification-message-{{ item.caseId }}">{{ 'suspicious_time.review.correct_message'|trans }}</label>
-                                <textarea class="form-control form-control-sm mb-2" id="verification-message-{{ item.caseId }}" name="message" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Message\\ReplySuspiciousTimeIsCorrect::MAX_TEXT_LENGTH') }}"></textarea>
-                                <button type="submit" class="btn btn-sm btn-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
+                                {{ include('form/_label.html.twig', {words: 'suspicious_time.review.correct_message'|trans, for: 'verification-message-' ~ item.caseId, mark: 'optional'}, with_context: false) }}
+                                <textarea class="form-control mb-2" id="verification-message-{{ item.caseId }}" name="message" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Message\\ReplySuspiciousTimeIsCorrect::MAX_TEXT_LENGTH') }}"></textarea>
+                                <button type="submit" class="btn btn-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
                             </form>
                         </details>
                     {% endif %}
 
                     {% if item.canLeaveAsItIs %}
-                        <form method="post" action="{{ path('review_results_suspicious_leave', {caseId: item.caseId}) }}" data-testid="suspicious-time-leave">
+                        <form method="post" action="{{ path('review_results_suspicious_leave', {caseId: item.caseId}) }}" class="fs-sm" data-testid="suspicious-time-leave">
                             <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-sm btn-link text-muted px-0">{{ 'suspicious_time.review.leave'|trans }}</button>
-                            <span class="d-block text-muted small">{{ 'suspicious_time.review.leave_hint'|trans }}</span>
+                            <button type="submit" class="link-button link-button--quiet">{{ 'suspicious_time.review.leave'|trans }}</button>
+                            <span class="d-block text-muted small mt-1">{{ 'suspicious_time.review.leave_hint'|trans }}</span>
                         </form>
                     {% endif %}
                 {% endif %}
@@ -127,7 +124,7 @@
         {% endfor %}
 
         {% if answered_suspicious_times is not empty %}
-            <h3 class="h6 mt-3 mb-2">{{ 'suspicious_time.review.answered_title'|trans }}</h3>
+            {{ include('_part_head.html.twig', {title: 'suspicious_time.review.answered_title'|trans, level: 3, class: 'mt-3'}, with_context = false) }}
 
             {% for item in answered_suspicious_times %}
                 <div class="card card-body mb-2 py-2 fs-sm" data-testid="suspicious-time-answered" data-time-id="{{ item.timeId }}">

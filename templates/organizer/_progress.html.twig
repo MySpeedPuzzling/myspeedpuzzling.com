@@ -1,5 +1,5 @@
-{# How much is done: `done`, `total`, `label` (in words, both numbers in it) #}
-<span class="mng-progress{{ done >= total ? ' mng-progress--done' }}">
+{# How much is done, in the shared bar: `done`, `total`, `label` (in words, both numbers in it) #}
+<span class="mng-progress">
     {{ label }}
-    <span class="mng-progress-bar" aria-hidden="true"><span style="width: {{ total > 0 ? min(100, (done / total * 100)|round) : 0 }}%"></span></span>
+    {{ include('_progress.html.twig', {percent: total > 0 ? done / total * 100 : 0, small: true}, with_context = false) }}
 </span>

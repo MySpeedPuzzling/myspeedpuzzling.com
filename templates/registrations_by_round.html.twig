@@ -25,25 +25,27 @@
                 {% if loop.index == 2 %}<details class="mng-card mng-fold-card"{{ ahead is empty ? ' open' }}><summary>{{ 'round_registration.manage.over'|trans({'%count%': over|length}) }}</summary>{% else %}<div class="mng-card mng-card--list">{% endif %}
                 <ul class="mng-list">
                     {% for round in list %}
-                        <li class="mng-row mng-row--link" data-registration-round="{{ round.id }}">
+                        <li class="mng-row mng-row--link rr-row" data-registration-round="{{ round.id }}">
                             {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
                             <div class="mng-row-main">
                                 <div class="mng-row-title"><a class="mng-row-link" href="{{ path('registrations_by_round', {competitionId: competition.id, roundId: round.id}) }}">{{ round.name }}</a></div>
                                 <ul class="mng-facts mng-facts--small">
                                     {% if round.place %}<li>{{ round.place }}</li>{% endif %}
                                     <li>{{ round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity}) }}</li>
+                                    {% if round.capacity and round.taken >= round.capacity %}<li data-round-full>{{ 'round_registration.full'|trans }}</li>{% endif %}
                                     {% if competition.entryFeeText and round.taken > 0 %}<li>{{ 'round_registration.manage.paid_count'|trans({'%count%': paid[round.id]|default(0)}) }}</li>{% endif %}
                                 </ul>
                                 {% if round.capacity %}
-                                    <div class="progress rr-progress" aria-hidden="true"><div class="progress-bar {{ round.taken >= round.capacity ? 'bg-danger' : 'bg-success' }}" style="width: {{ round.takenPercent }}%"></div></div>
+                                    {{ include('_progress.html.twig', {percent: round.takenPercent, small: true, class: 'rr-progress'}, with_context = false) }}
                                 {% endif %}
                             </div>
-                            <div class="mng-row-aside">
-                                {% if round.waiting > 0 %}<span class="mng-pill mng-pill--warn">{{ 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) }}</span>{% endif %}
-                                {% if round.isAhead and round.id in place_to_give %}<span class="mng-pill mng-pill--info">{{ 'round_registration.manage.place_free'|trans }}</span>{% endif %}
-                                {% if round.leftOut %}<span class="mng-pill mng-pill--draft">{{ 'round_registration.manage.left_out'|trans }}</span>{% endif %}
-                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                            </div>
+                            {% set marks %}
+                                {%- if round.waiting > 0 %}<span class="mng-pill mng-pill--warn">{{ 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) }}</span>{% endif -%}
+                                {%- if round.isAhead and round.id in place_to_give %}<span class="mng-pill mng-pill--info">{{ 'round_registration.manage.place_free'|trans }}</span>{% endif -%}
+                                {%- if round.leftOut %}<span class="mng-pill mng-pill--draft">{{ 'round_registration.manage.left_out'|trans }}</span>{% endif -%}
+                            {% endset %}
+                            {% if marks|trim is not empty %}<div class="mng-row-aside">{{ marks }}</div>{% endif %}
+                            <i class="bi bi-chevron-right rr-row-arrow" aria-hidden="true"></i>
                         </li>
                     {% endfor %}
                 </ul>

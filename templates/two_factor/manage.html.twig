@@ -10,12 +10,14 @@
 {% block settings_content %}
     <div style="max-width: 28rem">
         {% if new_backup_codes %}
-            <div class="alert alert-warning text-body" role="alert" data-testid="backup-codes">
-                <p class="fw-medium mb-2">{{ 'two_factor.manage.save_codes'|trans }}</p>
-                <p class="mb-2">{{ 'two_factor.manage.codes_help'|trans }}</p>
-                <ul class="list-unstyled font-monospace fs-lg text-dark mb-0">
-                    {% for code in new_backup_codes %}<li>{{ code }}</li>{% endfor %}
-                </ul>
+            <div role="alert">
+                {% embed '_notice.html.twig' with {kind: 'waiting', title: 'two_factor.manage.save_codes'|trans, text: 'two_factor.manage.codes_help'|trans, testid: 'backup-codes', codes: new_backup_codes} only %}
+                    {% block body %}
+                        <ul class="notice-codes">
+                            {% for code in codes %}<li>{{ code }}</li>{% endfor %}
+                        </ul>
+                    {% endblock %}
+                {% endembed %}
             </div>
             <a class="btn btn-primary w-100 mb-4" href="{{ continue_to }}">{{ 'two_factor.manage.saved'|trans }}</a>
         {% endif %}
@@ -25,9 +27,9 @@
         {% if not new_backup_codes %}
             <form class="keyboard-keep" method="post" action="{{ path('settings_two_factor') }}" novalidate>
                 <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-                <label class="form-label" for="two-factor-code">{{ 'two_factor.manage.code'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'two_factor.manage.code'|trans, for: 'two-factor-code'}, with_context: false) }}
                 <input class="form-control{{ failure ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" required{% if failure %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>
-                {% if failure %}<div class="invalid-feedback d-block" id="two-factor-code-error">{{ failure.value|trans }}</div>{% endif %}
+                {% if failure %}{{ include('form/_error.html.twig', {words: failure.value|trans, id: 'two-factor-code-error'}, with_context: false) }}{% endif %}
                 <button type="submit" name="action" value="backup_codes" class="btn btn-outline-secondary w-100 mt-3">{{ 'two_factor.manage.new_codes'|trans }}</button>
                 <button type="submit" name="action" value="off" class="btn btn-outline-secondary w-100 mt-2">{{ (required ? 'two_factor.manage.another_app' : 'two_factor.manage.turn_off')|trans }}</button>
             </form>

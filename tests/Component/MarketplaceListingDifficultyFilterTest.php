@@ -56,7 +56,7 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
         self::assertSame(['0', '5'], $this->listingOf($component)->difficulty);
     }
 
-    public function testWithoutMembershipTheChipsAreLockedAndIgnored(): void
+    public function testWithoutMembershipTheFilterIsALockedLineAndIgnored(): void
     {
         foreach ([PlayerFixture::PLAYER_REGULAR, null] as $viewer) {
             $browser = $viewer === null ? $this->guest() : $this->signedIn($viewer);
@@ -64,8 +64,9 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
             $crawler = $component->render()->crawler();
             $all = $this->cards($crawler)->count();
 
-            self::assertCount(7, $crawler->filter('input[data-model="difficulty[]"][disabled]'));
-            self::assertCount(1, $crawler->filter('label [data-bs-target="#membersExclusiveModal"]'));
+            // None of its choices are in the page, only the line that opens the members-only window
+            self::assertCount(0, $crawler->filter('input[data-model="difficulty[]"]'));
+            self::assertCount(1, $crawler->filter('[data-testid="filter-locked-difficulty"][data-bs-target="#membersExclusiveModal"]'));
 
             $component->set('difficulty', ['5']);
             self::assertCount($all, $this->cards($component->render()->crawler()));
@@ -91,8 +92,8 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
         $this->rateTheOldestListingEasy();
         $component = $this->listing($browser);
         $crawler = $component->render()->crawler();
-        self::assertCount(1, $crawler->filter('select[data-model="sort"] option[value="easiest"]'));
-        self::assertCount(1, $crawler->filter('select[data-model="sort"] option[value="hardest"]'));
+        self::assertCount(1, $crawler->filter('[data-live-sort-param="easiest"]'));
+        self::assertCount(1, $crawler->filter('[data-live-sort-param="hardest"]'));
 
         $component->set('sort', 'hardest');
         self::assertSame(['Hard', 'Easy', 'Unknown'], $this->cornerSequence($component->render()->crawler()));
@@ -100,7 +101,7 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
         $component->set('sort', 'easiest');
         $crawler = $component->render()->crawler();
         self::assertSame(['Easy', 'Hard', 'Unknown'], $this->cornerSequence($crawler));
-        self::assertCount(1, $crawler->filter('option[value="easiest"][selected]'));
+        self::assertCount(1, $crawler->filter('[data-live-sort-param="easiest"][aria-current="true"]'));
         self::assertStringContainsString('sort=easiest', $this->listingOf($component)->getReturnUrl());
 
         // Only the rated tiers asked for, still in order
@@ -117,7 +118,7 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
             $crawler = $component->render()->crawler();
             $newest = $this->cards($crawler)->each(static fn (Crawler $card): string => (string) $card->attr('id'));
 
-            self::assertCount(0, $crawler->filter('select[data-model="sort"] option[value="easiest"], select[data-model="sort"] option[value="hardest"]'));
+            self::assertCount(0, $crawler->filter('[data-live-sort-param="easiest"], [data-live-sort-param="hardest"]'));
 
             $component->set('sort', 'easiest');
             $crawler = $component->render()->crawler();
@@ -135,7 +136,7 @@ final class MarketplaceListingDifficultyFilterTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/marketplace?sort=easiest');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('option[value="easiest"][selected]'));
+        self::assertCount(1, $crawler->filter('[data-live-sort-param="easiest"][aria-current="true"]'));
         self::assertSame(['Easy', 'Hard', 'Unknown'], $this->cornerSequence($crawler));
     }
 

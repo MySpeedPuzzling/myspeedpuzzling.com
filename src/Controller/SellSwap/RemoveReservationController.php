@@ -39,7 +39,14 @@ final class RemoveReservationController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/unreserve',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/zrusit-rezervaci',
+            'en' => '/en/sell-swap/{itemId}/unreserve',
+            'es' => '/es/vender-intercambiar/{itemId}/cancelar-reserva',
+            'ja' => '/ja/sell-swap/{itemId}/unreserve',
+            'fr' => '/fr/vendre-echanger/{itemId}/annuler-reservation',
+            'de' => '/de/verkaufen-tauschen/{itemId}/reservierung-aufheben',
+        ],
         name: 'sell_swap_remove_reservation',
         methods: ['POST'],
     )]
@@ -112,6 +119,8 @@ final class RemoveReservationController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
+                            'name' => $sellSwapListItem->puzzle->name,
+                            'image' => $sellSwapListItem->puzzle->image,
                             'reserved' => false,
                         ],
                         'other_player' => [

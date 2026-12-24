@@ -63,7 +63,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertStringContainsString('812 / 1', $bottom);
         self::assertStringContainsString('479 / 1', $bottom);
         self::assertStringContainsString('finished in 01:48:12', $bottom);
-        self::assertSame(2, substr_count($bottom, '>–</span>'));
+        self::assertSame(2, substr_count($bottom, '>–</td>'));
 
         // PLAYER_REGULAR has a time: no bottom row for his unfinished result
         self::assertStringNotContainsString('900 / 1', $html);
@@ -74,6 +74,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
     public function testFiltersApplyToTheBottomRowsLikeToTheRankedRows(): void
     {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->seedSoloResults();
 
         $firstTries = $this->render('solo', ['onlyFirstTries' => true]);
@@ -112,7 +113,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertStringContainsString('Your result', $html);
         self::assertStringNotContainsString('All my times', $html);
         self::assertStringNotContainsString('My time:', $html);
-        self::assertMatchesRegularExpression('/class="lb-row lb-unfinished-row table-active-player"/', $html);
+        self::assertMatchesRegularExpression('/class="lb-row [^"]*is-own times-row-unfinished"/', $html);
     }
 
     public function testATabWithOnlyUnfinishedResultsListsThemAndKeepsTheClaimButton(): void
@@ -135,7 +136,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertSame(1, substr_count($html, 'data-testid="event-result-claim-button"'), 'The unclaimed team keeps "This was my team".');
         self::assertLessThan(strpos($html, 'Corner Crew'), strpos($html, '700 / 1'), '700 pieces before 612.');
         // Nothing ranked: no numbers, no chart
-        self::assertStringNotContainsString('lb-stats', $html);
+        self::assertStringNotContainsString('puzzle-numbers', $html);
     }
 
     /**

@@ -126,7 +126,8 @@ SQL,
 
     /**
      * The form values ("#CODE" / guest name) that select this pair/team - for the "Add time" deep link.
-     * Empty unless the viewer is a member: nobody gets somebody else's team filled in.
+     * Empty unless the viewer is a member: nobody gets somebody else's team filled in. Empty too while the team has
+     * people nobody has claimed yet (an imported event team): they cannot be filled in, a smaller group would be saved.
      *
      * @return list<string>
      */
@@ -157,6 +158,10 @@ SQL,
         foreach ($members as $member) {
             if ($member['player_id'] === $viewerPlayerId) {
                 continue;
+            }
+
+            if ($member['code'] === null && trim((string) $member['guest_name']) === '') {
+                return [];
             }
 
             $groupPlayers[] = $member['code'] !== null ? '#' . strtoupper($member['code']) : (string) $member['guest_name'];

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineAccessLightOnItsOwnCache;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -41,6 +42,7 @@ final class ApiHeartbeatControllerTest extends WebTestCase
 {
     use CompeteApiRequests;
     use LiveVideoTesting;
+    use OnlineAccessLightOnItsOwnCache;
     use QueryCountAssertions;
 
     private const string NOT_ENTERED_TOKEN = 'NoraNotEnteredToken222';
@@ -250,13 +252,15 @@ final class ApiHeartbeatControllerTest extends WebTestCase
      */
     public function testAHeartbeatCostsNoStatementOnceTheLinkIsKnown(): void
     {
+        $this->browser = self::clientWithLightOnItsOwnCache();
         (new InMemoryStudioInviteSignal())->raise(OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, '018d0060-0000-7000-8000-000000000001', 120);
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));
         self::assertResponseIsSuccessful();
         // The link, the competition's online rounds (the round's clock comes with them), the entry, the online entry - and
-        // the round's puzzle as the public sees it, for the state hash (the puzzle at GO, join-link.md §3.5)
-        self::assertCount(5, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
+        // the round's puzzle as the public sees it, for the state hash (the puzzle at GO, join-link.md §3.5) - and the
+        // event's "Allow spectators" for the settings hash (the phone's link to "Watch the stage", venue-parts.md §3 "As built: S")
+        self::assertCount(6, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
 
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), [...self::beat(OnlineRoundsFixture::DEVICE_CONNECTED), 'connection' => ['id' => 'hall-1', 'sinceMs' => 5_000]]);
@@ -324,6 +328,23 @@ final class ApiHeartbeatControllerTest extends WebTestCase
 
         $this->browser->request('POST', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), content: '{"deviceId": ');
         self::assertRefused($this->browser, 400, 'invalid_json');
+    }
+
+    /**
+     * A client whose OnlineAccessLight keeps its own entries in a cache of the test's own (OnlineAccessLightOnItsOwnCache):
+     * on the shared one on disk the round's hashes are kept for 2 s counted in whole seconds, and now and then they had
+     * ended before the next beat - which then read the round again. The client keeps its kernel, so every request of the
+     * test uses this one.
+     */
+    private static function clientWithLightOnItsOwnCache(): KernelBrowser
+    {
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        $container = $browser->getContainer();
+        $container->set(OnlineAccessLight::class, self::lightOn($container, self::lightCache($container)));
+        self::forgetCachedAccess($browser, self::NOT_ENTERED_TOKEN);
+
+        return $browser;
     }
 
     /**

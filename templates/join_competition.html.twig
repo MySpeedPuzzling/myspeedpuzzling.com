@@ -15,7 +15,7 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
 
     <div class="pb-4">
-        <h1 class="h2">{{ 'competition.join.title'|trans({'%competitionName%': competition.name}) }}</h1>
+        <h1 class="page-title">{{ 'competition.join.title'|trans({'%competitionName%': competition.name}) }}</h1>
 
         <div class="p-4 mt-4 shadow mx-auto" style="max-width: 500px;">
             {% if not managed or not_connected_participants is not empty %}
@@ -47,17 +47,15 @@
                    what they paid only on an explicit yes: also for rounds they chose on a name of the organiser's list #}
                 {% if managed and releases_paid %}
                     {% set own = registration.playerSelfJoined %}
-                    <div class="alert alert-warning small py-2" role="alert" data-registration-release="paid">
-                        <p class="mb-2">{{ (own ? 'competition_registration.join.releases_paid' : 'competition_registration.join.releases_paid_rounds')|trans }}</p>
-                        <div class="form-check mb-0">
-                            <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="release-paid" required>
-                            <label class="form-check-label" for="release-paid">{{ (own ? 'competition_registration.join.releases_paid_confirm' : 'competition_registration.join.releases_paid_rounds_confirm')|trans }}</label>
-                        </div>
+                    <div class="mb-3" role="alert" data-registration-release="paid">
+                        {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: (own ? 'competition_registration.join.releases_paid' : 'competition_registration.join.releases_paid_rounds')|trans, words: (own ? 'competition_registration.join.releases_paid_confirm' : 'competition_registration.join.releases_paid_rounds_confirm')|trans} only %}
+                            {% block body %}
+                                {{ include('form/_choice.html.twig', {id: 'release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 {% elseif managed and registration.isRegistered and registration.playerSelfJoined %}
-                    <div class="alert alert-info small py-2" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">
-                        {{ (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans }}
-                    </div>
+                    <div class="mb-3" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 {% if claims_need_approval|default(false) %}

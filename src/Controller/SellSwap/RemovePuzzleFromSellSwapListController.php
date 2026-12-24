@@ -62,11 +62,12 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
             ),
         );
 
-        // Check if this is a Turbo request
-        if ($request->headers->has('Turbo-Frame') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
-            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+        $context = $request->request->getString('context', 'detail');
 
-            $context = $request->request->getString('context', 'detail');
+        // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay and
+        // still say that the puzzle is on the list
+        if ($context !== 'page' && ($request->headers->has('Turbo-Frame') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat())) {
+            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             // Different response based on context
             if ($context === 'list') {
@@ -78,6 +79,13 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
                     'remaining_count' => $remainingCount,
                     'isOwnProfile' => true, // Always true since only owner can remove
                     'player' => $loggedPlayer,
+                    'message' => $this->translator->trans('sell_swap_list.flash.removed'),
+                ]);
+            }
+
+            if ($context === 'marketplace') {
+                return $this->render('sell-swap/_remove_from_marketplace_stream.html.twig', [
+                    'item_id' => $request->request->getString('item_id'),
                     'message' => $this->translator->trans('sell_swap_list.flash.removed'),
                 ]);
             }

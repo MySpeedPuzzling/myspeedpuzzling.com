@@ -20,6 +20,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   stopwatch topic of the day's first round (every phone of the event follows every online round's topic already -
  *   OfficialResultsSubscription::forOnlineParticipantOfEvent()) and `{type: "stage.signal"}` on hostsTopic() for the
  *   other hosts' stage pages;
+ * - broadcastChanged(): a Broadcast director's click - the shared answer forgotten, `stage.signal` on hostsTopic() only;
  * - beat(): after a host's beat - only when what the stage shows changed (a host came, went for good, turned the camera
  *   or the screen): the fall-back reaches the pages within a beat, without a read of every page every few seconds.
  *
@@ -57,6 +58,22 @@ final readonly class StageSignal
         }
 
         $this->publish($day);
+    }
+
+    /**
+     * After a Broadcast director's click (venue-parts.md §3 "As built: B"): the shared answer is forgotten (the program
+     * page reads it - one generation for both kinds), then the hosts' pages and the program pages hear it on
+     * hostsTopic() - nothing the phones read changed (their answer is the Stage's), so no `online.stage` to the event
+     */
+    public function broadcastChanged(LoungeDay $day): void
+    {
+        try {
+            $this->view->forget($day->scope);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not forget a stage\'s cached answer', ['exception' => $exception]);
+        }
+
+        $this->publishTo(self::hostsTopic($day->competitionId), ['type' => self::HOSTS_TYPE]);
     }
 
     /**
@@ -109,11 +126,19 @@ final readonly class StageSignal
         ];
 
         foreach ($updates as $topic => $data) {
-            try {
-                $this->hub->publish(new Update($topic, json_encode($data, JSON_THROW_ON_ERROR), private: false));
-            } catch (\Throwable $exception) {
-                $this->logger->warning('Could not signal a stage', ['topic' => $topic, 'exception' => $exception]);
-            }
+            $this->publishTo($topic, $data);
+        }
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    private function publishTo(string $topic, array $data): void
+    {
+        try {
+            $this->hub->publish(new Update($topic, json_encode($data, JSON_THROW_ON_ERROR), private: false));
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not signal a stage', ['topic' => $topic, 'exception' => $exception]);
         }
     }
 }

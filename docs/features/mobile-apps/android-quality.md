@@ -102,7 +102,7 @@ about the system's navigation bar under it: 126 px with three buttons, 63 px wit
 hosts now pass on 0 for the navigation bar while the tab bar or the keyboard is under them, and the real inset on a modal screen
 without a tab bar (the Puzzled story, search), which reaches the bottom of the phone. The page with the keyboard open looks the
 same as before. Not seen on a phone with such a WebView: the emulator's WebView 133 does not report the inset to pages.
-The website's own workarounds (`is-android-app`, `.puzzle-filters-sheet-android`) stay for older builds.
+The website's own workarounds (`is-android-app`, `.filter-sheet--android`) stay for older builds.
 
 ## Verified (emulator `msp_pixel`, Android 16 / API 36, 2026-12-02)
 

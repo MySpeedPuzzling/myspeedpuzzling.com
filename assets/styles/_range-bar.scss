@@ -2,9 +2,9 @@
 // decision 15): a white box on the zones, the player's time as a flag over it, and the small box on lists and the next try.
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
-$rb-ring: #1a8a5b; // 4.3:1 on white
-$rb-ink: #2b3445;
-$rb-mint-text: #116b48;
+$rb-ring: $success-ink; // 6:1 on white
+$rb-ink: $gray-900;
+$rb-mint-text: $success-ink;
 
 .range-bar {
     --box: 50px;
@@ -29,7 +29,7 @@ $rb-mint-text: #116b48;
 
     // Past the box, or no verdict: calm slate
     &--quiet {
-        --flag: #55607a;
+        --flag: #{$text-soft};
     }
 
     &__zone {
@@ -40,7 +40,7 @@ $rb-mint-text: #116b48;
         width: calc(var(--share) * 1%);
         height: var(--track);
         place-items: center;
-        border-right: 2px solid #fff;
+        border-right: 2px solid $white;
         color: #0b3b28;
         font-size: .78125rem;
         font-weight: 500;
@@ -48,7 +48,7 @@ $rb-mint-text: #116b48;
         white-space: nowrap;
 
         &--wow {
-            background: #42d697;
+            background: $success;
         }
 
         &--great {
@@ -56,11 +56,11 @@ $rb-mint-text: #116b48;
         }
 
         &--within {
-            background: #d9e0ea;
+            background: $gray-400;
         }
 
         &--long {
-            background: #eceff5;
+            background: $shape-bar;
         }
 
         &--before {
@@ -96,9 +96,9 @@ $rb-mint-text: #116b48;
         height: var(--box);
         border: 2px solid $rb-ring;
         border-radius: 25px;
-        background: #fff;
+        background: $white;
         // The white gap, all around the box
-        box-shadow: 0 0 0 2px #fff;
+        box-shadow: $ring-white;
         color: $rb-ink;
         white-space: nowrap;
     }
@@ -142,7 +142,7 @@ $rb-mint-text: #116b48;
         // Ends at its line
         &--slow {
             right: calc(100% - var(--at) * 1%);
-            color: #5b667b;
+            color: $text-soft;
         }
     }
 
@@ -171,7 +171,7 @@ $rb-mint-text: #116b48;
         transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
         border-radius: 10px;
         background: var(--flag);
-        color: #fff;
+        color: $white;
         font-size: .75rem;
         line-height: 16px;
         white-space: nowrap;
@@ -189,12 +189,12 @@ $rb-mint-text: #116b48;
         left: 0;
         width: max-content;
         padding: 0 1.25rem;
-        border-color: #6b7487;
+        border-color: $progress-fill;
         border-style: dashed;
     }
 
     &--rough &__label {
-        color: #5b667b;
+        color: $text-soft;
     }
 }
 
@@ -232,7 +232,7 @@ $rb-mint-text: #116b48;
     padding: 0 8px;
     border: 1.5px solid $rb-ring;
     border-radius: 99px;
-    background: #fff;
+    background: $white;
     color: $rb-ink;
     font-size: .8125rem;
     font-weight: 600;
@@ -248,7 +248,7 @@ $rb-mint-text: #116b48;
     }
 
     &--rough {
-        border-color: #6b7487;
+        border-color: $progress-fill;
         border-style: dashed;
     }
 }

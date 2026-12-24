@@ -78,7 +78,8 @@ final class WishListDetailController extends AbstractController
             playerId: $playerId,
             collectionId: null,
             name: $collectionName,
-            description: $this->translator->trans('wish_list.description'),
+            // It says "you": the owner's page only
+            description: $playerId === $loggedPlayerProfile?->playerId ? $this->translator->trans('wish_list.description') : null,
             visibility: $visibility,
         );
 

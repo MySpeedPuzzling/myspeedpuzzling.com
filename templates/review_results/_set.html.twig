@@ -28,7 +28,7 @@
 {% set puzzle = set.puzzle %}
 {% set own_copies = set.countTrackedBy(player_id) %}
 
-<div class="card card-body shadow-sm mb-3" data-testid="duplicate-set">
+<div class="card card-body mb-3" data-testid="duplicate-set">
     <div class="d-flex align-items-center gap-2 mb-2">
         {% if puzzle.image is not null %}
             <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">
@@ -46,10 +46,10 @@
         {% endif %}
     </p>
 
-    <div class="row row-cols-1 row-cols-sm-2 {{ set.copies|length > 2 ? 'row-cols-lg-3' }} g-2 mb-3">
+    <div class="row row-cols-1 row-cols-sm-2 {{ set.copies|length > 2 ? 'row-cols-lg-3' }} gx-4 gy-3 mb-3">
         {% for copy in set.copies %}
             <div class="col">
-                <div class="border rounded-3 p-2 h-100 fs-sm d-flex flex-column" data-testid="duplicate-copy" data-time-id="{{ copy.timeId }}">
+                <div class="border-top pt-2 h-100 fs-sm d-flex flex-column" data-testid="duplicate-copy" data-time-id="{{ copy.timeId }}">
                     <div class="d-flex gap-2">
                         {% if copy.finishedPuzzlePhoto is not null %}
                             <img class="rounded-2 flex-shrink-0" style="width: 64px; height: 64px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ copy.finishedPuzzlePhoto|thumbnail('puzzle_small') }}" loading="lazy">

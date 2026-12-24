@@ -31,8 +31,6 @@
         <a href="{{ path('login', return_params) }}">{{ 'auth.login.submit'|trans }}</a>
     </p>
 
-    {{ include('_in_app_browser_notice.html.twig') }}
-
     <div class="auth-social" data-controller="auth-disclosure">
         {% if any_provider %}
             <a
@@ -49,34 +47,29 @@
         {% endif %}
 
         <div id="register-email" class="auth-disclosure-panel" data-auth-disclosure-target="panel" {% if not email_open %}hidden{% endif %}>
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {'action': path('register', return_params), 'attr': {'novalidate': 'novalidate'}}) }}
                 {# Where the visitor was heading (docs/features/return-url.md), like the sign-in form: the welcome screen offers it. The action keeps it too, so a refused form still knows it #}
                 {% if return_path %}
                     <input type="hidden" name="return" value="{{ return_path }}">
                 {% endif %}
-                <div class="mb-3">
-                    {{ form_label(form.email) }}
-                    {{ form_widget(form.email) }}
-                    {% if email_taken %}
-                        {# D8: the unique-email error is an accepted enumeration tradeoff; it
-                           points at the way in rather than only saying "taken" #}
-                        <div class="invalid-feedback d-block">
+                {{ include('form/_fill_in.html.twig') }}
+                {% if email_taken %}
+                    {# D8: the unique-email error is an accepted enumeration tradeoff; it
+                       points at the way in rather than only saying "taken" #}
+                    <div class="field">
+                        {{ form_label(form.email) }}
+                        {{ form_widget(form.email, {attr: {class: 'is-invalid', 'aria-invalid': 'true', 'aria-describedby': 'register-email-taken'}}) }}
+                        {% set taken -%}
                             {{ 'auth.register.email_taken'|trans({'%sign_in_url%': path('login', return_params), '%link_url%': path('sign_in_link_request', return_params)})|raw }}
-                        </div>
-                    {% else %}
-                        {{ form_errors(form.email) }}
-                    {% endif %}
-                </div>
-
-                <div class="mb-3">
-                    {{ form_label(form.plainPassword) }}
-                    <div class="password-field">
-                        {{ form_widget(form.plainPassword) }}
-                        {{ include('_password_toggle.html.twig', {input_id: form.plainPassword.vars.id}) }}
+                        {%- endset %}
+                        {{ include('form/_error.html.twig', {words: taken, id: 'register-email-taken'}, with_context: false) }}
                     </div>
-                    {{ form_help(form.plainPassword) }}
-                    {{ form_errors(form.plainPassword) }}
-                </div>
+                {% else %}
+                    {{ form_row(form.email) }}
+                {% endif %}
+
+                {{ form_row(form.plainPassword, {password_toggle: true}) }}
 
                 {{ form_row(form.name) }}
 
@@ -97,7 +90,7 @@
         </div>
     </div>
 
-    {% if any_provider %}
+    {% if any_provider or in_app_browser() is not null %}
         <div class="mt-3">
             {{ include('_social_login_buttons.html.twig') }}
         </div>

@@ -1,5 +1,5 @@
 <div {{ attributes }}>
-    <div class="card shadow my-4">
+    <div class="card my-4">
         <div class="card-body">
             {% if this.validatedAffiliateName %}
                 <div class="d-flex align-items-center gap-2">
@@ -11,7 +11,7 @@
                     <button class="btn btn-sm btn-icon btn-outline-secondary"
                             data-action="live#action"
                             data-live-action-param="clearCode">
-                        <i class="ci-close"></i>
+                        <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
             {% else %}
@@ -20,11 +20,11 @@
                     <div class="flex-grow-1">
                         <div class="fw-medium mb-1">{{ 'referral.know_someone'|trans }}</div>
                         <p class="text-muted small mb-2">{{ 'referral.code_help'|trans }}</p>
-                        {# The apps: full-size, 16 px - a smaller field makes iOS zoom the page in #}
-                        <div class="input-group {{ is_web() ? 'input-group-sm' }}" style="max-width: 320px;">
+                        <div class="input-group" style="max-width: 320px;">
                             <input type="text"
                                    class="form-control {% if this.error %}is-invalid{% endif %}"
-                                   {% if is_native_app() %}style="font-size: 16px;"{% endif %}
+                                   aria-label="{{ 'referral.code_placeholder'|trans }}"
+                                   {% if this.error %}aria-invalid="true" aria-describedby="referral-code-error"{% endif %}
                                    data-model="code"
                                    placeholder="{{ 'referral.code_placeholder'|trans }}"
                                    autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -35,9 +35,7 @@
                             </button>
                         </div>
                         {% if this.error %}
-                            <div class="invalid-feedback d-block">
-                                {{ this.error|trans }}
-                            </div>
+                            {{ include('form/_error.html.twig', {words: this.error|trans, id: 'referral-code-error'}, with_context: false) }}
                         {% endif %}
                     </div>
                 </div>

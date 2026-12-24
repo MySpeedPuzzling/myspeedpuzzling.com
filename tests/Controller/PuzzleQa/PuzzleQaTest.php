@@ -182,6 +182,8 @@ final class PuzzleQaTest extends WebTestCase
         $this->post('/en/puzzle/' . self::PUZZLE . '/tip', ['text' => $long, 'language' => 'en']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#qa-form-error', 'That is too long');
+        self::assertSelectorExists('#qa-form-text[aria-invalid="true"]');
         self::assertStringContainsString('at most 280 characters', (string) $this->browser->getResponse()->getContent());
         self::assertSame(0, self::asInt($this->db()->fetchOne("SELECT COUNT(*) FROM puzzle_qa_entry WHERE kind = 'tip'")));
     }

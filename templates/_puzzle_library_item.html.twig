@@ -168,7 +168,7 @@
         <div class="puzzle-row-cover"><div>
             {% if selectable %}
                 {# Over the image's top left corner (docs/features/collections/bulk-actions.md) #}
-                <label class="collection-select-check">
+                <label class="collection-select-check"{% if item.imageRatio is not null %} style="--picture-ratio: {{ item.imageRatio }}"{% endif %}>
                     <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
                            aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
                            data-collection-selection-target="checkbox"
@@ -287,9 +287,7 @@
                         {% endif %}
                         {{ include('_label.html.twig', {kind: 'condition', label: ('sell_swap_list.condition.' ~ item.condition.value)|trans}, with_context = false) }}
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
-                            <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
-                                {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.on_marketplace'|trans }}
-                            </a>
+                            {{ include('_label.html.twig', {kind: 'offer', url: path('marketplace'), label: 'sell_swap_list.on_marketplace'|trans}, with_context = false) }}
                         {% endif %}
                     </div>
                 {% elseif page_context == 'wishlist' %}
@@ -364,17 +362,17 @@
                             type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}" aria-expanded="false" data-bs-strategy="fixed">
                         <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
                         {# Solving actions for collection, unsolved, wishlist #}
                         {% if show_solving_actions %}
                             <li>
                                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: item.puzzleId}) }}">
-                                    <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'add_solving'|trans}, with_context = false) }}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: item.puzzleId}) }}">
-                                    {{ own_icon('time', 'line', 'bi me-1') }} {{ 'start_solving'|trans }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'time', label: 'start_solving'|trans}, with_context = false) }}
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
@@ -386,7 +384,7 @@
                                     <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
                                         <button type="submit" class="dropdown-item" data-testid="collection-item-done">
-                                            {{ own_icon('solved', 'line', 'bi me-1') }} {{ 'collections.done.mark'|trans }}
+                                            {{ include('action_list/_line.html.twig', {icon: 'solved', label: 'collections.done.mark'|trans}, with_context = false) }}
                                         </button>
                                     </form>
                                 </li>
@@ -394,14 +392,14 @@
                             <li>
                                 <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
                                    href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
-                                    {{ own_icon('box', 'line', 'bi me-1') }} {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'box', label: (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans}, with_context = false) }}
                                 </a>
                             </li>
                         {% elseif page_context == 'lend-borrow-lent' %}
                             {% if item.currentHolderId %}
                                 <li>
                                     <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.currentHolderId}) }}">
-                                        <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_holder'|trans }}
+                                        {{ include('action_list/_line.html.twig', {icon: 'bi-person', label: 'lend_borrow.view_holder'|trans}, with_context = false) }}
                                     </a>
                                 </li>
                             {% endif %}
@@ -416,7 +414,7 @@
                             {% if item.ownerId %}
                                 <li>
                                     <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.ownerId}) }}">
-                                        <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_owner'|trans }}
+                                        {{ include('action_list/_line.html.twig', {icon: 'bi-person', label: 'lend_borrow.view_owner'|trans}, with_context = false) }}
                                     </a>
                                 </li>
                             {% endif %}
@@ -430,7 +428,7 @@
                         {% elseif page_context == 'sell-swap' %}
                             <li>
                                 <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}">
-                                    <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                                 </a>
                             </li>
                             {% if item.reserved %}
@@ -441,38 +439,36 @@
                                         <input type="hidden" name="context" value="{{ dropdown_context }}">
                                         {% if currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
                                         <button type="submit" class="dropdown-item">
-                                            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                            {% if item.reservedForPlayerName is defined and item.reservedForPlayerName is not null %}
-                                                <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                            {% endif %}
+                                            {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.remove_reservation.button'|trans, note: item.reservedForPlayerName ?? null}, with_context = false) }}
                                         </button>
                                     </form>
                                 </li>
                             {% else %}
                                 <li>
-                                    <a class="dropdown-item text-warning"
+                                    <a class="dropdown-item"
                                        href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                                        data-turbo="true"
                                        data-turbo-frame="modal-frame">
-                                        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                                        {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.mark_reserved.button'|trans}, with_context = false) }}
                                     </a>
                                 </li>
                             {% endif %}
                             <li>
-                                <a class="dropdown-item text-success"
+                                <a class="dropdown-item"
                                    href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                                    data-turbo="true"
                                    data-turbo-frame="modal-frame">
-                                    <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'bi-check-circle', label: 'sell_swap_list.mark_sold.button'|trans}, with_context = false) }}
                                 </a>
                             </li>
+                            <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                                       method="post"
                                       data-turbo="true">
                                     <input type="hidden" name="context" value="list">
-                                    <button type="submit" class="dropdown-item text-danger">
-                                        <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                                    <button type="submit" class="dropdown-item action-list-danger">
+                                        {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'sell_swap_list.remove.button'|trans}, with_context = false) }}
                                     </button>
                                 </form>
                             </li>

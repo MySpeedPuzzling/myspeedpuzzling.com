@@ -2,11 +2,12 @@
    membership and, so that a convinced player has somewhere to click, during the free trial too.
    Two plan cards (monthly first and picked - Jan prefers the steadier monthly income) and one button; membership_plan_controller.js points the button at the picked plan. #}
 {% if discountedMonthlyPrice is not null %}
-    <div class="alert alert-success mb-3">
-        <i class="ci-check-circle me-2"></i>
-        <strong>{{ 'membership.discount_ready'|trans({'%discount%': player.claimedDiscountVoucher.percentageDiscount}) }}</strong>
-        <br><small>{{ 'membership.discount_ready_info'|trans }}</small>
-    </div>
+    {{ include('_status_line.html.twig', {
+        icon: 'ci-discount',
+        text: 'membership.discount_ready'|trans({'%discount%': player.claimedDiscountVoucher.percentageDiscount}),
+        note: 'membership.discount_ready_info'|trans,
+        testid: 'membership-discount-ready',
+    }, with_context = false) }}
 {% endif %}
 
 {% set yearly_paid = discountedYearlyPrice ?? yearlyPrice %}
@@ -29,7 +30,7 @@
             <label class="membership-plan">
                 <input type="radio" name="membership_plan" value="{{ plan.key }}"{% if loop.first %} checked{% endif %}
                        data-action="membership-plan#pick"
-                       data-label="{{ 'membership.plans.continue'|trans({'%price%': plan.label}) }}"
+                       data-label="{{ plan.label }}"
                        data-url="{{ plan.url }}">
                 <span class="membership-plan-radio" aria-hidden="true"></span>
                 <span class="membership-plan-name">
@@ -55,12 +56,13 @@
         {% endfor %}
     </fieldset>
 
-    <a data-turbo-prefetch="false" class="btn btn-dark btn-lg w-100 text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
-        <span data-membership-plan-target="label">{{ 'membership.plans.continue'|trans({'%price%': picked.label}) }}</span>
+    <a data-turbo-prefetch="false" class="btn {{ trial_offered|default(false) ? 'btn-outline-primary' : 'btn-primary' }} btn-lg w-100 text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
+        {# The words and the price are two parts, so that the price may stand on a line of its own #}
+        <span class="btn-facts"><span>{{ 'membership.plans.continue'|trans({'%price%': ''})|split(' · ')|first }}</span> <span data-membership-plan-target="label">{{ picked.label }}</span></span>
     </a>
     <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.plans.secure_stripe'|trans }}</p>
 </div>
 
 <p class="text-center small mt-3 mb-0">
-    <a href="{{ path('claim_voucher') }}" class="text-decoration-none"><i class="ci-gift me-1"></i> {{ 'membership.have_voucher_code'|trans }}</a>
+    <a href="{{ path('claim_voucher') }}" class="text-decoration-none"><i class="bi bi-gift me-1" aria-hidden="true"></i> {{ 'membership.have_voucher_code'|trans }}</a>
 </p>

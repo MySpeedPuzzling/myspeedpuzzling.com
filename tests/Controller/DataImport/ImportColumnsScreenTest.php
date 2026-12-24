@@ -119,7 +119,7 @@ final class ImportColumnsScreenTest extends WebTestCase
         // The sheets that are not puzzles: one folded line
         $notImported = $screen->filter('[data-testid="check-not-imported"]');
         self::assertSame('1', $notImported->attr('data-sheets'));
-        self::assertSame('“Stats” Not puzzles - not imported. Show', self::spaced($notImported->filter('summary')->text()));
+        self::assertSame('“Stats” Not puzzles - not imported.', self::spaced($notImported->filter('summary')->text()));
         self::assertSame($base . '/sheets/' . $this->sheetId($importId, 'Stats'), $notImported->filter('[data-testid="check-not-imported-open"]')->attr('href'));
         self::assertSame('It does hold puzzles', self::spaced($notImported->filter('[data-testid="check-not-imported-open"]')->text()));
         // The other half of the step, and ONE primary: the question that still waits
@@ -587,7 +587,7 @@ final class ImportColumnsScreenTest extends WebTestCase
 
         $list = $this->browser->request('GET', '/en/import/' . $importId . '/columns?summary=1');
         self::assertSame('2', $list->filter('[data-testid="check-not-imported"]')->attr('data-sheets'));
-        self::assertSame('“Competitions”, “Stats” Not puzzles - not imported. Show', self::spaced($list->filter('[data-testid="check-not-imported"] summary')->text()));
+        self::assertSame('“Competitions”, “Stats” Not puzzles - not imported.', self::spaced($list->filter('[data-testid="check-not-imported"] summary')->text()));
         self::assertSame('2', $list->filter('[data-testid="import-check-sheets"]')->attr('data-left-out'));
     }
 

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -42,6 +43,7 @@ final class UnfinishedResultFields
         $builder->add('piecesPlaced', TextType::class, [
             'label' => 'unfinished_result.form.pieces_placed',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
             'attr' => [
                 'inputmode' => 'numeric',
                 'pattern' => '[0-9]*',
@@ -54,6 +56,7 @@ final class UnfinishedResultFields
         $builder->add('timeLimitMinutes', TextType::class, [
             'label' => 'unfinished_result.form.time_limit',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
             'attr' => [
                 'inputmode' => 'numeric',
                 'pattern' => '[0-9]*',

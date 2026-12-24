@@ -23,7 +23,7 @@
                  data-conversation-realtime-conversation-id-value="{{ conversation.id }}"
                  data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
                  data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
-                <div class="card-header d-flex align-items-center" style="background-color: #f5f5f5;">
+                <div class="card-header d-flex align-items-center" style="background-color: var(--cz-gray-200);">
                     {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
                     <div>
                         <a href="{{ path('player_profile', {playerId: recipient.playerId}) }}" class="fw-bold text-decoration-none">
@@ -36,7 +36,7 @@
                 </div>
 
                 {% if puzzle is defined and puzzle is not null %}
-                    <div class="card-body border-bottom bg-light py-2 px-3">
+                    <div class="card-body border-bottom py-2 px-3">
                         <div class="d-flex align-items-center">
                             {% if puzzle.puzzleImage %}
                                 <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 40) }} style="max-width: 40px; max-height: 40px; object-fit: contain;">
@@ -76,7 +76,7 @@
                             <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
                             <div class="d-flex justify-content-center gap-2">
                                 <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                                    <button type="submit" class="btn btn-success">
+                                    <button type="submit" class="btn btn-primary">
                                         <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                                     </button>
                                 </form>
@@ -93,14 +93,12 @@
                         {{ include('messaging/_message_list.html.twig') }}
 
                         <div class="text-center py-3 text-muted">
-                            <i class="bi bi-hourglass-split d-block mb-2"></i>
+                            {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
                             <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}</p>
                         </div>
                     {% elseif conversation.status.value == 'accepted' %}
                         {% if messages is empty %}
-                            <div class="text-center py-4 text-muted">
-                                <p>{{ 'messaging.no_messages_yet'|trans }}</p>
-                            </div>
+                            {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
                         {% else %}
                             {{ include('messaging/_message_list.html.twig') }}
                         {% endif %}
@@ -108,7 +106,7 @@
                 </div>
 
                 {% if conversation.status.value == 'accepted' or (conversation.status.value in ['pending', 'ignored'] and not is_recipient) %}
-                    <div class="card-footer position-relative" style="background-color: #f5f5f5;">
+                    <div class="card-footer position-relative" style="background-color: var(--cz-gray-200);">
                         <div class="d-flex align-items-center text-muted small position-absolute d-none" style="top: -24px; left: 16px;"
                              data-conversation-realtime-target="typingIndicator">
                             <div class="typing-dots me-2"><span></span><span></span><span></span></div>
@@ -120,7 +118,7 @@
                                 <i class="bi bi-send"></i>
                             </button>
                         </form>
-                        <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                        <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                     </div>
                 {% endif %}
             </div>
@@ -136,7 +134,7 @@
                 </div>
                 <div class="card-body">
                     {% if recipient is defined %}
-                        <div class="d-flex align-items-center mb-3 bg-light rounded">
+                        <div class="d-flex align-items-center mb-3">
                             {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
                             <div>
                                 <strong>{{ player_display_name(recipient.playerName, recipient.code) }}</strong>
@@ -148,7 +146,7 @@
                     {% endif %}
 
                     {% if puzzle is defined and puzzle is not null %}
-                        <div class="d-flex align-items-center mb-3 bg-light rounded">
+                        <div class="d-flex align-items-center mb-3">
                             {% if puzzle.puzzleImage %}
                                 <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-3" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 80) }} style="max-width: 80px;">
                             {% endif %}
@@ -174,15 +172,13 @@
                     {% endif %}
 
                     <form method="post">
-                        <div class="mb-3">
-                            <label for="message" class="form-label">{{ 'messaging.message_label'|trans }}</label>
-                            <textarea name="message" id="message" class="form-control" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
-                            <div class="form-text">{{ 'messaging.max_characters'|trans }}</div>
-                            <div class="form-text d-none d-md-block"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+                            <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
+                            {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
+                            <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                         </div>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-send me-1"></i> {{ 'messaging.send_message'|trans }}
-                        </button>
+                        {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans}, with_context: false) }}
                     </form>
                 </div>
             </div>

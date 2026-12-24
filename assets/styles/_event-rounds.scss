@@ -61,8 +61,8 @@
 
 .ev-round {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    // The date leaf keeps its own height (like on the events page), not the whole round's
+    grid-template-columns: 60px minmax(0, 1fr);
+    // The date tile keeps its own height (like on the events page), not the whole round's
     align-items: start;
     gap: .75rem;
     padding: .875rem 0;
@@ -70,7 +70,6 @@
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 
     @include media-breakpoint-up(lg) {
-        grid-template-columns: 64px minmax(0, 1fr);
         gap: 1rem;
     }
 
@@ -87,7 +86,7 @@
     border-bottom-color: transparent;
     border-radius: 10px;
     background: linear-gradient(90deg, $ev-coral-soft, rgba($ev-coral-soft, 0) 85%);
-    box-shadow: inset 3px 0 0 $ev-coral-ink;
+    box-shadow: $bar-coral;
 
     @include media-breakpoint-up(lg) {
         margin-inline: -.75rem;
@@ -148,7 +147,6 @@
 
     .ev-when {
         font-size: .8125rem;
-        text-align: left;
     }
 }
 
@@ -411,85 +409,12 @@ a.ev-round-puzzle-name {
         font-weight: 600;
     }
 
-    .custom-table-wrapper {
-        margin-bottom: .5rem !important;
+    .times-list {
+        margin-bottom: .75rem !important;
     }
 
     .ev-results-preview-more {
         margin: 0;
-    }
-}
-
-// ---- "Show N earlier rounds" -----------------------------------------------------------------------------------------
-
-.ev-rounds-earlier {
-    border-bottom: 1px solid $ev-line;
-
-    > summary {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: .375rem;
-        min-height: 44px;
-        margin: 0 0 .5rem;
-        border: 1px solid $ev-line;
-        border-radius: 8px;
-        color: $ev-ink;
-        font-size: .875rem;
-        font-weight: 500;
-        list-style: none;
-        cursor: pointer;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &::after {
-            content: "";
-            width: .5rem;
-            height: .5rem;
-            margin-top: -.25rem;
-            border-right: 2px solid currentColor;
-            border-bottom: 2px solid currentColor;
-            transform: rotate(45deg);
-        }
-
-        &:hover {
-            background: $gray-100;
-        }
-
-        &:focus-visible {
-            outline: 3px solid $ev-sky-ink;
-            outline-offset: 2px;
-        }
-    }
-
-    &[open] > summary::after {
-        margin-top: .25rem;
-        transform: rotate(-135deg);
-    }
-
-    &[open] .ev-rounds-earlier-show,
-    &:not([open]) .ev-rounds-earlier-hide {
-        display: none;
-    }
-
-    &:not([open]) {
-        border-bottom: 0;
-    }
-}
-
-// Rounds on separate dates (a monthly championship): "Show N earlier rounds" follows the latest past round instead of
-// leading the list - room above the button, none below once it is closed (the section ends there)
-.ev-rounds-earlier-after {
-    border-bottom: 0;
-
-    > summary {
-        margin: .5rem 0 0;
-    }
-
-    &[open] > summary {
-        margin-bottom: .5rem;
     }
 }
 
@@ -523,7 +448,7 @@ a.ev-round-puzzle-name {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
+        min-height: var(--btn-circle, 44px); // 48 in the Android app
     }
 
     .ev-registration-card {
@@ -555,6 +480,19 @@ a.ev-round-puzzle-name {
         max-width: 40rem;
         margin-inline: auto;
     }
+}
+
+// The rounds in their colours, then the filters: beside them where there is room, under them on a phone
+.ev-participants-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+
+.ev-participants-rounds {
+    flex: 1 1 20rem;
 }
 
 // ---- public standing page: the event's standings as tabs (real events L6) ---------------------------------------------

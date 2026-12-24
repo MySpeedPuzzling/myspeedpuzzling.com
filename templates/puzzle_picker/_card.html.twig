@@ -4,7 +4,7 @@
 {% from 'puzzle_intelligence/_macros.html.twig' import difficulty_icon %}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
 {% set is_authenticated = criteria.isAuthenticated %}
-<div class="card card-body shadow p-3 puzzle-picker-card">
+<div class="card card-body p-3 puzzle-picker-card">
     <div class="d-flex">
         <div class="flex-shrink-0 me-3" style="width: 90px;">
             <a href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId}) }}">
@@ -167,7 +167,7 @@
                 {{ own_icon('time', 'line', 'bi me-1') }}{{ 'start_solving'|trans }}
             </a>
             <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: suggestion.puzzleId}) }}">
-                <i class="ci-add me-1"></i>{{ 'add_solving'|trans }}
+                <i class="bi bi-plus-lg me-1"></i>{{ 'add_solving'|trans }}
             </a>
         {% else %}
             <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">

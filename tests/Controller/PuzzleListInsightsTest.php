@@ -62,7 +62,7 @@ final class PuzzleListInsightsTest extends WebTestCase
         }
 
         self::assertCount($hasFilters ? 7 : 0, $crawler->filter('input[data-collection-filter-target="difficultyTier"]'));
-        self::assertCount($hasFilters ? 1 : 0, $crawler->filter('select[data-collection-filter-target="sortSelect"]'));
+        self::assertCount($hasFilters ? 1 : 0, $crawler->filter('[data-collection-filter-target="sortChoice"][data-sort="hardest"]'));
     }
 
     public function testWishlistAndUnsolvedPagesGetTiersAndChips(): void
@@ -93,7 +93,7 @@ final class PuzzleListInsightsTest extends WebTestCase
                 self::assertCount(1, $crawler->filter(sprintf('[data-puzzle-id="%s"][data-difficulty-tier="0"]', $puzzleId)), "$url: never solved = not rated yet");
             }
             self::assertCount(7, $crawler->filter('input[data-collection-filter-target="difficultyTier"]'), $url);
-            self::assertCount(1, $crawler->filter('select[data-collection-filter-target="sortSelect"] option[value="hardest"]'), $url);
+            self::assertCount(1, $crawler->filter('[data-collection-filter-target="sortChoice"][data-sort="hardest"]'), $url);
             self::assertCount(0, $this->icons($crawler, 'diff-locked'), $url);
         }
     }

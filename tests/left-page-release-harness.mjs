@@ -96,7 +96,6 @@ const bootstrap = await import('bootstrap');
 const { installLeftPageRelease, releaseResponsivePictures, EMPTY_PICTURE, TRANSITION_SETTLED_MS } = await import('../assets/left_page_release.js');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
 const { default: ToastController } = await import('../assets/controllers/toast_controller.js');
-const { default: TabsController } = await import('../assets/controllers/tabs_controller.js');
 const { default: DatepickerController } = await import('../assets/controllers/datepicker_controller.js');
 const { default: GalleryController } = await import('../assets/controllers/gallery_controller.js');
 
@@ -104,7 +103,6 @@ const { Modal, Dropdown, Collapse, Tab, Toast } = bootstrap;
 const application = Application.start(document.documentElement);
 application.register('dynamic-modal', DynamicModalController);
 application.register('toast', ToastController);
-application.register('tabs', TabsController);
 application.register('datepicker', DatepickerController);
 application.register('gallery', GalleryController);
 
@@ -189,6 +187,34 @@ const scenarios = {
         return { keptOnMorph, beforeWait, afterWait: Dropdown.getInstance(toggle) !== null };
     },
 
+    // A window closed by the answer to its form, and the page under it refreshed at once ("Your copy" saved): the grey behind
+    // the window still fades, and Bootstrap's last callback must find a whole instance
+    async modalClosingWhenThePageGoes() {
+        const errors = [];
+        const onError = (event) => { errors.push(event.message); event.preventDefault(); };
+        window.addEventListener('error', onError);
+        const first = await visit(`<style>.fade { transition-duration: 5s; }</style>
+            <div class="modal fade" id="window"><div class="modal-dialog"><div class="modal-content"></div></div></div>`);
+        const element = first.querySelector('#window');
+        const faded = (target) => target.dispatchEvent(new Event('transitionend', { bubbles: true }));
+        const modal = new Modal(element, { focus: false });
+        modal.show();
+        faded(document.querySelector('.modal-backdrop'));
+        faded(element.querySelector('.modal-dialog'));
+        modal.hide();
+        faded(element);
+        const grey = document.querySelector('.modal-backdrop');
+        const greyFading = grey !== null && element.style.display === 'none';
+
+        await visit('<main>The same page, new</main>');
+        const beforeWait = Modal.getInstance(element) !== null;
+        faded(grey);
+        runTimers();
+        window.removeEventListener('error', onError);
+
+        return { greyFading, beforeWait, afterWait: Modal.getInstance(element) !== null, errors };
+    },
+
     // Chromium's hold on viewport-dependent pictures is on copies never shown (Turbo's Back copies): a page that went is
     // left whole (taking srcset off would fetch the 1x file); releaseResponsivePictures() on a copy takes srcset / sizes
     // / media off and points src at an empty picture - without src Chromium keeps the picture, with the plain src it
@@ -248,20 +274,6 @@ const scenarios = {
         await settle();
 
         return { listeners, shownOnPage: document.querySelectorAll('#toast-container .floating-message').length };
-    },
-
-    // The profile's tabs: their hashchange listener on window goes with the page
-    async tabsListener() {
-        const markup = '<ul class="nav" data-controller="tabs"><li><a class="nav-link" href="#one">One</a></li></ul><div id="one" class="tab-pane"></div>';
-        await visit(markup);
-        await until(() => count(window, 'hashchange') === 1);
-        const whileShown = count(window, 'hashchange');
-        await visit(markup);
-        await until(() => count(window, 'hashchange') === 1);
-        await visit('<main>Next</main>');
-        await until(() => count(window, 'hashchange') === 0, 1000);
-
-        return { whileShown, afterLeaving: count(window, 'hashchange') };
     },
 
     // flatpickr's window and document listeners go with the page of its field; a modal's own datepicker controller

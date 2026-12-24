@@ -8,15 +8,25 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
+use SpeedPuzzling\Web\Message\AskToStage;
+use SpeedPuzzling\Web\Value\StageGuestAnswer;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -103,7 +113,9 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
             self::getContainer()->get(EntityManagerInterface::class)->clear();
         }
 
-        $browser->request('POST', '/en/online-rounds/' . self::ROUND . '/watch/token');
+        // A spectator of "Watch the stage" (venue-parts.md §3 "As built: S")
+        StageWatchScene::allow(self::getContainer(), true);
+        $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/stage/watch/token');
         self::assertResponseIsSuccessful();
 
         // The host (a private profile) in both rooms, letting somebody be heard, keeping somebody out
@@ -114,6 +126,57 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         $this->asHost($browser, 'studio-invites/' . $invite->id->toString() . '/end', []);
         $this->asHost($browser, 'live-video/voices', ['participantId' => self::NAMED, 'allowed' => true]);
         $this->asHost($browser, 'live-video/ban', ['participantId' => self::PRIVATE_ONE]);
+
+        // The public stage meeting (venue-parts.md §3 "As built: A0"): a hidden watcher, a host, a guest from their link;
+        // the Broadcast's program (a hidden viewer of the hall) and a commentator's seat (`k:`)
+        $keys = self::getContainer()->get(LiveVideoKeys::class);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $stage = LiveVideoScope::stage($round)->value;
+        $hall = LiveVideoScope::hall($round)->value;
+        $watcher = $keys->stageWatcher($round);
+        self::assertSame([$stage, ['*']], [$watcher->room, $watcher->voices], 'a stage watcher hears everybody on the stage');
+        self::assertStringStartsWith('s:', $watcher->identity);
+        $stageHost = $keys->stageHost(PlayerFixture::PLAYER_ADMIN, $round);
+        self::assertSame($stage, $stageHost->room);
+        self::assertStringStartsWith('h:', $stageHost->identity);
+        // The key asks StageGuests again once made: a guest standing there today - the round began half an hour ago
+        // (the lounge is open), they are in today's hall, asked onto the stage and joined
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => self::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::postJson($browser, self::api(self::GUEST_TOKEN, 'video-token'), ['deviceId' => 'phone-1', 'room' => 'hall', 'role' => 'screen']);
+        self::assertResponseIsSuccessful();
+        $today = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $todaysHall = LiveVideoScope::hall($today)->value;
+        $guestVideo = $keys->identityOf($today, self::GUEST);
+        self::assertNotNull($guestVideo);
+        $inviteId = Uuid::uuid7()->toString();
+        // Their phone got ready and beats: they can go on air (StageGuestRules `camera_not_ready`)
+        self::cameraDeviceHere(self::getContainer(), self::GUEST, self::ROUND);
+        $bus->dispatch(new AskToStage($inviteId, self::COMPETITION, $todaysHall, self::ROUND, self::GUEST, $guestVideo, PlayerFixture::PLAYER_ADMIN));
+        $bus->dispatch(new AnswerStageInvite(self::COMPETITION, $todaysHall, $inviteId, self::GUEST, StageGuestAnswer::Join, $guestVideo, self::ROUND, self::GUEST));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($todaysHall);
+        $stageGuest = $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(self::GUEST_TOKEN));
+        self::assertSame(LiveVideoScope::stage($today)->value, $stageGuest->room);
+        self::assertStringStartsWith('p:', $stageGuest->identity);
+        $program = $keys->program($round, ['*', 'h:abc'], str_repeat('a', 64), $round->startsAt);
+        self::assertSame($hall, $program->room, 'the program watches the hall');
+        self::assertNotContains('*', $program->voices, 'the program hears only whom it is told, never everybody');
+        self::assertStringStartsWith('s:', $program->identity);
+        self::assertSame(LiveVideoKeys::programIdentity(str_repeat('a', 64)), $program->identity, 'one id per program link, known when it is replaced');
+        self::assertStringNotContainsString(str_repeat('a', 16), $program->identity, 'never the link\'s hash itself');
+        $seatId = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO online_broadcast_seat (id, competition_id, day, host_id, label, public_id, created_at) VALUES (:id, :c, '2026-10-14', :player, 'Commentator', :public, " . TestClock::SQL_NOW . ')',
+            ['id' => $seatId, 'c' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_ADMIN, 'public' => 'a1b2c3d4e5f60718'],
+        );
+        $seat = self::getContainer()->get(OnlineBroadcastSeatRepository::class)->activeOfCompetition(self::COMPETITION, $seatId);
+        self::assertNotNull($seat);
+        $commentator = $keys->commentator($seat, $round, ['*', 'h:abc']);
+        self::assertSame($hall, $commentator->room, 'a commentator sits in the hall');
+        self::assertNotContains('*', $commentator->voices, 'a commentator hears only whom it is told, as the program');
+        self::assertStringStartsWith('k:', $commentator->identity);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         // RealtimeKit lost the hall: it is asked about the meeting and everything is made again
         RealtimeKitHttpMock::queue(RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound());
@@ -164,7 +227,7 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
                 $names[] = [$request['body']['name'] ?? null, array_keys($request['body'])];
                 $number = $request['body']['custom_participant_id'] ?? null;
                 self::assertIsString($number);
-                self::assertMatchesRegularExpression('/^[phs]:[0-9a-f]{16}$/', $number);
+                self::assertMatchesRegularExpression('/^[phsk]:[0-9a-f]{16}$/', $number);
             }
         }
 
@@ -198,6 +261,7 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
 SELECT id::text FROM player UNION SELECT id::text FROM competition_participant UNION SELECT id::text FROM competition UNION SELECT id::text FROM competition_round
 UNION SELECT id::text FROM competition_participant_round UNION SELECT id::text FROM studio_invite
 UNION SELECT id::text FROM live_video_room UNION SELECT id::text FROM live_video_member UNION SELECT id::text FROM live_video_host UNION SELECT id::text FROM live_video_ban
+UNION SELECT id::text FROM online_broadcast_seat
 SQL,
             ] as $what => $sql
         ) {

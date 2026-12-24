@@ -17,19 +17,19 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
   marketplace can show one more row than the chip in that rare case). "Ships to you" = the seller's
   `shipping_countries` contain the viewer's profile country, the marketplace's "Ships to my country" rule.
 - One statement for the page: `GetWishlistMarketplaceAvailability::forPuzzles()`.
-- The owner's banner: "N of your M wishlist puzzles are on the marketplace" → `marketplace?onMyWishlist=1`
+- The owner's notice (`wishlist/_offers_notice.html.twig`, after the account's e-mail notice): "N of your M wishlist puzzles are on the marketplace" → `marketplace?onMyWishlist=1`
   (+ `shipToMyCountry=1` when some ship to them).
-- Client-side filter chips (`collection_filter_controller.js`, `availability` target): On the marketplace, Ships to
-  me, A favorite has it (owner only). Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
+- Client-side filters, a yes-or-no pill each (`filters/_list.html.twig`, `availability` target): On the marketplace, Ships to
+  me, A favorite has it (owner only) - each only while some of the puzzles, not all, have it. Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
 
 **On a collection of the type Wishlist** (`collections/types-and-look.md` "The Wishlist type") its owner sees the same: offers,
-favorites, asks, banner, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.
+favorites, asks, notice, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.
 
 ## B. "On my wishlist" on the marketplace
 
 "On the wishlist" here and in C means `Value\WishedPuzzle`: the built-in wishlist or an open item of a Wishlist collection.
 
-- Signed-in checkbox, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
+- A pill and a switch in the filters' sheet for the signed-in, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
   `GetMarketplaceListings::filters()` - the count and the list never disagree. A guest's value is ignored.
 - Cards of puzzles on the viewer's wishlist carry a heart named "On your wishlist" (`MarketplaceListingItem::$onViewerWishlist`,
   computed on the page's rows only, with or without an event).
@@ -86,7 +86,7 @@ blocks left out. It is a notice only; nothing stops the sale.
 **Statuses** (`BorrowRequestItemStatus`): waiting, yes, not_owned, declined, withdrawn, expired, lent. Open = waiting
 or yes.
 
-**Pages**: the wishlist and the owner's Wishlist collections (chips, banner, sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
+**Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the
 asker can no longer see is shown by code; the viewer's own blocks hide the other side (`GetBorrowRequests`).
 

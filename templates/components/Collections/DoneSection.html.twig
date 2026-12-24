@@ -11,21 +11,17 @@
     {% if done_items is not empty %}
         {% set done = this.doneCount %}
         {% set all = this.allCount %}
-        <section class="card shadow-sm collection-done mt-4" data-testid="collection-done" aria-labelledby="collection-done-title">
-            <div class="card-body p-3">
-                <button type="button" class="collection-done-toggle{{ unfolded ? '' : ' collapsed' }}" data-bs-toggle="collapse" data-bs-target="#collection-done-list"
-                        aria-expanded="{{ unfolded ? 'true' : 'false' }}" aria-controls="collection-done-list">
-                    <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
-                    <span class="flex-grow-1 min-w-0">
-                        <span class="fw-semibold d-block" id="collection-done-title">{{ ('collections.done.title.' ~ texts)|trans }}</span>
-                        <span class="fs-sm text-muted d-block" data-testid="collection-done-progress">{{ ('collections.done.progress.' ~ texts)|trans({'%done%': done|format_number, '%all%': all|format_number, '%count%': all}) }}</span>
-                    </span>
-                    <i class="bi bi-chevron-down collection-done-chevron" aria-hidden="true"></i>
-                </button>
-                <div class="collection-done-bar" aria-hidden="true"><span style="width: {{ (100 * done / all)|round(1) }}%"></span></div>
-
-                <div class="collapse{{ unfolded ? ' show' }}" id="collection-done-list">
-                    <ul class="list-unstyled mb-0 pt-2">
+        <section class="collection-done mt-4" data-testid="collection-done" aria-label="{{ ('collections.done.title.' ~ texts)|trans }}">
+            {% embed '_fold.html.twig' with {fold: {
+                title: ('collections.done.title.' ~ texts)|trans,
+                note: ('collections.done.progress.' ~ texts)|trans({'%done%': done|format_number, '%all%': all|format_number, '%count%': all}),
+                card: true,
+                open: unfolded,
+            }} %}
+                {% block lead %}<i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>{% endblock %}
+                {% block under %}{{ include('_progress.html.twig', {percent: 100 * done / all, you: true, class: 'fold-under'}, with_context = false) }}{% endblock %}
+                {% block body %}
+                    <ul class="list-unstyled mb-0">
                         {% for item in done_items %}
                             <li class="collection-done-row">
                                 <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" class="flex-shrink-0" tabindex="-1" aria-hidden="true">
@@ -37,16 +33,17 @@
                                     <span class="fs-xs text-muted d-block">{{ ('collections.done.on.' ~ texts)|trans({'%date%': result_date(item.doneAt)}) }}</span>
                                 </div>
                                 <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-outline-secondary btn-xs dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-label="{{ 'accessibility.actions_menu'|trans }}">
-                                        <i class="ci-menu" aria-hidden="true"></i>
+                                    <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
+                                        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+                                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
                                         <li>
                                             <form action="{{ path('collection_item_open_again', {itemId: item.collectionItemId}) }}" method="post">
                                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
-                                                <button type="submit" class="dropdown-item" data-testid="collection-done-open-again"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> {{ 'collections.done.open_again'|trans }}</button>
+                                                <button type="submit" class="dropdown-item" data-testid="collection-done-open-again">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-counterclockwise', label: 'collections.done.open_again'|trans}, with_context = false) }}</button>
                                             </form>
                                         </li>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <form action="{{ path('collection_remove', {puzzleId: item.puzzleId}) }}" method="post"
                                                   data-turbo="true"
@@ -56,7 +53,7 @@
                                                 <input type="hidden" name="collectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="currentCollectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="context" value="done-section">
-                                                <button type="submit" class="dropdown-item text-danger">{{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.remove_from'|trans({'%collection%': list.name}) }}</button>
+                                                <button type="submit" class="dropdown-item action-list-danger">{{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.remove_from'|trans({'%collection%': list.name})}, with_context = false) }}</button>
                                             </form>
                                         </li>
                                     </ul>
@@ -64,8 +61,8 @@
                             </li>
                         {% endfor %}
                     </ul>
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
         </section>
     {% endif %}
 </div>

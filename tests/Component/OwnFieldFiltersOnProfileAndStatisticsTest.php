@@ -58,7 +58,7 @@ final class OwnFieldFiltersOnProfileAndStatisticsTest extends WebTestCase
         self::assertStringContainsString($bought, $filtered, 'The row of the bought result is the one left');
         self::assertStringNotContainsString('Bought', $this->propsOf($filtered), 'The props carry a code, never the value');
         self::assertStringContainsString($acquired, $this->propsOf($filtered));
-        self::assertCount(1, (new Crawler($filtered))->filter('#filtersDropdown sup'));
+        self::assertCount(1, (new Crawler($filtered))->filter('.filter-pill-count'));
 
         $list->call('resetFilters');
         self::assertSame($rowsBefore, $this->rowsOf($list->render()->toString()));
@@ -103,8 +103,14 @@ final class OwnFieldFiltersOnProfileAndStatisticsTest extends WebTestCase
         self::assertSame(1, $this->solves($filtered));
         // Facet counts: the field's own choice keeps its other values counted
         self::assertSame(['Bought 1', 'Traded 1', 'Not filled ' . ($solves - 2)], $filtered->filter('[data-testid="statistics-own-chip"]')->each(static fn (Crawler $chip): string => preg_replace('/\s+/', ' ', trim($chip->text())) ?? ''));
-        self::assertCount(1, $filtered->filter('[data-testid="statistics-own-pill"]'));
-        self::assertStringContainsString('Filters · 1', $filtered->filter('[data-testid="statistics-filters"]')->text());
+        $pill = $filtered->filter('[data-testid="statistics-filters"] .filter-pill--chosen');
+        self::assertStringEndsWith(': Bought', trim($pill->filter('.filter-pill-words')->text()));
+        self::assertSame('1', $filtered->filter('[data-testid="statistics-filters"] .filter-pill-count')->text());
+
+        // Its × takes the field's filter away
+        $statistics->call('removeFilter', ['filter' => 'own', 'value' => (string) $pill->filter('.filter-pill-remove')->attr('data-live-value-param')]);
+        self::assertSame($solves, $this->solves(new Crawler($statistics->render()->toString())));
+        $statistics->call('toggleOwn', ['field' => $acquired, 'token' => $this->token($page, 'statistics-own-chip', 'Bought')]);
 
         $statistics->call('clearFilters');
         self::assertSame($solves, $this->solves(new Crawler($statistics->render()->toString())));

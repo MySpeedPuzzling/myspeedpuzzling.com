@@ -5,7 +5,7 @@
 #}
 {% set facts = page.facts %}
 {% if facts.editionCount > 0 %}
-    <ul class="ev-facts-strip ev-series-facts" data-series-facts>
+    <ul class="ev-facts-strip ev-series-facts facts-line facts-line--auto" data-series-facts>
         <li data-series-fact="editions">{{ 'series_page.facts.editions'|trans({'%count%': facts.editionCount}) }}</li>
         {% if facts.since %}<li data-series-fact="since">{{ 'series_page.facts.since'|trans({'%date%': facts.since|events_date('yMMM')}) }}</li>{% endif %}
         {% if facts.comingCount > 0 %}<li data-series-fact="coming">{{ 'series_page.facts.coming'|trans({'%count%': facts.comingCount}) }}</li>{% endif %}

@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Value\OnlineFinishPictures;
  *     startedAt: null|DateTimeImmutable,
  *     stoppedAt: null|DateTimeImmutable,
  *     minutesLimit: int,
+ *     extraMinutes: null|int,
  *     resultsPublished: bool,
  *     confirmation: string,
  *     cameraMode: string,
@@ -47,6 +48,7 @@ use SpeedPuzzling\Web\Value\OnlineFinishPictures;
  *     resultSeconds: null|int,
  *     resultPiecesPlaced: null|int,
  *     resultDidNotStart: bool,
+ *     resultInExtraTime: bool,
  *     resultEnteredByPerson: bool,
  *     resultEnteredAt: null|DateTimeImmutable,
  *     onlineEntryId: null|string,
@@ -86,6 +88,7 @@ SELECT
     cr.stopwatch_started_at,
     cr.stopwatch_stopped_at,
     cr.minutes_limit,
+    o.extra_minutes,
     cr.results_published_at IS NOT NULL AS results_published,
     o.confirmation,
     o.camera_mode,
@@ -115,6 +118,8 @@ SQL,
             'startedAt' => self::moment($row['stopwatch_started_at']),
             'stoppedAt' => self::moment($row['stopwatch_stopped_at']),
             'minutesLimit' => self::integer($row['minutes_limit']) ?? 0,
+            // The extra time after the limit (online-competitions/extra-time.md): a finish in it is a finish of the run
+            'extraMinutes' => self::integer($row['extra_minutes']),
             'resultsPublished' => $row['results_published'] === true,
             'confirmation' => self::string($row['confirmation']) ?? '',
             'cameraMode' => self::string($row['camera_mode']) ?? '',
@@ -142,6 +147,7 @@ SELECT
     e.result_seconds,
     e.result_pieces_placed,
     e.result_did_not_start,
+    e.result_in_extra_time,
     e.result_entered_by_id,
     e.result_entered_at,
     oe.id AS online_entry_id,
@@ -171,6 +177,7 @@ SELECT
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
+    cpr.result_in_extra_time,
     cpr.result_entered_by_id,
     cpr.result_entered_at,
     oe.id AS online_entry_id,
@@ -213,7 +220,7 @@ SELECT
             {$pictures}
             FROM online_entry_event e
             WHERE e.online_entry_id = entrant.online_entry_id
-                AND e.type IN (:tap, :undone, :continued, :pieces)
+                AND e.type IN (:tap, :undone, :continued, :pieces, :stopped, :stoppedUndone)
                 {$ofTheRun}
         ) ev
     ) AS events,
@@ -229,6 +236,9 @@ SQL,
                 'undone' => OnlineEventType::FinishButtonUndone->value,
                 'continued' => OnlineEventType::FinishButtonContinued->value,
                 'pieces' => OnlineEventType::TimeUpPieces->value,
+                // "I have not finished" and its undo: a stop told late waits for a host (OnlineLateReport::ofStop())
+                'stopped' => OnlineEventType::TimeUpStopped->value,
+                'stoppedUndone' => OnlineEventType::TimeUpStoppedUndone->value,
                 ...($runStartedAtMs === null ? [] : ['runStartedAtMs' => $runStartedAtMs]),
             ],
             $runStartedAtMs === null ? [] : ['runStartedAtMs' => ParameterType::INTEGER],
@@ -251,6 +261,8 @@ SQL,
             'resultSeconds' => self::integer($row['result_seconds']),
             'resultPiecesPlaced' => self::integer($row['result_pieces_placed']),
             'resultDidNotStart' => $row['result_did_not_start'] === true,
+            // The official result's extra time mark (docs/features/online-competitions/extra-time.md)
+            'resultInExtraTime' => $row['result_in_extra_time'] === true,
             'resultEnteredByPerson' => $row['result_entered_by_id'] !== null,
             'resultEnteredAt' => self::moment($row['result_entered_at']),
             'onlineEntryId' => self::string($row['online_entry_id']),

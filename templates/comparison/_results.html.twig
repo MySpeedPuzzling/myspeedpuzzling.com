@@ -3,7 +3,7 @@
 {% set subjects_count = result.subjects|length %}
 {% set view = this.listView %}
 <div class="cmp-listhead">
-    <span class="cmp-listhead__count" data-testid="comparison-total">
+    <span class="cmp-listhead__count ls-list" data-testid="comparison-total">
         {{- 'comparison.list.count'|trans({'%count%': result.total}) }} · {{ ('comparison.show.' ~ (subjects_count == 2 and result.criteria.show.value == 'everyone' ? 'both' : result.criteria.show.value))|trans -}}
     </span>
 
@@ -29,6 +29,7 @@
     {% endif %}
 </div>
 
+<div class="ls-list">
 {% if result.isEmpty %}
     <div class="cmp-empty-list" data-testid="comparison-empty-results">
         {% if result.criteria.show.value != 'all' %}
@@ -57,11 +58,16 @@
         {{ include('comparison/_duel_rows.html.twig') }}
     {% endif %}
 
-    {% if result.hasMore %}
-        <div class="cmp-more">
-            <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="showMore" data-testid="comparison-show-more">
-                {{ 'comparison.list.show_more'|trans({'%count%': min(result.remaining, constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::PAGE_SIZE'))}) }}
-            </button>
-        </div>
+    {% if result.hasMore and result.criteria.limit < constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::MAX_LIMIT') %}
+        {{ include('_show_more.html.twig', {
+            list: '[data-testid="comparison-row"]',
+            step: min(result.remaining, constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::PAGE_SIZE')),
+            shown: result.total - result.remaining,
+            total: result.total,
+            button: {'data-action': 'live#action', 'data-live-action-param': 'showMore', 'data-loading': 'addAttribute(disabled)', 'data-testid': 'comparison-show-more'},
+            show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
+            loading: 'action(showMore)|action(showAllRows)|removeClass(d-none)',
+        }, with_context = false) }}
     {% endif %}
 {% endif %}
+</div>

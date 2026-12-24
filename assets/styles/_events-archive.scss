@@ -7,12 +7,13 @@
     padding-bottom: 2rem;
 }
 
-.ev-archive-head {
-    margin-bottom: 1rem;
+// The archive on the events page is as wide as its other lists
+.ev-block.ev-archive {
+    max-width: none;
 }
 
-.ev-archive-title {
-    margin-bottom: .25rem;
+.ev-archive-head {
+    margin-bottom: 1rem;
 }
 
 .ev-archive-intro {
@@ -48,14 +49,12 @@
     &[aria-current="page"] {
         border-color: $gray-900;
         background: $gray-900;
-        color: #fff;
+        color: $white;
     }
 }
 
 .ev-archive-lines {
-    margin: 0 0 1.5rem;
-    padding: 0;
-    list-style: none;
+    margin-bottom: 1.5rem;
 }
 
 .ev-archive-pager {

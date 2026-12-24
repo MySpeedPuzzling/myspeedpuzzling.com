@@ -56,9 +56,13 @@ final class DatePrecisionPagesTest extends WebTestCase
         // The profile results
         $crawler = $this->browser->request('GET', '/en/player-profile/' . $playerId);
         self::assertResponseIsSuccessful();
-        $dates = $crawler->filter('time.ps-date')->each(static fn ($node): array => [trim($node->text()), $node->attr('datetime')]);
+        $dates = $crawler->filter('tr[id^="solved-"] time.ps-date')->each(static fn ($node): array => [trim($node->text()), $node->attr('datetime')]);
         sort($dates);
         self::assertSame([['2019', '2019'], ['Mar 15, 2021', '2021-03-15'], ['Mar 2021', '2021-03']], $dates);
+        // Recent activity counts up only from a day it knows
+        $whens = $crawler->filter('tr[id^="activity-"] .result-row-when time')->each(static fn ($node): null|string => $node->attr('data-relative-time') === null ? trim($node->text()) : null);
+        sort($whens);
+        self::assertSame([null, '2019', 'Mar 2021'], $whens);
         $page = (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString('01.03.2021', $page);
         self::assertStringNotContainsString('01.01.2019', $page);

@@ -73,8 +73,9 @@
                 {# Solo: "Your favorites (N)" (8 rows, "Show all", a filter from 9 favorites on) + "People you puzzle with";
                    Pairs/Teams: the viewer's own. Three placeholder rows hold the space until the lists arrive. #}
                 <div data-live-ignore>
-                    <div class="cmp-add-lists" data-comparison-add-target="suggestions" data-testid="comparison-add-lists" aria-busy="true">
-                        {% for i in 1..3 %}<div class="cmp-option cmp-option--skeleton" aria-hidden="true"><span></span><span></span></div>{% endfor %}
+                    <div class="cmp-add-lists" data-comparison-add-target="suggestions" data-testid="comparison-add-lists" aria-busy="true"
+                        data-controller="loading-place" data-action="loading-place:again->comparison-add#loadAgain">
+                        {{- include('_loading.html.twig', {kind: 'person', count: 3}, with_context = false) -}}
                     </div>
                 </div>
 

@@ -9,13 +9,17 @@ use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Results\LeaderboardSlice;
 use SpeedPuzzling\Web\Results\PlayerRatingEntry;
 use SpeedPuzzling\Web\Results\RatingMove;
+use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -103,6 +107,7 @@ final class MspRatingLadder
         readonly private GetPlayerRatingRanking $getPlayerRatingRanking,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -125,6 +130,30 @@ final class MspRatingLadder
     public function showMore(): void
     {
         $this->showMoreRequested = true;
+    }
+
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        if ($filter === 'favorites') {
+            $this->onlyFavorites = $this->onlyFavorites === false;
+        }
+    }
+
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter): void
+    {
+        if ($filter === 'country') {
+            $this->country = '';
+        }
+    }
+
+    // The typed search stays
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->country = '';
+        $this->onlyFavorites = false;
     }
 
     #[PostMount]
@@ -314,25 +343,29 @@ final class MspRatingLadder
     }
 
     /**
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        $country = $this->getActiveCountry();
+
+        return [
+            $country === null
+                ? FilterPill::opens('country', 'country', 'ladder.country')
+                : FilterPill::chosen('country', 'country', $country->localizedName($this->translator->getLocale()), isName: true, flag: $this->country),
+            new FilterPill('favorites', 'fav', 'xp.leaderboard.favorites_only', $this->onlyFavorites),
+        ];
+    }
+
+    /**
      * @return list<array{code: string, name: string}>
      */
     public function getCountries(): array
     {
-        if ($this->countries !== null) {
-            return $this->countries;
-        }
-
-        $this->countries = [];
-
-        foreach ($this->getPlayerRatingRanking->distinctCountries(self::PIECES_COUNT) as $code) {
-            $countryEnum = CountryCode::fromCode($code);
-
-            if ($countryEnum !== null) {
-                $this->countries[] = ['code' => $code, 'name' => $countryEnum->value];
-            }
-        }
-
-        return $this->countries;
+        return $this->countries ??= CountryFilterOptions::fromCodes(
+            $this->getPlayerRatingRanking->distinctCountries(self::PIECES_COUNT),
+            $this->translator->getLocale(),
+        );
     }
 
     /**

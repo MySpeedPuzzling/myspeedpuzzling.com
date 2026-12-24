@@ -45,15 +45,15 @@
          edit: 'forms.edit'|trans,
      }|json_encode }}"
 >
-    <label class="form-label" for="{{ solving_time_form.finishedPuzzlesPhoto.vars.id }}">{{ 'result_photos.label'|trans }}</label>
-    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
+    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
 
     {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller, pointer devices only) #}
     <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
-        <i class="ci-cloud-upload me-1" aria-hidden="true"></i>{{ 'result_photos.drop'|trans }}
+        <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>{{ 'result_photos.drop'|trans }}
         <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>
     </div>
 
+    <template data-result-photos-target="photoIcon">{{ own_icon('photo', 'line', 'bi') }}</template>
     <ul class="result-photos-tiles list-unstyled" data-result-photos-target="list" aria-label="{{ 'result_photos.label'|trans }}">
         {% for tile in result_photos.tiles %}
             <li class="result-photos-tile"
@@ -66,10 +66,10 @@
                     {% elseif tile.hasPreview %}
                         <img alt="" src="{{ path('photo_stash_preview', {token: tile.token}) }}">
                     {% else %}
-                        <i class="bi bi-image" aria-hidden="true"></i>
+                        {{ own_icon('photo', 'line', 'bi') }}
                     {% endif %}
                 </div>
-                <span class="result-photos-cover badge">{{ 'result_photos.cover'|trans }}</span>
+                {{ include('_label.html.twig', {label: 'result_photos.cover'|trans, class: 'result-photos-cover'}, with_context = false) }}
                 <button type="button" class="result-photos-remove btn-close" data-action="result-photos#remove" aria-label="{{ 'photo_stash.remove'|trans }}"></button>
                 {# A cover kept from a refused submit travels in the form's own field, as before - on the add and the
                    edit form alike, so a browser without the script still saves it (with the script the row's commit
@@ -149,6 +149,7 @@
         {% set photo_input_attr = photo_input_attr|merge({accept: 'image/*'}) %}
     {% endif %}
     {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {attr: photo_input_attr}) }}
+    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
     <div class="form-text" data-result-photos-target="help">
         <span class="result-photos-help-touch">{{ 'result_photos.help_touch'|trans({'%max%': result_photos.max}) }}</span>

@@ -40,12 +40,12 @@ readonly final class GetUnofficialResultRounds
         $online = EventIsOnline::sql('c', 'cs');
         $since = $now->modify('-' . (OnlineRound::MAX_UNOFFICIAL_DAYS + 1) . ' days');
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, category: string, team_size: null|int, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, unofficial_days: int, timezone: null|string, country: null|string, series_country: null|string, pieces: null|int}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, category: string, team_size: null|int, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, unofficial_days: int, extra_minutes: null|int, timezone: null|string, country: null|string, series_country: null|string, pieces: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT cr.id AS round_id, cr.name AS round_name, c.id AS competition_id, c.name AS competition_name, cr.category,
     cr.team_size, cr.minutes_limit, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at,
-    o.unofficial_days, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
+    o.unofficial_days, o.extra_minutes, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
     (SELECT SUM(p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = cr.id) AS pieces
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
@@ -72,6 +72,7 @@ SQL,
                 $row['minutes_limit'] ?? 0,
                 $row['unofficial_days'],
                 $now,
+                $row['extra_minutes'],
             );
 
             if ($closesAt === null) {

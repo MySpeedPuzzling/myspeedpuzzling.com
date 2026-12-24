@@ -113,12 +113,13 @@ final class ArtistFilterSurfacesTest extends WebTestCase
         self::assertGreaterThan(0, $others->count());
         self::assertSame('[]', $others->first()->attr('data-artists'));
 
-        // The select is there from the first paint (shown by the script it pushed the list down), without an artist hidden
-        self::assertCount(1, $crawler->filter('[data-collection-filter-target="artistWrapper"]:not([hidden]) select[data-collection-filter-target="artist"]'));
+        // Offered while a puzzle names an artist, not at all without one
+        self::assertCount(1, $crawler->filter('.filter-bar > [data-filter-pill="artist"]:not([hidden])'));
+        self::assertCount(1, $crawler->filter('[data-filter-part="artist"]:not([hidden]) select[data-collection-filter-target="artist"]'));
 
         self::linkArtists(PuzzleFixture::PUZZLE_4000, []);
         $crawler = $client->request('GET', '/en/wish-list/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(1, $crawler->filter('[data-collection-filter-target="artistWrapper"][hidden]'));
+        self::assertCount(0, $crawler->filter('[data-filter-pill="artist"], [data-filter-part="artist"]'));
     }
 
     public function testTheMarketplaceFiltersByArtist(): void
@@ -138,7 +139,7 @@ final class ArtistFilterSurfacesTest extends WebTestCase
             self::assertSame(PuzzleFixture::PUZZLE_500_01, $item->puzzleId);
         }
 
-        self::assertSame(ArtistFixture::ARTIST_MILO, $crawler->filter('.artist-filter-wrapper option[selected]')->attr('value'));
+        self::assertSame(ArtistFixture::ARTIST_MILO, $crawler->filter('#marketplace-artist option[selected]')->attr('value'));
         self::assertStringContainsString('artist=' . ArtistFixture::ARTIST_MILO, $marketplace->getReturnUrl());
 
         // An artist no listing names is no filter (the select could not show it)
@@ -170,7 +171,7 @@ final class ArtistFilterSurfacesTest extends WebTestCase
 
         // Not an artist id = no filter
         $results = $this->solvedPuzzles($client, ['artist' => 'nonsense']);
-        self::assertNull($results->artist);
+        self::assertSame('', $results->artist);
         self::assertSame(0, $results->getActiveFiltersCount());
     }
 

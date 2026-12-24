@@ -11,6 +11,11 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * organiser's tools and the public round page both rank through it, so they never disagree:
  * - finished results by seconds, fastest first;
  * - then unfinished results by pieces placed, most first;
+ * - a round with extra time (docs/features/online-competitions/extra-time.md, Jan 2026-12-23) splits both by the
+ *   entry's mark (RoundEntryResult::$inExtraTime): 1) finished within the limit, 2) finished in the extra time, 3) not
+ *   finished, stopped at the limit, 4) not finished after keeping going - each by its own order above. Without a mark
+ *   (every round without extra time) nothing changes; a caller that never reads the mark (leagues, standings: their own
+ *   scoring) ranks as before;
  * - equal results share a rank, the next rank skips ("1, 2, 2, 4");
  * - did not start and no result yet are unranked (null).
  * Computed on every read, never stored. Hiding rows from a viewer (blocklist) happens after ranking, without
@@ -115,10 +120,10 @@ final readonly class OfficialResultsRanking
     private static function group(RoundEntryResult $result): int
     {
         return match (true) {
-            $result->isFinished() => 0,
-            $result->isUnfinished() => 1,
-            $result->didNotStart => 2,
-            default => 3,
+            $result->isFinished() => $result->inExtraTime ? 1 : 0,
+            $result->isUnfinished() => $result->inExtraTime ? 3 : 2,
+            $result->didNotStart => 4,
+            default => 5,
         };
     }
 }

@@ -1,0 +1,211 @@
+/**
+ * The list behind ⋯ (DESIGN.md "The List Rule", templates/action_list/): a Bootstrap dropdown whose menu has the class
+ * `action-list`. On a computer and a tablet it opens beside its button, that is Bootstrap and CSS alone. On a phone the same
+ * `<ul>` comes from the bottom over the whole width, its name and a × on top and the page dimmed behind it.
+ *
+ * It never leaves its place in the page: it is a `popover` for as long as it is open, which the browser paints above
+ * everything, an open window too. So its forms, frames, Live actions and streams work as ever. A browser without popovers
+ * keeps the small list beside the button.
+ *
+ * - Whoever listens to a click around the list (row_link_controller.js) hears only presses on its lines.
+ * - A tap beside it lands on the shade, never on what lies under it.
+ * - The focus moves into the list and comes back to the button.
+ */
+import { ignoreSecondClick } from './question.js';
+
+const PHONE = '(max-width: 575.98px)';
+const LINE = 'a, button, input, select, textarea, label';
+// As long as the list takes to go down (_action-list.scss)
+export const CLOSING_MS = 200;
+
+let bootstrapDropdown = null;
+let open = null;
+// The last thing touched was a key: the focus goes to the first line, not to the list itself - Safari would draw a tapped
+// list's first line as chosen
+let byKey = false;
+
+/** @param {typeof import('bootstrap').Dropdown} Dropdown */
+export function installActionLists(Dropdown) {
+    bootstrapDropdown = Dropdown;
+    const phone = window.matchMedia(PHONE);
+
+    document.addEventListener('shown.bs.dropdown', (event) => {
+        const menu = event.target.parentElement?.querySelector(':scope > .action-list');
+
+        if (menu) {
+            open?.end();
+            open = new ActionList(event.target, menu, phone.matches && typeof menu.showPopover === 'function');
+        }
+    });
+    document.addEventListener('hide.bs.dropdown', (event) => open?.toggle === event.target && open.leave());
+    document.addEventListener('hidden.bs.dropdown', (event) => open?.toggle === event.target && open.left());
+    window.addEventListener('pointerdown', () => { byKey = false; }, true);
+    window.addEventListener('keydown', () => { byKey = true; }, true);
+    phone.addEventListener('change', () => open?.hide());
+    // The copy Turbo keeps for Back has no open list in it
+    document.addEventListener('turbo:before-cache', () => {
+        open?.hide();
+        open?.end();
+    });
+}
+
+class ActionList {
+    constructor(toggle, menu, fromBottom) {
+        this.toggle = toggle;
+        this.menu = menu;
+        this.shade = null;
+        this.head = null;
+        this.listeners = new AbortController();
+
+        menu.addEventListener('click', (event) => this.click(event), { signal: this.listeners.signal });
+
+        if (fromBottom) {
+            this.rise();
+        }
+
+        menu.tabIndex = -1;
+        ((byKey && lines(menu)[0]) || menu).focus({ preventScroll: true });
+    }
+
+    rise() {
+        const { signal } = this.listeners;
+
+        this.head = headOf(this.menu);
+        this.menu.prepend(this.head);
+
+        // Beside the list in the page: a row that is replaced takes both with it
+        this.shade = document.createElement('div');
+        this.shade.className = 'action-list-shade';
+        this.shade.popover = 'manual';
+        this.shade.addEventListener('pointerdown', (event) => event.preventDefault(), { signal });
+        this.shade.addEventListener('mousedown', (event) => event.preventDefault(), { signal });
+        this.shade.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (event.detail > 0) {
+                ignoreSecondClick();
+            }
+
+            this.hide();
+        });
+        this.menu.after(this.shade);
+        this.shade.showPopover();
+
+        this.menu.popover = 'manual';
+        this.menu.showPopover();
+        this.menu.scrollTop = 0;
+        this.menu.toggleAttribute('data-scrolls', this.menu.scrollHeight > this.menu.clientHeight);
+    }
+
+    click(event) {
+        if (event.target.closest('[data-list-close-button]')) {
+            event.stopPropagation();
+            this.hide();
+        } else if (event.target.closest(LINE) === null || !this.menu.contains(event.target.closest(LINE))) {
+            // The name, a gap, a line that is off: nothing happens, in the list or around it
+            event.stopPropagation();
+        }
+    }
+
+    hide() {
+        bootstrapDropdown.getInstance(this.toggle)?.hide();
+    }
+
+    leave() {
+        this.hadFocus = this.menu.contains(document.activeElement);
+    }
+
+    left() {
+        if (this.hadFocus) {
+            this.toggle.focus({ preventScroll: true });
+        }
+
+        if (this.shade === null) {
+            this.end();
+
+            return;
+        }
+
+        this.menu.setAttribute('data-closing', '');
+        this.shade.setAttribute('data-closing', '');
+        this.closing = setTimeout(() => this.end(), CLOSING_MS);
+    }
+
+    end() {
+        clearTimeout(this.closing);
+        this.listeners.abort();
+        this.head?.remove();
+        this.shade?.remove();
+        // Without the attribute it is a dropdown menu again, closed
+        this.menu.removeAttribute('popover');
+        this.menu.removeAttribute('data-closing');
+        this.menu.removeAttribute('data-scrolls');
+        this.menu.removeAttribute('tabindex');
+
+        if (open === this) {
+            open = null;
+        }
+    }
+}
+
+// The bar of ticked rows has lines for phones only
+const lines = (menu) => [...menu.querySelectorAll('.dropdown-item:not(.disabled, :disabled)')].filter((line) => line.getClientRects().length > 0);
+
+function headOf({ dataset }) {
+    const head = document.createElement('li');
+    head.className = 'action-list-head';
+
+    const picture = pictureOf(dataset);
+
+    if (picture !== null) {
+        head.append(picture);
+    }
+
+    const words = document.createElement('div');
+    words.className = 'action-list-name';
+    words.append(element('b', dataset.listTitle));
+
+    if (dataset.listNote) {
+        words.append(element('small', dataset.listNote));
+    }
+
+    const close = element('button', '');
+    close.type = 'button';
+    close.className = 'btn-close';
+    close.setAttribute('aria-label', dataset.listClose);
+    close.setAttribute('data-list-close-button', '');
+    head.append(words, close);
+
+    return head;
+}
+
+function pictureOf({ listPicture, listPictureFrom }) {
+    const found = listPictureFrom ? document.querySelector(listPictureFrom)?.cloneNode(true) : null;
+
+    if (!listPicture && !found) {
+        return null;
+    }
+
+    const box = document.createElement('span');
+    box.className = 'action-list-picture';
+    box.setAttribute('aria-hidden', 'true');
+
+    if (found) {
+        box.append(found);
+    } else {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = listPicture;
+        box.append(image);
+    }
+
+    return box;
+}
+
+function element(name, text) {
+    const made = document.createElement(name);
+    made.textContent = text;
+
+    return made;
+}

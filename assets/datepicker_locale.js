@@ -113,7 +113,8 @@ export function isTouchFirst(win = globalThis) {
  * name: its <label for> points at the hidden original, so the shown input is labelled by that label (given an id when
  * it has none) and described like the original (help, errors). A label wrapped around the field labels the shown
  * input by itself. With `retarget` (the device's own input) the label's `for` moves to it, so tapping the label opens
- * the picker. Nothing changes for an input without a label or without a second input.
+ * the picker. "Go to the first one" of a refused form (form/_end.html.twig) leads to it as well: nothing can go to a
+ * hidden input. Nothing changes for an input without a label or without a second input.
  */
 export function labelShownInput(original, shownInput, { retarget = false } = {}) {
     if (!original || !shownInput || !original.id) {
@@ -139,11 +140,57 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
         shownInput.setAttribute('aria-labelledby', label.id);
     }
 
+    for (const link of doc.querySelectorAll('.form-end-wrong a')) {
+        if (link.getAttribute('href') === `#${original.id}`) {
+            if (!shownInput.id) {
+                shownInput.id = `${original.id}-shown`;
+            }
+
+            link.setAttribute('href', `#${shownInput.id}`);
+        }
+    }
+
     const describedBy = original.getAttribute('aria-describedby');
 
     if (describedBy) {
         shownInput.setAttribute('aria-describedby', describedBy);
     }
+}
+
+/**
+ * A calendar over a window (`.modal`) lies on <body>, so the window knows nothing about it. While it is open it goes along
+ * when the window scrolls, and Escape closes only the calendar: the window's own Escape would take the whole form away.
+ * Call it once the picker is made. A calendar kept inside its field (`static`) scrolls by itself.
+ */
+export function openOverWindow(instance) {
+    const opened = instance.element.closest('.modal');
+
+    if (!opened || !instance.calendarContainer || instance.config.inline) {
+        return;
+    }
+
+    const view = opened.ownerDocument.defaultView;
+    let listening = null;
+    const stop = () => listening?.abort();
+    const start = () => {
+        stop();
+        listening = new view.AbortController();
+        const { signal } = listening;
+
+        opened.addEventListener('scroll', () => instance.config.static || instance._positionCalendar(), { capture: true, passive: true, signal });
+        // Before anybody else hears the key
+        view.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                instance.close();
+            }
+        }, { capture: true, signal });
+    };
+
+    instance.config.onOpen.push(start);
+    instance.config.onClose.push(stop);
+    instance.config.onDestroy.push(stop);
 }
 
 // The alt input's "formats": not flatpickr tokens, only recognised by the formatDate hook below

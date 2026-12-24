@@ -1,9 +1,13 @@
 {# Who sees the owner's list, in the quiet line under its name: a link to the settings where it is changed. The eye and the
    crossed eye are one pair; a lock means "members only" (docs/design-system/icons.md).
-   Variables: visibility ('public' | 'private' | 'shared'), edit_path #}
+   Variables: visibility ('public' | 'private' | 'shared'), edit_path (null = said, not a link: who may not change it) #}
+{% if edit_path is null -%}
+<span data-testid="collection-visibility">
+{%- else -%}
 <a href="{{ edit_path }}" data-turbo="true" data-turbo-frame="modal-frame" data-testid="collection-visibility"{% if visibility == 'private' %} title="{{ 'collections.change_to_public_hint'|trans }}"{% endif %}>
+{%- endif %}
     {%- if visibility == 'shared' -%}{{ own_icon('team', 'line', 'bi me-1') }}{{ 'collection_sharing.visibility_shared'|trans }}
     {%- elseif visibility == 'public' -%}<i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'collections.public'|trans }}
     {%- else -%}{{ own_icon('hidden', 'line', 'me-1') }}{{ 'collections.private'|trans }}
     {%- endif -%}
-</a>
+{%- if edit_path is null -%}</span>{%- else -%}</a>{%- endif %}

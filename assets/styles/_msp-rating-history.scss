@@ -2,8 +2,8 @@
 // card's story and the profile's rating block. A lost place is quiet grey on purpose - most places drop every week
 // without anybody doing anything wrong; a gained one is green; "New" is violet.
 
-$msp-move-up: #188a5c;
-$msp-move-down: #7d879c;
+$msp-move-up: $success-ink;
+$msp-move-down: $gray-600;
 $msp-move-new: #6a5bd6;
 $msp-teal: #1d6f6b;
 
@@ -40,28 +40,6 @@ $msp-teal: #1d6f6b;
 // A ladder row opens the rating card
 .lb-row-card {
     cursor: pointer;
-
-    // The place's movement as a small mark on the rank cell's corner next to the photo - no second line in the row: a
-    // gain at the top corner, a loss (and "New") at the bottom one
-    td.rank {
-        position: relative;
-        padding-right: .875rem;
-    }
-
-    .lb-move {
-        position: absolute;
-        right: -.375rem;
-        bottom: .25rem;
-        z-index: 1;
-        margin: 0;
-        font-size: .625rem;
-        line-height: 1;
-    }
-
-    .lb-move.lb-move-up {
-        bottom: auto;
-        top: .5rem;
-    }
 }
 
 // The season sneak peek under the ladder's title
@@ -85,8 +63,8 @@ $msp-teal: #1d6f6b;
     gap: .3rem;
     padding: .25rem .625rem;
     border-radius: 999px;
-    background: #f0f2f5;
-    color: #373f50;
+    background: $gray-200;
+    color: $gray-800;
     font-size: .8125rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -105,98 +83,19 @@ $msp-teal: #1d6f6b;
 // "Get your MSP Rating": folds to one line, remembered (collapsible_hint_controller.js)
 .msp-qualify {
     margin-bottom: 1rem;
-    @include white-card;
-
-    &[open] .msp-qualify-chevron {
-        transform: rotate(180deg);
-    }
-}
-
-.msp-qualify-summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .625rem;
-    row-gap: .125rem;
-    min-height: 48px;
-    padding: .625rem .875rem;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
 
     .own-icon {
+        margin-top: .1875rem;
         font-size: 1.125rem;
     }
-}
 
-.msp-qualify-title {
-    color: #222;
-    font-weight: 500;
-}
-
-.msp-qualify-counts {
-    flex: 1 1 auto;
-    color: $gray-600;
-    font-size: .8125rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.msp-qualify-chevron {
-    margin-left: auto;
-    color: $gray-600;
-    transition: transform .15s ease;
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+    .fold-note {
+        font-variant-numeric: tabular-nums;
     }
-}
 
-.msp-qualify-body {
-    max-width: 46rem;
-    padding: 0 .875rem .875rem;
-}
-
-.msp-qualify-row {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    margin-bottom: .5rem;
-    font-size: .875rem;
-}
-
-.msp-qualify-label {
-    flex: 0 0 9rem;
-    color: #4b566b;
-}
-
-.msp-qualify-bar {
-    flex: 1 1 auto;
-    height: 6px;
-    border-radius: 3px;
-    background: #eef0f4;
-    overflow: hidden;
-
-    > span {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: $primary;
-
-        &.is-done {
-            background: $success;
-        }
+    .fold-body {
+        max-width: 46rem;
     }
-}
-
-.msp-qualify-value {
-    flex: 0 0 auto;
-    min-width: 3.25rem;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: #373f50;
 }
 
 // "This week on the ladder"
@@ -330,47 +229,18 @@ $msp-teal: #1d6f6b;
     color: $gray-600;
 }
 
-// "What counts" under the rating's story (msp_rating/_story.html.twig): folded to one line, a short list when open
+// "What counts" under the rating's story: folded to one line, a short list when open
 .msp-what-counts {
     margin-top: .75rem;
-    border-top: 1px solid #eef0f4;
+    border-top: 1px solid $gray-300;
 
-    &[open] .msp-what-counts-chevron {
-        transform: rotate(180deg);
+    .fold-count {
+        margin-left: .25rem;
     }
-}
 
-.msp-what-counts-summary {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.msp-what-counts-title {
-    color: #222;
-    font-size: .875rem;
-    font-weight: 500;
-}
-
-.msp-what-counts-count {
-    color: $gray-600;
-    font-size: .8125rem;
-}
-
-.msp-what-counts-chevron {
-    margin-left: auto;
-    color: $gray-600;
-    transition: transform .15s ease;
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+    // The card around it has its own room at the end
+    .msp-profile-history & > .fold-body {
+        padding-bottom: 0;
     }
 }
 
@@ -387,7 +257,7 @@ $msp-teal: #1d6f6b;
     padding: .5rem 0;
 
     & + & {
-        border-top: 1px solid #f3f4f7;
+        border-top: 1px solid $gray-300;
     }
 }
 
@@ -429,7 +299,7 @@ $msp-teal: #1d6f6b;
     align-items: center;
     gap: .25rem .5rem;
     padding-left: calc(40px + .625rem);
-    color: #4b566b;
+    color: $gray-700;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
 }
@@ -453,8 +323,8 @@ $msp-teal: #1d6f6b;
 .msp-what-counts-bonus {
     padding: 0 .4375rem;
     border-radius: 999px;
-    background: #f3f5f9;
-    color: #4b566b;
+    background: $gray-200;
+    color: $gray-700;
     white-space: nowrap;
 }
 
@@ -473,8 +343,8 @@ $msp-teal: #1d6f6b;
 }
 
 // The rating card's middle (msp_rating/_card_story.html.twig) between the parts it shares with the player card
-.msp-card .players-card-tiles .lb-move,
-.msp-card .players-card-tiles .lb-move-points {
+.msp-card .players-card-numbers .lb-move,
+.msp-card .players-card-numbers .lb-move-points {
     display: inline;
     margin: 0;
     font-size: .75rem;
@@ -519,25 +389,6 @@ $msp-teal: #1d6f6b;
     }
 }
 
-.msp-card-counting {
-    > summary {
-        list-style: none;
-        cursor: pointer;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] {
-        padding-bottom: .75rem;
-
-        .msp-what-counts-chevron {
-            transform: rotate(180deg);
-        }
-    }
-}
-
 // The profile's block
 .msp-profile-history {
     display: grid;
@@ -554,7 +405,26 @@ $msp-teal: #1d6f6b;
 }
 
 .msp-profile-history-loading {
-    min-height: 22rem;
+    // Two charts, under each other on a phone
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 32.375rem;
+
+    @media (min-width: 768px) {
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        min-height: 22rem;
+    }
+
+    .ls-bar { grid-column: 1 / -1; width: 45%; margin: .25rem 0; }
+
+    // In the chart's place, inside the card
+    .ls-shapes:has(> &) ~ .ls-slow {
+        top: 2.75rem;
+        right: 1px;
+        bottom: 1px;
+        left: 1px;
+        border-radius: 0 0 $card-border-radius $card-border-radius;
+    }
 }
 
 .msp-profile-history-heading {

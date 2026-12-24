@@ -58,45 +58,40 @@
     {% if not ranking_opted_out and not is_rated and logged_player is not null and not logged_player.isPrivateProfile and rating_progress is not null %}
         {% set fa_done = rating_progress.first_attempts >= min_first_attempts %}
         {% set ts_done = rating_progress.total_solves >= min_total_solves %}
-        <details class="msp-qualify" data-testid="rating-qualification"{% if not qualification_folded %} open{% endif %}
-                 {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}) }}
-                 data-action="toggle->collapsible-hint#toggled">
-            <summary class="msp-qualify-summary">
-                {{ own_icon('place', 'line', 'bi text-primary flex-shrink-0') }}
-                <span class="msp-qualify-title">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</span>
-                <span class="msp-qualify-counts">
-                    {{ min(rating_progress.first_attempts, min_first_attempts) }}/{{ min_first_attempts }} {{ 'puzzle_intelligence.elo.progress_first_attempts'|trans|lower }}
-                    · {{ min(rating_progress.total_solves, min_total_solves) }}/{{ min_total_solves }} {{ 'puzzle_intelligence.elo.progress_total_solves'|trans|lower }}
-                </span>
-                <i class="bi bi-chevron-down msp-qualify-chevron" aria-hidden="true"></i>
-            </summary>
-            <div class="msp-qualify-body">
+        {% embed '_fold.html.twig' with {fold: {
+            title: 'puzzle_intelligence.elo.qualification_title'|trans,
+            note: 'puzzle_intelligence.elo.progress_counts'|trans({
+                '%first%': min(rating_progress.first_attempts, min_first_attempts), '%first_needed%': min_first_attempts,
+                '%total%': min(rating_progress.total_solves, min_total_solves), '%total_needed%': min_total_solves,
+            }),
+            card: true,
+            class: 'msp-qualify',
+            test_id: 'rating-qualification',
+            open: not qualification_folded,
+            attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}).toArray()|merge({'data-action': 'toggle->collapsible-hint#toggled'}),
+        }} %}
+            {% block lead %}{{ own_icon('place', 'line', 'bi text-primary flex-shrink-0') }}{% endblock %}
+            {% block body %}
                 <p class="text-muted fs-sm mb-2">{{ 'puzzle_intelligence.elo.qualification_desc'|trans }}</p>
                 {% for need in [
                     {label: 'puzzle_intelligence.elo.progress_first_attempts', have: rating_progress.first_attempts, needed: min_first_attempts, done: fa_done},
                     {label: 'puzzle_intelligence.elo.progress_total_solves', have: rating_progress.total_solves, needed: min_total_solves, done: ts_done},
                 ] %}
-                    <div class="msp-qualify-row">
-                        <span class="msp-qualify-label">
-                            <i class="bi bi-{{ need.done ? 'check-circle-fill text-success' : 'circle text-muted' }} me-1" aria-hidden="true"></i>
-                            {{ need.label|trans }}
-                        </span>
-                        <span class="msp-qualify-bar" aria-hidden="true"><span class="{{ need.done ? 'is-done' }}" style="width: {{ (min(need.have, need.needed) / need.needed * 100)|round }}%"></span></span>
-                        <span class="msp-qualify-value">{{ need.have }}/{{ need.needed }}</span>
-                    </div>
+                    {% set need_name %}<i class="bi bi-{{ need.done ? 'check-circle-fill text-success' : 'circle text-muted' }} me-1" aria-hidden="true"></i>{{ need.label|trans }}{% endset %}
+                    {{ include('_progress.html.twig', {name: need_name, number: need.have ~ ' / ' ~ need.needed, percent: need.have / need.needed * 100, you: true, class: loop.first and rating_progress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-3'}, with_context = false) }}
                     {% if loop.first and rating_progress.first_attempts_not_counted_yet > 0 %}
-                        <small class="d-block text-muted mb-2" data-testid="rating-progress-not-counted-yet">
+                        <small class="d-block text-muted mb-3" data-testid="rating-progress-not-counted-yet">
                             {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': rating_progress.first_attempts_not_counted_yet}) }}
                             &middot; {{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}
                         </small>
                     {% endif %}
                 {% endfor %}
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-2 small">
                     <a class="btn btn-outline-primary btn-sm" href="{{ path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()) }}">{{ 'msp_rating.qualify.picker'|trans }}</a>
-                    <button type="button" class="btn btn-link btn-sm text-muted" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'msp_rating.qualify.fold'|trans }}</button>
+                    <button type="button" class="link-button link-button--quiet" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'msp_rating.qualify.fold'|trans }}</button>
                 </div>
-            </div>
-        </details>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 
     {# A tap on a person opens their rating card (MspRatingCardController) #}

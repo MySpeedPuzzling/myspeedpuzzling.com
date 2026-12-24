@@ -12,9 +12,16 @@ $lb-avatar: 28px;
 $lb-avatar-sm: 22px;
 // Under the tier icon: avatar + its 2 px margin + the 3 px gap of .lb-player
 $lb-indent: $lb-avatar + 5px;
+// The embed sets its own (standing_embed.scss)
+$lb-event-icon: $primary-ink !default;
+$lb-avatar-ground: $shape-bar !default;
+$lb-stripe: $gray-100 !default;
+$lb-silver: $progress-track !default;
+$lb-line-colour: $gray-300 !default;
+$lb-guest-ink: $text-soft !default;
 // Three sizes in a row - 14 px what you read (names, times, puzzle names, rank), 12 px what supports it (dates, pieces ·
 // brand, gaps, PPM), 11 px pills - and two colours: #111 and this grey (user feedback: too many sizes and greys)
-$lb-secondary: #5b616d;
+$lb-secondary: $text-soft !default;
 
 // Tint of an avatar without a photo, picked by the last hex digit of the player id
 $lb-tints: (
@@ -162,13 +169,13 @@ $lb-tints: (
 }
 
 .lb-avatar-private {
-    background: #eceef2;
+    background: $lb-avatar-ground;
     color: #8a909c;
 }
 
 .lb-tint-guest {
-    background: #eceef2;
-    color: #6c727f;
+    background: $lb-avatar-ground;
+    color: $lb-guest-ink;
 }
 
 @each $digit in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, a, b, c, d, e, f) {
@@ -289,7 +296,7 @@ a.lb-name,
     .bi {
         flex-shrink: 0;
         font-size: .6875rem;
-        color: #d63c42;
+        color: $lb-event-icon;
     }
 }
 
@@ -386,8 +393,8 @@ a.lb-event-link:focus-visible {
     bottom: 2px;
     padding: 0 4px;
     border-radius: 6px;
-    background: rgba(0, 0, 0, .6);
-    color: #fff;
+    background: rgba($black, .6);
+    color: $white;
     font-size: 10px;
     font-weight: 600;
     line-height: 16px;
@@ -539,7 +546,7 @@ a.lb-event-link:focus-visible {
 .lb-table,
 .ps-table {
     > tbody > tr:nth-of-type(even):not(.table-active-player) > * {
-        background-color: #f9fafb;
+        background-color: $lb-stripe;
     }
 }
 
@@ -549,38 +556,6 @@ a.lb-event-link:focus-visible {
     left: -5px;
 }
 
-
-// Plain player lists (puzzlers page, players of a country): avatar with the flag · name · #CODE
-.player-list-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 4px 0;
-
-    .lb-player {
-        flex: 0 1 auto;
-    }
-
-    a.lb-name {
-        color: #111;
-        font-weight: 400;
-    }
-}
-
-.player-list-code {
-    flex-shrink: 0;
-    font-size: .75rem;
-    color: $lb-secondary;
-}
-
-.player-list-count {
-    flex-shrink: 0;
-    // Three digits wide, so the avatars line up under each other
-    width: 3.4em;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
 
 // Extra small avatar (marketplace cards)
 .lb-avatar.lb-avatar-xs {
@@ -739,8 +714,7 @@ a.lb-event-link:focus-visible {
 // 14 px for names, times and puzzle names in every ranking row, at every width - one size, no growing on wider
 // screens (user feedback: too many font sizes)
 .lb-table,
-.ps-table,
-.player-list-item {
+.ps-table {
     font-size: .875rem;
 }
 
@@ -790,89 +764,10 @@ a.lb-event-link:focus-visible {
     }
 }
 
-// The tab's numbers above the leaderboard (PuzzleTimes): fastest · median · average · the viewer's best, equal cells
-// in one rounded strip (the 1px gaps over the strip's background are the dividers); the viewer's cell is tinted and
-// jumps to their row. Four cells fold into two rows on phones - "Durchschnitt" does not fit a quarter of 375 px
-.lb-stats {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 1px;
-    margin-top: .75rem;
-    border: 1px solid #eceef2;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #eceef2;
-}
-
-@media (max-width: 575.98px) {
-    .lb-stats-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-flow: row;
-    }
-}
-
-.lb-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-    padding: .5rem .625rem .45rem;
-    background: #fff;
-}
-
-.lb-stat-label {
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-    font-size: .75rem;
-    line-height: 1.3;
-    color: $lb-secondary;
-
-    // The cup of the fastest time, the median/average icons of the stats, the lightning for one's best
-    .bi {
-        font-size: .6875rem;
-    }
-
-    .stat-icon {
-        flex-shrink: 0;
-        width: 13px;
-        height: 13px;
-    }
-}
-
-.lb-stat-value {
-    font-size: 1rem;
-    line-height: 1.3;
-    color: #111;
-    font-variant-numeric: tabular-nums;
-}
-
-.lb-stat-note {
-    font-size: .75rem;
-    line-height: 1.3;
-    color: #a8393b;
-    font-variant-numeric: tabular-nums;
-}
-
-.lb-stat-mine {
-    background: #fff4f4;
-    text-decoration: none;
-
-    .lb-stat-label {
-        color: #a8393b;
-    }
-
-    &:hover .lb-stat-value,
-    &:focus-visible .lb-stat-value {
-        text-decoration: underline;
-    }
-}
-
 // The viewer's own attempts in one slim block under the numbers
 .lb-mine {
     margin-top: .5rem;
-    color: #4b566b;
+    color: $gray-700;
 }
 
 // The parts get the whole width - "All my times" sits under them, so "Latest time … (date)" never breaks for it
@@ -954,7 +849,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 
         &.active,
         &.active:hover {
-            color: #fff;
+            color: $white;
             background-color: $primary;
             border-color: $primary;
         }
@@ -983,7 +878,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 }
 
 .lb-rank-podium-2 {
-    background: #e2e5ea;
+    background: $lb-silver;
     color: #383d45;
 }
 
@@ -992,18 +887,15 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     color: #5e3512;
 }
 
-.official-qualified-badge {
-    background: #d9f2e3;
-    color: #17633a;
-}
-
 .lb-table .official-profile-action {
     margin: 4px 0 2px $lb-indent;
 }
 
-.round-player-times > summary {
-    padding: .5rem 0;
-    cursor: pointer;
+// On a phone the button reaches under the result: it stands below the "Extra time" label there, not behind it
+@include media-breakpoint-down(sm) {
+    .lb-table tr:has([data-official-extra-time]) .official-profile-action {
+        margin-top: 1.75rem;
+    }
 }
 
 // A pick round's chosen puzzles on the public round page (competition toolkit A5, round_results/_entry_puzzles.html.twig)
@@ -1028,10 +920,10 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     column-gap: 4px;
     max-width: 100%;
     padding: 1px 8px;
-    border: 1px solid var(--#{$prefix}border-color, #dee2e6);
+    border: 1px solid var(--#{$prefix}border-color, $lb-line-colour);
     // Not a full pill: on a phone a chip may take two lines
     border-radius: .75rem;
-    background: var(--#{$prefix}body-bg, #fff);
+    background: var(--#{$prefix}body-bg, $white);
 
     &.is-done {
         border-color: #b5e2c6;
@@ -1169,17 +1061,13 @@ $lb-relax-ink: #7a5a2e;
 }
 
 // Progress boards (Level, Achievement Points, Karma - templates/xp_leaderboard.html.twig, docs/features/leaderboards.md
-// "Progress boards"): the board's own name like the MSP Rating's header, the filters in one quiet row, the period as a
-// segmented switch, the rarest achievement next to the points
+// "Progress boards"): the board's own name like the MSP Rating's header, the period as a segmented switch, then the
+// filters' pills (_filters.scss), the rarest achievement next to the points
 .lb-board-head {
     display: flex;
     flex-direction: column;
     gap: .375rem;
     margin-bottom: 1rem;
-
-    h1 {
-        color: #222;
-    }
 }
 
 .lb-board-filters {
@@ -1187,27 +1075,7 @@ $lb-relax-ink: #7a5a2e;
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem .75rem;
-    margin-bottom: 1rem;
-}
-
-.lb-board-country {
-    display: flex;
-    flex: 1 1 10rem;
-    max-width: 260px;
-    min-width: 0;
-
-    .country-select-wrapper.progression-country-select {
-        flex: 1 1 auto;
-        max-width: none;
-
-        .ts-wrapper .ts-control {
-            min-height: 40px;
-        }
-    }
-}
-
-.lb-board-favorites {
-    min-height: 40px;
+    margin-bottom: .75rem;
 }
 
 .lb-solver-marked {

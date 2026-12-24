@@ -13,7 +13,7 @@
     </div>
 {% elseif boxes is not empty %}
     <fieldset class="box-choice mb-3" data-action="change->puzzle-collection-form#boxPicked">
-        <legend class="form-label">{{ question|trans }}</legend>
+        {{ include('form/_label.html.twig', {tag: 'legend', words: question|trans}, with_context: false) }}
         <label class="box-choice-option">
             <input type="radio" class="form-check-input" name="box" value="" {{ chosen is null ? 'checked' }}>
             <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true"></span>

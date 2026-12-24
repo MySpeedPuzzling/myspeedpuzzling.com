@@ -8,7 +8,7 @@
 {% set is_member = context.isMember %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-resolve" data-testid="insights-section-resolve">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.resolve.question', title: 'insights.resolve.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.resolve.question', title: 'insights.resolve.title', badge_text: 'insights.badge.members'}) }}
 
     {% if radar is null %}
         <p class="ins-take" data-testid="insights-predictions-off">

@@ -32,7 +32,7 @@ final class SiteFooterTest extends WebTestCase
         self::assertCount(1, $footer->filter('.footer-newsletter form[action="/en/newsletter/subscribe"]'));
         self::assertCount(4, $footer->filter('.footer-popular details.footer-popular-group'));
         self::assertSame(['Discover', 'Track', 'Learn', 'MySpeedPuzzling'], $footer->filter('.footer-columns h2')->each(static fn (Crawler $heading): string => $heading->text()));
-        self::assertCount(0, $footer->filter('.footer-columns .badge'), 'No "New" badges in the footer');
+        self::assertCount(0, $footer->filter('.footer-columns .badge, .footer-columns .label-pill'), 'No "New" badges in the footer');
         self::assertCount(0, $footer->filter('.footer-newsletter-off'));
     }
 
@@ -110,7 +110,7 @@ final class SiteFooterTest extends WebTestCase
         self::assertTrue($this->newsletterEnabled($browser));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The monthly news e-mail is on.', $crawler->filter('.alert')->text());
+        self::assertStringContainsString('The monthly news e-mail is on.', $crawler->filter('[data-flash="success"]')->text());
         self::assertCount(0, $crawler->filter('footer .footer-newsletter-off'));
     }
 

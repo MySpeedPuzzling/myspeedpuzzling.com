@@ -6,7 +6,7 @@
 
 $rp-tile-phone: 96px;
 $rp-tile-radius: 8px;
-$rp-tile-ground: #eef0f4;
+$rp-tile-ground: $gray-200;
 
 .rp-strip {
     margin-bottom: 1rem;
@@ -98,14 +98,14 @@ $rp-tile-ground: #eef0f4;
     align-items: center;
     justify-content: center;
     background: rgba(20, 24, 32, .55);
-    color: #fff;
+    color: $white;
     font-size: 1rem;
     font-weight: 500;
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-        color: #fff;
+        color: $white;
         background: rgba(20, 24, 32, .65);
     }
 }
@@ -274,7 +274,7 @@ $rp-tile-ground: #eef0f4;
     border: 0;
     border-radius: 50%;
     background: rgba(20, 24, 32, .55);
-    color: #fff;
+    color: $white;
     font-size: .875rem;
     line-height: 1;
 
@@ -309,7 +309,7 @@ $rp-tile-ground: #eef0f4;
     overflow: hidden;
     border-radius: 999px;
     background: rgba(20, 24, 32, .7);
-    color: #fff;
+    color: $white;
     font-size: .6875rem;
     font-weight: 500;
     line-height: 1.5;

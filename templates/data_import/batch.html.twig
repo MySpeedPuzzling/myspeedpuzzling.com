@@ -24,7 +24,7 @@
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-batch-page" data-import-flow-screen="batch" data-state="{{ batch.running ? 'running' : 'finished' }}">
     {# An "Add" that only kept rows just for the player put nothing on the profile - its heading does not say it did #}
     {% set only_kept = not batch.running and batch.unlisted > 0 and batch.results + batch.collectionItems + batch.wishListItems == 0 %}
-    <h1 class="h3 mb-3">{{ (batch.running ? (batch.onlyKeeps ? 'data_import.batch.title_keeping' : 'data_import.batch.title') : (only_kept ? 'data_import.batch.title_kept' : 'data_import.batch.title_done'))|trans }}</h1>
+    <h1 class="page-title mb-3">{{ (batch.running ? (batch.onlyKeeps ? 'data_import.batch.title_keeping' : 'data_import.batch.title') : (only_kept ? 'data_import.batch.title_kept' : 'data_import.batch.title_done'))|trans }}</h1>
 
     {% if batch.running %}
         {{ include('data_import/_adding_live.html.twig', {
@@ -75,7 +75,7 @@
 
         {# ---- What waits for an answer: question cards, ordered by what the player can do ---- #}
         {% if batch.notAdded > 0 %}
-            <h2 class="h5 mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|format_number}) }}</h2>
+            <h2 class="part-title mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|format_number}) }}</h2>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_after_add'|trans, testid: 'import-explain-wait'}, with_context = false) }}
             {{ include('data_import/_group_cards.html.twig', {
                 import_id: import.importId,
@@ -88,8 +88,8 @@
             }) }}
 
             {# Every reason in a plain sentence, and the way to the rows themselves #}
-            <details class="mb-3" data-testid="import-batch-reasons"{{ has_question ? '' : ' open' }}>
-                <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.batch.reasons'|trans }}</summary>
+            <div class="fold-list mb-3">
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.batch.reasons'|trans, wide: true, open: not has_question, test_id: 'import-batch-reasons'}} %}{% block body %}
                 <ul class="list-unstyled fs-sm mb-2">
                     {% for code, count in reasons %}
                         {% set sentence = ('data_import.reason.' ~ code)|trans %}
@@ -102,7 +102,8 @@
                 <a href="{{ path('data_import_not_added', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-batch-not-added-link">
                     <i class="bi bi-list-ul me-1" aria-hidden="true"></i>{{ 'data_import.batch.see_not_added'|trans }}
                 </a>
-            </details>
+            {% endblock %}{% endembed %}
+            </div>
         {% endif %}
 
         {# ---- The way on. With a question waiting its card carries the screen's primary - this one is then quiet ---- #}
@@ -149,10 +150,11 @@
             <p class="fs-sm text-muted" data-testid="import-batch-follow-up">{{ 'data_import.batch.follow_up'|trans }}</p>
         {% endif %}
 
+        {% if batch.skipped is not empty or batch.alreadyYours > 0 or batch.stillAdded > 0 %}
+        <div class="fold-list mb-3">
         {% if batch.skipped is not empty %}
-            <details class="mb-2 fs-sm" data-testid="import-batch-skipped">
-                <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.batch.skipped'|trans }}</summary>
-                <ul class="list-unstyled mb-0">
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.batch.skipped'|trans, wide: true, test_id: 'import-batch-skipped'}} %}{% block body %}
+                <ul class="list-unstyled fs-sm">
                     {% for code, count in batch.skipped %}
                         {% set sentence = ('data_import.reason.' ~ code)|trans %}
                         <li class="d-flex gap-2 py-1" data-testid="import-batch-skipped-reason" data-code="{{ code }}">
@@ -161,14 +163,13 @@
                         </li>
                     {% endfor %}
                 </ul>
-            </details>
+            {% endblock %}{% endembed %}
         {% endif %}
 
         {% if batch.alreadyYours > 0 %}
             {# Rows that added nothing because the player had it already - and how #}
-            <details class="mb-2 fs-sm" data-testid="import-batch-already-yours" data-rows="{{ batch.alreadyYours }}">
-                <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.after.done.added_nothing'|trans({'%count%': batch.alreadyYours, '%number%': batch.alreadyYours|format_number}) }}</summary>
-                <ul class="list-unstyled text-muted mb-2">
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.after.done.added_nothing'|trans({'%count%': batch.alreadyYours, '%number%': batch.alreadyYours|format_number}), wide: true, test_id: 'import-batch-already-yours', attr: {'data-rows': batch.alreadyYours}}} %}{% block body %}
+                <ul class="list-unstyled fs-sm mb-2">
                     {% for how, count in outcomes.alreadyYours %}
                         {% set line = ('data_import.batch.how.' ~ how)|trans({'%number%': count|format_number}) %}
                         <li class="py-1" data-testid="import-batch-how" data-how="{{ how }}" data-rows="{{ count }}">
@@ -177,22 +178,23 @@
                     {% endfor %}
                 </ul>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.on_profile'|trans, testid: 'import-explain-on-profile'}, with_context = false) }}
-            </details>
+            {% endblock %}{% endembed %}
         {% endif %}
 
         {% if batch.stillAdded > 0 %}
-            <details class="mb-3 fs-sm" data-testid="import-batch-undo">
-                <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.after.done.undo_this'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.after.done.undo_this'|trans, wide: true, test_id: 'import-batch-undo'}} %}{% block body %}
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
                 <div class="d-flex flex-column gap-2">
                     <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.batch'|trans }}
                     </a>
-                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-link text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
-                        {{ 'data_import.undo.import'|trans }}
+                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
+                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.import'|trans }}
                     </a>
                 </div>
-            </details>
+            {% endblock %}{% endembed %}
+        {% endif %}
+        </div>
         {% endif %}
     {% endif %}
 

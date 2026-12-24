@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundDivision;
 use SpeedPuzzling\Web\Entity\CompetitionStanding;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
+use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotEditable;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
@@ -33,6 +34,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
@@ -43,6 +45,7 @@ use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\PageSectionOwner;
 use SpeedPuzzling\Web\Value\PageSectionType;
+use SpeedPuzzling\Web\Value\StageSwitches;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -58,7 +61,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * links, their rounds remapped and their pictures copied to the copy's own prefix (copyDisplays()); the competitor-page
  * settings are event settings and copied as they are. Divisions are copied with each round's subset (copyDivisions()).
  * A round using online timing is copied with its settings (OnlineRound::copyTo()) - never with a link, an entry or media.
- * The stage's slide deck comes along with files of its own (copySlides()), never the stage itself.
+ * The stage's slide deck comes along with files of its own (copySlides()), never the stage itself. The Stage and
+ * Broadcast switches come along (copyStageSwitches()) - never the program link, the seats or the YouTube link.
  */
 #[AsMessageHandler]
 readonly final class DuplicateCompetitionHandler
@@ -82,6 +86,7 @@ readonly final class DuplicateCompetitionHandler
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineSlideRepository $onlineSlideRepository,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -183,6 +188,7 @@ readonly final class DuplicateCompetitionHandler
 
         $this->copyPageSections($source, $copy, $now);
         $this->copySlides($source, $copy, $now, $actor);
+        $this->copyStageSwitches($source, $copy, $now, $actor);
         // Divisions first - a standing limited to one gets the copy's division (real events L2a)
         $divisionCopies = $this->copyDivisions($source, $copy, $roundIdMap, $now);
         $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
@@ -565,6 +571,23 @@ readonly final class DuplicateCompetitionHandler
      * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
      * writes its deck meanwhile, so no StageLock.
      */
+    /**
+     * The three switches of the "Stage and spectators" card (venue-parts.md §3 "As built: A0") - the copy's Broadcast
+     * counts as on from now (its wall rule), with no program link of its own until a host makes one
+     */
+    private function copyStageSwitches(Competition $source, Competition $copy, DateTimeImmutable $now, Player $actor): void
+    {
+        $switches = $this->onlineStageSettingsRepository->switchesOf($source->id->toString());
+
+        if ($switches == StageSwitches::allOff()) {
+            return;
+        }
+
+        $settings = new OnlineStageSettings(Uuid::uuid7(), $copy, $now);
+        $settings->change($switches, $actor, $now);
+        $this->onlineStageSettingsRepository->save($settings);
+    }
+
     private function copySlides(Competition $source, Competition $copy, DateTimeImmutable $now, Player $actor): void
     {
         $position = 0;

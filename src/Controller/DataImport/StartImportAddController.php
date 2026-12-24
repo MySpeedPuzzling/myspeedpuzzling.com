@@ -101,7 +101,7 @@ final class StartImportAddController extends AbstractController
             return $running === null ? $back : $this->redirectToRoute('data_import_batch', ['importId' => $importId, 'batchId' => $running]);
         }
 
-        $this->addFlash($outcome->status === AddImportRowsOutcome::PAUSED ? 'info' : 'warning', match ($outcome->status) {
+        $this->addFlash($outcome->status === AddImportRowsOutcome::PAUSED ? 'waiting' : 'warning', match ($outcome->status) {
             AddImportRowsOutcome::PAUSED => $this->translator->trans('data_import.add.flash.paused'),
             AddImportRowsOutcome::RATE_LIMITED => $this->translator->trans('data_import.add.flash.rate_limited'),
             AddImportRowsOutcome::NOT_ADDABLE => $this->translator->trans('data_import.add.flash.not_addable'),

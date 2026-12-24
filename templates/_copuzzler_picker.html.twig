@@ -60,6 +60,9 @@
          hidePair: 'copuzzler_picker.hide_pair'|trans,
          pairHidden: 'copuzzler_picker.pair_hidden'|trans,
          hideFailed: 'copuzzler_picker.hide_failed'|trans,
+         thirdQuestion: 'copuzzler_picker.third.question'|trans,
+         thirdText: 'copuzzler_picker.third.text'|trans,
+         thirdReplace: 'copuzzler_picker.third.replace'|trans,
      }|json_encode }}">
 
     {# The shared switch; the controller reads data-mode and writes aria-checked + tabindex, the look follows them #}
@@ -116,20 +119,22 @@
             </div>
 
             {# Shown when a submit was stopped: a name typed but not added, or nobody picked (the controller's guardSubmit) #}
-            <div class="alert alert-warning py-2 px-3 mt-2 mb-0" data-copuzzler-picker-target="pending" role="alert" tabindex="-1" hidden>
-                <div data-copuzzler-picker-target="pendingText"></div>
-                <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
-                    <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="pendingAdd" data-action="copuzzler-picker#addPending"></button>
-                    <button type="button" class="btn btn-link btn-sm p-0" data-copuzzler-picker-target="pendingDiscard" data-action="copuzzler-picker#discardPending">{{ 'copuzzler_picker.pending.discard'|trans }}</button>
-                </div>
+            <div data-copuzzler-picker-target="pending" role="alert" tabindex="-1" hidden>
+                {% embed '_notice.html.twig' with {kind: 'waiting', inside: true} only %}
+                    {% block body %}<p data-copuzzler-picker-target="pendingText"></p>{% endblock %}
+                    {% block actions %}
+                        <button type="button" class="btn btn-outline-secondary" data-copuzzler-picker-target="pendingAdd" data-action="copuzzler-picker#addPending"></button>
+                        <button type="button" class="notice-link" data-copuzzler-picker-target="pendingDiscard" data-action="copuzzler-picker#discardPending">{{ 'copuzzler_picker.pending.discard'|trans }}</button>
+                    {% endblock %}
+                {% endembed %}
             </div>
 
             <div class="copuzzler-name mt-3" data-copuzzler-picker-target="nameRow" hidden>
                 <button type="button" class="btn btn-link btn-sm p-0" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
-                    <i class="ci-edit me-1"></i>{{ 'copuzzler_picker.name_it'|trans }}
+                    {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'copuzzler_picker.name_it'|trans }}
                 </button>
                 <div data-copuzzler-picker-target="nameField" hidden>
-                    <label class="form-label" for="copuzzler-team-name">{{ 'copuzzler_picker.name_label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'copuzzler_picker.name_label'|trans, for: 'copuzzler-team-name', mark: 'optional'}, with_context = false) }}
                     <input type="text" class="form-control" id="copuzzler-team-name" name="team_name" maxlength="50"
                            value="{{ filled_team_name|default('') }}"
                            autocomplete="off"
@@ -140,7 +145,22 @@
             </div>
 
             <div class="d-flex justify-content-start mt-3">
-                <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="ci-check me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
+            </div>
+        </div>
+    </div>
+
+    {# A second person tapped or typed while a pair has somebody already: the controller writes the names into the words (`data-third-words`) and opens it #}
+    <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="pair-third-title" aria-describedby="pair-third-text" data-copuzzler-picker-target="third" data-testid="copuzzler-third">
+        <div class="modal-dialog modal-question">
+            <div class="modal-content">
+                {{ include('_question_window.html.twig', {
+                    id: 'pair-third',
+                    title_attributes: {'data-third-words': 'thirdQuestion'},
+                    text_attributes: {'data-third-words': 'thirdText'},
+                    yes: {words: 'copuzzler_picker.third.team'|trans, attributes: {'data-action': 'copuzzler-picker#answerThird', 'data-answer': 'team'}},
+                    other: {words: '', attributes: {'data-action': 'copuzzler-picker#answerThird', 'data-answer': 'replace', 'data-third-words': 'thirdReplace'}},
+                }, with_context = false) }}
             </div>
         </div>
     </div>

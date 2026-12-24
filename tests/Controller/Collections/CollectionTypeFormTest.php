@@ -172,7 +172,7 @@ final class CollectionTypeFormTest extends WebTestCase
         $visitor->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="collection-counts-as-yours"]');
-        self::assertSelectorTextContains('[data-testid="collection-type-name"]', 'My puzzles');
+        self::assertSelectorTextContains('[data-testid="collection-type-name"]', 'Owned puzzles');
     }
 
     /**

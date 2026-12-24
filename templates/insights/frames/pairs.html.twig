@@ -23,7 +23,7 @@
 {% set groups = synergy.pairs|merge(synergy.teams) %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-pairs" data-testid="insights-section-pairs">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge_text: 'insights.badge.members'}) }}
 
     {% if results_count == 0 and together.isEmpty %}
         <p class="ins-take">{{ 'insights.pairs.none'|trans }}</p>
@@ -39,7 +39,7 @@
         {% set step = 10 %}
         {# No list (no fit yet) = no switch: what the results alone say stays in sight #}
         <div class="ins-pairs{{ together.isEmpty ? ' is-comparing' }}" data-controller="insights-pairs" data-insights-pairs-first-value="{{ first }}" data-insights-pairs-step-value="{{ step }}"
-             data-insights-pairs-more-label-value="{{ 'insights.pairs.show_more'|trans }}" data-insights-pairs-fewer-label-value="{{ 'insights.pairs.show_fewer'|trans }}">
+             data-insights-pairs-more-label-value="{{ browser_translation('show_more_end.step')|json_encode }}" data-insights-pairs-fewer-label-value="{{ 'insights.pairs.show_fewer'|trans }}">
         {% set often = together.mostOften %}
         {% if often is not null %}
             <p class="ins-take" data-plain data-testid="insights-pairs-often">
@@ -66,16 +66,16 @@
         </p>
 
         {% if not together.isEmpty %}
-            <details class="ins-find" data-testid="insights-find">
-                <summary><i class="bi bi-search" aria-hidden="true"></i> <span>{{ 'insights.pairs.find.title'|trans }}</span> <i class="bi bi-chevron-down ins-find__chevron" aria-hidden="true"></i></summary>
-                <div class="ins-find__body">
+            {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.find.title'|trans, more: true, class: 'ins-find', test_id: 'insights-find'}} %}
+                {% block lead %}{{ own_icon('search', 'line', 'bi') }}{% endblock %}
+                {% block body %}
                     <input type="search" class="form-control" placeholder="{{ 'insights.pairs.find.placeholder'|trans }}" aria-label="{{ 'insights.pairs.find.placeholder'|trans }}"
                            autocomplete="off" enterkeyhint="search" data-insights-pairs-target="search" data-action="input->insights-pairs#search">
                     <ul class="ins-list" hidden data-insights-pairs-target="found"></ul>
                     <p class="ins-note" hidden data-insights-pairs-target="noMatch">{{ 'insights.pairs.find.no_match'|trans }}</p>
                     <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::FRAME_ID') }}" src="{{ path('insights_line_up_people') }}" loading="lazy"></turbo-frame>
-                </div>
-            </details>
+                {% endblock %}
+            {% endembed %}
             <div class="ins-compare form-check form-switch">
                 <label class="form-check-label" for="insights-pairs-compare">{{ 'insights.pairs.compare.label'|trans }}<small>{{ 'insights.pairs.compare.help'|trans }}</small></label>
                 <input class="form-check-input" type="checkbox" role="switch" id="insights-pairs-compare" autocomplete="off" data-insights-pairs-target="compare" data-action="insights-pairs#compare">
@@ -127,9 +127,7 @@
                                 {% endfor %}
                             </ul>
                             {% if list.items|length > first %}
-                                <button type="button" class="btn btn-link btn-sm px-0" data-action="insights-pairs#more" data-insights-pairs-list-param="{{ list.key }}" data-testid="insights-together-more">
-                                    {{- 'insights.pairs.show_more'|trans({'%count%': min(step, list.items|length - first)}) -}}
-                                </button>
+                                {{ include('_show_rest.html.twig', {count: min(step, list.items|length - first), button: {'data-action': 'insights-pairs#more', 'data-insights-pairs-list-param': list.key, 'data-testid': 'insights-together-more'}}, with_context = false) }}
                             {% endif %}
                             </div>
                         {% endif %}
@@ -139,13 +137,14 @@
                     {% for size, cost in together.coordination %}
                         {% set costs = costs|merge([(size == 2 ? 'insights.pairs.synergy.cost.pair' : (size >= 6 ? 'insights.pairs.synergy.cost.team_more' : 'insights.pairs.synergy.cost.team'))|trans({'%size%': size, '%percent%': (cost * 100)|round})]) %}
                     {% endfor %}
-                    <details class="ins-how" data-compare data-testid="insights-together-note">
-                        <summary>{{ 'insights.pairs.how_counted'|trans }}</summary>
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2', test_id: 'insights-together-note', attr: {'data-compare': ''}}} %}
+                        {% block body %}
                         <p class="ins-note">
                         {{- 'insights.pairs.synergy.note'|trans({'%costs%': costs is empty ? '-' : costs|join(', ')}) -}}
                         {%- if together.all|filter(l => l.effect is not null and l.earlyRead) is not empty %} {{ 'insights.pairs.synergy.early_note'|trans }}{% endif -%}
                         </p>
-                    </details>
+                        {% endblock %}
+                    {% endembed %}
                 {% endif %}
             </div>
             <div data-compare>
@@ -199,10 +198,9 @@
                     {% endif %}
                 {% endfor %}
                 {% if synergy.bestPairResults is not empty or synergy.bestTeamResults is not empty %}
-                    <details class="ins-how">
-                        <summary>{{ 'insights.pairs.how_counted'|trans }}</summary>
-                        <p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>
-                    </details>
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2'}} %}
+                        {% block body %}<p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>{% endblock %}
+                    {% endembed %}
                 {% endif %}
             </div>
         </div>

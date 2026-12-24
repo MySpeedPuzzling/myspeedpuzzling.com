@@ -85,8 +85,8 @@ const OUTSIDE_PARTS = '.comparison-launcher, .comparison-launcher-spacer, .live-
 const OUTSIDE_BODY_CLASSES = ['has-comparison-launcher'];
 // An open menu, popover or tooltip: Popper places it with an inline style the morph would take away
 const OPEN_MENUS = '.dropdown-menu.show, .popover.show, .tooltip.show';
-// A flash message (base.html.twig, comparison_entry/_added_flash.html.twig): kept while it is on the live page
-const FLASH = ':scope > .alert-dismissible[role="alert"]';
+// A flash message (_flash_notice.html.twig): kept while it is on the live page
+const FLASH = '[data-flash]';
 
 const LIVE_ROOT = '[data-controller~="live"]';
 // Live Components with nothing of the page's data to bring up to date (the site search: its results come from typing)
@@ -585,7 +585,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         const states = new Map();
         // An id of their own for the morph: Idiomorph never matches an element with an id the fresh page does not have,
         // so a flash is not morphed into the next anonymous container (the notices) - it stays where it is
-        const flashes = [...main.children].filter((element) => !element.hasAttribute('id') && element.querySelector(FLASH) !== null);
+        const flashes = [...main.children].filter((element) => !element.hasAttribute('id') && element.matches(FLASH));
         flashes.forEach((element, index) => element.setAttribute('id', `msp-kept-flash-${index}`));
 
         const before = (event) => {
@@ -762,6 +762,9 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
 
         syncHead(fresh);
+        // "Saved" of a sheet that closed over this page: the fresh copy took the flash message out of the session. One that
+        // floats stands outside <main>, so it is handed over
+        doc.getElementById('toast-container')?.append(...[...fresh.querySelectorAll('#toast-container > *')].map((message) => doc.importNode(message, true)));
         try {
             syncOutside(fresh);
         } catch {

@@ -59,34 +59,34 @@
                 {% set show_private = this.isOwnProfile and player.isPrivateProfile %}
                 {# The badge of honour: admins = the MySpeedPuzzling team, moderators = community moderators (one, the team first) #}
                 {% set role_badge = this.isHidden ? null : (player.isAdmin ? 'team' : (player.isModerator ? 'moderator' : null)) %}
-                <div class="player-head-meta">
-                    #{{ player.code|upper }}
+                <div class="player-head-meta facts-line">
+                    <span>#{{ player.code|upper }}</span>
                     {%- if show_member %}
-                        <span aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}
+                        <span><span class="facts-dot" aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}</span>
                     {%- endif %}
                     {%- if role_badge is not null %}
-                        <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span></span>
                     {%- endif %}
                     {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
                     {%- if not this.isHidden and player.artistPages is not empty %}
                         {% set first_artist_page = player.artistPages|first %}
-                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') }}
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') }}
                         {%- if player.artistPages|length == 1 -%}
                             <a class="text-reset" href="{{ path('artist_detail', {slug: first_artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': first_artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
                         {%- else -%}
                             {{ 'artists.header_link'|trans }}:
                             {%- for page in player.artistPages %} <a class="text-reset" href="{{ path('artist_detail', {slug: page.slug}) }}">{{ page.name }}</a>{{ not loop.last ? ',' }}{% endfor %}
                         {%- endif -%}
-                        </span>
+                        </span></span>
                     {%- endif %}
                     {#- The organizations the viewer runs, on their OWN profile only: one click to each, as the organization's page leads back here (ViewerOrganizing) #}
                     {%- if this.isOwnProfile %}
                         {%- for organization in viewer_organizing.organizations %}
-                            <span aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization><i class="bi bi-building" aria-hidden="true"></i> {{ organization.name }}</a>
+                            <span><span class="facts-dot" aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization><i class="bi bi-building" aria-hidden="true"></i> {{ organization.name }}</a></span>
                         {%- endfor %}
                     {%- endif %}
                     {%- if show_private %}
-                        <span aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}"><i class="bi bi-incognito" aria-hidden="true"></i> {{ 'player_header.private_profile'|trans }}</a>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}"><i class="bi bi-incognito" aria-hidden="true"></i> {{ 'player_header.private_profile'|trans }}</a></span>
                     {%- endif %}
                 </div>
 
@@ -152,7 +152,7 @@
                 {% if this.isOwnProfile %}
                     {{ include('player/_share_profile_button.html.twig', {class: 'btn btn-primary', label: 'player_header.share'|trans}) }}
                     <a class="btn btn-outline-primary" href="{{ path('edit_profile') }}">
-                        <i class="ci-edit me-1" aria-hidden="true"></i> {{ 'menu.edit_profile'|trans }}
+                        {{ own_icon('edit', 'line', 'bi me-1') }} {{ 'menu.edit_profile'|trans }}
                     </a>
                 {% else %}
                     {# Filled while the player is in the viewer's favorites - a toggle that shows its state. Below 380 px,
@@ -212,28 +212,4 @@
             </div>
         {% endif %}
     </div>
-
-    {% if logged_user.profile is not null and not this.isOwnProfile %}
-        <div class="modal fade" id="blockPlayerModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <form action="{{ path('block_user', {playerId: player.playerId}) }}" method="post" data-turbo="false">
-                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
-                        <div class="modal-header">
-                            <h5 class="modal-title">{{ 'blocklist.modal_title'|trans }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>{{ 'blocklist.modal_text'|trans }}</p>
-                            <p class="mb-0 text-muted small">{{ 'blocklist.modal_undo'|trans }}</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'blocklist.cancel'|trans }}</button>
-                            <button type="submit" class="btn btn-danger">{{ 'blocklist.block_player'|trans }}</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    {% endif %}
 {% endif %}

@@ -55,7 +55,7 @@ final class PlayerSearchAutocompleteController extends AbstractController
 <img alt="" class="rounded-circle me-2" style="width: 24px; height: 24px; object-fit: cover;" src="{$avatarUrl}">
 HTML;
             } else {
-                $avatar = '<i class="ci-user me-2"></i>';
+                $avatar = '<i class="bi bi-person me-2"></i>';
             }
 
             $flag = '';

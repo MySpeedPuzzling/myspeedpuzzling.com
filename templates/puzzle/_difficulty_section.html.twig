@@ -8,7 +8,7 @@
 {# The panel only - its toggle sits in the puzzle header next to "Details" (puzzle_detail.html.twig) #}
 {# Collapsible content #}
 <div class="collapse mt-2 mb-1" id="puzzleInsights">
-    <div class="card shadow-sm">
+    <div class="card">
         <div class="card-body">
             {% if is_member %}
                 {% if puzzle_difficulty is not null and puzzle_difficulty.difficultyScore is not null %}
@@ -89,12 +89,12 @@
 
                 {% elseif puzzle_difficulty is not null and puzzle_difficulty.sampleSize > 0 %}
                     <small class="text-muted">
-                        <i class="bi bi-hourglass-split me-1"></i>
+                        {{ own_icon('wait', 'line', 'bi me-1') }}
                         {{ 'puzzle_intelligence.difficulty.need_more_solvers'|trans({'%count%': (5 - puzzle_difficulty.sampleSize)}) }}
                     </small>
                 {% else %}
                     <small class="text-muted">
-                        <i class="bi bi-hourglass-split me-1"></i>
+                        {{ own_icon('wait', 'line', 'bi me-1') }}
                         {{ 'puzzle_intelligence.insights.no_data'|trans }}
                     </small>
                 {% endif %}

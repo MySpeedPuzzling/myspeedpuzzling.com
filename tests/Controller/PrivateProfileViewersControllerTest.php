@@ -28,6 +28,28 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /**
+     * The page had an English address only: whoever opened it from a German page went on in English
+     */
+    public function testTheLinkAndTheFormsStayInTheLanguageOfTheOwner(): void
+    {
+        $browser = self::createClient();
+        $this->makeMember($browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_PRIVATE);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $profile = $browser->request('GET', '/de/spieler-profil/' . PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $browser->click($profile->filter('a.player-head-private')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('de', $crawler->filter('html')->attr('lang'));
+        self::assertSame('/de/who-can-see-my-profile', $browser->getRequest()->getPathInfo());
+
+        $form = $crawler->filter('form[name="allow_private_profile_viewers_form"]')->form();
+        $form['allow_private_profile_viewers_form[players]'] = PlayerFixture::PLAYER_WITH_STRIPE;
+        $browser->submit($form);
+        self::assertResponseRedirects('/de/who-can-see-my-profile');
+    }
+
     public function testOwnerAllowsAPlayerWhoThenSeesThemAndRemovesThemAgain(): void
     {
         $browser = self::createClient();
@@ -99,6 +121,17 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/settings/privacy');
     }
 
+    public function testWhileTheProfileIsPublicTheListSaysItHasNoEffect(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $line = $browser->request('GET', self::URL)->filter('.status-line');
+        self::assertStringContainsString('Your profile is public right now, so this list has no effect.', $line->text());
+        self::assertSame('/en/settings/privacy', $line->filter('a')->attr('href'));
+        self::assertSelectorTextNotContains('body', 'Your profile is private');
+    }
+
     public function testAfterTheMembershipEndedPeopleCanBeTakenOffTheListButNobodyAdded(): void
     {
         // Still private, one friend on the list, no membership any more
@@ -133,6 +166,7 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         // The emptied list still opens
         $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="private-profile-viewers-empty"]');
         self::assertStringNotContainsString('Jane Smith', $this->profileAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES));
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\RouterInterface;
@@ -16,6 +17,8 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class ForDevelopersEndpointsTableTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testTheTableListsEveryApiV1Route(): void
     {
         $browser = self::createClient();
@@ -23,6 +26,7 @@ final class ForDevelopersEndpointsTableTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/for-developers');
 
         $this->assertResponseIsSuccessful();
+        self::assertFolds(['authPat', 'authCode', 'authClient'], $crawler->filter('.fold-list > details'));
 
         $listed = $crawler->filter('[data-api-endpoint]')->each(
             static fn (Crawler $code): string => self::normalize(trim($code->text())),

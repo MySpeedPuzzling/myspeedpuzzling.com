@@ -34,6 +34,8 @@ readonly final class UpdateOnlineRoundSettings
         public null|int $unofficialDays = null,
         // "Ask puzzlers to tap I'm ready" (ready-step.md) - null keeps the round's
         public null|bool $asksReady = null,
+        // Extra time after the limit (extra-time.md): 0 = off, 1..60 minutes - null keeps the round's
+        public null|int $extraMinutes = null,
     ) {
     }
 }

@@ -1,0 +1,11 @@
+{# Behind the ⋯ of the own list (_page_head.html.twig). Variables: player_id, is_member #}
+<li>
+    <a class="dropdown-item" href="{{ path('multiscan', {hint: 'return'}) }}">
+        {{ include('action_list/_line.html.twig', {icon: 'bi-upc-scan', label: 'multiscan.entry.scan'|trans, members: not is_member}, with_context = false) }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('lend_borrow_history', {playerId: player_id}) }}">
+        {{ include('action_list/_line.html.twig', {icon: 'period', label: 'lend_borrow.history.button'|trans}, with_context = false) }}
+    </a>
+</li>

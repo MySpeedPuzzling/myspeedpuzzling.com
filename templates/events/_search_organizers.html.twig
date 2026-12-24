@@ -15,7 +15,7 @@
                     <div class="ev-organizer-main">
                         <span class="ev-organizer-label">{{ 'events_page.organizers.label'|trans }}</span>
                         <a class="ev-organizer-name" href="{{ organizer.url }}">{{ organizer.name }}</a>
-                        <p class="ev-org-dir-counts ev-organizer-facts">
+                        <p class="ev-org-dir-counts ev-organizer-facts facts-line facts-line--auto">
                             {%- if organizer.place %}<span>{{ include('event_parts/_place.html.twig', {place: organizer.place}) }}</span>{% endif -%}
                             {%- if organizer.seriesCount > 0 %}<span>{{ 'organization_page.directory.series_count'|trans({'%count%': organizer.seriesCount}) }}</span>{% endif -%}
                             {%- if organizer.eventCount > 0 %}<span>{{ 'organization_page.directory.events_count'|trans({'%count%': organizer.eventCount}) }}</span>{% endif -%}

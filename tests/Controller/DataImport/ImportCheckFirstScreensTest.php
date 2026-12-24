@@ -146,6 +146,7 @@ final class ImportCheckFirstScreensTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="import-sheet-no-time"]'));
         self::assertStringContainsString('We guessed the columns from what is in them - tell us what each column is.', $notice->text());
         self::assertStringContainsString('Yes, this is right', $notice->filter('[data-testid="import-sheet-check-yes"]')->text());
+        self::assertSame(['import-sheet-save'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'Save is the one coral button: "Yes, this is right" stays white.');
         self::assertSame('yes', $crawler->filter('input[name="answers[check_columns]"]')->attr('value'));
         self::assertCount(1, $crawler->filter('[data-testid="sheet-state-check-first"]'));
         // It is not one of the questions with choices
@@ -170,6 +171,7 @@ final class ImportCheckFirstScreensTest extends WebTestCase
         self::assertStringContainsString('it waits until you have checked how we read the sheet', $crawler->filter('[data-testid="import-row-columns-open"]')->text());
         self::assertSame('/en/import/' . $importId . '/sheets/' . $log, $crawler->filter('[data-testid="import-row-check-columns"]')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-testid="import-row-form"]'));
+        self::assertSame(['import-flow-back-primary'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'The way back is the one coral button: the notice\'s stays white.');
         // The way back is its sheet - not "Rows we could not read": the row reads fine
         $back = $crawler->filter('[data-testid="import-flow-back-primary"]');
         self::assertSame('/en/import/' . $importId . '/sheets/' . $log, $back->attr('href'));

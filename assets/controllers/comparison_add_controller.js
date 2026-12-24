@@ -46,6 +46,7 @@ export default class extends Controller {
     };
 
     connect() {
+        this.placeholder ??= this.suggestionsTarget.innerHTML;
         this.reset();
         this.onShow = () => {
             this.loadSuggestions();
@@ -116,6 +117,8 @@ export default class extends Controller {
 
         const kind = this.kindValue;
 
+        // From now on the shapes' second runs (_loading.scss)
+        this.suggestionsTarget.classList.add('ls-on');
         this.listsPromise = fetch(this.suggestionsUrlValue, {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
@@ -137,12 +140,19 @@ export default class extends Controller {
             .catch(() => {
                 // The search still works without the lists
                 if (kind === this.kindValue) {
-                    this.lists = kind === 'solo' ? { favorites: [], coPuzzlers: [] } : { teams: [] };
-                    this.renderLists();
+                    this.suggestionsTarget.setAttribute('aria-busy', 'false');
+                    this.suggestionsTarget.dispatchEvent(new CustomEvent('loading-place:failed'));
                 }
             });
 
         return this.listsPromise;
+    }
+
+    /** "Try again" under lists that did not load */
+    loadAgain() {
+        this.listsPromise = null;
+        this.suggestionsTarget.setAttribute('aria-busy', 'true');
+        this.loadSuggestions();
     }
 
     personItem(person) {
@@ -188,20 +198,15 @@ export default class extends Controller {
 
     renderLoading() {
         this.suggestionsTarget.setAttribute('aria-busy', 'true');
-        this.suggestionsTarget.replaceChildren(...[1, 2, 3].map(() => {
-            const row = document.createElement('div');
-            row.className = 'cmp-option cmp-option--skeleton';
-            row.setAttribute('aria-hidden', 'true');
-            row.innerHTML = '<span></span><span></span>';
-
-            return row;
-        }));
+        this.suggestionsTarget.classList.remove('ls-on', 'ls-asked-again');
+        this.suggestionsTarget.innerHTML = this.placeholder;
     }
 
     renderLists() {
         this.rows = new Map();
         this.favorites = null;
         this.suggestionsTarget.setAttribute('aria-busy', 'false');
+        this.suggestionsTarget.classList.remove('ls-on', 'ls-asked-again');
 
         const sections = this.kindValue === 'solo'
             ? [this.favoritesSection(), this.plainSection('coPuzzlers', this.textsValue.coPuzzlersHeading)]
@@ -377,7 +382,7 @@ export default class extends Controller {
         const tier = item.team ? '' : this.tierIconHtml(item.tier);
         const favorite = star && item.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '';
         const sub = item.sub ? `<span class="cmp-option__sub">${escapeHtml(item.sub)}</span>` : '';
-        const tag = item.mine ? `<span class="cmp-tag">${escapeHtml(this.textsValue.youreInIt)}</span>` : '';
+        const tag = item.mine ? `<span class="label-pill label-pill--you cmp-you"><span>${escapeHtml(this.textsValue.youreInIt)}</span></span>` : '';
         let trailing = '';
 
         if (added) {

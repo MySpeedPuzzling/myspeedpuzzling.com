@@ -1,12 +1,12 @@
 // Partner finder gate (docs/features/partner-finder.md "Part D as built"): templates/partner_finder/gate.html.twig, the
 // page marketing links to. Mobile first and restrained: a soft coral band for the hero (no full-height hero), three
-// numbered steps, the event picker in a card of its own, then compact event cards. Coral text is #d63c42 (4.58:1 on
+// numbered steps, the event picker in a card of its own, then compact event cards. Coral text is $primary-ink (5.2:1 on
 // white), the wash only ever behind dark text.
 
-$pfg-ink: #2b3245;
-$pfg-soft-ink: #5b6478;
-$pfg-line: #e3e6ec;
-$pfg-coral-ink: #d63c42;
+$pfg-ink: $gray-900;
+$pfg-soft-ink: $text-soft;
+$pfg-line: $gray-300;
+$pfg-coral-ink: $primary-ink;
 $pfg-coral-wash: mix($primary, $white, 9%);
 $pfg-coral-line: mix($primary, $white, 28%);
 
@@ -25,7 +25,7 @@ $pfg-coral-line: mix($primary, $white, 28%);
     border-radius: 1rem;
     background:
         radial-gradient(110% 130% at 0% 0%, rgba($primary, .16) 0%, rgba($primary, 0) 58%),
-        linear-gradient(135deg, $pfg-coral-wash 0%, mix($primary, $white, 4%) 55%, #fdfcff 100%);
+        linear-gradient(135deg, $pfg-coral-wash 0%, mix($primary, $white, 4%) 55%, $white 100%);
 
     @include media-breakpoint-up(md) {
         margin: 0 0 2rem;

@@ -30,6 +30,7 @@ final readonly class UnofficialResultWindow
             $round->minutesLimit ?? 0,
             $onlineRound->unofficialDays,
             $now,
+            $onlineRound->extraMinutes,
         );
     }
 
@@ -40,12 +41,13 @@ final readonly class UnofficialResultWindow
         int $minutesLimit,
         int $days,
         DateTimeImmutable $now,
+        null|int $extraMinutes = null,
     ): null|DateTimeImmutable {
         if ($days <= 0) {
             return null;
         }
 
-        $closesAt = self::closingMoment($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $days, $now);
+        $closesAt = self::closingMoment($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $days, $now, $extraMinutes);
 
         if ($closesAt === null || $now >= $closesAt) {
             return null;
@@ -56,7 +58,8 @@ final readonly class UnofficialResultWindow
 
     /**
      * The moment the window closes (or closed) - the round's end plus its days (0 days = the end itself); null while the
-     * round has not ended (never run, running, or Reset). The retention of unofficial results counts from it
+     * round has not ended (never run, running, in its extra time - docs/features/online-competitions/extra-time.md - or
+     * Reset): a round with extra time ends when that does. The retention of unofficial results counts from it
      * (PruneUnofficialResultsHandler).
      */
     public static function closingMoment(
@@ -66,14 +69,16 @@ final readonly class UnofficialResultWindow
         int $minutesLimit,
         int $days,
         DateTimeImmutable $now,
+        null|int $extraMinutes = null,
     ): null|DateTimeImmutable {
-        $clock = RoundClock::fromStopwatch($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $now);
+        $clock = RoundClock::fromStopwatch($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $now, $extraMinutes);
+        $endMs = $clock->finalEndsAtMs();
 
-        if ($clock->hasEnded() === false || $clock->endsAtMs === null) {
+        if ($clock->isOverForEverybody() === false || $endMs === null) {
             return null;
         }
 
-        $closesAtMs = $clock->endsAtMs + max(0, $days) * 86_400_000;
+        $closesAtMs = $endMs + max(0, $days) * 86_400_000;
 
         return new DateTimeImmutable('@' . intdiv($closesAtMs, 1000))->setTimezone(new DateTimeZone('UTC'));
     }

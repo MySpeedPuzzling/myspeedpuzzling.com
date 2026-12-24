@@ -199,7 +199,8 @@ export function stripPlan({ state, hall, screen, view, practice = false, inStudi
     let calm;
 
     if (hall.room === 'screen') {
-        const solving = (view?.screen === 'countdown' || view?.screen === 'running') && Number(state?.entry?.taps ?? 0) === 0;
+        // The extra time after the limit is still solving (extra-time.md)
+        const solving = (view?.screen === 'countdown' || view?.screen === 'running' || view?.inExtraTime === true) && Number(state?.entry?.taps ?? 0) === 0;
         calm = !solving;
     } else {
         calm = STRIP_SCREENS.includes(screen);

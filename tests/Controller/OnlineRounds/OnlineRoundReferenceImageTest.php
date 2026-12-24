@@ -98,7 +98,7 @@ final class OnlineRoundReferenceImageTest extends WebTestCase
         self::assertStringStartsWith("\xFF\xD8\xFF", $this->filesystem($browser)->read($key), 'stored as a JPEG');
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The reference image is saved', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('The reference image is saved', $crawler->filter('[data-flash="success"]')->text());
         $card = $crawler->filter('[data-online-reference-image]');
         self::assertCount(0, $card->filter('[data-reference-catalogue]'));
         // A short presigned GET of the object - never the images proxy, which refuses online/
@@ -172,7 +172,7 @@ final class OnlineRoundReferenceImageTest extends WebTestCase
         $browser->request('POST', self::REMOVE, ['_token' => 'forged']);
         self::assertResponseRedirects(self::SETTINGS . '#online-reference-image', 303);
         self::assertSame($key, $this->referenceImage($browser));
-        self::assertStringContainsString('The page was open for too long', $browser->followRedirect()->filter('.alert-danger')->text());
+        self::assertStringContainsString('The page was open for too long', $browser->followRedirect()->filter('[data-flash="danger"]')->text());
 
         $browser->submit($crawler->filter('form[data-reference-remove]')->form());
         self::assertResponseRedirects(self::SETTINGS . '#online-reference-image', 303);
@@ -181,7 +181,7 @@ final class OnlineRoundReferenceImageTest extends WebTestCase
         self::assertSame([$key], $this->sentOf($browser, DeleteOnlineReferenceImage::class, static fn (DeleteOnlineReferenceImage $message): string => $message->objectKey));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The reference image is removed', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('The reference image is removed', $crawler->filter('[data-flash="success"]')->text());
         self::assertCount(1, $crawler->filter('[data-reference-catalogue]'));
         self::assertCount(0, $crawler->filter('[data-reference-preview]'));
     }
@@ -221,7 +221,7 @@ final class OnlineRoundReferenceImageTest extends WebTestCase
         self::assertResponseRedirects(self::SETTINGS . '#online-reference-image', 303);
         $sent = $this->sentOf($browser, CheckOnlineFinishPhoto::class, static fn (CheckOnlineFinishPhoto $message): string => $message->mediaId . ($message->force ? ' forced' : ''));
         self::assertEqualsCanonicalizing([$photos[0]->id->toString() . ' forced', $photos[1]->id->toString() . ' forced'], $sent);
-        self::assertStringContainsString('2 finish photos are being checked again', $browser->followRedirect()->filter('.alert-success')->text());
+        self::assertStringContainsString('2 finish photos are being checked again', $browser->followRedirect()->filter('[data-flash="success"]')->text());
     }
 
     public function testOnlyOrganisersChangeIt(): void

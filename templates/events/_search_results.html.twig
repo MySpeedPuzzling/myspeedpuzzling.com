@@ -18,18 +18,21 @@
                     {{- events_date_range(from, entry.t ? date(entry.t ~ 'T00:00:00+00:00') : null, 'yMMMd') -}}
                 </span>
                 <span class="ev-line-main">
-                    {% set title = [entry.n, entry.en, entry.sl]|filter(part => part is not null and part != '')|join(' · ') %}
+                    {% set own_part = [entry.en, entry.sl]|filter(part => part is not null and part != '')|join(' · ') %}
+                    {% set title = own_part ? entry.n ~ ', ' ~ own_part : entry.n %}
                     {% if entry.u %}<a class="ev-line-title" href="{{ entry.u }}">{{ title }}</a>{% else %}<span class="ev-line-title">{{ title }}</span>{% endif %}
-                    {% if entry.r %}<span class="ev-tag-results">{{ include('_label.html.twig', {label: 'events_page.tag.results'|trans}, with_context = false) }}</span>{% endif %}
                 </span>
-                <span class="ev-line-place">
-                    {#- Like event_parts/_place.html.twig and placeParts() in assets/events_index.js -#}
-                    {%- if entry.sc == 'online' -%}
-                        {%- set online_country = entry.c ? constant('SpeedPuzzling\\Web\\Value\\CountryCode::' ~ entry.c) : null -%}
-                        <span class="ev-place ev-place-online">{% if online_country %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}{{ 'events_page.place.online'|trans }}{% if online_country %}<span class="visually-hidden">, {{ online_country.localizedName(app.request.locale) }}</span>{% endif %}</span>
-                    {%- else -%}
-                        <span class="ev-place">{% if entry.c %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}<span class="ev-place-city">{{ entry.p }}</span></span>
-                    {%- endif -%}
+                <span class="ev-line-foot">
+                    <span class="ev-line-place">
+                        {#- Like event_parts/_place.html.twig and placeParts() in assets/events_index.js -#}
+                        {%- if entry.sc == 'online' -%}
+                            {%- set online_country = entry.c ? constant('SpeedPuzzling\\Web\\Value\\CountryCode::' ~ entry.c) : null -%}
+                            <span class="ev-place ev-place-online">{% if online_country %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}{{ 'events_page.place.online'|trans }}{% if online_country %}<span class="visually-hidden">, {{ online_country.localizedName(app.request.locale) }}</span>{% endif %}</span>
+                        {%- else -%}
+                            <span class="ev-place">{% if entry.c %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}<span class="ev-place-city">{{ entry.p }}</span></span>
+                        {%- endif -%}
+                    </span>
+                    {% if entry.r %}<span class="ev-line-end">{{ include('event_parts/_line_results.html.twig', with_context = false) }}</span>{% endif %}
                 </span>
             </li>
         {% endfor %}
@@ -37,8 +40,14 @@
     <p class="ev-note" data-ev-search-limited {{ past_hits|length > limit ? '' : 'hidden' }}>{{ 'events_page.search.past_limited'|trans({'%shown%': limit, '%count%': past_hits|length}) }}</p>
     <p class="ev-note" data-ev-search-none {{ past_hits is empty ? '' : 'hidden' }}>{{ 'events_page.search.no_past'|trans }}</p>
 </section>
-<div class="ev-empty ev-search-nothing" data-events-page-target="searchNothing" {{ search_nothing ?? false ? '' : 'hidden' }}>
-    <p class="ev-empty-title" data-ev-nothing-title>{{ 'events_page.search.nothing'|trans({'%query%': query}) }}</p>
-    <p class="ev-empty-text">{{ 'events_page.search.nothing_hint'|trans }}</p>
-    <a class="btn btn-sm btn-outline-primary ev-add" href="{{ path('event_wizard') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'events_page.add_event'|trans }}</a>
+<div data-events-page-target="searchNothing"{{ search_nothing ?? false ? '' : ' hidden' }}>
+    {{ include('_nothing_here.html.twig', {
+        rows: 'events',
+        short: true,
+        title: 'events_page.search.nothing'|trans({'%query%': query}),
+        title_attributes: {'data-ev-nothing-title': true},
+        text: 'events_page.search.nothing_hint'|trans,
+        button: {url: path('event_wizard'), label: 'events_page.add_event'|trans},
+        test_id: 'nothing-found',
+    }, with_context = false) }}
 </div>

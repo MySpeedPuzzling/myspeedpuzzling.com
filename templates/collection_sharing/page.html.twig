@@ -23,36 +23,31 @@
 <div class="collection-sharing">
     {% include '_return_back_button.html.twig' with {fallbackUrl: collection_url, fallbackTitle: collection_name} %}
 
-    <h1 class="h3 mb-1"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.title'|trans({'%name%': collection_name}) }}</h1>
-    <p class="text-muted mb-3">{{ 'collection_sharing.intro'|trans }}</p>
-
-    {# Where the collection stands right now: the list counts only while it is "Only people I choose" #}
-    {% if is_shared %}
-        <div class="d-flex align-items-start gap-2 fs-sm mb-3 text-body" data-testid="collection-sharing-status">
-            <i class="bi bi-people-fill text-primary mt-1" aria-hidden="true"></i>
-            <span>{{ 'collection_sharing.status.shared'|trans }}</span>
-        </div>
-    {% else %}
-        <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center gap-2 fs-sm" data-testid="collection-sharing-status">
-            <div class="flex-grow-1">
-                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                {{ (visibility.value == 'public' ? 'collection_sharing.status.public' : 'collection_sharing.status.private')|trans }}
-            </div>
-            <a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary flex-shrink-0 collection-sharing-target">{{ 'collection_sharing.change_visibility'|trans }}</a>
-        </div>
-    {% endif %}
-
+    {{ include('_page_head.html.twig', {title: 'collection_sharing.title'|trans({'%name%': collection_name})}, with_context = false) }}
     {# Being chosen for a collection never reveals a private profile #}
     {% if owner.isPrivateProfile %}
-        <div class="alert alert-warning fs-sm" data-testid="collection-sharing-private-profile">
-            <i class="bi bi-incognito me-1" aria-hidden="true"></i>
-            {{ 'collection_sharing.private_profile'|trans }}
-            <a href="{{ path('private_profile_viewers') }}">{{ 'collection_sharing.private_profile_link'|trans }}</a>
-        </div>
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            text: 'collection_sharing.private_profile'|trans,
+            button: {url: path('private_profile_viewers'), label: 'collection_sharing.private_profile_link'|trans},
+            testid: 'collection-sharing-private-profile',
+        }, with_context = false) }}
     {% endif %}
 
-    <div class="card card-body shadow-sm mb-4">
-        <h2 class="h5">{{ 'collection_sharing.add_title'|trans }}</h2>
+    {# Where the collection stands right now: the list counts only while it is "Only people I choose" #}
+    {{ include('_status_line.html.twig', is_shared ? {
+        icon: 'team',
+        text: 'collection_sharing.intro'|trans,
+        testid: 'collection-sharing-status',
+    } : {
+        icon: visibility.value == 'public' ? 'bi-eye' : 'hidden',
+        text: (visibility.value == 'public' ? 'collection_sharing.status.public' : 'collection_sharing.status.private')|trans,
+        link: {url: edit_url, label: 'collection_sharing.change_visibility'|trans},
+        testid: 'collection-sharing-status',
+    }, with_context = false) }}
+
+    <div class="card card-body mb-4">
+        <h2 class="part-title mb-2">{{ 'collection_sharing.add_title'|trans }}</h2>
 
         {% if not can_add %}
             {# A lapsed member keeps their custom collections and can still remove people - adding is for members #}
@@ -61,18 +56,19 @@
         {% elseif limit_reached %}
             <p class="fs-sm mb-0" data-testid="collection-sharing-limit">{{ 'collection_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
         {% else %}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: path('collection_sharing', {collectionId: route_collection_id})}) }}
                 <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                     {{ form_row(form.players) }}
                 </div>
 
-                <button type="submit" class="btn btn-primary collection-sharing-target">{{ 'collection_sharing.add_submit'|trans }}</button>
+                {{ include('form/_end.html.twig', {main: 'collection_sharing.add_submit'|trans}, with_context: false) }}
             {{ form_end(form) }}
 
             {% if suggestions is not empty %}
                 {# One tap each; past the first few the rest wait behind "Show all" - the list of chosen people stays in sight #}
                 {% set shown_first = 8 %}
-                <div class="border-top mt-3 pt-3">
+                <div class="sharing-suggestions">
                     <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
                     <div class="d-flex flex-wrap gap-2">
                         {% for suggestion in suggestions|slice(0, shown_first) %}
@@ -80,9 +76,9 @@
                         {% endfor %}
                     </div>
                     {% if suggestions|length > shown_first %}
-                        <details class="mt-2 collection-sharing-more">
-                            <summary class="fs-sm text-primary collection-sharing-target d-inline-flex align-items-center">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}</summary>
-                            <div class="d-flex flex-wrap gap-2 mt-2">
+                        <details class="show-rest-list" data-controller="show-rest">
+                            {{ include('_show_rest.html.twig', {count: suggestions|length - shown_first, summary: true}, with_context = false) }}
+                            <div class="d-flex flex-wrap gap-2 mt-2" data-show-rest-target="rows">
                                 {% for suggestion in suggestions|slice(shown_first) %}
                                     {{ include('collection_sharing/_suggestion.html.twig', {suggestion: suggestion, route_collection_id: route_collection_id, csrf: csrf}, with_context = false) }}
                                 {% endfor %}
@@ -94,18 +90,15 @@
         {% endif %}
     </div>
 
-    <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
+    {{ include('_part_head.html.twig', {title: 'collection_sharing.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
 
     {% if viewers is empty %}
-        <div class="text-center py-4 text-muted" data-testid="collection-sharing-empty">
-            <i class="bi bi-people fs-1 d-block mb-3" aria-hidden="true"></i>
-            <p class="mb-0">{{ 'collection_sharing.empty'|trans }}</p>
-        </div>
+        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'collection-sharing-empty'}, with_context = false) }}
     {% else %}
         {% if collection_id is not null %}
             <p class="fs-sm text-muted mb-2" data-testid="collection-sharing-level-help">{{ (can_add ? 'collection_sharing.level.help' : 'collection_sharing.level.paused')|trans }}</p>
         {% endif %}
-        <ul class="list-group" data-testid="collection-sharing-list">
+        <ul class="card list-group list-group-flush" data-testid="collection-sharing-list">
             {% for viewer in viewers %}
                 {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
                 {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}

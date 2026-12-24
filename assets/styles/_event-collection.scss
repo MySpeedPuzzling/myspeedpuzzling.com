@@ -52,11 +52,6 @@
     }
 }
 
-.ec-more {
-    margin: 1rem 0 0;
-    text-align: center;
-}
-
 .ec-card {
     display: flex;
     gap: .75rem;
@@ -160,22 +155,6 @@ a.ec-card-name:hover {
     }
 }
 
-// Ten people can bring the same puzzle
-.ec-menu-list {
-    max-height: 60vh;
-    overflow-y: auto;
-
-    .dropdown-item {
-        min-height: 44px;
-        white-space: normal;
-    }
-
-    a.dropdown-item {
-        display: flex;
-        align-items: center;
-    }
-}
-
 .ec-actions {
     display: flex;
     flex-wrap: wrap;
@@ -233,12 +212,6 @@ a.ec-card-name:hover {
 .ec-panel {
     padding: 1.25rem;
     @include white-card;
-}
-
-.ec-panel-title {
-    margin: 0 0 .25rem;
-    font-size: 1.125rem;
-    font-weight: 600;
 }
 
 .ec-add-page {

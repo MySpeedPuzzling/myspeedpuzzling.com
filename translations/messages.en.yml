@@ -81,6 +81,28 @@ time: "Time"
 pieces_count: "%count%&nbsp;pieces"
 pieces_count_short: "%count%&nbsp;pcs"
 show_more: "Show more"
+show_more_end:
+    step: "Show 1 more|Show %count% more"
+    count: "%shown% of %total%"
+    stop: "."
+    all: "Show all"
+    came: "More is shown"
+    all_came: "Everything is shown"
+
+page_numbers:
+    label: "Pages"
+    previous: "Previous page"
+    next: "Next page"
+    page: "Page %page%"
+    page_of: "Page %page% of %pages%"
+    first: "First"
+    last: "Last"
+loading_place:
+    loading: "Loading"
+    slow: "This takes longer than usual."
+    failed: "This did not load."
+    again: "Try again"
+    action_lost: "The connection dropped. Check if it worked."
 show_less: "Show less"
 page_head:
     show_all: "Show all"
@@ -108,7 +130,6 @@ puzzle_used_at_competitions: "Used at %count% competition|Used at %count% compet
 puzzle.relax_solvings_count: "%count%x solved in relax mode"
 never_solved_puzzles: "No one has solved these puzzles yet, be the first!"
 show_more_solving_times: "More (%count%x)"
-be_first_to_solve: "No one has solved these puzzles yet. Be the first!"
 be_first_to_group_solve: "These puzzles have not yet been solved in a group. Be the first!"
 email: "Email"
 facebook: "Facebook"
@@ -116,12 +137,8 @@ instagram: "Instagram"
 search: "Search"
 puzzle_waiting_for_approval: "Recently added puzzle waiting for administrator review. It may take a while, but we are doing our best - thank you for your patience."
 puzzle_img_alt: "%puzzle% - puzzle image"
-searching: "Searching..."
-load_more: "Load more..."
 back_to: "Back to"
 back_to_top: "Back to top"
-total_found: "Total found: %count%"
-remaining: "Remaining: %puzzle%"
 loading: "Loading"
 any: "Any"
 all_pieces: "All"
@@ -318,27 +335,33 @@ ladder:
 
 filters:
     button: "Filters"
+    show_players: "{0}No players to show|{1}Show 1 player|]1,Inf[Show %count% players"
+    show_results: "{0}No results to show|{1}Show 1 result|]1,Inf[Show %count% results"
     filter_by: "Filter by"
     pieces_placeholder: "- Pieces -"
-    manufacturer_placeholder: "- Manufacturer -"
     less_than: "Less than %count%"
     more_than: "More than %count%"
     text_search_placeholder: "Puzzle name or code..."
     clear_search: "Clear the search"
-    nothing_found: "No puzzle found"
+    first_tries: "First tries"
+    event: "Event"
+    any: "Any"
+    own_range: "Or your own range"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
-    no_puzzle_matches_filters: "No puzzles match the specified filters"
     only_relax: "Relax puzzles only"
     date_range: "Date range"
     date_from: "From"
     date_to: "To"
-    time_filter: "Time filter"
+    time_filter: "Time or PPM"
+    pair_or_team: "Pair or team"
+    speed_faster: "Faster than %value%"
+    speed_slower: "Slower than %value%"
+    date_since: "From %date%"
+    date_until: "Until %date%"
     faster_than: "Faster than"
     slower_than: "Slower than"
     minutes: "min"
-    reset: "Reset filters"
-    all_manufacturers: "All manufacturers"
     all_pairs_and_teams: "All pairs and teams"
     all_pieces: "All pieces"
     collection:
@@ -352,8 +375,7 @@ filters:
       top10_percent: "Top 10%"
       top25_percent: "Top 25%"
       bottom_half: "Bottom half"
-      any: "Any placing"
-      solo_only: "Your rank on each puzzle's leaderboard - solo results only"
+      solo_only: "The rank on each puzzle's leaderboard - solo results only"
 
 sorting:
     sort_by: "Sort by"
@@ -383,7 +405,6 @@ puzzle_overview:
         description: "Browse thousands of jigsaw puzzles by brand, piece count and difficulty. See real solve times from speed puzzlers worldwide and track your own results."
     title: "Jigsaw Puzzle Database"
     title_short: "Puzzle database"
-    missing_puzzle_info: "If you can't find a puzzle here, it means no one has solved it yet and it's not in our database. New puzzles can be entered when adding time."
     browse:
         by_brand: "Browse by brand"
         by_size: "Browse by piece count"
@@ -434,7 +455,6 @@ puzzle_times:
         show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
-        show_all: "Show all (%count%)"
         hidden_rows: "%count% more"
         gap_to_fastest: "Behind the fastest time"
         gap_to_faster: "Behind the next faster time"
@@ -546,7 +566,10 @@ puzzle_add:
         pair_too_many: "A pair is two people - keep only the person you puzzled with."
         team_needs_people: "{1}Add one more person you puzzled with - this official result belongs to a team of three or more.|[0,Inf[Add the people you puzzled with - this official result belongs to a team of three or more."
     title: "Add..."
-    chosen_puzzle: "Selected puzzle:"
+    part:
+        result: "Result"
+        who: "Who solved it?"
+        more: "More"
     choose_puzzle: "Choose a puzzle"
     puzzle_needed: "You must select a puzzle from the list or add a new one"
     change_puzzle: "Change selection"
@@ -627,7 +650,7 @@ forms:
     seconds: "seconds"
     unknown_error: "Some unexpected error happened :(. We have been notified. Please try again later."
     name_help: "Under this name you will assemble puzzles and it will be visible to all community members."
-    location_help: "The place, you currently live at (optional)."
+    location_help: "The place where you live now."
     location: "Location"
     nationality: "Nationality"
     country_most_common: "The most common"
@@ -651,6 +674,7 @@ forms:
     brand_keep_typed: "Keep “%typed%”"
     brand_use_suggested: "Use brand %brand%"
     pieces_count: "Number of pieces"
+    pieces_required: "Please write how many pieces it has"
     puzzle_box_photo: "Photo of the picture or puzzle box"
     date_finished: "Date completed"
     do_not_remember_date: "I do not remember the date"
@@ -661,6 +685,7 @@ forms:
     puzzle_identification_number: "Brand code"
     puzzle_photo_is_required: "Photo of solved puzzle, motif or box is required"
     puzzle_photo_help: "Please attach photo of solved puzzle, motif or box so we can correctly identify and assign the puzzle."
+    puzzle_photo_either: "A photo of the finished puzzle is enough too."
     puzzle_photo: "Puzzle photo"
     identification_number: "Brand code"
     puzzle_choose_placeholder: "Search or enter the new puzzle name"
@@ -836,7 +861,6 @@ comparison:
     list:
         count: "{0}No puzzles|{1}1 puzzle|]1,Inf[%count% puzzles"
         tap_hint: "Tap a time for all attempts"
-        show_more: "Show 1 more|Show %count% more"
         none_shared_both: "No puzzle solved by both yet."
         none_shared: "No puzzle solved by two or more of the line-up yet."
         show_all: "Show all puzzles"
@@ -910,15 +934,12 @@ recent_activity:
 
 edit_time:
     meta:
-        title: "Editing Puzzle Time Data"
-    title: "Editing Puzzle Time Data"
+        title: "Edit time"
+    title: "Edit time"
     back_to: "Back to %title%"
     delete_button: "Delete — never happened!"
-    delete_modal_message: "Just to be sure..."
     delete_modal_confirm: "Really delete?"
     delete_xp_warning: "You will lose %xp% XP earned by this solve."
-    delete_modal_discard_button: "No, keep it"
-    delete_modal_confirm_button: "Yes, delete"
 
 error:
     generic:
@@ -1084,7 +1105,7 @@ events_page:
         know_one: "Know about an event?"
         add_it: "Add it to the calendar"
     when:
-        live: "Live"
+        live: "Live now"
         tomorrow: "Tomorrow"
         this_weekend: "This weekend"
         in_days: "In %count% day|In %count% days"
@@ -1119,7 +1140,6 @@ events_page:
         no_editions: "no editions yet"
         next: "Next: %date%"
         last: "Last: %date%"
-        live: "Live"
         no_dates: "No dates yet"
         no_fixed_dates: "Online · no fixed dates"
         ongoing: "Ongoing"
@@ -1651,10 +1671,8 @@ faq:
     answer_shared_computer: "<p class=\"mb-0\">Sign out when you are done: open the menu under your profile and choose <strong>Log out</strong>. Otherwise you stay signed in on that computer for 30 days.</p>"
 
 profile:
-    results_shown: "Showing %shown% of %total%"
     add_to_favorites: "Add to favorites"
     remove_from_favorites: "Remove from favorites"
-    no_puzzles_solved: "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
     not_filled: "Not filled"
     avatar: "Avatar"
     about_me: "About me"
@@ -1667,8 +1685,8 @@ profile:
     solved_puzzles: "Solved puzzles"
     solved_puzzles_solo: "Individual"
     solved_puzzles_group: "Group assembly"
-    recent_activity: "Recent<br>activity"
-    personal_info: "Personal<br>info"
+    recent_activity: "Recent activity"
+    personal_info: "Personal info"
     private_profile_info_1: "This puzzler has decided not to share their times. But we insist there are no slow or fast times—only pieces waiting to click together."
     private_profile_info_2: "Want to know more? Meet them in person and try to convince them to reveal their times. That's all we can tell you here."
     placing_summary: "Median placing: %share% across %count% puzzle|Median placing: %share% across %count% puzzles"
@@ -1913,7 +1931,7 @@ players:
         label: "Search puzzlers"
         placeholder: "Search by name or #code"
         too_short: "Type at least two letters of the name, or the #code."
-        no_match: "No puzzler matches “%query%”. Try a part of the name or the #code."
+        no_match_hint: "Try a part of the name or the #code."
         found: "%count% puzzler found|%count% puzzlers found"
         more: "Showing the best %count% matches - type more of the name to narrow them down."
         puzzles: "%count% puzzle|%count% puzzles"
@@ -1944,7 +1962,6 @@ players:
         small:
             title: "A small community."
             active: "{0}Every puzzle logged here puts %country% on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
-        show_more: "Show more"
         full_list: "See the full list"
         followed:
             title: "Most followed"
@@ -2056,23 +2073,18 @@ players:
               month: "last 30 days"
               all_time: "all time"
             solo: "solo, %period%"
-        show_more: "Show more"
         limit_reached: "Showing the first %shown%. The filters above narrow the list down."
         empty: "No puzzler has a public profile yet."
-        empty_filtered: "Nobody matches all of these filters yet."
-        clear_filters: "Clear the filters"
         back: "Back to Community"
         back_country: "Players in %country%"
 
     nudge:
-        title: "You're not on the map yet."
-        text: "Add your country to appear among its puzzlers and count in the Country Cup."
+        title: "Add your country"
+        text: "You'll appear among its puzzlers and count in the Country Cup."
         # %country% is filled in by the browser with the country picked in the select
-        text_named: "Add your country to appear among %country%'s puzzlers and count in the Country Cup."
         label: "Your country"
         choose: "Choose your country"
         save: "Save"
-        dismiss: "Don't show this again"
         page_title: "Add your country"
         unknown_country: "We couldn't find that country. Please choose it from the list."
         back: "Back to puzzlers"
@@ -2258,23 +2270,15 @@ statistics:
         scope_solo: "Solo"
         scope_pair: "Pair"
         scope_team: "Team"
-        filters: "Filters"
-        clear_filters: "Clear filters"
         filtered: "Filtered: %filters%"
-        done: "Done"
         filter:
-            solves: "Which solves"
-            first_tries: "1st tries only"
-            unboxed: "Unboxed only"
             where: "Where"
-            where_any: "Anywhere"
             where_events: "At events"
             where_home: "At home"
             timing: "Time"
-            timing_any: "Timed and relax"
             timing_timed: "Timed only"
             timing_relax: "Relax only"
-            more_brands: "More brands (%count%)"
+            more_brands: "Show 1 more brand|Show %count% more brands"
         pieces_short: "%pieces% pc"
         pieces_count: "%number% piece|%number% pieces"
         puzzles_count: "%number% puzzle|%number% puzzles"
@@ -2331,17 +2335,14 @@ statistics:
             pieces: "Pieces"
             no_time: "relax only"
             no_solo_time: "no solo time"
-            show_all: "Show all %count% sizes"
         brands:
             title: "Brands"
             count: "%number% brand|%number% brands"
             new_count: "%number% new|%number% new"
-            show_all: "Show all %count% brands"
         bests:
             title: "Personal bests %period%"
             before: "before %time%"
             first: "first timed solve"
-            more: "Show %count% more"
             firsts: "First timed solve at %number% new size|First timed solves at %number% new sizes"
         mix:
             title: "How the puzzles were solved"
@@ -2401,7 +2402,7 @@ dates:
 feedback:
     rate_limited: "You have sent us a lot of feedback in the last hour - please try again a little later."
     screenshots:
-        label: "Screenshots (optional)"
+        label: "Screenshots"
         add: "Add screenshot"
         help: "Up to %max% pictures - a screenshot often says more than words."
         paste_hint: "You can also paste one (Ctrl+V) or drop it here."
@@ -2421,7 +2422,7 @@ notifications:
     title: "Notifications"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
-    no_notifications: "You have no notifications so far. Subscribe to some players by adding them to favorites."
+    no_notifications: "Your notifications will be here. Add puzzlers to your favorites to see their new times here."
     show_all: "Show all"
     show_new: "Show new"
     show_all_more_new: "Show all, %number% more new"
@@ -2441,7 +2442,6 @@ notifications:
         puzzles: "%count% puzzle|%count% puzzles"
         show: "%player%: show the puzzle|%player%: show all %count% puzzles"
     unfinished: "Didn't finish: %pieces%"
-    show_more: "Show more"
     mark_all_as_read: "Mark all as read"
     mark_as_read: "Mark as read"
     new_notification: "New notification"
@@ -2579,13 +2579,9 @@ xp:
             solo: "Solo"
             duo: "Pair"
             team: "Team"
-        previous_page: "Previous page"
-        next_page: "Next page"
         meta_title: "My XP history"
         title: "My XP history"
         subtitle: "Every point, accounted for: each solve with every line of its XP, newest changes first."
-        empty: "No XP yet — your first solve changes that."
-        pagination: "XP history pages"
         note: "Wondering about a line?"
     launch_modal:
         title: "Your puzzling history has a level"
@@ -2747,7 +2743,6 @@ badges:
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
             rarest: "No achievements yet."
-        progress_label: "Progress of %achievement% toward %tier%"
         rarity: "%percent% of puzzlers"
         ap_leaderboard_link: "Achievement Points leaderboard"
     shelf:
@@ -2783,8 +2778,6 @@ badges:
     holders:
         your_tier: "Your tier"
         all_went_further: "Everyone who earned this tier has gone further."
-        show_more: "Show %count% more"
-        show_all: "Show all %count%"
         unlisted: "{1}+1 puzzler whose profile is not listed|[0,Inf[+%count% puzzlers whose profiles are not listed"
         you_hold: "You hold %tier% · No. %serial% of %total%"
         ladder_label: "Holders of each tier"
@@ -3042,7 +3035,6 @@ scan:
         try_again: "Try again"
         type_instead: "Type the code instead"
     puzzle_form:
-        not_found: "Puzzle with EAN %ean% not found. Try searching by name, or add it as a new puzzle."
         multiple_brands: "Multiple brands found for EAN %ean%. Please select one from the dropdown."
         multiple_puzzles: "Multiple puzzles found for EAN %ean%. Please select one from the dropdown."
         looking_up: "Looking up %ean% …"
@@ -3091,7 +3083,6 @@ wjpc2024:
     meta:
         title: "WJPC 2024"
     title: "WJPC 2024"
-    intro: "The Speed Puzzling event of the year is here! We are bringing you some statistics so you can get to know who you will be competing against. All statistics presented are 500-piece puzzles from last 3 months only, to ensure they are as relevant as possible. If you have solved the same puzzle multiple times, we take only the fastest! Connect your profile with your WJPC account in <a href=\"%link%\">your settings</a>. Only for competitors in the individual category."
     connected_participants: "Connected participants"
     not_connected_participants: "Participants"
     puzzle_solved: "Puzzle solved"
@@ -3100,12 +3091,6 @@ wjpc2024:
     no_participant_matches_filters: "No participant matches search query"
     filter_by_name: "Search by name"
 
-competition_connection:
-    meta:
-        title: "%competitionName% account connection"
-    title: "%competitionName% account connection"
-    back_to_competition: "Back to the competition"
-    description: "Connect your competition account with MySpeedPuzzling profile and find out how you stand against other participants. To make statistics relevant, we only take 500-piece puzzles from last 3 months into the statistics. If you have solved the same puzzle multiple times, we take only the fastest!"
 
 added_time_recap:
     title: "Puzzle done!"
@@ -3171,7 +3156,6 @@ recap_progress:
         skill_soon: "Your skill tier shows up within 15 minutes"
 
 global_search:
-    info: "Welcome new search! Search by puzzle name, ean or code. Search player by name or code. Please let us know your feedback."
     no_player_found: "No player found :-("
     no_puzzle_found: "No puzzle found :-("
     show_all_puzzles: "Show %count% result|Show all %count% results"
@@ -3183,7 +3167,6 @@ claim_voucher:
     code_placeholder: "Enter your voucher code"
     submit: "Claim voucher"
     how_it_works: "Free months from a voucher are added to your membership. If you have an active subscription, they start when your current billing period ends – you will not be charged for them."
-    back_to_membership: "Back to membership"
     errors:
         not_found: "This voucher code does not exist. Please check it and try again."
         already_used: "This voucher has already been used on another account."
@@ -4014,9 +3997,9 @@ privacy_policy:
             <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The others see you under the name you are entered with in the event, as in the official results, with your country and profile picture; a tap on your name also shows them your rating and level. With a private profile they see nothing from your profile, only that name and the country the organisers entered. If you make your profile private while you are connected, the others see the change within about a minute, without you joining again; the same goes for the lounge. The names come from our own servers; the live video runs through Cloudflare (section 13). <strong>We do not give your name to Cloudflare.</strong> It gets a random number for you, the picture and the sound while the call lasts, and, as with every connection, your IP address. The video page also sends it statistics about the call: the quality of the connection, and information about your device and browser. The names of your cameras, microphones and speakers are not sent to Cloudflare. We delete the record of your number at Cloudflare from seven days after the end of the event on, as soon as nobody is in the video room any more. Cloudflare keeps data about past calls with that number, such as the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. If you watch the studio on the event's watch page, your browser connects to Cloudflare too. Cloudflare then gets your IP address and statistics about the call, with a random number made for that visit. We do not store that number, so we cannot connect it to you, and we do not delete it at Cloudflare. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
             <li><strong>Lounge</strong>, where the participants of an online event can meet while they are not solving: you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. The hosts can mute anybody, turn a camera off and remove a person from the lounge. If an organiser takes somebody out for the rest of the event, we keep with the event who it was, which organiser did it and when; if it was about your account, the record is deleted with your account. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, the others see only the name you are entered with here too, in the lounge and in its chat.</li>
             <li><strong>Messages:</strong> the organisers can write to everybody in the event or to you alone, and you can write to the organisers, also while you solve. What you write to them is seen only by the organisers and the MySpeedPuzzling team, with the moment you sent it. In the lounge's chat you can delete your own message during the event and report somebody else's. The organisers deal with reports; a reported message can also go to MySpeedPuzzling's administrators, who keep a copy of its text with the records of moderation (section 18). We store the messages on our own servers and delete them 30 days after they were written; the text of a message you delete yourself is kept until then too, so that a report about it can still be dealt with. If you delete your account, we delete the messages you wrote at once. The organisers' log of what they did in the lounge, for example whom they muted or removed, and the record of who had a camera on there are also deleted after 30 days.</li>
-            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).[[/timelapse]]</li>
+            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. If the organiser allows spectators, anyone can watch the stage (the hosts and the guests on it, never the camera over your puzzle) on its watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).[[/timelapse]]</li>
             <li><strong>Unofficial results and giveaways:</strong> if you could not take part in a round, you can send the organisers your time afterwards, or they enter it for you. If they accept it, the round's results page shows it below the official results, with your name and time; a photo or a note you send with it is seen only by the organisers and the MySpeedPuzzling team. If they do not accept it, we delete the photo. When the organisers draw prizes among the people of the event, the results page and the event's page show the winners' names and what they won. We do not ask you for a postal address for that. With a private profile, a time you sent yourself is shown there as “Hidden Puzzler”, and only the organisers see your name with it. A time the organisers entered for you and a prize you won are shown as in the official results: only with the name you are entered with, without a link to your profile.</li>
-            <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
+            <li><strong>YouTube:</strong> an organiser can stream the event's broadcast (our program page, which their own software sends on) to their own YouTube channel, and our “Watch the broadcast” page then plays that stream. Such a stream, and its recording on YouTube, are the organiser's own, under YouTube's terms. The camera over your puzzle can be shown in it only after you agreed on a consent card that said so; a guest or commentator on air is shown and heard. On “Watch the broadcast”, the page loads the video's still picture from YouTube's image server as soon as it opens, before any tap (and connects to that server beforehand, to show it faster), so that server sees your IP address; YouTube's player, with its scripts and cookies, loads only after you tap “Play the broadcast”.</li>
             <li><strong>How long we keep it:</strong> see the table below. The official results stay. The photos belong to your entry in the competition. If you delete your account and the entry stays in the event (section 21), its photos are kept for these periods, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it. The photos of an entry you added yourself without official results are deleted with your account at once.[[timelapse]] Your time-lapses are not kept that long: when you delete your account, we delete their pictures and videos at once. The same goes for a solve in advance: its pictures, its video, your note and the name you asked with; only an official result stays. The time-lapses and recordings of a pair or team belong to its captain's entry: they are deleted with the captain's account, and a time the organisers accepted stays for the others.[[/timelapse]]</li>
             <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round, the results (also unofficial ones and the winners of giveaways) and the organisers' log, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR). [[timelapse]]For the time-lapse and a solve in advance, your consent (Art. 6(1)(a) GDPR), which you give on the competition page, apart from the photos; you can withdraw it at any time, by turning the switch off again before the round starts or by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, and we then delete your time-lapse pictures and video; a solve in advance may then not be accepted. Letting others watch it is your own choice, which you can take back at any time. [[/timelapse]]For the lounge, its chat, messages to the organisers and a time you send them, providing a feature you choose to use (Art. 6(1)(b) GDPR). For adding your result and its photo to your profile, providing that feature (Art. 6(1)(b) GDPR), as for your other results.</li>
         </ul>
@@ -4043,7 +4026,7 @@ privacy_policy:
             </tbody>
         </table>
         </div>
-        <p>The photos[[timelapse]], the time-lapses[[/timelapse]] and the live video go to no company other than Cloudflare and our hosting provider, which process them on our behalf (sections 13 and 15); only the studio can reach YouTube, when the organiser broadcasts it. The other photos on MySpeedPuzzling stay with our hosting provider (section 13).</p>
+        <p>The photos[[timelapse]], the time-lapses[[/timelapse]] and the live video go to no company other than Cloudflare and our hosting provider, which process them on our behalf (sections 13 and 15); only the organiser's broadcast can reach YouTube, when the organiser streams it there; we record none of it. The other photos on MySpeedPuzzling stay with our hosting provider (section 13).</p>
         <h2>23. Other data we process</h2>
         <h3 class="h5">Private messages</h3>
         <ul>
@@ -4197,7 +4180,7 @@ content_report:
         puzzle_qa_entry: "Tell us what is wrong with this question, answer or tip."
     form:
         reason: "Why are you reporting it?"
-        details: "Anything else we should know? (optional)"
+        details: "Anything else we should know?"
         details_help: "The player is never told who reported them."
     reason:
         offensive: "Offensive or hateful"
@@ -4381,9 +4364,7 @@ collections:
     delete:
         button: "Delete"
         confirm:
-            title: "Delete Collection"
             message: "Do you really want to delete the collection %name%? This action is irreversible and will also delete all puzzles in this collection."
-            button: "Delete Collection"
     form:
         default: "Default collection"
         default_help: "Preselected whenever you add a puzzle to a collection. Without a default, that is Puzzle Collection."
@@ -4435,11 +4416,10 @@ collections:
     system_name: "Puzzle Collection"
     export_button: "Export"
     barcodes_hint:
-        text: "{1}1 puzzle in your collection has no barcode yet.|[0,Inf[%count% puzzles in your collection have no barcode yet."
+        text: "{1}1 puzzle in your collection has no barcode yet|[0,Inf[%count% puzzles in your collection have no barcode yet"
         help: "Scan the boxes so everyone finds them faster."
         karma: "You earn karma for each one."
         link: "Scan them"
-        dismiss: "Hide"
     in_your_collection: "In your collection"
     already_in_system: "Puzzle Already in Your Collection"
     already_in_system_message: "This puzzle is already in your Puzzle Collection. Want to organize your puzzles into multiple collections? Unlock this feature with membership!"
@@ -4453,8 +4433,6 @@ collections:
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
     items_count: "%count% puzzles"
-    no_puzzles: "No puzzles in this collection"
-    no_puzzles_description: "This collection is empty. Add some puzzles to get started!"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
@@ -4498,6 +4476,7 @@ collections:
     type:
         owned:
             name: "My puzzles"
+            name_other: "Owned puzzles"
             short: "I have them at home"
         wishlist:
             name: "Wishlist"
@@ -4564,9 +4543,6 @@ unsolved_puzzles:
     description: "Puzzles in your collection, but haven't solved yet"
     description_other: "Puzzles %name% owns but hasn't solved yet"
     items_count: "%count% puzzles"
-    empty:
-        title: "No unsolved puzzles"
-        message: "All puzzles in your collection have been solved!"
     edit:
         title: "Edit Unsolved Puzzles Visibility"
         meta:
@@ -4587,11 +4563,6 @@ solved_puzzles:
     description: "All puzzles you have completed"
     description_other: "All puzzles %name% has completed"
     items_count: "%count% puzzles"
-    empty:
-        title: "No solved puzzles"
-        message: "Start solving puzzles to see them here!"
-        title_other: "No solved puzzles"
-        message_other: "%name% hasn't solved any puzzles yet."
     edit:
         title: "Edit Solved Puzzles Visibility"
         meta:
@@ -4612,11 +4583,6 @@ wish_list:
     description: "Puzzles you want to get"
     description_other: "Puzzles %name% wants to get"
     items_count: "%count% puzzles"
-    empty:
-        title: "Your wish list is empty"
-        message: "Add puzzles you want to get to your wish list!"
-        title_other: "Empty wish list"
-        message_other: "%name%'s wish list is empty."
     edit:
         title: "Edit Wish List Visibility"
         meta:
@@ -4654,17 +4620,12 @@ sell_swap_list:
     description_other: "Puzzles %name% is selling or swapping"
     items_count: "%count% puzzles"
     settings_alert:
-        title: "Almost there!"
-        subtitle: "In case you want to put offers to the Marketplace, please complete these steps first."
-
-        missing_currency: "Set your currency"
-        missing_shipping_countries: "Add shipping countries"
+        title:
+            currency: "Set your currency"
+            countries: "Choose the countries you ship to"
+            both: "Set your currency and where you ship"
+        text: "Buyers see it with every puzzle you offer."
         cta: "Complete setup"
-    empty:
-        title: "Your sell/swap list is empty"
-        message: "Add puzzles you want to sell or swap!"
-        title_other: "Empty sell/swap list"
-        message_other: "%name%'s sell/swap list is empty."
     edit_settings:
         title: "Edit Sell/Swap List Settings"
         meta:
@@ -4728,10 +4689,6 @@ sell_swap_list:
         normal: "Normal"
         not_so_good: "Not So Good"
         missing_pieces: "Missing Pieces"
-    filter:
-        all_types: "All Types"
-        min_price: "Min Price"
-        max_price: "Max Price"
     add:
         title: "Add to Sell/Swap List"
         button: "Add to Sell/Swap List"
@@ -4753,7 +4710,6 @@ sell_swap_list:
         buyer_input: "Buyer"
         buyer_input_help: "Enter the buyer's player code (e.g. #ABC123) or name. Leave empty if unknown."
         buyer_input_placeholder: "#ABC123 or name..."
-    back_to_list: "Back to Sell/Swap List"
     flash:
         updated: "Sell/swap list settings were successfully updated."
         settings_updated: "Sell/swap list settings were successfully updated."
@@ -4778,7 +4734,6 @@ sell_swap_list:
         title: "Sold/Swapped History"
         menu: "History"
         button: "History"
-        empty: "No sold or swapped items yet."
         puzzle: "Puzzle"
         type: "Type"
         price: "Price"
@@ -4815,18 +4770,6 @@ lend_borrow:
     borrowed_from: "From %name%"
     view_holder: "View current holder"
     view_owner: "View owner"
-    lent:
-        empty:
-            title: "No puzzles lent out"
-            message: "You haven't lent any puzzles yet. Use the puzzle menu to lend puzzles to other players."
-            title_other: "No puzzles lent out"
-            message_other: "%name% hasn't lent any puzzles."
-    borrowed:
-        empty:
-            title: "No borrowed puzzles"
-            message: "You don't have any borrowed puzzles."
-            title_other: "No borrowed puzzles"
-            message_other: "%name% hasn't borrowed any puzzles."
     form:
         borrower_code: "Borrower's player code or name"
         borrower_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
@@ -4835,7 +4778,7 @@ lend_borrow:
         owner_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
         owner_code_placeholder: "#ABC123 or John Doe"
         notes: "Notes"
-        notes_placeholder: "Optional notes about this loan..."
+        notes_placeholder: "Notes about this loan..."
         new_holder_code: "New holder's player code or name"
         new_holder_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
         new_holder_code_placeholder: "#ABC123 or John Doe"
@@ -4885,7 +4828,6 @@ lend_borrow:
     history:
         title: "Lend & Borrow History"
         button: "History"
-        empty: "No lending or borrowing history yet."
         puzzle: "Puzzle"
         puzzle_deleted: "Deleted puzzle"
         type: "Type"
@@ -4958,7 +4900,8 @@ puzzle_report:
         identification_number_help: "The brand's product code (e.g., 19432 for Ravensburger puzzles)."
         identification_number_placeholder: "e.g., 19432"
         artists: "Artists"
-        artists_help: "Optional. Who made the picture, in order - pick a known artist, or type the whole name of a new one. A moderator checks it."
+        artists_help: "Who made the picture, in order - pick a known artist, or type the whole name of a new one. A moderator checks it."
+        one_is_enough: "Find the other puzzle below, or paste its address. One of the two is enough."
         artists_invalid: "One of the artists is no longer here (perhaps merged into another), or a name is too long. Pick the artists again."
         photo: "New Photo"
         photo_help_toggle: "Tips for a good photo"
@@ -5200,9 +5143,6 @@ messaging:
     ignored: "Ignored"
     ignored_status: "Ignored"
     ignored_notice: "This conversation request was ignored."
-    no_conversations_yet: "No conversations yet."
-    no_pending_requests: "No pending message requests."
-    no_ignored_conversations: "No ignored conversations."
     back_to_messages: "Messages"
     interested_in_puzzle: "%name% is interested in your puzzle"
     wants_to_message: "%name% wants to message you"
@@ -5210,7 +5150,7 @@ messaging:
     accept_disclaimer: "When you accept, the sender will see that you are active and have read the messages."
     waiting_for_acceptance: "Waiting for %name% to accept your message request."
     view: "View"
-    no_messages_yet: "No messages yet. Start the conversation!"
+    no_messages_yet: "No messages yet. Write the first one."
     load_older_messages: "Load older messages"
     type_message: "Type a message..."
     shift_enter_hint: "Shift+Enter for a new line"
@@ -5261,7 +5201,7 @@ rating:
     title_for_player: "Ratings for %name%"
     submit_button: "Submit Rating"
     stars_label: "Rating"
-    review_label: "Review (optional)"
+    review_label: "Review"
     review_placeholder: "Share your experience..."
     thank_you: "Thank you for your rating!"
     cannot_rate: "You cannot rate this transaction. It may have already been rated or the rating window has expired."
@@ -5281,8 +5221,7 @@ rating:
     swapped_with: "Swapped with"
     bought_from: "Bought from"
     back_to_profile: "Back to profile"
-    cancel: "Cancel"
-    optional_note: "Optional. Max 500 characters."
+    review_help: "Up to 500 characters."
     role:
         seller: "Seller"
         buyer: "Buyer"
@@ -5290,7 +5229,7 @@ rating:
 
 marketplace:
     on_your_wishlist: "On your wishlist"
-    no_wishlist_results: "None of your wishlist puzzles are offered right now."
+    no_wishlist_results: "None of your wishlist puzzles are offered right now"
     go_to_wishlist: "Go to my wishlist"
     title: "Marketplace"
     meta:
@@ -5302,15 +5241,15 @@ marketplace:
     pcs: "pcs"
     filter:
         on_my_wishlist: "On my wishlist"
-        search_placeholder: "Search puzzles..."
         brand: "Brand"
         pieces: "Pieces"
-        type: "Type"
         price: "Price"
+        price_between: "Price %min% - %max%"
+        price_from: "Price from %min%"
+        price_to: "Price up to %max%"
+        offer: "Offer"
+        show_results: "{0}No offers to show|{1}Show 1 offer|]1,Inf[Show %count% offers"
         condition: "Condition"
-        sort: "Sort"
-        filters: "Filters"
-        ships_to: "Ships to"
         ship_to_my_country: "Ship to my country"
         ship_to_my_country_disabled: "Ship to my country (set your country in"
         set_country_link: "Edit profile)"
@@ -5333,9 +5272,7 @@ marketplace:
         normal: "Normal"
         not_so_good: "Not So Good"
         missing_pieces: "Missing Pieces"
-    results: "Total %count% results"
-    result: "Total 1 result"
-    no_results: "No listings found matching your filters."
+    offers_count: "{1}1 offer|[0,Inf[%formatted_count% offers"
     reserved: "RESERVED"
     reserved_label: "Reserved"
     swap_too: "Swap too"
@@ -5343,18 +5280,11 @@ marketplace:
     contact_seller: "Contact seller"
     price_not_disclosed: "Price not defined"
     shipping_cost: "Shipping"
-    all_types: "All Types"
-    all_conditions: "All Conditions"
-    all_brands: "All Brands"
-    min: "Min"
-    max: "Max"
     search_placeholder: "Puzzle name, EAN..."
-    all: "All"
     my_offers: "My offers"
     manage_my_offers: "Manage my offers"
     showing_offers_for: "Showing offers for"
     show_all: "Show all"
-    load_more: "Load more"
     disclaimer: "MySpeedPuzzling is not a seller and takes no responsibility for transactions. We only connect people. Always be careful and do not send money in advance."
     how_it_works_button: "How it works?"
     requests_button: "Sell/swap requests"
@@ -5530,7 +5460,6 @@ feature_requests:
     no_votes_remaining: "You've used all your votes this month. They reset on the 1st of next month."
     requests_remaining: "(%count% suggestion(s) remaining this month)"
     limit_reached: "You've reached the limit of 3 feature suggestions this month. Come back next month!"
-    limit_reached_short: "limit reached"
     vote_button: "Vote"
     voted_button: "Voted"
     vote_submitted: "Your vote has been recorded!"
@@ -5545,7 +5474,8 @@ feature_requests:
     comment_members_only: "Join as a member to participate in the discussion"
     add_comment_button: "Add Comment"
     no_requests_yet: "No feature suggestions yet. Be the first to share your idea!"
-    no_comments_yet: "No comments yet. Be the first to share your thoughts!"
+    no_comments_yet: "No comments yet."
+    no_comments_yet_write: "No comments yet. Write the first one."
     requested_by: "Suggested by"
     votes: "votes"
     yours: "yours"
@@ -5554,16 +5484,11 @@ feature_requests:
     edited_successfully: "Your feature request has been updated."
     delete_button: "Delete"
     deleted_successfully: "Your feature request has been deleted."
-    delete_confirm_title: "Delete Feature Request"
     delete_confirm_message: "Are you sure you want to delete this feature request? This action cannot be undone."
-    delete_confirm_button: "Yes, Delete"
     cannot_edit: "This request can no longer be edited because it has received votes from other members."
     cannot_edit_has_votes: "Requests with votes from other members can no longer be edited or deleted."
     report_button: "Report"
-    report_confirm_title: "Report Comment"
-    report_confirm_message: "If you find this comment inappropriate or offensive for any reason, feel free to report it. Simona will review it and take appropriate action. Are you sure you want to report this comment?"
-    report_confirm_button: "Yes, Report"
-    report_cancel_button: "Cancel"
+    report_confirm_message: "Report this comment? Simona will read it and decide what happens with it."
     status:
         open: "Open"
         in_progress: "In Progress"
@@ -5704,6 +5629,7 @@ puzzle_intelligence:
         not_ranked_yet: "Not ranked yet"
         progress_first_attempts: "First attempts"
         progress_total_solves: "Total solves"
+        progress_counts: "%first%/%first_needed% first attempts · %total%/%total_needed% total solves"
         view_full_ladder: "View full ladder"
         progress_not_counted_yet: "{1}+1 first attempt on a puzzle that doesn't count yet|[0,Inf[+%count% first attempts on puzzles that don't count yet"
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
@@ -5799,6 +5725,9 @@ puzzle_intelligence:
         baseline_decay_title: "Time decay with 3-month plateau"
         baseline_decay_desc: "Solves from the last 3 months count at full weight. After that, older solves gradually lose influence so your baseline reflects your current speed."
         baseline_decay_formula_note: "The baseline is a <strong>weighted median</strong> of your first-attempt solo times at each piece count. Recent solves push the median more than old ones."
+        age: "{1}%count% month|[0,Inf[%count% months"
+        age_up_to: "{1}0 – %count% month|[0,Inf[0 – %count% months"
+        age_weight: "%percent%% weight"
         baseline_exotic_title: "Exotic piece counts"
         baseline_exotic_desc: "For puzzles with unusual piece counts (e.g. 631 pieces), most players won't have 5 solves at that exact count. We solve this by estimating their baseline from nearby piece counts they <em>do</em> have data for, using log-space interpolation. This means more puzzles get difficulty ratings. Time predictions go one step further and draw on all your piece counts (section 5)."
         difficulty_example_baseline: "Your baseline:"
@@ -5877,6 +5806,32 @@ puzzle_intelligence:
         threshold_box_dependence: "10 unboxed + 5 boxed solvers with baselines"
         threshold_improvement_ceiling: "20 solvers"
         show_formula: "Show exact formula"
+        hide_formula: "Hide exact formula"
+        formula_player: "For each player with a baseline at this piece count:"
+        formula_counts: "What counts:"
+        formula_first: "First attempt only (one per player per puzzle)"
+        formula_solo: "Solo and completed; results that need verification don't count"
+        formula_ceiling: "Index of 5.0 at most (anything above is an outlier)"
+        formula_minimum: "Minimum: 5 indices from different players"
+        formula_skill_puzzle: "For each puzzle with 20+ first-attempt solvers:"
+        formula_skill_tier: "Tier: by percentile rank among all players"
+        formula_window: "Rolling window: 24 months. Decay: 3-month plateau."
+        formula_rating_puzzle: "For each puzzle in the window (20+ public solvers):"
+        formula_first_rank: "rank among first-attempt solvers"
+        formula_best_rank: "rank among all players' best times"
+        formula_entry: "Entry: 20 first attempts + 50 total solves within the window"
+        formula_display: "Display: rating × 1000 (e.g. 0.85 → 850)"
+        gap_days: "%days% days"
+        confidence_qualified: "%players% qualified solvers"
+        confidence_players: "%players% solvers"
+        tier_bottom: "Bottom %percent%%"
+        tier_meaning:
+            veryeasy: "25%+ easier than typical"
+            easy: "10–25% easier"
+            average: "About typical"
+            challenging: "10–25% harder"
+            hard: "25–45% harder"
+            veryhard: "45%+ harder"
 
 qr_code:
     button: "QR code"
@@ -6707,6 +6662,7 @@ round_registration:
         checkbox: "I understand that these registrations will be deleted"
         who: "see who is in this round"
     places_taken: "%taken% of %capacity% places taken"
+    full: "Full"
 
 competition_registration:
     status:
@@ -6824,6 +6780,7 @@ event_photos:
         footer: "Official photos are published by the event's team."
         arrange_note: "Drag a photo to another place to change the order. The first photos are the ones a shared link shows."
         arrange_failed: "The new order could not be saved. Please try again."
+        held_short: "Not shown yet"
         held_badge: "Shown to everybody once every puzzle is revealed"
         held_line: "1 photo waits until the puzzles of %rounds% are out: until then only the event's team sees it.|%count% photos wait until the puzzles of %rounds% are out: until then only the event's team sees them."
         held_reveal: "Reveal the puzzles of %round%"
@@ -6859,6 +6816,7 @@ event_photos:
         empty: "No photos here yet."
         empty_hint: "Add a photo to your result from this event and show it to others. It appears here."
         team_note: "You see this page as the event's team: you can hide a finish from the event. Hiding it changes nothing on the player's result or anywhere else."
+        hidden_short: "Hidden"
         hidden_badge: "Hidden from the event"
         hidden_count: "1 photo hidden|%count% photos hidden"
         hide: "Hide from the event"
@@ -7947,8 +7905,8 @@ activity_calendar:
     meta_description: "%name%'s puzzling activity calendar on MySpeedPuzzling: the days they solved jigsaw puzzles, solo, in pairs or in teams, month by month."
     prev_month: "Previous month"
     next_month: "Next month"
-    no_activity_this_month: "No activity recorded in this month yet."
-    no_solvings_on_day: "No solvings recorded on this day."
+    no_activity_this_month: "No puzzles in the calendar this month."
+    no_solvings_on_day: "No puzzles in the calendar on this day."
     clear_selection: "Clear selection"
     first_attempt_marker: "First attempt"
     legend_solo: "Solo"
@@ -8031,15 +7989,9 @@ brand_directory:
     search_label: "Search brands by name"
     search_placeholder: "Brand name"
     search_button: "Search"
-    no_match: "No brand matches “%query%”."
     show_all: "Show all brands"
 
 catalogue:
-    pagination:
-        label: "Pages of the puzzle list"
-        page: "Page %page%"
-        previous: "Previous page"
-        next: "Next page"
     range: "Puzzles %from%–%to% of %total%, most solved first"
     guide:
         how_long: "How long does a %pieces%-piece puzzle take?"
@@ -8203,7 +8155,7 @@ auth:
         email_already_registered: "This email address already has an account. Sign in instead — or use \"Email me a sign-in code\" if the password will not come to hand."
         too_many_attempts: "Too many registration attempts from here. Please try again later."
         failed: "We could not create your account. Please try again in a moment."
-        name_optional: "Your name (optional)"
+        name: "Your name"
         submitting: "Creating your account…"
         email_taken: "This email already has an account. <a href=\"%sign_in_url%\">Sign in</a> or <a href=\"%link_url%\">get a sign-in code</a>."
         continue_with_email: "Continue with email"
@@ -8287,7 +8239,6 @@ auth:
     account_set_password:
         title: "Add a password"
         intro: "You sign in with a connected account. Adding a password also opens the classic email + password door — useful as a backup sign-in method."
-        back: "Back to sign-in and security"
     back_to_sign_in: "Back to sign in"
     password:
         show: "Show password"
@@ -8413,7 +8364,6 @@ email_preferences:
 account_activity:
     title: "Recent account activity"
     description: "The last 50 security events on your account — sign-ins, failed attempts, and password changes."
-    no_events: "No account activity recorded yet."
     footer_hint: "Seeing a sign-in you don't recognize? Change your password right away."
     column_event: "Event"
     column_when: "When"
@@ -8637,8 +8587,6 @@ puzzle_picker:
     menu_label: "What next?"
     pick_from_collection: "Pick from this collection"
     filters:
-        button: "Filters"
-        title: "Filters"
         apply: "Pick a puzzle"
         reset: "Reset filters"
         guest_note: "Sign in to pick from your own shelf and history."
@@ -8650,7 +8598,6 @@ puzzle_picker:
             include_lent_out: "Include puzzles I have lent out"
             collections_label: "Only these collections"
             collections_note: "Nothing ticked = your whole shelf."
-            collections_locked: "Pick from specific collections – for members."
         solved:
             count_toggle: "Limit the number of solves"
             label: "My history"
@@ -8703,7 +8650,6 @@ puzzle_picker:
             engine_personal: "Based on your own predicted time for each puzzle."
             engine_community: "Based on the community average solo time."
         insights:
-            label: "Insights (members)"
             difficulty_note: "Only puzzles with enough data have a difficulty tier – this filter shrinks the pool a lot."
             gap:
                 label: "Compared to my prediction"
@@ -8756,7 +8702,6 @@ puzzle_picker:
             few: "Few results (≤ %count%)"
             rated: "Rated (%count%+ solves)"
             popular: "Popular (%count%+ solves)"
-        remove: "Remove this filter"
         predicted_max: "Up to %minutes% min"
         gap:
             slower: "Slower than predicted"
@@ -8777,7 +8722,6 @@ puzzle_picker:
     results:
         matching: "%shown% of %total% matching puzzles"
         pick_another: "Pick another"
-        show_more: "Show %count% more"
     card:
         you: "You:"
         solved_times: "solved %count%×"
@@ -8802,7 +8746,7 @@ puzzle_picker:
         add_puzzles: "Add puzzles"
         pick_from_all: "Pick from all puzzles"
         nothing_title: "Nothing matches these filters"
-        nothing_text: "Remove a chip above or reset the filters to widen the pool."
+        nothing_text: "Take a filter away above or reset them all to widen the pool."
         reset: "Reset filters"
     landing:
         lead: "A fortune wheel for your puzzle shelf. Say what mood you're in – piece count, brand, something new or an old favourite – and get one puzzle to start right away, together with your own times and the community average."
@@ -8828,7 +8772,7 @@ puzzle_picker:
         filters:
             source: "Puzzles in your collection, puzzles you don't own yet, or the whole database"
             solved: "Never solved, solved before, or anything"
-            pieces: "Piece count – quick chips for the common sizes or your own range"
+            pieces: "Piece count – the common sizes at one tap or your own range"
             brand: "One or more brands"
             lent: "Puzzles you have lent out are left out; borrowed ones are included"
             times: "Your fastest, latest and first time on every card"
@@ -8888,12 +8832,10 @@ blocklist:
     title: "Blocked players"
     block_player: "Block this player"
     intro: "Very rarely, you may want to stop seeing someone. A blocked player disappears from your leaderboards, results, feeds and notifications, and can't message you. They are never told, and nothing changes on their side."
-    empty: "You haven't blocked anyone. If you ever need to, open the player's profile and use the menu next to their name."
     other_direction: "Need someone to stop seeing <strong>you</strong>? Write to us at <a href=\"mailto:%email%\">%email%</a> - we will handle it discreetly."
     modal_title: "Block this player?"
     modal_text: "You will stop seeing this player everywhere on MySpeedPuzzling - leaderboards, results, activity, notifications - and they won't be able to message you. They are never told, and nothing changes on their side."
     modal_undo: "You can undo this anytime in Settings → Privacy, under Blocked players."
-    cancel: "Cancel"
     block: "Block"
     unblock: "Unblock"
     unblock_confirm: "Unblock this player? You will start seeing them again."
@@ -8901,13 +8843,13 @@ blocklist:
     blocked: "Done. You won't see this player anymore."
     unblocked: "Player unblocked. You will see them again."
     block_confirm: "Block this player? You will stop seeing them anywhere on MySpeedPuzzling and they won't be able to message you. They are never told."
-    back_to_messages: "Back to messages"
 
 average_time_chart:
     per_month: "Per month"
     per_week: "Per week"
     heading_month: "%pieces% pieces average time per month"
     heading_week: "%pieces% pieces average time per week"
+    not_enough: "Not enough times for this chart yet."
 
 private_profile_viewers:
     title: "Who can see my profile"
@@ -8921,9 +8863,8 @@ private_profile_viewers:
     add_submit: "Add"
     choose_player: "Choose at least one player."
     suggestions: "Players you follow:"
-    suggestions_more: "Show %count% more"
     list_title: "People who can see me (%count%)"
-    empty: "Nobody yet - you are hidden from everyone."
+    empty: "Nobody is on the list yet"
     remove: "Remove"
     added: "Done. They now see your profile and results."
     removed: "Removed. They see you as a Hidden Puzzler again."
@@ -8937,13 +8878,9 @@ favorite_puzzlers:
     only_you: "Only you can see this page."
     favorites:
         title: "Your favorites"
-        empty: "You have no favorite puzzlers yet."
-        empty_hint: "Open a puzzler's profile and add them to your favorites - they will show up here."
         find_puzzlers: "Find puzzlers"
     followers:
         title: "Who has you in favorites"
-        empty: "Nobody has added you to their favorites yet."
-        empty_hint: "When somebody does, they will show up here."
         in_your_favorites: "In your favorites"
         private_more: "+ 1 private puzzler|+ %count% private puzzlers"
         private_only: "1 private puzzler|%count% private puzzlers"
@@ -8983,7 +8920,7 @@ copuzzler_picker:
     search_failed: "Search is unavailable right now - you can still add a guest or type a player code starting with #."
     no_results: "Nobody found. Type a name to add a guest."
     add_guest: "Add as a guest (no account)"
-    name_it: "Name this pair / team (optional)"
+    name_it: "Name this pair / team"
     name_label: "Name"
     name_help: "Visible to everyone next to your results. Any member can change it later."
     leaving_time: "You will no longer be part of this time."
@@ -8994,6 +8931,11 @@ copuzzler_picker:
     pair_hidden: "%name% is no longer offered as your pair (Pairs & teams → Archived)."
     hide_failed: "That didn't work. Please try again."
     add_several: "Add %count% people"
+    third:
+        question: "Replace %name%, or make it a team?"
+        text: "In a team, %name% stays and %new% joins. If you replace, %name% goes and %new% comes in."
+        team: "Make it a team"
+        replace: "Replace %name%"
     pending:
         text: "“%text%” is not added yet - add it, then save again."
         add_one: "Add “%name%”"
@@ -9007,8 +8949,6 @@ pairs_and_teams:
     intro: "Everybody you puzzled with, as the pairs and teams you formed. A pair or team is the exact group of people - the same people are always the same team."
     tab_pairs: "Pairs"
     tab_teams: "Teams"
-    empty_pairs: "No pairs yet. Add a time with one co-puzzler and the pair appears here."
-    empty_teams: "No teams yet. Add a time with two or more co-puzzlers and the team appears here."
     times_together: "%count%× together"
     not_used_yet: "No time together yet"
     one_offs: "%count% you puzzled with only once"
@@ -9067,7 +9007,8 @@ pairs_and_teams:
         saved_too: "you saved %count% of them too|you saved %count% of them too"
         waiting: "Waiting for %player% to confirm"
         see_results: "See the results"
-        none_found: "No guest with your name in the results of the people you puzzled with. Try another name you go by, or the person who saved the results."
+        none_found: "No guest with your name in the results of the people you puzzled with."
+        none_found_try: "Try another name you go by, or the person who saved the results."
         search_title: "Look for another name or person"
         search_name: "Another name you go by"
         search_name_placeholder: "e.g. Anna, Annie B"
@@ -9098,7 +9039,7 @@ pairs_and_teams:
         title: "Is this you?"
         question: "%player% says you are “%guest%” - a guest without an account in the results you solved together."
         see_profile: "See their profile"
-        explain: "If you confirm, these %count% results become part of your own history and “the guest” becomes you in them. If it is not you, decline - nothing changes and nobody is told."
+        explain: "If you confirm, this result becomes part of your own history and “the guest” becomes you in it. If it is not you, decline - nothing changes and nobody is told.|If you confirm, these %count% results become part of your own history and “the guest” becomes you in them. If it is not you, decline - nothing changes and nobody is told."
         accept: "Yes, that is me"
         decline: "No, that is not me"
         already_accepted: "You confirmed this. The results are part of your history."
@@ -9174,6 +9115,7 @@ onboarding:
         title: "Getting started"
         lead: "What you can do here, in 2 minutes."
         more: "More"
+        less: "Less"
         to_hub: "Go to my Hub"
         register: "Create a free account"
         track:
@@ -9755,6 +9697,7 @@ comparison_entry:
     launcher_aside: "Move the Compare button aside"
     launcher_back: "Show the Compare button, 1 in your line-up|Show the Compare button, %count% in your line-up"
     flash:
+        open: "Open"
         added: "%name% added to your comparison."
         added_unnamed: "Added to your comparison."
         added_pair: "Pair added to your comparison."
@@ -10028,6 +9971,7 @@ official_results:
         no_label: "This round’s table names do not include that table."
         line_up_not_team: "Who played is said only for a pair or a team."
         line_up_no_result: "Who played goes with a result somebody played - enter the time or the pieces first."
+        extra_time_no_result: "The extra time mark goes with a time or pieces placed - enter the result first."
     notification:
         published: "The official results of %round% at %competition% are out - see your result."
     guard:
@@ -10106,7 +10050,7 @@ suspicious_time:
         change_puzzle: "Change the puzzle"
         change_puzzle_only_tracker: "Was it another puzzle? Only the person who saved this result can change its puzzle."
         correct: "The time is correct"
-        correct_message: "Anything the moderator should know? (optional)"
+        correct_message: "Anything the moderator should know?"
         correct_send: "Send"
         leave: "Leave it as it is"
         leave_hint: "The result stays awaiting verification and does not count – we won't ask about it again."
@@ -11170,7 +11114,6 @@ participants_sheet_people:
     counter_round_paid: "%count% paid"
 collection_tools:
     filter:
-        all: "All"
         at_home: "At home"
         by_my_fields: "Filter by my fields"
         lent_label: "At home or lent out"
@@ -11301,7 +11244,6 @@ collection_sharing:
     added: "Added to the list."
     change_visibility: "Change visibility"
     choose_people: "Choose people…"
-    empty: "Nobody yet. Add the people who should see this collection."
     form_help: "Only people I choose: you pick them after saving, and nobody else sees the collection."
     intro: "Only you and the people on this list see this collection. Nobody is told when you add them - they find it in your library."
     limit_note: "A collection can be shared with up to %limit% people."
@@ -11321,7 +11263,6 @@ collection_sharing:
     status:
         private: "This collection is private right now, so only you see it. The people below see it once you choose \"Only people I choose\"."
         public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
-        shared: "Only you and the people below see this collection."
     suggestions: "Players you follow:"
     title: "Who can see “%name%”"
     visibility_shared: "Only people I choose"
@@ -11811,16 +11752,12 @@ karma:
         title: "What did I get my karma for?"
         total_label: "karma"
         breakdown_label: "Your karma by kind"
-        empty: "No karma yet. Add a puzzle with its EAN, or suggest a fix to one - each accepted contribution is 1 karma."
         what_counts: "What counts"
         undated: "Earlier"
         not_counted: "not counted"
         note: "Suggestions count once a moderator accepts them. Declined ones never take karma away."
         how_it_works: "How karma works"
         list_link: "Karma list"
-        pagination: "Karma history pages"
-        previous: "Previous page"
-        next: "Next page"
         hidden_note: "Your karma is hidden from others: it is not on your profile and you are not on the karma list. Your contributions still count."
         hidden_change: "Change in settings"
     explainer:
@@ -11914,7 +11851,7 @@ my_activity:
     pick_puzzle: "Pick my next puzzle"
     level: "Level %level%"
     level_up: "Level %from% → %to%"
-    level_progress: "Progress to the next level"
+    level_xp: "%current% of %needed% XP"
     xp_history_link: "Where every XP came from"
     achievements_title: "{1}1 new achievement|[0,Inf[%count% new achievements"
     achievements_teaser: "{1}You earned an achievement in this period. Become a member to find out which.|[0,Inf[You earned %count% achievements in this period. Become a member to find out which."
@@ -12099,6 +12036,7 @@ compete:
         loading: "Opening the lounge…"
         speaking: "You can speak now - everybody in the lounge hears you."
         mic_held: "Your microphone turned off while you were in another app. Tap Microphone to talk again."
+        on_stage: "You're on the stage: use Mute above."
         hands_only: "The hosts let people speak one by one - raise your hand."
         mic: "Microphone"
         mic_stop: "Turn microphone off"
@@ -12214,6 +12152,7 @@ compete:
         you: "You"
         just_now: "just now"
         waiting: "waiting for the host"
+        still_going: "{1}1 still going|[0,Inf[%count% still going"
     stage:
         title: "Stage"
         slide: "Slide"
@@ -12221,23 +12160,37 @@ compete:
         no_results: "No results yet."
         break: "We'll be right back"
         on_air: "The hosts are speaking."
+        empty: "The stage is empty."
+        people_on: "Someone is on the stage."
+        only_you: "You're the only one on the stage."
         video_down: "Video can't be reached. Slides and messages still work."
         host_away: "Back in a moment"
         live_puzzles: "Still puzzling"
-        invited: "The hosts ask you to the stage - everybody will see and hear you."
-        invited_notice: "The hosts ask you to the stage. Close the window with your result to answer."
+        invited: "The hosts ask you to the stage."
+        truth: "Everyone watching sees and hears you · %watching%"
+        truth_alone: "Everyone watching sees and hears you."
+        camera_not_ready: "Your camera isn't set up on this phone."
+        watching: "{1}1 watching|[0,Inf[%count% watching"
+        public: "The stage is public: people outside the event can watch."
+        watch_here: "Watch the stage here"
+        watch_here_line: "The stage shows on the phone you compete with."
         join: "Join"
         not_now: "Not now"
         on_stage: "You're on the stage - everybody sees and hears you."
         leave: "Leave the stage"
         answer_failed: "That did not work - the invitation may have run out."
+        on_stage_muted: "You're on the stage, muted - everybody sees you, nobody hears you."
+        mute: "Mute"
+        unmute: "Unmute"
+        muted: "Muted"
+        mic_failed: "That did not work - try again."
     settings:
         title: "While I puzzle"
         change: "Change my settings"
         live_results: "Live results"
         live_results_help: "The latest finishers and your place while you puzzle."
-        hear_talk: "Hear the talk"
-        hear_talk_help: "Available when the hosts open the talk."
+        hear_talk: "Hear the stage"
+        hear_talk_help: "The hosts and whoever is on the stage, while you puzzle. Never the Lounge."
         start_beeps: "Beeps before the start"
         start_beeps_help: "Three short beeps and GO, on the device with the sound."
         mic_test: "Test my microphone"
@@ -12304,6 +12257,7 @@ compete:
         consent_title: "Photos of your puzzle"
         consent_summary_photos: "This page takes photos of your puzzle as evidence for your time. Only the organisers and the MySpeedPuzzling team look at them - except, if you take part signed in, the finish photo you choose to show on your profile."
         consent_summary_video: "If the organiser turns on live video, the organisers and everybody taking part in the event that day may see your puzzle camera. Your live camera is not recorded."
+        consent_summary_broadcast: "The organiser's broadcast may show the camera over your puzzle, and they may stream it to YouTube."
         consent_summary_how_long: "The photos are deleted 12 months after they were taken at the latest (the small ones after 30 days). A finish photo on your profile stays until you remove it."
         consent_details: "What exactly is collected"
         consent_continue: "I understand - continue"
@@ -12312,6 +12266,7 @@ compete:
         consent_finish: "a full photo and the 5 seconds before and after it each time you tap Finished - or raise your hands, when the organiser uses finish detection"
         consent_who: "Only the organisers of this competition and the MySpeedPuzzling team look at them - except the finish photo on your profile (below). A storage provider working for us keeps them (privacy policy, section 13)."
         consent_video: "If the organiser turns on live video, your puzzle camera goes live through Cloudflare and is not recorded. The organisers watch it - and everybody taking part in the event that day may see it too: our page shows it to them only if the organiser allows it, but nothing technically prevents it."
+        consent_video_broadcast: "This event is also broadcast: the camera over your puzzle may be shown in it. We record nothing; the organiser may stream the broadcast to YouTube, which can keep a recording."
         consent_how_long: "The small photos are deleted 30 days after they were taken, the others 12 months after they were taken. The photo on your profile stays until you remove it."
         consent_withdraw: "You can object by writing to %email% - we then assess it and, if your objection prevails, delete your photos."
         consent_privacy: "How we handle this data: privacy policy, section 22"
@@ -12465,6 +12420,12 @@ compete:
         keep_puzzling: "Not complete? Keep puzzling"
         keep_puzzling_hint: "Tap Finished again when it is - the first finish with a complete puzzle counts."
         round_clock: "Round clock"
+    extra:
+        time_up: "Time is up"
+        left: "up to %time% more"
+        not_finished: "I have not finished"
+        still_going: "Back, I'm still going"
+        still_going_seconds: "Back, I'm still going (%seconds%)"
     timeup:
         title: "Time's up"
         stop: "Stop puzzling."
@@ -12807,6 +12768,15 @@ online_rounds:
             enabled: "{0}Online timing is on for %round%.|{1}Online timing is on for %round%. 1 participant got a personal link.|]1,Inf[Online timing is on for %round%. %count% participants got a personal link."
             saved: "The online timing settings of %round% are saved."
             expired: "The page was open for too long. Please try again."
+        extra_time:
+            title: "Extra time after the limit"
+            is_off: "Off"
+            is_on: "{1}Up to 1 minute after the limit|[0,Inf[Up to %count% minutes after the limit"
+            enabled: "Give extra time after the limit"
+            help: "Whoever is not done at the time limit may keep going and finish. A finish in the extra time counts with its full time and ranks after every finish within the limit; who stops at the limit ranks before who keeps going."
+            minutes: "Minutes of extra time (1-60)"
+            locked: "Locked from the round's start until a Reset."
+            locked_refused: "The round has started (or its start is set), so its extra time can't change any more. Reset the round's stopwatch to change it - nothing was saved."
     links:
         title: "Online timing"
         rounds:
@@ -12896,6 +12866,7 @@ online_rounds:
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
             ahead: "In advance: %count%"
+            still_going: "Still going: %count%"
         row:
             late: "Came late"
             no_pictures: "No pictures"
@@ -12917,6 +12888,10 @@ online_rounds:
             solved_ahead: "Solved in advance"
             solving_ahead: "Still solving in advance"
             done: "Finished or sent their pieces: %count%"
+            finished_extra: "Finished in extra time"
+            stopped_at_limit: "Stopped at the limit"
+            stopped_extra: "Stopped in extra time"
+            still_going: "Still going"
         title: "Control room"
         tools:
             review: "Review"
@@ -12929,6 +12904,7 @@ online_rounds:
                 countdown: "Counting down"
                 running: "Running"
                 ended: "Ended"
+                extra: "Extra time"
             limit: "{1}Time limit: 1 minute|[0,Inf[Time limit: %count% minutes"
             starts_in: "Starts in %time%"
             starts_at: "Starts at %time% (%zone%)"
@@ -12937,6 +12913,8 @@ online_rounds:
             ended_by_limit: "Time is up - the time limit ended it after %time%"
             start_reach: "%have% of %present% phones reporting back have the start"
             start_missing: "Not yet: %names%"
+            extra_left: "Time is up · extra time: %time% left"
+            extra_ended: "Time is up - the extra time ended after %time%"
         pairs_to_confirm: "{1}1 pair or team to confirm|[0,Inf[%count% pairs or teams to confirm"
         staying:
             line: "%count% person is still looking at their result of %round%.|%count% people are still looking at their results of %round%."
@@ -12958,10 +12936,14 @@ online_rounds:
             body: "Every phone shows \"Time's up\" at once and asks whoever is still solving for their pieces. An online round cannot be resumed."
             confirm: "End the round"
             keep: "Keep it running"
+            extra_title: "End the extra time?"
+            extra_body: "Whoever is still going stops at once: every phone asks them for their pieces. The extra time cannot be resumed."
+            extra_confirm: "End the extra time"
         done:
             scheduled: "The start is scheduled."
             cancelled: "The start is cancelled."
             ended: "The round has ended."
+            extra_ended: "The extra time has ended."
         error:
             invalid_csrf: "The page was open for too long. Reload it and try again."
             scheduling_unavailable: "Scheduled starts are not available to you yet."
@@ -13010,6 +12992,7 @@ online_rounds:
             finished_detected: "Finished (detected) %time%"
             detected_at: "detected %time%"
             tap_at: "tap %time%"
+            finished_extra: "Finished in extra time %time%"
         empty: "Nobody is entered in this round yet. Enter the participants in the participants sheet."
         empty_filter: "Nobody matches this filter."
         presence_unavailable: "Who is online cannot be read right now - the tiles show what the phones reported before."
@@ -13168,6 +13151,8 @@ online_rounds:
                 page_reloaded: "Page reloaded"
                 page_reloaded_gone: "Page reloaded - gone for %time%"
                 timeup_pieces: "Reported pieces"
+                timeup_stopped: "Stopped at time-up"
+                timeup_stopped_undone: "Took back the stop at time-up"
                 detector_changed: "Finish detection stopped - Finished button only"
                 detector_running: "Finish detection watching"
             photo:
@@ -13350,6 +13335,25 @@ online_rounds:
                 mic_missing: "No microphone was found."
                 mic_failed: "The microphone could not be turned on - try again."
                 not_connected: "The video is not connected yet - try again in a moment."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Bring to the stage"
+            withdraw: "Withdraw"
+            thank_you: "Thank you"
+            working: "One moment…"
+            asked: "Asked to the stage - %time% left to answer"
+            on_stage: "On the stage"
+            on_stage_hidden: "On the stage - nobody sees it now (hosts off air or a break)"
+            full: "The stage is full - thank somebody first."
+            no_camera: "Camera not set up"
+            error:
+                sign_in: "You were signed out - sign in again and reload the page."
+                forbidden: "You can no longer manage this event's stage."
+                offline: "No connection - try again once you are online."
+                failed: "That did not work - try again."
+            link_live: "Live"
+            link_on_stage: "On the stage: %count%"
+            link_asked: "Asked: %count%"
         studio:
             invite: "Invite to the studio"
             invite_again: "Invite again"
@@ -13482,7 +13486,8 @@ online_rounds:
             back: "Back to the event"
 
 email_unverified:
-    text: "Please confirm your e-mail address %email% - just click the link we sent you."
+    title: "Confirm your e-mail"
+    text: "Open the link we sent to %email%."
     resend: "Send the link again"
     change_address: "Change address"
 email_undeliverable:
@@ -13520,11 +13525,9 @@ player_timezone:
         arctic: "Arctic"
         other: "Other"
     panel:
-        title: "Complete your profile."
-        text: "One small detail helps MySpeedPuzzling fit your day."
+        choose: "Choose"
         timezone_title: "Add your time zone"
         timezone_why: "So your times and reminders follow your local clock."
-        dismiss: "Hide"
 event_duplicate:
     button: "Duplicate"
     help: "Makes a copy as a draft - nobody else sees it until you publish it."
@@ -14268,7 +14271,6 @@ insights:
         question: "Who do I puzzle with?"
         title: "Pairs and teams"
         none: "No pair or team results in this selection."
-        show_more: "Show %count% more"
         show_fewer: "Show fewer"
         how_counted: "How is this counted?"
         find:
@@ -14367,8 +14369,6 @@ insights:
             note: "One point per day you had a rating: the day's last value. The period of your filters applies."
         note: "Your pace = your typical first-try time at a piece count, updated with every first try that counts. The curve covers your whole history."
     frames:
-        error: "Couldn't load this part."
-        retry: "Try again"
         chart:
             now: "Now"
             today: "Today"
@@ -14558,8 +14558,6 @@ partner_finder:
         empty_title: "Nobody has listed yet"
         empty_text: "List yourself - the next puzzler looking for a partner here will see you first."
         empty_text_listed: "You're the first one here. Puzzlers looking for a partner will see your listing."
-        no_match: "Nobody matches these filters."
-        reset_filters: "Show everybody"
         capped: "Showing the newest %count% of %total% listings."
         filters: "Filter the listings"
         filter_kind: "Kind of listing"
@@ -14585,7 +14583,6 @@ partner_finder:
         title_edit: "Edit your listing"
         submit: "List me"
         submit_edit: "Save"
-        optional: "optional"
         i_am: "I am"
         i_am_alone: "On my own"
         i_am_group: "Already a group"
@@ -14605,7 +14602,7 @@ partner_finder:
         group_pair_hint: "A group looks for a team - a group of two is a pair already."
         goal: "I'm going for"
         strengths: "Good at"
-        strengths_limit: "up to %max%"
+        strengths_limit: "Up to %max%."
         custom_strengths: "Your own words"
         custom_strengths_placeholder: "e.g. Wasgij, night skies"
         custom_add_placeholder: "Add your own"
@@ -14642,7 +14639,7 @@ partner_finder:
         contact_as: "As"
         contact_as_pair: "a pair"
         contact_as_team: "a team"
-        contact_note: "A note (optional)"
+        contact_note: "A note"
         contact_note_placeholder: "Say hi, or what you're good at"
         contact_help: "They'll be told who you are, in the app and by e-mail. Your e-mail address stays private."
         contact_send: "Send"
@@ -14831,7 +14828,6 @@ borrow_request:
         intro: "Each person gets one request listing their puzzles. You can move a puzzle to someone else or leave it out."
         nothing_to_ask: "None of your favorites can lend the puzzles you picked right now."
         note_label: "Note to %name%"
-        note_placeholder: "Add a note (optional)"
         truncated: "You can ask for up to %count% puzzles at once - only the first %count% are on this sheet."
         what_happens: "They get a notification and an e-mail and answer for each puzzle. You will be told when they do."
         send: "{0}Send requests|{1}Send 1 request|]1,Inf[Send %count% requests"
@@ -14865,8 +14861,6 @@ borrow_request:
         intro: "Ask your favorite puzzlers to lend you puzzles from your wishlist - and answer when somebody asks you."
         tab_asked: "Asked by me"
         tab_received: "Asked of me"
-        empty_asked: "You haven't asked anybody yet. Your wishlist shows which of your favorites own your puzzles."
-        empty_received: "Nobody has asked to borrow your puzzles yet."
         go_to_wishlist: "Go to my wishlist"
         from: "From %name%"
         to: "To %name%"
@@ -14947,7 +14941,7 @@ listing_request:
         offer_in_exchange: "Offer puzzles from my sell/swap list in exchange"
         offer_hint: "Up to %count% puzzles. Nothing is reserved on your list - the seller only sees what you offer."
         note_label: "Note to %name%"
-        note_placeholder: "Add a note, e.g. a question about shipping (optional)"
+        note_placeholder: "For example a question about shipping"
         truncated: "You can ask for up to %count% puzzles at once - only the first %count% are on this sheet."
         what_happens: "Sellers get a notification and an e-mail and answer for each puzzle. A yes reserves the puzzle for you and opens a chat."
         send: "{0}Send requests|{1}Send 1 request|[0,Inf[Send %count% requests"
@@ -14987,8 +14981,6 @@ listing_request:
         link: "{0}Requests|]0,Inf[Requests (%count% waiting)"
         tab_sent: "Sent"
         tab_received: "Received"
-        empty_sent: "You haven't asked anybody yet. Tick puzzles on the marketplace or on somebody's sell/swap list."
-        empty_received: "Nobody has asked for your puzzles yet."
         go_to_marketplace: "Go to the marketplace"
         from: "From %name%"
         to: "To %name%"
@@ -15061,7 +15053,7 @@ event_result_claim:
         title: "Not on our team"
         button: "Not on our team: %player%"
         intro: "%player% will no longer be shown in this team. They are told their spot was removed, never by whom."
-        reason: "Note (optional, only for the MySpeedPuzzling team)"
+        reason: "Note (only for the MySpeedPuzzling team)"
         submit: "Remove from the team"
     flash:
         claimed: "You are on the team %team% now."
@@ -15116,6 +15108,7 @@ my_fields:
         choices: "Choices"
         choices_help: "Only for \"One of a list\": one choice per line."
         places: "Where you fill it in"
+        places_help: "Pick one or both."
         for_results: "On results"
         for_collection_items: "On collection puzzles"
         for_collection_items_help: "You fill these in when you edit a puzzle in your collection."
@@ -15234,6 +15227,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% of %total%"
     flow:
         imports: "Imports"
         steps_label: "The steps of this import"
@@ -15377,7 +15371,7 @@ data_import:
         no_photo: "Imported results have no photo. You can add one to any result afterwards."
     group:
         title: "Going through your rows"
-        line: "Going through your rows… %done% of %total%"
+        line: "Going through your rows…"
         finishing: "Finishing…"
         then_added: "When all rows are gone through, the ones that took your answer are added - this page then shows how far the adding is."
         one_by_one: "Possible duplicates: %number%. They are answered one by one, with the result that is there already shown beside each."
@@ -15465,7 +15459,6 @@ data_import:
         tell_us: "Tell us"
         and_more: "%names% + %number% more"
         not_imported: "Not puzzles - not imported."
-        show: "Show"
         holds_puzzles: "It does hold puzzles"
         continue_one: "Continue - I'll look at “%sheet%” later"
         continue_many: "Continue - I'll look at them later"
@@ -15637,7 +15630,7 @@ data_import:
         title_done: "Added to your profile"
         title_kept: "Kept just for you"
         title_keeping: "Keeping them just for you"
-        line: "Adding… %done% of %total%"
+        line: "Adding…"
         finishing: "Finishing…"
         leave: "You can leave this page - the work goes on in the background."
         told: "We tell you in your notifications, and by e-mail, when it is done."
@@ -15710,7 +15703,7 @@ data_import:
         row: "Undo"
         running: "Undoing"
         done: "Undone"
-        line: "Undoing… %done% of %total%"
+        line: "Undoing…"
         finishing: "Finishing…"
         confirm:
             title_rows: "Undo this row?"
@@ -16291,7 +16284,7 @@ data_import:
         file_help: "An Excel file (.xlsx) or a CSV or TSV file, at most %megabytes% MB."
         submit: "Upload"
         kept_note: "We keep the file for %days% days, then it is removed. Until you add something from it you can discard an import; afterwards you can undo what it added."
-        uploading: "Uploading… %percent% %"
+        uploading: "Uploading…"
         checking: "Checking the file…"
         arrived: "The file arrived, but it could not be checked yet."
         arrived_link: "Open the import to finish it"
@@ -16630,7 +16623,6 @@ import_guide:
         bring: "Bring it over"
         many_results: "Have many results in a spreadsheet?"
         import_them: "Import them"
-        puzzles_question: "Kept your puzzles in a spreadsheet?"
     newcomer:
         title: "Import your data from elsewhere"
         hint: "A spreadsheet or another app's export - results, collection, wish list"
@@ -16771,6 +16763,7 @@ unlisted_puzzles:
             photo_required: "A photo of the box is needed - a new puzzle is never added without one."
             brand_help: "A brand we know is used as it is. A brand we do not know is added as a new one and waits for approval too."
     only_you: "Only you see these. They do not count in statistics, charts or rankings until you pair them with a catalogue puzzle."
+    we_tell_you: "We tell you when one appears in the catalogue, and you confirm it."
     empty: "You have no unlisted puzzles. When a puzzle of your spreadsheet is not in the catalogue, you can keep it here."
     results: "Results: %number%"
     summary:
@@ -16835,6 +16828,7 @@ unlisted_puzzles:
         real_stays: "What already became regular results or puzzles of your collection stays on your profile: %number%."
         cancel: "Keep it"
         title: "Remove this unlisted puzzle"
+        question: "Remove this unlisted puzzle? This cannot be undone."
         hint: "It goes with its unlisted results and with whether you own or wish for it. Nothing on your profile is touched. Reading the same file again does not bring it back."
         button: "Remove"
     flash:
@@ -16915,6 +16909,7 @@ previously_owned:
     delete:
         button: "Delete entry"
         confirm: "The entry, your fields and the photos of this copy are deleted for good. Your sold/swapped history keeps its line."
+        question: "Delete this entry?"
         done: "The entry is deleted."
         expired: "The page was open too long - please try again."
         submit: "Delete for good"
@@ -16925,9 +16920,6 @@ previously_owned:
         leaves_list: "The listing leaves your sell/swap list and goes to your sold/swapped history."
         remove: "Also remove it from my collection"
         remove_help: "Its comment, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzle."
-    empty:
-        text: "When you mark a listing as sold or swapped, the copy that leaves is kept here - with its comment, your own fields and photos."
-        title: "Nothing has left your home yet"
     history_link: "Previously owned"
     how:
         given_away: "Given away"
@@ -17115,7 +17107,7 @@ unfinished_result:
         over_limit: "%time% is over the %minutes% min limit of %round%. If the time ran out before you finished, turn on \"I didn't finish within the time limit\" - your time stays as the total time."
         pieces_placed: "Pieces placed when the time ran out"
         pieces_left: "%count% pieces left"
-        time_total: "Total time, if you finished it afterwards (optional)"
+        time_total: "Total time, if you finished it afterwards"
         time_total_help: "Leave empty if you stopped when the time ran out."
         pieces_required: "How many pieces did you place when the time ran out?"
         pieces_all: "All %count% pieces placed means you finished - turn off \"I didn't finish within the time limit\" and enter your time."
@@ -19537,7 +19529,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "Artist"
-        any: "All artists"
     global_search:
         title: "Artists"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".
@@ -19553,7 +19544,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artist"
-        help: "Optional - who painted or designed the picture, often printed on the box."
+        help: "Who painted or designed the picture, often printed on the box."
         some_not_saved: "The puzzle is saved without these artists: %artists%."
         not_saved: "The puzzle is saved without its artists - they could not be added."
     footer:
@@ -19569,7 +19560,6 @@ artists:
         search_label: "Search artists by name"
         search_placeholder: "Artist's name"
         search_button: "Search"
-        no_match: "No artist matches “%query%”."
         show_all: "Show all artists"
         empty: "No artists yet – an artist appears here as soon as a puzzle names them."
         letters: "Artists by first letter"
@@ -19594,9 +19584,7 @@ artists:
         brands_title: "Published by"
         all_puzzles: "Puzzles with pictures by %name%"
         pieces_label: "Filter by piece count"
-        no_puzzles: "No puzzle in our database names this artist yet."
-        no_puzzles_pieces: "No puzzle of this piece count."
-        show_all: "Show all puzzles"
+        no_puzzles: "No puzzle in our database names this artist yet"
         about_pages: "Is this your page? About artist pages"
     for_artists:
         meta:
@@ -19655,7 +19643,7 @@ artists:
             note: "Who are you?"
             note_help: "A few words for our team – for example where your pictures are published and how we can tell it is you."
             proof_url: "A link that shows it is you"
-            proof_url_help: "Optional – your website, a social profile or a shop page, starting with https://"
+            proof_url_help: "Your website, a social profile or a shop page, starting with https://"
             submit: "Send the claim"
             cancel: "Cancel"
         flash:
@@ -19810,7 +19798,6 @@ native_app:
         terms_of_service: "Terms of service"
         organizations: "Organizations"
         events_archive: "Events %year%"
-        edit_time: "Edit time"
         guide_average: "Average puzzle times"
         guide_how_long: "1000 pieces: how long?"
         puzzle_library: "Puzzle library"
@@ -19864,10 +19851,6 @@ native_app:
         drop_photo: "Take a photo or pick one from your phone"
         choose_photo: "Choose a photo"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "No notifications yet"
-        empty_text: "Add puzzlers to your favorites and their new times show up here."
-        empty_action: "Find puzzlers"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "Unread"
@@ -22276,9 +22259,8 @@ gallery:
         sharing_note: "The link shows only the photos you show to others. Greyed finishes below stay only yours."
         items_title: "Finishes"
         add_photos: "Add photos"
-        empty: "No photos here yet. Add your finishes with their photos."
         arrange_hint: "Drag a finish (or use the arrows) to change the order."
-        order_failed: "The new order could not be saved. The finishes are back in the last saved order."
+        order_failed: "The new order could not be saved. Please try again."
         cover: "Cover"
         make_cover: "Make it the cover"
         move_earlier: "Move earlier"
@@ -22307,7 +22289,6 @@ gallery:
     select:
         title: "Select photos"
         lead: "1 finish with a photo|%count% finishes with a photo"
-        empty: "Add a photo to a result first."
         empty_cta: "My results"
         selected: "selected"
         add: "Add to gallery"
@@ -22369,7 +22350,6 @@ photo_wall:
         title: "Your profile is private. Share your photos by link anyway?"
         text: "Anyone who has the link (also people without an account and people not on your list) will see your 1 photo, and every photo you show to others later, with your name and your profile picture. They can pass the link on. You can reset the link at any time, and the old one stops working, but a photo someone already saved or opened can stay with them.|Anyone who has the link (also people without an account and people not on your list) will see your %count% photos, and every photo you show to others later, with your name and your profile picture. They can pass the link on. You can reset the link at any time, and the old one stops working, but a photo someone already saved or opened can stay with them."
         confirm: "Share by link"
-        cancel: "Cancel"
     edit_profile:
         stop_working: "If your profile turns private, 1 link you share stops working until you confirm it.|If your profile turns private, %count% links you share stop working until you confirm them."
         paused: "1 link you share is paused until you confirm it.|%count% links you share are paused until you confirm them."
@@ -22379,7 +22359,6 @@ gallery_sharing:
     native_title: "Who can see it"
     intro: "Only you and the people on this list see this gallery. Nobody is told when you add them - they find it in My galleries under “Shared with you” and on your profile."
     status:
-        chosen: "Only you and the people below see this gallery."
         other: "Right now the gallery is “%visibility%”. The people below see it once you choose “Chosen people”."
     switch: "Show it to them only"
     private_profile: "Your profile is private. The people here open this gallery only when they are also on the list of who can see your profile."
@@ -22388,7 +22367,6 @@ gallery_sharing:
     removed: "Removed. They can no longer open this gallery."
     limit_reached: "This gallery is shared with %limit% people, the most there can be. Remove somebody to add another."
     limit_note: "A gallery can be shared with up to %limit% people."
-    empty: "Nobody yet. Add the people who should see this gallery."
     wont_see: "%name% won’t see it: your profile is private and %name% is not on your list."
     add_to_list: "Add to my list"
     allowed: "Added to your list. They now see your profile and this gallery."
@@ -22449,10 +22427,7 @@ result_photos:
         player_title: "Photos of %player%"
         native_title: "Photos"
         count: "1 photo|%count% photos"
-        empty: "No photos to show yet."
-        pagination: "Pages of photos"
-        previous: "Previous page"
-        next: "Next page"
+        empty: "No photos yet."
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:
@@ -22482,7 +22457,6 @@ popular_puzzles:
         events: "At events this week"
         trending_subtitle: "Taking off compared with a usual week"
         events_subtitle: "Where puzzlers met"
-    show_more: "Show more"
     reason:
         new: "1 puzzler · new|%count% puzzlers · new"
         usual: "%count% · usually %usual% a week"
@@ -23016,6 +22990,7 @@ home_feed:
         show_again: "Show again"
     rail:
         today: "Today in the community"
+        today_title: "Today"
         tile_puzzles: "{1}puzzle finished|[0,Inf[puzzles finished"
         tile_puzzlers: "{1}puzzler|[0,Inf[puzzlers"
         tile_pieces: "{1}%n% piece placed|[0,Inf[%n% pieces placed"
@@ -23396,6 +23371,12 @@ recap_prediction:
             message_pair:
                 "1": "Two heads, one table."
                 "2": "The last piece has two witnesses."
+christmas_2026:
+    title: "Merry Christmas, puzzlers!"
+    thanks: "Thank you for an amazing year and for being here with us."
+    design: "We have a puzzle of our own on the table: the new design of MySpeedPuzzling, and it's going in piece by piece. We saved it for 24 December, hoping most of you would have your hands full of cookies, not pieces."
+    patience: "So if something looks different or a bit out of place, please be patient with us. No piece is lost under the sofa, it just isn't in its spot yet."
+    button: "Back to puzzling"
 gift_voucher:
     promo:
         title: "The perfect gift for a puzzler doesn't exist…"
@@ -23510,13 +23491,11 @@ result_comments:
     mine:
         title: "Your comments"
         intro: "Every comment you wrote on other players' results. You can delete any of them here - also while comments are hidden for you."
-        empty: "You haven't written any comments yet."
         on_result: "On a finish of %puzzle% (%date%)"
         unavailable: "On a result you can no longer see"
         reply: "Your reply"
         deleted: "Deleted - kept for the moderators for 30 days, then erased."
         open: "Open"
-        more: "Show more"
 online_join:
     title: "Join %event%"
     eyebrow: "Online competition"
@@ -23546,7 +23525,6 @@ online_join:
         add_teammate: "Add teammate"
         team_name_pair: "Pair name"
         team_name_team: "Team name"
-        optional: "(optional)"
         country: "Country"
         country_none: "Choose your country"
         email: "E-mail"
@@ -23653,7 +23631,6 @@ puzzle_qa:
         asked_intro: "Questions about puzzles you solved, sent to you in the last 30 days - the ones you put off too. Your answers are under \"What you wrote\"."
         asked_empty: "No questions for you from the last 30 days."
         own_title: "What you wrote"
-        empty: "You haven't asked a question, answered one or added a tip yet."
         open: "Open"
         kind:
             question: "Your question about"
@@ -23711,7 +23688,6 @@ puzzle_qa:
     remove_confirm: "Remove this for everybody? It is kept 30 days for moderation only."
     open_question: "Open the question"
     open_your_question: "Open your question"
-    show_more: "Show more"
     state:
         finding: "Finding puzzlers who solved it…"
         sent: "Sent to puzzlers who solved it"
@@ -23761,8 +23737,6 @@ records:
     type: "Solo, pairs or teams"
     pieces: "Pieces"
     period: "Period"
-    members: "Members' filters"
-    button: "Filters"
   type:
     solo: "Solo"
     pairs: "Pairs"
@@ -23781,10 +23755,6 @@ records:
     to: "To"
   first_try_only: "First tries"
   unboxed_only: "Unboxed"
-  locked:
-    country: "Country"
-    first_try: "First tries"
-    unboxed: "Unboxed"
   locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
   locked_note_link: "About membership"
 event_day_hint:
@@ -24036,7 +24006,6 @@ result_page:
         people: "You and the people you follow"
         you: "You"
         all: "All %count% results"
-        loading: "Loading the times on this puzzle"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%nth% puzzle"
@@ -24670,6 +24639,11 @@ settings:
     save_failed: "Couldn't save, it's back as it was. Please try again."
     saved_flash: "Saved."
     moved_flash: "This setting has a new place: here. Nothing was changed, please set it once more."
+    waiting:
+        results: "Results to check"
+        mail_bounces: "Our e-mails don't reach you"
+        mail_stopped: "We don't send you e-mails any more"
+        mail_unconfirmed: "Confirm your e-mail"
     hub:
         public_messages_on: "Public profile, messages on"
         public_messages_off: "Public profile, messages off"
@@ -24855,7 +24829,6 @@ event_collection:
     native_title: "Puzzles"
     see_all: "See all"
     open: "Open the list"
-    show_more: "Show more"
     pick: "Pick one for us"
     picking_from: "Picking from the puzzles at"
     shuffling: "Shuffling the puzzles…"
@@ -25012,6 +24985,7 @@ online_devices:
             waiting: "Waiting for you: this result was not recorded by itself"
             done: "Finished at %moment%, arrived at %arrived%: %late% later."
             pieces: "Pieces reported at %moment%, arrived at %arrived%: %late% later."
+            stopped: "\"I have not finished\" at %moment%, arrived at %arrived%: %late% later. Confirmed, it counts as keeping going until you change it."
             why: "A device without a connection sends a result late like this. Look at the photos from that time, then confirm it."
             row: "Came %late% late"
             why_timer: "A device without a connection sends a result late like this. Check the moment, then confirm it."
@@ -25038,6 +25012,8 @@ online_devices:
         pictures: "Your time is saved."
         time: "Your time is saved."
         pieces: "Your result is saved."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Saved. Changed your mind? You can go back for a few seconds."
     decided:
         time: "The organiser confirmed your time"
         result: "The organiser confirmed your result"
@@ -25578,7 +25554,7 @@ organization_collection:
         hint: "Want one? Ask %organization% to lend it."
         title: "Ask %organization%"
         lead: "The organization's team gets your ask and answers in MySpeedPuzzling."
-        note: "A note (optional)"
+        note: "Note"
         send: "Send the ask"
         team_explain: "%name% asks %organization% - you answer for the organization."
         lend_from_collection: "Lend it from the organization's collection"
@@ -26322,7 +26298,7 @@ online_stage:
     no_rounds: "This event has no round with online timing yet, so there is no stage."
     video_unavailable: "Live video is not available here, so the stage shows slides, results and breaks only."
     preview: "What everybody sees"
-    preview_empty: "Nothing on the stage right now - the pages show no stage."
+    preview_empty: "The stage is empty. The pages show it once a host or a guest is on it."
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
@@ -26334,6 +26310,7 @@ online_stage:
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until the day's first round has started."
     on_air_badge: "Hosts on air"
+    people_on_air_badge: "On air"
     off_air_badge: "Hosts off air"
     tabs:
         label: "Stage and public broadcast"
@@ -26356,8 +26333,10 @@ online_stage:
         off_air: "Take hosts off air"
         back: "Back"
         next: "Next"
+        slide_off: "Back to the call"
     me:
-        start: "Start camera and microphone"
+        start: "Join the stage"
+        public_line: "Everyone on the stage and in the Lounge sees and hears you once you join."
         join_co_host: "Join as co-host"
         join_hosts: "Join the hosts"
         co_host_line: "Another host is on the stage - you join them there, side by side."
@@ -26435,9 +26414,9 @@ online_stage:
         call_title: "Your call is open."
         call_body: "Leaving this page closes your call."
     lounge:
-        title: "Lounge sound"
+        title: "Listen to the Lounge"
         tap: "Tap to hear"
-        off: "Off - you don't hear the lounge."
+        off: "Off - you hear the stage, not the Lounge."
         blocked: "On - your browser keeps it silent until you tap."
         hosts_blocked: "Your browser keeps the other hosts silent until you tap."
         elsewhere: "The lounge plays in another window of yours."
@@ -26488,6 +26467,35 @@ online_stage:
         slide_too_many_pixels: "That picture has too many pixels. The limit is %limit% megapixels - make it smaller (1920 × 1080 is enough) and add it again."
         slide_not_added: "That picture was not added. Upload it again."
         unknown_day: "This day has no online round any more."
+        scene_retired: "The stage has no scenes to pick - whoever joins is on the stage."
+        screen_share_off: "Sharing a screen on the stage is turned off. Turn it on in Online timing."
+        broadcast_off: "The broadcast is turned off. Turn it on in Online timing."
+        not_for_this_stage: "That is not part of this stage."
+    settings:
+        title: "Stage and spectators"
+        intro: "The stage is where hosts talk to everybody. Spectators and a broadcast stay off until you turn them on."
+        stage_line: "Hosts talk to everyone here. Joining is going live."
+        open: "Open the stage"
+        is_on: "On"
+        is_off: "Off"
+        turn_on: "Turn on"
+        turn_off: "Turn off"
+        spectators:
+            title: "Allow spectators"
+            "on": "People without a personal link may watch the stage."
+            "off": "Only the event's participants see the stage."
+        broadcast:
+            title: "Broadcast"
+            "on": "The broadcast tools are ready for this event."
+            "off": "No broadcast for this event."
+            open: "Open the Broadcast"
+        screen_share:
+            title: "Screen share on the stage"
+            "on": "Hosts may share a screen on the stage."
+            "off": "Hosts show their cameras and slides only."
+        flash:
+            saved: "Saved."
+            expired: "The page was open for too long, so nothing changed. Try again."
     guests:
         title: "People on the stage"
         intro: "Ask somebody from the lounge: they join with camera and microphone, beside you. At most %max% at a time."
@@ -26496,6 +26504,7 @@ online_stage:
         asked: "Asked to the stage. They have two minutes to join."
         waiting: "Asked - waiting for their answer"
         on_stage: "On the stage"
+        on_stage_muted: "On the stage · Muted"
         thank: "Thank you"
         withdraw: "Take back"
         refused:
@@ -26505,6 +26514,7 @@ online_stage:
             closed: "The lounge is closed."
             taken_out: "They were taken out of the lounge."
             solved_ahead: "Their camera stays off until the round they solved in advance has ended."
+            camera_not_ready: "Their camera isn't set up on a phone that is here - nobody could see or hear them."
             stage_full: "The stage is full - thank somebody first."
             already_invited: "They are already asked or on the stage."
             other: "That did not work. Try again."
@@ -26911,6 +26921,97 @@ puzzle_toggles:
     owned_already: "It is in your collection already."
     borrowed_already: "You have borrowed it."
 
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Your solved puzzles will be here"
+        text: "With a time or without, as you like."
+        button: "Add your first puzzle"
+    collection:
+        title: "Nothing in this collection yet"
+        text: "Add the puzzles you have at home."
+    wishlist:
+        title: "Which puzzle would you love to have?"
+        text: "Tap the heart at any puzzle and it's here. When somebody offers it, you see that too."
+    unsolved:
+        title: "No puzzle is waiting to be solved"
+        text: "Add one to your collection and it waits here."
+    sell_swap:
+        title: "Which puzzle could go to somebody else?"
+        text: "Offer one from your collection."
+        button: "Go to my collection"
+    lent:
+        title: "Puzzles you lend will be here"
+        text: "You lend one from the puzzle's menu."
+    borrowed: "Puzzles you borrow will be here"
+    lend_history: "What you lend and borrow will be here"
+    sold_history: "What you sell and swap will be here"
+    previously_owned: "Puzzles that leave your home will be here"
+    favorites:
+        title: "Who would you like to follow?"
+        text: "Add a puzzler to your favorites and they are here."
+    followers: "Puzzlers who add you to their favorites will be here"
+    conversations: "Your conversations will be here"
+    message_requests: "Nobody is waiting for your answer"
+    ignored: "You don't ignore anybody"
+    notifications:
+        title: "Your notifications will be here"
+        text: "Add puzzlers to your favorites to see their new times here."
+    blocked:
+        title: "You haven't blocked anybody"
+        text: "You can block somebody in the menu next to their name."
+    borrow_asked: "Puzzles you ask to borrow will be here"
+    borrow_received: "When somebody asks to borrow a puzzle of yours, it's here"
+    offer_asked: "Puzzles you ask sellers for will be here"
+    offer_received: "When somebody asks for a puzzle you offer, it's here"
+    pairs:
+        title: "Your pairs will be here"
+        text: "Add a time with one co-puzzler."
+    teams:
+        title: "Your teams will be here"
+        text: "Add a time with two or more co-puzzlers."
+    gallery: "Your photos will be here"
+    comments:
+        title: "Your comments will be here"
+        text: "Write one under somebody's result."
+        button: "See the latest times"
+    questions:
+        title: "Your questions and tips will be here"
+        text: "Ask or share a tip on a puzzle's page."
+    xp:
+        title: "Your XP will be here"
+        text: "You get it for the puzzles you finish."
+    karma:
+        title: "Your karma will be here"
+        text: "Add a puzzle with its EAN or suggest a fix. Each accepted one is 1 karma."
+    sign_ins: "Sign-ins to your account will be here"
+    no_more: "Nothing more here."
+    finish_photos:
+        title: "Photos of your finished puzzles will be here"
+        text: "Add a photo to a result first."
+    viewers:
+        title: "Nobody else sees it yet"
+        text: "Add the people who should see it."
+    others:
+        puzzles: "No puzzles here yet."
+    offers:
+        of_puzzle: "Nobody offers this puzzle right now"
+        none: "No offers here right now"
+    fits:
+        puzzles: "[0,1]No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
+        people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
+        requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
+        offers: "[0,1]No offer fits this filter|{2}No offer fits both filters|]2,Inf[No offer fits all %count% filters"
+    found:
+        title: "Nothing found for “%query%”"
+        with_filters: "[0,1]Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"
+        hint: "Try one word of the name."
+        hint_scan: "Try one word of the name, or scan the barcode on the box."
+        scan: "Scan the barcode"
+        add_puzzle: "Add it as a new puzzle"
+    look_for_puzzles: "Look for puzzles"
+    from_spreadsheet: "Bring them from a spreadsheet"
+
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "Go to MySpeedPuzzling"
@@ -26925,11 +27026,148 @@ emails_stop:
 
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
+    you: "You"
     column:
         picture: "Picture"
+        who: "Who"
+        when: "When"
         puzzle: "Puzzle"
         details: "Details"
         place: "Place"
         date: "Date"
         time: "Time"
         actions: "Actions"
+
+times_list:
+    behind: "Behind:"
+    fastest: "the fastest"
+    above: "the one above"
+    behind_fastest: "Behind the fastest"
+    behind_above: "Behind the one above"
+    my_row: "My row"
+    nobody_yet: "Nobody has a time yet. Be the first."
+
+extra_time:
+    tag: "Extra time"
+    tag_title: "Kept puzzling into the extra time after the time limit"
+    export_column: "Extra time"
+    desk_mark: "Mark as extra time"
+    desk_unmark: "Remove the extra time mark"
+    desk_none: "No extra time"
+online_broadcast:
+    program:
+        title: "Program for OBS"
+        help: "Add this link to OBS as a browser source, 1920 × 1080, and stream to YouTube from OBS. We record nothing and stream nothing."
+        no_link: "No link yet."
+        has_link: "The link is made. It is shown only once: if it is lost, make a new one."
+        make: "Make the link"
+        make_new: "Make a new link"
+        confirm_new: "Make a new link? The old one stops working at once, so OBS needs the new one."
+        shown_once: "Shown only now - copy it into OBS."
+        copy: "Copy"
+        copied: "Copied"
+        connected: "Program pages open: %count%"
+        cameras: "Puzzle cameras the program may show: %count% of %total% (only who agreed after you turned the broadcast on)"
+        page_title: "Program"
+        gone_title: "This program link no longer works"
+    title: "Broadcast"
+    tabs_label: "Stage and broadcast"
+    off:
+        title: "The broadcast is off"
+        text: "Turn on \"Broadcast\" on the Online timing page, under \"Stage and spectators\". Then you direct the program for your stream here."
+        link: "Open Online timing"
+    video_unavailable: "Live video is not available here, so the program shows slides, results and breaks only."
+    on_air_badge: "Broadcast on air"
+    off_air_badge: "Broadcast off air"
+    preview: "Program"
+    preview_empty: "Nothing on the program right now - join the Stage or pick another scene."
+    preview_off_air: "Off air - the program shows no picture."
+    controls_label: "Broadcast controls"
+    go_live: "Put the broadcast on air"
+    off_air: "Take it off air"
+    share: "Share screen"
+    stop_share: "Stop sharing"
+    slides_help: "The Stage's slides. Add and order them on the Stage tab."
+    line_up:
+        title: "On the broadcast"
+        help: "The hosts and guests on the Stage now. Hidden from the broadcast, they stay on the Stage."
+        empty: "Nobody is on the Stage right now."
+        host: "Host"
+        guest: "Guest"
+        hidden: "Hidden from the broadcast"
+        hide: "Hide from the broadcast"
+        show: "Show on the broadcast"
+    overlays:
+        title: "Overlays"
+        help: "Drawn over the program, never into a video."
+        name: "Name of whoever speaks"
+        clock: "Round clock"
+        results: "Results strip"
+        logo: "Event logo"
+        soon: "\"Starting soon\" card"
+        soon_card: "Starting soon"
+    youtube:
+        title: "YouTube stream"
+        help: "Paste the link of your YouTube live stream. While it is here, the event has a public “Watch the broadcast” page that plays it beside the live results. Never paste a stream key."
+        embedding: "Allow embedding in the stream's YouTube settings, or it won't play here."
+        label: "YouTube link"
+        save: "Save"
+        remove: "Remove the link"
+        none: "No link: there is no public broadcast page."
+        set: "Saved: the public broadcast page plays this stream."
+        open_watch: "Open “Watch the broadcast”"
+        confirm_remove: "Remove the YouTube link? The public broadcast page goes away at once."
+        not_youtube: "This is not a link to a YouTube video. Copy the link of the live stream from YouTube."
+online_stage_watch:
+    title: "Watch the stage"
+    meta_description: "Watch %event% live: the hosts and the guests on the stage, with the live results."
+    back: "Back to the event"
+    live: "Live"
+    not_public: "Only the event's hosts see this page until the event is public."
+    day: "Day"
+    sound_on: "Tap to hear"
+    mute: "Mute"
+    unmute: "Unmute"
+    try_again: "Try again"
+    away: "Back in a moment"
+    slide: "Slide on the stage"
+    results:
+        title: "Live results"
+        empty: "No results yet."
+    clock:
+        waiting: "Not started yet"
+        starts: "Starts in %time%"
+        running: "Running · %time%"
+        ended: "Finished"
+    curtain:
+        connecting: "Connecting to the stage…"
+        empty_title: "The stage is empty right now"
+        empty_text: "The hosts will be here soon. You'll see them as soon as they join."
+        full_title: "The stage is full"
+        full_text: "Too many people are watching right now. We'll try again in a minute."
+        lost_title: "Connection lost"
+        lost_text: "Trying again…"
+        unreachable_title: "Can't reach the video server"
+        unreachable_text: "We keep trying. The results still update."
+        reconnecting: "Reconnecting…"
+        closed_title: "The stage is closed"
+        closed_text: "Spectators can't watch this event right now."
+    closed:
+        off_title: "Spectators can't watch this event"
+        off_text: "The organisers haven't opened the stage to spectators. The results appear on the event's page."
+        no_video_title: "No live video for this event"
+        no_video_text: "This event runs without live video, so there's no stage to watch. The results appear on the event's page."
+        open_event: "Go to the event"
+    no_script: "This page needs JavaScript to show the stage."
+online_broadcast_watch:
+    title: "Watch the broadcast"
+    meta_description: "Watch %event% live on the organiser's stream, with the live results."
+    play: "Play the broadcast"
+    player_title: "The organiser's broadcast on YouTube"
+    gone: "The broadcast has ended, or the organiser took its link away."
+    results:
+        title: "Live results"
+        ahead: "Our results can be ahead of the video."
+    closed:
+        title: "No broadcast to watch"
+        text: "This event has no broadcast to watch right now. The results appear on the event's page."

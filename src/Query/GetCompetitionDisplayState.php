@@ -75,7 +75,7 @@ use SpeedPuzzling\Web\Value\TableLabels;
  * Three statements (display + event, rounds, visible puzzles), a fourth for the results entries only when the design
  * shows results that may be shown now.
  *
- * @phpstan-type Round array{id: string, name: string, slug: null|string, category: string, starts_at: DateTimeImmutable, minutes_limit: null|int, timezone: null|string, badge_bg: string, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, results_published_at: null|DateTimeImmutable, spotlight_ref: null|string, table_labels?: null|TableLabels}
+ * @phpstan-type Round array{id: string, name: string, slug: null|string, category: string, starts_at: DateTimeImmutable, minutes_limit: null|int, extra_minutes: null|int, timezone: null|string, badge_bg: string, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, results_published_at: null|DateTimeImmutable, spotlight_ref: null|string, table_labels?: null|TableLabels}
  * @phpstan-type Display array{id: string, competition_id: string, token: string, kind: string, locale: string, design: array<string, mixed>, design_version: int, follow_mode: string, pinned_round_id: null|string, follow_round_ids: null|list<string>, uses_results: bool, uses_live_results: bool, competition_name: string, competition_slug: null|string, competition_logo: null|string, location: null|string, location_country_code: null|string, date_from: null|string, date_to: null|string, participant_names: null|string, series_logo: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, organization_logo: null|string, control_message: null|string}
  */
 readonly final class GetCompetitionDisplayState
@@ -364,9 +364,11 @@ SELECT
     cr.stopwatch_stopped_at,
     cr.results_published_at,
     cr.table_labels::text AS table_labels,
-    sp.entry_ref AS spotlight_ref
+    sp.entry_ref AS spotlight_ref,
+    online.extra_minutes
 FROM competition_round cr
 LEFT JOIN competition_round_spotlight sp ON sp.round_id = cr.id
+LEFT JOIN online_round online ON online.round_id = cr.id
 WHERE cr.competition_id = :competitionId
 ORDER BY cr.starts_at, cr.id
 SQL,
@@ -376,7 +378,7 @@ SQL,
         $rounds = [];
 
         foreach ($rows as $position => $row) {
-            /** @var array{id: string, name: string, slug: null|string, category: string, starts_at: string, minutes_limit: null|int|string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, table_labels: null|string, spotlight_ref: null|string} $row */
+            /** @var array{id: string, name: string, slug: null|string, category: string, starts_at: string, minutes_limit: null|int|string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, table_labels: null|string, spotlight_ref: null|string, extra_minutes: null|int|string} $row */
             $rounds[] = [
                 'id' => strtolower($row['id']),
                 'name' => $row['name'],
@@ -384,6 +386,8 @@ SQL,
                 'category' => $row['category'],
                 'starts_at' => new DateTimeImmutable($row['starts_at']),
                 'minutes_limit' => $row['minutes_limit'] !== null ? (int) $row['minutes_limit'] : null,
+                // An online round's extra time after the limit (extra-time.md) - its time is over only after it
+                'extra_minutes' => $row['extra_minutes'] !== null ? (int) $row['extra_minutes'] : null,
                 'timezone' => $row['timezone'],
                 'badge_bg' => RoundBadgeColor::background($row['badge_background_color'], $position),
                 'stopwatch_status' => $row['stopwatch_status'],
@@ -612,8 +616,9 @@ SQL,
     }
 
     /**
-     * The round's time is over: its stopwatch stopped, or running past its limit (RoundStopwatchStatus - the one rule);
-     * a round never timed by the stopwatch by its schedule (its start + limit passed - an event over)
+     * The round's time is over: its stopwatch stopped, or running past its limit (RoundStopwatchStatus - the one rule) and
+     * an online round's extra time after it (extra-time.md: who keeps going may still finish); a round never timed by
+     * the stopwatch by its schedule (its start + limit passed - an event over)
      *
      * @param Round $round
      */
@@ -635,7 +640,7 @@ SQL,
 
         // A round without a limit (imported) has no "time over" - its results show as before
         return $round['minutes_limit'] === null
-            || $now->getTimestamp() - $round['stopwatch_started_at']->getTimestamp() >= $round['minutes_limit'] * 60;
+            || $now->getTimestamp() - $round['stopwatch_started_at']->getTimestamp() >= ($round['minutes_limit'] + ($round['extra_minutes'] ?? 0)) * 60;
     }
 
     /**
@@ -778,6 +783,7 @@ SQL,
             tableNumber: $entry['table_number'],
             enteredAtMs: $entry['entered_at'] !== null ? RoundClock::milliseconds($entry['entered_at']) : null,
             tableLabel: self::tableLabel($labels, $entry['table_number']),
+            inExtraTime: $ownSeconds === null && $entry['result']->inExtraTime,
         );
     }
 
@@ -800,6 +806,7 @@ SQL,
             tableNumber: $entry['table_number'],
             enteredAtMs: $resultShown && $entry['entered_at'] !== null ? RoundClock::milliseconds($entry['entered_at']) : null,
             tableLabel: self::tableLabel($labels, $entry['table_number']),
+            inExtraTime: $resultShown && $entry['result']->inExtraTime,
         );
     }
 
@@ -854,6 +861,7 @@ SELECT{$extra}
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
+    cpr.result_in_extra_time,
     cpr.result_entered_at,
     cp.name,
     COALESCE(cp.country, CASE WHEN p.is_private = false THEN p.country END) AS country
@@ -868,14 +876,15 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_entered_at: null|string, name: string, country: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
+            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_entered_at: null|string, name: string, country: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
             $country = CountryCode::fromCode($row['country'])?->name;
             $entries[] = [
                 'ref' => RoundEntryRef::participantRound($row['id']),
                 'name' => $names->name($row['name']),
                 'members' => [],
                 'countries' => $country !== null ? [$country] : [],
-                'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+                // With its extra time mark (extra-time.md): the ranking's four groups
+                'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']),
                 'table_number' => $row['table_number'],
                 'entered_at' => self::date($row['result_entered_at']),
                 'division_id' => isset($row['division_id']) ? strtolower($row['division_id']) : null,
@@ -902,6 +911,7 @@ SELECT{$extra}
     ct.result_seconds,
     ct.result_pieces_placed,
     ct.result_did_not_start,
+    ct.result_in_extra_time,
     ct.result_entered_at,
     (
         SELECT json_agg(json_build_object(
@@ -922,7 +932,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_entered_at: null|string, members: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
+            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_entered_at: null|string, members: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
             /** @var list<array{name: string, country: null|string}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             $names = array_map(static fn (array $member): string => $publicNames->name($member['name']), $members);
@@ -942,7 +952,8 @@ SQL,
                 'name' => $publicNames->teamName($row['name']) ?? implode(', ', $names),
                 'members' => $names,
                 'countries' => $countries,
-                'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+                // With its extra time mark (extra-time.md): the ranking's four groups
+                'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']),
                 'table_number' => $row['table_number'],
                 'entered_at' => self::date($row['result_entered_at']),
                 'division_id' => isset($row['division_id']) ? strtolower($row['division_id']) : null,

@@ -7,38 +7,34 @@
 <section class="mt-4 mb-3" aria-labelledby="unofficial-results-heading" data-unofficial-results>
     <h2 class="h5 mb-1" id="unofficial-results-heading"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'unofficial_results.public.heading'|trans }}</h2>
     <p class="small text-muted mb-2">{{ 'unofficial_results.public.explanation'|trans }}</p>
-    <div class="custom-table-wrapper lb-wrapper mb-2">
-        <table class="table custom-table lb-table mb-0">
+    <div class="times-list times-list-event times-list-unranked mb-2">
+        <table class="times-table" role="table">
             <caption class="visually-hidden">{{ 'unofficial_results.public.caption'|trans({'%round%': round.name}) }}</caption>
-            <thead>
-            <tr>
-                <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>
-                <th scope="col" class="text-end">{{ 'round_results.column_result'|trans }}</th>
-            </tr>
-            </thead>
-            <tbody>
+            {{ include('times/_head.html.twig', {explains: false, ranked: false, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.column_result'|trans}, with_context = false) }}
+            <tbody role="rowgroup">
             {%- for result in page.unofficialResults %}
-            <tr class="{{ result.isViewers ? 'table-active-player' }}" data-unofficial-result>
-                <td class="lb-solver">
-                    {%- if result.masked and (result.names|first) is empty -%}
-                        <span class="player-name-item small text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted" aria-hidden="true"></i>
-                    {%- elseif result.masked -%}
-                        <span class="player-name-item">{{ result.names|first }}</span>
-                    {%- elseif result.playerId is not null and result.playerCode is not null -%}
-                        <a class="player-name-item" href="{{ path('player_profile', {playerId: result.playerId}) }}"{{ player_card(result.playerId, hidden: not result.opensPlayerCard) }}>{{ player_display_name(result.playerName, result.playerCode) }}</a>
-                        {%- if result.playerCountry is not null %} <small class="shadow-custom fi fi-{{ result.playerCountry }}"></small>{% endif -%}
-                    {%- else -%}
-                        <span class="player-name-item">{{ result.names|first }}</span>
-                    {%- endif -%}
-                    {%- for partner in result.partners() -%}
-                        <br><span class="player-name-item small">{{ partner }}</span>
-                    {%- endfor -%}
-                </td>
-                <td class="text-end lb-time">
-                    <span class="lb-time-value">{%- if result.seconds is not null -%}{{ result.seconds|puzzlingTime }}{%- else -%}{{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}{%- endif -%}</span>
-                    {%- if result.missingPieces is not null -%}<span class="d-block small text-muted fw-normal text-nowrap">{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</span>{%- endif -%}
-                </td>
-            </tr>
+                {%- set nobody = {playerId: null, playerName: null, playerCode: null, playerCountry: null} -%}
+                {%- if result.masked and (result.names|first) is empty -%}
+                    {%- set first = nobody|merge({isPrivate: true}) -%}
+                {%- elseif result.masked or result.playerId is null or result.playerCode is null -%}
+                    {%- set first = nobody|merge({playerName: result.names|first}) -%}
+                {%- else -%}
+                    {%- set first = {playerId: result.playerId, playerName: result.playerName, playerCode: result.playerCode, playerCountry: result.playerCountry} -%}
+                {%- endif -%}
+                {%- set facts -%}
+                    {%- if result.missingPieces is not null %}<span class="times-fact">{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</span>{% endif -%}
+                {%- endset %}
+                {{ include('round_results/_list_row.html.twig', {
+                    attributes: {'data-unofficial-result': ''},
+                    ranked: false,
+                    own: result.isViewers,
+                    people: [first]|merge(result.partners()|map(partner => nobody|merge({playerName: partner}))),
+                    show_tier: false,
+                    with_card: result.opensPlayerCard,
+                    facts: facts,
+                    unfinished: result.seconds is null,
+                    value: result.seconds is not null ? result.seconds|puzzlingTime : 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}),
+                }, with_context = false) }}
             {%- endfor %}
             </tbody>
         </table>

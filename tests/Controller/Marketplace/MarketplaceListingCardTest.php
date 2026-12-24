@@ -22,6 +22,20 @@ final class MarketplaceListingCardTest extends WebTestCase
 {
     private const string LONG_COMMENT = 'All pieces are there, the box has a small tear in one corner and it comes from a home without pets.';
 
+    public function testAnOfferTakenOffTheListLeavesTheMarketplaceAtOnce(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $form = $this->card($browser->request('GET', '/en/marketplace'), SellSwapListItemFixture::SELLSWAP_01)->filter('form[action$="/remove"]')->form();
+
+        $browser->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('<turbo-stream action="remove" target="marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . '">', (string) $browser->getResponse()->getContent());
+        self::assertCount(0, $browser->request('GET', '/en/marketplace')->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01));
+    }
+
     public function testAGuestSeesWhatIsOfferedAndByWhom(): void
     {
         $browser = self::createClient();
@@ -193,7 +207,7 @@ final class MarketplaceListingCardTest extends WebTestCase
             ->selectButton('Confirm Reservation')
             ->form(['mark_as_reserved_form[reservedForInput]' => '#player1']);
 
-        $browser->submit($form, serverParameters: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        $browser->submit($form, serverParameters: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
         self::assertResponseIsSuccessful();
 
         // The streams hand over the listing alone: the card stands without difficulty, estimate, event or return address

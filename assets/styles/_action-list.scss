@@ -1,0 +1,342 @@
+// The list behind ⋯ (DESIGN.md "The List Rule", templates/action_list/, assets/action_list.js). A Bootstrap dropdown-menu with
+// the class `action-list`: beside its button from 576 px on, from the bottom on a phone. Inside each line: action_list/_line
+
+.dropdown-menu.action-list {
+    --#{$prefix}dropdown-min-width: 200px;
+    --#{$prefix}dropdown-padding-y: .4rem;
+    --#{$prefix}dropdown-padding-x: 0;
+    --#{$prefix}dropdown-border-width: 0;
+    --#{$prefix}dropdown-border-radius: #{$action-list-radius};
+    --#{$prefix}dropdown-link-color: #{$gray-900};
+    --#{$prefix}dropdown-link-active-color: #{$gray-900};
+    --#{$prefix}dropdown-item-padding-y: .375rem;
+    --#{$prefix}dropdown-item-padding-x: .9rem;
+    --#{$prefix}dropdown-divider-margin-y: .3rem;
+    --list-line-height: 38px;
+
+    width: max-content;
+    max-width: 280px;
+    max-height: 75vh; // ten people can bring the same puzzle
+    overflow: hidden auto;
+    box-shadow: $shadow-action-list;
+    outline: 0;
+    text-align: start;
+    white-space: normal; // it may stand in a pill, whose words never wrap
+
+    @media (min-width: 576px) {
+        max-width: 320px;
+    }
+
+    @media (pointer: coarse) {
+        --list-line-height: 44px;
+    }
+
+    li {
+        margin: 0; // the theme gives a list inside a list one
+    }
+
+    form {
+        display: block;
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-height: var(--list-line-height);
+        font-size: .9375rem;
+        line-height: 1.25;
+        color: var(--#{$prefix}dropdown-link-color); // a table or a card may colour its links
+        text-align: start;
+        white-space: normal;
+        transition: none;
+
+        &:hover,
+        &:focus-visible,
+        &:active {
+            color: $gray-900;
+            background-color: $gray-200;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primary;
+            outline-offset: -2px;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+
+        // The one that is chosen has a tick (action_list/_choice)
+        &[aria-current] {
+            font-weight: $font-weight-medium;
+
+            .action-list-icon {
+                color: $primary;
+            }
+        }
+    }
+
+    li:hover > .dropdown-item,
+    li:hover > form > .dropdown-item {
+        color: $gray-900;
+    }
+
+    // Not possible now ("Move up" of the first one)
+    .dropdown-item.disabled,
+    .dropdown-item:disabled,
+    li:hover > .dropdown-item:is(.disabled, :disabled),
+    li:hover > form > .dropdown-item:is(.disabled, :disabled) {
+        color: $gray-500;
+
+        .action-list-icon {
+            color: inherit;
+        }
+    }
+
+    // What deletes or removes: last, after a divider
+    .dropdown-item.action-list-danger,
+    li:hover > .dropdown-item.action-list-danger,
+    li:hover > form > .dropdown-item.action-list-danger {
+        color: $primary-ink;
+
+        .action-list-icon {
+            color: inherit;
+        }
+    }
+
+    .dropdown-divider {
+        margin-inline: .9rem;
+        border-color: $gray-300;
+        opacity: 1;
+    }
+
+    .dropdown-header {
+        padding: .5rem .9rem .25rem;
+        margin: 0;
+        border: 0;
+        font-size: .8125rem;
+        font-weight: $font-weight-normal;
+        color: $text-soft;
+    }
+}
+
+.action-list-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: $gray-700;
+    font-size: 18px;
+
+    > i {
+        margin: 0;
+        line-height: 1;
+    }
+
+    .own-icon > svg {
+        width: 22px;
+        height: 22px;
+        margin: 0;
+    }
+
+    // On (a favourite): filled, in the grey of all the others
+    .own-icon--on {
+        > svg {
+            color: inherit;
+        }
+
+        .own-icon__tone {
+            fill: currentColor;
+        }
+    }
+}
+
+.action-list-words {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+
+    small {
+        display: block;
+        font-size: .8125rem;
+        color: $text-soft;
+    }
+}
+
+.action-list-end {
+    flex: none;
+    font-size: 18px;
+    color: $text-soft;
+}
+
+// On a phone (action_list.js): the same list for as long as it is a popover. Bootstrap's inline place is for the small one
+.dropdown-menu.action-list[popover] {
+    --#{$prefix}dropdown-item-padding-x: 1rem;
+    --#{$prefix}dropdown-item-padding-y: .25rem;
+    --#{$prefix}dropdown-divider-margin-y: .35rem;
+    --list-line-height: 48px;
+
+    position: fixed !important;
+    inset: auto 0 var(--window-keyboard-room, 0) !important; // on a browser's keyboard (window_keyboard.js)
+    display: block;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100vh - 3.5rem);
+    max-height: calc(100dvh - 3.5rem - var(--window-keyboard-room, 0px));
+    margin: 0 !important;
+    padding: 0 0 calc(1rem + env(safe-area-inset-bottom));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-radius: $window-radius-phone $window-radius-phone 0 0;
+    box-shadow: $shadow-sheet;
+    transform: none !important;
+    animation: action-list-up .25s cubic-bezier(.2, .8, .3, 1);
+
+    &[data-closing] {
+        pointer-events: none;
+        transform: translateY(100%) !important;
+        transition: transform .2s ease-in;
+        animation: none;
+    }
+
+    .dropdown-item {
+        font-size: 1rem;
+    }
+
+    .dropdown-divider {
+        margin-inline: 1rem;
+    }
+
+    .dropdown-header {
+        padding-inline: 1rem;
+    }
+}
+
+@include sheet-behind-the-menu('.action-list[popover]:not([data-closing])');
+
+html.native-app .dropdown-menu.action-list[popover] {
+    border-radius: $window-radius-app $window-radius-app 0 0;
+}
+
+html.platform-android .dropdown-menu.action-list[popover] {
+    --list-line-height: 52px;
+
+    .dropdown-item {
+        gap: 1rem;
+    }
+}
+
+.action-list-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem 1rem .5rem;
+    background: $white;
+
+    .btn-close {
+        @include window-close;
+    }
+}
+
+.action-list[data-scrolls] .action-list-head {
+    border-bottom: 1px solid $gray-300;
+}
+
+:where(html.platform-android) .action-list-head .btn-close {
+    @include window-close-android;
+}
+
+.action-list-picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+
+    > img {
+        max-width: 44px;
+        max-height: 44px;
+        border-radius: 6px;
+    }
+
+    .lb-avatar.lb-avatar-xl {
+        width: 40px;
+        height: 40px;
+
+        .lb-avatar-img {
+            font-size: 1.125rem;
+        }
+
+        .lb-flag.fi {
+            width: 16px;
+            height: 12px;
+            line-height: 12px;
+        }
+    }
+}
+
+.action-list-name {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+
+    b {
+        display: block;
+        font-size: 1.0625rem;
+        font-weight: $font-weight-medium;
+        color: $gray-900;
+        hyphens: auto;
+    }
+
+    small {
+        font-size: .8125rem;
+        color: $text-soft;
+    }
+}
+
+// The dimmed page. It is a popover too, so it lies above an open window, right under the list
+.action-list-shade {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba($gray-900, $window-dim);
+    // A tap on it is a click in Safari as well
+    cursor: pointer;
+    touch-action: none;
+    animation: fade-in .2s linear;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-closing] {
+        opacity: 0;
+        transition: opacity .2s linear;
+        pointer-events: none;
+    }
+
+    // As the windows there (_native-app.scss): black, 2 px off the edge for the iPhone's glass bar
+    html.native-app & {
+        top: 2px;
+        background: rgba($black, .5);
+        box-shadow: 0 -2px 0 0 rgba(0, 0, 0, .5);
+    }
+}
+
+// The page under it stays where it is
+html:has(.action-list-shade) {
+    overflow: hidden;
+}
+
+@keyframes action-list-up {
+    from { transform: translateY(100%); }
+}

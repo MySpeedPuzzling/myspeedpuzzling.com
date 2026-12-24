@@ -1,0 +1,927 @@
+// The filters above a list (docs/design-system/filters.md): each a pill (templates/filters/_bar.html.twig), one line that slides
+// sideways on a phone, wrapping lines on a computer; the sheet with every filter (_sheet.html.twig); the count and the order.
+//
+// The sheet is Bootstrap's offcanvas (its JS: filter_sheet_controller.js) with only the CSS it needs - the full offcanvas
+// partial stays out of app.css (app.scss "selective imports"). `.offcanvas-backdrop` is Bootstrap's own name:
+// native_page_cache.js keeps no copy of a page while one is open.
+
+.filter-bar {
+    display: flex;
+    gap: .4rem;
+    // Room for the touch area and the focus ring: a sliding row cuts what stands out
+    margin-block: -5px;
+    padding-block: 5px;
+
+    @include media-breakpoint-down(md) {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        flex-wrap: wrap;
+        row-gap: .6rem;
+    }
+}
+
+.filter-pill {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .35rem;
+    min-height: 36px;
+    padding: 0 .75rem 0 .65rem;
+    border: 1px solid $edge;
+    border-radius: 50rem;
+    background: $white;
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.2;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    @include transition(background-color .15s ease, border-color .15s ease);
+
+    // Where the filters are the page's address a pill is a link
+    &:hover {
+        color: $gray-900;
+    }
+
+    // 44 px to the finger
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
+    }
+
+    > .own-icon {
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    > .bi {
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    > .filter-pill-x {
+        margin-left: .1rem;
+        font-size: 12px;
+    }
+
+    > .filter-pill-lock {
+        color: $text-soft;
+        font-size: 12px;
+    }
+
+    &:hover {
+        border-color: $gray-500;
+    }
+
+    // The sheet gives the focus back here: no ring after a tap (filter_sheet_controller.js)
+    &:focus-visible:not(.is-quiet-focus) {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    &.is-quiet-focus {
+        outline: 0;
+    }
+
+    &[aria-pressed="true"],
+    &[aria-current="true"],
+    &.filter-pill--chosen {
+        border-color: mix($primary, $white, 50%);
+        background: $primary-tint;
+    }
+
+    &[aria-expanded="true"] {
+        border-color: $gray-900;
+    }
+}
+
+.filter-pill-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    margin: 0 -.2rem 0 .1rem;
+    padding: 0 .3rem;
+    border-radius: 50rem;
+    background: $primary;
+    color: $white;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+// What is chosen: the words open its part again, the × takes it away - two buttons in one frame
+.filter-pill--chosen {
+    max-width: 17rem;
+    padding: 0;
+    gap: 0;
+
+    &::after {
+        content: none;
+    }
+
+    > button,
+    > a {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: none;
+        color: inherit;
+        font: inherit;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -5px 0;
+        }
+
+        &:focus-visible:not(.is-quiet-focus) {
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+
+        &.is-quiet-focus {
+            outline: 0;
+        }
+    }
+
+    > .filter-pill-open {
+        gap: .35rem;
+        padding-left: .65rem;
+
+        .own-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+    }
+
+    > .filter-pill-remove {
+        flex: none;
+        justify-content: center;
+        width: 34px;
+
+        // 44 px wide to the finger, a little over the end of the words
+        &::after {
+            inset-inline: -8px -2px;
+        }
+
+        .filter-pill-x {
+            font-size: 12px;
+            line-height: 1;
+        }
+    }
+}
+
+.filter-pill-words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.filter-clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 .35rem;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+        color: $primary-ink;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        border-radius: 8px;
+    }
+
+    &:disabled {
+        color: $gray-500;
+    }
+}
+
+// The Android app: Material's chips, 48 dp to touch
+.filter-bar--android,
+.filter-pills--android { // pills outside the bar: the presets of "What should I solve next?"
+    .filter-pill {
+        border-radius: 8px;
+
+        &::after {
+            inset: -7px 0;
+        }
+    }
+}
+
+.filter-pills--android {
+    gap: 14px .5rem;
+}
+
+.filter-bar--android {
+    margin-block: -7px;
+    padding-block: 7px;
+
+    .filter-pill--chosen > button::after {
+        inset-block: -7px;
+    }
+
+    .filter-pill--chosen > .filter-pill-remove::after {
+        inset-inline: -10px -4px;
+    }
+}
+
+// ---- The place: search, pills, count, sheet ----
+
+.filter-place {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    margin-bottom: .25rem;
+
+    @include media-breakpoint-up(lg) {
+        margin-bottom: .75rem;
+    }
+
+    > .search-field {
+        flex: none;
+
+        @include media-breakpoint-up(md) {
+            width: 360px;
+        }
+    }
+}
+
+.filter-row {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+
+    // To the edges of a phone: a pill that is cut there says that the row goes on
+    > .filter-bar {
+        @media (max-width: 575.98px) {
+            max-width: none;
+            margin-inline: calc(var(--#{$prefix}gutter-x, 1.875rem) * -.5);
+            padding-inline: calc(var(--#{$prefix}gutter-x, 1.875rem) * .5);
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 1.5rem;
+
+        > .filter-bar {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+    }
+}
+
+// Filtered in the browser (list_filter_pills.js): "Clear all" is in the page from the start and shows once something is on, and
+// not while nothing is found - the empty place has its own then
+.filter-place--script {
+    &:not(.is-filtered) .filter-row .filter-clear,
+    &.finds-nothing .filter-row .filter-clear {
+        display: none !important;
+    }
+}
+
+// In a card (`p-2`) the row slides to the card's edges, not past them to the phone's
+.filter-place--card {
+    --#{$prefix}gutter-x: 1rem;
+}
+
+// The count, "Clear all" on a phone, and at the end the order
+.filter-row-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .35rem;
+    min-width: 0;
+    min-height: 36px;
+
+    &.filter-row-end--empty {
+        min-height: 0;
+    }
+
+    > .dropdown {
+        min-width: 4.5rem;
+        margin-left: auto;
+    }
+}
+
+.filter-count {
+    color: $text-soft;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.filter-sort-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 0 0 .5rem;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+
+    // 44 px to the finger
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
+    }
+
+    &:hover {
+        color: $primary-ink;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        border-radius: 8px;
+    }
+}
+
+.filter-sort-words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// The narrowest phones: no room for the order's name beside the count and "Clear all", so the icon stands alone (a screen reader
+// says the name)
+@media (max-width: 359.98px) {
+    .filter-row-end > .dropdown {
+        min-width: 44px;
+    }
+
+    .filter-sort-button {
+        justify-content: flex-end;
+        width: 100%;
+        padding: 0;
+    }
+
+    .filter-sort-words {
+        @include visually-hidden;
+    }
+}
+
+// ---- The sheet from the bottom, and the panel under a pill ----
+
+// The same dim as the modals' backdrop (in the iOS app both darken the area under the glass bars alike)
+.offcanvas-backdrop {
+    @include overlay-backdrop($zindex-offcanvas - 1, $offcanvas-backdrop-bg, $offcanvas-backdrop-opacity);
+}
+
+@mixin filter-sheet-from-the-bottom {
+    position: fixed;
+    right: 0;
+    // Above the on-screen keyboard while a picker is typed into (filter_sheet_controller.js fitAboveKeyboard())
+    bottom: var(--filter-sheet-keyboard, 0px);
+    left: 0;
+    z-index: $zindex-offcanvas;
+    display: flex;
+    max-height: calc(100vh - 36px);
+    max-height: calc(100dvh - 36px);
+    visibility: hidden;
+    border-radius: $window-radius-phone $window-radius-phone 0 0;
+    box-shadow: $shadow-sheet;
+    transform: translateY(100%);
+    @include transition(transform .3s ease-in-out);
+
+    &.filter-sheet--app {
+        border-radius: $window-radius-app $window-radius-app 0 0;
+    }
+
+    &.showing,
+    &.show:not(.hiding) {
+        transform: none;
+    }
+
+    &.showing,
+    &.hiding,
+    &.show {
+        visibility: visible;
+    }
+
+    // Pulled down by the handle: follows the finger, no transition
+    &.is-dragging {
+        transition: none;
+    }
+
+    // A picker's list opens under it: with the room there from the start the sheet does not grow under the finger
+    // In a form a line can hold a switch and a number instead, with nothing to open under them
+    &.is-one-part:not(.filter-sheet--form) .filter-sheet-body:has(.filter-part--line.is-only),
+    &.is-one-part .filter-sheet-body:has(.filter-part--line.is-only select[data-controller]) {
+        min-height: 19rem;
+    }
+
+    // A keyboard is up: the sheet fits what is left above it, the foot steps aside, and the body can scroll any picker
+    // to its top so the options open into the free space
+    &.is-typing {
+        max-height: min(100dvh - 36px, calc(var(--filter-sheet-viewport, 100dvh) - .75rem));
+
+        .filter-sheet-foot {
+            display: none;
+        }
+
+        .filter-sheet-body {
+            padding-bottom: 50vh;
+        }
+    }
+}
+
+@mixin filter-sheet-as-a-panel {
+    position: absolute;
+    z-index: $zindex-dropdown;
+    display: none;
+    width: 380px;
+    max-height: min(34rem, var(--filter-panel-room, 70vh));
+    border-radius: $window-radius;
+    box-shadow: $shadow-action-list;
+
+    &.is-panel-open {
+        display: flex;
+    }
+
+    // The title is the one filter's name; with all of them every filter has its own
+    .filter-sheet-head {
+        padding-bottom: 0;
+
+        .btn-close {
+            display: none;
+        }
+    }
+
+    .filter-sheet-title {
+        font-size: .9375rem;
+    }
+
+    &:not(.is-one-part) .filter-sheet-head {
+        @include visually-hidden;
+    }
+
+    .filter-sheet-body {
+        padding-block: .5rem 1rem;
+    }
+
+    &:not(.filter-sheet--form) .filter-sheet-foot {
+        display: none;
+    }
+
+    // Nothing counts before the form is sent: its button stays in sight
+    .filter-sheet-foot {
+        padding-bottom: .75rem;
+    }
+}
+
+.filter-sheet {
+    flex-direction: column;
+    background: $white;
+    outline: 0;
+
+    &.offcanvas {
+        @include filter-sheet-from-the-bottom;
+        @include sheet-behind-the-menu('.filter-sheet.offcanvas:is(.showing, .show:not(.hiding))');
+    }
+
+    &.offcanvas-lg {
+        @include media-breakpoint-down(lg) {
+            @include filter-sheet-from-the-bottom;
+            @include sheet-behind-the-menu('.filter-sheet.offcanvas-lg:is(.showing, .show:not(.hiding))');
+        }
+
+        @include media-breakpoint-up(lg) {
+            @include filter-sheet-as-a-panel;
+        }
+    }
+}
+
+.filter-sheet-head {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 1.25rem 1rem .25rem;
+    // The handle area drags the sheet down (the controller listens) - never the page behind
+    touch-action: none;
+
+    .btn-close {
+        @include window-close;
+    }
+}
+
+.filter-sheet--android .filter-sheet-head .btn-close {
+    @include window-close-android;
+}
+
+.filter-sheet-grab {
+    position: absolute;
+    top: .5rem;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 5px;
+    border-radius: 1rem;
+    background: $gray-300;
+}
+
+.filter-sheet-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.filter-sheet-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: $font-weight-medium;
+}
+
+.filter-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 1rem .75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+// Above the apps' tab bar / the phone's home indicator
+.filter-sheet-foot {
+    display: flex;
+    flex: none;
+    gap: .75rem;
+    padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid $gray-300;
+
+    .filter-clear {
+        min-height: 44px;
+        font-size: .9375rem;
+    }
+}
+
+.filter-sheet-show {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    // "12 Angebote anzeigen" beside "Alle zurücksetzen": two lines at the most
+    @media (max-width: 359.98px) {
+        padding-inline: .75rem;
+    }
+}
+
+// The shell's tab bar is under the page, so the system's navigation bar never is. Newer WebViews report it as the bottom safe
+// area all the same (tester's screenshots 2026-12-09, 3-button navigation: an empty strip under the foot)
+.filter-sheet--android .filter-sheet-foot {
+    padding-bottom: 1rem;
+}
+
+// ---- One filter in the sheet ----
+
+// The choice under one pill sends itself: no button, unless it is one that waits for more (own dates)
+.filter-sheet--at-once.is-one-part:not(:has(.is-only [data-filter-waits]:checked)) .filter-sheet-foot {
+    display: none;
+}
+
+.filter-sheet.is-one-part {
+    .filter-sheet-body {
+        padding-top: .75rem;
+    }
+
+    .filter-part:not(.is-only),
+    .filter-part.is-only > .filter-line,
+    .filter-part.is-only > .filter-part-name {
+        display: none;
+    }
+
+    // Alone it is no line of the list any more: as close to the sheet's title as every other filter
+    .filter-part.is-only {
+        margin-top: 0;
+    }
+
+    .is-only > .filter-line-field {
+        padding-block: 0;
+    }
+}
+
+.filter-part-name {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: .875rem 0 .5rem;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+
+    > .own-icon {
+        font-size: 20px;
+        line-height: 1;
+    }
+}
+
+.filter-part--line {
+    border-bottom: 1px solid $gray-300;
+
+    &:last-child,
+    &.is-only {
+        border-bottom: 0;
+    }
+}
+
+// The first line after the short filters
+.filter-part:not(.filter-part--line) + .filter-part--line {
+    margin-top: .5rem;
+}
+
+.filter-line {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-size: .9375rem;
+    text-align: left;
+
+    > .own-icon {
+        flex: none;
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        border-radius: 8px;
+    }
+}
+
+// A long name takes a second line, but only once what is chosen is as short as it can be read
+.filter-line-name {
+    flex: 1 1 auto;
+}
+
+.filter-line-value {
+    // So much more than the name that the name gives nothing before: half a pixel less and it would wrap
+    flex: 0 100000 auto;
+    min-width: 3rem;
+    overflow: hidden;
+    color: $text-soft;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filter-line-value--on {
+    color: $primary-ink;
+    font-weight: $font-weight-medium;
+}
+
+.filter-line-arrow {
+    flex: none;
+    color: $text-soft;
+    font-size: 13px;
+    @include transition(transform .15s ease);
+
+    [aria-expanded="true"] > & {
+        transform: rotate(90deg);
+    }
+}
+
+.filter-line-field {
+    display: none;
+    padding: .25rem 0 .875rem;
+
+    [aria-expanded="true"] + &,
+    .is-only > & {
+        display: block;
+    }
+
+    // The options lie in the sheet and make it longer: hanging over it they would be cut off
+    .ts-wrapper {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .ts-dropdown {
+        position: static;
+        margin-top: .25rem;
+        border: 0;
+        box-shadow: none;
+    }
+
+    // The chosen name stands in the field like any value, and makes room for what is being typed
+    .ts-wrapper.single .ts-control > .item {
+        padding: 0;
+        background: none;
+    }
+
+    .ts-wrapper.single.input-active .ts-control > .item {
+        display: none;
+    }
+}
+
+// The choices lie open as pills of the same look as the row's
+.filter-part > .d-flex,
+.filter-part fieldset > .d-flex,
+.filter-line-field .d-flex:has(> .form-option) {
+    gap: .5rem .4rem !important;
+}
+
+.filter-sheet .form-option {
+    margin-right: 0;
+
+    .form-option-label {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 .8rem;
+        border: 1px solid $edge;
+        border-radius: 50rem;
+        color: $gray-900;
+        font-size: .875rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.2;
+
+        // 44 px to the finger, over the gap between two lines
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -4px 0;
+        }
+    }
+
+    .form-check-input:checked ~ .form-option-label {
+        border-color: mix($primary, $white, 50%);
+        background: $primary-tint;
+    }
+
+    .form-check-input:focus-visible ~ .form-option-label {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+// A switch or a tick inside a part: the whole line is the target, 44 px high, ending above the field it opens
+.filter-sheet .form-check:not(.form-option) > .form-check-label {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -14px 0 -6px -3rem;
+    }
+}
+
+.filter-sheet--android .form-option {
+    .form-option-label {
+        border-radius: 8px;
+    }
+
+    // Material's chosen chip carries a tick
+    .form-check-input:checked ~ .form-option-label::before {
+        content: "\f26e";
+        margin-right: .3rem;
+        font-family: bootstrap-icons;
+        font-size: 16px;
+    }
+}
+
+.pieces-filter-own {
+    flex: 1 0 100%;
+    margin-top: .35rem;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+
+    + div {
+        flex: 1 0 100%;
+        min-width: 0;
+        gap: .5rem !important;
+        margin-top: .25rem;
+
+        > .pieces-filter-bound {
+            flex: 1 1 0;
+            width: 0;
+            min-width: 0;
+            height: 44px;
+            padding-inline: .75rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            text-align: left;
+        }
+    }
+}
+
+// A yes or no filter: the whole line is the label of its switch
+.filter-line.form-switch {
+    margin: 0;
+    cursor: pointer;
+}
+
+.filter-sheet .filter-line-switch {
+    flex: none;
+    float: none;
+    margin: 0;
+}
+
+// The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)
+.filter-range {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    > .form-control,
+    > .form-select {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        height: 44px;
+        padding-inline: .75rem;
+        border-radius: 12px;
+        font-size: 1rem;
+    }
+}
+
+// "Faster than" has a line of its own, "Langsamer als" is long
+.filter-range--speed {
+    flex-wrap: wrap;
+
+    > .form-select:first-child {
+        flex-basis: 100%;
+    }
+}
+
+// From and to, two days: beside each other on a phone, in the small panel "Mon, 30 Nov 2026" needs the whole line
+.filter-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+
+    > label {
+        flex: 1 1 10.5rem;
+        min-width: 0;
+    }
+}
+
+// One of the viewer's own fields: its name, its values
+.filter-own-field {
+    margin: 0 0 .75rem;
+
+    > legend {
+        margin-bottom: .35rem;
+        color: $text-soft;
+        font-size: .875rem;
+    }
+}
+
+.filter-part-hint {
+    display: block;
+    margin-bottom: .35rem;
+    color: $text-soft;
+    font-size: .875rem;
+}
+
+// A filter that cannot be used yet, and why
+.filter-part-note {
+    display: flex;
+    gap: .75rem;
+    margin: 0;
+    padding: .75rem 0;
+    color: $text-soft;
+    font-size: .875rem;
+
+    > .own-icon {
+        flex: none;
+        font-size: 20px;
+        line-height: 1;
+    }
+}

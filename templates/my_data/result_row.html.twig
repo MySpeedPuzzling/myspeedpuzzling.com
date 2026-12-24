@@ -9,15 +9,15 @@
 
 {% block content %}
 <div class="web-back mb-2">
-    <a href="{{ return_url }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;" data-testid="my-data-row-back">
-        <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'my_data.title'|trans }}
+    <a href="{{ return_url }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;" data-testid="my-data-row-back">
+        <i class="bi bi-chevron-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'my_data.title'|trans }}
     </a>
 </div>
 
 <div class="mx-auto" style="max-width: 720px;">
-    <h1 class="h3 mb-3"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'my_data.row.title_result'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'my_data.row.title_result'|trans }}</h1>
 
-    <div class="card card-body shadow-sm">
+    <div class="card card-body">
         {{ include('my_data/_result_row_form.html.twig') }}
     </div>
 </div>

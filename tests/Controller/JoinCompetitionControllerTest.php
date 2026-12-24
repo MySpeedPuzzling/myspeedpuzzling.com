@@ -178,7 +178,7 @@ final class JoinCompetitionControllerTest extends WebTestCase
         $browser->request('POST', '/en/join-event/' . CompetitionFixture::COMPETITION_WJPC_2024, ['participant_id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]);
         $this->assertResponseRedirects();
         $page = $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Sent - the organiser will confirm it.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Sent - the organiser will confirm it.');
         self::assertSame(0, $this->participantRowsOf(PlayerFixture::PLAYER_ADMIN, CompetitionFixture::COMPETITION_WJPC_2024));
         $pending = $page->filter('[data-participant-link-pending]');
         self::assertCount(1, $pending);
@@ -236,7 +236,7 @@ final class JoinCompetitionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/join-event/' . CompetitionFixture::COMPETITION_WJPC_2024);
 
         $this->assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.alert-warning', 'Please ask the organiser to link you.');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'Please ask the organiser to link you.');
         self::assertCount(1, $crawler->filter('input[name="self_join"]'));
         self::assertNull($database->fetchOne('SELECT player_id FROM competition_participant WHERE id = :id', ['id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]));
     }
@@ -250,7 +250,7 @@ final class JoinCompetitionControllerTest extends WebTestCase
 
         $this->assertResponseRedirects();
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-info', 'This name is linked to another profile. We asked the organiser to check it.');
+        self::assertSelectorTextContains('[data-flash="info"]', 'This name is linked to another profile. We asked the organiser to check it.');
         self::assertSame(0, $this->participantRowsOf(PlayerFixture::PLAYER_ADMIN, CompetitionFixture::COMPETITION_WJPC_2024));
     }
 
@@ -273,7 +273,7 @@ final class JoinCompetitionControllerTest extends WebTestCase
             $this->assertResponseRedirects('/en/join-event/' . CompetitionFixture::COMPETITION_WJPC_2024);
             self::assertNull(self::getContainer()->get(Connection::class)->fetchOne('SELECT player_id FROM competition_participant WHERE id = :id', ['id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]));
             $browser->followRedirect();
-            self::assertSelectorTextContains('.alert-warning', 'Too many tries');
+            self::assertSelectorTextContains('[data-flash="warning"]', 'Too many tries');
         } finally {
             $limiter->create(PlayerFixture::PLAYER_PRIVATE)->reset();
         }

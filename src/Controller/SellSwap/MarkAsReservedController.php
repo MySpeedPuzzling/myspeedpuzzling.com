@@ -46,7 +46,14 @@ final class MarkAsReservedController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/reserve',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/rezervovat',
+            'en' => '/en/sell-swap/{itemId}/reserve',
+            'es' => '/es/vender-intercambiar/{itemId}/reservar',
+            'ja' => '/ja/sell-swap/{itemId}/reserve',
+            'fr' => '/fr/vendre-echanger/{itemId}/reserver',
+            'de' => '/de/verkaufen-tauschen/{itemId}/reservieren',
+        ],
         name: 'sell_swap_mark_reserved',
         methods: ['GET', 'POST'],
     )]
@@ -88,6 +95,8 @@ final class MarkAsReservedController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
+                            'name' => $sellSwapListItem->puzzle->name,
+                            'image' => $sellSwapListItem->puzzle->image,
                             'reserved' => true,
                         ],
                         'other_player' => [
@@ -131,8 +140,9 @@ final class MarkAsReservedController extends AbstractController
                 return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
             }
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
+            // filled-in form (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
@@ -180,6 +190,8 @@ final class MarkAsReservedController extends AbstractController
                             'close_modal' => true,
                             'puzzle_context' => [
                                 'itemId' => $itemId,
+                                'name' => $sellSwapListItem->puzzle->name,
+                                'image' => $sellSwapListItem->puzzle->image,
                                 'reserved' => true,
                             ],
                             'other_player' => [
@@ -224,7 +236,7 @@ final class MarkAsReservedController extends AbstractController
                 return $this->render('sell-swap/_stream.html.twig', $templateParams);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $this->translator->trans('sell_swap_list.reserved.success'));
 
             return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);

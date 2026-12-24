@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\NothingElseOnOwnProfile;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -17,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PlayersCountryNudgeTest extends WebTestCase
 {
+    use NothingElseOnOwnProfile;
+
     public function testAPlayerWithoutACountryIsAskedForOne(): void
     {
         $browser = self::createClient();
@@ -26,12 +29,11 @@ final class PlayersCountryNudgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
         self::assertResponseIsSuccessful();
 
-        $nudge = $crawler->filter('.players-nudge');
+        $nudge = $crawler->filter('[data-testid="add-country"]');
         self::assertCount(1, $nudge);
-        self::assertStringContainsString("You're not on the map yet.", $nudge->text());
+        self::assertStringContainsString('Add your country', $nudge->text());
         self::assertStringContainsString('Country Cup', $nudge->text());
-        self::assertSame('players_country_nudge', $nudge->attr('data-dismiss-hint-type-value'));
-        self::assertStringContainsString('%country%', (string) $nudge->attr('data-players-country-nudge-named-value'));
+        self::assertSame('players_country_nudge', $nudge->filter('.notice')->attr('data-dismiss-hint-type-value'));
 
         $form = $nudge->filter('form[method="post"][action="/en/puzzlers/my-country"]');
         self::assertCount(1, $form);
@@ -39,7 +41,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
         self::assertSame('Choose your country', $form->filter('select[name="country"] option')->first()->text());
         self::assertSame('', $form->filter('select[name="country"] option')->first()->attr('value'), 'Nothing preselected on the server - the browser guesses');
         self::assertSame('Czechia', $form->filter('select[name="country"] option[value="cz"]')->text());
-        self::assertCount(1, $nudge->filter('button.players-nudge-close[data-action="dismiss-hint#dismiss"]'));
+        self::assertCount(1, $nudge->filter('button.notice-close[data-action="dismiss-hint#dismiss"]'));
     }
 
     public function testCountriesAreListedByName(): void
@@ -50,7 +52,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzlers');
 
-        $names = $crawler->filter('.players-nudge select[name="country"] option')->each(static fn ($option): string => $option->text());
+        $names = $crawler->filter('[data-testid="add-country"] select[name="country"] option')->each(static fn ($option): string => $option->text());
         array_shift($names);
 
         self::assertSame('Afghanistan', $names[0]);
@@ -65,7 +67,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
     }
 
     public function testAPlayerWithACountryIsNotAsked(): void
@@ -77,7 +79,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
     }
 
     public function testOnceDismissedItIsGoneForGood(): void
@@ -90,32 +92,35 @@ final class PlayersCountryNudgeTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         $crawler = $browser->request('GET', '/en/puzzlers');
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.players-nudge'), 'One dismissal covers the profile too');
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'), 'One dismissal covers the profile too');
     }
 
     public function testTheOwnProfileAsksToo(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
         $this->withoutCountry($browser, PlayerFixture::PLAYER_REGULAR);
         $this->notANewcomer($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.players-nudge.mb-3 form[action="/en/puzzlers/my-country"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="add-country"] form[action="/en/puzzlers/my-country"]'));
 
         // Somebody else's profile is about them, not about the viewer
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
     }
 
     public function testANewcomersProfileLeavesItToTheGettingStartedChecklist(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
+        $this->puzzledClosed($browser, PlayerFixture::PLAYER_REGULAR);
         // Fixture players registered just now: newcomers, whose checklist asks for the country already
         $this->withoutCountry($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -123,7 +128,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.getting-started'));
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
     }
 
     private function withoutCountry(KernelBrowser $browser, string $playerId): void

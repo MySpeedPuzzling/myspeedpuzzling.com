@@ -123,7 +123,10 @@ final class OnlineJoinControllerTest extends WebTestCase
         $crawler = $browser->request('POST', '/en/join/' . $token, $this->fields(['name' => '  ', 'cf-turnstile-response' => TurnstileHttpMock::PASSING_JOIN_TOKEN]));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $crawler->filter('#online-join-name.is-invalid'));
+        $name = $crawler->filter('#online-join-name.is-invalid');
+        self::assertCount(1, $name);
+        self::assertCount(1, $crawler->filter('#' . self::toStr($name->attr('aria-describedby')) . '.invalid-feedback'), 'the sentence belongs to the box');
+        self::assertCount(1, $crawler->filter('label[for="online-join-name"] .field-star'));
         // Turnstile was not spent on a mistake of the form
         self::assertSame([], TurnstileHttpMock::requestBodies());
     }

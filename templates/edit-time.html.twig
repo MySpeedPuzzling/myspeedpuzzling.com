@@ -3,8 +3,6 @@
 {% set hide_comparison_launcher = true %}
 
 {% block title %}{{ 'edit_time.meta.title'|trans }}{% endblock %}
-{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
-{% block native_title %}{{ 'native_app.titles.edit_time'|trans }}{% endblock %}
 
 {% block content %}
     {% if return_url|default(null) %}
@@ -20,24 +18,14 @@
         </p>
     {% endif %}
 
-    <h1>{{ 'edit_time.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'edit_time.title'|trans }}</h1>
 
     {# "Fix the time" of a result awaiting verification (docs/features/suspicious-time-review.md) #}
     {% if suggested_seconds|default(null) is not null %}
-        <div class="alert alert-info fs-sm py-2 mt-3" data-testid="suggested-time-hint">
-            <i class="bi bi-lightbulb me-1"></i>{{ 'suspicious_time.review.suggested_time'|trans({'%time%': suggested_seconds|puzzlingTime}) }}
-        </div>
+        <div class="mt-3">{{ include('_notice.html.twig', {kind: 'tip', text: 'suspicious_time.review.suggested_time'|trans({'%time%': suggested_seconds|puzzlingTime}), testid: 'suggested-time-hint'}, with_context = false) }}</div>
     {% endif %}
 
-    {# Group members may edit, but deleting stays with whoever tracked the time #}
-    {% if solved_puzzle.playerId is same as logged_user.profile.playerId %}
-        <p class="mt-3 mb-3">
-            <button class="btn btn-sm btn-outline-danger text-wrap" data-bs-toggle="modal" data-bs-target="#modalConfirm">
-                <i class="ci-trash"></i> {{ 'edit_time.delete_button'|trans }}
-            </button>
-        </p>
-    {% endif %}
-
+    {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time' : null %}
     <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
         <div class="mb-4">
             {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling')}) }}
@@ -46,33 +34,15 @@
         {{ include('_solving_time_form.html.twig') }}
     </div>
 
-    {% if solved_puzzle.playerId is same as logged_user.profile.playerId %}
-        <div class="modal fade" tabindex="-1" role="dialog" id="modalConfirm">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">{{ 'edit_time.delete_modal_message'|trans }}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="fs-sm">{{ 'edit_time.delete_modal_confirm'|trans }}</p>
-                        {% if xp_delete_warning|default(0) > 0 %}
-                            <p class="fs-sm text-danger mb-0">
-                                <i class="ci-security-announcement me-1"></i>
-                                {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}
-                            </p>
-                        {% endif %}
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'edit_time.delete_modal_discard_button'|trans }}</button>
-                        <form action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}" method="post" class="d-inline" data-confirm-step>
-                            <input type="hidden" name="context" value="{{ return_context }}">
-                            <button type="submit" class="btn btn-primary btn-sm">{{ 'edit_time.delete_modal_confirm_button'|trans }}</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+    {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}
+    {% if delete_form is not null %}
+        <form id="{{ delete_form }}"
+              action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}"
+              method="post"
+              data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}{% if xp_delete_warning|default(0) > 0 %} {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}{% endif %}"
+              data-native-confirm-style="destructive"
+              data-native-confirm-button="{{ 'delete'|trans }}">
+            <input type="hidden" name="context" value="{{ return_context }}">
+        </form>
     {% endif %}
-
 {% endblock %}

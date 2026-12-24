@@ -1,29 +1,35 @@
 {#
     A big moment (FeedAssembler::momentOf(), docs/features/home-feed/phase-2-feed.md "Big moments"): the fastest time on
-    a puzzle with at least 10 solvers, or a personal best. The puzzle's picture stands large in its own light - the same
-    file once more, blurred, behind it: the same src, srcset and sizes, so the browser downloads it once.
+    a puzzle with at least 10 solvers, or a personal best. The puzzle's picture stands beside the words in its own light -
+    the same file once more, blurred, behind it: the same src, srcset and sizes, so the browser downloads it once. Without
+    a picture (the puzzle has none, or it is still a secret) the same words stand on a low card.
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
     Inputs: card, row, head_end (the time stamp and ⋯), own (the viewer is one of the people), position (1-based place on
     Home's first page, null on every later page: those pictures load lazily), leads (the first big card there)
 #}
-{% set src = row.puzzleImage|thumbnail('puzzle_medium') %}
-{% set srcset = src ~ ' 400w, ' ~ row.puzzleImage|thumbnail('puzzle_large') ~ ' 1200w' %}
-{% set known_ratio = row.puzzleImageRatio is not null and row.puzzleImageRatio > 0 %}
-{% set loading = position is not null and position <= 2 ? 'eager' : 'lazy' %}
-{# On both: the browser asks through the light, it comes first #}
-{% set priority = leads ? ' fetchpriority="high"' : '' %}
-<div class="hf-moment-glow" aria-hidden="true">
-    <img class="hf-moment-light{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
-</div>
-<div class="hf-moment-stage">
-    <span class="hf-moment-frame diff-corner-host hf-above">
-        <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
-            <img class="hf-moment-picture{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
-        </a>
-        {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
-    </span>
-</div>
+{% if row.puzzleImage is not null %}
+    {% set src = row.puzzleImage|thumbnail('puzzle_medium') %}
+    {% set srcset = src ~ ' 400w, ' ~ row.puzzleImage|thumbnail('puzzle_large') ~ ' 1200w' %}
+    {% set known_ratio = row.puzzleImageRatio is not null and row.puzzleImageRatio > 0 %}
+    {% set ratio = known_ratio ? row.puzzleImageRatio : 1 %}
+    {# As wide as the styles draw it at most (.hf-moment-stage) #}
+    {% set sizes = ratio > 1 ? '(min-width: 576px) 216px, 148px' : '(min-width: 576px) 168px, 116px' %}
+    {% set loading = position is not null and position <= 2 ? 'eager' : 'lazy' %}
+    {# On both: the browser asks through the light, it comes first #}
+    {% set priority = leads ? ' fetchpriority="high"' : '' %}
+    <div class="hf-moment-stage{{ ratio > 1 ? ' is-wide' }}" style="--hf-moment-ratio: {{ ratio }}">
+        <div class="hf-moment-glow" aria-hidden="true">
+            <img class="hf-moment-light{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="{{ sizes }}" {{ puzzle_image_dimensions(row.puzzleImageRatio, 216) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
+        </div>
+        <span class="hf-moment-frame diff-corner-host hf-above">
+            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+                <img class="hf-moment-picture{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="{{ sizes }}" {{ puzzle_image_dimensions(row.puzzleImageRatio, 216) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
+            </a>
+            {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+        </span>
+    </div>
+{% endif %}
 <div class="hf-moment-head">
     <p class="hf-moment-title" id="{{ card.domId }}-head">
         {{- card.moment.value == 'record' ? own_icon('place') : own_icon('best') -}}
@@ -33,26 +39,28 @@
 </div>
 <div class="hf-moment-line">
     <div class="hf-moment-text">
-        <div class="hf-people" id="{{ card.domId }}-people">
-            {% for member in row.members is not empty ? row.members : [row.actor] %}
-                {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endif %}
-            {% endfor %}
-            {% if row.isGroup %}<span class="hf-context">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif %}
-            {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
-            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}<span class="result-pill hf-new-tag" title="{{ 'home_feed.fact.first_result'|trans }}">{{ 'home_feed.card.new_tag'|trans }}</span>{% endif %}
-        </div>
         <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+        <div class="hf-line-who">
+            <span class="hf-people" id="{{ card.domId }}-people">
+                {%- for member in row.members is not empty ? row.members : [row.actor] -%}
+                    {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{% endif %}
+                {% endfor %}
+                {% if row.isGroup %}<span class="hf-context">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif %}
+                {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
+                {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
+            </span>
+            {# A personal best names the pieces in its fact #}
+            {% if row.facts.pbPrevious is null %}<span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>{% endif %}
+        </div>
     </div>
     <div class="hf-moment-result">
-        {% if card.extra.viewer_seconds|default(null) is not null %}{{ include('home_feed/_own_time.html.twig', {seconds: card.extra.viewer_seconds}) }}{% endif %}
         {{ include('home_feed/_time.html.twig', {row: row}) }}
+        {% if card.extra.viewer_seconds|default(null) is not null %}{{ include('home_feed/_own_time.html.twig', {seconds: card.extra.viewer_seconds}) }}{% endif %}
     </div>
 </div>
-{# Where the time stands among everybody's: only for the faster half, a dot far to the right is no praise #}
-{% if row.facts.rank is not null and row.facts.of is not null and row.facts.rank < row.facts.of / 2 %}
-    <div class="hf-pace" aria-hidden="true"><span style="left: {{ max(2, row.facts.rank / row.facts.of * 100)|round(1) }}%"></span></div>
-{% endif %}
-{{ include('home_feed/_facts.html.twig', {row: row, moment: card.moment}) }}
-{% if row.finishedOnAnotherDay %}
-    {{ include('home_feed/_meta.html.twig', {items: [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
-{% endif %}
+<div class="hf-moment-facts">
+    {{ include('home_feed/_facts.html.twig', {row: row, moment: card.moment}) }}
+    {% if row.finishedOnAnotherDay %}
+        {{ include('home_feed/_meta.html.twig', {items: [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
+    {% endif %}
+</div>

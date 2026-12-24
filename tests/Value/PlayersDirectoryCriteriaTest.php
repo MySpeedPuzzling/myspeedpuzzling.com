@@ -36,6 +36,7 @@ final class PlayersDirectoryCriteriaTest extends TestCase
         self::assertTrue($criteria->swapsPuzzles);
         self::assertTrue($criteria->onInstagram);
         self::assertTrue($criteria->hasFilters());
+        self::assertSame(4, $criteria->filtersCount());
         self::assertSame(PlayersDirectorySort::Followed, $criteria->sort);
         self::assertSame(CountryCode::cz, $criteria->scope->country);
         self::assertSame(

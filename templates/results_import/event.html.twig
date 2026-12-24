@@ -30,7 +30,7 @@
             {{ include('results_import/_status_badge.html.twig', {status: item.status}) }}
             <span class="small text-muted text-break">{{ 'results_import.list.tab'|trans({'%tab%': event.title}) }}</span>
         </div>
-        <h1 class="h3 mb-2 text-break">{{ event.eventName ?? event.title }}</h1>
+        <h1 class="page-title mb-2 text-break">{{ event.eventName ?? event.title }}</h1>
         <p class="small text-muted mb-3">{{ ('results_import.status_hint.' ~ item.status.value)|trans }}</p>
         {% if item.previousSheetKey is not null %}
             <p class="small mb-3" data-results-import-previous-sheet>

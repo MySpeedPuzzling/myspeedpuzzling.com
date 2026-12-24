@@ -1,0 +1,52 @@
+{#
+    What takes a puzzle off a list, always the last lines of its ⋯ list: a divider, then the red lines (DESIGN.md "The List
+    Rule"). Nothing at all where there is nothing to take off.
+
+    Required variables: puzzle_id, puzzle_statuses
+    Optional variables: kinds (default all: 'wish', 'offer', 'collection'), context, currentCollectionId
+#}
+{% set kinds = kinds|default(['wish', 'offer', 'collection']) %}
+{% set context = context|default('detail') %}
+{% set currentCollectionId = currentCollectionId|default(null) %}
+{% set off_wishlist = 'wish' in kinds and puzzle_id in puzzle_statuses.wishlist %}
+{% set off_sale = 'offer' in kinds and puzzle_id in puzzle_statuses.sellSwap and logged_user.profile.activeMembership %}
+{% set off_collections = 'collection' in kinds ? puzzle_statuses.puzzleCollections[puzzle_id]|default({}) : {} %}
+{% if off_wishlist or off_sale or off_collections is not empty %}
+    <li><hr class="dropdown-divider"></li>
+{% endif %}
+{% if off_wishlist %}
+    <li>
+        <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true">
+            <input type="hidden" name="context" value="{{ context }}">
+            <button type="submit" class="dropdown-item action-list-danger">
+                {# A plain line: filled would say "on" on the way to take it off #}
+                {{ include('action_list/_line.html.twig', {icon: 'wish', label: 'wish_list.remove.button'|trans}, with_context = false) }}
+            </button>
+        </form>
+    </li>
+{% endif %}
+{% if off_sale %}
+    <li>
+        <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
+            <input type="hidden" name="context" value="{{ context }}">
+            <input type="hidden" name="collection_id" value="{{ currentCollectionId }}">
+            <button type="submit" class="dropdown-item action-list-danger">
+                {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'sell_swap_list.remove.button'|trans}, with_context = false) }}
+            </button>
+        </form>
+    </li>
+{% endif %}
+{% for collection_id, collection_name in off_collections %}
+    {% set collection_label = collection_name == '__system_collection__' ? 'collections.system_name'|trans : collection_name %}
+    <li>
+        {# Asks first: the item goes with its comment, copies, own field values and the photos of the copy #}
+        <form action="{{ path('collection_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'collections.remove_confirm'|trans({'%collection%': collection_label}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'collections.remove_confirm_button'|trans }}">
+            <input type="hidden" name="collectionId" value="{{ collection_id }}">
+            <input type="hidden" name="currentCollectionId" value="{{ currentCollectionId }}">
+            <input type="hidden" name="context" value="{{ context }}">
+            <button type="submit" class="dropdown-item action-list-danger">
+                {{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.remove_from'|trans({'%collection%': collection_label})}, with_context = false) }}
+            </button>
+        </form>
+    </li>
+{% endfor %}

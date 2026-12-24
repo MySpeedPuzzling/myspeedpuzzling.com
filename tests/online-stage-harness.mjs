@@ -19,6 +19,9 @@ import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets
 import { LEVEL_EVERY_MS, SPEAKING_FOR_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.js';
 import { streamAnalysers } from '../assets/online/lounge_sound.js';
+import { joinPublicRoom, standingOnStage } from '../assets/online/stage_public_room.js';
+import { callView } from '../assets/online/stage_call.js';
+import { formatClock } from '../assets/online/round_state.js';
 
 // ---- fakes
 
@@ -87,6 +90,7 @@ function fakeElement(doc, tag) {
             throw new Error('innerHTML is never used: ' + value);
         },
         setAttribute: (name, value) => { attributes[name] = String(value); },
+        removeAttribute: (name) => { delete attributes[name]; },
         getAttribute(name) {
             return name === 'src' ? (this.src ?? null) : (attributes[name] ?? null);
         },
@@ -350,6 +354,28 @@ const scenarios = {
         assert.equal(layout.line, null);
     },
 
+    'the layout: the Stage says call or presentation beside the old scene, an empty call hides, the Broadcast says nothing': () => {
+        const call = stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL });
+        assert.equal(call.layout, 'call');
+        assert.equal(call.scene, 'host', 'the pages of the release before draw the call as the host scene');
+        assert.deepEqual(call.main, { kind: 'video', video: 'h:anna', screen: false });
+        assert.equal(call.empty, false);
+
+        const nobody = stageLayout({ stage: deepFreeze(stage({ scene: null, layout: 'call', speaker: null, cameras: [] })), video: IN_HALL });
+        assert.equal(nobody.show, false);
+        assert.equal(nobody.empty, true);
+        assert.deepEqual(nobody.videos, { cameras: [], screen: null });
+
+        const slide = stageLayout({ stage: deepFreeze(stage({ scene: 'presentation', layout: 'presentation', slide: SLIDE })), video: IN_HALL });
+        assert.equal(slide.layout, 'presentation');
+        assert.equal(slide.main.kind, 'slide');
+
+        const broadcast = stageLayout({ stage: deepFreeze(stage()), video: IN_HALL });
+        assert.equal(broadcast.layout, null);
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ layout: 'grid' })), video: IN_HALL }).layout, null, 'a word of a later release is no layout');
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ scene: null })) }).empty, false, 'nothing on the Broadcast is not an empty call');
+    },
+
     'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
         const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
         const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
@@ -361,6 +387,150 @@ const scenarios = {
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
+    },
+
+    'the layout (a phone of before the Stage): a guest standing alone on the Stage - live, scene host, no host, no speaker - is shown': () => {
+        const alone = stageLayout({ stage: deepFreeze(stage({ speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] })), video: IN_HALL });
+        assert.ok(alone.tiles.some((tile) => tile.video === 'p:olivia') || alone.main?.video === 'p:olivia', 'the guest has a picture');
+        assert.deepEqual(alone.videos.cameras, ['p:olivia']);
+    },
+
+    // §12.2/§12.3 (sandbox walk): a guest was a small picture under the logo, or outside the box on the hosts' preview
+    'the call (stage_call.js): with a guest on the Stage everybody is an equal tile - hosts first, then the guests; a slide or no guest keeps the layout': () => {
+        const guest = { kind: 'participant', id: 'x', video: 'p:olivia' };
+        const alone = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', speaker: null, cameras: [], spotlight: [guest] })), video: IN_HALL }));
+        assert.deepEqual(alone.main, { kind: 'call', people: [{ key: 'participant:p:olivia', video: 'p:olivia', guest: true }] }, 'a guest alone: no logo, no host needed');
+        assert.deepEqual([alone.tiles, alone.videos], [[], { cameras: ['p:olivia'], screen: null }]);
+        const one = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', spotlight: [guest] })), video: IN_HALL }));
+        assert.deepEqual(one.main.people.map((person) => person.video), ['h:anna', 'p:olivia']);
+        const pair = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', cameras: [CO_HOST, HOST], spotlight: [guest, { kind: 'participant', id: 'y', video: 'p:pia' }] })), video: IN_HALL }));
+        assert.deepEqual(pair.main.people.map((person) => person.video), ['h:anna', 'h:ben', 'p:olivia', 'p:pia']);
+        // The guest's own phone: the others only - the hall never sends a page its own camera, so no empty slot beside the host
+        const own = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', spotlight: [guest] })), video: IN_HALL }), { without: 'p:olivia' });
+        assert.deepEqual([own.main.people.map((person) => person.video), own.videos.cameras], [['h:anna'], ['h:anna']]);
+        const ownAlone = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', speaker: null, cameras: [], spotlight: [guest] })), video: IN_HALL }), { without: 'p:olivia' });
+        assert.deepEqual(ownAlone.main, { kind: 'call', people: [] }, 'alone on the stage: their own phone shows the results, no tile of themselves');
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL })), null, 'no guest: the host big as before');
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'presentation', scene: 'presentation', slide: { id: 's', url: '/s.png' }, spotlight: [guest] })), video: IN_HALL })), null, 'a slide: the presentation');
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: null, spotlight: [guest] })), video: IN_HALL })), null, 'the Broadcast is not a call');
+    },
+
+    'the panel: a guest on the Stage draws the call with its results beside it - the board read, no "be right back"': async () => {
+        const answer = { stage: stage({ layout: 'call', speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] }), voices: ['p:olivia'] };
+        const { panel, element, video, log } = await mounted({ answers: [answer], boards: [{ rows: [] }] });
+        const card = element.find(byClass('compete-live-stage'));
+        assert.equal(card.dataset.main, 'call');
+        assert.equal(element.find(byClass('compete-live-stage__live')).dataset.hosts, '1');
+        assert.deepEqual(video.last().cameras, ['p:olivia']);
+        assert.deepEqual(video.last().voices, ['p:olivia'], 'the answer\'s voices are what the page plays');
+        assert.ok(log.boards >= 1, 'the results beside the call');
+        assert.equal(element.find((node) => node.textContent === 'stage_host_away' || node.textContent === 'stage_break'), null);
+        panel.unmount();
+    },
+
+    'the words over the logo: "The stage is empty" with nobody on it, never "the hosts are speaking" for a guest alone the page can\'t show': async () => {
+        const empty = await mounted({ answers: [{ stage: stage({ layout: 'call', scene: null, live: false, speaker: null, cameras: [], logo: '/logo.png' }) }] });
+        const card = empty.element.find(byClass('compete-live-stage'));
+        assert.equal(card.hidden, false, 'the empty Stage shows');
+        assert.ok(empty.element.find((node) => node.textContent === 'stage_empty'));
+        assert.ok(empty.element.find(byClass('compete-live-stage__logo')));
+        empty.panel.unmount();
+
+        const away = await mounted({
+            video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } }),
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] }) }],
+        });
+        assert.ok(away.element.find((node) => node.textContent === 'stage_people_on'));
+        assert.equal(away.element.find((node) => node.textContent === 'stage_on_air' || node.textContent === 'stage_break'), null);
+        away.panel.unmount();
+
+        // Never "Someone" for the reader: standing there alone, their own page says it is them
+        const alone = setUpPanel({
+            video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } }),
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], guests: ['abc'], spotlight: [{ kind: 'participant', id: 'ABC', video: 'p:own' }] }), me: { invite: null, audience: 1 } }],
+        });
+        alone.context.participantId = 'abc';
+        alone.context.tc = (key, count) => `${key}:${count}`;
+        alone.panel.mount(alone.element, alone.context);
+        await alone.timers.advance(0);
+        assert.ok(alone.element.find((node) => node.textContent === 'stage_only_you'), 'their own page: "You\'re the only one on the stage"');
+        assert.equal(alone.element.find((node) => node.textContent === 'stage_people_on'), null, 'never "Someone" for themselves');
+        alone.panel.unmount();
+
+        // 2026-12-24 walk: in the hall the Stage is a call - their own page draws nobody there, so the call says it itself
+        const inCall = setUpPanel({
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], guests: ['abc'], spotlight: [{ kind: 'participant', id: 'ABC', video: 'p:own' }] }), me: { invite: null, audience: 1 } }],
+        });
+        inCall.context.participantId = 'abc';
+        inCall.context.tc = (key, count) => `${key}:${count}`;
+        inCall.panel.mount(inCall.element, inCall.context);
+        await inCall.timers.advance(0);
+        const callCard = inCall.element.find((node) => String(node.className ?? '').includes('compete-live-stage') && node.dataset?.main !== undefined);
+        assert.equal(callCard?.dataset.main, 'call', 'the call, as on a real phone');
+        const aloneLine = inCall.element.find((node) => String(node.className ?? '').includes('compete-live-stage__alone'));
+        assert.equal(aloneLine?.textContent, 'stage_only_you');
+        assert.equal(aloneLine?.hidden, false, '"You\'re the only one on the stage" where the cameras would be');
+        inCall.panel.unmount();
+    },
+
+    // Coordinator after the walk of #1398: a device that never got ready can't go on air - never "everyone sees you" there
+    'a device that can\'t go on air (never "I\'m ready" here): the prompt says why, no Join, "Not now" frees the place; a pair\'s Done device keeps Join': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 3 } };
+        const notReady = fakeVideo();
+        notReady.canStand = () => false;
+        const setup = setUpPanel({ answers: [invited, { stage: { status: 'declined' } }], video: notReady });
+        setup.context.participantId = 'abc';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        const buttons = () => prompt.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent);
+        assert.equal(prompt.find((node) => node.className === 'compete-stage-prompt__truth').textContent, 'stage_camera_not_ready', 'the line, never the truth');
+        assert.deepEqual(buttons(), ['stage_not_now'], 'no Join');
+        prompt.find((node) => node.className === 'compete-stage-prompt__actions').children[0].fire('click');
+        await setup.timers.advance(0);
+        assert.ok(setup.log.urls.some((url) => url.endsWith('/stage/answer')), '"Not now" answers');
+        setup.panel.unmount();
+
+        // Not known yet (no plan): Join - the server refuses what nobody could see
+        const unknown = fakeVideo();
+        unknown.canStand = () => null;
+        const early = setUpPanel({ answers: [invited], video: unknown });
+        early.context.participantId = 'abc';
+        early.panel.mount(early.element, early.context);
+        await early.timers.advance(0);
+        assert.deepEqual(early.element.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent), ['stage_join', 'stage_not_now']);
+        early.panel.unmount();
+
+        // A pair's Done device has no camera role, its filming device goes out for it: Join stays
+        const controlsVideo = fakeVideo();
+        controlsVideo.canStand = () => false;
+        const controls = setUpPanel({ answers: [invited], video: controlsVideo, look: 'controls' });
+        controls.context.participantId = 'abc';
+        controls.panel.mount(controls.element, controls.context);
+        await controls.timers.advance(0);
+        const controlsPrompt = controls.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.deepEqual(controlsPrompt.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent), ['stage_join', 'stage_not_now']);
+        assert.match(controlsPrompt.find((node) => node.className === 'compete-stage-prompt__truth').textContent, /^stage_truth/);
+        controls.panel.unmount();
+    },
+
+    'a pair\'s phone without a part in the video: "Watch the stage here" by one tap, never by itself; it ends with the panel': async () => {
+        const video = fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } });
+        const watched = [];
+        video.watchStage = (on) => watched.push(on);
+        video.stageWatchOffered = () => true;
+        const { panel, element } = await mounted({ video });
+        const offer = element.find(byClass('compete-live-stage__watch'));
+        assert.equal(offer.hidden, false, 'offered while the stage is live');
+        assert.deepEqual(watched, [], 'never by itself');
+        offer.find((node) => node.tagName === 'button' && node.textContent === 'stage_watch_here').fire('click');
+        assert.deepEqual(watched, [true]);
+        panel.unmount();
+        assert.deepEqual(watched, [true, false], 'the stage gone: the phone leaves the hall again');
+
+        const camera = await mounted({});
+        assert.equal(camera.element.find(byClass('compete-live-stage__watch')).hidden, true, 'a page with its part in the video: nothing offered');
+        camera.panel.unmount();
     },
 
     'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
@@ -678,6 +848,32 @@ const scenarios = {
         away.controller.awayWatch.needsTap = true;
         await away.controller.start();
         assert.deepEqual(away.acts, ['tap']);
+    },
+
+    'the Stage page: "Back to the call" only while a slide is on, Share only with its switch (a screen shared stays stoppable)': async () => {
+        const { slideOffShown, shareShown, default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: { id: 's1' } } }), true);
+        assert.equal(slideOffShown({ stage: { layout: 'call', slide: null } }), false);
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: null } }), false, 'a shared screen: Stop sharing says it');
+        assert.equal(slideOffShown({}), false);
+        assert.equal(shareShown(true, false, { screenShare: false }), false, 'switch off: no Share');
+        assert.equal(shareShown(true, false, { screenShare: true }), true);
+        assert.equal(shareShown(true, true, { screenShare: false }), true, 'sharing when it went off: Stop sharing stays');
+        assert.equal(shareShown(true, false, {}), true, 'an answer of before: as before');
+        assert.equal(shareShown(false, false, { screenShare: true }), false, 'a browser that cannot share');
+
+        const acts = [];
+        const controller = Object.create(OnlineStageController.prototype);
+        controller.act = (act) => acts.push(act);
+        controller.slideOff();
+        assert.deepEqual(acts, ['slide_off']);
+
+        // Joining is going on air: the Stage page says so under "Join the stage" until the host is in
+        const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
+        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="publicLine"'));
+        assert.match(page, /data-online-stage-target="publicLine">\{\{ 'online_stage\.me\.public_line'\|trans \}\}/);
+        const source = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
+        assert.match(source, /this\.publicLineTarget\.hidden = started;/);
     },
 
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
@@ -1170,6 +1366,24 @@ const scenarios = {
         panel.unmount();
     },
 
+    'the results with extra time: the "Extra time" tag, and the four groups of the official ranking whatever order arrives': () => {
+        const names = { a: 'Ann', b: 'Bob', c: 'Cid', d: 'Dee' };
+        const person = (id) => ({ name: names[id] });
+        const board = { rows: [
+            { ids: ['c'], state: 'official', place: 3, seconds: null, pieces: 900 },
+            { ids: ['b'], state: 'official', place: 2, seconds: 3700, inExtraTime: true },
+            { ids: ['d'], state: 'just_now', place: 4, seconds: null, pieces: 990, inExtraTime: true },
+            { ids: ['a'], state: 'official', place: 1, seconds: 3500 },
+        ] };
+        const rows = stageResults(board, person);
+        assert.deepEqual(rows.map((row) => [row.place, row.who, row.extraTime === true]), [['1', 'Ann', false], ['2', 'Bob', true], ['3', 'Cid', false], ['4', 'Dee', true]]);
+        const doc = fakeDocument();
+        const drawn = drawStageResults(doc, rows, { block: 'x', empty: 'none', extraTime: 'Extra time' });
+        assert.deepEqual(drawn.children.map((item) => item.find((node) => node.className === 'x__tag')?.textContent ?? null), [null, 'Extra time', null, 'Extra time']);
+        assert.deepEqual(drawStageResults(doc, rows, { block: 'x', empty: 'none' }).children.map((item) => item.find((node) => node.className === 'x__tag')), [null, null, null, null], 'no word, no tag');
+        assert.deepEqual(stageResults({ rows: [{ ids: ['a'], state: 'official', place: 1, seconds: 3500 }] }, person), [{ place: '1', who: 'Ann', time: formatClock(3500 * 1000) }], 'without extra time: as before');
+    },
+
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {
         const doc = fakeDocument();
         const rows = [{ place: '1', who: 'Ann', time: '10:00' }, { place: '2', who: 'Bob', time: '11:00' }];
@@ -1184,8 +1398,8 @@ const scenarios = {
 
     // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
     // turned on went off in the same second - the guest stood on the stage without a picture
-    'a guest\'s invitation is said over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
-        const invited = { stage: stage(), me: { invite: 'inv-1' } };
+    'a guest\'s invitation is its own window with the truth, over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 23 } };
         const joined = { stage: { status: 'joined' } };
         const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
         const off = { stage: stage({ guests: [] }), me: { invite: null } };
@@ -1197,15 +1411,21 @@ const scenarios = {
 
             return { kind: 'ok', data: { done: true } };
         };
-        // The result's window is open over the page (it opens after Done): the invitation is said over it, once
+        // The result's window is open over the page (it opens after Done): the invitation is a window of its own above it
         setup.element.ownerDocument.querySelector = (selector) => (selector === 'dialog[open]' ? {} : null);
         const notices = [];
         setup.context.notify = (text) => notices.push(text);
+        setup.context.tc = (key, count) => `${key}:${count}`;
+        setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
         setup.panel.mount(setup.element, setup.context);
         await setup.timers.advance(0);
-        const join = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
-        assert.ok(join, 'the invitation is offered');
-        assert.deepEqual(notices, ['stage_invited_notice']);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt, 'the invitation\'s own window');
+        assert.ok(prompt.open === true || prompt.getAttribute('open') !== null, 'shown');
+        const join = prompt.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
+        assert.ok(join, 'the invitation is offered in it');
+        assert.ok(prompt.find((node) => node.textContent === 'stage_truth|stage_watching:23'), 'the truth: everybody watching sees and hears them, and how many');
+        assert.deepEqual(notices, [], 'no floating message besides');
 
         join.fire('click');
         await setup.timers.advance(0);
@@ -1217,7 +1437,62 @@ const scenarios = {
 
         await setup.timers.advance(POLL_MS);
         assert.deepEqual(camera, ['on', 'off'], 'off the stage: the camera the stage turned on goes off');
-        assert.deepEqual(notices, ['stage_invited_notice'], 'said once per invitation');
+        assert.ok(prompt.open !== true && prompt.getAttribute('open') === null, 'the window closed with the Join');
+        assert.deepEqual(notices, []);
+        setup.panel.unmount();
+    },
+
+    // Review of #1398: Android's Back calls close() on the last open window (native_overlay_controller.js) - never a
+    // closed prompt with the place still held and no Join anywhere
+    'Android\'s Back on the invitation (its `close`) is "Not now": the place is freed; the page\'s own close is not': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 3 } };
+        const setup = setUpPanel({ answers: [invited, { stage: { status: 'declined' } }] });
+        setup.context.participantId = 'abc';
+        setup.element.ownerDocument.querySelector = () => null;
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt.getAttribute('open') !== null, 'shown');
+        const before = setup.log.urls.filter((url) => url.endsWith('/stage/answer')).length;
+        prompt.fire('close');
+        await setup.timers.advance(0);
+        assert.equal(setup.log.urls.filter((url) => url.endsWith('/stage/answer')).length, before + 1, 'Back answered "Not now"');
+        setup.panel.unmount();
+    },
+
+    // Review of #1398: two paired devices - the filming one shows no stage, but it is the one with the camera role
+    'a guest with two devices: the filming one goes out for the stage (standing, nothing received), the other one shows the line': async () => {
+        const standing = { stage: stage({ layout: 'call', guests: ['abc'], spotlight: [{ kind: 'participant', id: 'abc', video: 'p:own' }] }), me: { invite: null, audience: 2 } };
+        const camera = setUpPanel({ answers: [standing], look: 'camera' });
+        camera.context.participantId = 'abc';
+        camera.panel.mount(camera.element, camera.context);
+        await camera.timers.advance(0);
+        assert.equal(camera.panel.isShown(), false, 'no stage on the filming device');
+        assert.deepEqual([camera.video.last().standing, camera.video.last().cameras, camera.video.last().screen], [true, [], null], 'it publishes for the stage, receives none of it');
+        camera.panel.unmount();
+
+        const controls = setUpPanel({ answers: [standing], look: 'controls' });
+        controls.context.participantId = 'abc';
+        controls.context.tc = (key, count) => `${key}:${count}`;
+        controls.panel.mount(controls.element, controls.context);
+        await controls.timers.advance(0);
+        const line = controls.element.find(byClass('compete-live-stage__guest'));
+        assert.equal(line.hidden, false, 'the other device says they are on the stage');
+        controls.panel.unmount();
+    },
+
+    'nobody else watches yet: the truth without "0 watching", and the guest line without a count': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 0 } };
+        const setup = setUpPanel({ answers: [invited, invited] });
+        setup.context.participantId = 'abc';
+        setup.element.ownerDocument.querySelector = () => null;
+        setup.context.tc = (key, count) => `${key}:${count}`;
+        setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt.find((node) => node.textContent === 'stage_truth_alone'), 'the truth, no count');
+        assert.equal(prompt.find((node) => String(node.textContent ?? '').includes('stage_watching')), null, 'never "0 watching"');
         setup.panel.unmount();
     },
 
@@ -1248,6 +1523,43 @@ const scenarios = {
         await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
         await setup.timers.advance(POLL_MS);
         assert.deepEqual(camera, [], 'their own camera: untouched');
+        setup.panel.unmount();
+    },
+
+    // 2026-12-24: muting to cough threw a guest off the stage - their own Mute keeps them on it (StageGuests), says so,
+    // publishes the camera alone (`muted` to the video) and Unmute opens the voice again; Leave stays the way off
+    'a guest on the stage mutes and unmutes themselves: still on it, the truth says nobody hears them': async () => {
+        const heard = { stage: stage({ guests: ['abc'] }), me: { invite: null, muted: false } };
+        const muted = { stage: stage({ guests: ['abc'] }), me: { invite: null, muted: true }, muted: ['p:abc'] };
+        const setup = setUpPanel({ answers: [heard, muted, muted, heard] });
+        setup.context.participantId = 'abc';
+        const voice = [];
+        setup.context.api.loungeVoice = async ({ action }) => {
+            voice.push(action);
+
+            return { kind: 'ok', data: { done: true, status: action === 'stop' ? 'off' : 'open' } };
+        };
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const words = () => setup.element.find((node) => String(node._text ?? '').startsWith('stage_on_stage'))?._text ?? null;
+        const micButton = () => setup.element.find((node) => node.tagName === 'button' && ['stage_mute', 'stage_unmute'].includes(node.textContent));
+        assert.equal(words(), 'stage_on_stage');
+        assert.equal(micButton()?.textContent, 'stage_mute');
+        assert.equal(setup.video.last().muted, false, 'heard: the microphone goes out');
+        assert.ok(setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_leave'), 'Leave stays beside it');
+
+        micButton().fire('click');
+        await setup.timers.advance(0);
+        assert.deepEqual(voice, ['stop'], 'the lounge\'s own voice off - never "leave"');
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(words(), 'stage_on_stage_muted', 'still on the stage, nobody hears them');
+        assert.equal(micButton()?.textContent, 'stage_unmute');
+        assert.equal(setup.video.last().standing, true, 'standing: the camera still goes out');
+        assert.equal(setup.video.last().muted, true, 'muted: no microphone');
+
+        micButton().fire('click');
+        await setup.timers.advance(0);
+        assert.deepEqual(voice, ['stop', 'open']);
         setup.panel.unmount();
     },
 
@@ -1661,6 +1973,38 @@ const scenarios = {
                 assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${textSelector} ${text} ${colours[text]} on ${background} ${colours[background]}`);
             }
         }
+    },
+
+    // Review of S (venue-parts.md §3 "As built: S"): the panel goes at the guest's round countdown (not in SCREENS), and
+    // standing ended only on a draw - so the guest's puzzle camera kept mirroring into the spectators' meeting
+    'a guest standing on the stage: the panel\'s unmount at their round\'s countdown takes them out of the public meeting': async () => {
+        assert.equal(SCREENS.includes('countdown'), false, 'the panel is unmounted at the countdown');
+        assert.equal(SCREENS.includes('running'), false);
+        standingOnStage(false);
+        const sessions = [];
+        const hall = { async publish() { return {}; }, async unpublish() {}, async replaceTrack() { return {}; } };
+        const doc = { querySelector: (selector) => (selector === '[data-compete-stage-url]' ? { getAttribute: () => '/api/compete/TOKEN/stage' } : null) };
+        const request = async () => ({ ok: true, json: async () => ({ provider: 'realtimekit', token: 'stage-key', identity: 'p:abc', voices: ['*'] }) });
+        const join = async () => {
+            const session = { left: false, async leave() { this.left = true; }, onConnectionState: () => () => {}, async limitCamera() {}, async publish() { return {}; } };
+            sessions.push(session);
+
+            return session;
+        };
+        const room = joinPublicRoom({ role: 'guest', hall, doc, request, join, timers: fakeTimers() });
+        const setup = setUpPanel({ answers: [{ stage: stage({ guests: ['abc'] }), me: { invite: null } }] });
+        setup.context.participantId = 'abc';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        await flush();
+        assert.equal(sessions.length, 1, 'standing on the stage: in the public meeting');
+        assert.equal(sessions[0].left, false);
+
+        // panels.js: the round's countdown is no screen of the stage panel - unmounted
+        setup.panel.unmount();
+        await flush();
+        assert.equal(sessions[0].left, true, 'out of the public meeting with the panel');
+        room.leave();
     },
 };
 

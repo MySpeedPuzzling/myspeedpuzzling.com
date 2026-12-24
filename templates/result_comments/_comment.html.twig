@@ -66,33 +66,34 @@
                         <button type="button" class="rc-menu-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'result_comments.actions'|trans }}">
                             <i class="bi bi-three-dots" aria-hidden="true"></i>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
+                        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: comment.authorMasked ? 'secret_puzzler_name'|trans : name, note: comment.createdAt|ago}, with_context = false) }}>
                             {% if can_edit %}
-                                <li><a class="dropdown-item" href="{{ path('result_comments_edit', {commentId: comment.id}) }}" data-turbo-frame="rc-body-{{ comment.id }}" rel="nofollow"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'result_comments.edit'|trans }}</a></li>
+                                <li><a class="dropdown-item" href="{{ path('result_comments_edit', {commentId: comment.id}) }}" data-turbo-frame="rc-body-{{ comment.id }}" rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'result_comments.edit'|trans}, with_context = false) }}</a></li>
                             {% endif %}
+                            {% if not is_own %}
+                                <li><a class="dropdown-item" href="{{ path('report_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="modal-frame" rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'content_report.action.result_comment'|trans}, with_context = false) }}</a></li>
+                                <li>
+                                    <form method="post" action="{{ path('block_by_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('block_by_content') }}">
+                                        <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id}) }}">
+                                        <button type="submit" class="dropdown-item">{{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}</button>
+                                    </form>
+                                </li>
+                            {% endif %}
+                            {% if (can_edit or not is_own) and (can_delete or is_admin) %}<li><hr class="dropdown-divider"></li>{% endif %}
                             {% if can_delete %}
                                 <li>
                                     <form method="post" action="{{ path('result_comments_delete', {commentId: comment.id}) }}" data-turbo-confirm="{{ 'result_comments.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'result_comments.delete'|trans }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
                                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>{{ 'result_comments.delete'|trans }}</button>
+                                        <button type="submit" class="dropdown-item action-list-danger">{{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'result_comments.delete'|trans}, with_context = false) }}</button>
                                     </form>
                                 </li>
                             {% elseif is_admin %}
                                 <li>
                                     <form method="post" action="{{ path('admin_remove_result_comment', {commentId: comment.id}) }}" data-turbo-confirm="{{ 'result_comments.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'result_comments.remove'|trans }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
-                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-shield-x me-2" aria-hidden="true"></i>{{ 'result_comments.remove'|trans }}</button>
-                                    </form>
-                                </li>
-                            {% endif %}
-                            {% if not is_own %}
-                                <li><a class="dropdown-item" href="{{ path('report_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'content_report.action.result_comment'|trans }}</a></li>
-                                <li>
-                                    <form method="post" action="{{ path('block_by_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('block_by_content') }}">
-                                        <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id}) }}">
-                                        <button type="submit" class="dropdown-item"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                                        <button type="submit" class="dropdown-item action-list-danger">{{ include('action_list/_line.html.twig', {icon: 'bi-shield-x', label: 'result_comments.remove'|trans}, with_context = false) }}</button>
                                     </form>
                                 </li>
                             {% endif %}

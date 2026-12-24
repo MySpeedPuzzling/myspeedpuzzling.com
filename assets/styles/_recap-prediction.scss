@@ -2,16 +2,15 @@
 // §3, prediction-feel.md): mint for on/ahead of pace, calm slate past it - never red; its card is .rp-box (_result-page.scss). The
 // bar is _range-bar.scss.
 
-$rp-text: #4b566b;
-$rp-heading: #2b3445;
-$rp-muted: #667085;
-$rp-coral: #fe696a;
-$rp-coral-link: #c93b3d;
-$rp-mint: #42d697;
-$rp-mint-text: #116b48;
-$rp-slate: #6b7487;
-$rp-soft: #f3f5f9;
-$rp-track: #e9ecf2;
+$rp-text: $gray-700;
+$rp-heading: $gray-900;
+$rp-muted: $text-soft;
+$rp-coral: $primary;
+$rp-coral-link: $primary-ink;
+$rp-mint: $success;
+$rp-slate: $progress-fill;
+$rp-soft: $gray-200;
+$rp-track: $shape-bar;
 
 .recap-prediction {
     color: $rp-text;
@@ -38,10 +37,6 @@ $rp-track: #e9ecf2;
         font-size: .875rem;
         list-style: none;
         cursor: default;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
 
         > .bi {
             flex: 0 0 auto;
@@ -73,30 +68,30 @@ $rp-track: #e9ecf2;
         }
     }
 
-    &__why {
-        summary {
-            cursor: pointer;
-        }
+    // What it rested on and "Why?" in one line (_fold.html.twig)
+    &__why > .fold-line {
+        display: flex;
+        gap: .4375rem;
+        // As high as the finger needs, the card stays as short as the words
+        margin: -.6875rem -.1875rem -.6875rem 0;
+        color: $rp-muted;
+        font-size: .875rem;
+        font-weight: 400;
+    }
 
-        .recap-prediction__why-close {
-            display: none;
-        }
+    &__why > .fold-line > .fold-title {
+        flex: none;
+        color: $gray-900;
+        font-size: inherit;
+        font-weight: 500;
+    }
 
-        &[open] {
-            .recap-prediction__why-open {
-                display: none;
-            }
+    &__why > .fold-line > .fold-arrow {
+        margin-left: -.25rem;
+    }
 
-            .recap-prediction__why-close {
-                display: inline;
-            }
-        }
-
-        summary:focus-visible {
-            border-radius: 6px;
-            outline: 2px solid $rp-coral-link;
-            outline-offset: 2px;
-        }
+    &__why > .fold-body {
+        padding-top: .625rem;
     }
 
     &__facts {
@@ -256,7 +251,7 @@ $rp-track: #e9ecf2;
         height: var(--dot);
         margin-left: calc(var(--dot) / -2);
         padding: 1.5px;
-        border: 1.5px solid #1a8a5b;
+        border: 1.5px solid $success-ink;
         border-radius: 50%;
         background: #8fe5c0 content-box;
         animation: prediction-record-drop .38s cubic-bezier(.3, 1.3, .6, 1) both;
@@ -265,7 +260,7 @@ $rp-track: #e9ecf2;
         // Past our range: hollow, calm slate
         &--longer {
             padding: 0;
-            border-color: #6b7487;
+            border-color: $progress-fill;
             background: none;
         }
 

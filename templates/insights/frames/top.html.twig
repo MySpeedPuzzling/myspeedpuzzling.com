@@ -22,7 +22,7 @@
         </a>
     {% elseif not is_member and top.shelf.unsolvedOnShelf > 0 %}
         <a class="ins-finding is-locked" href="#insights-try-next" data-testid="insights-finding-try_next">
-            <span class="ins-finding__kicker">{{ 'insights.top.try_next.kicker'|trans }} <i class="ci-locked" aria-hidden="true"></i></span>
+            <span class="ins-finding__kicker">{{ 'insights.top.try_next.kicker'|trans }} {{ own_icon('lock', 'line', 'bi') }}</span>
             <span class="ins-finding__text">{{ 'insights.top.try_next.locked'|trans({'%count%': top.shelf.unsolvedOnShelf}) }}</span>
         </a>
     {% endif %}
@@ -30,7 +30,7 @@
     {% set o = top.rating %}
     {% if o.standing.value not in ['private', 'no_entries'] and o.movesCount > 0 %}
         <a class="ins-finding{{ is_member ? '' : ' is-locked' }}" href="#insights-rating" data-testid="insights-finding-rating_moves">
-            <span class="ins-finding__kicker">{{ 'insights.top.rating.kicker'|trans }}{% if not is_member %} <i class="ci-locked" aria-hidden="true"></i>{% endif %}</span>
+            <span class="ins-finding__kicker">{{ 'insights.top.rating.kicker'|trans }}{% if not is_member %} {{ own_icon('lock', 'line', 'bi') }}{% endif %}</span>
             <span class="ins-finding__text">
                 {%- if is_member -%}
                     {{ 'insights.top.rating.text'|trans({'%gain%': '<b>+' ~ o.bestFiveGain|format_number({fraction_digit: 1}) ~ '</b>'})|raw }}

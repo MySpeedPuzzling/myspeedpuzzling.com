@@ -23,7 +23,8 @@ colors:
   warning-ink: "#aa4d0e"
   info-tint: "#e8f2ff"
   warning-tint: "#fff1e6"
-  success-ink: "#16875a"
+  danger-ink: "#b92740"
+  success-ink: "#17714a"
   success-tint: "#e7f7f0"
   danger: "#f34770"
 typography:
@@ -120,7 +121,7 @@ Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, 
 density of the Home feed. Most components below are Jan's picks from the design lab (2026-12-22/23) and reach the site part by
 part; result lines, fields, tables, charts and motion are our working rules.
 
-**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar, windows (dialogs, sheets).
+**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar.
 Nothing below decides them; they keep today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
@@ -155,12 +156,15 @@ pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for 
 one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
 
 **The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in "…". Only a
-puzzle's name in a list stops after three lines, and its page says it whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
+puzzle's name in a list stops after three lines, and its page says it whole. In a list of times a
+name may end in "…" in two cases only: it is alone on its line and still longer than that, or it stands in a computer's one-line row
+and is longer than its column (22 letters fit). Two names share a line only when both fit whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
 
 **The Page Title Rule.** A page's name is its one `<h1>`, whole, no icon beside it. Its buttons: on phones a row of their
 own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words
 do not fit, the last button becomes round. What else belongs to the name is small: a state (BETA, New, Default) right after it,
-facts (whose, how many, Private / Public) on one line under it. Always `templates/_page_head.html.twig`.
+facts (whose, how many, Private / Public) on one line under it; where it wraps, no dot is left alone (`.facts-line`). Always `templates/_page_head.html.twig`.
+A sentence or two under it is `.page-intro`: the size of normal words, never `.lead`, at most about 65 characters in a line.
 
 **The Plain Heading Rule.** A section heading: one size (`heading`), sentence case, no small label above it, no icon beside it, at
 most one quiet thing on its right ("Show all"). No capitals for style. `templates/_part_head.html.twig`.
@@ -173,10 +177,17 @@ inside of a row, `chapter` for long pages. Between groups use only these.
 **The One Notice Rule.** At most one banner, hint or promotion above the content, right under the title. Floating messages do not
 count. The most important first, the next one when it is done: what doesn't work, what waits for you, tips and offers. The answer
 to what you just did goes before them for that one view; "Confirm your e-mail" gives way to a page's own trouble.
+On Home and on the own profile: one notice, and in its season one card under it (the month's or Puzzled, never both).
 
 - One look, `_notice.html.twig`: the white card, dark words, only the icon on its round plate has a colour. In a card or a form
-  it is `ground` without a shadow. At most one white button and one underlined link; on a computer they stand on the right.
+  it is `ground` without a shadow. At most one white button and one underlined link; only where that button is the screen's one
+  step ("Try again") it is the coral one. On a computer they stand on the right, in a narrow column under the words. The icon
+  stays with the first lines, however tall the card gets.
+- In a window what does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+  A hint about one field or choice stays at that field.
 - Only a tip or an offer can be closed (×). The others go away when it is done.
+- How a page stands right now ("Only the people you chose see this page.") is no notice but a quiet line under its name, with at
+  most one underlined way to change it: `_status_line.html.twig`.
 
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a
@@ -195,11 +206,16 @@ line. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`; the 
 
 **The Lift Rule.** A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the
 picture of a big moment has a glow: the picture itself, blurred behind it, over a faint dark blue shadow so a white box stands
-out too. Never around the card, never in a small row; no picture, no glow.
+out too. Never around the card, never in a small row; no picture, no glow. The light
+never lies under words: it has faded out before the first line below or beside the picture.
 
-**The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
-card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).
-No coloured frames. Buttons have no shadow. Menus and windows keep today's shadow until they are decided.
+Smaller things have their own name in `_variables.scss`: `$shadow-picture`, `$shadow-disc`, `$shadow-pill`, `$ring-white`, `$line-chosen`,
+`$bar-coral` and a few more; when to use which: `docs/design-system/README.md` "Shadows, rings and bars". No value typed in place.
+
+**The One Box Rule.** A white card with `$shadow-card` (one that has to stand out `$shadow-card-big`), never the black `$box-shadow*` on a new
+card. Bootstrap's `.card` has it by itself: no shadow class on it (`CardFrameGuardTest`). Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example,
+never one inside another); one thing and a plain explanation have no box and no indent. `bg-light` is white here, never use it for a grey ground. Option cards on organiser pages stay cards (Jan, 2026-12-23).
+No coloured frames and no boxes made by hand (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
 
 ## Shapes
 
@@ -234,16 +250,73 @@ you've both solved") and shortcuts, never best times side by side. The rating pa
 one `meta` line of facts, the time right in `ink`. Pills stand under the name. The whole line opens; other
 actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.
 
+**The List Of Times Rule.** One table for who, how fast, how far behind (`templates/times/`, `docs/features/list-of-times.md`): two
+lines on a phone, columns on a computer, whose names stay under the menu. The crown = behind the fastest, the arrow up = behind
+the one above. A fact that does not fit is left out whole, the tap on the row has them all. Your row is pale coral with "You".
+Places 1 to 3 are gold, silver and bronze on the leaderboards and in a round's results; the cup is for the winner of a round's official
+results, whose rows open nothing and so leave nothing out.
+
 **The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with an `edge`
-line, dark words and at most a coral icon; the quietest is plain text. Round ends, room left and right, always one row: what does
+line, dark words and at most a coral icon; the quietest is plain text (`.btn-quiet`, only a way out that changes nothing). A word
+in a sentence or a row that does something is a link (`.link-button`). Round ends, room left and right, always one row: what does
 not fit on a phone is a round button with only its icon. The label says what happens.
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
-- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
+- A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
+  never squeeze it. The second button stays white while its list is open.
+- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
+  window whose own answer it is ("Remove from Wish List").
+- On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
+
+**The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our
+dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.
+
+- Phones, in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
+  (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
+  the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
+  a photo over the whole screen goes on in its black. A grab handle only where a finger can pull
+  the window down (the achievement); anywhere else it promises a drag that is not there.
+- From 576px: a card in the middle, 16px corners, 1.5rem inside.
+- The buttons of a window are always in view: in one that can be taller than the screen they stand in the `.modal-footer` and only
+  the fields scroll. That is for windows; on a page the end of a form is never a bar that stays (docs/design-system/forms.md).
+  A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
+- Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
+- A window's own stylesheet sets no corners, shadow or place of its own.
+
+**The Show More Rule.** Under a list that goes on: a second button that says how many come ("Show 50 more"), under it "50 of 1891",
+and "Show all" while the whole list has at most 500 rows. When everything is shown nothing stands there. A total nobody counted is
+not said, and never counted for this. In code: `_show_more.html.twig`, however the list grows.
+
+- On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
+- A short list on a page, whose other rows are here already: a quiet line as wide as the list, "Show 17 more" with an arrow down
+  (`_show_rest.html.twig`), no count under it. What is not the rest of that list (a whole table, a second group) is a fold.
+- The library's lists have every row in the page: 50 show, "Show all" is offered at any length, and the search, filters, sorts and
+  "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
+- After a tap the focus stands on the first new row and nothing scrolls.
+
+**The Page Numbers Rule.** A list whose pages have addresses of their own (the catalogue, photos, a history) ends with "‹ Page 3 of 24 ›":
+two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.
+
+- An arrow that leads nowhere is not there and its place stays, so nothing moves from page to page. A total nobody counted is not said.
+- Brand, piece-count and artist pages also have the quiet links "First" and "Last" from six pages on, never the one to where you are:
+  in the same line, on a phone under the arrows.
+- Real links with the page's filters. The first page has its plain address, never `?page=1`.
+
+**The Loading Rule.** A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes
+stand in the real rows' places, never a spinner and never a made-up chart. After ten seconds the last row gives way to "This takes
+longer than usual. Try again". A failed load says "This did not load. Try again" at once. In code: `_loading.html.twig` +
+`loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in `_loading.scss`, for a button's "Saving…" too.
+
+- The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
+- A window somebody opened (the bell, a player's card, the line-up sheet) shows the shapes from the start: `ls-now` on the place.
+- A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).
+- A page from the cache and Back show the content, not the shapes.
+- A list somebody filters or sorts keeps its old rows; after the same second they fade to half until the answer is there. No wheel,
+  and what is above the list stays as it is. In code: `ls-list` around the rows and their number.
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
 as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.
@@ -251,6 +324,21 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
   plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
 - While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
+- A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
+  corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
+  outlined, Cancel as plain text. An answer that loses something is never the quiet Cancel ("Discard" is outlined).
+
+**The List Rule.** What can be done with a thing stands behind ⋯ (`action_list/`, `_action-list.scss`): every line has its icon and
+is tall enough for a finger, in `ink` with a `text` icon.
+
+- On a phone from the bottom like a window: the thing's picture, name and second line on top (under a page's title its name, over ticked rows how many), × beside them, lines 48px (Android
+  52), the page dimmed. A tap beside it only closes it. A long list scrolls, its top stays.
+- From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground` under the mouse, the page not dimmed.
+- What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
+- *One of many* (the order of a list, the country, whose estimates): no icons, a coral tick before the chosen line, its words in
+  medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
+- The button for what can be done with a thing is ⋯, in grey. Where one thing is chosen it says in words what is chosen, with a small arrow.
+- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
@@ -261,7 +349,16 @@ plate with a coral edge and a soft shadow, on Android tinted in Material's joine
 - Chosen: `$shadow-chosen` and `ink` words. Android: separate pieces 4px apart, corners 8px inside and 20px outside, chosen on
   `coral-tint`. Always `aria-pressed`, `aria-current` or a radio: the edge alone is too faint.
 
-Other choices: *sister pages*: underlined tabs. *Many options*: a select or a sheet.
+Other choices: *sister pages*: tabs (below). *Many options*: a select or a sheet.
+
+**The Tabs Rule.** A tab leads to a sister page (a player's profile, statistics, calendar; requests you sent and got): `_tabs.html.twig`,
+under the page's title. What shows the *same* page in another way is the switch above, right over what it changes; the two never look alike.
+
+- Dark words, a 3px coral line under the open page, 48 px high. Phones: from edge to edge, the row slides, the edge that hides more
+  fades, the open tab is brought into view. Android: the line is as wide as the words, round at the top. From 768 px: from the left,
+  as wide as the words.
+- A number: grey for how many there are, solid coral only for what waits for you. No icons.
+- In the apps a tab takes the page's place, so Back leaves the page.
 
 **The Filter Rule.** The same everywhere: search on top (with the scanner where people look for a puzzle), under it one row of pills,
 "Filters" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone "Filters" opens a sheet:
@@ -279,8 +376,28 @@ line. The words blame nobody and give nothing away. No way back: the apps have t
 **The Fold Rule.** What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up (`_fold.html.twig`).
 Several are one list with lines between them, edge to edge on a phone, never a card each. The whole line opens it, an open one
 stays open. No link or button in the title. On a computer a page of questions is
-one column of 720px in the middle (`.fold-page`), questions on a wide page are 720px under their title (`.fold-list--column`);
-beside a side column they fill their own.
+one column of 720px in the middle, its name on one line and the button below it (`.fold-page`); questions on a wide page are 720px
+under their title (`.fold-list--column`); beside a side column they fill their own. Text around the questions ends where they end.
+A part of a page that folds is the same line (`fold-list` around it), how much is in it quiet before the arrow (`count`); rows and
+cards inside take the whole width (`wide`). Inside a card it is "tell me more". A whole card that folds (`card`) opens by its
+first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line.
+
+- "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
+  while it is open, a question keeps its words.
+- A page writes no `<details>` of its own; a menu, a form and "Show 7 more" are not folds and stand in `FoldGuardTest` with a reason.
+
+**The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
+sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:
+those say "still loading". The words invite ("Which puzzle would you love to have?"), they never say "empty". Somebody else's
+list says one sentence, no button. `_nothing_here.html.twig`.
+
+A filter or a search that leaves nothing says so with one row only, so the button stays above the keyboard: "Nobody fits all
+3 filters" with "Clear all" (the filters, never the typed words or the order), "Nothing found for “…”" with one hint and the way
+back. Both at once: "Clear all", and "Clear the search" underlined. `_nothing_found.html.twig`.
+
+A small part of a page (comments, photos, a day of the calendar, the bell) says one quiet line with its icon, no drawing, no box:
+`_status_line.html.twig`. A link in it only when the way on is not already beside it. A later page
+whose entries are all gone says it the same way: "Nothing more here."
 
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
@@ -290,10 +407,12 @@ Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest
 
 - *At the place*, when the thing is on the screen: a line beside or under it ("Saved", what is wrong with a field).
 - *Floating*, when it left the screen or can be undone: short, `ink` ground, white words, a green tick or a light coral triangle,
-  bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action, and waits while touched.
+  bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action or more
+  than 60 characters, and waits while touched.
   `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
 - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
 
+Nothing floats on a page used live during a round (compete, stage, studio, control room, screens, watch): `FlashMessageTwigExtension::OLD_LOOK_ROUTES`.
 Trouble floats only as "Couldn't save, try again". Never rely on the colour: the icon and the words say it.
 
 **The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under
@@ -308,12 +427,19 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   are not: a star or the word "optional", and "* Please fill in" once above. Nothing beside a field that already has an answer.
   A hint only where people really go wrong; the error takes its place and says what to do. Rare fields fold behind "More details".
 - **The end of a form.** Phone: the main button over the whole width, Cancel as words below, Delete after a line. Computer: one row on
-  the right, Delete alone on the left. No bar that stays.
+  the right, Delete alone on the left. No bar that stays. The place of Cancel only ever leads away and changes nothing: another answer
+  that sends or saves ("I solved them alone") is a white outlined second button, under the main one or left of it.
+- **Filters** above a list are pills in one line, after the search (`filters/_bar.html.twig`, `docs/design-system/filters.md`): the
+  ones switched on stand first, pale coral with a ×. Back brings them again, a fresh visit starts empty.
 - **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
   `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
   with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
-- **Tables:** a small grey head, dividers, no stripes.
+- **Progress** is one 10px bar with its number beside it in words (`_progress.html.twig`, `docs/design-system/progress.md`):
+  coral when it is about you, grey when it is not. No green or red: "Full" and "done" are words.
+- **Tables** of facts and numbers are the small table (`assets/styles/_small-table.scss`, `docs/design-system/README.md` "Tables"): a
+  quiet grey line of column names, thin lines, numbers on the right; no stripes, no hover, no coloured head. On a phone at most
+  three columns stand side by side, the others follow under the first two. People's times are The List Of Times.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.
 - **Motion:** 150-250 ms, only to show a change. The celebration belongs to the moment after a finished puzzle.
 - **Apps:** the shells draw the bars, Back and search. Never a web copy of a native part.

@@ -1,0 +1,36 @@
+{#-
+    How far something is (docs/design-system/progress.md): one bar everywhere, its number always beside it. Coral is about
+    you, grey is not. Never green or red: "Full" and "done" are words.
+
+      {{ include('_progress.html.twig', {name: 'Gold', number: '42 / 50', percent: 84, you: true}, with_context = false) }}
+
+    percent     0 to 100; what is under or over is cut
+    you         true = the bar tells the reader about themselves: coral. Left out: grey, also for another player's progress
+    name        what is measured, on the left over the bar
+    number      how much of it, on the right over the bar
+    note        a line under the bar
+                Without these three only the bar is drawn - for a page that has the number in words right beside it already.
+    small       a thinner bar, for a cell or a row of a list
+    label       only for a bar whose number is NOT there as text: a screen reader hears this and the percent. Everywhere
+                else the bar is hidden from it, so nothing is read twice.
+    class       of the page around it: a margin, a width - never a colour or a height
+    fill        {name: value}: attributes of the filled part, for a script that moves it (its width is style.width)
+
+    Only spans, so it also fits into a link, a button or a summary.
+-#}
+{%- set part = min(100, max(0, percent))|round(1) -%}
+<span class="progress-line{{ you|default(false) ? ' progress-line--you' }}{{ small|default(false) ? ' progress-line--small' }}{{ class|default('') != '' ? ' ' ~ class }}">
+    {%- if name|default('') != '' or number|default('') != '' -%}
+        <span class="progress-line__head">
+            {%- if name|default('') != '' %}<span class="progress-line__name">{{ name }}</span> {% endif -%}
+            {%- if number|default('') != '' %}<span class="progress-line__number">{{ number }}</span>{% endif -%}
+        </span>
+    {%- endif -%}
+    <span class="progress-line__track"
+        {%- if label|default('') != '' %} role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ part|round }}"
+        {%- else %} aria-hidden="true"{% endif -%}
+    ><span class="progress-line__fill" style="width: {{ part }}%"
+        {%- for attribute, value in fill|default({}) %} {{ attribute }}="{{ value }}"{% endfor -%}
+    ></span></span>
+    {%- if note|default('') != '' %}<span class="progress-line__note">{{ note }}</span>{% endif -%}
+</span>

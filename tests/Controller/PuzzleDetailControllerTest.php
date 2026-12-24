@@ -109,7 +109,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('.card-body .border.rounded')->count(), 'the pending change request is listed');
+        self::assertGreaterThan(0, $crawler->filter('[data-testid="pending-proposal"]')->count(), 'the pending change request is listed');
     }
 
     public function testPuzzleDetailShowsOffersSection(): void
@@ -286,7 +286,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_UNAPPROVED);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('div.alert-warning[data-nosnippet]'));
+        self::assertCount(1, $crawler->filter('div[data-nosnippet] > .notice.is-waiting'));
     }
 
     /**
@@ -297,7 +297,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_UNAPPROVED;
-        $link = 'div.alert-warning a[href^="/admin/puzzle-approvals/' . PuzzleFixture::PUZZLE_UNAPPROVED . '"]';
+        $link = '.notice.is-waiting a[href^="/admin/puzzle-approvals/' . PuzzleFixture::PUZZLE_UNAPPROVED . '"]';
 
         self::assertCount(0, $browser->request('GET', $url)->filter($link), 'guest');
 

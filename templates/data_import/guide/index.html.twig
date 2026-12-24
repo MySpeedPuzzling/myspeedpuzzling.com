@@ -60,8 +60,8 @@
         {% endif %}
 
         <header class="mb-4">
-            <h1 class="h2 mb-2">{{ 'import_guide.to_guide'|trans }}</h1>
-            <p class="fs-lg text-muted mb-3">{{ 'import_guide.lead'|trans }}</p>
+            <h1 class="page-title mb-2">{{ 'import_guide.to_guide'|trans }}</h1>
+            <p class="page-intro">{{ 'import_guide.lead'|trans }}</p>
             {{ block('start_buttons') }}
         </header>
 
@@ -69,7 +69,7 @@
 
         {# 1 Your file #}
         <section class="mb-5" id="step-file" style="{{ anchor_style }}">
-            <h2 class="h4 d-flex align-items-center gap-2"><span class="guide-step-marker" aria-hidden="true">1</span>{{ 'data_import.flow.step.file'|trans }}</h2>
+            <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">1</span>{{ 'data_import.flow.step.file'|trans }}</h2>
             <p>{{ 'import_guide.steps.file'|trans }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'file', step: 1}, with_context = false) }}
                 <div class="fw-medium text-break">my-puzzles.xlsx</div>
@@ -80,12 +80,12 @@
 
         {# 2 Check #}
         <section class="mb-5" id="step-check" style="{{ anchor_style }}">
-            <h2 class="h4 d-flex align-items-center gap-2"><span class="guide-step-marker" aria-hidden="true">2</span>{{ 'data_import.flow.step.check'|trans }}</h2>
+            <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">2</span>{{ 'data_import.flow.step.check'|trans }}</h2>
             <p>{{ 'import_guide.steps.check.text'|trans }}</p>
             <p>{{ 'import_guide.steps.check.detail'|trans }}</p>
             <p>{{ 'import_guide.steps.check.once'|trans({'%button%': 'data_import.flow.looks_right'|trans}) }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'check', step: 2}, with_context = false) }}
-                <div class="bg-white border rounded-2 p-2 mb-2">
+                <div class="grey-tile p-2 mb-2">
                     <div class="fw-medium mb-1">{{ 'import_guide.steps.check.question'|trans }}</div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-circle text-muted" aria-hidden="true"></i><span>{{ 'import_guide.steps.check.hours'|trans }} <span class="text-muted">→ 3:26:00</span></span></div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-circle text-muted" aria-hidden="true"></i><span>{{ 'import_guide.steps.check.minutes'|trans }} <span class="text-muted">→ 0:03:26</span></span></div>
@@ -98,10 +98,10 @@
 
         {# 3 People #}
         <section class="mb-5" id="step-people" style="{{ anchor_style }}">
-            <h2 class="h4 d-flex align-items-center gap-2"><span class="guide-step-marker" aria-hidden="true">3</span>{{ 'data_import.flow.step.people'|trans }}</h2>
+            <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">3</span>{{ 'data_import.flow.step.people'|trans }}</h2>
             <p>{{ 'import_guide.steps.people'|trans }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'people', step: 3}, with_context = false) }}
-                <div class="bg-white border rounded-2 p-2">
+                <div class="grey-tile p-2">
                     <div class="d-flex justify-content-between gap-2"><span class="fw-medium">Anna</span><span class="fs-sm text-muted">{{ 'data_import.people.rows'|trans({'%count%': 1}) }}</span></div>
                     <div class="fs-sm fw-medium mt-2">{{ 'data_import.people.who'|trans({'%name%': 'Anna'}) }}</div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-record-circle text-primary" aria-hidden="true"></i><span>{{ 'data_import.people.answer.guest'|trans }}</span></div>
@@ -114,7 +114,7 @@
 
         {# 4 Puzzles #}
         <section class="mb-5" id="step-puzzles" style="{{ anchor_style }}">
-            <h2 class="h4 d-flex align-items-center gap-2"><span class="guide-step-marker" aria-hidden="true">4</span>{{ 'data_import.flow.step.puzzles'|trans }}</h2>
+            <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">4</span>{{ 'data_import.flow.step.puzzles'|trans }}</h2>
             <p>{{ 'import_guide.steps.puzzles.text'|trans }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'puzzles', step: 4}, with_context = false) }}
                 <div class="fw-medium">{{ 'data_import.puzzles.group.found.title'|trans }} (4)</div>
@@ -130,7 +130,7 @@
 
                 <div class="fw-medium mt-3">{{ 'data_import.puzzles.group.not_found.title'|trans }} (1)</div>
                 <p class="fs-sm text-muted mb-2">{{ 'import_guide.steps.puzzles.not_in_db'|trans }}</p>
-                {{ include('data_import/guide/_puzzle.html.twig', {row: sample[5], state: 'data_import.puzzles.card.state.unlisted'|trans, state_class: 'bg-secondary'}, with_context = false) }}
+                {{ include('data_import/guide/_puzzle.html.twig', {row: sample[5], state: 'data_import.puzzles.card.state.unlisted'|trans}, with_context = false) }}
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <span class="btn btn-sm btn-outline-primary" aria-disabled="true">{{ 'data_import.puzzles.chooser.unlisted'|trans }}</span>
                     <span class="btn btn-sm btn-outline-secondary" aria-disabled="true">{{ 'data_import.puzzles.chooser.leave_out'|trans }}</span>
@@ -141,14 +141,14 @@
 
         {# 5 Check and add #}
         <section class="mb-5" id="step-add" style="{{ anchor_style }}">
-            <h2 class="h4 d-flex align-items-center gap-2"><span class="guide-step-marker" aria-hidden="true">5</span>{{ 'data_import.add.title'|trans }}</h2>
+            <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">5</span>{{ 'data_import.add.title'|trans }}</h2>
             <p>{{ 'import_guide.steps.add.text'|trans }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'add', step: 5}, with_context = false) }}
                 <div class="fw-medium mb-2">{{ 'import_guide.steps.add.ready'|trans }}</div>
                 {% for row in sample|slice(0, 3) %}
                     <div class="d-flex align-items-center gap-2 mb-1{{ loop.index == 2 ? ' opacity-50' }}">
                         <i class="bi {{ loop.index == 2 ? 'bi-square' : 'bi-check-square-fill text-primary' }} fs-5 flex-shrink-0" aria-hidden="true"></i>
-                        <div class="flex-grow-1" style="min-width: 0;">{{ include('data_import/guide/_puzzle.html.twig', {row: row, state: loop.index == 2 ? 'data_import.columns.field.none'|trans : row.time, state_class: loop.index == 2 ? 'bg-secondary' : 'bg-light text-dark border'}, with_context = false) }}</div>
+                        <div class="flex-grow-1" style="min-width: 0;">{{ include('data_import/guide/_puzzle.html.twig', {row: row, state: loop.index == 2 ? 'data_import.columns.field.none'|trans : row.time}, with_context = false) }}</div>
                     </div>
                 {% endfor %}
                 <span class="btn btn-primary w-100 text-wrap mt-2" aria-disabled="true">{{ 'data_import.add.button'|trans({'%number%': 5}) }}</span>
@@ -159,7 +159,7 @@
 
         {# What ends up on the profile #}
         <section class="mb-5" id="on-your-profile" style="{{ anchor_style }}">
-            <h2 class="h4">{{ 'import_guide.profile.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.profile.title'|trans }}</h2>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'profile'}, with_context = false) }}
                 <ul class="list-unstyled mb-0">
                     {% for row in sample %}
@@ -178,7 +178,7 @@
 
         {# Undo #}
         <section class="mb-5" id="take-back" style="{{ anchor_style }}">
-            <h2 class="h4">{{ 'data_import.undo.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'data_import.undo.title'|trans }}</h2>
             <p>{{ 'data_import.explain.undo'|trans }} {{ 'data_import.explain.undo_more'|trans }}</p>
             <p>{{ 'import_guide.several'|trans({'%page%': 'data_import.added.title'|trans, '%select%': 'data_import.after.list.select'|trans}) }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'undo'}, with_context = false) }}
@@ -191,7 +191,7 @@
 
         {# Questions people ask #}
         <section class="mb-5" id="questions" style="{{ anchor_style }}">
-            <h2 class="h4 mb-3">{{ 'import_guide.questions.title'|trans }}</h2>
+            <h2 class="part-title mb-3">{{ 'import_guide.questions.title'|trans }}</h2>
             <div class="fold-list">
                 {% for number in questions %}
                     {% embed '_fold.html.twig' with {fold: {title: ('import_guide.questions.q' ~ number)|trans, open: true, test_id: 'guide-question'}} %}
@@ -203,7 +203,7 @@
 
         {# What the steps did not say #}
         <section class="mb-4" id="what" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.what.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.what.title'|trans }}</h2>
             <ul class="mb-0 ps-3">
                 {% for item in ['results', 'owned', 'wish_list', 'formats', 'apps', 'fields'] %}
                     <li class="mb-1">{{ ('import_guide.what.' ~ item)|trans }}</li>
@@ -212,7 +212,7 @@
         </section>
 
         <section class="mb-4" id="your-file" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.file.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.file.title'|trans }}</h2>
             <ul class="mb-0 ps-3">
                 <li class="mb-1">{{ 'data_import.explain.file'|trans({'%days%': keep_days}) }}</li>
                 <li class="mb-1">{{ 'import_guide.file.google'|trans }}</li>
@@ -222,12 +222,12 @@
         </section>
 
         <section class="mb-4" id="never-twice" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.never_twice.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.never_twice.title'|trans }}</h2>
             <p class="mb-0">{{ 'import_guide.never_twice.text'|trans }}</p>
         </section>
 
         <section class="mb-4" id="imported-result" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.result.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.result.title'|trans }}</h2>
             <ul class="mb-0 ps-3">
                 <li class="mb-1">{{ 'data_import.explain.add'|trans }}</li>
                 <li class="mb-1">{{ 'import_guide.result.dated'|trans }}</li>
@@ -239,7 +239,7 @@
         </section>
 
         <section class="mb-4" id="unlisted" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'unlisted_puzzles.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'unlisted_puzzles.title'|trans }}</h2>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, testid: 'guide-explain-unlisted-section'}, with_context = false) }}
             {# Where "Keep it just for me" goes, and what can be done there. The page is the reader's own: a guest gets the words, a signed-in reader the link #}
             <p class="mt-2 mb-0" data-testid="guide-unlisted-later">
@@ -251,7 +251,7 @@
         </section>
 
         <section class="mb-5" id="not-yet" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.not_yet.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.not_yet.title'|trans }}</h2>
             <ul class="mb-0 ps-3">
                 {% for item in ['old_formats', 'photos', 'lists', 'events', 'own_columns', 'unlisted', 'sync'] %}
                     <li class="mb-1">{{ ('import_guide.not_yet.' ~ item)|trans }}</li>
@@ -260,7 +260,7 @@
         </section>
 
         <section id="start" style="{{ anchor_style }}">
-            <h2 class="h5">{{ 'import_guide.start.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'import_guide.start.title'|trans }}</h2>
             <p>{{ 'data_import.nothing_until_add'|trans }}</p>
             {{ block('start_buttons') }}
         </section>
@@ -275,7 +275,7 @@
             <a class="btn btn-primary text-wrap" href="{{ path('data_imports') }}">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a>
         {% else %}
             <a class="btn btn-primary text-wrap" rel="nofollow" href="{{ path('register', {return: path('data_imports')}) }}">{{ 'import_guide.start_guest'|trans }}</a>
-            <a class="btn btn-link text-wrap" rel="nofollow" href="{{ path('login', {return: path('data_imports')}) }}">{{ 'import_guide.sign_in'|trans }}</a>
+            <a class="btn btn-outline-primary text-wrap" rel="nofollow" href="{{ path('login', {return: path('data_imports')}) }}">{{ 'import_guide.sign_in'|trans }}</a>
         {% endif %}
         <span class="fs-sm text-muted">{{ 'import_guide.free'|trans }}</span>
     </div>

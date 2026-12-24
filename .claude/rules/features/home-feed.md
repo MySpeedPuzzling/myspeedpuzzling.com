@@ -75,6 +75,7 @@ behaviour changes.
   `hub_feed_*` route keeps only its own rules - guests get the reads and the seen beacon, Customize sends them to sign
   in, personal actions 404 (`HomeFeedGateTest` reads the routes from the router - a new one fails until listed with
   its guest rule).
+- **Above the feed: one notice, in its season one card under it** (`WhatStandsAboveTheContent`): a new one joins there.
 - **The log** `feed_event` (append-only, `FeedEvent`): `kind` (`FeedEventKind`), `dedupe_key` unique (`finish:<time>`,
   `listing:<id>`, `round:<id>`), `occurred_at` (finish = `tracked_at`), actor (FK cascade), `participant_ids` jsonb
   (actor + registered pair/team members, GIN `custom_feed_event_participants` - filter with one
@@ -132,9 +133,10 @@ behaviour changes.
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.
-- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best with a picture,
-  without photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture in its own light
-  (the same file twice, one request), own time as a pill (`_own_time.html.twig`).
+- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best without
+  photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture beside the words in its own
+  light (the same file twice, one request), never under a word; no picture = the same words on a low card; own time as a
+  pill (`_own_time.html.twig`).
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; **an ordinary finish
   is a row without a card** (`cards/_row.html.twig`, `.hf-card-row`, 2026-12-23: the puzzle's name first, no brand, a place only
   in the top 3 of ≥ 10; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
@@ -142,7 +144,7 @@ behaviour changes.
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
   opted-out or masked people); links `.hf-link-more`; standard components
-  (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
+  (pill = `btn btn-primary btn-sm rounded-pill`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
   (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
@@ -205,9 +207,9 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
-- **Recent activity** (Jan 2026-12-10, doc "On the profile"; the global page too since 2026-12-11): `RecentActivity`
-  rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
-  guest return = the profile / `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
+- **Recent activity** (the profile's and the global page): `RecentActivity` rows are the row of every list of results
+  (`docs/features/result-row.md`) with the compact control below (surface `activity`, guest return = the profile /
+  `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
   (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`).
 - **Everywhere** (Jan 2026-12-11, doc "Everywhere"): every other list row of a result carries the
   compact control `result_social/_compact_social.html.twig` (the footer's `_reactions` + `_comments_entry` unchanged in

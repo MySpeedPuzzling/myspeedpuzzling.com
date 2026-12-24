@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Services\CustomFields\ViewerResultFields;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CustomFieldType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -87,7 +86,7 @@ final class EditCustomFieldController extends AbstractController
 
                 return $this->redirectToRoute('my_fields');
             } catch (HandlerFailedException $exception) {
-                $form->addError(new FormError($this->refusalMessage->of($exception)));
+                $this->refusalMessage->addTo($form, $exception);
             }
         }
 

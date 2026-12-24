@@ -46,8 +46,11 @@ final class PlayersSuggestionsTest extends WebTestCase
         self::assertCount(1, $frame);
         self::assertSame('_top', $frame->attr('target'));
         self::assertSame('/en/puzzlers/suggested?return=/en/puzzlers?scope%3Dcz', $frame->attr('src'));
-        // Only the placeholder is in the page: no person, nothing to read out
-        self::assertSame('true', $frame->filter('.players-suggestions')->attr('aria-hidden'));
+        // Only the heading and the grey shapes are in the page: no person, "Loading" is said once and the shapes are not
+        self::assertSame('true', $frame->filter('.players-suggestions')->attr('aria-busy'));
+        self::assertNull($frame->filter('.players-suggestions')->attr('aria-hidden'));
+        self::assertSame('true', $frame->filter('.ls-shapes')->attr('aria-hidden'));
+        self::assertCount(1, $frame->filter('.ls > .visually-hidden'));
         self::assertCount(0, $frame->filter('.players-person[href]'));
     }
 

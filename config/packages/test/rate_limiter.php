@@ -466,6 +466,14 @@ return App::config([
                 'lock_factory' => null,
                 'cache_pool' => 'online_watch_rate_limits',
             ],
+            // The Broadcast's program page (per link): the same - a test of the 429 uses up a link of its own
+            'online_program' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_watch_rate_limits',
+            ],
         ],
     ],
     'services' => [
@@ -480,6 +488,9 @@ return App::config([
         ],
         'online_rate_limiter.competitor_heartbeat' => [
             'alias' => 'limiter.competitor_heartbeat',
+        ],
+        'online_rate_limiter.online_program' => [
+            'alias' => 'limiter.online_program',
         ],
     ],
 ]);

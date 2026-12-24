@@ -179,6 +179,11 @@
         right: 0;
         z-index: 2;
 
+        // Open, it lies over the ⋯ of the photos below it
+        &[open] {
+            z-index: 3;
+        }
+
         > summary {
             list-style: none;
 
@@ -203,8 +208,8 @@
             width: 1.75rem;
             height: 1.75rem;
             border-radius: 50%;
-            background: rgba(0, 0, 0, 0.55);
-            color: #fff;
+            background: rgba($black, 0.55);
+            color: $white;
             font-size: 1rem;
         }
 
@@ -226,7 +231,7 @@
         max-width: calc(100vw - 2rem);
         padding: 0.25rem;
         border-radius: 0.5rem;
-        background: var(--#{$prefix}body-bg, #fff);
+        background: var(--#{$prefix}body-bg, $white);
         box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
 
         form {
@@ -278,18 +283,8 @@
             background: $gray-100;
         }
 
-        &.text-danger {
-            color: var(--#{$prefix}danger) !important;
-        }
-    }
-
-    .copy-photo-delete-confirm {
-        padding: 0.5rem 0.75rem 0.5rem;
-        font-size: 0.875rem;
-        white-space: normal;
-
-        .btn {
-            min-height: 44px;
+        &.is-danger {
+            color: $primary-ink;
         }
     }
 
@@ -369,7 +364,7 @@
         }
     }
 
-    // A running upload: its preview under a progress ring
+    // A running upload: its preview under a bar
     .copy-photo-pending {
         .copy-photo-preview {
             position: absolute;
@@ -386,40 +381,29 @@
         }
     }
 
+    // Over the photo, on white: the bar and its number stay readable on any picture
     .copy-photo-progress {
         position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        right: .375rem;
+        bottom: .375rem;
+        left: .375rem;
+        padding: .375rem;
+        border-radius: .5rem;
+        background: $white;
+    }
 
-        svg {
-            width: 2.75rem;
-            height: 2.75rem;
-            transform: rotate(-90deg);
-        }
+    .copy-photo-percent {
+        display: block;
+        margin-bottom: .25rem;
+        color: $gray-900;
+        font-size: .75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
 
-        circle {
-            fill: none;
-            stroke-width: 3.5;
-        }
-
-        .copy-photo-progress-track {
-            stroke: rgba(255, 255, 255, 0.7);
-        }
-
-        .copy-photo-progress-bar {
-            stroke: var(--#{$prefix}primary);
-            stroke-linecap: round;
-            transition: stroke-dashoffset 0.2s linear;
-        }
-
-        &.is-indeterminate svg {
-            animation: copy-photo-spin 1s linear infinite;
-        }
-
-        &.is-indeterminate .copy-photo-progress-bar {
-            stroke-dashoffset: 70;
+        &:empty {
+            display: none;
         }
     }
 
@@ -460,18 +444,6 @@
     }
 }
 
-@keyframes copy-photo-spin {
-    to {
-        transform: rotate(270deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .copy-photos .copy-photo-progress.is-indeterminate svg {
-        animation: none;
-    }
-}
-
 // The full-size photo: a <dialog> over everything (also over the "Your copy" modal)
 .copy-photos-lightbox {
     width: 100vw;
@@ -481,19 +453,25 @@
     margin: 0;
     padding: 0;
     border: 0;
-    background: rgba(0, 0, 0, 0.94);
-    color: #fff;
+    background: rgba($black, 0.94);
+    color: $white;
     // The swipes are ours (copy_photos_controller.js): no page pan under the photo, a pinch still zooms
     touch-action: pinch-zoom;
     overscroll-behavior: contain;
 
     &::backdrop {
-        background: rgba(0, 0, 0, 0.94);
+        background: rgba($black, 0.94);
     }
 
     &[open] {
         display: flex;
         flex-direction: column;
+    }
+
+    // A <dialog> lies above the page's own edge: the strip behind the iPhone app's menu goes on in black (_window.scss)
+    > .bottom-edge {
+        display: block;
+        background: $black;
     }
 
     .copy-photos-lightbox-bar {
@@ -538,17 +516,17 @@
         height: 44px;
         border: 0;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.12);
-        color: #fff;
+        background: rgba($white, 0.12);
+        color: $white;
         font-size: 1.25rem;
 
         &:hover,
         &:focus-visible {
-            background: rgba(255, 255, 255, 0.25);
+            background: rgba($white, 0.25);
         }
 
         &:focus-visible {
-            outline: 3px solid #fff;
+            outline: 3px solid $white;
             outline-offset: 2px;
         }
 
@@ -575,6 +553,13 @@
 
 // S3 - sharing with chosen people ("Who can see <collection>", "Shared with you" on the own library,
 // docs/features/collections/home-collection/sharing.md)
+// "Players you follow:" under the picker's button, on the three pages where people are chosen
+.sharing-suggestions {
+    margin-top: 1rem;
+    padding-top: .75rem;
+    border-top: 1px solid $border-color;
+}
+
 .collection-sharing,
 .collection-sharing-with-you {
     .min-width-0 {
@@ -623,27 +608,6 @@
     }
 }
 
-.my-data-pile-summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    cursor: pointer;
-    list-style: none;
-    color: var(--#{$prefix}primary);
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-
-    .bi {
-        transition: transform 0.15s ease;
-    }
-
-    .my-data-pile[open] & .bi {
-        transform: rotate(180deg);
-    }
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // S5 - "Previously owned" (templates/previously_owned/) and photos on a listing (templates/sell-swap/_listing_photos*,
 // _listing_photo_picker.html.twig). Thumbnails are squares of a fixed size, so nothing jumps while they load; every
@@ -665,15 +629,14 @@
         color: $gray-600;
     }
 
-    // The switch and its label are one comfortable tap
-    .form-check-label {
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
+    // A switch has its own space above and below, the whole line is one tap
+    &:has(> .field-choice) {
+        padding-block: 0.125rem;
     }
 
-    .form-check-input {
-        margin-top: 0.75rem;
+    > .field-choice {
+        flex: 1;
+        min-width: 0;
     }
 }
 
@@ -755,7 +718,7 @@
             .listing-photo-picker-state {
                 background: var(--#{$prefix}primary);
                 border-color: var(--#{$prefix}primary);
-                color: #fff;
+                color: $white;
             }
         }
 
@@ -774,8 +737,8 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        border: 2px solid #fff;
-        background: rgba(0, 0, 0, 0.35);
+        border: 2px solid $white;
+        background: rgba($black, 0.35);
         color: transparent;
         font-size: 0.875rem;
         pointer-events: none;
@@ -864,42 +827,5 @@
             border-radius: 0.5rem;
             background: $gray-100;
         }
-    }
-}
-
-.previously-owned-delete {
-    > summary {
-        list-style: none;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] > summary {
-        display: none;
-    }
-
-    .previously-owned-delete-confirm {
-        max-width: 22rem;
-    }
-}
-
-// My data's tabs (Results, Puzzles, Wish list, Previously owned): one row that scrolls sideways on a phone
-.my-data-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    .nav-link {
-        white-space: nowrap;
     }
 }

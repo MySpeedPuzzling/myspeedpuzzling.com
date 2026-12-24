@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -44,6 +45,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - `heldForEnd` (only then present, `true`): the round ended while this participant was still puzzling and their end is
  *   not answered - the page stays on it although another round is next (OnlineAccess::roundWithOpenEnd()) and asks the
  *   state again every few seconds, so it moves on as soon as the end is answered or the next round's countdown begins.
+ * - `extraEndsAtMs` (only in a round with extra time, docs/features/online-competitions/extra-time.md): when the extra
+ *   time after the limit ends (RoundClock::$extraEndsAtMs) - the clock's own fields keep ended = the limit. The entry
+ *   then carries `runStops`, the run's "I have not finished" of every device with whether each was taken back.
  * - `piecesTotal` is the piece count of the round's one puzzle - null with several puzzles, or while it is kept secret
  *   entirely until the round starts.
  * - `puzzle` (join-link.md §3.5, the puzzle at GO) is the round's one puzzle `{name, brand, pieces, imageUrl}` only once
@@ -94,8 +98,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     startedAtMs: null|int,
  *     stoppedAtMs: null|int,
  *     endsAtMs: null|int,
+ *     extraEndsAtMs?: int,
  *     stateHash: string,
- *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false},
+ *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int},
  *     settingsHash: string,
  *     heldForEnd?: true,
  *     awaits?: 'to_confirm'|'nobody',
@@ -111,6 +116,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool, takenBackAtMs: int|null}>,
  *     devices: list<array{deviceId: string, camera: bool, controls: bool, sound: bool, lastSeenMs: null|int}>,
  *     pairs: list<array{string, string}>,
+ *     runStops?: list<array{eventId: string, momentMs: int, deviceId: string, undone: bool}>,
  *     waitsForHost?: bool,
  *     waitsForPictures?: bool,
  *     waitsAfterRemoval?: true,
@@ -147,6 +153,7 @@ readonly final class OnlineRoundState
         private LoggerInterface $logger,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
         private NextRoundTaps $nextRoundTaps,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -229,7 +236,8 @@ readonly final class OnlineRoundState
             return null;
         }
 
-        $settings = OnlineParticipantSettings::of($onlineRound);
+        // `studio` = the event's "Allow spectators" (venue-parts.md §3 "As built: S")
+        $settings = OnlineParticipantSettings::of($onlineRound, $this->onlineStageSettingsRepository->switchesOf($round->competition->id->toString())->spectatorsAllowed);
         $asOf = new DateTimeImmutable('@' . intdiv($context->asOfMs, 1000));
         $puzzle = $this->onlineRoundPuzzle->forRound($round->id->toString(), $asOf);
 
@@ -249,6 +257,11 @@ readonly final class OnlineRoundState
             'settings' => $settings->toArray(),
             'settingsHash' => $settings->hash(),
         ];
+
+        // Only for a round with extra time (extra-time.md): when it ends - every other round keeps its keys
+        if ($clock->extraEndsAtMs !== null) {
+            $data['extraEndsAtMs'] = $clock->extraEndsAtMs;
+        }
 
         // Only on a page held on the round's open end - every other state keeps its keys
         if ($context->heldForEnd) {
@@ -335,6 +348,12 @@ readonly final class OnlineRoundState
             'pairs' => $this->onlinePairingCodeRepository->pairsOf($context->participant)->pairs,
         ];
 
+        // Only in a round with extra time (extra-time.md): every "I have not finished" of the run, of every device - the
+        // page shows the pieces question on each device of the entry while one stands, and never sends a second one
+        if ($context->onlineRound?->extraMinutes !== null) {
+            $data['runStops'] = self::runStops($events);
+        }
+
         // Only then - every other entry keeps its keys
         $waitsFor = $onlineEntry === null || $runStartedAtMs === null ? null : $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs, $afterRemoval);
 
@@ -372,6 +391,39 @@ readonly final class OnlineRoundState
         }
 
         return $data;
+    }
+
+    /**
+     * The run's `timeup.stopped` in the order of their moments, each with whether a `timeup.stopped.undone` took it back -
+     * the one that stands is the last one not taken back (OnlineExtraTime::standingStop(), the page's twin pageStop())
+     *
+     * @param list<array{id: string, type: string, device_id: string, client_ms: int, payload: array<string, mixed>, ...}> $events
+     * @return list<array{eventId: string, momentMs: int, deviceId: string, undone: bool}>
+     */
+    private static function runStops(array $events): array
+    {
+        $undone = [];
+
+        foreach ($events as $event) {
+            if ($event['type'] === OnlineEventType::TimeUpStoppedUndone->value && is_string($event['payload']['eventId'] ?? null)) {
+                $undone[strtolower($event['payload']['eventId'])] = true;
+            }
+        }
+
+        $stops = [];
+
+        foreach ($events as $event) {
+            if ($event['type'] === OnlineEventType::TimeUpStopped->value) {
+                $stops[] = [
+                    'eventId' => strtolower($event['id']),
+                    'momentMs' => $event['client_ms'],
+                    'deviceId' => $event['device_id'],
+                    'undone' => isset($undone[strtolower($event['id'])]),
+                ];
+            }
+        }
+
+        return $stops;
     }
 
     /**

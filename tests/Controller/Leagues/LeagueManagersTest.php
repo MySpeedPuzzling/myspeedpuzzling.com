@@ -248,7 +248,7 @@ final class LeagueManagersTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertSame('night-' . $roundId, $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
         self::assertCount(1, $page->filter('#night-' . $roundId));
-        self::assertMatchesRegularExpression('/Published: .+, Competitive, \w{3}, [^:]+\./', $page->filter('.alert-success')->text());
+        self::assertMatchesRegularExpression('/Published: .+, Competitive, \w{3}, [^:]+\./', $page->filter('[data-flash="success"]')->text());
         $button = $page->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="unpublish"]')->first();
         $this->browser->request('POST', (string) $button->attr('formaction'), ['_token' => $token, 'publish' => '0']);
         self::assertResponseStatusCodeSame(303);
@@ -631,7 +631,7 @@ final class LeagueManagersTest extends WebTestCase
 
         foreach (['1' => 'Published: ', '0' => 'Not public any more: '] as $publish => $said) {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => (string) $publish]);
-            self::assertStringContainsString($said . $name, $this->browser->followRedirect()->filter('.alert-success')->text());
+            self::assertStringContainsString($said . $name, $this->browser->followRedirect()->filter('[data-flash="success"]')->text());
             self::assertStringNotContainsString('<b>Co', (string) $this->browser->getResponse()->getContent());
 
             if ($publish === 1) {

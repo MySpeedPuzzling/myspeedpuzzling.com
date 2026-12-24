@@ -12,28 +12,21 @@
 <article class="players-card{{ is_ios() ? ' is-ios' }}" aria-labelledby="players-card-name">
     {{ include('players/_card_head.html.twig') }}
 
-    <dl class="players-card-tiles">
-        <div>
-            <dt>{{ 'players.card.solved'|trans }}</dt>
-            <dd>{{ card.solvedTotal|plain_number }}</dd>
-        </div>
-        <div>
-            <dt>{{ 'players.card.pieces'|trans }}</dt>
-            <dd title="{{ card.piecesTotal|plain_number }}">
-                {%- if card.piecesTotal >= 999500 -%}
-                    {{ 'players.card.millions'|trans({'%count%': (card.piecesTotal / 1000000)|round(1)|plain_number}) }}
-                {%- elseif card.piecesTotal >= 10000 -%}
-                    {{ 'players.card.thousands'|trans({'%count%': (card.piecesTotal / 1000)|round|plain_number}) }}
-                {%- else -%}
-                    {{ card.piecesTotal|plain_number }}
-                {%- endif -%}
-            </dd>
-        </div>
-        <div>
-            <dt>{{ 'players.card.last_solve'|trans }}</dt>
-            <dd>{% if card.lastSolvedAt is null %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% else %}{{ include('home_feed/_when.html.twig', {at: card.lastSolvedAt, month_in_another_year: true}, with_context = false) }}{% endif %}</dd>
-        </div>
-    </dl>
+    {% set pieces %}<span title="{{ card.piecesTotal|plain_number }}">
+        {%- if card.piecesTotal >= 999500 -%}
+            {{ 'players.card.millions'|trans({'%count%': (card.piecesTotal / 1000000)|round(1)|plain_number}) }}
+        {%- elseif card.piecesTotal >= 10000 -%}
+            {{ 'players.card.thousands'|trans({'%count%': (card.piecesTotal / 1000)|round|plain_number}) }}
+        {%- else -%}
+            {{ card.piecesTotal|plain_number }}
+        {%- endif -%}
+    </span>{% endset %}
+    {% set last_solved %}{% if card.lastSolvedAt is null %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% else %}{{ include('home_feed/_when.html.twig', {at: card.lastSolvedAt, month_in_another_year: true}, with_context = false) }}{% endif %}{% endset %}
+    {{ include('_numbers.html.twig', {items: [
+        {icon: 'puzzle', label: 'players.card.solved'|trans, value: card.solvedTotal|plain_number},
+        {icon: 'pieces', label: 'players.card.pieces'|trans, value: pieces},
+        {icon: 'cal', label: 'players.card.last_solve'|trans, value: last_solved},
+    ], class: 'players-card-numbers'}, with_context = false) }}
 
     {# Members see the months; for everybody else the page does not even know them: a made-up shape behind glass #}
     {% if not viewer_is_member %}

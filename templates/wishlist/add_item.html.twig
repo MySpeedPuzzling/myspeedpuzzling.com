@@ -5,33 +5,22 @@
 {% block title %}{{ 'wish_list.add.title'|trans }} - {{ puzzle.puzzleName }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="card mx-auto" style="max-width: 500px;">
-        <div class="card-header">
-            <h5 class="mb-0">
+    <div class="mx-auto" style="max-width: 500px;">
+        {{ include('_page_head.html.twig', {title: (is_in_wishlist ? 'wish_list.remove.button' : 'wish_list.add.title')|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
                 {% if is_in_wishlist %}
-                    {{ 'wish_list.remove.title'|trans }}
+                    <p class="mb-3">{{ 'wish_list.already_in_list'|trans }}</p>
+                    <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
+                          method="post">
+                        <input type="hidden" name="context" value="page">
+                        {{ include('form/_end.html.twig', {main: 'wish_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
+                    </form>
                 {% else %}
-                    {{ 'wish_list.add.title'|trans }}
+                    {{ include('wishlist/_add_item_form.html.twig', {in_modal: false}) }}
                 {% endif %}
-            </h5>
-        </div>
-        <div class="card-body">
-            {% if is_in_wishlist %}
-                <p class="mb-3">{{ 'wish_list.already_in_list'|trans }}</p>
-                <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
-                      method="post">
-                    <button type="submit" class="btn btn-danger">
-                        {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.remove.button'|trans }}
-                    </button>
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
-                </form>
-            {% else %}
-                {{ include('wishlist/_add_item_form.html.twig', {in_modal: false}) }}
-            {% endif %}
+            </div>
         </div>
     </div>
-</div>
 {% endblock %}

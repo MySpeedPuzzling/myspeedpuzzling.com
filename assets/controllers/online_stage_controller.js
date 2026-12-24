@@ -5,6 +5,7 @@ import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
+import { callView } from '../online/stage_call.js';
 import { keepFresh, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
@@ -25,6 +26,8 @@ import { CallDevicesUi } from '../online/call_devices_ui.js';
 import { hostPerson } from '../online/host_voices.js';
 import { VoiceActivity } from '../online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../online/stage_start.js';
+import { goLiveAct, offAirAct, renderLivePreview, renderScenes, sceneAct, suggestedSceneAct, wallRefs } from '../online/stage_scenes_host.js';
+import { joinPublicRoom } from '../online/stage_public_room.js';
 
 /**
  * The hosts' stage page (docs/features/online-competitions/venue-parts.md §3, templates/online_stage/page.html.twig).
@@ -90,8 +93,21 @@ function pageDevice() {
     }
 }
 
+/** The Stage's "Back to the call": shown while a slide is on (layout presentation) */
+export function slideOffShown(state) {
+    return state?.stage?.layout === 'presentation' && state.stage.slide !== null && state.stage.slide !== undefined;
+}
+
+/**
+ * Share: the browser can, and "Screen share on the stage" is on (StageHostView `screenShare`; missing = an older
+ * answer, allowed as before); a screen already shared stays stoppable
+ */
+export function shareShown(canShare, sharing, state) {
+    return canShare && (state?.screenShare !== false || sharing);
+}
+
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'slideOff', 'publicLine', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
 
     static values = {
         urls: Object,
@@ -177,7 +193,7 @@ export default class extends Controller {
         if (this.hasLoungeSwitchTarget) {
             this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound(), ask: () => this.read() });
             // What this browser was told last time - without a tap it never takes the sound from another window
-            this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()), joined: false }));
+            this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()) }));
         }
 
         this.live = new VenueLive({
@@ -362,6 +378,8 @@ export default class extends Controller {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
         this.sound?.setLounge(state.lounge, reading);
+        // The Stage's voices: a guest on it is heard here whatever "Listen to the Lounge" says
+        this.sound?.setStageVoices(state.voices);
         // The day's round now: its puzzle as its puzzlers see it (StageHostView `puzzle`, the public rule)
         this.puzzle?.took(state);
 
@@ -616,6 +634,13 @@ export default class extends Controller {
             this.renderPreview();
         }));
         this.watchQuality(session.room ?? null);
+        // The public stage meeting beside the hall (S's): nothing joins it yet
+        const publicRoom = joinPublicRoom({ role: 'host', hall: session });
+
+        if (publicRoom !== null) {
+            this.offs.push(() => publicRoom.leave());
+        }
+
         await this.publisher.publish();
         this.syncMicrophone();
         // Published again after a drop: the other pages hear of it now, not with the next beat
@@ -730,12 +755,11 @@ export default class extends Controller {
         this.render();
     }
 
-    /** The host talks with people from here: the lounge is heard, unless this browser was told otherwise */
+    /**
+     * The host talks from here: the stage's voices come to this window (the other hosts, the guests) - the Lounge only as
+     * "Listen to the Lounge" says, off unless this browser turned it on (Jan, 12-24: a join never turns it on)
+     */
     joinedWithSound() {
-        if (soundWanted({ stored: storedChoice(deviceStorage()), joined: true })) {
-            this.sound?.setOn(true, { tap: true });
-        }
-
         this.sound?.takeOver();
     }
 
@@ -829,24 +853,26 @@ export default class extends Controller {
 
     // ---------------------------------------------------------------- the stage's buttons
 
+    // The Broadcast's scenes, Go live and Off air: stage_scenes_host.js (the Stage has none of them)
     scene(event) {
-        this.act('scene', { scene: event.currentTarget.dataset.onlineStageScene });
+        sceneAct(this, event);
     }
 
     suggestedScene(event) {
-        const scene = event.currentTarget.dataset.suggested;
-
-        if (typeof scene === 'string' && scene !== '') {
-            this.act('scene', { scene });
-        }
+        suggestedSceneAct(this, event);
     }
 
     goLive() {
-        this.act('go_live');
+        goLiveAct(this);
     }
 
     offAir() {
-        this.act('off_air');
+        offAirAct(this);
+    }
+
+    /** The Stage's way back from a slide to the call */
+    slideOff() {
+        this.act('slide_off');
     }
 
     next() {
@@ -944,35 +970,32 @@ export default class extends Controller {
             return;
         }
 
-        this.liveBadgeTarget.textContent = this.t(state.live ? 'on_air_badge' : 'off_air_badge');
+        // A guest alone on the stage is on air too (StageOnAir::forStage()): "Hosts on air" only while a host is in the call -
+        // the preview's `cameras` (a host listed whose page went away is not)
+        const hostsInCall = (state.stage?.cameras ?? []).length > 0;
+        this.liveBadgeTarget.textContent = this.t(state.live ? (hostsInCall ? 'on_air_badge' : 'people_on_air_badge') : 'off_air_badge');
         this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
-        this.goLiveTarget.hidden = state.live === true;
-        this.offAirTarget.hidden = state.live !== true;
         // Back / Next step through the slides - nothing to step through without one
         const hasSlides = (state.slides ?? []).length > 0;
         this.backTarget.hidden = !hasSlides;
         this.nextTarget.hidden = !hasSlides;
 
-        for (const button of this.element.querySelectorAll('[data-online-stage-scene]')) {
-            button.setAttribute('aria-pressed', button.dataset.onlineStageScene === state.scene ? 'true' : 'false');
+        // The Stage: a slide on - "Back to the call"
+        if (this.hasSlideOffTarget) {
+            this.slideOffTarget.hidden = !slideOffShown(state);
         }
 
-        // One obvious button for what fits now - hidden while it is on already
-        if (this.hasSuggestTarget) {
-            const suggested = typeof state.suggested === 'string' ? state.suggested : null;
-            this.suggestTarget.hidden = suggested === null || suggested === (state.scene ?? 'host');
-            this.suggestTarget.dataset.suggested = suggested ?? '';
-            this.suggestTarget.textContent = suggested === null ? '' : this.t(`suggest_${suggested}`);
-        }
+        const suggesting = renderScenes(this, state);
 
-        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene
+        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene. The
+        // Stage has no Go live (joining is going on air): its next step after the camera is none
         const started = this.isOnAir();
         const step = nextStep({
             cameraStarted: !this.videoValue || !this.hasStartTarget || started || this.leftStage,
-            live: state.live === true,
-            suggesting: this.hasSuggestTarget && !this.suggestTarget.hidden,
+            live: state.live === true || !this.hasGoLiveTarget,
+            suggesting,
         });
-        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.goLiveTarget, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
+        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.hasGoLiveTarget ? this.goLiveTarget : null, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
 
         for (const [name, button] of Object.entries(solid)) {
             button?.classList.toggle('btn-primary', name === step);
@@ -1004,7 +1027,7 @@ export default class extends Controller {
         }
 
         const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
-        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.name]));
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.muted === true, guest.name]));
 
         if (key === this.guestsKey) {
             return;
@@ -1020,7 +1043,8 @@ export default class extends Controller {
             name.textContent = guest.name;
             const status = document.createElement('span');
             status.className = 'small text-body-secondary';
-            status.textContent = this.t(guest.onStage ? 'guest_on_stage' : 'guest_waiting');
+            // Their own microphone off: still on the stage, nobody hears them (StageGuests)
+            status.textContent = this.t(guest.onStage ? (guest.muted === true ? 'guest_on_stage_muted' : 'guest_on_stage') : 'guest_waiting');
             const thank = document.createElement('button');
             thank.type = 'button';
             thank.className = 'btn btn-sm btn-outline-secondary ms-auto';
@@ -1054,14 +1078,20 @@ export default class extends Controller {
         this.startLineTarget.textContent = line === null ? '' : this.t(line);
         this.leftBoxTarget.hidden = !this.leftStage;
         this.barTarget.hidden = !started;
+        // The Stage: "Everyone … sees and hears you once you join" only until the host is in
+        if (this.hasPublicLineTarget) {
+            this.publicLineTarget.hidden = started;
+        }
         this.drawBarButton(this.muteTarget, { off: micOff, label: micOff ? 'unmute' : 'mute', tip: micOff ? 'tip_unmute' : 'tip_mute', key: 'D' });
         this.drawBarButton(this.cameraTarget, { off: cameraOff, label: cameraOff ? 'camera_on' : 'camera_off', tip: cameraOff ? 'tip_camera_on' : 'tip_camera_off', key: 'E' });
         // Hide me / Show me; before the host was ever on the stage it is "Join the stage"
         this.drawBarButton(this.hideTarget, { off: !listed, label: listed ? 'hide' : (this.hidden ? 'show' : 'join'), tip: listed ? 'tip_hide' : (this.hidden ? 'tip_show' : 'tip_join') });
         this.drawBarButton(this.leaveTarget, { off: false, label: 'leave', tip: 'tip_leave' });
 
-        const canShare = this.publisher.canShare();
+        // The Stage shares a screen only with "Screen share on the stage" on (StageHostView `screenShare`); a screen
+        // shared already stays stoppable
         const sharing = this.publisher.has('screen');
+        const canShare = shareShown(this.publisher.canShare(), sharing, state);
         this.shareTarget.hidden = !canShare;
         this.drawBarButton(this.shareTarget, { off: false, on: sharing, label: sharing ? 'stop_share' : 'share', tip: sharing ? 'tip_stop_share' : 'tip_share' });
         this.shareNoteTarget.hidden = !canShare || !started;
@@ -1212,20 +1242,34 @@ export default class extends Controller {
         }
 
         const isLive = state.stage?.scene === 'live';
-        const layout = stageLayout({
+        const drawn = stageLayout({
             stage: state.stage,
             video: this.videoValue ? { inHall: this.session !== null, unreachable: false, ...(isLive ? { cameras: this.list.filter((one) => one.camera).map((one) => one.identity) } : {}) } : null,
             wall: isLive ? this.wallRefs() : [],
             puzzleSlots: LIVE_PUZZLES_COMPUTER,
         });
+        // A guest on the Stage: the call as the phones draw it - every tile inside the box, named (stage_call.js, §12.3)
+        const layout = callView(drawn) ?? drawn;
         this.previewLineTarget.textContent = !layout.show
-            ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
+            ? this.t(state.live || !this.hasGoLiveTarget ? 'preview_empty' : 'preview_off_air')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
                 // Several rounds a day: the preview names the one it shows, a phone shows the one of its own link
                 : ((state.stage?.scene === 'results' || isLive) && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
 
         if (!layout.show) {
-            this.previewTarget.replaceChildren();
+            // Nobody on the Stage: the event's logo above "The stage is empty" - the same picture from one answer to the next
+            if (layout.empty && typeof layout.logo === 'string') {
+                if (this.previewLogo === undefined) {
+                    this.previewLogo = slidePicture(document, layout.logo);
+                    this.previewLogo.alt = '';
+                    this.previewLogo.className = 'online-stage-preview-logo';
+                }
+
+                keepFresh(this.previewLogo, layout.logo);
+                patchChildren(this.previewTarget, [this.previewLogo]);
+            } else {
+                this.previewTarget.replaceChildren();
+            }
             this.releasePuzzles([]);
             this.drawHostTiles();
 
@@ -1250,17 +1294,40 @@ export default class extends Controller {
 
         const main = layout.main;
         const kind = main.kind === 'video' ? (main.screen ? 'screen' : 'camera') : null;
-        const results = main.kind === 'results' ? this.resultRows() : null;
-        if (main.kind === 'person') {
+        const results = main.kind === 'results' || (main.kind === 'call' && this.state.results !== null && this.state.results !== undefined) ? this.resultRows() : null;
+        if (main.kind === 'person' || main.kind === 'call') {
             this.offPeople ??= this.people.onChange(() => this.renderPreview());
         }
 
         const personName = main.kind === 'person' ? (this.people.host(main.video)?.name ?? '') : '';
-        const key = results !== null ? `results|${JSON.stringify([this.state.results?.round ?? null, results])}` : main.kind === 'slide' ? `slide|${main.slide.id}`
+        const key = main.kind === 'call' ? `call|${JSON.stringify([main.people.map((person) => person.video), results])}`
+            : results !== null ? `results|${JSON.stringify([this.state.results?.round ?? null, results])}` : main.kind === 'slide' ? `slide|${main.slide.id}`
             : (main.kind === 'video' ? `video|${main.video}|${kind}` : (main.kind === 'person' ? `person|${main.video}|${main.away}|${personName}`
                 : (main.kind === 'pair' ? `pair|${main.hosts.map((host) => host.video).join('|')}` : `words|${main.kind}`)));
         this.previewBox.classList.toggle('is-pair', main.kind === 'pair');
+        this.previewBox.classList.toggle('is-call', main.kind === 'call');
         patchMain(this.previewBox, key, () => {
+            if (main.kind === 'call') {
+                // Everybody on the Stage as equal tiles inside the box, each named - the results under them
+                const call = document.createElement('div');
+                call.className = 'online-stage-preview-call';
+                call.dataset.people = String(main.people.length);
+                call.append(...main.people.map((person) => this.hostTile(person.video)));
+
+                if (results === null) {
+                    return [call];
+                }
+
+                const title = document.createElement('p');
+                title.className = 'online-stage-results-title';
+                title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
+                const list = document.createElement('div');
+                list.className = 'online-stage-preview-call-results';
+                list.append(title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') }));
+
+                return [call, list];
+            }
+
             if (main.kind === 'pair') {
                 // Two hosts as the phones show them: two equal tiles, in the layout's order
                 const pair = document.createElement('div');
@@ -1302,7 +1369,7 @@ export default class extends Controller {
                 title.className = 'online-stage-results-title';
                 title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
 
-                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results') })];
+                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') })];
             }
 
             const words = document.createElement('p');
@@ -1312,13 +1379,15 @@ export default class extends Controller {
             return [words];
         });
 
-        this.previewBox.classList.toggle('is-results', results !== null);
+        this.previewBox.classList.toggle('is-results', results !== null && main.kind !== 'call');
 
         if (main.kind === 'video') {
             // Its track may have changed (a host joined again): videoOf attaches it to the same element
             this.videoOf(main.video, kind);
         } else if (main.kind === 'pair') {
             main.hosts.forEach((host) => this.hostTile(host.video));
+        } else if (main.kind === 'call') {
+            main.people.forEach((person) => this.hostTile(person.video));
         } else if (main.kind === 'slide') {
             keepFresh(this.previewBox.children[0], main.slide.url);
         }
@@ -1380,7 +1449,8 @@ export default class extends Controller {
             }
 
             const muted = this.hostMuted(identity);
-            const name = this.people.host(identity)?.name ?? '';
+            // A host by the hosts' names, a guest on the Stage by the organiser's name for them (the people answer)
+            const name = this.people.host(identity)?.name ?? this.people.person(identity)?.name ?? '';
 
             if (tile.name.textContent !== name) {
                 tile.name.textContent = name;
@@ -1433,61 +1503,13 @@ export default class extends Controller {
         return pages.length === 0 ? null : !pages.some((entry) => entry.microphoneState === 'open');
     }
 
-    /**
-     * The Live scene as a computer shows it: the hosts' cameras, the puzzle cameras, the results - the same boxes every
-     * time, only their children change
-     */
+    /** The Live scene (the Broadcast's): stage_scenes_host.js */
     renderLivePreview(layout) {
-        if (this.liveBox === undefined) {
-            this.liveBox = document.createElement('div');
-            this.liveBox.className = 'online-stage-live';
-            this.liveHosts = document.createElement('div');
-            this.liveHosts.className = 'online-stage-live-hosts';
-            this.livePuzzles = document.createElement('div');
-            this.livePuzzles.className = 'online-stage-live-puzzles';
-            this.liveResults = document.createElement('div');
-            this.liveResults.className = 'online-stage-live-results';
-            this.liveBox.append(this.liveHosts, this.livePuzzles, this.liveResults);
-        }
-
-        patchChildren(this.liveHosts, layout.tiles.map((tile) => this.hostTile(tile.video)));
-        patchChildren(this.livePuzzles, layout.puzzles.map((tile) => this.videoOf(tile.video, 'puzzle')));
-        this.liveHosts.hidden = layout.tiles.length === 0;
-        this.livePuzzles.hidden = layout.puzzles.length === 0;
-        this.liveBox.dataset.puzzles = String(layout.puzzles.length);
-        this.releasePuzzles(layout.puzzles.map((tile) => tile.video));
-
-        const rows = this.resultRows();
-        const key = JSON.stringify([this.state.results?.round ?? null, rows]);
-
-        if (this.liveResults.dataset.key !== key) {
-            this.liveResults.dataset.key = key;
-            const title = document.createElement('p');
-            title.className = 'online-stage-results-title';
-            title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
-            this.liveResults.replaceChildren(title, drawStageResults(document, rows, { block: 'online-stage', empty: this.t('no_results') }));
-        }
-
-        this.previewTarget.classList.add('is-live');
-        patchChildren(this.previewTarget, [this.liveBox]);
-        this.drawHostTiles();
+        renderLivePreview(this, layout);
     }
 
-    /** The state's wall with the video ids this page's `people` has for them (an id not known yet is asked for) */
     wallRefs() {
-        this.offPeople ??= this.people.onChange(() => this.renderPreview());
-
-        return (Array.isArray(this.state?.wall) ? this.state.wall : [])
-            .filter((ref) => ref?.kind === 'participant' && typeof ref.id === 'string')
-            .map((ref) => {
-                const person = this.people.personById(ref.id.toLowerCase());
-
-                if (person === null) {
-                    this.people.missedId(ref.id.toLowerCase());
-                }
-
-                return { kind: 'participant', video: person?.video ?? null };
-            });
+        return wallRefs(this);
     }
 
     /** Puzzle cameras no longer in the grid: unsubscribed, never kept for later (a rotating grid would pile them up) */

@@ -1,0 +1,40 @@
+{#-
+    Where a list is cut into pages of their own address (DESIGN.md "The Page Numbers Rule"): "‹ Page 3 of 24 ›". Real links, the
+    first page has the page's plain address, never ?page=1. Nothing is printed for a single page.
+
+    page: int
+    pages: null|int - null when nobody counted them ("Page 3")
+    route, parameters: the page's own address, its filters in the parameters; `page` is added from the second page on
+    page_route: null|string - the pages 2+ have a route of their own (/page/2)
+    jumps: bool - "First" and "Last" too, from CataloguePagination::JUMPS_FROM pages on: the catalogue's long lists, for people and Google
+    previous, next: null|string - instead of a route: the two addresses of a list that counts another way (?offset=30)
+    nofollow: bool
+    class: null|string
+-#}
+{% set pages = pages|default(null) %}
+{% set parameters = parameters|default({}) %}
+{% if route is defined %}
+    {% set previous = page == 2 ? path(route, parameters) : (page > 2 ? path(page_route|default(route), parameters|merge({page: page - 1})) : null) %}
+    {% set next = page < pages ? path(page_route|default(route), parameters|merge({page: page + 1})) : null %}
+{% endif %}
+{% set with_jumps = jumps|default(false) and pages >= constant('SpeedPuzzling\\Web\\Value\\CataloguePagination::JUMPS_FROM') %}
+{% set rel = nofollow|default(false) ? ' nofollow' : '' %}
+{% if previous is not null or next is not null %}
+    <nav class="page-numbers{{ with_jumps ? ' page-numbers--jumps' }}{{ class|default('') ? ' ' ~ class }}" aria-label="{{ 'page_numbers.label'|trans }}" data-nosnippet>
+        <span class="page-numbers-step">
+            {%- if previous is not null %}<a class="page-numbers-arrow" href="{{ previous }}" rel="prev{{ rel }}" aria-label="{{ 'page_numbers.previous'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>{% endif -%}
+        </span>
+        <span class="page-numbers-here" aria-current="page">
+            {{- pages is null ? 'page_numbers.page'|trans({'%page%': page|plain_number}) : 'page_numbers.page_of'|trans({'%page%': page|plain_number, '%pages%': pages|plain_number}) -}}
+        </span>
+        <span class="page-numbers-step">
+            {%- if next is not null %}<a class="page-numbers-arrow" href="{{ next }}" rel="next{{ rel }}" aria-label="{{ 'page_numbers.next'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif -%}
+        </span>
+        {% if with_jumps and page > 1 %}
+            <a class="page-numbers-jump page-numbers-first" href="{{ path(route, parameters) }}">{{ 'page_numbers.first'|trans }}</a>
+        {% endif %}
+        {% if with_jumps and page < pages %}
+            <a class="page-numbers-jump page-numbers-last" href="{{ path(page_route|default(route), parameters|merge({page: pages})) }}">{{ 'page_numbers.last'|trans }}</a>
+        {% endif %}
+    </nav>
+{% endif %}

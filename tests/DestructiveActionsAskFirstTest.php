@@ -13,8 +13,7 @@ use SplFileInfo;
  * One tap must not lose data that cannot be brought back: every form posting to one of these routes asks first
  * (`data-turbo-confirm`, plus `onsubmit` where Turbo is off for the form, since Turbo then does not ask) and gives the
  * iOS app its destructive-alert hint (`data-native-confirm-*`). A stray tap on the result menu's Delete removed a
- * player's result on production (2026-12-10). A form that is itself the answer of a confirm dialog says so with
- * `data-confirm-step`.
+ * player's result on production (2026-12-10).
  */
 final class DestructiveActionsAskFirstTest extends TestCase
 {
@@ -23,11 +22,21 @@ final class DestructiveActionsAskFirstTest extends TestCase
      */
     private const array ROUTES = [
         'delete_time' => 'the result, its photos, predictions and reactions',
+        'delete_collection' => 'the collection with everything noted about the puzzles in it',
+        'feature_request_delete' => 'the suggestion and its comments',
         'collection_remove' => 'the collection item with its comment, copies, field values and copy photos',
         'sellswap_remove' => 'the listing with its price, condition and photos; open requests are closed',
+        'unlisted_puzzle_remove' => 'the unlisted puzzle with its results; reading the same file again does not bring it back',
+        'copy_photos_remove' => 'the photo of a copy',
+        'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',
         'sellswap_mark_sold_to_player' => 'the listing leaves the list as sold',
         'imported_results_leave' => 'the player leaves every result the importer added - only the importer can add them back',
     ];
+
+    /**
+     * Opened by a link, these routes only show what goes; the form on that page removes it, and asks
+     */
+    private const array SHOW_WHAT_GOES_FIRST = ['unlisted_puzzle_remove'];
 
     public function testEveryDestructiveFormAsksFirst(): void
     {
@@ -44,11 +53,6 @@ final class DestructiveActionsAskFirstTest extends TestCase
                 }
 
                 $found[$route[1]]++;
-                // The submit inside a confirm dialog of its own (the edit page's "Just to be sure..." modal)
-                if (str_contains($tag, 'data-confirm-step')) {
-                    continue;
-                }
-
                 $where = sprintf('%s:%d (%s)', $path, substr_count(substr($content, 0, $offset), "\n") + 1, $route[1]);
 
                 if (str_contains($tag, 'data-turbo-confirm=') === false) {
@@ -64,7 +68,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
                 }
             }
 
-            if (preg_match_all("/<a\\b[^>]*path\\('(" . implode('|', array_keys(self::ROUTES)) . ")'/s", $content, $links) > 0) {
+            if (preg_match_all("/<a\\b[^>]*path\\('(" . implode('|', array_diff(array_keys(self::ROUTES), self::SHOW_WHAT_GOES_FIRST)) . ")'/s", $content, $links) > 0) {
                 foreach ($links[1] as $linkedRoute) {
                     $problems[] = sprintf('%s links to %s - a destructive action is a form that asks, never a link', $path, $linkedRoute);
                 }

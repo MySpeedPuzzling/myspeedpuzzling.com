@@ -260,7 +260,7 @@ changing behaviour; update both when behaviour changes.
   `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
-  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the stage" while solving, key `hearTalk`: the stage's voices only).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
 - **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
@@ -295,6 +295,8 @@ changing behaviour; update both when behaviour changes.
   results page lets a signed-in winner choose (proven row only, `OnlineGiveawayWins::ofPlayerInEvent()`; others see the same page).
 - **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
+  the control room brings people only to the stage (its `ask_guest` / `thank_guest`; the studio invite = 409
+  `studio_retired`, the studio page stays for "Watch live" - §3 "As built: Bring to the stage");
   live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.
   Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
   asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go
@@ -304,6 +306,38 @@ changing behaviour; update both when behaviour changes.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
   per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
   control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+- **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day
+  and kind, `ofDay()` = the Stage; which act a kind takes = `StageActPolicy` only (the Stage: no scenes, no Go live -
+  joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches
+  `online_stage_settings` (card on Online timing); public meeting `stage:{event}:{day}`, never `askable()`; `k:` =
+  commentator seat. Seams: B's scenes `stage_scenes_host.js` + `_scenes.html.twig`, S's `stage_public_room.js`.
+  - Stage (A) (venue-parts.md §3 "As built: A - Stage"): a guest stands without a host and with the Lounge closed
+    (`StageGuests::isWithinWindow()`; the Lounge's Mute everyone / Close skip them); standing = the joined invitation,
+    never the voice: their own Mute keeps them on, muted (`muted` / `me.muted`), a host's mute ends it (`RemovedGuestsLeave`); the answer's `voices` = the only
+    stage voices a page plays (`host_voices.js` list), `standing` publishes camera + mic by a read after the join
+    (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
+    `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'
+    "Listen to the Lounge" off (`msp:stage:listen-lounge`), stage voices always heard; "Watch the stage here" =
+    `watchStage()`.
+  - Spectators (S): (stub - S)
+  - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
+    `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`
+    (`BroadcastOverlays`, never in an answer - `answer()` only); own `on_air` = seats. Picture `broadcast_program.js`
+    (seat as host), overlays `broadcast_overlays.js` (HTML, never in video). Director publishes a screen only.
+    Program for OBS (B2): `online_program` `/program/{token}` (+ `/state`, `/people`, `/key`; stateless, link =
+    access, its hash stored, shown once; new link / off = 404 + `ProgramKeys::removeOf()`); voices exact, on air only;
+    its wall only `GetBroadcastWallConsents` (`broadcast: true` after the switch: the phone sends it only for an
+    agreement given on a card with the line - `consentData()`, never carried from before). "Watch the broadcast"
+    `online_broadcast_watch` (+ `/state`): only while Broadcast on + YouTube link (`BroadcastWatchGate`,
+    `YoutubeVideoId`), still + Play, no YouTube before a tap; names as the stage watch. Link: director card
+    `online_broadcast_youtube`. `online_watch` falls back to it without spectators (never `?obs=1`).
+- **Watch the stage** (venue-parts.md §3 "As built: S" - read it first): the event's "Allow spectators" (off by default)
+  is the one switch of the public page `online_stage_watch` (+ `/state`, `/people`, `/token`), gate
+  `OnlineStageWatchGate`, answer `StageWatchState` (public stage filtered per viewer, results ≤ 10 by name). It also
+  decides "Watch live" (`GetEditionRounds.spectators_allowed`) and the phones' `settings.studio`; a change =
+  `SpectatorsSwitched` (off empties the stage meeting). Spectators are hidden viewers of `stage:{event}:{day}`, never the
+  hall; who is on the Stage publishes there too (`stage_public_room.js`, keys `…/public-key`). A public page reveals
+  nobody (`forStageWatch()`: blocks either way, private = the organiser's name for everybody). `online_watch` = 302 / 404.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

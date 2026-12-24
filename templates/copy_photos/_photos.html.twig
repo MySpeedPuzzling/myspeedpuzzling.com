@@ -31,16 +31,14 @@
         </span>
     </div>
 
-    <p class="form-text mt-0 mb-2">
-        {%- if photo_count == 0 -%}
-            {{ 'copy_photos.empty'|trans }}
-        {%- else -%}
-            <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'copy_photos.private'|trans }}
-        {%- endif -%}
-    </p>
+    {% if photo_count == 0 %}
+        <p class="form-text mt-0 mb-2">{{ 'copy_photos.empty'|trans }}</p>
+    {% else %}
+        {{ include('_status_line.html.twig', {icon: 'hidden', text: 'copy_photos.private'|trans, testid: 'copy-photos-private'}, with_context = false) }}
+    {% endif %}
 
     {% if error %}
-        <div class="alert alert-warning fs-sm py-2 px-3 mb-2" role="alert" data-testid="copy-photos-error">{{ error }}</div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: error, inside: true, testid: 'copy-photos-error'}, with_context = false) }}</div>
     {% endif %}
 
     <ul class="copy-photos-grid list-unstyled mb-0" data-copy-photos-target="grid">
@@ -66,7 +64,7 @@
                         </summary>
                         <div class="copy-photo-menu-panel">
                             <button type="button" class="copy-photo-menu-item" data-copy-photos-js-only hidden data-action="copy-photos#editCaption">
-                                <i class="bi bi-pencil" aria-hidden="true"></i>{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
+                                {{ own_icon('edit', 'line', 'bi') }}{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
                             </button>
                             {% if not loop.first %}
                                 <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-left">
@@ -84,18 +82,11 @@
                                     <button type="submit" class="copy-photo-menu-item"><i class="bi bi-arrow-right" aria-hidden="true"></i>{{ 'copy_photos.menu.move_right'|trans }}</button>
                                 </form>
                             {% endif %}
-                            <details class="copy-photo-delete">
-                                <summary class="copy-photo-menu-item text-danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'copy_photos.menu.delete'|trans }}</summary>
-                                <div class="copy-photo-delete-confirm">
-                                    <p class="mb-2">{{ 'copy_photos.delete.question'|trans }}</p>
-                                    <form method="post" action="{{ path('copy_photos_remove', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" class="d-flex flex-wrap gap-2" data-copy-photos-focus="delete">
-                                        <input type="hidden" name="_token" value="{{ token }}">
-                                        {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
-                                        <button type="submit" class="btn btn-danger btn-sm" data-testid="copy-photo-delete">{{ 'copy_photos.delete.confirm'|trans }}</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#closeMenus">{{ 'forms.cancel'|trans }}</button>
-                                    </form>
-                                </div>
-                            </details>
+                            <form method="post" action="{{ path('copy_photos_remove', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="delete" data-turbo-confirm="{{ 'copy_photos.delete.question'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'copy_photos.delete.confirm'|trans }}">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                <button type="submit" class="copy-photo-menu-item is-danger" data-testid="copy-photo-delete"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'copy_photos.menu.delete'|trans }}</button>
+                            </form>
                         </div>
                     </details>
                 </div>

@@ -18,7 +18,7 @@
     {% endif %}
 {% elseif is_ios() or not native_bridge_component('top-bar') %}
     <a class="community-search-row" href="{{ path('native_search', {type: 'players'}) }}" data-testid="community-search-row">
-        <i class="ci-search" aria-hidden="true"></i>
+        {{ own_icon('search', 'line', 'bi') }}
         <span>{{ 'players.search.native'|trans }}</span>
     </a>
 {% endif %}

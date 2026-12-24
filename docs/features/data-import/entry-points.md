@@ -104,8 +104,7 @@ formally, like the import's screens.
 | Platform guide | `templates/onboarding/getting_started.html.twig` | an **item of its own** after the six steps, anchor `#import` (pinned by `GettingStartedControllerTest`), the same title as on the welcome screen, three sentences, where to find it; no number and no tick - it is the other way to begin, not a seventh step | the guide (+ `data_imports` signed in) | `import_guide.newcomer.*`, `import_guide.to_guide` |
 | Add-result page | `templates/puzzle_add.html.twig` | "Have many results in a spreadsheet? Import them" after the form | the guide | `import_guide.entry.many_results`, `.import_them` |
 | Own statistics without a result | `templates/components/PlayerStatistics.html.twig` | the line under "Log your first puzzle" | the guide | `import_guide.entry.question`, `.bring` |
-| Own empty collection | `templates/collections/_empty_state.html.twig` (only with `own_collection`, passed by `collections/detail.html.twig`; the Turbo streams do not pass it) | "Kept your puzzles in a spreadsheet? Bring it over" | the guide | `import_guide.entry.puzzles_question`, `.bring` |
-| Own empty wish list | `templates/wishlist/_empty_state.html.twig` (the owner's branch) | the same | the guide | the same |
+| Own empty collection, own solved puzzles without one (their page and the profile) | `templates/collections/_empty_state.html.twig`, `templates/solved_puzzles/_empty_state.html.twig` (the owner's branch, `_nothing_here.html.twig`) | the quiet line "Bring them from a spreadsheet" under the button | the guide | `nothing_here.from_spreadsheet` |
 | Own library overview | `templates/puzzle_library.html.twig` | "My data" (its Puzzles tab) and "Import a spreadsheet" beside "Export": buttons on wide screens, in the toolbar's ⋯ on phones and in the apps | `my_data?tab=puzzles`, `data_imports` | `my_data.title`, `data_import.home.import_button` |
 | My data | `templates/my_data/index.html.twig` | one line: "Unlisted puzzles" · "Import a spreadsheet", with the unlisted explanation folded under it | `unlisted_puzzles`, `data_imports` | `unlisted_puzzles.title`, `data_import.home.import_button` |
 | User menu, for a player with unlisted puzzles | `templates/base.html.twig` (`viewer_unlisted.hasAny`) | "Unlisted puzzles" above "Import a spreadsheet" | `unlisted_puzzles` | `unlisted_puzzles.title` |
@@ -158,7 +157,7 @@ page's statements are unchanged.
   this stage added.
 - `ImportEntryPointsTest`: every place above for a player and, where public, a guest; somebody else's profile,
   library and empty lists show none of it; a newcomer with nothing (the welcome screen's four choices, Hub card with
-  its five derived steps, profile, statistics, collection, wish list); a sign-up from the guide (the hidden return,
+  its five derived steps, profile, statistics, collection, solved puzzles); a sign-up from the guide (the hidden return,
   `/welcome?return=/en/import`, the import first and the one highlighted choice); any other return is ignored by the
   welcome screen; Imports home's first visit; the add page still holds its form and submit button.
 - Budgets unchanged: `PuzzleAddPageQueryBudgetTest`, `PlayerProfileQueryBudgetTest`.

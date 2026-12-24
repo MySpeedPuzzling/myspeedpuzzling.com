@@ -16,42 +16,45 @@
 
     <div class="guide-steps mx-auto pb-4">
         <header class="mb-4">
-            <h1 class="h2 mb-1">{{ 'onboarding.guide.title'|trans }}</h1>
-            <p class="fs-lg text-muted mb-2">{{ 'onboarding.guide.lead'|trans }}</p>
-            <p class="fs-sm text-muted mb-0"><i class="bi bi-bookmark me-1"></i>{{ 'onboarding.find_later'|trans }}</p>
+            <h1 class="page-title mb-1">{{ 'onboarding.guide.title'|trans }}</h1>
+            <p class="page-intro mb-2">{{ 'onboarding.guide.lead'|trans }}</p>
+            <p class="fs-sm text-muted mb-0">{{ own_icon('book', 'line', 'bi me-1') }}{{ 'onboarding.find_later'|trans }}</p>
         </header>
 
         {# One column on a phone, two on a desktop - the numbers keep the reading order #}
+        {# One solid button: the first step not done yet (a guest: the first step). All done: only the one at the end #}
+        {% set next_step = progress is null ? 'log_puzzle' : progress.nextStep() %}
         <div class="guide-steps-grid">
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', icon: 'time', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-primary" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
+                <a class="btn {{ next_step == 'log_puzzle' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('stopwatch') }}">{{ 'onboarding.guide.track.button_stopwatch'|trans }}</a>
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.track.more_relax'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_groups'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_missing'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_edit'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 2, anchor: 'profile', icon: 'ci-user-circle', key: 'profile', done: progress is not null and progress.hasFinishedProfile} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 2, anchor: 'profile', key: 'profile', done: progress is not null and progress.hasFinishedProfile} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" rel="nofollow" href="{{ path(signed_in ? 'finish_profile' : 'register') }}">{{ 'onboarding.guide.profile.button'|trans }}</a>
+                <a class="btn {{ next_step == 'finish_profile' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path(signed_in ? 'finish_profile' : 'register') }}">{{ 'onboarding.guide.profile.button'|trans }}</a>
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.profile.more_title'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.profile.more_title'|trans, more: true, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.profile.more_basics'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.profile.more_privacy'|trans|raw }}</li>
@@ -60,31 +63,33 @@
                     <li>{{ 'onboarding.guide.profile.more_sign_in'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.profile.more_data'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', icon: 'list', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
+                <a class="btn {{ next_step == 'add_to_library' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
                 <a class="btn btn-outline-primary" href="{{ path('puzzles') }}">{{ 'onboarding.guide.library.button'|trans }}</a>
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.library.more_database'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_picker'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_marketplace'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_lists'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', icon: 'stats', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ signed_in ? path('player_statistics', {'playerId': logged_user.profile.playerId}) : path('register') }}"
@@ -93,7 +98,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', icon: 'place', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" href="{{ path('msp_rating_ladder') }}"
@@ -101,20 +106,21 @@
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.compare.more_first_attempt'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.compare.more_rating'|trans({'%link%': path('methodology')})|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', icon: 'fav', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>
+                <a class="btn {{ next_step == 'add_favorite' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>
             </div>
             {% endblock %}
         {% endembed %}
@@ -122,7 +128,7 @@
         {# An item in its own right, not a seventh step: the other way to begin, for somebody whose history is in a
            spreadsheet or another app (docs/features/data-import/entry-points.md). Its own texts, so no number and no tick #}
         <section class="guide-step" id="import">
-            <h2 class="guide-step-head h5">
+            <h2 class="part-title guide-step-head">
                 <span class="guide-step-marker" aria-hidden="true">{{ own_icon('import', 'line', 'bi') }}</span>
                 <span>{{ 'import_guide.newcomer.title'|trans }}</span>
             </h2>
@@ -140,7 +146,7 @@
         </div>
 
         <section id="more" class="mt-4">
-            <h2 class="h5 mb-3">{{ 'onboarding.guide.ready.title'|trans }}</h2>
+            <h2 class="part-title mb-3">{{ 'onboarding.guide.ready.title'|trans }}</h2>
 
             <div class="guide-tiles">
                 {# How progress works leads while the progression system is new (behind its launch switch) #}

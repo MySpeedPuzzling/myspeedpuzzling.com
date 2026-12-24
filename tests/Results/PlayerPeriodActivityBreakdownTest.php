@@ -82,6 +82,16 @@ final class PlayerPeriodActivityBreakdownTest extends TestCase
         self::assertSame(1, $highlights[2]['attempts']);
     }
 
+    public function testTheLevelSaysHowFarItIsInItsOwnXp(): void
+    {
+        // Level 14 starts at 308 XP and takes 43 to Level 15
+        $activity = self::activity([], level: 14, xpToNextLevel: 13);
+        self::assertSame([30, 43], [$activity->xpIntoLevel(), $activity->xpOfLevel()]);
+
+        $top = self::activity([], level: 50);
+        self::assertSame([0, 0], [$top->xpIntoLevel(), $top->xpOfLevel()], 'Nothing follows Level 50');
+    }
+
     public function testNoDaysForAMonthOrAnEmptyPeriod(): void
     {
         self::assertSame([], self::activity([])->days());
@@ -91,7 +101,7 @@ final class PlayerPeriodActivityBreakdownTest extends TestCase
     /**
      * @param list<PeriodResult> $results
      */
-    private static function activity(array $results, DigestPeriodLength $length = DigestPeriodLength::Week): PlayerPeriodActivity
+    private static function activity(array $results, DigestPeriodLength $length = DigestPeriodLength::Week, int $level = 1, null|int $xpToNextLevel = null): PlayerPeriodActivity
     {
         return new PlayerPeriodActivity(
             period: DigestPeriod::containing($length, new DateTimeImmutable('2026-10-21 12:00')),
@@ -101,10 +111,10 @@ final class PlayerPeriodActivityBreakdownTest extends TestCase
             minutesSpent: 0,
             xpVisible: false,
             xpGained: 0,
-            levelBefore: 1,
-            levelAfter: 1,
+            levelBefore: $level,
+            levelAfter: $level,
             levelProgress: null,
-            xpToNextLevel: null,
+            xpToNextLevel: $xpToNextLevel,
             isMember: false,
             achievementsEarned: [],
             achievementPointsGained: 0,

@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Message\RequestAccountDeletion;
 use SpeedPuzzling\Web\Message\SendAccountDeletionLink;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,6 +43,7 @@ final class RequestAccountDeletionController extends AbstractController
     #[Route(
         path: '/request-account-deletion',
         name: 'request_account_deletion',
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['POST'],
     )]
     public function __invoke(Request $request, #[CurrentUser] UserAccount $userAccount): Response
@@ -87,7 +89,7 @@ final class RequestAccountDeletionController extends AbstractController
             return $this->redirectToRoute('settings_delete_account');
         }
 
-        $this->addFlash('success', $this->translator->trans('edit_profile.danger_zone.sent', [
+        $this->addFlash('stays', $this->translator->trans('edit_profile.danger_zone.sent', [
             '%email%' => $userAccount->email,
         ]));
 

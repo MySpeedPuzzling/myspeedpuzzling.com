@@ -49,6 +49,8 @@ import {
     goneSince,
     loadConsent,
     photosAgreed,
+    consentData,
+    loadConsentBroadcast,
     recordingAllowed,
     loadIntroSeen,
     loadProgress,
@@ -821,6 +823,41 @@ const scenarios = {
         assert.deepEqual(loadProgress(broken, PARTICIPANT, ROUND, START), emptyProgress());
         assert.equal(saveProgress(broken, PARTICIPANT, ROUND, mine, START), false);
         assert.equal(loadConsent(broken, PARTICIPANT), false);
+    },
+
+    'the broadcast line: consent.given says `broadcast` only for an agreement given on a card that carried it - never one from before, carried into a later round'() {
+        const storage = memoryStorage();
+        const solo = state();
+        const pairs = state({ round: { id: 'round-pairs' } });
+        pairs.team = { id: 'team-1', name: 'The Edge Pieces', members: [{ name: 'Pablo' }, { name: 'Mia' }], everyoneHasLink: true };
+
+        // Agreed before the Broadcast was on: this round and every later one say nothing of it
+        saveConsent(storage, PARTICIPANT, START);
+        assert.equal(loadConsentBroadcast(storage, PARTICIPANT), false);
+        assert.deepEqual(consentData(solo, loadConsentBroadcast(storage, PARTICIPANT), loadProgress(storage, PARTICIPANT, ROUND, null)), {});
+        assert.deepEqual(consentData(state({ round: { id: 'round-later' } }), loadConsentBroadcast(storage, PARTICIPANT), emptyProgress()), {});
+        // Jan, 12-24: "Don't ask again" - that agreement still lets them compete; they only stay off the program's wall
+        assert.equal(photosAgreed(state({ round: { id: 'round-later' } }), loadConsent(storage, PARTICIPANT), emptyProgress()), true);
+
+        // Agreed on a card with the line: said - in this round and the next ones, for the person's own agreement
+        saveConsent(storage, PARTICIPANT, START, true);
+        assert.equal(loadConsent(storage, PARTICIPANT), true);
+        assert.equal(loadConsentBroadcast(storage, PARTICIPANT), true);
+        assert.deepEqual(consentData(solo, true, emptyProgress()), { broadcast: true });
+
+        // A pair/team round counts the team's agreement only: the person's own line does not carry over to the table
+        const progress = loadProgress(storage, PARTICIPANT, 'round-pairs', null);
+        progress.teamConsent = 'team-1';
+        saveProgress(storage, PARTICIPANT, 'round-pairs', progress);
+        assert.deepEqual(consentData(pairs, true, loadProgress(storage, PARTICIPANT, 'round-pairs', null)), {});
+        progress.teamConsentBroadcast = true;
+        saveProgress(storage, PARTICIPANT, 'round-pairs', progress);
+        assert.deepEqual(consentData(pairs, false, loadProgress(storage, PARTICIPANT, 'round-pairs', null)), { broadcast: true }, 'kept after a reload');
+
+        // Agreed again without the line: the newest card counts; an old progress without the key reads as no line
+        saveConsent(storage, PARTICIPANT, START);
+        assert.equal(loadConsentBroadcast(storage, PARTICIPANT), false);
+        assert.equal('teamConsentBroadcast' in emptyProgress(), false, 'no new key on a progress of before');
     },
 
     async 'the photos: a solo consent does not count for a pair/team round, which asks once - also after a reload'() {

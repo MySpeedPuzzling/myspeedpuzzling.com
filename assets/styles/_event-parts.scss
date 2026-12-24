@@ -4,52 +4,41 @@
 // Owner: foundation (detail-pages-plan.md 1.1) - moved here unchanged from _events-page.scss / _events-organizer.scss.
 
 // The theme's colours, plus the few the prototype needs that Bootstrap does not name. Text colours keep 4.5:1 on
-// white; the date leaf's bands keep 4.5:1 for white text.
+// white.
 $ev-ink: $gray-900;
 $ev-ink-2: $gray-700;
-$ev-muted: #646d80;
+$ev-muted: $text-soft;
 $ev-line: $gray-300;
 $ev-sunken: $gray-200;
-$ev-coral-ink: #c9393f;
-$ev-coral-soft: #fff0f0;
-$ev-danger-ink: #c8213f;
-$ev-sky-ink: #2463a6;
-$ev-sky-soft: #eaf3ff;
+// The site's one coral for buttons, table heads and marks, its darker one for words (DESIGN.md)
+$ev-coral: $primary;
+$ev-coral-ink: $primary-ink;
+$ev-coral-soft: $primary-tint;
+// What happens in a place, not online ($ev-sky-ink): the calendar's dots and a card's edge - a meaning, not an accent
+$ev-in-person: $primary-ink;
+$ev-danger-ink: $danger-ink; // words
+$ev-danger-button: #c8213f; // buttons and their frame
+$ev-sky-ink: $info-ink;
+$ev-sky-soft: $info-tint;
 $ev-amber-ink: #8a5a00;
 $ev-amber-soft: #fff6e0;
-$ev-go: #0f7445;
-$ev-band-muted: #5d6679;
+$ev-go: $success-ink;
 $ev-star: #a86a00;
 $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px));
 
-// Coral text on these pages: the theme's $primary (#fe696a) reaches only 2.8:1 on white, as text and as the
-// background of white text. On the events page and the series, edition and event pages (everything inside them -
-// links, outline and solid primary buttons, page sections, participants) it is $ev-coral-ink: 5.1:1 on white,
-// 4.6:1 on the coral wash. Scoped on purpose: the site's primary stays.
+// Coral words on these pages (links, page sections, participants) are $ev-coral-ink: 5.2:1 on white, where the theme's
+// $primary reaches only 2.8:1. Buttons, table heads and marks are the site's own coral.
 .ev-page,
 .ev-detail {
     --#{$prefix}link-color: #{$ev-coral-ink};
     --#{$prefix}link-hover-color: #{darken($ev-coral-ink, 8%)};
-    --btn-icon: #{$ev-coral-ink};
 
     .text-primary {
         color: $ev-coral-ink !important;
     }
 
-    // Its words are dark here too (components/_buttons.scss): only the icon and the filling take this coral
-    .btn-outline-primary {
-        --#{$prefix}btn-hover-bg: #{$ev-coral-ink};
-        --#{$prefix}btn-hover-border-color: #{$ev-coral-ink};
-        --#{$prefix}btn-active-bg: #{darken($ev-coral-ink, 6%)};
-        --#{$prefix}btn-active-border-color: #{darken($ev-coral-ink, 6%)};
-    }
-
-    // The theme's success, danger and warning fail on white too (the puzzles' "Solved" / "For sale" pills 1.9:1 and
+    // The theme's green borders, danger and warning fail on white too (the puzzles' "Solved" / "For sale" pills 1.9:1 and
     // 3.5:1, the registration card's buttons and notes 1.9-3.5:1, the participants' names 4.4:1)
-    .text-success {
-        color: $ev-go !important;
-    }
-
     .border-success {
         border-color: $ev-go !important;
     }
@@ -59,7 +48,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     .border-danger {
-        border-color: $ev-danger-ink !important;
+        border-color: $ev-danger-button !important;
     }
 
     .alert-success {
@@ -67,19 +56,19 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     .btn-outline-danger {
-        --#{$prefix}btn-color: #{$ev-danger-ink};
-        --#{$prefix}btn-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-bg: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-active-bg: #{darken($ev-danger-ink, 6%)};
-        --#{$prefix}btn-active-border-color: #{darken($ev-danger-ink, 6%)};
+        --#{$prefix}btn-color: #{$ev-danger-button};
+        --#{$prefix}btn-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-hover-bg: #{$ev-danger-button};
+        --#{$prefix}btn-hover-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-active-bg: #{darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-active-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     .btn-danger {
-        --#{$prefix}btn-bg: #{$ev-danger-ink};
-        --#{$prefix}btn-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-bg: #{darken($ev-danger-ink, 6%)};
-        --#{$prefix}btn-hover-border-color: #{darken($ev-danger-ink, 6%)};
+        --#{$prefix}btn-bg: #{$ev-danger-button};
+        --#{$prefix}btn-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-hover-bg: #{darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-hover-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     .btn-warning {
@@ -88,26 +77,11 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         --#{$prefix}btn-active-color: #{$ev-ink};
     }
 
-    // The participants table: #777 names (4.4:1) and white on a $primary header (2.8:1)
+    // The participants table: its names are links, not the tables' grey
     .custom-table-wrapper .table {
         td a {
             color: $ev-muted;
         }
-
-        th {
-            background: $ev-coral-ink;
-        }
-    }
-
-    .btn-primary {
-        --#{$prefix}btn-bg: #{$ev-coral-ink};
-        --#{$prefix}btn-border-color: #{$ev-coral-ink};
-        --#{$prefix}btn-hover-bg: #{darken($ev-coral-ink, 6%)};
-        --#{$prefix}btn-hover-border-color: #{darken($ev-coral-ink, 6%)};
-        --#{$prefix}btn-active-bg: #{darken($ev-coral-ink, 8%)};
-        --#{$prefix}btn-active-border-color: #{darken($ev-coral-ink, 8%)};
-        --#{$prefix}btn-disabled-bg: #{$ev-coral-ink};
-        --#{$prefix}btn-disabled-border-color: #{$ev-coral-ink};
     }
 }
 
@@ -132,6 +106,53 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
+// A name is never cut: a long word breaks between its parts, a short one stays whole
+@mixin ev-whole-name {
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
+}
+
+// Facts on one line, a dot between them. A fact that does not fit goes to the next line as a whole; the dot is in the
+// space before it, and at the start of a line that space lies in the cut off left edge
+@mixin ev-flow($facts) {
+    $gap: .875rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    min-width: 0;
+    margin-left: -$gap;
+    clip-path: inset(0 0 0 $gap);
+
+    :is(#{$facts}) {
+        position: relative;
+        box-sizing: border-box;
+        flex: 0 1 auto;
+        max-width: 100%;
+        padding-left: $gap;
+        white-space: nowrap;
+
+        &::before {
+            position: absolute;
+            left: calc(#{$gap} / 2 - .125em);
+            color: $ev-muted;
+            font-weight: 400;
+            content: "·";
+            content: "·" / "";
+        }
+    }
+
+    // A time with a long zone name and a place with a long venue may be wider than a phone
+    .ev-time,
+    .ev-place:not(.ev-place-online) {
+        white-space: normal;
+    }
+
+    > .ev-series-next-live::before {
+        content: none;
+    }
+}
+
 // 36 px to look at, 44 px to hit
 @mixin ev-hit-area($vertical: 4px) {
     position: relative;
@@ -145,8 +166,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 
 .ev-page,
 .ev-detail {
-    a:focus-visible,
-    button:focus-visible {
+    // As weak as a class, so a row's stretched link draws its one ring around the row
+    :where(a, button):focus-visible {
         outline: 3px solid $ev-sky-ink;
         outline-offset: 2px;
 
@@ -163,12 +184,44 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-.ev-rows,
-.ev-lines,
 .ev-tags {
     list-style: none;
     margin: 0;
     padding: 0;
+}
+
+// Events in a list: a white card, from edge to edge on a phone. Every event draws the line above itself and the first one's
+// falls out of the card, so the lines stay right whichever events a search or a filter hides, in one column or two
+.ev-rows,
+.ev-lines,
+.ev-series-lines {
+    @include white-card;
+    @include list-edge-to-edge('> li');
+    margin-block: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+
+    > li {
+        margin-top: -1px;
+        border-top: 1px solid $ev-line;
+    }
+
+    &:not(:has(> li:not([hidden]))) {
+        display: none;
+    }
+
+    // On a computer the lift of the card is not covered by the next month's header
+    @include media-breakpoint-up(sm) {
+        margin-bottom: .5rem;
+    }
+
+    @media (max-width: 575.98px) {
+        margin-bottom: 0;
+        border-block: 1px solid $ev-line;
+        border-radius: 0;
+        box-shadow: none;
+    }
 }
 
 // Sticky under the toolbar; moves up only once the toolbar has finished sliding away
@@ -180,8 +233,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     justify-content: space-between;
     gap: .5rem;
     margin: 0;
-    padding: .75rem 0 .375rem;
-    border-bottom: 1px solid $ev-line;
+    padding: .75rem 0 .5rem;
     background: $white;
     color: $ev-muted;
     font-size: .8125rem;
@@ -205,29 +257,34 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     text-transform: none;
 }
 
+// The date tile, what it is, then the star and the ⋯
 .ev-row {
     position: relative;
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: .75rem;
-    align-items: center;
-    min-height: 64px;
-    padding: .75rem 0;
-    border-bottom: 1px solid $ev-line;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    column-gap: .75rem;
+    align-items: start;
+    padding: .75rem;
 
     &:hover .ev-row-name {
         color: $ev-coral-ink;
     }
 
     @include media-breakpoint-up(lg) {
-        grid-template-columns: 64px minmax(0, 1fr) auto;
-        gap: 1rem;
-        padding: .875rem .5rem;
-        border-radius: 8px;
-
-        &:hover {
+        &:hover:not(.ev-row-going) {
             background: $gray-100;
         }
+    }
+}
+
+// The viewer goes there
+.ev-row-going {
+    background: $ev-coral-soft;
+    box-shadow: inset 3px 0 0 $ev-coral;
+
+    .ev-row-meta,
+    .ev-row-by {
+        color: $ev-ink-2;
     }
 }
 
@@ -239,6 +296,25 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 
 .ev-row-body {
     min-width: 0;
+
+    // A computer: "In 10 days · 64 going" at the right of the name
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+
+        > *,
+        .ev-row-meta {
+            grid-column: 1;
+        }
+
+        .ev-row-when {
+            grid-row: 1;
+            grid-column: 2;
+            margin: 0;
+            line-height: 1.6;
+        }
+    }
 }
 
 .ev-row-name {
@@ -247,15 +323,41 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     color: $ev-ink;
     font-weight: 500;
     line-height: 1.3;
-    overflow-wrap: anywhere;
+    @include ev-whole-name;
 }
 
-.ev-row-edition {
-    margin-top: 1px;
+// "Kraków, Poland · In 10 days · 64 going"; on a computer the place under the name, the rest at its right
+.ev-row-facts {
+    @include media-breakpoint-down(lg) {
+        margin-top: .125rem;
+        @include ev-flow(".ev-place, .ev-time, .ev-row-tba, .ev-when, .ev-tag-going_count");
+
+        > .ev-row-meta,
+        > .ev-row-when {
+            display: contents;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        display: contents;
+    }
+}
+
+.ev-row-when {
+    margin: .125rem 0 0;
     color: $ev-ink-2;
-    font-size: .875rem;
+    font-size: .8125rem;
     line-height: 1.35;
-    overflow-wrap: anywhere;
+
+    .ev-when {
+        font-size: inherit;
+    }
+
+    @include media-breakpoint-up(lg) {
+        > * + *::before {
+            content: "\00a0· ";
+        }
+    }
 }
 
 .ev-row-meta {
@@ -264,57 +366,37 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     margin-top: .125rem;
     color: $ev-muted;
     font-size: .8125rem;
-
-    @include media-breakpoint-up(lg) {
-        font-size: .875rem;
-    }
 }
 
 .ev-place {
-    display: inline-flex;
-    align-items: baseline;
-    min-width: 0;
-    max-width: 100%;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 
     .ev-flag {
-        align-self: center;
         margin-right: .3125rem;
     }
 }
 
-// "Online" has no part to shorten - it keeps its width, the time beside it wraps instead (a phone at 360 px)
+// "[flag] Online" has nothing to wrap: the flag never stays behind at a line's end, the time beside it wraps instead
 .ev-place-online {
     flex: none;
+    white-space: nowrap;
 }
 
-.ev-place-city {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ev-place-country {
-    flex: none;
-}
-
-// The space after the city's comma (a flex item's leading space does not render)
-.ev-place-city + .ev-place-country {
-    margin-left: .25em;
-}
-
-// When above the star and ⋯ on phones, beside them from 992 px
 .ev-row-side {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    justify-content: center;
-    gap: .125rem;
-    align-self: stretch;
+    gap: .25rem;
+
+    // The star's drawing stands beside the first line of the name, its 44px reach further
+    .ev-row-actions {
+        margin-top: -.6875rem;
+    }
 
     @include media-breakpoint-up(lg) {
         flex-direction: row;
-        align-items: center;
+        align-items: flex-start;
         gap: .5rem;
     }
 }
@@ -322,7 +404,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-when {
     color: $ev-ink-2;
     font-size: .75rem;
-    text-align: right;
     white-space: nowrap;
 }
 
@@ -331,8 +412,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     font-weight: 500;
 }
 
-// "Live" with the pulsing dot (.live-dot, app.scss)
-.ev-when-live {
+// "Live now" with the pulsing dot (.live-dot, app.scss) as a fact of a page's head; in a list it is a label
+.ev-when-live:not(.label-pill) {
     color: $ev-ink;
     font-weight: 600;
 
@@ -364,7 +445,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     min-height: 32px;
     padding: 0 .625rem;
     border-radius: 999px;
-    background: $ev-sunken;
+    background: $white;
+    box-shadow: inset 0 0 0 1px $edge;
     color: $ev-ink;
     font-size: .8125rem;
     font-weight: 500;
@@ -374,11 +456,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     &:hover {
         color: $ev-ink;
         box-shadow: inset 0 0 0 1px currentColor;
-    }
-
-    .ev-row-online & {
-        background: $ev-sky-soft;
-        color: $ev-sky-ink;
     }
 }
 
@@ -396,153 +473,169 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-// The date leaf: weekday band, day, month
+// The date tile: weekday, day, month - one look for an event in a place and online, the row says it in words
 .ev-leaf {
-    width: 56px;
-    overflow: hidden;
-    border: 1px solid $ev-line;
+    display: grid;
+    align-content: center;
+    width: 60px;
+    height: 64px;
     border-radius: 10px;
-    background: $white;
+    background: $ev-sunken;
+    color: $ev-ink-2;
+    font-size: .75rem;
+    line-height: 1.2;
     text-align: center;
-    font-variant-numeric: tabular-nums;
-
-    @include media-breakpoint-up(lg) {
-        width: 64px;
-    }
-}
-
-.ev-leaf-band {
-    display: block;
-    padding: 2px 0;
-    background: $ev-coral-ink;
-    color: $white;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
 
-    &.ev-leaf-long {
-        font-size: 9px;
-        letter-spacing: .01em;
+// On a coloured ground: where the viewer goes, what comes next
+.ev-row-going,
+.ev-your-event,
+.ev-next,
+.ev-round-next,
+.ev-round-live {
+    .ev-leaf {
+        background: $white;
     }
-}
-
-.ev-leaf-online .ev-leaf-band {
-    background: $ev-sky-ink;
-}
-
-.ev-leaf-muted .ev-leaf-band {
-    background: $ev-band-muted;
 }
 
 .ev-leaf-day {
-    display: block;
-    padding-top: 3px;
     color: $ev-ink;
-    font-size: 18px;
+    font-size: 1.25rem;
     font-weight: 500;
     line-height: 1.15;
-    letter-spacing: -.02em;
-    white-space: nowrap;
-
-    &.ev-leaf-long {
-        font-size: 15px;
-    }
 }
 
+.ev-leaf-weekday,
 .ev-leaf-month {
-    display: block;
-    padding-bottom: 3px;
-    color: $ev-muted;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-
     &.ev-leaf-long {
-        font-size: 9px;
-        letter-spacing: 0;
+        font-size: .6875rem;
+        letter-spacing: -.02em;
     }
 }
 
-// Phones: the date beside two lines (name, place); from 768 px one line
+.ev-leaf-day.ev-leaf-long {
+    font-size: 1rem;
+}
+
+// No date yet: only an outline
+.ev-leaf-tba {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px $edge;
+
+    .ev-leaf-day {
+        font-size: .9375rem;
+
+        // "À confirmer", "Por confirmar": two lines, the longer word fits the tile
+        &.ev-leaf-long {
+            font-size: .6875rem;
+            white-space: normal;
+        }
+    }
+}
+
+// A past event: the same places as a coming one's, only quieter - the date in words, a thin name, "Results" with the cup
+// at the right end
 .ev-line {
     position: relative;
     display: grid;
-    grid-template-columns: 4.25rem minmax(0, 1fr);
-    grid-template-areas: "date main" "date place";
-    column-gap: .625rem;
-    align-items: center;
-    min-height: 44px;
-    padding: .5rem 0;
-    border-bottom: 1px solid $ev-line;
-    font-size: .875rem;
+    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "date main" "date foot";
+    column-gap: .75rem;
+    padding: .5rem .75rem;
+    font-size: .9375rem;
 
     &:hover .ev-line-title {
         color: $ev-coral-ink;
     }
 
     @include media-breakpoint-up(md) {
-        grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-        grid-template-areas: "date main place";
+        grid-template-columns: var(--ev-line-date, 60px) minmax(0, 1fr) auto;
+        grid-template-areas: "date main end" "date place end";
+        padding-block: .625rem;
     }
 }
 
 .ev-line-date {
     grid-area: date;
-    color: $ev-muted;
+    color: $ev-ink-2;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
-    line-height: 1.3;
+    line-height: 1.6;
 }
 
 .ev-line-main {
     grid-area: main;
-    display: flex;
-    align-items: baseline;
-    gap: .375rem;
     min-width: 0;
     color: $ev-ink;
-
-    .label-pill {
-        flex: none;
-        white-space: nowrap;
-    }
 }
 
 .ev-line-title {
     @include ev-stretched-link;
-    min-width: 0;
-    overflow: hidden;
+    display: block;
     color: inherit;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
+    @include ev-whole-name;
 }
 
-// The series and organization pages' "Results" tag leads straight to the results - above the stretched title link
-.ev-tag-results-link {
-    @include ev-hit-area(10px);
-    z-index: 1;
-    text-decoration: none;
+// "Results" beside the place, under it where both do not fit
+.ev-line-foot {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: .75rem;
+    margin-top: .125rem;
 
-    &:hover .label-pill > span {
-        text-decoration: underline;
+    @include media-breakpoint-up(md) {
+        display: contents;
     }
 }
 
 .ev-line-place {
     grid-area: place;
     min-width: 0;
-    overflow: hidden;
     color: $ev-muted;
     font-size: .8125rem;
-    white-space: nowrap;
+}
 
-    @include media-breakpoint-up(md) {
-        max-width: 14rem;
-        text-align: right;
+.ev-line-end {
+    grid-area: end;
+}
+
+.ev-line-results {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    color: $ev-ink;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.6;
+    text-decoration: none;
+
+    .own-icon {
+        color: $ev-coral;
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    // They are one tap away: above the line's stretched link, 44px high to hit
+    a#{&} {
+        position: relative;
+        z-index: 1;
+
+        &::after {
+            position: absolute;
+            inset: -12px -8px;
+            content: "";
+        }
+
+        &:hover {
+            color: $ev-coral-ink;
+            text-decoration: underline;
+        }
     }
 }
 
@@ -571,8 +664,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     margin: 0;
 }
 
-.ev-star,
-.ev-manage {
+.ev-star:where(:not(.btn)),
+.ev-manage:where(:not(.btn)) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -607,7 +700,9 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 }
 
 .ev-star[aria-pressed="true"] {
-    color: $ev-star;
+    &:where(:not(.btn)) {
+        color: $ev-star;
+    }
 
     .ev-star-icon path {
         fill: currentColor;
@@ -646,32 +741,16 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-// The labelled star of the detail pages' headers: a 40 px pill with the star and "Follow series" / "Following"
-.ev-star.ev-star-labelled {
-    width: auto;
-    height: 40px;
-    gap: .375rem;
-    padding: 0 .875rem 0 .625rem;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px $ev-line;
-    color: $ev-ink;
-    font-size: .875rem;
-    font-weight: 500;
-    white-space: nowrap;
-
+// The labelled star of the detail pages' headers, one of the site's white buttons: "Follow series" / "Following"
+.ev-star-labelled {
     .ev-star-icon {
         width: 18px;
         height: 18px;
-        color: $ev-muted;
+        margin-right: .375rem;
     }
 
-    &[aria-pressed="true"] {
-        box-shadow: inset 0 0 0 1px $ev-star;
-        color: $ev-ink;
-
-        .ev-star-icon {
-            color: $ev-star;
-        }
+    &[aria-pressed="true"] .ev-star-icon {
+        color: $ev-star;
     }
 }
 

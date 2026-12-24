@@ -90,8 +90,8 @@ final class ImportedEventPagesTest extends WebTestCase
         // The organizer's results are the event's official ones: ranked, without the "not the official results" note
         self::assertStringContainsString('data-round-organizer-results', $results);
         self::assertStringNotContainsString('data-round-unofficial', $results);
-        // 1:12:04 is 1:51 behind 1:10:13 - the leaderboard's gap line
-        self::assertStringContainsString('lb-gaps', $results);
+        // 1:12:04 is 1:51 behind 1:10:13
+        self::assertSame(['', '', '1:51', '1:51'], $this->browser->getCrawler()->filter('tbody .times-gap')->each(static fn ($gap): string => $gap->text()));
         self::assertSame(['1', '2'], array_map('trim', $this->browser->getCrawler()->filter('[data-round-result-rank]')->each(static fn ($cell): string => $cell->text())));
 
         $this->browser->request('GET', '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG);

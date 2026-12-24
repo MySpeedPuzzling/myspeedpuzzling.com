@@ -213,6 +213,13 @@ $qa-avatar: 28px;
     color: $primary;
 }
 
+// One icon and its words: the words wrap beside it, never under it
+.qa-state {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    column-gap: .25rem;
+}
+
 .qa-state .bi {
     margin-right: .25rem;
     color: $primary;
@@ -350,11 +357,6 @@ $qa-avatar: 28px;
     }
 }
 
-.qa-empty {
-    margin: 0 0 .75rem;
-    color: $gray-700;
-}
-
 // The guest view (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): anonymous rows, no avatar
 // column - the same rows with the avatar's space taken out by this one class
 .qa-anon {
@@ -456,10 +458,6 @@ $qa-avatar: 28px;
     margin-top: 1rem;
 }
 
-.qa-composer-label {
-    font-weight: $font-weight-semibold;
-}
-
 .qa-field {
     resize: vertical;
 }
@@ -477,12 +475,6 @@ $qa-avatar: 28px;
     color: $gray-700;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
-}
-
-.qa-error {
-    margin: .25rem 0 0;
-    color: $danger;
-    font-size: .875rem;
 }
 
 .qa-form-language {
@@ -531,10 +523,6 @@ $qa-avatar: 28px;
     font-weight: $font-weight-semibold;
 }
 
-.qa-list-more {
-    padding: .75rem 0;
-}
-
 // The feed card (templates/home_feed/cards/question.html.twig)
 .hf-question-about {
     margin: .125rem 0 0;
@@ -564,12 +552,6 @@ $qa-avatar: 28px;
 // the Q&A card; own rows have no avatar column (they are all the player's own), so their text starts at the edge
 .qa-mine-part + .qa-mine-part {
     margin-top: 1.5rem;
-}
-
-.qa-mine-title {
-    margin: 1rem 0 .25rem;
-    font-size: 1.0625rem;
-    font-weight: $font-weight-semibold;
 }
 
 .qa-mine-sub {

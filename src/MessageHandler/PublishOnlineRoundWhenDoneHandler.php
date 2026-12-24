@@ -67,9 +67,10 @@ readonly final class PublishOnlineRoundWhenDoneHandler
         }
 
         $now = $this->clock->now();
-        $clock = RoundClock::fromRound($round, $now);
+        // A round with extra time is over once its extra time is (extra-time.md) - the message carries that end
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
 
-        if ($clock->hasEnded() === false || $clock->endsAtMs !== $message->endsAtMs) {
+        if ($clock->isOverForEverybody() === false || $clock->finalEndsAtMs() !== $message->endsAtMs) {
             return null;
         }
 

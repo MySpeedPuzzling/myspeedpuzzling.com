@@ -255,7 +255,7 @@ London Postcard                         38:41
 
 Built 2026-12-11 from Jan's decisions in `docs/features/mobile-apps/research/J-share-options.md` (end). One route
 (`result_social_share`, `ResultShareSheetController`), one body (`result_social/_share_sheet.html.twig`,
-`result_share_controller.js`) on every platform: the site modal (`share_modal.html.twig`, a bottom sheet on a phone)
+`result_share_controller.js`) on every platform: the site modal (`share_modal.html.twig`, on a phone from the bottom, as high as its content)
 on the web, a page the apps present as their modal (`NativePathConfiguration::SHARE_SHEET_ROUTES`: Android bottom
 sheet, iOS large detent - the preview needs the height) - every Share entry links to it (`_share_button.html.twig`,
 `data-turbo-frame` `modal-frame` on the web, `_top` in the apps).
@@ -1271,6 +1271,9 @@ before them these pushes fell into the manifest's default `messages` channel.
 
 ### On the profile (2026-12-10)
 
+Superseded 2026-12-23: Recent activity's rows are the row of every list of results (`docs/features/result-row.md`) and carry the
+compact control ("Everywhere" below, surface `activity`), not THE footer.
+
 Jan, looking at a player's profile: "on player profile i would add comments and applause here too". **Recent activity**
 (the profile's `RecentActivity` Live Component, `isOnProfile` only - the global Recent activity page is unchanged) gives
 each row THE footer (`result_social/_recent_activity_footer.html.twig` → `_post_footer.html.twig`, the feed post's
@@ -1320,8 +1323,8 @@ there". No switch of its own ("you do not need to add the switch, do it for ever
   from `group_frame.html.twig`); the puzzle page's leaderboard and "Solved in relax mode" (`PuzzleTimes::getSocialTimeIds()`
   = the rows on screen, one read per render for both tables); the Times boards on Records (`LadderTable`) and each
   "Show more" / gap answer (`LadderRowsController`'s stream); the profile's Solved puzzles (`PlayerSolvedPuzzles`, Solo /
-  Pair / Team, "Show more"); the global Recent activity page gets THE footer like the profile's
-  (`_recent_activity_footer.html.twig`, return = `/recent-activity`). Skipped: the MSP Rating and XP / AP / Karma
+  Pair / Team, "Show more"); Recent activity, the page and the profile's
+  (since 2026-12-23, before that THE footer; return = `/recent-activity` or the profile). Skipped: the MSP Rating and XP / AP / Karma
   boards (their rows are players, not results) and the result detail (has the full footer).
 - **One result per row, its own counts** (never summed): a "×N" feed row carries the control of its best time, a Solved
   puzzles row the one of the result it opens (its first attempt) - the react answer and the refresh hooks write that one

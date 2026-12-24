@@ -1,0 +1,44 @@
+{#
+    The lines of the seller's list on an offer of theirs: on their own list (sell-swap/_item_card.html.twig) and on the
+    marketplace (marketplace/_listing_card.html.twig).
+
+    Inputs:
+      - item_id, puzzle_id
+      - reserved (bool), reserved_for (null|string): a player's name
+      - context: 'list' | 'marketplace' - what the answer changes on the page
+      - edit_url, edit_label, edit_in_window (bool)
+#}
+<li>
+    <a class="dropdown-item" href="{{ edit_url }}"{% if edit_in_window %} data-turbo="true" data-turbo-frame="modal-frame"{% endif %}>
+        {{ include('action_list/_line.html.twig', {icon: 'edit', label: edit_label}, with_context = false) }}
+    </a>
+</li>
+<li>
+    {% if reserved %}
+        <form action="{{ path('sell_swap_remove_reservation', {itemId: item_id}) }}" method="post" data-turbo="true">
+            <input type="hidden" name="context" value="{{ context }}">
+            <button type="submit" class="dropdown-item">
+                {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.remove_reservation.button'|trans, note: reserved_for}, with_context = false) }}
+            </button>
+        </form>
+    {% else %}
+        <a class="dropdown-item" href="{{ path('sell_swap_mark_reserved', {itemId: item_id}) }}?context={{ context }}" data-turbo="true" data-turbo-frame="modal-frame">
+            {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.mark_reserved.button'|trans}, with_context = false) }}
+        </a>
+    {% endif %}
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('sellswap_mark_sold', {itemId: item_id}) }}?context={{ context }}" data-turbo="true" data-turbo-frame="modal-frame">
+        {{ include('action_list/_line.html.twig', {icon: 'bi-check-circle', label: 'sell_swap_list.mark_sold.button'|trans}, with_context = false) }}
+    </a>
+</li>
+<li><hr class="dropdown-divider"></li>
+<li>
+    <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
+        <input type="hidden" name="context" value="{{ context }}">
+        <input type="hidden" name="item_id" value="{{ item_id }}">
+        <button type="submit" class="dropdown-item action-list-danger">
+            {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'sell_swap_list.remove.button'|trans}, with_context = false) }}
+        </button>
+    </form>
+</li>

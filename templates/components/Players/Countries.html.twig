@@ -24,11 +24,11 @@
                 <span class="players-tile-label">{{ 'players.countries.active_of'|trans({'%registered%': statistics.registeredPlayers|plain_number}) }}</span>
             {% endif %}
             {% if order != 'rising' and change is not null %}
-                <span class="players-tile-trend{{ change > 0 ? ' is-up' : (change < 0 ? ' is-down') }}">
+                <span class="players-tile-trend numbers-change{{ change > 0 ? ' is-up' : (change < 0 ? ' is-down') }}">
                     {%- if change > 0 -%}
-                        <span aria-hidden="true">▲ </span><span class="visually-hidden">+</span>
+                        <span class="numbers-change__arrow" aria-hidden="true">▲</span><span class="visually-hidden">+</span>
                     {%- elseif change < 0 -%}
-                        <span aria-hidden="true">▼ </span><span class="visually-hidden">-</span>
+                        <span class="numbers-change__arrow" aria-hidden="true">▼</span><span class="visually-hidden">-</span>
                     {%- else -%}
                         ±
                     {%- endif -%}
@@ -82,7 +82,7 @@
                  {{- loop.first ? '' : ' hidden' }}
             >
                 {% if tiles is empty %}
-                    <p class="players-countries-empty">{{ 'players.countries.rising_empty'|trans({'%minimum%': constant('SpeedPuzzling\\Web\\Services\\Community\\CountryRankings::RISING_MINIMUM_PREVIOUS_SOLVES')}) }}</p>
+                    {{ include('_status_line.html.twig', {icon: 'country', text: 'players.countries.rising_empty'|trans({'%minimum%': constant('SpeedPuzzling\\Web\\Services\\Community\\CountryRankings::RISING_MINIMUM_PREVIOUS_SOLVES')})}, with_context = false) }}
                 {% else %}
                     <ul class="players-tiles">
                         {% for statistics in tiles %}
@@ -93,33 +93,32 @@
             </div>
         {% endfor %}
 
-        <details class="players-countries-all">
-            <summary>{{ 'players.countries.all'|trans({'%count%': countries|length}) }}</summary>
-            <table class="players-countries-table">
+        {% embed '_fold.html.twig' with {fold: {title: 'players.countries.all'|trans({'%count%': countries|length}), wide: true, class: 'players-countries-all'}} %}{% block body %}
+            <table class="small-table small-table-numbers players-countries-table">
                 <thead>
                     <tr>
                         <th scope="col">{{ 'players.countries.country'|trans }}</th>
-                        <th scope="col" class="players-countries-number">{{ 'players.countries.registered'|trans }}</th>
-                        <th scope="col" class="players-countries-number">{{ 'players.countries.active'|trans }}</th>
+                        <th scope="col">{{ 'players.countries.registered'|trans }}</th>
+                        <th scope="col">{{ 'players.countries.active'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for statistics in countries %}
                         {% set current = scope.country == statistics.country %}
-                        <tr id="country-row-{{ statistics.country.name }}"{% if current %} class="is-current"{% endif %}>
+                        <tr id="country-row-{{ statistics.country.name }}"{% if current %} class="small-table-lit"{% endif %}>
                             <th scope="row">
                                 <a href="{{ path('players', {scope: statistics.country.name}) }}"{% if current %} aria-current="true"{% endif %}>
                                     <i class="fi fi-{{ statistics.country.name }}" aria-hidden="true"></i>
                                     <span>{{ statistics.country.value }}</span>
                                 </a>
                             </th>
-                            <td class="players-countries-number">{{ statistics.registeredPlayers|plain_number }}</td>
-                            <td class="players-countries-number">{{ statistics.active30d|plain_number }}</td>
+                            <td>{{ statistics.registeredPlayers|plain_number }}</td>
+                            <td>{{ statistics.active30d|plain_number }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
             <p class="players-countries-hint">{{ 'players.countries.active_hint'|trans }}</p>
-        </details>
+        {% endblock %}{% endembed %}
     </section>
 {% endif %}

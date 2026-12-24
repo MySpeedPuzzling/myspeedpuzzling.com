@@ -10,19 +10,24 @@
 
     kind        sell | swap | both | free | condition | reserved                    an offer
                 solved | unsolved | collection | wishlist | ordered | lent | borrowed | offer | owned   a puzzle and you
-                waiting | draft | done | closed | private | ships | partner | new | you
+                waiting | draft | done | closed | private | ships | partner | event | new | you
+                live: it is happening now, with the red dot
+                extra_time: a result in an online round's extra time after the limit
                 count | unread: the number beside a word - grey is only a number, coral waits for you
                 left out: a plain fact, only its words
     label       the words; needed where the kind has none of its own (see `words` below)
-    icon        a Bootstrap glyph where no drawing of ours has the meaning ('bi-link-45deg')
+    icon        a drawing of ours by its bare name ('photo'), a Bootstrap glyph where none has the meaning ('bi-link-45deg')
     icon_color  only for a collection of the player's own: the colour they gave it
+    url         the label leads somewhere: a link around it, an arrow after the words, 44px high to hit
     class       of the page around it: a margin, a place - never a colour or a size
-    attributes  {name: value}: data-testid, title ...
+    attributes  {name: value}: data-testid, title ... (with `url` they are the link's)
 -#}
+{%- set url = url|default(null) -%}
 {%- set kind = kind|default('fact') -%}
 {%- set icon = icon|default({done: 'bi-check-lg', closed: 'bi-x-lg', lent: 'bi-arrow-up-right', borrowed: 'bi-arrow-down-left'}[kind]|default(null)) -%}
 {%- set words = {
     new: 'new_badge',
+    live: 'events_page.when.live',
     draft: 'events_page.tag.draft',
     sell: 'marketplace.listing_type.sell',
     swap: 'marketplace.listing_type.swap',
@@ -37,17 +42,28 @@
     lent: 'status.lent',
     borrowed: 'status.borrowed',
     offer: 'status.for_sale',
+    extra_time: 'extra_time.tag',
 }[kind]|default(null) -%}
 {%- if kind in ['count', 'unread'] -%}
     {%- set look = 'label-count' ~ (kind == 'unread' ? ' label-count--unread') -%}
 {%- else -%}
     {%- set look = 'label-pill' ~ (kind == 'new' ? ' label-pill--new' : (kind == 'you' ? ' label-pill--you')) -%}
 {%- endif -%}
+{%- if url is not null -%}
+<a class="label-link{{ class|default('') != '' ? ' ' ~ class }}" href="{{ url }}"
+    {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
+><span class="{{ look }}">
+{%- else -%}
 <span class="{{ look }}{{ class|default('') != '' ? ' ' ~ class }}"
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
-    {%- if icon is not null -%}
+{%- endif -%}
+    {%- if icon is not null and not (icon starts with 'bi') -%}
+        {{ own_icon(icon) }}
+    {%- elseif icon is not null -%}
         <i class="{{ icon starts with 'bi ' ? icon : 'bi ' ~ icon }}"{% if icon_color|default(null) %} style="color: {{ icon_color }}"{% endif %} aria-hidden="true"></i>
+    {%- elseif kind == 'live' -%}
+        <span class="live-dot" aria-hidden="true"></span>
     {%- elseif kind not in ['fact', 'free', 'new', 'you', 'count', 'unread'] -%}
         {{ own_icon({
             sell: 'price',
@@ -67,6 +83,9 @@
             private: 'hidden',
             ships: 'ship',
             partner: 'pplus',
+            event: 'event',
+            extra_time: 'time',
         }[kind]) }}
     {%- endif -%}
-    <span>{{ label is defined and label is not null ? label : words|trans }}</span></span>
+    <span>{{ label is defined and label is not null ? label : words|trans }}</span>
+    {%- if url is not null %}<i class="bi bi-chevron-right label-link-arrow" aria-hidden="true"></i>{% endif %}</span>{{ (url is not null ? '</a>' : '')|raw }}

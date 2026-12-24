@@ -122,13 +122,18 @@ export function prepareSnapshot(body, refreshes = false) {
             menu.removeAttribute('style');
         }
     });
+    // A list behind ⋯ that stands at the bottom of the screen or is just going down (action_list.js)
+    body.querySelectorAll('.action-list-shade, .action-list-head').forEach((element) => element.remove());
+    body.querySelectorAll('.action-list[popover]').forEach((list) => {
+        ['popover', 'data-closing', 'data-scrolls', 'tabindex'].forEach((name) => list.removeAttribute(name));
+    });
     body.querySelectorAll('[data-bs-toggle="dropdown"].show, [data-bs-toggle="dropdown"][aria-expanded="true"]').forEach((toggle) => {
         toggle.classList.remove('show');
         toggle.setAttribute('aria-expanded', 'false');
     });
     body.querySelectorAll('.tooltip, .popover').forEach((element) => element.remove());
-    // Flash messages (base.html.twig) say something once
-    body.querySelectorAll('main > .container > .alert-dismissible[role="alert"]').forEach((alert) => alert.parentElement.remove());
+    // Flash messages (_flash_notice.html.twig, the floating ones) say something once
+    body.querySelectorAll('main > [data-flash]').forEach((flash) => flash.remove());
     body.querySelectorAll('#toast-container > *').forEach((toast) => toast.remove());
     body.querySelectorAll(SAID_ONCE).forEach((element) => element.remove());
     takeWidgetsBack(body);

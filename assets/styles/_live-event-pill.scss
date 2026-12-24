@@ -29,7 +29,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     border: 1px solid #e3e6ec;
     border-radius: 999px;
     background: #fff;
-    box-shadow: 0 .5rem 1.5rem rgba(#373f50, .18), 0 1px 3px rgba(#373f50, .12);
+    box-shadow: $shadow-pill;
     color: #373f50;
     font-size: .9375rem;
     font-weight: 500;
@@ -59,7 +59,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 
     &:hover {
-        box-shadow: 0 .625rem 1.75rem rgba(#373f50, .24), 0 1px 3px rgba(#373f50, .14);
+        box-shadow: $shadow-pill-hover;
     }
 
     // Scrolling down: under the screen's edge with the launcher, back on the way up (live_event_pill_controller.js)

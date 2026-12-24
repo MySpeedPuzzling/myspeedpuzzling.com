@@ -72,6 +72,22 @@ final class CoPuzzlerPickerTest extends WebTestCase
         $buttonTypes = $crawler->filter('.copuzzler-picker button')->each(static fn(Crawler $button): null|string => $button->attr('type'));
         self::assertNotSame([], $buttonTypes);
         self::assertSame(['button'], array_values(array_unique($buttonTypes)));
+
+        // "Replace Tom, or make it a team?": the script writes these words, each with the name in it
+        $texts = $crawler->filter('.copuzzler-picker')->attr('data-copuzzler-picker-texts-value');
+        self::assertIsString($texts);
+        $texts = json_decode($texts, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($texts);
+
+        foreach ($crawler->filter('[data-testid="copuzzler-third"] [data-third-words]')->extract(['data-third-words']) as $name) {
+            self::assertIsString($name);
+            self::assertIsString($texts[$name] ?? null, $name);
+            self::assertStringContainsString('%name%', $texts[$name]);
+        }
+
+        self::assertCount(3, $crawler->filter('[data-testid="copuzzler-third"] [data-third-words]'));
+        self::assertSelectorTextSame('[data-testid="copuzzler-third"] [data-answer="team"]', 'Make it a team');
+        self::assertSelectorExists('[data-testid="copuzzler-third"] .question-no[data-bs-dismiss="modal"]');
     }
 
     public function testSoloFormCostsNoQueryForThePicker(): void
@@ -397,6 +413,26 @@ SQL,
         self::assertSame('#ADMIN', $people[0]['value']);
         self::assertSame('Admin User', $people[0]['label']);
         self::assertFalse($people[0]['guest']);
+    }
+
+    /**
+     * The picker puts the label into its sentences ("In a team, Tom stays and %new% joins") - never an empty place
+     */
+    public function testAPlayerWithoutANameIsTheirCodeInThePicker(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $browser->request('GET', '/en/my-co-puzzlers.json');
+        /** @var array{people: list<array<string, mixed>>} $payload */
+        $payload = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('#PLAYER1', array_column($payload['people'], 'label', 'key')[PlayerFixture::PLAYER_REGULAR] ?? null);
+
+        $browser->request('GET', '/en/player-search-autocomplete/?format=co-puzzler&query=%23player1');
+        /** @var list<array<string, mixed>> $found */
+        $found = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('#PLAYER1', array_column($found, 'label', 'key')[PlayerFixture::PLAYER_REGULAR] ?? null);
     }
 
     private function pickerClient(string $playerId): KernelBrowser

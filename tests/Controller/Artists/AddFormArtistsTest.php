@@ -232,7 +232,7 @@ final class AddFormArtistsTest extends WebTestCase
         self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
         self::assertSame(['One', 'Two', 'Three', 'Four', 'Five'], $this->artistNames($ids['new_puzzle_id']));
         $recap = $browser->followRedirect();
-        $warning = implode(' ', $recap->filter('.alert-warning')->each(static fn (Crawler $alert): string => $alert->text()));
+        $warning = implode(' ', $recap->filter('[data-flash="warning"]')->each(static fn (Crawler $alert): string => $alert->text()));
         self::assertStringContainsString('The puzzle is saved without these artists:', $warning);
         self::assertStringContainsString('Six', $warning);
         self::assertStringContainsString('Very long name', $warning);
@@ -251,7 +251,7 @@ final class AddFormArtistsTest extends WebTestCase
         self::assertSame([], $this->artistNames($ids['new_puzzle_id']));
         self::assertSame(0, $this->artistsNamed('Hana Watercolour'));
         $recap = $browser->followRedirect();
-        self::assertStringContainsString('The puzzle is saved without its artists', implode(' ', $recap->filter('.alert-warning')->each(static fn (Crawler $alert): string => $alert->text())));
+        self::assertStringContainsString('The puzzle is saved without its artists', implode(' ', $recap->filter('[data-flash="warning"]')->each(static fn (Crawler $alert): string => $alert->text())));
     }
 
     public function testAnythingSentInPlaceOfTheArtistsNeverRefusesTheResult(): void
@@ -424,7 +424,7 @@ final class AddFormArtistsTest extends WebTestCase
 
     private static function withoutPicker(string $html): string
     {
-        $without = preg_replace('#<div class="mb-3" data-testid="add-form-artists">.*?<div class="form-text">[^<]*</div>\s*</div>#s', '', $html, count: $count);
+        $without = preg_replace('#<div class="field" data-testid="add-form-artists">.*?<div class="form-text">[^<]*</div>\s*</div>#s', '', $html, count: $count);
         self::assertSame(1, $count);
 
         return (string) $without;

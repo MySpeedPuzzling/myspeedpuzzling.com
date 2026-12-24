@@ -17,6 +17,12 @@
     }) }}
     {{ stimulus_action('share-link', 'share') }}
 >
-    <i class="bi bi-{{ icon|default(is_android() ? 'share' : 'box-arrow-up') }}{{ icon_only|default(false) ? '' : ' me-1' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-    <span aria-live="polite"{% if icon_only|default(false) %} class="visually-hidden"{% endif %} {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% if in_list|default(false) %}
+        {# A line of a list behind ⋯ (action_list/_line.html.twig), with the parts the script changes #}
+        <span class="action-list-icon"><i class="bi bi-{{ icon|default(is_android() ? 'share' : 'box-arrow-up') }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i></span>
+        <span class="action-list-words" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% else %}
+        <i class="bi bi-{{ icon|default(is_android() ? 'share' : 'box-arrow-up') }}{{ icon_only|default(false) ? '' : ' me-1' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+        <span aria-live="polite"{% if icon_only|default(false) %} class="visually-hidden"{% endif %} {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% endif %}
 </button>

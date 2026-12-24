@@ -10,16 +10,9 @@
         "heading": [
             "500 pieces average time per month"
         ],
-        "pieces": [
-            "1000",
-            "1500",
-            "500"
-        ],
-        "brands": [
-            "018d0002-0000-0000-0000-000000000001 = Ravensburger (9)",
-            "018d0002-0000-0000-0000-000000000002 = Trefl (1)",
-            "all = All Brands"
-        ],
+        "pieces": [],
+        "brands": [],
+        "filters": [],
         "locked": 1,
         "canvas": 0
     },
@@ -30,7 +23,7 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (7)",
             "Trefl (1)"
         ],
@@ -55,14 +48,14 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (7)",
             "Trefl (1)"
         ],
         "teams": [],
         "rows": [],
         "empty": [
-            "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
+            "No puzzles here yet."
         ],
         "shown": []
     },
@@ -73,14 +66,14 @@
             "Team 0 [disabled] [active]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (7)",
             "Trefl (1)"
         ],
         "teams": [],
         "rows": [],
         "empty": [
-            "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
+            "No puzzles here yet."
         ],
         "shown": []
     }

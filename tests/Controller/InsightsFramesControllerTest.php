@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -26,6 +27,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class InsightsFramesControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use InsightsLadderSeeding;
     use QueryCountAssertions;
 
@@ -173,7 +176,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         }
 
         self::assertCount(1, $pairs->filter('[data-compare] [data-testid="insights-pairs-together"]'));
-        self::assertNull($pairs->filter('[data-testid="insights-find"]')->attr('open'), 'find someone is folded');
+        self::assertFolds([''], $pairs->filter('[data-testid="insights-find"]'));
         self::assertCount(1, $pairs->filter('[data-testid="insights-find"] turbo-frame[loading="lazy"][src="/en/insights/pairs-and-teams/people"]'));
 
         $improvement = $frames['/en/insights/improvement'];
@@ -497,13 +500,12 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         foreach ($frames as $frame) {
             self::assertInstanceOf(\DOMElement::class, $frame);
-            self::assertSame('insights-frame', $frame->getAttribute('data-controller'));
-            self::assertSame("Couldn't load this part.", $frame->getAttribute('data-insights-frame-error-value'));
-            self::assertSame('Try again', $frame->getAttribute('data-insights-frame-retry-value'));
+            self::assertSame('loading-place', $frame->getAttribute('data-controller'));
+            self::assertStringContainsString('This did not load. Try again', (string) $frame->textContent);
         }
 
         // An expired session: the frame's request is sent to sign in - the answer has no frame, which the controller turns
-        // into the error state (turbo:frame-missing)
+        // into these words (turbo:frame-missing)
         $browser->getCookieJar()->clear();
         $browser->restart();
         $this->frame($browser, '/en/insights/shelf');

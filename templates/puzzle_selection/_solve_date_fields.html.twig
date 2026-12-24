@@ -18,7 +18,7 @@
             <option value="{{ m }}" {% if month != '' and month|number_format == m %}selected{% endif %}>{{ ('2000-' ~ '%02d'|format(m) ~ '-15')|format_date(pattern: 'LLLL') }}</option>
         {% endfor %}
     </select>
-    <select name="when_day" id="{{ id_prefix }}-day" class="form-select" aria-label="{{ 'mark_solved.when.day'|trans }}" style="max-width: 6.5rem;">
+    <select name="when_day" id="{{ id_prefix }}-day" class="form-select" aria-label="{{ 'mark_solved.when.day'|trans }}">
         <option value="">{{ 'mark_solved.when.day'|trans }}</option>
         {% for d in 1..31 %}
             <option value="{{ d }}" {% if day != '' and day|number_format == d %}selected{% endif %}>{{ d }}</option>

@@ -261,7 +261,7 @@ final class MicrosoftLoginFlowTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
         $crawler = $browser->followRedirect();
-        self::assertSame('You cancelled signing in with Microsoft. Nothing was changed.', $crawler->filter('.alert-danger')->text());
+        self::assertSame('You cancelled signing in with Microsoft. Nothing was changed.', $crawler->filter('.notice.is-problem')->text());
     }
 
     public function testIdTokenFromAWorkTenantSignsNobodyIn(): void
@@ -285,7 +285,7 @@ final class MicrosoftLoginFlowTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertSame(
             "Signing in with Microsoft didn't work. Please try again, or sign in with your e-mail.",
-            $crawler->filter('.alert-danger')->text(),
+            $crawler->filter('.notice.is-problem')->text(),
         );
         $this->assertNotLoggedIn($browser);
     }

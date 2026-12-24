@@ -16,17 +16,9 @@
         "heading": [
             "500 pieces average time per month"
         ],
-        "pieces": [
-            "1000",
-            "1500",
-            "2000",
-            "300",
-            "500"
-        ],
-        "brands": [
-            "018d0002-0000-0000-0000-000000000001 = Ravensburger (12)",
-            "all = All Brands"
-        ],
+        "pieces": [],
+        "brands": [],
+        "filters": [],
         "locked": 1,
         "canvas": 0
     },
@@ -37,14 +29,11 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (10)",
             "Trefl (1)"
         ],
-        "teams": [
-            "All pairs and teams",
-            "Jane Smith (2)"
-        ],
+        "teams": [],
         "rows": [
             "Puzzle 11 300 pieces300 pcs · Ravensburger 1st try #1 of 2 22.5 Sep 16 00:13:20 | /en/puzzle/018d0003-0000-0000-0000-000000000011,/en/puzzle/018d0003-0000-0000-0000-000000000011",
             "Puzzle 2 500 pieces500 pcs · Ravensburger Solved 3× Personal best #3 of 5 17.65 Oct 4 00:28:20 | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
@@ -66,7 +55,7 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (10)",
             "Trefl (1)"
         ],
@@ -88,7 +77,7 @@
             "Team 0 [disabled] [active]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (10)",
             "Trefl (1)"
         ],
@@ -98,7 +87,7 @@
         ],
         "rows": [],
         "empty": [
-            "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
+            "No puzzles here yet."
         ],
         "shown": []
     }

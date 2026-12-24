@@ -21,7 +21,7 @@
 {% set buyer_selectable = buyer_select|default(false) and viewer is not null and not is_own_listing and (not item.reserved or reserved_for_viewer) %}
 <div class="card offer-card{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if buyer_selectable %}
-        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName}) }}
+        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName, ratio: item.puzzleImageRatio}) }}
     {% endif %}
 
     <div class="offer-head">
@@ -57,7 +57,7 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
                     {% if price_reserved %}{{ offer_price }}{% endif %}
-                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
                     {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
@@ -80,14 +80,16 @@
             {% endif %}
             {% if chosen_event is not null and item.bringing %}
                 <div class="offer-badge">
-                    <span class="badge bg-dark mpe-badge" data-testid="listing-bringing"><i class="bi bi-bag-check me-1"></i>{{ 'marketplace_events.label.bringing'|trans }}</span>
+                    {{ include('_label.html.twig', {icon: 'bi-bag-check', label: 'marketplace_events.label.bringing'|trans, attributes: {'data-testid': 'listing-bringing'}}, with_context = false) }}
                 </div>
             {% elseif chosen_event is null and item.sellerGoesTo is not null and viewer is not null %}
                 {% set seller_goes_to = item.sellerGoesTo %}
                 <div class="offer-badge">
-                    <span class="badge mpe-badge mpe-badge-outline" data-testid="listing-seller-goes-to" title="{{ 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.name, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)}) }}">
-                        {{- 'marketplace_events.label.seller_goes_to'|trans({'%event%': '<span class="mpe-badge-event">' ~ seller_goes_to.shortName|e ~ '</span>', '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)|e})|raw -}}
-                    </span>
+                    {{ include('_label.html.twig', {
+                        kind: 'event',
+                        label: 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.shortName, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)}),
+                        attributes: {'data-testid': 'listing-seller-goes-to', title: 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.name, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)})},
+                    }, with_context = false) }}
                 </div>
             {% endif %}
         </a>
@@ -140,53 +142,20 @@
         <div class="offer-actions">
             {% if is_own_listing %}
                 <div class="dropdown offer-menu" data-testid="listing-own-menu">
-                    <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                            type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
-                        <i class="ci-menu" aria-hidden="true"></i>
+                    <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
+                        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li>
-                            <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.itemId}) }}">
-                                <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
-                            </a>
-                        </li>
-                        {% if item.reserved %}
-                            <li>
-                                <form action="{{ path('sell_swap_remove_reservation', {itemId: item.itemId}) }}" method="post" data-turbo="true">
-                                    <input type="hidden" name="context" value="marketplace">
-                                    <button type="submit" class="dropdown-item">
-                                        <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                        {% if item.reservedForPlayerName is not null %}
-                                            <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                        {% endif %}
-                                    </button>
-                                </form>
-                            </li>
-                        {% else %}
-                            <li>
-                                <a class="dropdown-item text-warning"
-                                   href="{{ path('sell_swap_mark_reserved', {itemId: item.itemId}) }}?context=marketplace"
-                                   data-turbo="true"
-                                   data-turbo-frame="modal-frame">
-                                    <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                                </a>
-                            </li>
-                        {% endif %}
-                        <li>
-                            <a class="dropdown-item text-success"
-                               href="{{ path('sellswap_mark_sold', {itemId: item.itemId}) }}?context=marketplace"
-                               data-turbo="true"
-                               data-turbo-frame="modal-frame">
-                                <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                            </a>
-                        </li>
-                        <li>
-                            <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post">
-                                <button type="submit" class="dropdown-item text-danger">
-                                    <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                                </button>
-                            </form>
-                        </li>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.puzzleImage}, with_context = false) }}>
+                        {{ include('sell-swap/_own_offer_lines.html.twig', {
+                            item_id: item.itemId,
+                            puzzle_id: item.puzzleId,
+                            reserved: item.reserved,
+                            reserved_for: item.reservedForPlayerName,
+                            context: 'marketplace',
+                            edit_url: path('edit_sell_swap_list_item', {itemId: item.itemId}),
+                            edit_label: 'edit'|trans,
+                            edit_in_window: false,
+                        }, with_context = false) }}
                     </ul>
                 </div>
             {% elseif viewer is not null %}
@@ -203,11 +172,11 @@
                data-testid="listing-ask-to-bring"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% else %}
             <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 offer-ask" data-testid="listing-ask-to-bring">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% endif %}
     {% endif %}

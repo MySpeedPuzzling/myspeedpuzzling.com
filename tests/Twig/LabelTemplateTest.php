@@ -47,6 +47,15 @@ final class LabelTemplateTest extends KernelTestCase
         ], $looks);
     }
 
+    public function testLiveSaysItsOwnWordsWithThePulsingDotHiddenFromAScreenReader(): void
+    {
+        $label = $this->label(['kind' => 'live', 'class' => 'ev-when-live']);
+
+        self::assertSame('Live now', trim($label->text()));
+        self::assertSame('label-pill ev-when-live', $label->attr('class'));
+        self::assertCount(1, $label->filter('.live-dot[aria-hidden="true"]'));
+    }
+
     public function testTheWordsAreEscapedAndTheAttributesKept(): void
     {
         $label = $this->label(['label' => 'Sold to <b>Jana</b>', 'class' => 'mt-1', 'attributes' => ['data-testid' => 'state', 'title' => '"quoted"']]);
@@ -54,6 +63,17 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertSame('Sold to <b>Jana</b>', $label->text());
         self::assertCount(0, $label->filter('b, i'));
         self::assertSame(['label-pill mt-1', 'state', '"quoted"'], [$label->attr('class'), $label->attr('data-testid'), $label->attr('title')]);
+    }
+
+    public function testALabelThatLeadsSomewhereIsALinkAroundIt(): void
+    {
+        $label = $this->label(['kind' => 'offer', 'label' => 'On marketplace', 'url' => '/en/marketplace?a=1&b=2', 'class' => 'mt-1', 'attributes' => ['data-testid' => 'offers']]);
+
+        self::assertSame(['a', 'label-link mt-1', '/en/marketplace?a=1&b=2', 'offers'], [$label->nodeName(), $label->attr('class'), $label->attr('href'), $label->attr('data-testid')]);
+        self::assertSame('On marketplace', $label->text());
+        // The arrow says that it leads somewhere, the pill itself looks like every other
+        self::assertCount(1, $label->filter('.label-pill > .label-link-arrow:last-child[aria-hidden="true"]'));
+        self::assertSame('label-pill', $label->filter('.label-pill')->attr('class'));
     }
 
     /**
@@ -125,6 +145,19 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertCount(9, array_unique($icons), 'Two statuses share an icon');
     }
 
+    /**
+     * A result in an online round's extra time (docs/features/online-competitions/extra-time.md): a grey fact with the
+     * time icon - the results desk's JS row prints the same markup (official_results/results_desk.html.twig hands it over)
+     */
+    public function testAResultInTheExtraTimeIsAFactWithTheTimeIcon(): void
+    {
+        $label = $this->label(['kind' => 'extra_time']);
+
+        self::assertSame('Extra time', $label->text());
+        self::assertSame('label-pill', $label->attr('class'));
+        self::assertCount(1, $label->filter('i.own-icon'));
+    }
+
     public function testAListOfThePlayersOwnKeepsItsIconInItsColour(): void
     {
         $icon = $this->label(['icon' => 'bi bi-star', 'icon_color' => '#aa3377', 'label' => 'To swap'])->filter('i');
@@ -143,6 +176,6 @@ final class LabelTemplateTest extends KernelTestCase
 
     private function root(string $html): Crawler
     {
-        return (new Crawler($html))->filter('body > span');
+        return (new Crawler($html))->filter('body > *');
     }
 }

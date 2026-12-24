@@ -89,37 +89,35 @@
     </p>
 
     {% if distributions is not empty %}
-        <div class="guide-table-card mb-2">
-            <div class="table-responsive">
-                <table class="table table-striped guide-table mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">Pieces</th>
-                            <th scope="col">Median time</th>
-                            <th scope="col">Typical range (middle 50%)</th>
-                            <th scope="col">90% finish within</th>
-                            <th scope="col" class="text-end">Recorded solves</th>
+        <div class="small-table-card mb-2">
+            <table role="table" class="small-table small-table-numbers small-table-folds">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader" scope="col">Pieces</th>
+                        <th role="columnheader" scope="col">Median time</th>
+                        <th role="columnheader" scope="col">Typical range (middle 50%)</th>
+                        <th role="columnheader" scope="col">90% finish within</th>
+                        <th role="columnheader" scope="col">Recorded solves</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for distribution in distributions %}
+                        <tr role="row"{% if distribution.piecesCount == 1000 %} class="small-table-lit"{% endif %}>
+                            <th role="rowheader" scope="row">
+                                {% if distribution.piecesCount != 1000 and guide_paths[distribution.piecesCount] is defined %}
+                                    <a href="{{ guide_paths[distribution.piecesCount] }}">{{ distribution.piecesCount|plain_number }}</a>
+                                {% else %}
+                                    {{ distribution.piecesCount|plain_number }}
+                                {% endif %}
+                            </th>
+                            <td role="cell">{{ distribution.medianSeconds|compactTime }}</td>
+                            <td role="cell" data-label="Middle 50%">{{ distribution.p25Seconds|compactTime }} – {{ distribution.p75Seconds|compactTime }}</td>
+                            <td role="cell" data-label="90% within">{{ distribution.p90Seconds|compactTime }}</td>
+                            <td role="cell" data-label="Solves">{{ distribution.solvesCount|plain_number }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for distribution in distributions %}
-                            <tr{% if distribution.piecesCount == 1000 %} class="guide-table-highlight"{% endif %}>
-                                <th scope="row">
-                                    {% if distribution.piecesCount != 1000 and guide_paths[distribution.piecesCount] is defined %}
-                                        <a href="{{ guide_paths[distribution.piecesCount] }}">{{ distribution.piecesCount|plain_number }}</a>
-                                    {% else %}
-                                        {{ distribution.piecesCount|plain_number }}
-                                    {% endif %}
-                                </th>
-                                <td>{{ distribution.medianSeconds|compactTime }}</td>
-                                <td>{{ distribution.p25Seconds|compactTime }} – {{ distribution.p75Seconds|compactTime }}</td>
-                                <td>{{ distribution.p90Seconds|compactTime }}</td>
-                                <td class="text-end">{{ distribution.solvesCount|plain_number }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
         <p class="text-muted fs-sm">
             Solo solves only. "Typical range" is the 25th–75th percentile: half of all recorded solves fall inside it.

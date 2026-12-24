@@ -19,19 +19,18 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-add-times-page" data-import-flow-screen="add_times">
     <turbo-frame id="import-add-times">
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-times" data-unusual="{{ unusual|length }}" data-checked="{{ checked }}">
-            <h2 class="h6 mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="import-add-times" data-unusual="{{ unusual|length }}" data-checked="{{ checked }}">
+            <h2 class="part-title mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
             {% if stands|default(false) %}
                 {# "These times are right" stands for the whole file: what it covers this time is still said before
                    every "Add", with the way to change it - the answer removes the round trip, not what is shown #}
-                <div class="alert alert-info fs-sm d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="import-add-times-stands" data-unusual="{{ unusual|length }}">
-                    <span><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'data_import.once.times.stands'|trans({'%number%': unusual|length|format_number, '%checked%': checked|format_number}) }}</span>
-                    <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" data-turbo-frame="_top">
-                        <input type="hidden" name="_token" value="{{ csrf }}">
-                        <input type="hidden" name="code" value="unusual_time">
-                        <button type="submit" class="btn btn-link text-wrap p-0" style="min-height: 44px;" data-testid="import-add-times-change">{{ 'data_import.once.change'|trans }}</button>
-                    </form>
-                </div>
+                <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" class="mb-3" data-turbo-frame="_top" data-testid="import-add-times-stands" data-unusual="{{ unusual|length }}">
+                    <input type="hidden" name="_token" value="{{ csrf }}">
+                    <input type="hidden" name="code" value="unusual_time">
+                    {% embed '_notice.html.twig' with {kind: 'done', inside: true, text: 'data_import.once.times.stands'|trans({'%number%': unusual|length|format_number, '%checked%': checked|format_number})} only %}
+                        {% block actions %}<button type="submit" class="notice-link" data-testid="import-add-times-change">{{ 'data_import.once.change'|trans }}</button>{% endblock %}
+                    {% endembed %}
+                </form>
             {% endif %}
             {% if unusual is empty %}
                 <p class="fs-sm text-muted mb-0" data-testid="import-add-times-none">
@@ -41,7 +40,7 @@
                 <p class="fs-sm text-muted mb-2">{{ 'data_import.add.times.hint'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for item in unusual %}
-                        <div class="border rounded-3 p-2" data-testid="import-add-unusual" data-row-id="{{ item.row.rowId }}" data-direction="{{ item.direction }}">
+                        <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-add-unusual" data-row-id="{{ item.row.rowId }}" data-direction="{{ item.direction }}">
                             {{ include('data_import/_add_row.html.twig', {row: item.row}) }}
                             <p class="fs-sm mt-2 mb-2" data-testid="import-add-unusual-why">
                                 <i class="bi bi-eye me-1 text-warning" aria-hidden="true"></i>
@@ -62,7 +61,7 @@
                                 <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-add-unusual-leave-out">
                                     {{ 'data_import.add.times.leave_out'|trans }}
                                 </button>
-                                <a href="{{ path('data_import_row', {importId: import.importId, rowId: item.row.rowId, return: path('data_import_add', {importId: import.importId})}) }}" class="btn btn-link text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
+                                <a href="{{ path('data_import_row', {importId: import.importId, rowId: item.row.rowId, return: path('data_import_add', {importId: import.importId})}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
                                     {{ 'data_import.add.times.fix'|trans }}
                                 </a>
                             </form>

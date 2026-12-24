@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints\Regex;
 
 final class PlayerCodeFormData
 {
-    #[Length(min: 3, max: 8)]
+    #[Length(min: 3, max: 8, minMessage: 'form_message.player_code', maxMessage: 'form_message.player_code')]
     #[Regex('/^[a-zA-Z0-9]{3,8}$/', 'player_code')]
     public string $code = '';
 

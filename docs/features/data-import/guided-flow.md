@@ -77,9 +77,9 @@ State / Size / Uploaded card). **[UI]**
 - **`< Imports`** - link to Imports home. Leaving *is* saving: there is no "Save" anywhere. Under the last element
   of every screen: *"Everything is saved as you go. You can leave and come back any time."* (once per screen, muted).
 - **File name** - one line, truncated in the middle (`my-puzz…2024.xlsx`); "Google sheet" when it has none.
-- **Step dots** - five, 28 px, each a link to its step (44 px target through padding). Done = tick, current =
-  filled with its number, open with something waiting = number with a small dot, not reached = outline.
-  `aria-label="Step 4 of 5, Puzzles, 276 waiting"`. Under them one text line: **"Step 4 of 5 · Puzzles"**.
+- **Steps** - five circles with numbers, each a link to its step (`_steps.html.twig`, docs/design-system/progress.md): a
+  tick when done, filled coral for the current one, a coral edge and "2 waiting" where something waits.
+  `aria-label="Step 4 of 5, Puzzles, 276 waiting"`. Under them the step's name and **"Step 4 of 5"**.
 - **`...`** - a `<details>` menu (no script), in this order:
   - "How we read your file" (today's Sheets and columns, all sheets, every column)
   - "Column set-ups we remember (3)" (today's saved layouts)
@@ -273,7 +273,7 @@ three red buttons. It is the landing page of every notification and of "Continue
   **Say who they are** · **Match your puzzles** · **Check and add**. When an Add runs: **See how far it is**. When rows came back
   with questions after an Add: **Answer 2 questions** (to §5.10).
 - **Secondary line** (rule 4), only when a step before 5 is open and something is ready.
-- **Folded / at the bottom:** "I'm done with this import" or "Discard this import" as a plain link with its one
+- **Folded / at the bottom:** "I'm done with this import" or "Discard this import" as a quiet button (discarding: the shared delete button) with its one
   sentence (today's `finish.means` / `discard_help`), below a rule. The sheets table of today moves into "How we
   read your file".
 - **States:** file still being read → §5.2. Finished import: headline "This import is finished.", the lines

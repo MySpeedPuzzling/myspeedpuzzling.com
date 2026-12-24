@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const messageStub = 'data:text/javascript,export const say = (text, type = "success") => globalThis.messages.push([text, type]);';
 const sortableStub = 'data:text/javascript,export default { create(list, options) { globalThis.sortableOptions = options; return { destroy() {} }; } }';
 
 registerHooks({
@@ -24,6 +25,10 @@ registerHooks({
 
         if (specifier === 'sortablejs') {
             return { url: sortableStub, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === '../floating_message.js') {
+            return { url: messageStub, format: 'module', shortCircuit: true };
         }
 
         return nextResolve(specifier, context);
@@ -38,6 +43,7 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 }
 
 const posts = [];
+globalThis.messages = [];
 let answer = 204;
 globalThis.fetch = async (url, options) => {
     posts.push({ url, body: JSON.parse(options.body), token: options.headers['X-CSRF-Token'], type: options.headers['Content-Type'] });
@@ -57,10 +63,10 @@ const tile = (id) => `<li data-result-id="${id}"><button type="button" data-move
 
 async function mount() {
     posts.length = 0;
+    globalThis.messages.length = 0;
     answer = 204;
     document.body.innerHTML = `
         <div data-controller="photo-gallery-order" data-photo-gallery-order-url-value="/en/my-galleries/g1/order" data-photo-gallery-order-token-value="tok" data-photo-gallery-order-failed-message-value="Could not save">
-            <p class="d-none" data-photo-gallery-order-target="error"></p>
             <ol data-photo-gallery-order-target="list">${tile('a')}${tile('b')}${tile('c')}</ol>
         </div>`;
     await settle();
@@ -68,11 +74,6 @@ async function mount() {
 
 const order = () => [...document.querySelectorAll('[data-result-id]')].map((item) => item.dataset.resultId);
 const button = (id, direction) => document.querySelector(`[data-result-id="${id}"] [data-move="${direction}"]`);
-const error = () => {
-    const element = document.querySelector('[data-photo-gallery-order-target="error"]');
-
-    return { shown: !element.classList.contains('d-none'), text: element.textContent };
-};
 
 const scenarios = {
     async moves() {
@@ -87,7 +88,7 @@ const scenarios = {
         globalThis.sortableOptions.onEnd({ oldIndex: 2, newIndex: 0 });
         await settle();
 
-        return { ends, afterMove, afterDrag: order(), posts: posts.map((post) => ({ ...post })), error: error(), draggable: globalThis.sortableOptions.draggable, touchDelay: globalThis.sortableOptions.delayOnTouchOnly };
+        return { ends, afterMove, afterDrag: order(), posts: posts.map((post) => ({ ...post })), messages: [...globalThis.messages], draggable: globalThis.sortableOptions.draggable, touchDelay: globalThis.sortableOptions.delayOnTouchOnly };
     },
 
     async refused() {
@@ -99,7 +100,7 @@ const scenarios = {
         button('c', 'earlier').click();
         await settle();
 
-        return { saved, after: order(), error: error(), posts: posts.length };
+        return { saved, after: order(), messages: [...globalThis.messages], posts: posts.length };
     },
 };
 

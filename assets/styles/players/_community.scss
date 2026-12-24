@@ -4,9 +4,9 @@
 // Every control has a 44 pt hit area on iOS and the web, 48 dp on Android (M3 chips stay 32 dp visually).
 
 // Small print on white needs 4.5:1 - $gray-600 has 3.6:1
-$community-muted: #6b7488;
+$community-muted: $text-soft;
 // Links in small text: $primary (#fe696a) has 2.9:1 on white, this darker coral 5.6:1
-$community-link: #b8333a;
+$community-link: $primary-ink;
 $community-card-radius: .75rem;
 
 // The sections sit a little closer than the old Players page's: the header, the switch and the facts read as one
@@ -91,23 +91,21 @@ $community-card-radius: .75rem;
     background: rgba(118, 118, 128, .12);
 }
 
-.community-scope-menu {
-    width: min(22rem, calc(100vw - 2rem));
-    padding: .375rem 0;
+// The country field is the last line of the list (_action-list.scss): beside the button its countries open over the page
+.dropdown-menu.community-scope-menu:not([popover]) {
+    width: min(20rem, calc(100vw - 2rem));
+    max-height: none;
+    overflow: visible;
 }
 
-.community-scope-item {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-
-    &[aria-current="page"] {
-        font-weight: $font-weight-semibold;
+// On a phone the list grows under the field for them
+.community-scope-menu[popover] {
+    .ts-dropdown-content {
+        max-height: 11rem;
     }
 
-    &[hidden] {
-        display: none;
+    &:has(.dropdown-active) .community-scope-other {
+        padding-bottom: 12.5rem;
     }
 }
 
@@ -316,7 +314,7 @@ $community-card-radius: .75rem;
 
     // >= 4.5:1 on the grey tile and on the headline's tint
     &.is-up {
-        color: #16714b;
+        color: $success-ink;
     }
 
     &.is-down {
@@ -332,21 +330,13 @@ $community-card-radius: .75rem;
     margin-right: .125rem;
 }
 
-// "In the last 30 days · compared with the 30 days before" - one line while it fits
+// "In the last 30 days · compared with the 30 days before" (.facts-line) - one line while it fits
 .community-window-line {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: .375rem;
     margin-bottom: .5rem;
 
     .community-window {
         margin-bottom: 0;
     }
-}
-
-// The dot ends the first part, so a wrapped line never starts with it
-.community-window-line .community-window:not(:last-child)::after {
-    content: ' ·';
 }
 
 .community-window-compared {
@@ -522,8 +512,6 @@ ol.community-most-active-list {
 
 
 
-.community-most-active-empty,
-.community-people-empty,
 .community-people-count {
     margin: 0;
     font-size: .875rem;
@@ -581,23 +569,8 @@ ol.community-most-active-list {
     }
 }
 
-.community-people-column.is-expanded .community-people-more {
+.community-people-column.is-expanded .show-rest {
     display: none;
-}
-
-.community-people-more {
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: $community-link;
-    font-size: .875rem;
-    font-weight: $font-weight-semibold;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .community-people-foot {

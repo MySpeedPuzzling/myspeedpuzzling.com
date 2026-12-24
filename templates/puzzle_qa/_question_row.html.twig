@@ -18,7 +18,7 @@
     </p>
     {%- set state = entry.routingState() -%}
     {% if state is not null %}
-        <p class="qa-state"><i class="bi {{ state == 'nobody' ? 'bi-info-circle' : 'bi-send' }}" aria-hidden="true"></i> {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
+        <p class="qa-state">{{ include('_icon_named.html.twig', {name: state == 'nobody' ? 'info' : 'bi-send'}, with_context = false) }} {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
     {% endif %}
     <a class="stretched-link qa-row-link" href="{{ path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.id}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-labelledby="qa-a-{{ entry.id }}"><span class="visually-hidden">{{ 'puzzle_qa.open_question'|trans }}</span></a>
 </li>

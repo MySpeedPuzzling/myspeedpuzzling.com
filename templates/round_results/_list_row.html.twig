@@ -1,0 +1,58 @@
+{#-
+    One row of a round's results (docs/features/list-of-times.md "Results of a round"): the row of a list of times
+    (times/_row.html.twig) for a result that opens no window of its own. So nothing is cut or left out here: long names and
+    facts go on on the next line, and what somebody can do with the row stands on it.
+
+    Inputs:
+      - attributes ({name: value}): data-official-entry ...; row_id (string, optional)
+      - ranked (bool): the list has places; place (markup, optional): round_results/_place.html.twig
+      - own (bool): one of the viewer's own
+      - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot); team_name (null|string)
+      - show_tier (bool, optional): false = without the skill tiers; with_card (bool, optional): false = a name opens no card
+      - facts (markup): a `times-fact` each
+      - puzzles (markup, optional): the puzzles a pick round's entry chose; actions (markup, optional): buttons
+      - gap (null|TimeGap): null = nobody is behind anybody here, pieces placed for example
+      - value (markup), unfinished (bool, optional): the value is no time
+-#}
+{%- set named = people|filter(person => (person.anonymousSlot ?? null) is null) -%}
+{%- set nobody_claimed = named is empty -%}
+{%- set several = named|length > 1 -%}
+{%- set gaps_to_show = gap|default(null) is not null and not gap.isNone -%}
+<tr{% if row_id|default(null) %} id="{{ row_id }}"{% endif %} class="times-row times-row-event{{ several ? ' times-row-several' }}{{ nobody_claimed ? ' times-row-faceless' }}{{ not gaps_to_show ? ' times-row-gapless' }}{{ unfinished|default(false) ? ' times-row-unfinished' }}{{ own ? ' is-own' }}" role="row"
+    {%- for name, attribute in attributes %} {{ name }}="{{ attribute }}"{% endfor %}>
+    {%- if ranked %}
+
+    <td class="times-place" role="cell">{{ place|default('') }}</td>
+    {%- endif %}
+
+    <td class="times-people" role="cell">
+        {%- for person in named -%}
+            <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, with_card: with_card ?? true}, with_context = false) }}</span>
+        {%- endfor -%}
+        {%- if nobody_claimed -%}
+            <span class="times-line">{{ include('_anonymous_puzzlers.html.twig', {players: people, team_name: team_name|default(null)}, with_context = false) }}</span>
+        {%- endif -%}
+    </td>
+    <td class="times-more" role="none">
+        <div class="times-under" role="cell">
+            <div class="times-said">
+                <div class="times-facts">
+                    {%- if not nobody_claimed and named|length < people|length %}{{ include('_anonymous_puzzlers.html.twig', {players: people}, with_context = false) }}{% endif -%}
+                    {{- facts|default('') -}}
+                </div>
+                {%- if actions|default('')|trim is not empty %}<div class="times-do">{{ actions }}</div>{% endif -%}
+            </div>
+            {%- if puzzles|default('')|trim is not empty %}<div class="times-puzzles">{{ puzzles }}</div>{% endif -%}
+        </div>
+        {%- if gap|default(null) is not null %}
+
+        <span class="times-gaps" role="none">
+            {%- for sign, seconds in {fastest: gap.toFastest, above: gap.toAbove} -%}
+                <span class="times-gap{{ sign == 'fastest' and gaps_to_show and gap.toFastest == gap.toAbove ? ' is-same' }}" role="cell">{% if seconds is not null %}{{ include('times/_gap_sign.html.twig', {gap: sign}, with_context = false) }}{{ seconds|plainTime }}{% endif %}</span>
+            {%- endfor -%}
+        </span>
+        {%- endif %}
+
+    </td>
+    <td class="times-time" role="cell"><span class="lb-time-value">{{ value }}</span></td>
+</tr>

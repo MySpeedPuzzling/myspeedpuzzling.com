@@ -1114,7 +1114,10 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   nested voice messages run under the lounge lock already held.
 - **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
   (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
-  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`), no device of theirs that can go on
+  air here (`camera_not_ready`: the device holding an entry of theirs on the day - its "I'm ready",
+  `OnlineEntry::$activeDeviceId` - must beat now, `OnlinePresence`; never ready, a pair's partner whose camera is the
+  captain's phone, a lounge visitor in no round, the phone gone). At most `StageGuests::MAX` = 4
   people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
   invitation runs out after 2 minutes, as the studio's does.
 - **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
@@ -1123,11 +1126,22 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
   (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
   (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
-- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
-  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
-  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
-  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
-  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest while **their joined
+  invitation** holds, within the stage's window of the day - **never by a live voice** (2026-12-24: muting to cough
+  threw a guest off). Hidden at once: starting to solve (`stillSolvingAmong`), a Join from before a round of theirs
+  (`takenBeforeTheirRound`, since `answered_at`), a page gone for 62 s (`LiveVideoVoices::pagesAreGone`). Solving does
+  not end the invitation; a guest no longer shown frees the place (`AskToStageHandler` ends such a joined invitation on
+  the next Ask). **Their own microphone off** (Mute on the guest line - the one place: while they stand, the Lounge hides
+  its own Microphone, camera and Raise hand and says "You're on the stage: use Mute above.", `lounge_panel.js` by
+  `compete_video_page.js` `standsOnStage()` / `onStageStanding()`; `StopSpeaking`)
+  keeps them standing, muted: `StageGuests::mutedAmong()` = standing without an open voice, shared per day as the stage
+  is (`StageMutedGuests`); the answers leave them out of `voices` and list their hall ids in `muted` (the tile says
+  "Muted", the host page's guest line "On the stage · Muted"), `me.muted` makes their page publish the camera alone
+  (runtime `speaksNow()`), and Unmute = `AskToSpeak`, which opens the voice of a standing guest at once (a closed
+  lounge, forced hands and the count of 12 do not hold them back). A guest's tap signals `online.stage`
+  (`ApiLoungeVoiceController`). **A host's Mute, a take-out and a ban end the invitation** (after the commit,
+  `RemovedGuestsLeave::leave(stageOnly: true)` from `OnlineModerationActController` and `OnlineLiveVideoVoiceController`;
+  the control room's ban leaves every invitation as before). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
   with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
   `withoutPlayers()`).
 - **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,
@@ -1302,7 +1316,7 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
   the bar every time.
   - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
-    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    off air" (a guest alone on the stage: "On air", `people_on_air_badge` - Track 1), button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
     is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
     about you too.
   - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /
@@ -1539,6 +1553,443 @@ Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)
   `OnlineCallDevicesScriptTest` (headset names, the hint's memory, constraints), `OnlineWatchScriptTest` (two hosts' grid).
 - A private host's tile has no name for others (`people`' `hosts`: name null for a private one, as designed).
 - **Open**: a real two-room echo test; the headset guess against real device names (Windows, Android).
+
+### As built: Bring to the stage (2026-12-24, A3 of design/stage-and-broadcast.md §10)
+
+In a demo the control room's "Invite to the studio" sent a finisher to the round's public watch-page meeting, where
+nobody in the event saw them. Jan: the control room brings people to **the participants' stage** instead.
+
+- **The camera tile's button is "Bring to the stage"** (`console_video.js renderStage()`): the same acts as the lounge
+  moderation's "Ask to the stage" - `online_stage_act` `ask_guest` (participantId) / `thank_guest` (inviteId) on the
+  round's day (`stage_day` = `LiveVideoScope::hall($round)->value`, in the console's video value as `stageDay`), so
+  every rule is `StageGuestRules`' and a refusal shows the server's own words (`online_stage.guests.refused.*`) on the tile.
+- **The tile says what is true** (`console_invites.js stageTileView()` over the stage state's `guests`):
+  somebody not solving while the lounge is open = Bring (disabled with "The stage is full - thank somebody first." at
+  `maxGuests`). Lounge open = the state's `lounge.open` (closed before the day's first start, after "Close the lounge", 2 h
+  after the last end - the server answers `closed`). Not solving = `stageFree()`: a finisher, or anybody while the round
+  waits without a start or has ended **with its extra time over** (the round view's `inExtraTime`, from the live answer's
+  `round.extraEndsAtMs` - `OnlineLiveState::round()`, only in a round with extra time); from a scheduled start through
+  the running round and its extra time only a finisher. The server refuses the same: `StageGuestRules` counts an entrant
+  without a row on the (fresh) board as `still_solving` while the extra time runs (`stillSolvingInExtraTime()`;
+  `LoungeAccess` itself is unchanged, the lounge still opens at the limit); asked = "Asked to the stage - 1:35 left to answer" + Withdraw;
+  on the stage = "On the stage" + Thank you, or "On the stage - nobody sees it now" while the stage's scene shows no
+  people (none, break - `SCENES_WITH_PEOPLE` = host / presentation / results / live, as `stage_layout.js`).
+- **The stage state is read by `StageReader`** (`console_room.js`): `online_stage_state?day=` every 15 s, every 3 s while
+  somebody is asked, every 8 s while somebody stands on it (only their leaving changes a tile), only while the page is shown; a snapshot replaces the older one whole and an older answer
+  never takes back a newer one (`newerStage()`); an act's answer (200 or 409 - both carry the state) is applied at once.
+- **"Stage" in the control room's top bar** (`control.html.twig`, `data-online-tool="stage"`, new tab) - for every round;
+  with video it carries the state: "Live · On the stage: 2 · Asked: 1" (`stageLinkView()`), red while live. The ways
+  row and the ⋯ menu lose their Stage item (`control_video_tool.html.twig` deleted).
+- **Only the control room's "Invite to the studio" goes**: `POST online_studio_invite` answers 409 `studio_retired`
+  after the same authorisation (an old control room open at the deploy says so, nothing is created) - the control room
+  was its only caller; the studio page never invited (it ends, removes, lets speak). **The studio page stays as it was**
+  (the Stage page's "Public broadcast" tab, no link from the control room): the host there is what spectators see on the
+  round's "Watch live" page (`online_watch`, linked from the event page) until the spectators' page of part B replaces it.
+  Kept until then for phones and pages of before: the studio JSON, "Thank you" (`online_studio_end`), the phone's studio
+  code, `InviteToStudio`.
+- Tests: `OnlineConsoleScriptTest` (snapshot, tile states, poll pace, link, reader order, refusals, the real
+  `renderStage()` + acts), `OnlineControlRoomVideoTest` (config, top-bar link, texts, no studio trace),
+  `OnlineStudioControllersTest` (409 `studio_retired`, ending an invitation of before), `StageGuestHandlersTest`
+  (nobody asked while puzzling in the extra time, asked once it ends).
+- Walk (headless Chrome, fake RealtimeKit keys, 1280 + 390): a finisher's tile, a real `ask_guest` refused with
+  `not_in_room` (no hall camera without real video), asked and the Live link from real rows, Withdraw on the real server
+  (the row ended, the tile back to Bring), on the stage, on the stage unseen and full from a rewritten state answer (a
+  guest standing needs a phone in the hall), German at 390 px.
+
+### Stage (A) and Broadcast (B): the model from 2026-12-24
+
+The design of record for what follows is the Stage and Broadcast design (2026-12-24, builders' copy). (A) Stage = a
+Meet-like room of the event day, joining it is going on air; (B) Broadcast = the pro show with scenes, the Live wall,
+overlays and the program page for OBS, off until an organiser turns it on. Nothing is recorded, exported or streamed
+by us. Both are two states of one day: `online_stage.kind` = `stage` | `broadcast`. The sections below are written by
+the PR that builds each part; the stubs say who fills them.
+
+### Spike: two RealtimeKit meetings on one page (PR A0, 2026-12-24)
+
+**Result: go.** One page can be in the hall and in a second meeting (the public stage meeting
+`stage:{competitionId}:{day}`) at the same time, and publish the same camera into both.
+
+How it was measured: our SDK 2.2.0 built through `realtimekit-navigator-loader.js`, our own adapter
+(`realtimekit_session.js` `joinRoom()`) called twice on one page, the dev app (`msp-spike-test`), headless Chrome on the
+Mac with fake camera and microphone, four browsers: a host (1080p camera) and a guest (390×844 window, iPhone user
+agent, 640×360 camera, `limitCamera()` as the Lounge camera) each in both meetings, a host-role watcher in the hall only,
+a hidden `viewer` in the stage meeting only. Runs of 90-160 s, one after another.
+
+| What | Hall only | Hall + stage meeting |
+|---|---|---|
+| Guest (phone-sized) CPU, whole browser, median | 8 % | 12 % |
+| Guest memory (RSS of the browser, max) / JS heap | 1,054 MB / 10 MB | 1,136 MB / 12 MB (+82 MB / +2 MB) |
+| Guest upload (both layers) | 567 kbit/s | 1,098 kbit/s (exactly twice) |
+| Host CPU, 1080p into both | 26 % | 165 % |
+| Host CPU, the stage copy held to 720p (`limitCamera({1280, 720})` on the stage session only) | - | 45-65 % |
+
+- **Both meetings work at once**: the hall watcher saw the host at 1920×1080 and the guest, the hidden viewer of the
+  stage meeting saw both, each meeting with its own peer connections (2 per meeting).
+- **Leave and rejoin one meeting without the other**: the guest left the stage meeting at 75 s and joined it again at
+  117 s. The hall watcher kept receiving the guest's camera the whole time (no gap); the stage viewer got the guest back
+  on the rejoin. Each session publishes its own clone of the page's track (`track_copies.js`), so `leave()` of one stops
+  only its clone.
+- **Hidden viewers are billed**: the stage meeting's session reported `minutes_consumed` 8.2394 = host 2.9566 + guest
+  2.2912 + the hidden `viewer` 2.9916 (RealtimeKit `GET /sessions/{id}/participants`). So a hidden viewer counts in the
+  consumed minutes like any participant, as §6.2 of the design assumed. (The `meeting_id` filter of `GET /sessions`
+  returned the app's sessions of every meeting.)
+- **For S (spectators) to check on real devices**: with two meetings, receivers in **both** meetings saw the host's
+  camera drop from the large to the small layer for about 10 s several times (hall watcher at 116 and 146 s, spectator at
+  43, 73 and 103 s); the hall-only run never did. Whether the cause is the host's CPU (two 1080p encodes) or the
+  module-level maps of `realtimekit_layers.js` (`rooms`, `senders`, one per page, not per meeting) is not known. The
+  720p stage copy (design §6.1) is the first thing to try; it also takes the host's CPU from 165 % to about 55 %.
+- **Caveats**: a desktop CPU without throttling, not a phone - a real iPhone and Android walk stays for S on the
+  sandbox. The fake camera sent 1080p at about 1.0 Mbit/s, not our 2.5 Mbit/s cap (`cameraLayers()`), so a real host's
+  upload into both meetings is up to 2 × 2.65 Mbit/s at 1080p, or 2.65 + 0.6 Mbit/s with the 720p copy (its bitrate
+  is the Lounge's 450 kbit/s + 150). Audio was published into both meetings but not checked at a receiver.
+
+### As built: A0 - foundation (2026-12-24, branch `online-stage-foundation`)
+
+The seams the three tracks build on; nobody edits the shared files below after A0 except the track named.
+
+- **Data.** `online_stage.kind` (`StageKind`: `stage` = A, `broadcast` = B; default `stage`, immutable) and
+  `overlays` (jsonb, the Broadcast's, passed through only for its answer); index (competition, day, kind) - one row per
+  day and kind, `OnlineStageRepository::ofDay(…, kind)` defaults to the Stage, so every reader of the release before reads
+  the Stage. `online_stage_settings` (one row per event, none = all off): `spectators_allowed`, `broadcast_enabled`
+  (+ `broadcast_enabled_at`, the Live wall's consent rule), `stage_screen_share`, the program link's hash
+  (`BroadcastLinkToken`: 32 random bytes, kept as sha256), `youtube_url`. `online_broadcast_seat` (B3 makes them, no
+  handler yet): a commentator's seat per day, host or link (hash), **`public_id`** - its `k:` id in the hall (a column the
+  design's table did not have: the id must not be the row's). Messages `ChangeOnlineStageSettings` (one `StageSwitch` + on/off, merged into the stored switches under the lock -
+  two hosts at once keep both changes; Screen share off takes
+  a shared screen off the Stage at once; Broadcast on/off sends `SignalOnlineEventPeopleChanged`; off drops the program
+  link), `RegenerateProgramToken` (refused `broadcast_off`) - both under `StageLock`. Duplicating an event copies the
+  switches only. Migration `Version20261224004529` (generated).
+- **Which act a kind takes** = `StageActPolicy::refusalFor()`, asked by `SetOnlineStageHandler` before it makes a row:
+  the Stage refuses `scene`, `go_live`, `off_air` (`scene_retired`), `share` while its switch is off (`screen_share_off`)
+  and `seat_on`/`seat_off` (`not_for_this_stage`); the Broadcast takes everything, only while it is on (`broadcast_off`).
+  New acts: `slide_off` (the call again, the slide stays chosen), `seat_on`/`seat_off` (a seat of that day, not removed).
+  `OnlineStageActController` reads `kind` (missing = stage, unknown = 422).
+- **The Stage's answer is derived** (`StageOnAir::forStage()`; the Broadcast keeps `of()`): joining is going on air - the
+  hosts who joined and are there (camera or microphone; a reloading one behind), never a seat; `live` = any of them or a
+  guest standing (a guest stands without any host); a slide or a host's screen = `layout: presentation`, else
+  `call`. `scene` stays in the old words (`host` / `presentation` / null) so phones open at the deploy draw it as before;
+  nobody there = `scene: null` - never "We'll be right back". `changesAtMs` while live. `StageHostView` takes `live` from
+  the answer. Answer fields `kind`, `layout`; cache keys per kind (`online_stage.v3.`). `OnlineStageView::forPublic()`
+  = the answer for spectators (no draft, no player, no guests, no `id` in any reference - only video ids) - S calls it
+  (pinned in `StageGuestHandlersTest`). A `camera` reference (only in stored rows of before, no act makes one) has no
+  video either, so it resolves to nothing there on purpose.
+- **Video.** `LiveVideoScope::stage()` = `stage:{event}:{day}`, read back by `fromValue()`; `LiveVideoRoomKind::Stage`
+  is never asked for by a page (`askable()` in both token controllers). `LiveVideoKeys`: `stageWatcher()` (hidden viewer),
+  `stageHost()`, `stageGuest()` (the ban checks as in the hall), `program()` (hidden viewer of the hall, no `*`),
+  `commentator()` (`k:` + the seat's `public_id`, host role for a host's seat, no `*` in its voices - as `program()`). Prune: stage rooms go with the event.
+  In `RealtimeKitRequestsCarryNothingOfOursTest`.
+- **Card** "Stage and spectators" on Online timing (`_stage_card.html.twig`, `OnlineStageSettingsController`: sends the
+  turned switch only, 303 to `#online-stage-card`). The switches do nothing visible yet but Screen share: S reads
+  Allow spectators, B reads Broadcast.
+- **Pages.** `stage_layout.js` returns `layout` and `empty` (a call nobody is in) beside the old fields. The scene
+  buttons are `online_stage/_scenes.html.twig` and their code `assets/online/stage_scenes_host.js` (scenes, suggestion,
+  Go live / Off air, the Live preview and wall - B's); the Stage page prints neither, so its one solid button after the
+  camera is none. Its start button is "Join the stage" with "Everyone on the stage and in the Lounge sees and hears you
+  once you join." under it until the host is in (joining is going on air, design §4.1). It also has "Back to the call" while a slide is on (`slide_off`, `slideOffShown()`), and Share
+  only while "Screen share on the stage" is on (`StageHostView` `screenShare`, `shareShown()`; a screen already shared
+  stays stoppable; an answer without the field = as before). `assets/online/stage_public_room.js` is empty, called once a page is in the hall (hosts' page,
+  `compete_video_runtime.js`) - S's.
+- **What the Stage page has lost until B1**: the Live scene (puzzle wall), Results and Break, Go live / Off air. The
+  stage answer of `/api/compete/{token}/stage` carries no `wall`; the canaries say so (Blocklist, PrivateProfile, Draft)
+  and B adds its own cases for the program's wall.
+
+### As built: A - Stage
+
+Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §12 of the stage-and-broadcast design).
+
+- **A guest stands without a host and with the Lounge closed.** The stage window is `StageGuests::isWithinWindow()`:
+  from the lounge day's `opensAt` up to (not including) `closesAt()`. `StageGuestRules` lets Ask and Join through a
+  closed Lounge inside that window (still refused: `taken_out`, `still_solving`, the day over). The Lounge's own
+  switches leave the stage alone: Mute everyone and Close the Lounge skip the voices of guests standing on the Stage
+  (`ChangeOnlineLoungeHandler::standingGuests()`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
+  off.
+- **`voices`** (beside `stage` in `GET /api/compete/{token}/stage`, also in the hosts' state): the hall ids of
+  everybody on the Stage now, the hosts' video ids and the spotlight's guests, `[]` off air. A host the viewer blocked
+  keeps the voice (hosts keep the one-way rule, design §9.1), a blocked guest is left out like their picture. The
+  pages play exactly this list for the stage (`host_voices.js` takes a list; `true`/`false` = an answer of before);
+  the runtime adds it to `setVoices()` and the stage's cameras to `setCameras()`, so a guest is heard and seen with
+  the Lounge closed or not listing them.
+- **Standing there**: the stage panel hands the runtime `standing` + `standingAsOfMs` (the read that said so started
+  after the hall's join - `standsNow()`, the same rule as the lounge's camera and microphone); the camera device then
+  publishes camera and microphone for the stage, and `compete_video_page.js` keeps the camera running
+  (`stageHoldsCamera`). Two paired devices: the filming one shows no stage and receives none of it, but gets `standing`
+  - it holds the camera role, so it is the one on air; the other device shows the guest line.
+- **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
+  every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
+  standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
+  (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. Nobody else yet =
+  "Everyone watching sees and hears you." without a count (`compete.stage.truth_alone`), the guest line without one.
+  A presence error counts 0, logged at info.
+- **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
+  above the result's window (z-index 1075 over 1070): "The hosts ask you to the stage." + "Everyone watching sees and
+  hears you · 23 watching", Join / Not now; Escape (`cancel`) and Android's Back (`close()` by
+  native_overlay_controller.js, the last `dialog[open]` - the prompt moves to the end of `.compete` while open) = Not
+  now, which frees the place; the page's own close is not. iPhone app: a bottom sheet; Android:
+  a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
+  **A device that can't go on air** (the video page's `canStand()` = `hallPlan()` gives it no camera role - never
+  "I'm ready" there; a pair's Done device keeps Join, its filming device goes out): the prompt says "Your camera isn't
+  set up on this phone." instead of the truth and offers only Not now; unknown (no plan yet) = Join, the server
+  refuses what nobody could see (`camera_not_ready`, the hosts read its words on the tile). The control room shows
+  Bring disabled with "Camera not set up" below and on hover for somebody whose phone never got ready in the round or
+  is offline (`participantView()` readiness / online, `stageTileView()` `noCamera`; staying = unknown = Bring).
+- **Never "Someone" for yourself**: a guest alone on the stage reads "You're the only one on the stage." on their own
+  page (`stage_only_you`) - in the call too, where the cameras would be (`compete-live-stage__alone`; their own page
+  draws no tile of them). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
+  (`compete_video_page.js` `loungeCameras()`; the runtime keeps their camera for the stage's tile, one voice per
+  identity - the hosts' `LoungeSound` plays the stage's voices and leaves them out of the Lounge's).
+- **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
+  Stage and no slide or shared screen = everybody as equal tiles - on a guest's own phones the others only
+  (`callView(…, {without})`, keyed by the person; alone there: the results and their line) (hosts first, then guests; one column for one person,
+  two otherwise), the live results beside it on a computer and under it on a phone (`[data-main="call"]`). Without a
+  guest the layout stays (`stage_layout.js`). The hosts' preview draws the same call inside "What everybody sees",
+  each tile named (a guest by `people.person()`); an empty Stage shows the event's logo above "The stage is empty".
+- **"Hear the stage"** (`lounge_talk_panel.js`, the solver's switch, key `msp:compete:hear-talk` as before): reads
+  `…/stage?hear=1`, which tells somebody still solving `live` + `voices` only, and plays those voices - never the
+  Lounge, never a picture, never a microphone. The Lounge (`…/venue`) is not read while solving any more.
+- **"Listen to the Lounge"** (hosts, `lounge_sound.js`): off by default, a new key `msp:stage:listen-lounge` (the old
+  one turned on by itself when the host joined with sound); joining never turns it on. People on the Stage are always
+  heard (`setStageVoices()`), and the switch's line counts the Lounge only.
+- **"Watch the stage here"** (a pair's partner phone, which has no part in the video): one tap joins the hall as a
+  screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos, never the participants' strip
+  even with "Participants see each other" on - `stageOnly`), never by itself; it leaves
+  when the stage panel goes.
+- Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
+  order (§12.6) is a follow-up of the control room.
+- **A draft event has no Stage**: `OnlineStageView` answers `stage: null` for a competition hidden as a draft (A0), so an
+  organiser's test run on a draft sees none - walked 2026-12-24, left as it is (docs/TODO.md).
+- **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
+  "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
+  ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
+
+### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
+
+Jan's decisions (design/stage-and-broadcast.md §6.1, §7, §9): "Allow spectators" is a switch per event, off by default.
+On = a public watch-only page of the Stage, its cameras played straight from RealtimeKit next to live results; off = no
+public page. No recording, no livestream, no Cloudflare Stream. A spectator's key never reaches the hall.
+
+**The switch is read** (A0 stored it, nothing read it): `OnlineStageSettingsRepository::switchesOf()->spectatorsAllowed`
+by the gate below, both publishers' keys, the phones' settings (`OnlineParticipantSettings::of($round, $spectatorsAllowed)`
+= `settings.studio`, the link "Watch live" on a compete page - the round's own `studio_enabled` is read no more; the
+settings hash folds it in: `OnlineRoundState`, `OnlineAccessLight`, `OnlineRoundSettingsLiveUpdates`) and "Watch live" on
+the event and edition pages (`GetEditionRounds` selects `spectators_allowed` in its rounds statement - no statement more,
+`OnlineWatchLinkTest`; `RoundsTimelineBuilder` links a round only with video + the switch). A change of it is
+`SpectatorsSwitched` (dispatched by `ChangeOnlineStageSettingsHandler` after its commit, `HandledOutsideTransaction`):
+every online round's phones hear `online.settings`, every day's pages `online.stage` (an open page reads again and
+closes), and off also takes everybody out of each day's public stage meeting (`RemoveFromLiveVideo`, the whole scope).
+Each part alone; a failure is a warning, the pages catch up by polling.
+
+**The page** `online_stage_watch` - `/online-souteze/{competitionId}/scena/sledovat`,
+`/{en,de,es,fr,ja}/online-competitions/{competitionId}/stage/watch` - `?day=` a hall scope (the event's days as chips,
+default the day now or next), `?obs=1` the video alone (no bar, side or curtain; transparent). `no-store`, `noindex`, no
+session for a guest. Its reads `…/state`, `…/people` (GET) and `…/token` (POST), all JSON, `no-store`.
+- **Who** (`OnlineStageWatchGate::open()`): a public event (a draft, pending or rejected one: its editors only, told so on
+  the page), "Allow spectators" on, a media server, a day of the event with a round on live video - otherwise
+  `StageWatchDayNotFound`: the page answers 404 with a polite one-thing page (`closed.html.twig`, reason `off` or
+  `no_video`, "Go to the event"; under OBS an empty page), the reads 404 `not_found`.
+- **State** (`StageWatchState`): `OnlineStageView::forPublic()` (no draft, no ids, `guests` and `quiet` empty) filtered
+  by this viewer's people answer - a guest not named to them leaves, a host they blocked keeps the voice as
+  `{kind: host, video: null, hidden: true}`; `round` = the round now's name + clock (`RoundStopwatchState`); `results` =
+  the live board's official and just-finished rows, ≤ 10, names only (a row with somebody not named is left out, places
+  kept); `serverNowMs`. Signed out = one shared answer for 2 s, forgotten with the stage's and the board's generations
+  (200 spectators after a signal = one build); signed in = built for the viewer.
+- **People** (`OnlinePeople::forStageWatch()`, the one method S added there): the guests standing (keyed by their video
+  id, never a participant id) and the hosts, blocks **either way** left out, and **a public page reveals nobody**: a
+  private player has the organiser's name and no picture for everybody, her friends too (`revealed` emptied; hosts named
+  only to themselves).
+- **Key** (`OnlineStageWatchTokenController`): `LiveVideoKeys::stageWatcher()` = a hidden `viewer` of
+  `stage:{event}:{day}` hearing everybody, `s:` + random, called `Guest`. Limits: `online_watch_ip` per address (429 +
+  Retry-After), `ONLINE_WATCH_MAX_SPECTATORS` per meeting (default 200, RealtimeKit's own count through
+  `StudioSpectators::admitToStage()` - the studio's window and lock under the meeting's key) → 409 `stage_full`,
+  `video_unreachable` 503.
+- **Script** `online_stage_watch_controller.js` (lazy, entry `online_watch`): no video before the page is open and shown;
+  `stage_layout.js` decides what is drawn (grid, or the main picture with the others small), `people.js` names it and
+  subscribes nobody it does not know (fail closed); results by `stage_results.js`; Mercure `online.stage` / `online.board`
+  + a 15 s poll, reads spread over 2 s; hidden 60 s = leaves the meeting, shown again = reads and joins; sound needs a tap
+  ("Sound on"), Mute after. Curtain states: connecting, empty, full, lost, unreachable, reconnecting, closed (a 404 of
+  the state closes the page at once). Texts `online_stage_watch.*` in 6 locales (cs/de ty/du).
+
+**Who publishes there** (`assets/online/stage_public_room.js`, A0's empty seam filled): a host on the Stage page (key
+`POST /online-stage/{competitionId}/public-key` `{day}`, `OnlineStagePublicKeyController`, the stage tab's own rights:
+422 `unknown_day`, 409 `spectators_off`) and a guest standing on the stage (`POST /api/compete/{token}/stage/public-key`,
+`ApiStagePublicKeyController`: 409 `spectators_off` / `not_standing`, 403 `video_banned`; `stage_panel.js` tells
+`standingOnStage()` from the stage answer). `joinPublicRoom()` never throws: it mirrors the hall session's own
+publications (`publish` / `unpublish` / `replaceTrack`, mute and unmute) into a second session limited to 1280×720 for a
+host, 640×360 for a guest (the spike: a 720p copy), subscribes to nobody there, and after a refusal or a lost meeting
+asks again every 30 s. Same ids as in the hall (`h:` / `p:`), so the stage answer's refs match.
+
+**Standing ends = out of the meeting, by the server** (review of #1405: a guest who began solving kept mirroring their
+puzzle camera there, where a spectator's key may subscribe to it directly). The page: `stage_panel.js` says
+`standingOnStage(false)` when it unmounts (their round's countdown and start are no screens of it), and a hidden page
+(`pagehide`) leaves the meeting at once, hosts' too (back from the back/forward cache = asked again). The server, never
+relying on a page: **`StageMeetingRemoval::tidy($round)`** - a reconcile, not "remove X", since standing is derived
+(`StageGuests`: the joined invitation, their page, the round's clock - never the voice): every participant member of the day's stage meeting whom
+StageGuests does not show now is deleted there (`RemoveFromLiveVideo` with the stage scope - the hall keeps them; a stale
+second Thank you never takes out somebody standing again). Called after the commit by a host's Thank you
+(`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
+(`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
+and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute
+(`OnlineModerationActController`) and a control-room mute (`OnlineLiveVideoVoiceController`), both ending the stage
+invitation first (`RemovedGuestsLeave`, `stageOnly`); a Done taken back thanks them (`LoungeSolvingAgain`). "Mute
+everyone" and closing the lounge tidy and leave the guests in; the guest's own microphone off or "Raise hand" keeps them
+standing, muted (as built "A - Stage": self-mute), so `ApiLoungeVoiceController` does not tidy. A ban or a take-out and "Allow spectators" off
+delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
+`StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
+refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked
+again once its participant was made, with the day's rounds and lounge read again from the database
+(`LiveVideoKeys::stageGuest()` → `tidy(asItIsNow: true)` → `NotStandingOnStage`, deleted again - a Thank you or a countdown
+while the key was made). A1's guest lifecycle calls `tidy()` wherever it ends a standing too. `StageMeetingRemovalTest`;
+harness cases for the unmount at the countdown and `pagehide`.
+
+**The studio's old addresses**: `online_watch` (`/online-rounds/{roundId}/watch`) → 302 to the round day's stage page
+(`?obs=1` kept) while spectators are allowed, 404 while not; `online_watch_token` → 404 `watch_moved` always (an old page
+open stops asking); `…/watch/people` and `…/watch/puzzle` stay (the control room's puzzle card reads the latter). The
+old template and script stay until the cleanup (docs/TODO.md).
+
+**Known limits**: two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
+count yet; the compete page's "Watch live" still goes through the 302.
+
+**Tests**: `OnlineStageWatchControllerTest` (page, closed, draft, key + cap, old addresses, both publishers' keys),
+`OnlineWatchControllerTest` / `OnlineWatchTokenControllerTest` (the moved addresses, the cap's env and the address
+limit), `OnlineWatchLinkTest`, `SpectatorsSwitchedHandlerTest`, `StageWatchScene` in the Blocklist (host, guest either
+way, results), PrivateProfile (guest + result, also for her friend), Draft and HtmlEscaping canaries, the stage-slide
+secret in `SecretPuzzleRoutesTest`, harness `tests/online-stage-watch-harness.mjs` (`OnlineStageWatchScriptTest`).
+
+**Walked** (2026-12-24, real RealtimeKit on the local stack, headless Chrome with fake camera and microphone): the page
+closed while the switch was off; the host turned "Allow spectators" on in the Online timing card and joined the Stage;
+two spectators (390 px and 1280 px, not signed in) played the host's camera and voice from the public stage meeting; a
+puzzler finished, was asked to the stage from the moderation page and joined - both spectators played host and guest
+side by side, the stage meeting holding exactly those two; the switch turned off closed both pages within 7 s ("The
+stage is closed"), emptied the stage meeting (the hall kept host and guest, the host stayed on air) and a new visit
+answered 404. Mercure was not reachable from the walk's browsers, so that close came from the removal from the meeting
+and the state's 404, not from the push (its topics are the public stopwatch topics). Found on the way and fixed: the
+page's texts were escaped twice (no script ran; the page test now decodes every value), and the closed page kept a
+ticking clock and the last results (`close()` stops reading and hides them). Note for walks: a walk server shares the dev Redis with other worktrees' walks of the same fixture event -
+give it its own Redis databases (`-e REDIS_CACHE_DSN=…/13 -e REDIS_STATE_DSN=…/13`).
+
+### As built: B - Broadcast
+
+Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three PRs; this section grows with each.
+
+**B1 - the director page (2026-12-24).**
+- **Page** `online_broadcast` (`/en/online-competitions/{id}/broadcast`, cs `/online-souteze/{id}/vysilani`, `?day=`,
+  `?round=` = that round's day) - the event's hosts only (`COMPETITION_EDIT` + `ONLINE_ROUNDS_MANAGE`), `no-store`,
+  `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`; quiet for announcement modals, no pull-to-refresh in the
+  apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". The way in: "Open the Broadcast" on the
+  Online timing card's Broadcast row while the switch is on (`_stage_card.html.twig`) and, since B2, the Stage's own second tab (shown while the switch is on). **While the event's "Broadcast" switch is off
+  the page is one notice** linking the switch (`online_links#online-stage-card`) and every act is refused 409
+  `broadcast_off`. The studio page `online_studio` stays as it is in B1: it is still the hosts' only way into the public
+  "Watch live" meeting until S replaces it; since B2 it is a 302 to this page while the switch is on, else to the Stage.
+- **State** `online_broadcast_state` = `BroadcastHostView`: the broadcast row's preview (`OnlineStageView::preview(…,
+  Broadcast)`), its own `version`, the chosen `scene`, `live`, the day's slide deck (the Stage's one deck, read-only here:
+  added and ordered on the Stage tab), `overlays`, `clock` (the round now, `ofOnlineRound()`), `results` (Results / Live
+  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - the program's own is `forProgram()`, B2),
+  `suggested`, `screenTaken`, `me.sharing`, and the **line-up**: the Stage's hosts on air and standing guests, each with
+  `hidden`.
+- **Acts** `online_broadcast_act`: the Broadcast's StageActs through `SetOnlineStage` with `kind: broadcast` and the
+  broadcast row's number (`scene`, `go_live`, `off_air`, `slide`, `next`, `back`, `slide_off`, `share` + `replace`,
+  `stop_share`, `seat_on` / `seat_off`; `join` / `leave` are the Stage's = 422); `overlay` + `name` + `on` and `hide` /
+  `show` + `kind` (`host` | `participant`) + `id` → `ChangeBroadcastShow` (no number: one switch each, merged; StageLock;
+  it moves the row's `version` too, so a page sends the number of its last answer). After any act only the hosts' topic
+  hears `stage.signal` (`StageSignal::broadcastChanged()`): the phones' answer is the Stage's, never `online.stage` to the
+  whole event for a director's click.
+- **Who is on the Broadcast** (`OnlineStageView::compute()`, broadcast branch): the Stage row's hosts on air and its
+  guests, minus whom the director hid (`BroadcastOverlays`, stored in the broadcast row's `overlays.hidden`; the fallback
+  camera never brings a hidden host back); the broadcast row's own `on_air` holds commentator seats only (B3). **The
+  hidden ids never leave the server**: a page gets `BroadcastOverlays::answer()` = the five overlays (`name` and `logo` on
+  by default, `clock`, `results`, `soon` off) - `BroadcastOverlaysTest`, `OnlineBroadcastEndpointsTest`.
+- **The page** (`online_broadcast_controller.js`): joins the hall with the host's key (`online_video_token`), receives only
+  what the preview shows, muted; the picture = `broadcast_program.js` `ProgramPicture` (the pure `stage_layout.js`, a
+  `seat` placed like a host's camera by `programStage()`, the Live scene's grid through `stage_scenes_host.js`), the
+  overlays = `broadcast_overlays.js` `OverlayLayer` (HTML over the picture; filled only when its words change - the clock
+  ticks every second on the server's time and counts on through the extra time with "Extra time" beside it -
+  `inExtraTime()`; the suggested scene stays Live until the extra time is over, `RoundClock::ofOnlineRound()`). Scenes, suggested scene, Go live / Off air: `stage_scenes_host.js` +
+  `online_stage/_scenes.html.twig` (`controller` variable). The page publishes nothing but a screen the director shares:
+  the picker, a beat to the Stage's act with its own device id (`msp:broadcast:device`, StagePresence `screen`), then the
+  Broadcast's `share`; Stop or the page going = `left` for that device only. Pure parts:
+  `tests/online-broadcast-harness.mjs`.
+
+**B2 - the program page for OBS, "Watch the broadcast", the consent line (2026-12-24).**
+- **The link**: "Make the link" on the director page's "Program for OBS" card (`online_broadcast_program_link`, POST,
+  the event's hosts, StageHostApi write) = `RegenerateProgramToken` with a new `BroadcastLinkToken` (43 characters
+  base64url; only its hash is stored). The answer carries `programUrl` once (`no-store`, `?lang=` the director's
+  language) - the director state only says `hasLink`. A new link or "Broadcast" off (`OnlineStageSettingsController`)
+  kills the old one at once: its pages 404 and its participant is deleted from every day's hall
+  (`ProgramKeys::removeOf()` → `RemoveFromLiveVideo` with the day's scope, never `everybody`).
+- **The page** `online_program` (`/program/{token}`, locale-free, `?lang=`, `?day=`) - stateless firewall, no session,
+  no cookie, no analytics, `private, no-store`, `noindex`, `Referrer-Policy: same-origin`; 1920 × 1080, transparent,
+  nothing but the picture and the overlays (`online_program.js` → `assets/online/program_page.js`, the director's
+  `ProgramPicture` + `OverlayLayer`; never an operator text). A 404 anywhere (a new link, Broadcast off, a draft) =
+  the page leaves the hall and goes blank (`data-gone`). Rate limit `online_program` 180/min per link (`ProgramApi`).
+- **Its reads**: `/state` (`ProgramState`) = `forPublic(…, Broadcast)` + `voices` + overlays + clock + results (top 10,
+  ids only) + `wall`; `/people` = `OnlinePeople::forProgram()` - only whom the answer may show, public forms (a private
+  player under the event's name, no card, no following); `/key` (POST) = `LiveVideoKeys::program()`: a hidden viewer in
+  the hall, one participant per link (`s:` + 16 hex of the link's hash, recorded as a member so it can be deleted),
+  hearing exactly `voices`, valid until the day's last round + 1 h, at most 6 h. **Its signal**: the hosts' topic
+  (`stage.signal`, `broadcastChanged()` now forgets the shared answer first) and the day's stopwatch topics; any message
+  = one read (debounced, jittered), else a poll every 10 s; each read with `?page=` beats "Program pages open: N" on
+  the director's card (`ProgramKeys::connected()`, 25 s).
+- **Who is heard** (`OnlineStageView` broadcast `voices`): while on air only - the Stage's hosts on air and its guests
+  standing, each not hidden from the Broadcast, and the seats on air; exact ids, never `*` (`<audio autoplay>` per
+  voice, each asked for with `setSubscribed(true)` - the page receives only what it asks for; OBS needs "Control audio
+  via OBS"). **Off air the program shows one calm frame** (coordinator 12-24): `ProgramState` sends no stage, voices,
+  results or wall, only `offAir {name, logo}`; `OverlayLayer` (`offAirFrame()`) draws "Starting soon" while that overlay
+  is on, else the event's logo, the event's name under both - never the slide, Results or a camera the director left on.
+  The director's preview keeps showing the chosen scene (it passes no `offAir`); `/people` names nobody off air. Harness
+  scenario "the program off air", `OnlineProgramEndpointsTest::testOffAirTheProgramShowsOnlyTheNeutralFrame`. A slide on
+  the program has an empty alt and stays hidden until its picture loaded (`pendingUntilLoaded()`, `onAir`): a failing or
+  loading slide leaves the calm background, never a broken icon or its words. The name
+  pill's tile rule is a class there (`is-named`), not `:has()`.
+- **The Live wall on the program** = `LoungeWall::forProgram()` with `GetBroadcastWallConsents`: only a participant of
+  the round whose `consent.given` carries `broadcast: true` and was both received and stamped on the phone after the
+  switch went on (`broadcastEnabledAt`), and nobody the camera films withdrew their media consent or has a live video
+  ban (a take-out is one) - in a pair/team round every member of the entry's team in that round, not only the one whose
+  phone agreed (`GetBroadcastWallConsentsTest`). The director's preview keeps `forHosts()` and the card says "Puzzle cameras the program may show: N of M".
+- **The consent line** (`compete/_consent_text.html.twig` `consent_video_broadcast`, the welcome's summary
+  `consent_summary_broadcast`): shown while the event's Broadcast is on (`broadcast_line`, fixed at the page's load -
+  `data-compete-broadcast-line-value`). The phone stores with the agreement whether its card carried the line
+  (`saveConsent(…, broadcast)` / `loadConsentBroadcast()`; a pair/team round: `progress.teamConsentBroadcast`) and
+  `consent.given` says `{broadcast: true}` only then (`consentData()`, compete_flow.js): an agreement from before the
+  line, carried into a later round, never puts anybody on the wall. **Not asked again** (Jan, 12-24): whoever agreed on
+  a card without the line competes on as before and simply stays off the wall; only agreements on cards shown after the
+  switch, carrying the line, count (a new pair/team round or a new device shows a new card). The server stores the data
+  as sent and counts only `broadcast: true` later than the switch. Harness scenario "the broadcast line".
+- **"Watch the broadcast"** `online_broadcast_watch` (`/en/online-competitions/{id}/broadcast/watch`, cs
+  `…/vysilani/sledovat`, `?day=`): the organiser's own YouTube stream beside our live results (under them on a phone),
+  in the stage watch's dark frame (`online_watch` entry, `_online-broadcast-watch.scss`). **It exists only while the
+  Broadcast is on and has a YouTube link** (`BroadcastWatchGate`: visibility as the stage watch - a draft for its
+  editors only, `DraftNotVisible` - then `broadcastEnabled` + `YoutubeVideoId`; "Allow spectators" decides nothing
+  here); else the closed page with 404. **Performance first**: the first answer is YouTube's still
+  (`i.ytimg.com/vi/<id>/hqdefault.jpg`, preconnected), a Play button, the round's clock and the results in HTML - no
+  iframe, no YouTube script before a tap; then `youtube-nocookie.com/embed/<id>?autoplay=1&playsinline=1&rel=0`
+  (`online_broadcast_watch_controller.js`; `sandbox="allow-scripts allow-same-origin allow-presentation"`,
+  `referrerpolicy="strict-origin-when-cross-origin"`). The results fold says "ahead of the video" (YouTube runs 10-30 s behind).
+  `no-store`, `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`. State `online_broadcast_watch_state`
+  (`BroadcastWatchState`: `video`, `round {name, clock}`, `results` = `StageWatchState::results()` with
+  `OnlinePeople::forStageWatch()` names - blocks either way, a private player under the organiser's name; signed out
+  one shared answer per day + video, 2 s, the board's generation; limiter `online_watch_people_ip`), read on the day's
+  stopwatch topics, every 15 s and when shown again; a 404 = the page says the broadcast ended and drops the player.
+  **No site-wide CSP exists** (only the embeds' own), so design §6.4's `frame-src` step has nothing to extend. The
+  gate follows §6.4 (Broadcast on + link; Jan's "only as long as there is broadcast to an external source", design §4.4
+  fixed to match 12-24). **The event page** (`_round.html.twig`, `_round_results_inline.html.twig`) links it per round
+  as "Watch the broadcast" (`data-round-watch-broadcast`, its day's `?day=`) next to "Watch live" when both exist: a
+  public page, a round with online timing, until a while after it (`RoundsTimelineBuilder::stillWatchable()`), riding
+  on GetEditionRounds' rounds statement (`broadcast_youtube_url`, `OnlineWatchLinkTest`, the draft canary).
+- **The director's YouTube card** (aside, after "Program for OBS"): `online_broadcast_youtube` POST `{url}` (`""` =
+  remove) → `ChangeBroadcastYoutubeLink` (StageLock; 409 `broadcast_off`; 422 `not_youtube`) - any YouTube shape
+  (watch, youtu.be, live, embed, shorts) is kept as one plain watch link (`OnlineStageSettings::youtubeStream()`, the
+  link stays when Broadcast goes off); the answer and the director state's `youtube {url, watchUrl}`. The card says to
+  allow embedding in the stream's YouTube settings (`online_broadcast.youtube.embedding`) - a real check is a TODO.
+- **The ways in**: the Stage's second tab "Broadcast" (only while the switch is on, `online_stage/page.html.twig`);
+  `online_studio` → 302 to `online_broadcast` while it is on, else `online_stage`; the old `online_watch` → the stage
+  watch while spectators are allowed (`?obs=1` kept), else "Watch the broadcast" when it exists (never for `?obs=1`),
+  else 404.
+- **Privacy policy** (`LEGAL_TEXTS_V2`, `UPDATED_ON` 2026-12-24): the online section's YouTube bullet (the stream is the
+  organiser's, the camera only after the line, the player only after a tap, the still from YouTube's image server) and
+  its closing sentence (only the organiser's broadcast can reach YouTube).
+- Tests: `OnlineProgramEndpointsTest`, `OnlineBroadcastWatchTest`, `YoutubeVideoIdTest`, `DraftCanaryTest`,
+  `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `HtmlEscapingCanaryTest` (`BroadcastWatchScene`),
+  `OnlineTokenRedactorTest` (`/program/<token>` in every shape), `RealtimeKitRequestsCarryNothingOfOursTest`.
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -3489,6 +3940,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `camera_mode`, `confirmation` | same | how people take part, how results are confirmed |
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
 | `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
+| `extra_minutes` | same | extra time after the limit (`extra-time.md`) |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |

@@ -32,8 +32,8 @@
                 {% endif %}
             </span>
             {% if not is_max %}
-                {# In the level's colour band, like the ring next to it (design-spec §9) #}
-                <span class="recap-bar xp-level-band-{{ xp_level_band(profile.level) }}" aria-hidden="true">
+                {# The look of _progress.html.twig, its own element: it runs from where the level was to where it is #}
+                <span class="recap-bar" aria-hidden="true">
                     <span class="recap-bar-fill" style="--from: {{ component.previousProgress }}; --to: {{ progress }};"></span>
                 </span>
             {% endif %}
@@ -49,12 +49,12 @@
                 {%- endif -%}
             </span>
         </span>
-        <i class="ci-arrow-right recap-row-chevron" aria-hidden="true"></i>
+        <i class="bi bi-chevron-right recap-row-chevron" aria-hidden="true"></i>
     </a>
 
     {% if mode == 'receipt' %}
-        <details class="recap-receipt">
-            <summary>{{ 'recap_progress.receipt.summary'|trans }}</summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'recap_progress.receipt.summary'|trans, more: true, class: 'recap-receipt'}} %}
+            {% block body %}
             <ul class="recap-receipt-lines">
                 {% for line in component.lines %}
                     <li><span>{{ component.lineLabelKey(line)|trans }}</span><span class="recap-receipt-amount">+{{ line.amount }} XP</span></li>
@@ -68,7 +68,8 @@
                 <li class="is-total"><span>{{ 'xp.receipt.total'|trans }}</span><span class="recap-receipt-amount">+{{ solve_xp }} XP</span></li>
             </ul>
             <a href="{{ path('xp_history') }}" class="recap-receipt-link">{{ 'recap_progress.receipt.history_link'|trans }}</a>
-        </details>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 
     {% if animate and milestone %}

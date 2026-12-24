@@ -562,7 +562,7 @@ export class PeopleListView {
 
         const same = this.model.peopleNamed(name).filter((other) => other.id !== action.personId);
         const text = same.length > 0 ? `${this.t('people_added', { name })} ${this.t('people_same_name', { name: same[0].name })}` : this.t('people_added', { name });
-        this.addedElement.innerHTML = `<span>${escapeHtml(text)}</span> <button type="button" class="btn btn-sm btn-link" data-open="${escapeHtml(action.personId)}">${escapeHtml(this.say('add_open', { name }))}</button>`;
+        this.addedElement.innerHTML = `<span>${escapeHtml(text)}</span> <button type="button" class="link-button" data-open="${escapeHtml(action.personId)}">${escapeHtml(this.say('add_open', { name }))}</button>`;
         this.addedElement.hidden = false;
         this.context.announce(text);
     }

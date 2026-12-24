@@ -17,7 +17,7 @@ final class PrivacyPolicyController extends AbstractController
      * to change. It is the day a changed text goes live, not the day it was written: for the online venue's texts see the
      * go-live list in docs/features/online-competitions/venue.md §7.
      */
-    public const string UPDATED_ON = '2026-12-22';
+    public const string UPDATED_ON = '2026-12-24';
 
     public function __construct(
         // The drafts (*_v2 texts: the apps, the minimum age, the community rules) wait for Jan's approval -

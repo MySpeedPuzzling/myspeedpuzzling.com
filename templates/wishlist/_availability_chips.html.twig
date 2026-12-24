@@ -7,14 +7,16 @@
 {% set asked = wishlist_availability.askedFor(item.puzzleId) %}
 
 {% if offers is not null or owners is not empty or asked is not empty %}
-    <div class="wishlist-availability d-flex flex-column gap-1 mt-1 fs-sm">
+    {# Links under each other stand far enough apart for each to keep its 44px #}
+    <div class="wishlist-availability d-flex flex-column {{ (offers is not null ? 1 : 0) + asked|length > 1 ? 'gap-4' : 'gap-1' }} mt-1 fs-sm">
         {% if offers is not null %}
             <div class="d-flex flex-wrap align-items-center gap-1">
                 {% set list_url = collection.collectionId|default(null) is not null ? path('collection_detail', {collectionId: collection.collectionId}) : path('wish_list_detail', {playerId: collection.playerId}) %}
-                <a href="{{ path('marketplace_puzzle', {puzzleId: item.puzzleId, return: list_url, return_title: collection.name}) }}"
-                   class="badge rounded-pill bg-danger text-white text-decoration-none">
-                    {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'wishlist_availability.offers'|trans({'%count%': offers.offers}) }}
-                </a>
+                {{ include('_label.html.twig', {
+                    kind: 'offer',
+                    url: path('marketplace_puzzle', {puzzleId: item.puzzleId, return: list_url, return_title: collection.name}),
+                    label: 'wishlist_availability.offers'|trans({'%count%': offers.offers}),
+                }, with_context = false) }}
                 {% if offers.shipsToViewer is not null %}
                     {% if offers.shipsToViewer > 0 %}
                         {{ include('_label.html.twig', {kind: 'ships', label: 'wishlist_availability.ships_to_you'|trans}, with_context = false) }}
@@ -28,14 +30,11 @@
         {% if asked is not empty %}
             {% for ask in asked %}
                 <div class="d-flex flex-wrap align-items-center gap-1">
-                    <a href="{{ path('borrow_request_detail', {requestId: ask.requestId}) }}"
-                       class="badge rounded-pill text-decoration-none {{ ask.status.value == 'yes' ? 'bg-success text-white' : 'bg-light text-body border' }}">
-                        {% if ask.status.value == 'yes' %}
-                            <i class="bi bi-check2 me-1"></i>{{ 'wishlist_availability.asked_yes'|trans({'%name%': ask.ownerDisplayName}) }}
-                        {% else %}
-                            <i class="bi bi-hourglass-split me-1"></i>{{ 'wishlist_availability.asked_waiting'|trans({'%name%': ask.ownerDisplayName}) }}
-                        {% endif %}
-                    </a>
+                    {{ include('_label.html.twig', {
+                        kind: ask.status.value == 'yes' ? 'done' : 'waiting',
+                        url: path('borrow_request_detail', {requestId: ask.requestId}),
+                        label: ('wishlist_availability.asked_' ~ (ask.status.value == 'yes' ? 'yes' : 'waiting'))|trans({'%name%': ask.ownerDisplayName}),
+                    }, with_context = false) }}
                     {# An organization's yes: its team records the loan, nothing for the asker to fill in #}
                     {% if ask.status.value == 'yes' and not ask.isOrganizations %}
                         {% if logged_user.profile is not null and logged_user.profile.activeMembership %}

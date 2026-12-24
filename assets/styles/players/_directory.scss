@@ -255,28 +255,19 @@
 
     &.is-quiet {
         background: none;
-        box-shadow: inset 0 0 0 1px $border-color;
+        box-shadow: $line-inside;
         color: $gray-600;
     }
 }
 
-.players-directory-more {
-    display: flex;
-    justify-content: center;
-}
-
-.players-directory-note,
-.players-directory-empty {
+.players-directory-note {
     margin: 0;
     padding: 1rem;
     border-radius: .75rem;
     background: $gray-100;
     color: $gray-700;
-    text-align: center;
-}
-
-.players-directory-note {
     font-size: .875rem;
+    text-align: center;
 }
 
 .players-directory-back {

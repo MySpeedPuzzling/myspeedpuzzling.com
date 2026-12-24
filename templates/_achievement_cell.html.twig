@@ -10,7 +10,8 @@
     on the catalogue it is left out and the sheet shows the viewer's own. The link's accessible name says everything
     the cell shows ("Puzzle Explorer, Gold, tier 3 of 5, 640 of 1,000 toward Platinum", §8.6).
 
-    Inputs: row (AchievementCatalogueRow), personal (bool: the row carries a member's tiers), player_id (null|string)
+    Inputs: row (AchievementCatalogueRow), personal (bool: the row carries a member's tiers), player_id (null|string),
+    own (bool: the page is the viewer's own - the bar is coral, on another member's page grey)
 #}
 {%- set name = row.type.translationKey()|trans -%}
 {%- set progress = row.progress -%}
@@ -20,8 +21,8 @@
         {%- set numbers = progress.currentValue|puzzlingTime ~ ' → ' ~ progress.targetValue|puzzlingTime -%}
         {%- set progress_label = 'badges.shelf.a11y.progress_time'|trans({'%current%': progress.currentValue|puzzlingTime, '%target%': progress.targetValue|puzzlingTime, '%tier%': next_name}) -%}
     {%- else -%}
-        {%- set numbers = progress.currentValue|plain_number ~ ' / ' ~ progress.targetValue|plain_number -%}
-        {%- set progress_label = 'badges.shelf.a11y.progress'|trans({'%current%': progress.currentValue|plain_number, '%target%': progress.targetValue|plain_number, '%tier%': next_name}) -%}
+        {%- set numbers = progress.shownValue|plain_number ~ ' / ' ~ progress.targetValue|plain_number -%}
+        {%- set progress_label = 'badges.shelf.a11y.progress'|trans({'%current%': progress.shownValue|plain_number, '%target%': progress.targetValue|plain_number, '%tier%': next_name}) -%}
     {%- endif -%}
 {%- endif -%}
 <li class="achievement-cell{{ row.unrevealed ? ' is-unrevealed' }}">
@@ -80,9 +81,9 @@
     <a href="{{ path('achievement_info', {type: row.type.value, tier: shown_tier ? shown_tier.value : null, player: player_id|default(null), from: 'shelf'}|merge(sheet_return|default({}))) }}"
        data-turbo-frame="modal-frame" class="achievement-cell-link" aria-label="{{ label|join(', ') }}">
         {% if personal and row.newlyEarned %}
-            <span class="achievement-cell-new" aria-hidden="true">{{ 'badges.shelf.new'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'new', label: 'badges.shelf.new'|trans, class: 'achievement-cell-new', attributes: {'aria-hidden': 'true'}}, with_context = false) }}
         {% elseif new_type %}
-            <span class="achievement-cell-new is-drop" aria-hidden="true">{{ 'badges.drop.new'|trans }}</span>
+            {{ include('_label.html.twig', {label: 'badges.drop.new'|trans, class: 'achievement-cell-new is-drop', attributes: {'aria-hidden': 'true'}}, with_context = false) }}
         {% endif %}
         {# Tiers 4 and 5 shine once on load: a light sweep masked by the seal's own picture (same file as the 2x src) #}
         <span class="achievement-cell-seal{{ row.shines ? ' achievement-shine' }}" aria-hidden="true"
@@ -109,10 +110,7 @@
                 <span class="achievement-cell-goal" aria-hidden="true">{{ goal }}</span>
                 {% if progress is not null %}
                     {# Static on the shelf: only the closest next steps fill (design-spec §8.6) #}
-                    <span class="achievement-progress" role="progressbar" aria-hidden="true"
-                          aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                        <span style="width: {{ progress.percent }}%"></span>
-                    </span>
+                    {{ include('_progress.html.twig', {percent: progress.percent, you: own, small: true, class: 'achievement-cell-progress'}, with_context = false) }}
                     <span class="achievement-cell-meta achievement-cell-numbers" aria-hidden="true">{{ numbers }}</span>
                 {% endif %}
             {% endif %}

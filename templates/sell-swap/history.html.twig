@@ -6,24 +6,19 @@
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     <div class="web-back mb-2">
-        <a href="{{ path('sell_swap_list_detail', {playerId: player.playerId}) }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
-            <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'sell_swap_list.back_to_list'|trans }}
+        <a href="{{ path('sell_swap_list_detail', {playerId: player.playerId}) }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;">
+            <i class="bi bi-chevron-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'sell_swap_list.title'|trans }}
         </a>
     </div>
 
-    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
-        <h1 class="h3 mb-0">{{ 'sell_swap_list.history.title'|trans }}</h1>
-        {# The page is the owner's alone (SoldSwappedHistoryController): what the puzzles kept is in My data #}
-        <a class="fs-sm" href="{{ path('my_data_previously_owned') }}" data-testid="history-previously-owned"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{{ 'previously_owned.history_link'|trans }}</a>
-    </div>
+    {# The page is the owner's alone (SoldSwappedHistoryController): what the puzzles kept is in My data #}
+    {{ include('_page_head.html.twig', {
+        title: 'sell_swap_list.history.title'|trans,
+        buttons: [{label: 'previously_owned.history_link'|trans, icon: 'bi-box-arrow-right', url: path('my_data_previously_owned'), attr: {'data-testid': 'history-previously-owned'}}],
+    }, with_context = false) }}
 
     {% if items is empty %}
-        <div class="text-center py-5">
-            <div class="mb-3">
-                {{ own_icon('period', 'line', 'bi fs-1 text-muted') }}
-            </div>
-            <h4 class="text-muted">{{ 'sell_swap_list.history.empty'|trans }}</h4>
-        </div>
+        {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.sold_history'|trans}, with_context = false) }}
     {% else %}
         <div class="card shadow table-bleed">
             <div class="table-responsive">

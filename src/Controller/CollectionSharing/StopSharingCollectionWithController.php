@@ -72,7 +72,7 @@ final class StopSharingCollectionWithController extends AbstractController
 
         $this->messageBus->dispatch(new StopSharingCollectionWith($owner->playerId, $sharedCollectionId, $playerId));
 
-        $this->addFlash('warning', $this->translator->trans('collection_sharing.removed'));
+        $this->addFlash('success', $this->translator->trans('collection_sharing.removed'));
 
         return $this->redirectToRoute('collection_sharing', ['collectionId' => $collectionId]);
     }

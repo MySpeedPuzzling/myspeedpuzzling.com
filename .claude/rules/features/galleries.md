@@ -152,7 +152,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `_benefits.html.twig` always shows. Owner routes: `my_gallery` (`GetGalleryManageItems`: every item with a
   `GalleryItemState` - "shown" is exactly the guest listing, `GetGalleryManageItemsTest`), `gallery_pick` /
   `photos_select` (`GetGalleryPickerResults`, `gallery/select.html.twig`, `photo_gallery_select_controller.js`),
-  `gallery_new` / `_edit` (modal: `data-modal-sheet`, Android `data-modal-fullscreen`), `gallery_add_to` (the modal) +
+  `gallery_new` / `_edit` (modal: as high as its fields, Android `data-modal-fullscreen`), `gallery_add_to` (the modal) +
   `gallery_add_items`, `gallery_visibility` / `_delete` / `_reset_link` / `_remove_item` / `_cover` (POST, CSRF
   `gallery-manage`), `gallery_reorder` (JSON + `X-CSRF-Token`, `photo_gallery_order_controller.js`); every one through
   `GalleryOwnerRequest` (CSRF, limiter `gallery_write` 300/h; the order its own `gallery_reorder` 120/min) and
@@ -212,3 +212,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   event columns, never pushed (`PushComposer` null). Guards: `CommunityEventPhotoHandlersTest`,
   `CommunityEventPhotosControllerTest`, cases in the Blocklist / PrivateProfile / Draft / CopyPhotos / HtmlEscaping
   canaries, `PushComposerTest`.
+- **Who sees it, said to the owner** (DESIGN.md "The One Notice Rule"): a quiet line under the title (`_status_line.html.twig`)
+  on `gallery/page` (`gallery/_owner_line.html.twig`, with Manage) and on `gallery_sharing/page`; a notice only for what waits
+  or does not work: hidden by moderators, the link Paused, the chosen people of a private owner. Then "Confirm your e-mail"
+  gives way (`page_notice_first` in the controllers).

@@ -3,17 +3,17 @@
     player's places, by their titles (docs/features/data-import/upload.md "Finished"). Variables: held (list of
     Results\ImportHoldingAPlace), limit.
 #}
-<div class="alert alert-warning" role="alert" data-testid="import-places-taken">
-    <p class="fw-medium mb-1">{{ 'data_import.refused.too_many'|trans({'%limit%': limit}) }}</p>
-    <p class="fs-sm mb-2">{{ 'data_import.finish.full_hint'|trans }}</p>
-    <ul class="list-unstyled mb-0">
-        {% for held_import in held %}
-            <li>
-                <a href="{{ path('data_import_detail', {importId: held_import.importId}) }}" class="alert-link text-break d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-in-progress">
-                    {{ own_icon('import', 'line', 'bi me-1') }}{{ held_import.fileName != '' ? held_import.fileName : 'data_import.google.unnamed'|trans }}
-                </a>
-                <span class="fs-sm">· {{ ('data_import.status.' ~ held_import.status.value)|trans }}</span>
-            </li>
-        {% endfor %}
-    </ul>
+<div role="alert" data-testid="import-places-taken">
+    {% embed '_notice.html.twig' with {kind: 'waiting', title: 'data_import.refused.too_many'|trans({'%limit%': limit}), text: 'data_import.finish.full_hint'|trans, held: held} only %}
+        {% block body %}
+            <ul class="list-unstyled ps-0">
+                {% for held_import in held %}
+                    <li>
+                        <a href="{{ path('data_import_detail', {importId: held_import.importId}) }}" class="notice-link" data-testid="import-in-progress">{{ held_import.fileName != '' ? held_import.fileName : 'data_import.google.unnamed'|trans }}</a>
+                        <span class="fs-sm">· {{ ('data_import.status.' ~ held_import.status.value)|trans }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
 </div>

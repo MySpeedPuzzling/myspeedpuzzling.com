@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\SpotlightSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -35,7 +36,7 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('38.3K', trim($month->filter('#fact-month-puzzles .community-fact-value')->text()));
         self::assertSame('38288 puzzles finished in the last 30 days, up 12% on the 30 days before', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
         // The change against the 30 days before: percent for volumes, a difference for people and countries
-        self::assertSame('compared with the 30 days before', trim($month->filter('.community-window-compared')->text()));
+        self::assertSame('· compared with the 30 days before', trim($month->filter('.community-window-compared')->text()));
         self::assertSame('12%', trim($month->filter('#fact-month-puzzles .community-fact-delta')->text()));
         self::assertStringContainsString('is-same', (string) $month->filter('#fact-month-pieces .community-fact-delta')->attr('class'));
         self::assertStringContainsString('is-down', (string) $month->filter('#fact-month-hours .community-fact-delta')->attr('class'));
@@ -77,7 +78,7 @@ final class CommunityFactsTest extends WebTestCase
 
         self::assertSelectorTextContains('.community-people-column[data-list="newest"]', 'Public players with at least one result');
         // The country leaderboard is for members: a guest gets the lock and the members modal
-        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"][data-bs-target="#membersExclusiveModal"] .ci-locked');
+        self::assertCount(1, OwnIconFinder::find($crawler->filter('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"][data-bs-target="#membersExclusiveModal"]'), 'lock'));
     }
 
     public function testAMemberGoesStraightToTheCountryLeaderboard(): void
@@ -112,7 +113,9 @@ final class CommunityFactsTest extends WebTestCase
             self::assertStringContainsString('Fewer than 5 puzzlers from Czechia', $panel->text(), $period);
         }
 
-        $html = (string) $browser->getResponse()->getContent();
+        // Only the page's own time in the head is left out: a second like 1798123427 has "1234" in it by chance
+        $html = (string) preg_replace('~(<meta name="msp-rendered-at" content=")\d+(")~', '$1$2', (string) $browser->getResponse()->getContent(), 1, $times);
+        self::assertSame(1, $times);
         foreach (['987,654', '987654', '876,543', '876543', '2,126', '1,234', '1234', '#7'] as $number) {
             self::assertStringNotContainsString($number, $html, $number);
         }
@@ -211,7 +214,7 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('players-spotlight-more', $followed->attr('data-controller'));
         self::assertCount(10, $followed->filter('.community-people-list > li'));
         self::assertCount(5, $followed->filter('.community-people-list > li.community-people-extra[data-players-spotlight-more-target="extra"]'));
-        self::assertCount(1, $followed->filter('button.community-people-more[data-action="players-spotlight-more#reveal"]'));
+        self::assertCount(1, $followed->filter('button.show-rest[data-action="players-spotlight-more#reveal"]'));
         self::assertCount(1, $followed->filter('a.community-see-all[href="/en/puzzlers/all?scope=cz&sort=followed"]'));
         self::assertStringContainsString('★ 12', $followed->filter('.community-people-list > li')->first()->text());
 

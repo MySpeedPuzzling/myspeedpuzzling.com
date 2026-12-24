@@ -5,7 +5,7 @@
 // dialogs. Native table layout without content-visibility (stage 0b). Phones (< 768 px): 44 px targets.
 
 // The blue of the organiser pages (`$mng-info`)
-$sheet-focus: #1f5f9f;
+$sheet-focus: $info-ink;
 $sheet-line: $gray-300;
 $sheet-head-bg: $gray-100;
 $sheet-danger-text: shade-color($danger, 35%);

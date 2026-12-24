@@ -255,7 +255,7 @@ aria-label="{{ 'event_detail.crumbs'|trans }}"><ol>` of links (the H1 is the cur
 ```
 
 Renders `_return_back_button.html.twig` only when `app.request.query.has('return')`, the crumbs, logo (`puzzle_small`,
-`alt=""`), H1 `.ev-detail-name`, `<p class="ev-detail-facts">{block facts}</p>`, `<div class="ev-detail-actions">{block
+`alt=""`), H1 `.page-title`, `<p class="ev-detail-facts">{block facts}</p>`, `<div class="ev-detail-actions">{block
 actions}</div>`, the description (`nl2br`, `data-event-description`). Styles in new `assets/styles/_event-detail.scss`
 (foundation; also `.ev-detail` page root, `.ev-detail-body` two columns from 992 px: main + `.ev-detail-side` 300 px,
 `.ev-facts-strip` hidden from 992 px, `.ev-side-card`).
@@ -528,7 +528,7 @@ PLAYER_WITH_FAVORITES none; an unapproved series (`SERIES_UNAPPROVED`) has no st
 **Owns:** `templates/edition_detail.html.twig`, `templates/event_detail.html.twig` (except their `json_ld` block lines);
 `templates/event_parts/_rounds_timeline.html.twig`, `_round.html.twig`, `_round_puzzle.html.twig`,
 `_more_puzzles.html.twig`, `_taking_part.html.twig`, `_detail_side.html.twig`, `_facts_strip_event.html.twig`;
-`assets/controllers/event_rounds_controller.js`; `assets/styles/_event-rounds.scss`; the `event_rounds:` block;
+`assets/styles/_event-rounds.scss`; the `event_rounds:` block;
 `tests/Controller/EventPagesUiTest.php`; the markup tests of `EditionDetailControllerTest`,
 `EventDetailControllerTest`, `CompetitionRoundAssumedTimezoneTest::testEditionPageNamesAnAssumedZoneWithoutACountry`,
 `EventOffersCardTest` (kept green), `CompetitionRegistrationControllerTest` / `JoinCompetitionControllerTest` /
@@ -545,9 +545,8 @@ Builds (README "Edition page and one-time event page"):
   link, pieces · brand, `_difficulty_icon` for members (`difficulty_data`), `puzzle/_badges.html.twig`
   (`puzzle_statuses`); "not announced" / "picture hidden" states; links Results / Official results, Add my time,
   `official_results/_organiser_round_links.html.twig`, the event's Registration ↗ on the next round).
-- Folding: rounds with `folded` inside `<details class="ev-rounds-earlier"><summary>{{ show_earlier }}</summary>`
-  before the first shown round; `event_rounds_controller.js` (lazy, only when `timeline.foldedCount > 0`) opens it on
-  connect and on `hashchange` when the hash names a round inside.
+- Folding: rounds with `folded` in the shared fold (`_fold.html.twig`, `show_earlier`) before the first shown round;
+  `fold_controller.js` opens it on connect and on `hashchange` when the hash names a round inside.
 - "More puzzles of this event" (`_puzzle_item.html.twig`, unchanged include) / "Competition puzzles" without rounds /
   `events.no_puzzle_text` (event page, no puzzles at all).
 - Taking part `<section id="taking-part">`: `_event_attendance.html.twig` (the registration card gets

@@ -25,6 +25,8 @@ final class FeatureRequestFormType extends AbstractType
             ->add('title', TextType::class, [
                 'label' => 'feature_requests.form.title_label',
                 'required' => true,
+                // Nothing typed (or only spaces) stays a string for the form data - refused by its NotBlank
+                'empty_data' => '',
                 'attr' => [
                     'maxlength' => 255,
                     'placeholder' => 'feature_requests.form.title_placeholder',
@@ -33,6 +35,8 @@ final class FeatureRequestFormType extends AbstractType
             ->add('description', TextareaType::class, [
                 'label' => 'feature_requests.form.description_label',
                 'required' => true,
+                // Nothing typed (or only spaces) stays a string for the form data - refused by its NotBlank
+                'empty_data' => '',
                 'help' => 'feature_requests.form.description_help',
                 'attr' => [
                     'rows' => 6,

@@ -11,6 +11,10 @@ namespace SpeedPuzzling\Web\Value;
  *
  * Wire format (JSON, the official results endpoints and Mercure updates): null for no result, else an object with
  * exactly one key - {"seconds": 5025}, {"piecesPlaced": 479} or {"didNotStart": true}.
+ *
+ * `inExtraTime` (docs/features/online-competitions/extra-time.md) is the entry's mark next to a finished or unfinished
+ * result, never a part of the wire format or of equals(): it travels as its own field (RoundResultField::ExtraTime), so a
+ * device that does not know it neither loses it nor sees a conflict. The ranking reads it (OfficialResultsRanking).
  */
 final readonly class RoundEntryResult
 {
@@ -20,6 +24,7 @@ final readonly class RoundEntryResult
         public null|int $seconds,
         public null|int $piecesPlaced,
         public bool $didNotStart,
+        public bool $inExtraTime = false,
     ) {
     }
 
@@ -45,19 +50,28 @@ final readonly class RoundEntryResult
 
     /**
      * From the entity's columns - whatever is stored, the first of seconds, pieces placed, did not start wins, so the
-     * value always holds at most one of them.
+     * value always holds at most one of them. The extra time mark only next to a finished or unfinished result.
      */
-    public static function fromColumns(null|int $seconds, null|int $piecesPlaced, bool $didNotStart): self
+    public static function fromColumns(null|int $seconds, null|int $piecesPlaced, bool $didNotStart, bool $inExtraTime = false): self
     {
         if ($seconds !== null) {
-            return self::finished($seconds);
+            return self::finished($seconds)->withExtraTime($inExtraTime);
         }
 
         if ($piecesPlaced !== null) {
-            return self::unfinished($piecesPlaced);
+            return self::unfinished($piecesPlaced)->withExtraTime($inExtraTime);
         }
 
         return $didNotStart ? self::didNotStart() : self::none();
+    }
+
+    /**
+     * The same result marked as finished or stopped in extra time (or not) - only a finished or unfinished result
+     * carries the mark
+     */
+    public function withExtraTime(bool $inExtraTime): self
+    {
+        return new self($this->seconds, $this->piecesPlaced, $this->didNotStart, $inExtraTime && $this->isRanked());
     }
 
     /**
@@ -129,6 +143,9 @@ final readonly class RoundEntryResult
         return $this->isFinished() || $this->isUnfinished();
     }
 
+    /**
+     * The result itself - the extra time mark is its own field (the class comment)
+     */
     public function equals(self $other): bool
     {
         return $this->seconds === $other->seconds

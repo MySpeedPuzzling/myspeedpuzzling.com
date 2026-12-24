@@ -206,9 +206,7 @@
             <div class="lg-status">
                 <div class="lg-progress" data-league-state="{{ final ? 'final' : 'running' }}">
                     {% if weeks is not empty %}
-                        <span class="lg-progress-bar" aria-hidden="true">
-                            {%- for week in weeks %}<span class="lg-progress-step{{ week.counted ? ' is-counted' }}"></span>{% endfor -%}
-                        </span>
+                        {{ include('_progress.html.twig', {percent: final ? 100 : (table.weeksCounting > 0 ? table.weeksCounted / table.weeksCounting * 100 : 0), class: 'lg-progress-weeks'}, with_context = false) }}
                     {% endif %}
                     <span>
                         {% if final %}
@@ -227,8 +225,8 @@
                     </span>
                 </div>
                 {% if state %}
-                    <ul class="lg-chips" data-league-rules>
-                        {% for chip in state.chips %}<li class="lg-chip">{{ chip|league_trans }}</li>{% endfor %}
+                    <ul class="lg-rules facts-line facts-line--auto" data-league-rules>
+                        {% for rule in state.chips %}<li>{{ rule|league_trans }}</li>{% endfor %}
                     </ul>
                 {% endif %}
             </div>
@@ -378,32 +376,39 @@
             {% endif %}
 
             {% if table.rows is not empty %}
-                {% if without_place is not empty %}
-                    <details class="lg-folded" data-league-unplaced>
-                        <summary>{{ state.noPlace|league_trans }} <span class="text-nowrap" data-league-unplaced-count>({{ ('league_public.facts.' ~ noun)|league_trans({'%count%': without_place|length}) }})</span></summary>
-                        <ul class="lg-unplaced-list list-unstyled mb-0">
-                            {% for row in without_place %}
-                                {% set team = league.teams[row.entrantId] ?? null %}
-                                {% set players = _self.players(team)|trim %}
-                                {% set usual_id = usual[row.entrantId] ?? null %}
-                                <li class="lg-unplaced-row" data-league-unplaced-row{% if players %} data-league-players="{{ players }}"{% endif %}>
-                                    <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card}, with_context = false) }}</span>
-                                    <span class="lg-unplaced-played">{{ 'league_public.unplaced.played'|league_trans({'%count%': row.played}) }}</span>
-                                    <span class="lg-unplaced-total"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </details>
-                {% endif %}
+                {% if without_place is not empty or folded is not empty %}
+                    <div class="lg-folds">
+                    {% if without_place is not empty %}
+                        {% embed '_fold.html.twig' with {fold: {title: state.noPlace|league_trans, count: ('league_public.facts.' ~ noun)|league_trans({'%count%': without_place|length}), more: true, attr: {'data-league-unplaced': ''}}} %}
+                            {% from 'league/_tables.html.twig' import players as players_of %}
+                            {% block body %}
+                            <ul class="lg-unplaced-list list-unstyled mb-0">
+                                {% for row in without_place %}
+                                    {% set team = league.teams[row.entrantId] ?? null %}
+                                    {% set players = players_of(team)|trim %}
+                                    {% set usual_id = usual[row.entrantId] ?? null %}
+                                    <li class="lg-unplaced-row" data-league-unplaced-row{% if players %} data-league-players="{{ players }}"{% endif %}>
+                                        <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card}, with_context = false) }}</span>
+                                        <span class="lg-unplaced-played">{{ 'league_public.unplaced.played'|league_trans({'%count%': row.played}) }}</span>
+                                        <span class="lg-unplaced-total"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endif %}
 
-                {% if folded is not empty %}
-                    {#- Never played in this division (divisions from the event): folded away, never "no week played yet" -#}
-                    <details class="lg-folded" data-league-folded>
-                        <summary>{{ ((final ? 'league_public.folded.final.' : 'league_public.folded.running.') ~ noun)|trans({'%count%': folded|length}) }}</summary>
-                        <ul class="lg-folded-list list-unstyled small mb-0">
-                            {% for row in folded %}<li data-league-folded-row>{{ league.teams[row.entrantId].name ?? '' }}</li>{% endfor %}
-                        </ul>
-                    </details>
+                    {% if folded is not empty %}
+                        {#- Never played in this division (divisions from the event): folded away, never "no week played yet" -#}
+                        {% embed '_fold.html.twig' with {fold: {title: ((final ? 'league_public.folded.final.' : 'league_public.folded.running.') ~ noun)|trans({'%count%': folded|length}), more: true, attr: {'data-league-folded': ''}}} %}
+                            {% block body %}
+                            <ul class="lg-folded-list list-unstyled small mb-0">
+                                {% for row in folded %}<li data-league-folded-row>{{ league.teams[row.entrantId].name ?? '' }}</li>{% endfor %}
+                            </ul>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endif %}
+                    </div>
                 {% endif %}
             {% endif %}
 
@@ -449,9 +454,8 @@
             {% endfor %}
 
             {# How scoring works - once, in plain words from the chosen rules #}
-            <details class="lg-how" data-league-how>
-                <summary><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'league_public.how.title'|trans }}</summary>
-                <div class="lg-how-body">
+            {% embed '_fold.html.twig' with {fold: {title: 'league_public.how.title'|trans, more: true, class: 'lg-how', attr: {'data-league-how': ''}}} %}
+                {% block body %}
                     {% if state %}<p class="mb-2" data-league-how-count>{{ state.describe|league_trans }}</p>{% endif %}
                     {% if tables.pointsTable is not null %}{{ include('league/_points_table.html.twig', {points_table: tables.pointsTable, current: table.divisionId}, with_context = false) }}{% endif %}
                     <ul class="mb-2 ps-3">
@@ -459,8 +463,8 @@
                         {% if tables.sidesRule is not null and not panel.overall and league.result.groupTables|filter(t => t.divisionId == table.divisionId) is not empty %}<li>{{ tables.sidesRule|league_trans }}</li>{% endif %}
                     </ul>
                     <p class="mb-0 text-muted">{{ 'league_public.how.published'|league_trans }}</p>
-                </div>
-            </details>
+                {% endblock %}
+            {% endembed %}
         </section>
     {% endfor %}
 </div>

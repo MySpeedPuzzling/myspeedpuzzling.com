@@ -23,7 +23,6 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageGuestAnswer;
-use SpeedPuzzling\Web\Value\StageScene;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -61,8 +60,8 @@ final class OnlineStageScene
 
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $bus = $container->get(MessageBusInterface::class);
+        // Joining is going on air: the Stage has no Go live (venue-parts.md §3 "As built: A0") - on air while the page is there
         $bus->dispatch(new SetOnlineStage(self::COMPETITION, $scope, $host, StageAct::Join, 0));
-        $bus->dispatch(new SetOnlineStage(self::COMPETITION, $scope, $host, StageAct::GoLive, 1));
 
         $container->get(StagePresence::class)->beat(self::COMPETITION, '2026-10-14', $host, true, false, TestClock::timestamp() * 1000);
         $entityManager->clear();
@@ -70,11 +69,12 @@ final class OnlineStageScene
     }
 
     /**
-     * After seed(): the scene Live while the round runs with live video and "Participants see each other" - Olivia
-     * (READ, PLAYER_REGULAR's link) finished with an official result, Arthur (READ_GUEST's participant) still solving and
-     * played by `$solver` - so READ's answer carries Arthur on its `wall` (venue-parts.md §3 "As built: Live")
+     * After seed(): the round runs with live video and "Participants see each other" - Olivia (READ, PLAYER_REGULAR's
+     * link) finished with an official result, Arthur (READ_GUEST's participant) still solving and played by `$solver`.
+     * The Stage has no Live scene since A0 (venue-parts.md §3 "As built: A0"): its answer carries no `wall` - the
+     * lounge's cameras (LoungeWall on `…/venue`) are where Arthur may be seen
      */
-    public static function live(ContainerInterface $container, string $host, string $solver, int $version = 2): void
+    public static function live(ContainerInterface $container, string $host, string $solver): void
     {
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $connection = $container->get(Connection::class);
@@ -91,12 +91,6 @@ final class OnlineStageScene
 
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $entityManager = $container->get(EntityManagerInterface::class);
-        $entityManager->clear();
-        $round = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        assert($round instanceof CompetitionRound);
-
-        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
-        $container->get(MessageBusInterface::class)->dispatch(new SetOnlineStage(self::COMPETITION, LiveVideoScope::hall($round)->value, $host, StageAct::Scene, $version, StageScene::Live));
         $entityManager->clear();
         $container->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $container->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
@@ -127,6 +121,8 @@ final class OnlineStageScene
         self::giveVideoNumber($connection, $round, self::GUEST, self::GUEST_VIDEO);
         $scope = LiveVideoScope::hall($round)->value;
         $entityManager->clear();
+        // Her phone got ready and beats: she can go on air
+        self::cameraDeviceHere($container, self::GUEST);
 
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $bus = $container->get(MessageBusInterface::class);

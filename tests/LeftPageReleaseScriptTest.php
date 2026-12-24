@@ -38,6 +38,16 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertFalse($facts['afterWait']);
     }
 
+    public function testAWindowStillClosingWhenItsPageGoesThrowsNothing(): void
+    {
+        $facts = $this->scenario('modalClosingWhenThePageGoes');
+
+        self::assertTrue($facts['greyFading'], 'the scenario must reach the moment between the window and the grey behind it');
+        self::assertTrue($facts['beforeWait'], 'disposed while the grey behind the window still fades');
+        self::assertFalse($facts['afterWait']);
+        self::assertSame([], $facts['errors']);
+    }
+
     public function testACopyNeverShownLetsGoOfItsPicturesWithoutFetchingAnything(): void
     {
         $facts = $this->scenario('picturesReleased');
@@ -69,14 +79,6 @@ final class LeftPageReleaseScriptTest extends TestCase
 
         self::assertSame(1, $facts['listeners']);
         self::assertSame(1, $facts['shownOnPage']);
-    }
-
-    public function testTheTabsTakeTheirHashListenerWithThem(): void
-    {
-        $facts = $this->scenario('tabsListener');
-
-        self::assertSame(1, $facts['whileShown']);
-        self::assertSame(0, $facts['afterLeaving']);
     }
 
     public function testDatePickersGoWithTheirFieldAndAModalLeavesThePagesPickers(): void

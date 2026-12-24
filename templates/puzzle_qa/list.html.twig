@@ -18,7 +18,7 @@
         {% endif %}
         {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
         {% if is_web() %}
-            <h1 class="h4 mt-3 mb-2">{{ 'puzzle_qa.title'|trans }}</h1>
+            <h1 class="page-title mt-3 mb-2">{{ 'puzzle_qa.title'|trans }}</h1>
         {% endif %}
 
         {{ include('_seg_switch.html.twig', {
@@ -44,7 +44,7 @@
                 {% endif %}
             </div>
             {% if entries is empty %}
-                <p class="qa-empty">{{ (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans }}</p>
+                {{ include('_status_line.html.twig', {icon: kind == 'tips' ? 'tip' : 'comment', text: (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans, testid: 'puzzle-qa-empty'}, with_context = false) }}
             {% else %}
                 <ol class="qa-list list-unstyled mb-0{{ kind == 'questions' ? ' qa-questions' }}">
                     {{ include('puzzle_qa/_list_rows.html.twig') }}

@@ -39,7 +39,7 @@ Where which kinds are offered:
 | Place | Counted fields (chips) | number / date / text | Sort |
 |---|---|---|---|
 | My data, Results + Puzzles | a counts line per field above the table, each chip a link that filters | in the filters panel ("My fields": from - to, Any / Filled in / Empty) | the field's column header and the sort select |
-| Own profile, puzzle list (free) | "Filter by my fields" at the end of the filters menu - read only when tapped; chips without counts | no - a link to My data | no |
+| Own profile, puzzle list (free) | "My fields" in the filters' sheet and as a pill - read only when it opens; chips without counts, never in the address | no - a link to My data | no |
 | Own statistics (members) | the "My fields" card after "How the puzzles were solved": counts over the period's solves in the scope with every other filter, each chip a filter; the chosen values as a pill | no | no |
 
 The profile keeps no counts on purpose: it would cost a statement per render for a menu most owners never open. Its
@@ -94,12 +94,11 @@ the matching-ids statement 6.2 ms, the counts statement 6.5 ms, both from cache 
 
 - **My data**: + 2 with a field filter or a countable field (the distinct values that resolve codes, the counts) -
   constant in rows, fields and filters (`MyDataOwnFieldFiltersTest`).
-- **Profile list**: none until the owner taps "Filter by my fields" (`PlayerProfileQueryBudgetTest` unchanged); then
+- **Profile list**: none until the owner opens "My fields" (`PlayerProfileQueryBudgetTest` unchanged); then
   the fields + their values (2), + 1 for the matching result ids while a value is chosen.
 - **Statistics**: for the owner who is a member: the fields (1, also without any) + the values of choice/tag fields
   (1), + 1 matching ids while filtered, + 1 counts. Visitors and free owners pay nothing.
-- A filter that leaves no solve keeps the "My fields" card under "Nothing in this period", so a chosen value can be
-  taken away again without "Clear filters".
+- A filter that leaves no solve is still a pill above "Nothing matches these filters": its × takes it away.
 
 ## As built (2026-12-11)
 
@@ -110,7 +109,7 @@ the matching-ids statement 6.2 ms, the counts statement 6.5 ms, both from cache 
 - My data: `MyDataCriteria` (`f`, `sort=<field id>`), `GetMyDataResults` / `GetMyDataPuzzles` (`page()`,
   `ownFieldCounts()`), templates `my_data/_own_filters.html.twig` + `_own_counts.html.twig`.
 - Profile: `PlayerSolvedPuzzles` (`own`, `ownFieldsOpen`, `openOwnFields()`, `toggleOwn()`; result ids filter in
-  `applyFilters()`).
+  `applyFilters()`). `data-filter-loads` in the part: `filter_sheet_controller.js` presses the button that asks for the fields.
 - Statistics: `PlayerStatistics` (`own` = `?f[…]`, `toggleOwn()`, `ownCounts`), `StatisticsFilters::$onlyResults`,
   `PlayerStatisticsReport::$resultIdsBeforeOwnFields` (what the counts count over), `player_statistics/_own_fields`.
 - Sentry: a chosen choice or tag is a statement parameter (`ownf…`), so `OwnFieldsSentryScrubber` withholds the

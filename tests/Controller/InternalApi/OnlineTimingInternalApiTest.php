@@ -137,6 +137,49 @@ final class OnlineTimingInternalApiTest extends WebTestCase
         self::assertSame(['off', 'placed', 'complete_required'], self::settings(self::ROUND));
     }
 
+    /**
+     * Extra time (docs/features/online-competitions/extra-time.md) - only here until the settings page gets its row:
+     * 1-60 minutes, null = off, left out = kept, fixed from the start like finish detection.
+     */
+    public function testExtraTimeIsSetOffAndLockedFromTheStart(): void
+    {
+        $browser = self::createClient();
+
+        $answer = self::callInternalApi($browser, 'GET', '/internal-api/competitions/' . self::COMPETITION);
+        self::assertNull(self::map(self::roundOf($answer, self::ROUND)['onlineTiming'])['extraMinutes'], 'Off by default');
+
+        $answer = self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['extraMinutes' => 15]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(15, self::map($answer['onlineTiming'])['extraMinutes']);
+        self::assertSame(15, self::extraMinutes());
+
+        self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['detectionMode' => 'off']);
+        self::assertSame(15, self::extraMinutes(), 'Left out keeps it');
+
+        $invalid = self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['extraMinutes' => 61]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame(['extraMinutes'], array_keys(self::map($invalid['errors'])));
+        self::assertSame(15, self::extraMinutes());
+
+        self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['extraMinutes' => null]);
+        self::assertResponseIsSuccessful();
+        self::assertNull(self::extraMinutes());
+
+        self::connection()->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :startedAt WHERE id = :id",
+            ['startedAt' => TestClock::now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'id' => self::ROUND],
+        );
+
+        $refused = self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['extraMinutes' => 10]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('The extra time is fixed', self::text($refused['error']));
+        self::assertNull(self::extraMinutes());
+
+        // The same value is no change
+        self::callInternalApi($browser, 'PUT', self::timingUrl(self::ROUND), ['extraMinutes' => null, 'unfinishedMeasure' => 'placed']);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testWithoutAMediaServerTheVideoSwitchesCannotChange(): void
     {
         $this->turnLiveVideoOff();
@@ -294,6 +337,11 @@ final class OnlineTimingInternalApiTest extends WebTestCase
 
         self::callInternalApi($browser, 'GET', '/internal-api/competitions/' . self::UNKNOWN . '/online-links');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    private static function extraMinutes(): mixed
+    {
+        return self::connection()->fetchOne('SELECT extra_minutes FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
     }
 
     private function createRound(KernelBrowser $browser, string $name, string $category): string

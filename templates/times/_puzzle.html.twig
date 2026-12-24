@@ -1,0 +1,19 @@
+{#-
+    Which puzzle a time was solved on, in a list of times of many puzzles (times/_row.html.twig `puzzle`): its picture in its own
+    shape inside a box as wide in every row, its name and the brand. The brand stays whole and goes to a line of its own when it
+    does not fit beside the name; the dot is then not seen.
+
+    Inputs:
+      - result: SolvedPuzzle ... (puzzleName, manufacturerName, puzzleImage, puzzleImageRatio)
+      - href: the puzzle's page
+      - difficulty (null|markup): _difficulty_corner.html.twig, members only
+      - position (int): 1-based place in the list, the first pictures load at once
+-#}
+<span class="times-picture"><span class="diff-corner-host">
+    <a href="{{ href }}">{{ lazy_puzzle_image(result.puzzleImage, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': result.manufacturerName ~ ' ' ~ result.puzzleName}), position, 52, '', 52, result.puzzleImageRatio, false, true) }}</a>
+    {{- difficulty|default('') -}}
+</span></span>
+<span class="times-puzzle-words"><span class="times-puzzle-line">
+    <a class="times-puzzle-name" href="{{ href }}">{{ result.puzzleName }}</a>
+    <span class="times-puzzle-brand">{{ result.manufacturerName }}</span>
+</span></span>

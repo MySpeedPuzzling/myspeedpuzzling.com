@@ -1720,6 +1720,53 @@ const scenarios = {
         assert.equal(server.requests.filter((request) => request.tableId === 't-2').length, 1, 'no retry of a table key');
     },
 
+    // §12 walk: a guest brought up with the Lounge closed stood on the stage without picture or voice - the stage now
+    // holds them itself, by its own read (stage_panel.js `standing`), never by an answer from before the join
+    async 'a guest standing on the stage: camera and microphone go out by the stage\'s read after the join, the Lounge closed; its voices are told to the session'() {
+        const { video, rooms, timers } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, publish: false });
+        await settle();
+        const [session] = rooms.sessions;
+        const told = [];
+        session.setVoices = (list) => told.push([...list]);
+        // Out now = its last publish not unpublished since (the session's calls, in order)
+        const out = (source) => {
+            const tracks = session.calls.filter(([name, , kind]) => name === 'publish' && kind === source).map(([, track]) => track);
+
+            return tracks.some((track) => session.calls.filter(([name, one]) => (name === 'publish' || name === 'unpublish') && one === track).at(-1)?.[0] === 'publish');
+        };
+        const box = new FakeElement('div');
+        const voices = ['h:stagehost0001', 'p:me'];
+        // The Lounge is closed: it lists nobody's voice, shows nobody's camera
+        video.lounge({ voices: ['h:*'], hear: true, speak: false, cameras: ['h:*'], showCamera: false, cameraAsOfMs: timers.now() });
+        await settle();
+
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() - 1 });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [false, false], 'a read from before the join publishes nothing');
+
+        await timers.advance(1_000);
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, true], 'standing there: seen and heard');
+        assert.ok(voices.every((identity) => (told.at(-1) ?? []).includes(identity)), `the stage's voices reach the session: ${JSON.stringify(told)}`);
+
+        // Their own microphone off (`me.muted`): still standing - the camera stays out, the microphone goes; Unmute again
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices: ['h:stagehost0001'], standing: true, standingAsOfMs: timers.now(), muted: true });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, false], 'muted on the stage: seen, not heard');
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, true], 'unmuted: heard again');
+
+        // Off the stage (Leave, a host's Thank you): the next read says so - both go
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices: ['h:stagehost0001'], standing: false, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [false, false]);
+        video.stage({});
+    },
+
     async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {
         const { video, rooms, timers, microphones } = runtime();
         let joined = 0;
@@ -2890,6 +2937,86 @@ const scenarios = {
         assert.equal(second.shown.get('videoInvite'), false);
     },
 
+    'the page: "Watch the stage here" on a pair\'s following phone only - in the hall as a screen for the stage alone after the tap, out again after'() {
+        const finished = state({ startedAtMs: START, stoppedAtMs: START + MINUTE });
+        const at = START + 2 * MINUTE;
+        const following = { ...pageInput(), state: { ...finished, team: { id: 'team-1' } }, screen: 'finished', view: deriveView(finished, at), serverNowMs: at, ready: false };
+        const one = videoPage();
+        one.page.plan(following);
+        one.page.tick();
+        assert.equal(one.page.stageWatchOffered(), true, 'offered');
+        assert.equal(one.applied.at(-1).hall, null, 'never by itself');
+        one.page.watchStage(true);
+        one.page.plan(following);
+        one.page.tick();
+        assert.deepEqual([one.applied.at(-1).hall, one.applied.at(-1).publish, one.applied.at(-1).hostVideo], ['screen', false, false]);
+        // "Participants see each other" on: still the stage alone - never the participants' strip (review of #1398)
+        const seeing = state({ seeEachOther: true, startedAtMs: START, stoppedAtMs: START + MINUTE });
+        const followingSeeing = { ...following, state: { ...seeing, team: { id: 'team-1' } }, view: deriveView(seeing, at) };
+        one.page.plan(followingSeeing);
+        one.page.tick();
+        assert.deepEqual([one.applied.at(-1).hall, one.applied.at(-1).strip], ['screen', false], 'no strip on a phone watching the stage only');
+        one.page.watchStage(false);
+        one.page.plan(following);
+        one.page.tick();
+        assert.equal(one.applied.at(-1).hall, null, 'the stage gone: out of the hall');
+
+        // A person's own phone before its "I'm ready", a page without an entry: nothing offered
+        const own = videoPage();
+        own.page.plan({ ...following, state: finished });
+        assert.equal(own.page.stageWatchOffered(), false);
+        const none = videoPage();
+        none.page.plan({ ...following, state: { ...state({ entry: null }), team: { id: 'team-1' } } });
+        assert.equal(none.page.stageWatchOffered(), false);
+    },
+
+    // Coordinator after the walk of #1398: the stage panel asks whether this device would go on air (the plan, never the join)
+    'the page: canStand() = the hall gives this device the camera role - null before a plan, false without "I\'m ready" here'() {
+        const page = videoPage();
+        assert.equal(page.page.canStand(), null, 'no plan yet');
+        page.page.plan(pageInput());
+        assert.equal(page.page.canStand(), true, 'ready here: the camera role');
+        page.page.plan({ ...pageInput(), ready: false });
+        assert.equal(page.page.canStand(), false, 'never "I\'m ready" on this device');
+        page.page.plan({ ...pageInput(), secondScreen: true });
+        assert.equal(page.page.canStand(), false, 'a screen only');
+    },
+
+    // Coordinator: somebody the stage shows is above - never a Lounge tile too (their camera stays for the stage's tile)
+    'the page: the lounge\'s cameras leave out whoever the stage shows on this page, and take them back when it no longer does'() {
+        const page = videoPage();
+        page.loungeCameras = [{ identity: 'p:olivia', kind: 'participant', id: 'o' }, { identity: 'p:arthur', kind: 'participant', id: 'a' }];
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur']);
+        const box = {};
+        page.page.stage({ cameras: ['p:olivia', 'h:anna'], live: true, container: box });
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:arthur'], 'on the stage: not in the lounge');
+        assert.deepEqual(page.stagePlan.cameras, ['p:olivia', 'h:anna'], 'the stage still asks for her camera');
+        page.page.stage({ cameras: ['p:olivia'], live: true, container: null });
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur'], 'no stage drawn here: back in the lounge');
+        page.page.stage();
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur']);
+    },
+
+    // 2026-12-24: the stage's Mute reached the runtime only through the page - and the lounge panel asks the page whether
+    // its person stands on the stage (its own microphone, camera and Raise hand step aside)
+    'the page: standing and muted go to the runtime; who listens hears when standing changes, once'() {
+        const page = videoPage();
+        const told = [];
+        const off = page.page.onStageStanding((on) => told.push(on));
+        assert.equal(page.page.standsOnStage(), false);
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true, standingAsOfMs: 1, muted: true });
+        assert.equal(page.stagePlan.muted, true, 'Mute reaches the runtime: the camera alone goes out');
+        assert.equal(page.page.standsOnStage(), true);
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true, standingAsOfMs: 2 });
+        assert.equal(page.stagePlan.muted, false, 'Unmute');
+        page.page.stage({ cameras: [], live: true, container: {}, standing: false, muted: true });
+        assert.equal(page.stagePlan.muted, false, 'never muted off the stage');
+        assert.deepEqual(told, [true, false], 'told on each change only');
+        off();
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true });
+        assert.deepEqual(told, [true, false], 'stopped listening');
+    },
+
     'the page: "speaking" only while the hall is there, "tap to hear the host" never next to "Tap here once"'() {
         const page = videoPage();
         page.snapshot.speaking = ['Hannah Host'];
@@ -2994,6 +3121,8 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
             return {
                 apply: (plan) => result.applied.push(plan),
                 lounge: (plan) => { result.lounge = plan; },
+                loungeCameras: () => result.loungeCameras ?? [],
+                stage: (plan) => { result.stagePlan = plan; },
                 snapshot: () => snapshot,
                 startStudioMuted: (muted) => result.startsMuted.push(muted),
                 toggleMicrophone: () => {

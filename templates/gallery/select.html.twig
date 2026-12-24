@@ -23,14 +23,17 @@
     {% set back_url = gallery is null ? path('my_galleries') : path('my_gallery', {galleryId: gallery.galleryId}) %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: gallery is null ? 'gallery.my.title'|trans : gallery.title}) }}
 
-    <h1 class="h3 mb-1 text-break">{{ title }}</h1>
+    <h1 class="page-title mb-1">{{ title }}</h1>
     <p class="text-muted fs-sm mb-3">{{ 'gallery.select.lead'|trans({'%count%': total}) }}</p>
 
     {% if results is empty %}
-        <div class="card card-body text-center py-4" data-testid="gallery-select-empty">
-            <p class="mb-2">{{ 'gallery.select.empty'|trans }}</p>
-            <p class="mb-0"><a class="btn btn-outline-primary btn-sm" href="{{ path('player_profile', {playerId: logged_user.profile.playerId}) }}">{{ 'gallery.select.empty_cta'|trans }}</a></p>
-        </div>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'photos',
+            title: 'nothing_here.finish_photos.title'|trans,
+            text: 'nothing_here.finish_photos.text'|trans,
+            button: {url: path('player_profile', {playerId: logged_user.profile.playerId}), label: 'gallery.select.empty_cta'|trans, icon: 'time'},
+            test_id: 'gallery-select-empty',
+        }, with_context = false) }}
     {% else %}
         <form method="{{ gallery is null ? 'get' : 'post' }}"
               action="{{ gallery is null ? path('gallery_add_to') : path('gallery_add_items', {galleryId: gallery.galleryId}) }}"
@@ -54,9 +57,9 @@
                             <img src="{{ result.coverPath|thumbnail('puzzle_small') }}" srcset="{{ result.coverPath|thumbnail('puzzle_small') }} 200w, {{ result.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 45vw" alt="" loading="lazy" decoding="async">
                             {% if result.photos > 1 %}<span class="gallery-count-badge">{{ result.photos }}</span>{% endif %}
                             {% if in_gallery %}
-                                <span class="gallery-select-badge"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'gallery.pick.in_gallery'|trans }}</span>
+                                {{ include('_label.html.twig', {kind: 'done', label: 'gallery.pick.in_gallery'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% elseif not result.shownToOthers %}
-                                <span class="gallery-select-badge"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.item.only_you_short'|trans }}</span>
+                                {{ include('_label.html.twig', {kind: 'private', label: 'gallery.item.only_you_short'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% endif %}
                         </span>
                         <span class="gallery-select-caption">
@@ -67,18 +70,7 @@
                 {% endfor %}
             </div>
 
-            {% if pages > 1 %}
-                <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
-                    <ul class="pagination flex-wrap">
-                        {% for p in 1..pages %}
-                            {% set params = gallery is null ? {} : {galleryId: gallery.galleryId} %}
-                            <li class="page-item {{ p == page ? 'active' }}">
-                                <a class="page-link" href="{{ path(gallery is null ? 'photos_select' : 'gallery_pick', p > 1 ? params|merge({page: p}) : params) }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </nav>
-            {% endif %}
+            {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: gallery is null ? 'photos_select' : 'gallery_pick', parameters: gallery is null ? {} : {galleryId: gallery.galleryId}}, with_context = false) }}
 
             <div class="gallery-select-bar" data-testid="gallery-select-bar">
                 <span class="me-auto"><span class="badge bg-primary rounded-pill me-1" data-photo-gallery-select-target="count">0</span>{{ 'gallery.select.selected'|trans }}</span>

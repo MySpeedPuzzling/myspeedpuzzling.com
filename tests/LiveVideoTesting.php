@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Psr\Container\ContainerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
@@ -71,6 +79,43 @@ trait LiveVideoTesting
             'participant_id' => $participantId,
             'day' => LiveVideoScope::day($round),
         ]);
+    }
+
+    /**
+     * A device of theirs that can go on air for the stage is here (StageGuestRules `camera_not_ready`): an entry in the
+     * round whose online entry a device holds ("I'm ready" - OnlineEntry::$activeDeviceId; Olivia's fixture one is kept),
+     * and that device beating now (OnlinePresence). Entered and set up only where they are not yet.
+     */
+    private static function cameraDeviceHere(ContainerInterface $container, string $participantId, string $roundId = OnlineRoundsFixture::ROUND_ONLINE_SOLO): void
+    {
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $entityManager = $container->get(EntityManagerInterface::class);
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $clock = $container->get(ClockInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, $roundId);
+        $participant = $entityManager->find(CompetitionParticipant::class, $participantId);
+        assert($round instanceof CompetitionRound && $participant instanceof CompetitionParticipant);
+        $entry = $entityManager->getRepository(CompetitionParticipantRound::class)->findOneBy(['participant' => $participant, 'round' => $round]);
+
+        if ($entry === null) {
+            $entry = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round);
+            $entityManager->persist($entry);
+        }
+
+        $onlineEntry = $entityManager->getRepository(OnlineEntry::class)->findOneBy(['entry' => $entry]);
+
+        if ($onlineEntry === null) {
+            $onlineEntry = new OnlineEntry(Uuid::uuid7(), $entry, $clock->now());
+            $entityManager->persist($onlineEntry);
+        }
+
+        $onlineEntry->activeDeviceId ??= 'phone-' . $participantId;
+        $onlineEntry->readyAt ??= $clock->now();
+        $entityManager->flush();
+        $deviceId = $onlineEntry->activeDeviceId;
+        $entityManager->clear();
+
+        $container->get(OnlinePresence::class)->seen($round->competition->id->toString(), $participantId, $deviceId, RoundClock::milliseconds($clock->now()));
     }
 
     /**

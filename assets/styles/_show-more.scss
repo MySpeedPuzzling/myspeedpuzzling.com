@@ -1,0 +1,142 @@
+// The end of a list that goes on (_show_more.html.twig): a button that says how many come, "50 of 1891" under it
+
+.show-more {
+    margin: 1rem 0 1.5rem;
+    text-align: center;
+}
+
+.show-more-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: 100%;
+    min-height: 48px;
+    line-height: 1.2;
+    white-space: normal;
+
+    // `sm` is 500 px here: a phone lying on its side counts as a phone
+    @media (min-width: 576px) {
+        width: fit-content;
+        min-height: 44px;
+        margin-inline: auto;
+        padding-inline: 1.5rem;
+    }
+}
+
+.show-more-count {
+    margin: .375rem 0 0;
+    color: $text-soft;
+    font-size: .9375rem;
+}
+
+.show-more-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .25rem;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: $primary;
+    }
+
+    &:disabled {
+        color: $gray-600;
+    }
+}
+
+.platform-android {
+    .show-more-button,
+    .show-more-all {
+        min-height: 48px;
+    }
+}
+
+// The first new row has the focus: a ring only for whoever came with the keyboard
+[data-show-more-first]:focus {
+    outline: 0;
+}
+
+[data-show-more-first='keys']:focus {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+}
+
+// A long list with all its rows in the page (assets/rows_in_steps.js): 50 show, the others wait. Until the script has looked
+// at the list the first answer's rest is kept out of sight, but only where scripts run
+.row-waits {
+    display: none !important;
+}
+
+@media (scripting: enabled) {
+    .rows-in-steps > :nth-child(n + 51 of :not(.collection-in-box)) {
+        display: none;
+    }
+}
+
+// The rest of a short list, here already (_show_rest.html.twig): a line like a fold's, the arrow right behind the words
+.show-rest {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    width: 100%;
+    min-height: 48px;
+    padding: .5rem 1rem;
+    border: 0;
+    border-bottom: 1px solid $gray-300;
+    background: none;
+    color: $gray-900;
+    font-size: 1rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.5;
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+}
+
+// The same line as the <summary> of the waiting rows: gone once they are there
+.show-rest-list > .show-rest {
+    border-bottom: 0; // the last thing in its card: the card's edge ends the list
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.show-rest-list[open] > .show-rest {
+    display: none;
+}
+
+.ra-footer {
+    margin-top: .5rem;
+
+    // Right under the last result, from edge to edge like the results
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+        margin-top: 0;
+    }
+}
+
+.show-rest-arrow {
+    flex: none;
+    color: $gray-700;
+
+    .is-open > & {
+        transform: rotate(180deg);
+    }
+}

@@ -5,33 +5,31 @@
 {% block title %}{{ 'collections.add_puzzle'|trans }} - {{ puzzle.puzzleName }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="card mx-auto" style="max-width: 500px;">
-        <div class="card-header">
-            <h5 class="mb-0">{{ 'collections.add_puzzle'|trans }}</h5>
-        </div>
-        <div class="card-body">
-            {% if not has_active_membership and not has_available_collections %}
-                {# Non-member and puzzle already in system collection #}
-                <div class="alert alert-info mb-3">
-                    <h6 class="alert-heading mb-2">
-                        <i class="bi bi-check-circle me-2"></i>{{ 'collections.already_in_system'|trans }}
-                    </h6>
-                    <p class="mb-0">{{ 'collections.already_in_system_message'|trans }}</p>
-                </div>
-                {% if sells_membership() %}
-                    <a href="{{ path('membership') }}" class="btn btn-outline-primary">
-                        <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
-                    </a>
+    <div class="mx-auto" style="max-width: 500px;">
+        {{ include('_page_head.html.twig', {title: 'collections.add_puzzle'|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
+                {% if not has_active_membership and not has_available_collections %}
+                    {# Non-member and puzzle already in system collection #}
+                    <div class="mb-3">
+                        {{ include('_notice.html.twig', {kind: 'done', inside: true, title: 'collections.already_in_system'|trans, text: 'collections.already_in_system_message'|trans}, with_context = false) }}
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if sells_membership() %}
+                            <a href="{{ path('membership') }}" class="btn btn-primary text-wrap">
+                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'collections.membership_required.unlock_link'|trans }}
+                            </a>
+                        {% endif %}
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-quiet">
+                            {{ 'forms.cancel'|trans }}
+                        </a>
+                    </div>
+                {% else %}
+                    {{ include('collections/_add_form.html.twig', {in_modal: false}) }}
                 {% endif %}
-                <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
-                    {{ 'forms.cancel'|trans }}
-                </a>
-            {% else %}
-                {{ include('collections/_add_form.html.twig', {in_modal: false}) }}
-            {% endif %}
-            {{ include('shared_collection/_in_window.html.twig', {collections: shared_collections|default([]), puzzle_id: puzzle_id}, with_context: false) }}
+                {{ include('shared_collection/_in_window.html.twig', {collections: shared_collections|default([]), puzzle_id: puzzle_id}, with_context: false) }}
+            </div>
         </div>
     </div>
-</div>
 {% endblock %}

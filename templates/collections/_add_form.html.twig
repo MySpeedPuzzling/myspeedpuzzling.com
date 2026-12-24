@@ -1,6 +1,7 @@
 {# Add puzzle to collection form - used in both modal and full page #}
 {% set in_modal = in_modal|default(false) %}
 {% set context = context|default('detail') %}
+{% form_theme form 'form/fields.html.twig' %}
 
 <div data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="{{ system_collection_id }}"{% if rest_of_box|default([]) is not empty %} data-puzzle-collection-form-rest-of-box-value="{{ rest_of_box|json_encode }}"{% endif %}>
     {{ form_start(form, {
@@ -14,42 +15,7 @@
         {% if open_collection_id|default('') is not empty %}<input type="hidden" name="collection_id" value="{{ open_collection_id }}">{% endif %}
         {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: chosen_box|default(null), puzzle: puzzle, only_box: context == 'box', question: 'puzzle_box.choice.have'}, with_context = false) }}
         {% if not has_active_membership %}
-            {# Non-member: only show system collection as disabled #}
-            <div class="mb-3">
-                <label class="form-label">{{ 'forms.add_puzzle_to_collection.collection'|trans }}</label>
-                <div class="input-group">
-                    <input
-                        type="text"
-                        class="form-control"
-                        value="{{ 'collections.system_name'|trans }}"
-                        disabled
-                        readonly
-                    >
-                    <span class="input-group-text bg-light">
-                        <i class="ci-locked"></i>
-                    </span>
-                </div>
-                <small class="form-text text-muted">
-                    {{ 'collections.membership_required.help_text'|trans }}
-                    <button
-                        type="button"
-                        class="btn btn-link btn-sm p-0 align-baseline"
-                        data-bs-toggle="modal"
-                        data-bs-target="#membersExclusiveModal"
-                        {% if in_modal %}data-bs-dismiss="modal"{% endif %}
-                    >
-                        <i class="ci-locked"></i> {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
-                    </button>
-                </small>
-            </div>
-            {{ form_row(form.collection, {
-                'row_attr': {
-                    'class': 'd-none'
-                },
-                'attr': {
-                    'data-puzzle-collection-form-target': 'collection'
-                }
-            }) }}
+            {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal}, with_context = false) }}
         {% else %}
             {# Member: one-tap chips (default first) above the collection selector with autocomplete #}
             {{ include('collections/_collection_quick_pick.html.twig', {
@@ -57,19 +23,12 @@
                 choices: collection_choices|default({}),
                 system_id: system_collection_id,
                 widget_attr: {'data-puzzle-collection-form-target': 'collection'},
+                shared_fields: true,
             }) }}
         {% endif %}
 
         {# New collection fields - shown when creating a new collection #}
-        <div class="mb-3 d-none" data-puzzle-collection-form-target="newCollection">
-            <div class="border rounded p-3 bg-light shadow-lg">
-                <h6 class="mb-3">{{ 'collections.create.title'|trans }}</h6>
-
-                {{ form_row(form.collectionVisibility) }}
-
-                {{ form_row(form.collectionDescription) }}
-            </div>
-        </div>
+        {{ include('collections/_new_collection_fields.html.twig', {form: form}, with_context = false) }}
 
         {# Comment for the puzzle in collection #}
         {# The comment is public with the collection - the player's own notes go into "Your copy" (home collection, D1) #}
@@ -83,21 +42,7 @@
             'help_attr': {'data-testid': 'add-to-collection-comment-hint'},
         }) }}
 
-        <div>
-            <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">
-                {{ 'forms.add_puzzle_to_collection.submit'|trans }}
-            </button>
-
-            {% if in_modal %}
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    {{ 'forms.cancel'|trans }}
-                </button>
-            {% else %}
-                <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
-                    {{ 'forms.cancel'|trans }}
-                </a>
-            {% endif %}
-        </div>
+        {{ include('form/_end.html.twig', {main: 'forms.add_puzzle_to_collection.submit'|trans, main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})}, form: form}, with_context: false) }}
 
     {{ form_end(form) }}
 </div>

@@ -1,0 +1,38 @@
+{#
+    A list with nothing in it (DESIGN.md "The Nothing Here Rule"): a faint drawing of the list it will be, one sentence, one
+    button that helps. Somebody else's empty list says only the sentence. The drawing stands still and its pictures are
+    dashed frames: a page that is still loading has filled shapes. Plain values only, nothing here asks for the visitor or the
+    database.
+
+    rows: 'puzzles'|'results'|'people'|'events'|'offers'|'photos' - what the list is made of
+    short: bool - one row only: after a search, so the button stays above the keyboard
+    title: the sentence
+    title_attributes: null|map - for a script that writes the sentence
+    text: null|string - what to do, or what will be here
+    button: null|{url, label, icon?, test_id?, attributes?} (icon: a name of our own set); without `url` a real button, its
+        `attributes` say what it does
+    quiet: null|{url, label, test_id?, attributes?} - at most one more way, underlined; the same without `url`
+    test_id: null|string
+#}
+{% set short = short|default(false) %}
+<div class="nothing-here nothing-here--{{ rows }}{{ short ? ' nothing-here--short' }}" data-testid="{{ test_id|default('nothing-here') }}">
+    <div class="nothing-here-rows" aria-hidden="true">
+        {%- for i in 1..(short ? 2 : 6) -%}
+            <div><i></i><span><b></b><b></b></span>{% if rows == 'results' %}<em></em>{% endif %}</div>
+        {%- endfor -%}
+    </div>
+    <div class="nothing-here-words">
+        <p class="nothing-here-title"{% for name, value in title_attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ title }}</p>
+        {% if text|default(null) %}<p class="nothing-here-text">{{ text }}</p>{% endif %}
+        {% for way in [button|default(null), quiet|default(null)] %}
+            {% if way %}
+                {% set tag = way.url|default(null) is null ? 'button' : 'a' %}
+                <{{ tag }} class="{{ loop.first ? 'btn btn-primary nothing-here-button' : 'nothing-here-quiet' }}"
+                    {%- if tag == 'a' %} href="{{ way.url }}"{% else %} type="button"{% endif %}
+                    {%- if way.test_id|default(null) %} data-testid="{{ way.test_id }}"{% endif %}
+                    {%- for name, value in way.attributes|default({})|filter(value => value is not null) %} {{ name }}="{{ value }}"{% endfor %}>
+                    {%- if loop.first and way.icon|default(null) %}{{ own_icon(way.icon) }}{% endif %}{{ way.label }}</{{ tag }}>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

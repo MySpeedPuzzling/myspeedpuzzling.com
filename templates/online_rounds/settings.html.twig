@@ -22,7 +22,7 @@
     {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
 ] %}
 {% set page_title = 'online_rounds.settings.title'|trans %}
-{% set why = form is null ? [] : form.vars.errors|map(e => e.message)|merge(form.cameraMode.vars.errors|map(e => e.message))|merge(form.detectionMode.vars.errors|map(e => e.message)) %}
+{% set why = form is null ? [] : form.vars.errors|map(e => e.message)|merge(form.cameraMode.vars.errors|map(e => e.message))|merge(form.detectionMode.vars.errors|map(e => e.message))|merge(form is not null and form.givesExtraTime is defined ? form.givesExtraTime.vars.errors|map(e => e.message) : []) %}
 {% set refused = form is not null and form.vars.submitted and (not form.vars.valid or why is not empty) %}
 {% if refused %}{% set landing = 'settings-refused' %}{% endif %}
 

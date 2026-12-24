@@ -125,14 +125,14 @@ final class PiecesPuzzlesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.puzzle-list-item'));
-        self::assertSame('1000 Piece Puzzles – Page 2', $crawler->filter('h1')->text());
+        self::assertSame("1000 Piece Puzzles\u{a0}– Page 2", $crawler->filter('h1')->text());
         self::assertJsonLdIsValid($crawler);
         self::assertStringNotContainsString('Median solo time', $crawler->text());
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSame('http://localhost/en/puzzle/1000-pieces/page/2', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/puzzle/1000-dilku/strana/2', $crawler->filter('link[rel="alternate"][hreflang="cs"]')->attr('href'));
         self::assertSame('http://localhost/es/puzzles/1000-piezas/pagina/2', $crawler->filter('link[rel="alternate"][hreflang="es"]')->attr('href'));
-        self::assertSame('/en/puzzle/1000-pieces', $crawler->filter('nav.catalogue-pagination a[rel="prev"]')->attr('href'));
+        self::assertSame('/en/puzzle/1000-pieces', $crawler->filter('nav.page-numbers a[rel="prev"]')->attr('href'));
 
         $browser->request('GET', '/en/puzzle/1000-pieces/page/3');
         $this->assertResponseStatusCodeSame(404);

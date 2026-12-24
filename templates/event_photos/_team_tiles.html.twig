@@ -7,6 +7,7 @@
 
     Variables: groups (list<SharedResultPhotoGroup>), competition_id, route, route_parameters, view, page
 #}
+{%- import 'event_photos/_labels.html.twig' as event_photos_labels -%}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
 {%- set viewer_texts = {
     more: 'result_photos.viewer.more'|trans,
@@ -46,7 +47,7 @@
                 <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi') }} {{ group.items|length }}</span>
             {%- endif -%}
             {%- if result.hiddenFromEvent -%}
-                <span class="ep-team-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>
+                {{ include('_label.html.twig', {kind: 'private', label: event_photos_labels.on_photo('event_photos.community.hidden_short'|trans, 'event_photos.community.hidden_badge'|trans), class: 'ep-team-mark'}, with_context = false) }}
             {%- endif -%}
         </div>
         <figcaption class="rp-grid-caption">
@@ -56,7 +57,7 @@
         <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action" data-turbo-action="replace">
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="return" value="{{ back }}">
-            <button type="submit" class="btn btn-link btn-sm p-0 {{ result.hiddenFromEvent ? '' : 'text-danger' }}" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">
+            <button type="submit" class="link-button link-button--quiet" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">
                 <i class="bi bi-{{ result.hiddenFromEvent ? 'eye' : 'eye-slash' }} me-1" aria-hidden="true"></i>{{ (result.hiddenFromEvent ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans }}
             </button>
         </form>

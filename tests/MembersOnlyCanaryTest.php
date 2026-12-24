@@ -47,8 +47,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
      */
     private const array BLURS = [
         'styles/_members-only.scss' => 'the glass itself',
-        'styles/_home-feed.scss' => 'the light of a big moment\'s own picture behind it',
-        'styles/_puzzle-page-head.scss' => 'the light of the box\'s own picture behind it',
+        'styles/_mixins.scss' => 'the light of a picture behind it: a big moment in the feed, the box on the puzzle page',
         'styles/_result-page.scss' => 'the light of the result\'s own picture behind it',
         'styles/_last-piece-reveal.scss' => 'shadows of the last piece',
         'styles/_membership.scss' => 'the sticky bar of the membership page',
@@ -59,7 +58,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'styles/online_rounds.scss' => 'the glass bar of the iOS app',
         'styles/components/_gallery.scss' => 'the photo viewer\'s buttons in the iOS app',
         'templates/base.html.twig' => 'the site header in the critical CSS',
-        'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
         'styles/players/_card.scss' => 'the player card\'s months: the made-up shape of members_only/_preview.html.twig',
     ];
 
@@ -75,15 +73,12 @@ final class MembersOnlyCanaryTest extends WebTestCase
         // Forms and actions, nothing to show through glass
         '_solving_time_form.html.twig',
         '_difficulty_filter_live.html.twig',
-        'collections/_add_form.html.twig',
-        'collections/_move_form.html.twig',
+        'collections/_main_collection_only.html.twig',
         'collections/modal.html.twig',
         'collections/move_modal.html.twig',
         'comparison/_swap_modal.html.twig',
         'components/BorrowPuzzleForm.html.twig',
         'components/LendPuzzleForm.html.twig',
-        'components/MarketplaceListing.html.twig',
-        'components/PlayerSolvedPuzzles.html.twig',
         'lend-borrow/borrow.html.twig',
         'lend-borrow/lend.html.twig',
         'lend-borrow/pass.html.twig',

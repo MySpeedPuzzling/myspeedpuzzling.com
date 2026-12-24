@@ -33,7 +33,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     private const array COPIED = [
         'camera_mode', 'confirmation', 'publishes_itself', 'asks_ready', 'unofficial_days', 'join_closes', 'detection_mode',
         'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
-        'missing_piece_rule', 'advance_access', 'advance_limit',
+        'missing_piece_rule', 'advance_access', 'advance_limit', 'extra_minutes',
     ];
 
     /** Follows from what is copied: true when the copy allows it, whatever the first event once did */
@@ -83,7 +83,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     {
         // Every column away from its default, so a forgotten one shows
         $this->database->executeStatement(
-            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21,
+            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21, extra_minutes = 15,
                 join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true,
                 studio_enabled = true, recording_enabled = true, unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s',
                 advance_access = 'link', advance_limit = 12, advance_ever_allowed = true, advance_token = 'TheAddressOfTheFirst', advance_from = '2031-04-28',
@@ -212,6 +212,22 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame(3, $this->database->fetchOne('SELECT COUNT(*) FROM online_slide WHERE competition_id = :c', ['c' => self::COMPETITION]), 'the first keeps its deck');
         self::assertTrue($filesystem->fileExists('private/online-slides/' . self::COMPETITION . '/welcome.jpg'));
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $copyId]));
+    }
+
+    /**
+     * The Stage's switches come along (venue-parts.md §3 "As built: A0"), never the broadcast's program link
+     */
+    public function testTheStageSwitchesComeAlongWithoutTheProgramLink(): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, broadcast_enabled_at, program_token_hash, program_token_created_at, changed_at) VALUES (gen_uuid_v7(), :c, true, true, false, '2026-10-01 10:00:00', :hash, '2026-10-01 10:00:00', '2026-10-01 10:00:00')",
+            ['c' => self::COMPETITION, 'hash' => str_repeat('b', 64)],
+        );
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2026-11-14'));
+
+        $copy = $this->database->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share, program_token_hash FROM online_stage_settings WHERE competition_id = :c', ['c' => $copyId]);
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => true, 'stage_screen_share' => false, 'program_token_hash' => null], $copy);
     }
 
     private function duplicate(DateTimeImmutable $dateFrom): string

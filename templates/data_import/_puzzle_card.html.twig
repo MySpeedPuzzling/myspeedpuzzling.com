@@ -21,18 +21,18 @@
    nothing is known about it, so nothing is claimed and nothing is offered. The script asks for this card again
    until the look-up has put it in a pile (data_import_answers_controller.js, ImportPuzzleCardController) #}
 {% set looking = not card.isDecided and card.tier is null %}
-<div class="card shadow-sm mb-2{{ card.isDecided ? '' : ' border-warning' }}" id="puzzle-{{ card.importPuzzleId }}" style="scroll-margin-top: 90px;"
+<div class="card mb-2" id="puzzle-{{ card.importPuzzleId }}" style="scroll-margin-top: 90px;"
      {% if looking %}data-import-card-looking="{{ path('data_import_puzzle_card', {importId: import_id, importPuzzleId: card.importPuzzleId, group: group, page: page}) }}"{% endif %}
      data-testid="import-puzzle-card" data-import-answers-scope data-choice="{{ card.choice }}" data-tier="{{ card.tier ?? 'none_yet' }}" data-version="{{ card.decisionVersion }}">
     <div class="card-body py-2 px-3">
-        <div class="d-flex justify-content-between align-items-start gap-2">
-            <div style="min-width: 0;">
-                {{ include('data_import/_import_puzzle_said.html.twig', {card: card}, with_context = false) }}
-            </div>
+        {% set state %}
             {% if card.isDecided %}
-                {{ include('_label.html.twig', {kind: card.choice == 'catalogue' ? 'done' : null, icon: card.choice == 'catalogue' ? null : (card.choice == 'left_out' ? 'bi-dash-circle' : 'bi-bookmark'), label: ('data_import.puzzles.card.state.' ~ card.choice)|trans, class: 'flex-shrink-0', attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
+                {{ include('_label.html.twig', {kind: card.choice == 'catalogue' ? 'done' : null, icon: card.choice == 'catalogue' ? null : (card.choice == 'left_out' ? 'bi-dash-circle' : 'bi-bookmark'), label: ('data_import.puzzles.card.state.' ~ card.choice)|trans, attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
+            {% elseif not looking %}
+                {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans, attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
             {% endif %}
-        </div>
+        {% endset %}
+        {{ include('data_import/_import_puzzle_said.html.twig', {card: card, state: state}, with_context = false) }}
 
         {% if card.choice in ['catalogue', 'undecided'] %}
             <hr class="my-2">
@@ -72,7 +72,7 @@
                     </button>
                 </form>
                 <a href="{{ chooser }}" class="btn btn-outline-primary d-inline-flex align-items-center text-wrap" style="min-height: 44px;" data-testid="import-puzzle-change">
-                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.card.change'|trans }}
+                    {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.puzzles.card.change'|trans }}
                 </a>
             {% elseif group == 'probably' and card.canBeTickedInAGroup %}
                 <form action="{{ path('data_import_puzzles_decide', {importId: import_id}) }}" method="post" class="d-inline" data-import-answer>

@@ -56,10 +56,18 @@ the flag is harmless - nothing reads it.
 
 Removed 2026-12-10, Jan: the gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal")
 was released to everyone on production the same day, so the switch (`off` | `admins` | `everyone`) went:
-`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 24 Dec, `GiftVoucherSeason::isBeforeChristmas()`);
+`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 20 Dec since 2026-12-14, `GiftVoucherSeason::isBeforeChristmas()`);
 the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` binding are gone. The env var left in
 lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
 membership page, #730), removed earlier that day together with the card.
+
+## Retired: `TYPED_BARCODE` (removed 2026-12-24)
+
+Removed 2026-12-24, Jan: typing a barcode in the add form (`docs/features/barcode-scanner/typed-barcode.md`) is for
+everybody, without a switch: "Type it" beside the scan button, "Type the number instead" in the barcode reader, and an
+unknown code proposed for the existing puzzle picked by name. `TypedBarcodeTwigExtension` (`typed_barcode_enabled()`), the
+`typedBarcode` parameter, the scan button that stood alone while it was off and the text `scan.puzzle_form.not_found` are
+gone. A box `.env` that still sets the flag is harmless - nothing reads it.
 
 ## Retired: `INSIGHTS_PUBLIC` (removed 2026-12-10)
 
@@ -471,7 +479,6 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
-
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 
 - **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,
@@ -680,19 +687,6 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   so switching it off changes no stored data and no save.
 - **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
   `templates/_solving_time_form.html.twig` (no URL)
-- **Remove when:** never - it is the off switch of a new part of the app's most important form.
-
-## Typing a barcode in the add form (`TYPED_BARCODE`)
-
-- **Feature:** "Type it" beside the add form's scan button, "Type the number instead" in its barcode reader, and a code no
-  puzzle has proposed for the existing puzzle picked by name (`docs/features/barcode-scanner/typed-barcode.md`)
-- **Flag:** env var `TYPED_BARCODE` → parameter `typedBarcode` (`config/services.php`, default `1` as the parameter
-  `env(TYPED_BARCODE)` - no `.env` line needed) → Twig `typed_barcode_enabled()`
-- **Default:** **ON** (`1`). It is the kill switch: `0` = the scan button alone, and a missed scan is forgotten once an
-  existing puzzle is picked, as before. A page opened before the flip keeps working (the link endpoint is not gated: it
-  only files a change request).
-- **Gated files:** `src/Twig/TypedBarcodeTwigExtension.php`, `templates/_solving_time_form.html.twig` (the field, the
-  reader's button, the `missed-code-texts` value, the "not found" text)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
 ## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)

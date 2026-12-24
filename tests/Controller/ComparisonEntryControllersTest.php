@@ -22,7 +22,8 @@ final class ComparisonEntryControllersTest extends WebTestCase
     private const string REMOVE = '/en/compare/remove';
 
     // The flashes base.html.twig renders at the top of <main>
-    private const string FLASH = '#main-content > .container > ';
+    private const string FLOATING = '#toast-container > ';
+    private const string NOTICE = '#main-content > ';
 
     public function testAddingAPlayerGoesBackToThePageWithAFlashThatLinksTheComparison(): void
     {
@@ -41,11 +42,11 @@ final class ComparisonEntryControllersTest extends WebTestCase
         $crawler = $browser->followRedirect();
         $this->assertResponseIsSuccessful();
 
-        $alert = $crawler->filter(self::FLASH . '.alert-success');
+        $alert = $crawler->filter(self::FLOATING . '[data-flash="success"]');
         self::assertCount(1, $alert);
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME . ' added to your comparison.', $alert->text());
-        self::assertSame('/en/compare?kind=solo', $alert->filter('a.alert-link')->attr('href'));
-        self::assertSame('Open comparison', trim($alert->filter('a.alert-link')->text()));
+        self::assertSame('/en/compare?kind=solo', $alert->filter('[data-floating-message-action] a')->attr('href'));
+        self::assertSame('Open', trim($alert->filter('[data-floating-message-action] a')->text()));
     }
 
     public function testWithoutAReturnAddingOpensTheComparisonOfThatKind(): void
@@ -75,8 +76,8 @@ final class ComparisonEntryControllersTest extends WebTestCase
 
         // The placeholder compare page has no layout yet - the flash shows on the next page that has one
         $crawler = $browser->request('GET', '/en/hub');
-        self::assertStringContainsString('Pair added to your comparison.', $crawler->filter(self::FLASH . '.alert-success')->text());
-        self::assertSame('/en/compare?kind=pairs', $crawler->filter(self::FLASH . '.alert-success a.alert-link')->attr('href'));
+        self::assertStringContainsString('Pair added to your comparison.', $crawler->filter(self::FLOATING . '[data-flash="success"]')->text());
+        self::assertSame('/en/compare?kind=pairs', $crawler->filter(self::FLOATING . '[data-flash="success"] a')->attr('href'));
     }
 
     public function testAddingSomebodyAlreadyThereIsTheSameSuccess(): void
@@ -115,7 +116,7 @@ final class ComparisonEntryControllersTest extends WebTestCase
         self::assertSame([], $this->soloLineUp($browser, PlayerFixture::PLAYER_ADMIN));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('not available for comparing', $crawler->filter(self::FLASH . '.alert-danger')->text());
+        self::assertStringContainsString('not available for comparing', $crawler->filter(self::NOTICE . '[data-flash="danger"]')->text());
 
         // Nonsense is no different
         $this->post($browser, self::ADD, ['subject' => 'x-nonsense', 'return' => $profile]);
@@ -165,7 +166,7 @@ final class ComparisonEntryControllersTest extends WebTestCase
         );
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Removed from your comparison.', $crawler->filter(self::FLASH . '.alert-success')->text());
+        self::assertStringContainsString('Removed from your comparison.', $crawler->filter(self::FLOATING . '[data-flash="success"]')->text());
 
         // Again (a double submit, another tab): nothing left to remove is the same outcome
         $this->post($browser, self::REMOVE, ['subject' => 'p-' . PlayerFixture::PLAYER_ADMIN]);
@@ -200,7 +201,7 @@ final class ComparisonEntryControllersTest extends WebTestCase
         );
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('removing yourself is for members', $crawler->filter(self::FLASH . '.alert-warning')->text());
+        self::assertStringContainsString('removing yourself is for members', $crawler->filter(self::NOTICE . '[data-flash="warning"]')->text());
     }
 
     public function testAForgedRemoveRemovesNothing(): void

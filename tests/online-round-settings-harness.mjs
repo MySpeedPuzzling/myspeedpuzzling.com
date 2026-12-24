@@ -82,8 +82,32 @@ async function lateTimes() {
     assert.equal(row.hidden, false);
 }
 
+// "Extra time after the limit" (extra-time.md): its minutes only while on, a refused number back to the last good one
+async function extraTime() {
+    scrolled.length = 0;
+    document.body.innerHTML = `
+        <form action="/settings" data-controller="online-round-settings" data-action="change->online-round-settings#draw">
+            <input type="checkbox" id="extra" data-online-round-settings-target="extraTime">
+            <div id="minutes-row" hidden data-online-round-settings-target="extraTimeMinutes"><input type="number" name="minutes" min="1" max="60" required value="10"></div>
+        </form>`;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const extra = document.getElementById('extra');
+    const row = document.getElementById('minutes-row');
+    const minutes = row.querySelector('input');
+    const flip = (on) => { extra.checked = on; extra.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    flip(true);
+    assert.equal(row.hidden, false);
+    minutes.value = '75';
+    flip(false);
+    assert.equal(row.hidden, true);
+    assert.equal(minutes.value, '10');
+    assert.deepEqual(scrolled, [], 'nothing scrolls to the field going away');
+}
+
 const scenarios = {
     'late times show their days only while allowed': lateTimes,
+    'extra time shows its minutes only while on': extraTime,
     // At once, never smoothly: the browser closes its message when the page scrolls
     'a wrong number opens the part it stands in and is gone to at once': async () => assert.deepEqual(await page(99), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
     // A league's "More options" closed over the row whose panel holds the number

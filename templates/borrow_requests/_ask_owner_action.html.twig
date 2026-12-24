@@ -6,9 +6,12 @@
 {% set asked = borrowable.askedFor(puzzle_id) %}
 <div id="ask-owner-{{ puzzle_id }}">
     {% if asked is not null %}
-        <a href="{{ path('borrow_request_detail', {requestId: asked.requestId}) }}" class="badge rounded-pill text-bg-light border fw-normal text-wrap text-decoration-none" data-testid="ask-owner-asked">
-            <i class="bi {{ asked.status.value == 'yes' ? 'bi-check2' : 'bi-hourglass-split' }} me-1" aria-hidden="true"></i>{{ (asked.status.value == 'yes' ? 'borrow_request.from_collection.said_yes' : 'borrow_request.from_collection.waiting')|trans }}
-        </a>
+        {{ include('_label.html.twig', {
+            kind: asked.status.value == 'yes' ? 'done' : 'waiting',
+            url: path('borrow_request_detail', {requestId: asked.requestId}),
+            label: (asked.status.value == 'yes' ? 'borrow_request.from_collection.said_yes' : 'borrow_request.from_collection.waiting')|trans,
+            attributes: {'data-testid': 'ask-owner-asked'},
+        }, with_context = false) }}
     {% elseif borrowable.mayAskFor(puzzle_id) %}
         <a href="{{ path('ask_owner_to_lend', {playerId: borrowable.ownerId, puzzleId: puzzle_id}) }}" class="btn btn-xs btn-outline-primary text-wrap" style="max-width: 7.5rem" data-turbo-frame="modal-frame" rel="nofollow" data-testid="ask-owner">
             <i class="bi bi-hand-index me-1" aria-hidden="true"></i>{{ 'borrow_request.ask_action_short'|trans }}

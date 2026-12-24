@@ -92,20 +92,27 @@ final class FindSimilarSpeedPuzzlerTest extends KernelTestCase
             $this->candidate('Three', skill: 63.0),
         ];
 
-        $picked = [];
+        $expected = static function (string $seed) use ($candidates): string {
+            usort($candidates, static fn(string $a, string $b): int => strcmp(md5($seed . $a), md5($seed . $b)));
+
+            return $candidates[0];
+        };
 
         foreach (['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta'] as $seed) {
-            $expected = $candidates;
-            usort($expected, static fn(string $a, string $b): int => strcmp(md5($seed . $a), md5($seed . $b)));
-
             $found = $this->query->find($this->viewer, [], $seed);
 
-            self::assertSame($expected[0], $found?->playerId, "Seed {$seed} shuffles like md5(seed || id)");
+            self::assertSame($expected($seed), $found?->playerId, "Seed {$seed} shuffles like md5(seed || id)");
             self::assertSame($found->playerId, $this->query->find($this->viewer, [], $seed)?->playerId, 'Same seed, same suggestion');
-            $picked[$found->playerId] = true;
         }
 
-        self::assertGreaterThan(1, count($picked), '"Roll again" (another seed) can suggest somebody else');
+        // The ids are random, so eight fixed seeds may all pick the same one: the first seed that must pick somebody else
+        $roll = 1;
+
+        while ($expected("roll {$roll}") === $expected('alpha')) {
+            $roll++;
+        }
+
+        self::assertSame($expected("roll {$roll}"), $this->query->find($this->viewer, [], "roll {$roll}")?->playerId, '"Roll again" (another seed) can suggest somebody else');
     }
 
     public function testFallsBackToTheBaselineOfTheMainPieceCount(): void

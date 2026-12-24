@@ -42,36 +42,38 @@
         <input type="hidden" name="return" value="{{ return_url }}">
     {% endif %}
 
-    <div class="mb-4">
-        <label class="form-label fw-bold">{{ 'rating.stars_label'|trans }}</label>
+    {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
+
+    {% set stars_wrong = stars_wrong|default(false) %}
+    <fieldset class="field">
+        {{ include('form/_label.html.twig', {tag: 'legend', words: 'rating.stars_label'|trans, mark: 'needed'}, with_context: false) }}
         <div class="star-rating-input d-flex gap-1 fs-2">
             {% for i in 1..5 %}
-                <div class="form-check d-inline-block p-0">
-                    <input type="radio" name="stars" value="{{ i }}" id="stars_{{ i }}" class="d-none star-radio" required>
+                <div class="position-relative">
+                    <input type="radio" name="stars" value="{{ i }}" id="stars_{{ i }}" class="visually-hidden star-radio" required{% if stars_wrong %} aria-invalid="true" aria-describedby="stars_error1"{% endif %}>
                     <label for="stars_{{ i }}" class="star-label" style="cursor: pointer;" title="{{ i }} star{{ i != 1 ? 's' }}">
                         <i class="bi bi-star text-warning"></i>
                     </label>
                 </div>
             {% endfor %}
         </div>
-    </div>
-
-    <div class="mb-4">
-        <label for="review_text" class="form-label">{{ 'rating.review_label'|trans }}</label>
-        <textarea name="review_text" id="review_text" class="form-control" rows="3" maxlength="500" placeholder="{{ 'rating.review_placeholder'|trans }}"></textarea>
-        <div class="form-text">{{ 'rating.optional_note'|trans }}</div>
-    </div>
-
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-star-fill me-1"></i> {{ 'rating.submit_button'|trans }}
-        </button>
-        {% if in_modal|default(false) %}
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'rating.cancel'|trans }}</button>
-        {% else %}
-            <a href="{{ return_url is defined and return_url ? return_url : path('sold_swapped_history', {playerId: logged_user.profile.playerId}) }}" class="btn btn-outline-secondary">{{ 'rating.cancel'|trans }}</a>
+        {% if stars_wrong %}
+            {{ include('form/_error.html.twig', {words: 'rating.invalid_stars'|trans, id: 'stars_error1'}, with_context: false) }}
         {% endif %}
+    </fieldset>
+
+    <div class="field">
+        {{ include('form/_label.html.twig', {words: 'rating.review_label'|trans, for: 'review_text', mark: 'optional'}, with_context: false) }}
+        <textarea name="review_text" id="review_text" class="form-control" rows="3" maxlength="500" aria-describedby="review_text_help" placeholder="{{ 'rating.review_placeholder'|trans }}">{{ review_text|default('') }}</textarea>
+        {{ include('form/_help.html.twig', {words: 'rating.review_help'|trans, id: 'review_text_help'}, with_context: false) }}
     </div>
+
+    {{ include('form/_end.html.twig', {
+        main: 'rating.submit_button'|trans,
+        cancel: in_modal|default(false)
+            ? {attributes: {'data-bs-dismiss': 'modal'}}
+            : {href: return_url|default('') != '' ? return_url : path('sold_swapped_history', {playerId: logged_user.profile.playerId})},
+    }, with_context: false) }}
 </form>
 
 <script>
@@ -99,7 +101,15 @@
         }
 
         radioInputs.forEach(function(input) {
-            input.addEventListener('change', updateStars);
+            input.addEventListener('change', function() {
+                updateStars();
+                // A star is picked now: "Please select a rating" is no longer true
+                document.getElementById('stars_error1')?.remove();
+                radioInputs.forEach(function(radio) {
+                    radio.removeAttribute('aria-invalid');
+                    radio.removeAttribute('aria-describedby');
+                });
+            });
         });
 
         labels.forEach(function(label, index) {

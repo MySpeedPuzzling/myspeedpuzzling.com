@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Results\AboveTheContent;
+use SpeedPuzzling\Web\Services\WhatStandsAboveTheContent;
 use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
@@ -36,6 +38,7 @@ final class PlayerProfileController extends AbstractController
         readonly private GetHiddenResults $getHiddenResults,
         readonly private GetProfileCardFacts $getProfileCardFacts,
         readonly private ProfileLinkPreview $profileLinkPreview,
+        readonly private WhatStandsAboveTheContent $whatStandsAboveTheContent,
     ) {
     }
 
@@ -66,6 +69,7 @@ final class PlayerProfileController extends AbstractController
         // gives it somewhere to go (docs/features/getting-started-guide.md)
         $gettingStarted = null;
         $reviewCounts = null;
+        $above = new AboveTheContent();
         if ($loggedProfile !== null && $loggedProfile->playerId === $player->playerId) {
             // "Review your results" banner (docs/features/duplicate-results.md) - only the owner pays for it
             $reviewCounts = $this->getPlayerReviewCounts->forPlayer($player->playerId);
@@ -75,6 +79,9 @@ final class PlayerProfileController extends AbstractController
             if ($progress->shouldBeShown() && $progress->isComplete() === false) {
                 $gettingStarted = $progress;
             }
+
+            // One notice above the content, and in its season one card under it
+            $above = $this->whatStandsAboveTheContent->onOwnProfile($loggedProfile, $reviewCounts, $gettingStarted);
         }
 
         // The profile's photo row (docs/features/result-photos.md "As built: phase 3"): its first photos and the count in
@@ -103,6 +110,9 @@ final class PlayerProfileController extends AbstractController
             'link_card_url' => $this->profileLinkPreview->cardUrl($cardFacts, $request->getLocale()),
             'result_photos' => $resultPhotos,
             'profile_galleries' => $profileGalleries,
+            'own_notice' => $above->notice?->name,
+            'season_card' => $above->seasonCard?->name,
+            'page_notice_first' => $above->notice?->goesBeforeConfirmingTheEmail() === true,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
             'hidden_results' => $hiddenResults,

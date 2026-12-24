@@ -19,10 +19,15 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-add-said-page" data-import-flow-screen="add_said">
+    {# The question stands first: the page says its name before it, and what is on the profile is a part below #}
+    {% set asks = check.notFound > 0 or stands %}
+    {% if asks %}
+        <h1 class="visually-hidden">{{ (on_profile_total|default(0) > 0 ? 'data_import.add.already_on_title' : 'data_import.once.said.heading')|trans }}</h1>
+    {% endif %}
     <turbo-frame id="import-add-said">
-        {% if check.notFound > 0 or stands %}
-            <div class="card card-body shadow-sm mb-3" data-testid="import-add-said" data-said="{{ check.said }}" data-not-found="{{ check.notFound }}" data-all-checked="{{ check.allChecked ? 1 : 0 }}" data-stands="{{ stands ? 1 : 0 }}">
-                <h2 class="h6 mb-1">{{ 'data_import.once.said.heading'|trans }}</h2>
+        {% if asks %}
+            <div class="card card-body mb-3" data-testid="import-add-said" data-said="{{ check.said }}" data-not-found="{{ check.notFound }}" data-all-checked="{{ check.allChecked ? 1 : 0 }}" data-stands="{{ stands ? 1 : 0 }}">
+                <h2 class="part-title mb-1">{{ 'data_import.once.said.heading'|trans }}</h2>
                 {% if stands %}
                     {# The answer stands for the file: what it covers this time is still said, with the way to change it #}
                     <p class="fs-sm mb-2" data-testid="import-add-said-stands">
@@ -31,7 +36,7 @@
                     <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" data-turbo-frame="_top">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="code" value="said_already_on_profile">
-                        <button type="submit" class="btn btn-link text-wrap p-0" style="min-height: 44px;" data-testid="import-add-said-change">{{ 'data_import.once.change'|trans }}</button>
+                        <button type="submit" class="link-button" style="min-height: 44px;" data-testid="import-add-said-change">{{ 'data_import.once.change'|trans }}</button>
                     </form>
                 {% else %}
                     <p class="fw-medium mb-1" data-testid="import-add-said-count">
@@ -60,9 +65,10 @@
 
     {# The page opened by itself: the rows of the file that are on the profile already #}
     {% if on_profile_total|default(0) > 0 %}
-        <h1 class="h4 mb-2">{{ 'data_import.flow.add.already_yours'|trans({'%count%': on_profile_total, '%number%': on_profile_total|format_number}) }}</h1>
+        {% set heading = asks ? 'h2' : 'h1' %}
+        <{{ heading }} class="{{ asks ? 'part' : 'page' }}-title mb-2">{{ 'data_import.flow.add.already_yours'|trans({'%count%': on_profile_total, '%number%': on_profile_total|format_number}) }}</{{ heading }}>
         {{ include('data_import/_on_profile_rows.html.twig', {rows: on_profile, total: on_profile_total, open: true}, with_context = false) }}
-    {% elseif on_profile_total is defined and not (check.notFound > 0 or stands) %}
+    {% elseif on_profile_total is defined and not asks %}
         <p class="text-muted" data-testid="import-on-profile-none">{{ 'data_import.add.none_on_profile'|trans }}</p>
     {% endif %}
 

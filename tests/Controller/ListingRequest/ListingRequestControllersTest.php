@@ -86,6 +86,8 @@ final class ListingRequestControllersTest extends WebTestCase
         ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-listing-ask-sheet-target="group"]'));
+        $sendButton = $crawler->filter('[data-modal-scrollable] .modal-footer .form-end-main');
+        self::assertStringEndsWith('/sell-swap-requests/send', $sendButton->form()->getUri());
         self::assertCount(1, $crawler->filter('input[name="listings[' . $this->seller . '][]"][value="' . $this->lighthouse . '"]'));
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('Ships to you', $content);

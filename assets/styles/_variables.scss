@@ -58,23 +58,54 @@ $info-ink:              #0f65bd !default;
 $info-tint:             #e8f2ff !default;
 $warning-ink:           #aa4d0e !default;
 $warning-tint:          #fff1e6 !default;
-$success-ink:           #16875a !default;
+// A red word that says "bad": refused, a problem, delete. Never a coral word, a button or "slower"
+$danger-ink:            #b92740 !default;
+$success-ink:           #17714a !default;
 $success-tint:          #e7f7f0 !default;
+
+// The one progress bar (docs/design-system/progress.md): its empty part, and the filled part where it is not about you
+$progress-track:        #e3e8ef !default;
+$progress-fill:         #6b768c !default;
 
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
+// The bars that stand for a row: grey while it loads (_loading.scss), in a list that is empty (_nothing-here.scss)
+$shape-bar:             #e9edf2 !default;
 
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
-$shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
-$shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
+// Of a dark message. Black instead of our dark blue, or it would not be seen on the dark footer; the light edge is not seen on white
+$shadow-floating:       0 0 0 1px rgba(#fff, .36), 0 2px 6px rgba(#000, .16), 0 12px 28px rgba(#000, .24) !default;
+$line-chosen:           inset 0 0 0 2px $primary !default; // the coral line inside something chosen, alone or in $shadow-chosen
+$shadow-chosen:         $line-chosen, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
 
-// A window over the page (DESIGN.md "The Question Rule")
+// Lifts smaller than a card's (docs/design-system/README.md "Shadows, rings and bars")
+$shadow-picture:        0 3px 6px rgba($gray-900, .22) !default; // a puzzle's picture in a row
+$shadow-picture-big:    0 .9rem 1.9rem -.6rem rgba($gray-900, .5) !default; // the one big picture of a page
+$shadow-disc:           0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22) !default; // a round button on a picture
+$shadow-pill:           0 .5rem 1.5rem rgba($gray-800, .18), 0 1px 3px rgba($gray-800, .12) !default; // a pill that floats over the page
+$shadow-pill-hover:     0 .625rem 1.75rem rgba($gray-800, .24), 0 1px 3px rgba($gray-800, .14) !default; // the same under the mouse
+$shadow-recap:          0 .5rem 1.25rem -.5rem rgba($gray-900, .45) !default; // the dark cards of the month and of Puzzled
+// Rings, lines and bars drawn as a shadow, so they take no room
+$ring-white:            0 0 0 2px $white !default; // the gap round a face or a picture that lies on another
+$ring-flag:             0 0 0 1px rgba($black, .08) !default; // the thin edge of a flag
+$line-inside:           inset 0 0 0 1px $gray-300 !default; // a quiet edge inside a tile or a chip
+$bar-coral:             inset 3px 0 0 $primary !default; // at the side of a row: this is you, or next
+
+// A window over the page (DESIGN.md "The Window Rule", "The Question Rule"); in the apps the corners of the platforms' own sheets
 $shadow-window:         0 12px 40px rgba($gray-900, .35) !default;
+// The list behind ⋯ beside its button (DESIGN.md "The List Rule")
+$shadow-action-list:    0 10px 34px rgba($gray-900, .28) !default;
+$action-list-radius:    14px !default;
+$shadow-sheet:          0 -8px 30px rgba($gray-900, .2) !default;
+$window-dim:            .45 !default;
 $window-radius:         16px !default;
 $window-radius-phone:   20px !default;
+$window-radius-app:     28px !default;
+$window-close-size:     14px !default;
+$window-close-icon:     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='#{$text-soft}' stroke-width='1.75' stroke-linecap='round'><path d='M1.5 1.5l11 11M12.5 1.5l-11 11'/></svg>") !default;
 
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (
@@ -347,51 +378,6 @@ $btn-scroll-top-color:              $white !default;
 $btn-scroll-top-hover-color:        $white !default;
 $btn-scroll-top-transition:         right 400ms cubic-bezier(.68, -.55, .265, 1.55), opacity .3s, background-color .25s ease-in-out !default;
 
-// Social buttons
-$btn-social-border-width:             $border-width !default;
-$btn-social-transition:               border-color .25s ease-in-out, background-color .25s ease-in-out, color .25s ease-in-out, box-shadow .25s ease-in-out !default;
-
-$btn-social-size:                     2.25rem !default;
-$btn-social-size-sm:                  1.75rem !default;
-$btn-social-size-lg:                  2.75rem !default;
-
-$btn-social-font-size:                $font-size-sm !default;
-$btn-social-font-size-sm:             $font-size-xs !default;
-$btn-social-font-size-lg:             $font-size-base !default;
-
-$btn-social-border-radius:            $border-radius !default;
-$btn-social-border-radius-sm:         $border-radius-sm !default;
-$btn-social-border-radius-lg:         $border-radius !default;
-
-$btn-social-dark-color:               $gray-700 !default;
-$btn-social-dark-hover-color:         $white !default;
-$btn-social-dark-border-color:        $border-color !default;
-$btn-social-dark-bg:                  $gray-200 !default;
-
-$btn-social-light-color:              $white !default;
-$btn-social-light-border-color:       $border-light-color !default;
-$btn-social-light-bg:                 rgba($white, .08) !default;
-$btn-social-light-hover-bg:           $white !default;
-
-// Share buttons
-$btn-share-padding-y:                 .25rem !default;
-$btn-share-padding-x:                 .625rem !default;
-$btn-share-border-radius:             $border-radius-sm !default;
-$btn-share-font-size:                 $font-size-sm !default;
-$btn-share-transition:                color .25s ease-in-out, background-color .25s ease-in-out !default;
-
-// Video button
-$btn-video-size:                      4.5rem !default;
-$btn-video-font-size:                 .75rem !default;
-$btn-video-bg:                        $white !default;
-$btn-video-color:                     $gray-700 !default;
-$btn-video-box-shadow:                0 .375rem 1rem -.25rem rgba($gray-900, .2) !default;
-$btn-video-transition:                background-color .3s ease-in-out, color .3s ease-in-out, box-shadow .3s ease-in-out !default;
-$btn-video-hover-bg:                  var(--#{$prefix}primary) !default;
-$btn-video-hover-color:               $white !default;
-$btn-video-hover-box-shadow:          0 .5rem 1.125rem -.5rem rgba(var(--#{$prefix}primary-rgb), .9) !default;
-
-
 // Forms
 // The look of every field (DESIGN.md "Form fields", components/_field.scss): a white box with a clear edge, 48 px high, 16 px
 // text (below that iOS zooms in), a dark edge while you are in it, a red one when something is wrong
@@ -489,7 +475,6 @@ $form-feedback-tooltip-opacity:      .1 !default;
 // Z-index master list of Cartzilla custom components
 
 $zindex-btn-scroll-top:             1025 !default;
-$zindex-toolbar:                    1026 !default;
 $zindex-toast:                      1040 !default;
 $zindex-floating-message:           1120 !default; // over windows, sheets and the lightbox
 $zindex-offcanvas:                  1080 !default;
@@ -524,29 +509,6 @@ $nav-pills-link-color:                    $nav-link-color !default;
 $nav-pills-link-bg:                       $secondary !default;
 $nav-pills-link-hover-color:              $gray-700 !default;
 $nav-pills-link-hover-bg:                 darken($nav-pills-link-bg, 6%) !default;
-
-
-// Media tabs
-$media-tab-media-size:                    3.75rem !default;
-$media-tab-media-bg:                      $white !default;
-$media-tab-media-border-width:            $border-width !default;
-$media-tab-media-border-color:            $border-color !default;
-$media-tab-media-icon-font-size:          1.25rem !default;
-$media-tab-media-icon-color:              $gray-700 !default;
-
-$media-tab-media-hover-border-color:      rgba(var(--#{$prefix}primary-rgb), .35) !default;
-$media-tab-media-icon-hover-color:        var(--#{$prefix}primary) !default;
-
-$media-tab-media-active-bg:               var(--#{$prefix}primary) !default;
-$media-tab-media-active-border-color:     var(--#{$prefix}primary) !default;
-$media-tab-media-icon-active-color:       $white !default;
-$media-tab-media-active-box-shadow:       0 .5rem 1.125rem -.5rem rgba(var(--#{$prefix}primary-rgb), .9) !default;
-$media-tab-title-active-color:            var(--#{$prefix}primary) !default;
-$media-tab-subtitle-active-color:         rgba(var(--#{$prefix}primary-rgb), .65) !default;
-
-$media-tab-media-disabled-bg:             $gray-100 !default;
-$media-tab-media-disabled-color:          $gray-600 !default;
-$media-tab-title-disabled-color:          $gray-600 !default;
 
 
 // Navbar
@@ -750,28 +712,6 @@ $card-box-shadow:                     $shadow-card !default;
 $card-cap-bg:                         transparent !default;
 
 
-// Accordion
-
-$accordion-bg:                        transparent !default;
-$accordion-border-color:              darken($border-color, 2%) !default;
-$accordion-border-radius:             $border-radius-lg !default;
-$accordion-body-padding-y:            $card-spacer-y !default;
-
-$accordion-button-padding-y:          .625rem !default;
-$accordion-button-color:              $headings-color !default;
-$accordion-button-font-weight:        $headings-font-weight !default;
-$accordion-button-active-bg:          $accordion-bg !default;
-$accordion-button-active-color:       $accordion-button-color !default;
-$accordion-button-focus-border-color: $accordion-border-color !default;
-
-$accordion-icon-box-size:             2.125rem !default;
-$accordion-icon-box-bg:               $gray-200 !default;
-$accordion-icon-box-border-radius:    50% !default;
-$accordion-icon-width:                1rem !default;
-$accordion-icon-color:                $accordion-button-color !default;
-$accordion-icon-active-color:         $accordion-icon-color !default;
-
-
 // Gallery
 
 $gallery-indicator-size:              2.875rem !default;
@@ -779,39 +719,10 @@ $gallery-indicator-size:              2.875rem !default;
 $gallery-image-indicator-color:       $white !default;
 $gallery-image-indicator-font-size:   $font-size-base * 1.75 !default;
 
-$gallery-video-indicator-bg:          $white !default;
-$gallery-video-indicator-color:       $gray-700 !default;
-$gallery-video-indicator-font-size:   $font-size-base * .675 !default;
-$gallery-video-indicator-box-shadow:  0 .375rem 1rem -.25rem rgba($black,.2) !default;
 
 $gallery-overlay-bg:                  rgba($gray-900, .5) !default;
 $gallery-caption-color:               $white !default;
 $gallery-caption-font-size:           $font-size-sm !default;
-
-
-// Steps
-
-$step-bar-height:                     .25rem !default;
-$step-bar-border-radius:              $step-bar-height * .5 !default;
-$step-count-size:                     1.625rem !default;
-$step-count-font-size:                $font-size-sm !default;
-$step-transition:                     color .25s ease-in-out !default;
-
-$step-dark-color:                     $gray-600 !default;
-$step-dark-hover-color:               $gray-700 !default;
-$step-dark-active-color:              $gray-800 !default;
-$step-dark-progress-bg:               $gray-200 !default;
-$step-dark-progress-color:            $gray-700 !default;
-$step-dark-progress-active-color:     $white !default;
-$step-dark-progress-active-bg:        var(--#{$prefix}primary) !default;
-
-$step-light-color:                    rgba($white, .55) !default;
-$step-light-hover-color:              rgba($white, .8) !default;
-$step-light-active-color:             $white !default;
-$step-light-progress-bg:              lighten($gray-800, 8%) !default;
-$step-light-progress-color:           $white !default;
-$step-light-progress-active-color:    $white !default;
-$step-light-progress-active-bg:       var(--#{$prefix}primary) !default;
 
 
 // Tooltips
@@ -846,11 +757,19 @@ $badge-border-radius:                 .175rem !default;
 
 // Modals
 
-$modal-inner-padding:                 1.25rem !default;
-$modal-content-border-color:          $border-color !default;
-$modal-header-padding-y:              1rem !default;
-$modal-content-box-shadow-xs:         $box-shadow-lg !default;
+$modal-inner-padding:                 1.5rem !default;
+$modal-content-border-width:          0 !default;
+$modal-content-border-radius:         var(--window-corner) !default;
+$modal-content-inner-border-radius:   var(--window-corner) !default;
+$modal-content-box-shadow-xs:         $shadow-window !default;
 $modal-content-box-shadow-sm-up:      $modal-content-box-shadow-xs !default;
+$modal-title-line-height:             1.25 !default;
+$modal-header-padding-y:              1.5rem !default;
+$modal-header-padding-x:              $modal-inner-padding !default;
+$modal-header-padding:                $modal-header-padding-y $modal-header-padding-x 0 !default;
+$modal-header-border-width:           0 !default;
+$modal-backdrop-bg:                   $gray-900 !default;
+$modal-backdrop-opacity:              $window-dim !default;
 
 
 // Alerts
@@ -890,19 +809,7 @@ $spinner-border-width-sm:             .1em !default;
 
 
 // Carousel
-
-$carousel-control-size:               2.75rem !default;
 $carousel-control-size-lg:            3.25rem !default;
-$carousel-control-size-sm:            2.25rem !default;
-$carousel-control-border-width:       $border-width !default;
-$carousel-control-border-color:       $border-color !default;
-$carousel-control-bg:                 $white !default;
-
-$carousel-dot-size:                   .3125rem !default;
-$carousel-dot-dark-color:             lighten($gray-500, 3%) !default;
-$carousel-dot-light-color:            $white !default;
-$carousel-dot-active-color:           var(--#{$prefix}primary) !default;
-
 
 // Close
 $btn-close-width:                     .75rem !default;
@@ -924,13 +831,6 @@ $pre-line-numbers-border-color:       darken($border-color, 3%) !default;
 $pre-line-numbers-color:              lighten($gray-600, 10%) !default;
 
 
-// Custom scrollbar
-
-$scrollbar-width:                     .1875rem !default;
-$scrollbar-bg:                        $gray-500 !default;
-$scrollbar-track-bg:                  darken($gray-200, 3%) !default;
-
-
 // Off-canvas
 
 $offcanvas-horizontal-width:          20rem !default;
@@ -941,15 +841,6 @@ $offcanvas-border-width:              0 !default;
 $offcanvas-bg-color:                  $white !default;
 $offcanvas-box-shadow:                $box-shadow-lg !default;
 $offcanvas-title-line-height:         initial !default;
-
-
-// Testimonial
-
-$testimonial-mark-size:               1.875rem !default;
-$testimonial-mark-border-radius:      $border-radius-sm !default;
-$testimonial-mark-color:              $white !default;
-$testimonial-mark-bg:                 var(--#{$prefix}primary) !default;
-$testimonial-box-shadow:              0 .5rem .575rem -.25rem rgba($testimonial-mark-bg, .75) !default;
 
 
 // Countdown
@@ -970,28 +861,6 @@ $chart-bar-width:                     .625rem !default;
 $chart-bar-color:                     var(--#{$prefix}accent) !default;
 
 
-// Shop
-
-// Product card
-$product-card-hover-box-shadow:       $box-shadow-lg !default;
-$product-card-transition:             all .15s ease-in-out !default;
-
-// Product list
-$product-list-thumb-width:            15rem !default;
-
-// Alternative product card
-$product-card-thumb-overlay-bg:       rgba($gray-900, .5) !default;
-
-// Product title
-$product-title-link-color:            $headings-color !default;
-$product-title-link-hover-color:      var(--#{$prefix}primary) !default;
-$product-title-link-transition:       color .25s ease-in-out !default;
-
-// Product meta
-$product-meta-color:                  $gray-600 !default;
-$product-meta-hover-color:            $gray-700 !default;
-$product-meta-transition:             color .25s ease-in-out !default;
-
 // Wishlist button
 $btn-wishlist-size:                   2.75rem !default;
 $btn-wishlist-size-sm:                2rem !default;
@@ -1000,111 +869,3 @@ $btn-wishlist-font-size-sm:           .8125rem !default;
 $btn-wishlist-bg:                     $gray-200 !default;
 $btn-wishlist-color:                  $gray-800 !default;
 $btn-wishlist-hover-color:            var(--#{$prefix}primary) !default;
-
-// Star rating
-$star-size:                           .75rem !default;
-$star-color:                          $gray-500 !default;
-$star-active-color:                   $warning !default;
-
-// Product gallery
-$product-gallery-thumb-size:                5rem !default;
-$product-gallery-thumb-spacing:             .625rem !default;
-$product-gallery-thumb-border-width:        $border-width !default;
-$product-gallery-thumb-border-color:        $border-color !default;
-$product-gallery-thumb-color:               $gray-700 !default;
-$product-gallery-thumb-font-size:           $font-size-sm !default;
-$product-gallery-thumb-border-radius:       $border-radius !default;
-$product-gallery-thumb-transition:          border-color .2s ease-in-out !default;
-$product-gallery-thumb-hover-border-color:  darken($border-color, 8%) !default;
-$product-gallery-thumb-active-border-color: var(--#{$prefix}primary) !default;
-
-$product-gallery-preview-transition:        opacity .3s ease-in-out !default;
-
-
-// Blog
-
-$blog-entry-title-color:              $headings-color !default;
-$blog-entry-title-hover-color:        var(--#{$prefix}primary) !default;
-
-$blog-entry-meta-link-color:          $gray-600 !default;
-$blog-entry-meta-link-hover-color:    $gray-700 !default;
-$blog-entry-meta-avatar-size:         2rem !important;
-
-$blog-entry-meta-label-padding-y:     .375rem !default;
-$blog-entry-meta-label-padding-x:     .625rem !default;
-$blog-entry-meta-label-bg:            rgba($white, .8) !default;
-$blog-entry-meta-label-color:         $gray-700 !default;
-
-
-// Widgets
-
-$widget-title-font-size:              $h6-font-size !default;
-$widget-title-font-weight:            $headings-font-weight !default;
-$widget-transition:                   color .25s ease-in-out !default;
-
-// Widget: Categories
-$widget-categories-font-size:              $font-size-base * .9375 !default;
-$widget-categories-color:                  $gray-700 !default;
-$widget-categories-hover-color:            var(--#{$prefix}primary) !default;
-$widget-categories-active-color:           var(--#{$prefix}primary) !default;
-$widget-categories-indicator-size:         1.375rem !default;
-$widget-categories-indicator-icon-size:    .5rem !default;
-$widget-categories-indicator-hover-bg:     rgba(var(--#{$prefix}primary-rgb), .1) !default;
-$widget-categories-indicator-hover-color:  var(--#{$prefix}primary) !default;
-$widget-categories-indicator-active-bg:    rgba(var(--#{$prefix}primary-rgb), .1) !default;
-$widget-categories-indicator-active-color: var(--#{$prefix}primary) !default;
-
-// Widget: Links
-$widget-links-font-size:              $font-size-sm !default;
-$widget-links-font-weight:            normal !default;
-$widget-links-dark-color:             $gray-700 !default;
-$widget-links-dark-hover-color:       var(--#{$prefix}primary) !default;
-$widget-links-dark-active-color:      var(--#{$prefix}primary) !default;
-$widget-links-light-color:            rgba($white, .65) !default;
-$widget-links-light-hover-color:      $white !default;
-$widget-links-light-active-color:     $white !default;
-
-// Widget: Featured products, Cart common styles
-$widget-product-title-color:          $headings-color !default;
-$widget-product-title-hover-color:    var(--#{$prefix}primary) !default;
-$widget-product-title-font-size:      $font-size-sm !default;
-$widget-product-title-font-weight:    $headings-font-weight !default;
-$widget-product-meta-font-size:       $font-size-sm !default;
-
-// Widget: Tags
-$tag-padding-y:                       .375rem !default;
-$tag-padding-x:                       .5625rem !default;
-$tag-color:                           $gray-700 !default;
-$tag-font-size:                       $font-size-xs !default;
-$tag-border-width:                    $border-width !default;
-$tag-border-color:                    $border-color !default;
-$tag-border-radius:                   $border-radius-sm !default;
-
-$tag-hover-color:                     $gray-700 !default;
-$tag-hover-border-color:              $border-color !default;
-$tag-hover-bg:                        $gray-200 !default;
-
-$tag-active-color:                    $white !default;
-$tag-active-border-color:             var(--#{$prefix}primary) !default;
-$tag-active-bg:                       var(--#{$prefix}primary) !default;
-$tag-active-box-shadow:               0 .5rem 1.125rem -.5rem rgba(var(--#{$prefix}primary-rgb), .9) !default;
-
-// Widget: Range slider
-$range-slider-height:                 .1875rem !default;
-$range-slider-bg:                     darken($gray-200, 2%) !default;
-$range-slider-connect-bg:             var(--#{$prefix}primary) !default;
-$range-slider-handle-size:            1.375rem !default;
-$range-slider-handle-box-shadow:      0 .125rem .5625rem -.125rem rgba($black, .25) !default;
-$range-slider-tooltip-font-size:      $font-size-xs !default;
-$range-slider-tooltip-bg:             $gray-800 !default;
-$range-slider-tooltip-color:          $white !default;
-
-
-// Handheld toolbar
-
-$toolbar-bg:                          $white !default;
-$toolbar-box-shadow:                  -1.25rem 0 2rem 0 rgba($gray-900, .15) !default;
-$toolbar-icon-size:                   1.25rem !default;
-$toolbar-label-font-size:             .6875rem !default;
-$toolbar-icon-color:                  $gray-700 !default;
-$toolbar-label-color:                 $gray-600 !default;

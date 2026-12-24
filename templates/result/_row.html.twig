@@ -10,7 +10,12 @@
 
     Inputs:
       - row_id (string): the row's id - kept, the refresh of the lists morphs by it. Never a player's id
-      - result (SolvedPuzzle)
+      - result (SolvedPuzzle, or RecentActivityItem in a feed)
+      - feed (bool): Recent activity - when it was saved ("12 minutes ago") in the place of the day, no PPM, no photos
+      - with_who (bool): results of many people - they lead the row, in a column of their own on a computer
+      - own (bool): one of the viewer's own among other people's - tinted, with the pill "You"
+      - my_time (null|int): the viewer's best time on the puzzle, beside somebody else's
+      - row_class (string): what the list adds to the row's class
       - puzzle_url (string), position (int: the first pictures load at once)
       - attempts (int): "Solved 5×" from 2 on
       - with_difficulty (bool), tier (null|DifficultyTier): members only - the disc on the picture
@@ -25,13 +30,22 @@
 {%- set editable = viewer_id is not null and result.isEditableBy(viewer_id) -%}
 {%- set has_menu = editable or (viewer_id is not null and result.isReleasableBy(viewer_id)) -%}
 {%- set picture_alt = 'puzzle_img_alt'|trans({'%puzzle%': result.manufacturerName ~ ' ' ~ result.puzzleName}) -%}
-{%- set people_count = result.players is null ? 1 : result.players|length + result.anonymousCount -%}
+{%- set feed = feed|default(false) -%}
+{%- set with_who = with_who|default(false) -%}
+{%- set own = own|default(false) -%}
+{%- set my_time = my_time|default(null) -%}
+{%- set personal_best = personal_best|default(false) -%}
 {%- set prediction_percent = prediction_percent|default(null) -%}
+{%- set time_id = result.timeId ?? result.id -%}
+{#- A feed has the people nobody has claimed yet among the others, the profile's list counts them -#}
+{%- set people = result.players is null ? [] : result.players|filter(person => person.anonymousSlot is null) -%}
+{%- set anonymous_count = result.anonymousCount ?? (result.players is null ? 0 : result.players|length - people|length) -%}
+{%- set people_count = result.players is null ? 1 : people|length + anonymous_count -%}
 {#- The photos of the finished puzzle (docs/features/result-photos.md): the query gives them to whoever may edit the
-    result, and to others when it shows them to others -#}
-{%- set gallery = result.finishedPuzzlePhoto is null ? null : {
+    result, and to others when it shows them to others. A feed's query does not ask who may see them: never shown there -#}
+{%- set gallery = feed or result.finishedPuzzlePhoto is null ? null : {
     photos: [result.finishedPuzzlePhoto]|merge(result.extraPhotos),
-    time_id: result.timeId,
+    time_id: time_id,
     alt: picture_alt,
     variant: 'pill',
     open_result: not result.isRelay,
@@ -39,11 +53,37 @@
     can_add: editable,
 } -%}
 {#- PPM: of a finished time, or of the pieces placed within the time limit (UnfinishedPace) -#}
-{%- set pace = result.time is not null
+{%- set pace = feed ? null : result.time is not null
     ? {seconds: result.time, pieces: result.piecesCount}
     : (result.isUnfinished and result.timeLimitSeconds is not null ? {seconds: result.timeLimitSeconds, pieces: result.piecesPlaced} : null) -%}
-{%- set finish_estimate = result.isUnfinished and result.timeLimitSeconds is not null and result.finishedLaterSeconds is null -%}
-<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}" data-controller="row-link" data-action="click->row-link#open">
+{%- set finish_estimate = not feed and result.isUnfinished and result.timeLimitSeconds is not null and result.finishedLaterSeconds is null -%}
+{#- When: the day it was solved, in a feed when it was saved. A result known to its month or year only: "5 years ago" would
+    be counted from a day nobody knows - the month or year itself, and nothing counts it up (date-precision.md) -#}
+{%- set saved_ago = feed and (result.finishedAt is null or result.datePrecision.value == 'day') -%}
+{%- set when = null -%}
+{%- set when_short = null -%}
+{%- if saved_ago -%}
+    {%- set when -%}<time class="ps-date" datetime="{{ result.trackedAt|date('c') }}" data-relative-time>{{ result.trackedAt|ago }}</time>{%- endset -%}
+    {%- set when_short = when -%}
+{%- elseif result.finishedAt is not null -%}
+    {%- set when -%}<time class="ps-date" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>{%- endset -%}
+    {%- set when_short -%}<time datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, result.datePrecision.value == 'day' ? 'compact' : 'medium') }}</time>{%- endset -%}
+{%- endif -%}
+{#- The people: of a feed's row always, else only of a pair or team. On phones they stand on one line: two of them, then "+2" -#}
+{%- set who = null -%}
+{%- if with_who or people is not empty -%}
+    {%- set crowd = people|length > 2 ? people|length - 2 + anonymous_count : 0 -%}
+    {%- set who -%}
+        <div class="ps-members{{ crowd > 0 ? ' result-row-crowd' }}">
+            {% for person in result.players is null ? [result] : people %}
+                {{ include('_leaderboard_player.html.twig', {player: person, small: true, show_tier: false}) }}
+            {% endfor %}
+            {% if anonymous_count > 0 %}{{ include('_anonymous_puzzlers.html.twig', {unclaimed_count: anonymous_count}) }}{% endif %}
+            {%- if crowd > 0 -%}<span class="result-row-phone result-row-more">+{{ crowd }}</span>{%- endif -%}
+        </div>
+    {%- endset -%}
+{%- endif -%}
+<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
     <td class="result-row-picture">
         <div class="position-relative diff-corner-host">
             <a href="{{ puzzle_url }}">
@@ -56,31 +96,25 @@
         </div>
     </td>
 
+    {% if with_who %}
+        <td class="result-row-who">{{ who }}</td>
+    {% endif %}
+
     <td class="result-row-puzzle">
         <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
-            {%- if result.finishedAt is not null -%}
-                <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span><time datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, result.datePrecision.value == 'day' ? 'compact' : 'medium') }}</time></span>
+            {%- if when_short is not null -%}
+                <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span>{{ when_short }}</span>
             {%- endif -%}
         </div>
 
-        {% if result.players|length > 0 %}
-            {# On phones the people stand on one line: two of them, then "+2" #}
-            {% set crowd = result.players|length > 2 ? result.players|length - 2 + result.anonymousCount : 0 %}
-            <div class="ps-members{{ crowd > 0 ? ' result-row-crowd' }}">
-                {% for person in result.players %}
-                    {{ include('_leaderboard_player.html.twig', {player: person, small: true, show_tier: false}) }}
-                {% endfor %}
-                {% if result.anonymousCount > 0 %}{{ include('_anonymous_puzzlers.html.twig', {unclaimed_count: result.anonymousCount}) }}{% endif %}
-                {%- if crowd > 0 -%}<span class="result-row-phone result-row-more">+{{ crowd }}</span>{%- endif -%}
-            </div>
-        {% endif %}
-
+        {% if not with_who %}{{ who }}{% endif %}
     </td>
 
     <td class="result-row-labels">
         <div class="ps-tags">
+            {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
             {% set row_facts %}
                 {%- if rank|default(null) is not null -%}
                     <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, as_fact: true}) }}</span>
@@ -99,7 +133,7 @@
                 {%- if personal_best -%}<span class="result-row-best result-row-wide">{{ 'puzzle_result.personal_best'|trans }}</span>{%- endif -%}
                 {#- Applause + comments of the result the row opens; its other attempts' are on the result detail -#}
                 {{- include('result_social/_compact_social.html.twig', {
-                    time_id: result.timeId,
+                    time_id: time_id,
                     rx: rx|default(null),
                     rc: rc|default(null),
                     people: result.players is null ? [result] : result.players,
@@ -109,8 +143,8 @@
             {% endset %}
             {{ include('_leaderboard_time_badges.html.twig', {
                 time: result,
-                attempts: attempts,
-                team_page_label: (people_count == 2 ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
+                attempts: attempts|default(1),
+                team_page_label: feed and result.teamName is null ? null : (people_count == 2 ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
                 is_pair: people_count == 2,
                 facts: row_facts,
             }) }}
@@ -125,10 +159,13 @@
                     {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}{%- endif -%}
                 </span>
             {%- endif -%}
+            {%- if my_time is not null -%}
+                <span class="result-row-phone result-row-mine">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></span>
+            {%- endif -%}
         </div>
     </td>
 
-    {% if with_place %}
+    {% if with_place|default(false) %}
         <td class="result-row-place result-row-wide">
             {%- if rank|default(null) is not null -%}
                 {{ 'puzzle_times.stats.rank'|trans({'%rank%': '<b>' ~ rank.rank|plain_number ~ '</b>', '%total%': rank.totalPlayers|plain_number})|replace({'#<b>': '<b>#'})|raw }}
@@ -138,6 +175,7 @@
         </td>
     {% endif %}
 
+    {% if not feed %}
     <td class="result-row-ppm result-row-wide"{% if result.isUnfinished and pace is not null %} data-testid="unfinished-result-ppm"{% endif %}>
         {%- if pace is not null -%}
             {{ ppm(pace.seconds, pace.pieces) }}
@@ -146,10 +184,11 @@
             <span aria-hidden="true">–</span>
         {%- endif -%}
     </td>
+    {% endif %}
 
-    <td class="result-row-day result-row-wide">
-        {%- if result.finishedAt is not null -%}
-            <time class="ps-date" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>
+    <td class="result-row-day{{ feed ? ' result-row-when' }} result-row-wide">
+        {%- if when is not null -%}
+            {{ when }}
         {%- else -%}
             <span aria-hidden="true">–</span>
         {%- endif -%}
@@ -171,7 +210,7 @@
         {% else %}
         <a
             class="ps-time-value"
-            href="{{ path('puzzle_result_detail', {timeId: result.timeId}) }}"
+            href="{{ path('puzzle_result_detail', {timeId: time_id}) }}"
             data-row-link-target="link"
             data-turbo-frame="modal-frame"
             rel="nofollow"
@@ -189,19 +228,23 @@
         {% if finish_estimate %}
             <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}</small>
         {% endif %}
+        {% if my_time is not null %}
+            <small class="result-row-wide">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></small>
+        {% endif %}
     </td>
 
     <td class="result-row-menu">
         {# Share / edit / delete - whoever tracked the time and every group member #}
         {% if has_menu %}
             {{ include('_time_actions_menu.html.twig', {
-                time_id: result.timeId,
+                time_id: time_id,
                 puzzle_name: result.puzzleName,
+                note: [result.time is not null ? result.time|puzzlingTime, result.finishedAt is not null ? result_date(result.finishedAt, result.datePrecision, 'compact')]|filter(part => part)|join(' · '),
+                picture: result.puzzleImage,
                 can_delete: result.playerId is same as viewer_id,
-                edit_context: 'profile',
+                edit_context: feed ? null : 'profile',
                 imported: result.importedFromEvent,
                 relay: result.isRelay,
-                quiet: true,
             }) }}
         {% endif %}
     </td>

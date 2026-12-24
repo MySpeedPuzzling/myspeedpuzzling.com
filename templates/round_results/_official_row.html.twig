@@ -1,0 +1,72 @@
+{#-
+    One entry of a round's official results (round_results/_official.html.twig, the top 3 of event_parts/_results_preview.html.twig).
+    Expects the page's context (round, event, official) plus:
+      - entry, place (null|int), gap (TimeGap), pieces_count (null|int)
+      - full (bool): the round page's own row with every fact and button; false = who, how fast and "Extra time"
+      - by_division (bool): the big number is the place in the division
+-#}
+{%- set finished = entry.result.seconds is not null -%}
+{%- set facts -%}
+    {%- if full and official.division is not null %}{{ include('round_results/_division_overall.html.twig') }}{% endif -%}
+    {#- In the extra time after the limit (online-competitions/extra-time.md): ranked after the others of its kind -#}
+    {%- if entry.result.inExtraTime %}{{ include('_label.html.twig', {kind: 'extra_time', attributes: {'data-official-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false) }}{% endif -%}
+    {%- if full and entry.qualified -%}
+        {%- set qualified -%}<span aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span><span class="visually-hidden">{{ 'official_results.qualified'|trans }}</span>{%- endset -%}
+        {{ include('_label.html.twig', {label: qualified, attributes: {title: 'official_results.qualified'|trans, 'data-official-qualified': ''}}, with_context = false) }}
+    {%- endif -%}
+    {%- if full and entry.division is not null and not by_division -%}
+        {{ include('_label.html.twig', {label: 'round_results.division.place'|trans({'%division%': entry.division.label(), '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}), attributes: {title: entry.division.name, 'data-official-division-badge': ''}}, with_context = false) }}
+    {%- endif -%}
+    {%- if entry.isTeam and entry.teamName is not null %}<span class="times-fact times-fact-team" data-official-team-name>{{ own_icon(entry.entrants|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ entry.teamName }}</span>{% endif -%}
+    {#- Finished with pieces missing (toolkit T6): a note, the order stays by time -#}
+    {%- if full and entry.missingPieces is not null %}<span class="times-fact" data-official-missing="{{ entry.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif -%}
+    {%- if not finished and entry.result.piecesPlaced is not null -%}
+        {%- if pieces_count is not null and entry.result.piecesPlaced < pieces_count %}<span class="times-fact" data-official-unfinished-missing="{{ pieces_count - entry.result.piecesPlaced }}">{{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - entry.result.piecesPlaced}) }}</span>{% endif -%}
+        {#- Pieces placed within the round's limit: their PPM (UnfinishedPace); kept going into the extra time = over the time solved -#}
+        {%- set placed_in = full ? official.unfinishedSeconds(entry, round.minutesLimit) : null -%}
+        {%- if placed_in is not null and entry.puzzleChips is empty and round.minutesLimit is not null -%}
+            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in}, with_context = false) }}</span>
+            {%- if official.piecesCount is not null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: placed_in}, with_context = false) }}</span>{% endif -%}
+        {%- endif -%}
+    {%- endif -%}
+{%- endset -%}
+{%- set actions -%}
+    {%- if full and entry.profileState is not null %}
+        {% if entry.profileState.value == 'offer' %}
+            <a class="btn btn-sm btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: official.profilePuzzleId, competition: event.id, official_entry: entry.ref.toString()}) }}" data-official-add-to-profile>
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.add_to_profile'|trans }}
+            </a>
+        {% elseif entry.profileState.value == 'link_to_round' and official.linkableTimeId(entry) is not null %}
+            {% set linkable_time_id = official.linkableTimeId(entry) %}
+            {#- A time of theirs on this puzzle no round holds yet (a puzzle several rounds share) - linked, never added twice -#}
+            <form method="post" action="{{ path('choose_solving_time_round', {timeId: linkable_time_id}) }}" class="d-inline" data-official-link-to-round>
+                <input type="hidden" name="round_id" value="{{ round.id }}">
+                <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ linkable_time_id) }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round.name}) }}</button>
+            </form>
+        {% else %}
+            <span class="small text-success" data-official-on-profile><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.on_profile'|trans }}</span>
+        {% endif %}
+    {% endif -%}
+{%- endset -%}
+{%- set attributes = {'data-official-rank': entry.rank} -%}
+{%- if full -%}
+    {%- set attributes = {'data-official-entry': entry.ref.toString()}|merge(attributes) -%}
+    {%- if entry.division is not null %}{% set attributes = attributes|merge({'data-official-division': entry.division.id, 'data-official-division-rank': entry.divisionRank}) %}{% endif -%}
+{%- endif -%}
+{{ include('round_results/_list_row.html.twig', {
+    attributes: attributes,
+    row_id: full and entry.isViewers ? 'entry-' ~ entry.ref.toString()|replace({':': '-'}),
+    ranked: true,
+    place: include('round_results/_place.html.twig', {place: place, cup: true}, with_context = false),
+    own: entry.isViewers,
+    people: entry.entrants,
+    show_tier: false,
+    facts: facts,
+    puzzles: full and entry.puzzleChips is not empty ? include('round_results/_entry_puzzles.html.twig') : '',
+    actions: actions,
+    gap: finished ? gap : null,
+    unfinished: not finished,
+    value: include('official_results/_result.html.twig', {result: entry.result, pieces_count: pieces_count, with_missing: false}, with_context = false),
+}, with_context = false) }}

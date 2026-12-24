@@ -34,7 +34,7 @@
         <a href="{{ event_url }}" class="text-muted">{{ event.name }}</a>
     </p>
 
-    <h1 class="h4 mb-2">
+    <h1 class="page-title mb-2">
         <span class="badge align-middle" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
         <span class="text-muted fw-normal">– {{ 'round_results.heading_suffix'|trans }}</span>
     </h1>
@@ -108,7 +108,7 @@
 
     {% if unofficial_label %}
         <p class="small mb-3 round-results-unofficial" data-round-unofficial>
-            <i class="bi bi-info-circle me-1 text-muted" aria-hidden="true"></i><span class="fw-medium">{{ 'series_pages.round_results.unofficial_label'|trans }}</span>
+            {{ own_icon('info', 'line', 'bi me-1 text-muted') }}<span class="fw-medium">{{ 'series_pages.round_results.unofficial_label'|trans }}</span>
             {%- if page.officialResultsLink %}
                 <span class="text-muted mx-1" aria-hidden="true">·</span><a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener" class="text-nowrap" data-round-official-link>{{ 'round_results.official_results'|trans }}<span aria-hidden="true"> ↗</span></a>
             {%- endif %}
@@ -129,7 +129,7 @@
 
     {# Revealed by this round, but another round keeps the puzzle secret on the whole site longer - left out until then #}
     {% for still_secret in page.stillSecret %}
-        <p class="alert alert-info small" data-still-secret>{{ still_secret }}</p>
+        <div data-still-secret>{{ include('_notice.html.twig', {kind: 'info', icon: 'hidden', text: still_secret}, with_context = false) }}</div>
     {% endfor %}
 
     {% if page.officialResults is not null %}{{ include('round_results/_official.html.twig') }}{% elseif page.relayResults is not empty %}{{ include('round_results/_relay.html.twig') }}{% else %}{% for puzzle in round.puzzles %}

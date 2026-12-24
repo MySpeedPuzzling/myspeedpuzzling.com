@@ -20,10 +20,9 @@
 
     // In a card or a form
     &.is-inside {
+        @include grey-tile;
+
         margin: .5rem 0 0;
-        border-radius: 10px;
-        background: $gray-200;
-        box-shadow: none;
     }
 
     @include media-breakpoint-up(md) {
@@ -34,6 +33,21 @@
         &.is-inside {
             padding: .75rem 1rem;
             font-size: .9375rem;
+        }
+
+        // With a button the card can be tall (the button under the words, or many lines beside it): the icon stays with the
+        // first lines. The distance is half of what a button is taller than the icon, so a card of one row keeps it centred
+        &:has(> .notice-main > .notice-actions .btn:not([hidden])) > :is(.notice-icon, .notice-close) {
+            align-self: flex-start;
+        }
+
+        // So can a card with a list, or with a tick of its own ("Yes, let go of my paid registration")
+        &:has(> .notice-main > .notice-words > :is(ul, .field-choice)) > .notice-icon {
+            align-self: flex-start;
+        }
+
+        &:has(> .notice-main > .notice-actions .btn:not([hidden])) > .notice-icon {
+            margin-top: .4rem;
         }
     }
 }
@@ -85,6 +99,16 @@
         display: flex;
         align-items: center;
         gap: 1.5rem;
+
+        // In a narrow column (Settings) the button goes under the words before it squeezes them
+        &:has(> .notice-actions .btn:not([hidden])):not(:has(.notice-form)) {
+            flex-wrap: wrap;
+            gap: .5rem 1.5rem;
+
+            > .notice-words {
+                flex-basis: 17rem;
+            }
+        }
     }
 }
 
@@ -112,6 +136,17 @@
     gap: .25rem .875rem;
     margin-top: .5rem;
 
+    // A script may hide every button of a notice (the pair/team picker)
+    &:not(:has(> :not([hidden]))) {
+        display: none;
+    }
+
+    // A long button takes a second line on the narrowest phones instead of leaving the card
+    .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+
     // The 44 px of a link are mostly air: they reach into the card's own room
     &.is-link-only {
         margin: 0 0 -.625rem;
@@ -119,7 +154,7 @@
 
     @include media-breakpoint-up(md) {
         flex: none;
-        flex-wrap: nowrap;
+        max-width: 100%;
 
         &,
         &.is-link-only {
@@ -128,14 +163,123 @@
     }
 }
 
+// On the narrowest phones long buttons in a card or a form start under the icon and have the notice's whole width
+@media (max-width: 359.98px) {
+    .notice.is-inside .notice-main:has(> .notice-actions .btn:not([hidden])) {
+        > .notice-words {
+            min-height: 36px;
+        }
+
+        > .notice-actions {
+            margin-left: calc(-36px - .75rem);
+        }
+    }
+}
+
+// One field and its button side by side ("Add your country"). On a phone from edge to edge of the card, under the icon and
+// the × too: a long country beside a long word needs the room
+.notice-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin: .25rem calc(-44px - .75rem + 1.125rem) 0 calc(-36px - .75rem);
+
+    .form-select {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .btn {
+        flex: none;
+    }
+
+    // A line of its own that never makes the form wider than its field and button
+    .invalid-feedback {
+        flex: none;
+        width: 0;
+        min-width: 100%;
+        margin: 0;
+    }
+
+    @include media-breakpoint-up(md) {
+        margin: 0;
+
+        .form-select {
+            flex: 0 0 17rem;
+        }
+    }
+}
+
 .notice-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    // Room above and below words of two lines; one line is centred in the 44 px anyway
+    padding: .625rem 0;
+    border: 0;
+    background: none;
     color: $gray-900;
     font-weight: $font-weight-medium;
+    text-align: start;
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+// Words of several parts (the checks of the result form)
+.notice-words {
+    > ul {
+        margin: .25rem 0 0;
+        padding-left: 1.125rem;
+    }
+
+    > ul + p,
+    > p:not(.notice-title) + p {
+        margin-top: .375rem;
+    }
+}
+
+// The only words of a notice, hidden by a script that knows nothing of the card around them
+.notice:has(> .notice-main > .notice-words > :is(.d-none, [hidden]):only-child) {
+    display: none;
+}
+
+// One above what it is about (the scanner's message over the pickers)
+.notice-by-script.is-above > .notice.is-inside {
+    margin: 0 0 1rem;
+}
+
+// "Change the number" ends the scanner's message: its 48 px are mostly air, like those of a notice's own link
+.notice-words .shared-code__link:last-child {
+    margin-bottom: -.75rem;
+}
+
+// A browser without :has() cannot hide it: there the words stand alone, so nothing is left when they are hidden
+@supports not selector(:has(*)) {
+    .notice-by-script > .notice.is-inside {
+        margin: 0;
+        padding: 0;
+        background: none;
+
+        > .notice-icon {
+            display: none;
+        }
+    }
+}
+
+// Codes to write down: they are read one by one, so each has its own line
+.notice-codes {
+    margin: .5rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: $gray-900;
+    font-family: $font-family-monospace;
+    font-size: 1.125rem;
+}
+
+.notice:has(.notice-codes) {
+    align-items: flex-start;
 }
 
 .notice-close {
@@ -157,6 +301,34 @@
 
     @include media-breakpoint-up(md) {
         margin: 0 -.5rem 0 0;
+    }
+}
+
+// The first thing in a window, right under its head
+.modal-body > .notice.is-inside:first-child,
+.modal-body > :first-child > .notice.is-inside:first-child {
+    margin-top: 0;
+}
+
+// Only carries its script: the notice in it takes part in the page's own distances, and leaves nothing behind when closed
+.country-notice {
+    display: contents;
+}
+
+.players-page > .country-notice > .notice {
+    margin-bottom: 0;
+}
+
+// The account's own, above every page's content (_account_notices.html.twig): the page brings the room under it
+.account-notice {
+    margin-top: 1rem;
+
+    > .notice {
+        margin-bottom: .5rem;
+
+        @include media-breakpoint-up(md) {
+            margin-bottom: 0;
+        }
     }
 }
 

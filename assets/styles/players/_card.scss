@@ -14,6 +14,8 @@
     }
 }
 
+@include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
+
 .players-card-scrim {
     display: none;
     position: absolute;
@@ -35,7 +37,7 @@
     overscroll-behavior: contain;
     border-radius: .875rem;
     background: $white;
-    box-shadow: 0 12px 40px rgba($gray-900, .22), 0 0 0 1px rgba($gray-900, .08);
+    box-shadow: $shadow-window;
     pointer-events: auto;
 
     &:focus {
@@ -43,7 +45,7 @@
     }
 
     &:focus-visible {
-        box-shadow: 0 12px 40px rgba($gray-900, .22), 0 0 0 2px rgba($primary, .6);
+        box-shadow: $shadow-window, 0 0 0 2px rgba($primary, .6);
     }
 
     // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×
@@ -57,7 +59,7 @@
         max-height: 85vh;
         border-radius: 20px 20px 0 0;
         padding-bottom: env(safe-area-inset-bottom);
-        box-shadow: 0 -8px 30px rgba($gray-900, .2);
+        box-shadow: $shadow-sheet;
     }
 
     .native-app .is-sheet & {
@@ -70,7 +72,7 @@
             height: 5px;
             margin: .65rem auto 0;
             border-radius: 9px;
-            background: #cfd7e2;
+            background: $edge;
         }
     }
 }
@@ -108,14 +110,6 @@
     }
 }
 
-// About as tall as the card that comes, so the sheet does not jump
-.players-card-loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 29rem;
-}
-
 // The card itself
 .players-card {
     position: relative;
@@ -131,6 +125,40 @@
     .is-sheet &.is-ios {
         padding-bottom: 1.75rem;
     }
+}
+
+// About as tall as the card that comes, so the sheet does not jump
+.players-card-waiting {
+    display: flex;
+    flex-direction: column;
+    min-height: 29rem;
+
+    > .ls,
+    .ls-shapes {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .ls-shapes { gap: .875rem; }
+
+    .players-card-head { margin-bottom: 0; }
+
+    > .ls-words { flex: 1; }
+
+    > .players-card-close:not(.visually-hidden) {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+    }
+}
+
+.players-card-waiting-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+
+    .ls-block { height: 44px; }
 }
 
 // × only inside the layer - the card's own page has nothing to close
@@ -180,7 +208,7 @@
     height: 20px;
     border-radius: 50%;
     line-height: 20px;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: $ring-white;
 }
 
 .players-card-who {
@@ -277,44 +305,14 @@
     }
 }
 
-// Three numbers: the value over its label (dt comes first in the markup, for screen readers)
-.players-card-tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .5rem;
-    margin: 0 0 .875rem;
+// Three numbers (_numbers.html.twig)
+.players-card-numbers {
+    margin-bottom: .875rem;
 
-    > div {
-        display: flex;
-        flex-direction: column-reverse;
-        justify-content: flex-end;
-        padding: .45rem .125rem;
-        border-radius: 8px;
-        background: $gray-200;
-        text-align: center;
-    }
-
-    dt {
-        color: $text-soft;
-        font-size: .75rem;
-        font-weight: 400;
-        line-height: 1.35;
-    }
-
-    dd {
-        margin: 0;
-        color: $gray-900;
-        font-size: .9375rem;
-        font-weight: 500;
-        line-height: 1.35;
-        font-variant-numeric: tabular-nums;
-        overflow-wrap: anywhere;
-
-        // The feed's compact time ("17 h", "Tue", "8 Dec") as a number of the tile: one line, so the tiles keep their height
-        .hf-when {
-            color: inherit;
-            font-size: inherit;
-        }
+    // The feed's compact time ("17 h", "Tue", "8 Dec") as a number: one line, so the three keep their height
+    .hf-when {
+        color: inherit;
+        font-size: inherit;
     }
 }
 
@@ -330,7 +328,7 @@
         display: block;
         min-height: 2px;
         border-radius: 3px 3px 0 0;
-        background: #fdb6b6;
+        background: mix($primary, $white, 50%);
     }
 }
 
@@ -371,7 +369,7 @@
     border: 0;
     border-radius: 99px;
     background: $white;
-    box-shadow: 0 2px 10px rgba($gray-900, .18);
+    box-shadow: $shadow-pill;
     color: $text-soft;
     font-size: .8125rem;
     line-height: 1.35;
@@ -517,7 +515,7 @@
 }
 
 .players-card-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, #fff);
+    background: color-mix(in srgb, var(--chip-color) 14%, $white);
     color: $gray-800;
 
     .rank-icon {
@@ -526,7 +524,7 @@
 }
 
 .players-card-chip-locked {
-    border: 1px dashed #c9d1dc;
+    border: 1px dashed $edge;
     background: $white;
     color: $gray-600;
 
@@ -541,7 +539,7 @@
     padding: .4375rem .75rem;
     border-radius: .5rem;
     background: rgba($success, .12);
-    color: #1f6b4a;
+    color: $success-ink;
     font-size: .8125rem;
 
     a {
@@ -557,7 +555,7 @@
 
 .players-card-notice-danger {
     background: rgba($danger, .1);
-    color: #a32646;
+    color: $danger-ink;
 }
 
 .players-card-action-form {
@@ -605,5 +603,4 @@
 
 .players-card-page-title {
     margin-bottom: .75rem;
-    font-size: 1.25rem;
 }

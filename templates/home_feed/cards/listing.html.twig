@@ -10,6 +10,7 @@
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
             {{ include('home_feed/_menu.html.twig', {
+            list: {title: row.puzzleName, picture: row.puzzleImage, pieces: row.piecesCount, brand: row.brandName},
             card: card,
             row: row,
             step: feed_chip.value == 'market' ? null : 'wishlist',

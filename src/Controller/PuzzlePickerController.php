@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
+use SpeedPuzzling\Web\Value\PuzzlePickerFilterPills;
 use SpeedPuzzling\Web\Value\PuzzlePickerPreset;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -134,11 +135,21 @@ final class PuzzlePickerController extends AbstractController
             $collectionNames[$collection['id']] = $collection['name'];
         }
 
+        $nextSeed = self::generateSeed();
+        $brandNames = array_map(static fn (array $brand): string => $brand['name'], $brands = $this->getManufacturers->namesAndLogosByIds($criteria->brandIds));
+
         // The landing page explains the picker to a guest - not to one who came to pick from what people bring
         return $this->render($profile !== null || $eventCollection !== null ? 'puzzle_picker/index.html.twig' : 'puzzle_picker/landing.html.twig', [
             'criteria' => $criteria,
             'seed' => $seed,
-            'next_seed' => self::generateSeed(),
+            'next_seed' => $nextSeed,
+            // A signed-in player's links carry the seed of the next draw (index.html.twig picker_link_seed), a guest's none
+            'filter_pills' => PuzzlePickerFilterPills::of(
+                $criteria,
+                $brandNames,
+                $collectionNames,
+                fn (array $query): string => $this->generateUrl('puzzle_picker', $profile !== null || $eventCollection !== null ? [...$query, 'seed' => $nextSeed] : $query),
+            ),
             'intro' => $intro,
             'event_collection' => $eventCollection,
             // Who to ask for the puzzle
@@ -150,7 +161,7 @@ final class PuzzlePickerController extends AbstractController
             'solving' => $solving,
             'line_up_choices' => $lineUpChoices,
             'budget_ignores_line_up' => $criteria->predictedMaxMinutes !== null && GetPuzzlePickerSuggestions::budgetIgnoresLineUp($solving),
-            'brand_names' => array_map(static fn (array $brand): string => $brand['name'], $brands = $this->getManufacturers->namesAndLogosByIds($criteria->brandIds)),
+            'brand_names' => $brandNames,
             'brand_logos' => array_filter(array_map(static fn (array $brand): null|string => $brand['logo'], $brands)),
             'collections' => $collections,
             'collection_names' => $collectionNames,

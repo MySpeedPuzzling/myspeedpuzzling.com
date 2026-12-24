@@ -50,6 +50,8 @@
          } : {})|json_encode|e('html_attr') }}"
          data-results-desk-online-timing-value="{{ online_tools ? 'true' : 'false' }}"
          data-results-desk-nothing-goes-on-value="{{ nothing_goes_on|default(false) ? 'true' : 'false' }}"
+         data-results-desk-extra-time-icon-value="{{ own_icon('time', 'line', 'bi')|e('html_attr') }}"
+         data-results-desk-extra-time-label-value="{{ include('_label.html.twig', {kind: 'extra_time', attributes: {'data-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false)|e('html_attr') }}"
          data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,
@@ -137,6 +139,10 @@
              missing_none: 'finished_missing.judge.none'|trans,
              missing_penalty_help: 'live_results.finished_missing_help'|trans,
              line_up_label: 'line_up.label'|trans,
+             extra_time_tag: 'extra_time.tag'|trans,
+             extra_time_mark: 'extra_time.desk_mark'|trans,
+             extra_time_unmark: 'extra_time.desk_unmark'|trans,
+             extra_time_none: 'extra_time.desk_none'|trans,
              line_up_not_counted_in: 'line_up.not_counted_in'|trans,
              'line_up.pair.everyone': 'line_up.pair.everyone'|trans,
              'line_up.pair.one_missing': 'line_up.pair.one_missing'|trans,

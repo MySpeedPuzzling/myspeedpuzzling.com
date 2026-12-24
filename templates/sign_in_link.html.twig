@@ -14,7 +14,7 @@
     <p class="auth-lead">{{ 'auth.sign_in_link.intro'|trans }}</p>
 
     {% if alert %}
-        <div class="alert alert-warning" role="alert">{{ alert }}</div>
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: alert}, with_context = false) }}</div>
     {% endif %}
 
     <form action="{{ path('sign_in_link_request') }}" method="post" novalidate data-last-sign-in-method="link" data-action="submit->last-sign-in#remember">
@@ -23,8 +23,8 @@
             <input type="hidden" name="return" value="{{ return_path }}">
         {% endif %}
 
-        <div class="mb-3">
-            <label class="form-label" for="sign-in-link-email">{{ 'auth.login.email'|trans }}</label>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'auth.login.email'|trans, for: 'sign-in-link-email'}, with_context: false) }}
             {# A single-field page opened to type exactly this: focus it - unless the
                hand-off already filled it, which the server cannot know, so only
                when re-rendering with an error or when nothing is known yet #}
@@ -43,7 +43,7 @@
                 {% if field_error %}aria-invalid="true" aria-describedby="sign-in-link-email-error" autofocus{% elseif email == '' %}autofocus{% endif %}
             >
             {% if field_error %}
-                <div class="invalid-feedback d-block" id="sign-in-link-email-error">{{ field_error }}</div>
+                {{ include('form/_error.html.twig', {words: field_error, id: 'sign-in-link-email-error'}, with_context: false) }}
             {% endif %}
         </div>
 

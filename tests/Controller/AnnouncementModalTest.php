@@ -36,6 +36,8 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(1, $crawler->filter(self::MODAL));
         self::assertCount(1, $crawler->filter(self::MODAL . ' form[action="/en/membership/start-free-trial"] input[name="source"][value="offer_modal"]'));
         self::assertSame(self::ORDINARY_PAGE, $crawler->filter(self::MODAL . ' input[name="return"]')->attr('value'));
+        self::assertCount(1, $crawler->filter(self::MODAL . ' form#free-trial-offer'));
+        self::assertCount(1, $crawler->filter(self::MODAL . ' .modal-footer button[type="submit"][form="free-trial-offer"]'));
 
         foreach ([self::ORDINARY_PAGE, '/en/hub', '/en/msp-rating'] as $laterPage) {
             $crawler = $browser->request('GET', $laterPage);
@@ -130,7 +132,7 @@ final class AnnouncementModalTest extends WebTestCase
         }
     }
 
-    public function testNativeAppsAndTurboFramesGetNothing(): void
+    public function testNativeAppsTurboFramesAndPagesLoadedAheadGetNothing(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
 
@@ -138,6 +140,9 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(0, $crawler->filter(self::MODAL));
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertCount(0, $crawler->filter(self::MODAL));
+
+        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_SEC_PURPOSE' => 'prefetch;prerender']);
         self::assertCount(0, $crawler->filter(self::MODAL));
 
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));

@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\NothingElseOnOwnProfile;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class PlayerProfileControllerTest extends WebTestCase
 {
+    use NothingElseOnOwnProfile;
+
     public function testAnonymousUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -52,7 +55,7 @@ final class PlayerProfileControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('input[data-model="onlyFirstTries"]'), 'The average time chart and the solved puzzles both have the switch');
+        self::assertCount(2, $crawler->filter('input[data-model$="onlyFirstTries"]'), 'The average time chart and the solved puzzles both have the switch');
 
         // A label acts on the first element with its id: a shared id would flip the switch of another component
         foreach ($crawler->filter('label[for]')->extract(['for']) as $target) {
@@ -64,6 +67,8 @@ final class PlayerProfileControllerTest extends WebTestCase
     public function testNewcomerSeesGettingStartedOnTheirOwnProfileOnly(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
+        $this->puzzledClosed($browser, PlayerFixture::PLAYER_REGULAR);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 

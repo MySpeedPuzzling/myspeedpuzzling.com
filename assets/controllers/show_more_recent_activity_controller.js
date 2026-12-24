@@ -1,13 +1,21 @@
 import { Controller } from '@hotwired/stimulus';
+import { fromKeyboard, welcomeRow } from '../new_rows.js';
 
 export default class extends Controller {
     static targets = ['list', 'button'];
 
-    revealRows() {
+    revealRows(event) {
         if (this.hasListTarget) {
             // A class on an element that stays, not removed nodes: Live Component lays a class changed by JavaScript back
             // over every re-render, so an automatic refresh keeps the rows shown and the button hidden
             this.listTarget.classList.add('is-expanded');
+
+            const first = this.listTarget.querySelector('tr.ra-extra');
+
+            if (first !== null) {
+                welcomeRow(first, fromKeyboard(event));
+            }
+
             return;
         }
 

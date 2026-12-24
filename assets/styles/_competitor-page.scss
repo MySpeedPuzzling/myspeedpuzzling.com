@@ -45,11 +45,6 @@
     font-size: .875rem;
 }
 
-.competitor-page-you {
-    background-color: $primary;
-    color: #fff;
-}
-
 .competitor-page-rounds {
     display: flex;
     flex-direction: column;
@@ -61,7 +56,7 @@
     border: 1px solid $border-color;
     border-radius: .5rem;
     padding: .75rem;
-    background: #fff;
+    background: $white;
 
     &.is-current {
         border-color: $primary;

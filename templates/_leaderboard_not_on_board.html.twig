@@ -4,7 +4,7 @@
     Encouraging, never loss-framed (P10).
 -#}
 <p class="lb-not-on-board text-body-secondary fs-sm mb-3" data-testid="lb-not-on-board" data-nosnippet>
-    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+    {{ own_icon('info', 'line', 'bi me-1') }}
     {{- text -}}
     {%- if link_href|default(null) %} <a href="{{ link_href }}">{{ link_label }}</a>{% endif -%}
 </p>

@@ -6,7 +6,7 @@
     display: none;
 }
 
-.ra-list.is-expanded .ra-show-more {
+.ra-list.is-expanded .show-rest {
     display: none;
 }
 
@@ -49,8 +49,8 @@
     }
 }
 
-.ra-footer .ra-show-more {
-    flex-shrink: 0;
+.ra-footer .show-rest {
+    flex: 1;
 }
 
 // On the narrowest phones a long "Show more" (de "Mehr anzeigen" at 320 px) leaves too little room: the text takes
@@ -66,7 +66,7 @@
 }
 
 // An unlimited list (Recent activity) has no "Show more" row: the line sits in the 1.5rem gap above the table
-// (.ps-wrapper.mt-4) and costs no height - the anchor's top edge is the table's
+// (.result-rows.mt-4) and costs no height - the anchor's top edge is the table's
 .live-refresh-anchor {
     position: relative;
 }

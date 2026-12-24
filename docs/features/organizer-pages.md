@@ -36,7 +36,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | Part | Use it for |
 |---|---|
 | `_header.html.twig` (embed, block `actions`) | name, state pill, one line of facts, at most one button + ⋯ menu |
-| `_tabs.html.twig` | the page's tabs; `count` and `attention` (a dot with its text) per tab |
+| `_tabs.html.twig` | the page's tabs in the site's one row (`templates/_tabs.html.twig`); `count` and `waiting` (a coral number) per tab |
 | `_section_head.html.twig` (embed, block `actions`) | title + one line of help above a card |
 | `mng-card`, `mng-card--list` | a card; `--list` when rows run from edge to edge |
 | `mng-card-head`, `-title`, `-sub`, `-foot` | a card that has its own name, and "+ Add …" under its rows |
@@ -122,7 +122,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   a save that failed. The real Turbo runs it in `tests/organizer-leave-guard-harness.mjs`.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
-  `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
+  `LeagueWeeksChange`), which floats; one that must be read stands above the content and floats too when that is off the screen. Its `show` action does the same for a link to "#id".
 - **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
   takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the
@@ -392,7 +392,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 | Part | Use it for |
 |---|---|
-| `_steps.html.twig` | the steps: a column from 992 px, "Step 2 of 6" with a bar below it; a done step is a link |
+| `_steps.html.twig` | the steps in the shared look (`docs/design-system/progress.md` "Steps"): a column from 992 px, below it the row of circles with "Step 2 of 6". A step that can be opened is a link in the column; the circles are not links, a tap beside a field would throw away what was typed |
 | `wz-q` (`wz-q-head` > `wz-q-title`, `wz-q-help`; `wz-q-body`) | one question group per card; `wz-q--wide` = its choices need the whole width |
 | `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
@@ -406,7 +406,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 - **No cards inside cards:** choices inside a question card are flat (a border only). Only where the choices are the page
   itself ("What do you want to add?", the ways to bring teams) does each carry the card's shadow.
 - A required answer is marked "* Required" at its label and refused in our words at the field (`novalidate` on the form),
-  all missing ones at once. A step left out on the way says "later" and leaves a gap in the phone's bar.
+  all missing ones at once. A step left out on the way says "later" and has no tick.
 - `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
   with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
 - Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.

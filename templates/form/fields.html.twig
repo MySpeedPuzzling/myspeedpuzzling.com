@@ -29,6 +29,7 @@
     </{{ element|default('div') }}>
 {%- endblock form_row_render -%}
 
+{# `label_aside: {words, href, attributes}` = a link at the end of the line of the name #}
 {%- block form_label -%}
     {%- if label is not same as(false) -%}
         {%- set words -%}{{- block('form_label_content') -}}{%- endset -%}
@@ -38,11 +39,24 @@
             tag: compound ? 'legend' : 'label',
             mark: field_mark ?? 'none',
             required: required,
+            aside: label_aside ?? null,
             class: label_attr.class|default(''),
             attributes: label_attr|filter((value, name) => name != 'class'),
         }, with_context: false) -}}
     {%- endif -%}
 {%- endblock form_label -%}
+
+{# With `password_toggle: true` the eye that shows what was typed #}
+{%- block password_widget -%}
+    {%- if password_toggle ?? false -%}
+        <div class="password-field">
+            {{- parent() -}}
+            {{- include('_password_toggle.html.twig', {input_id: id}, with_context: false) -}}
+        </div>
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock password_widget -%}
 
 {# A tick of a group and one that is a button keep Bootstrap's markup #}
 {%- block checkbox_widget -%}

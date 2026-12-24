@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { sayNothingFound } from '../nothing_found.js';
 import { foldSearchText, holdsLoosely } from '../search_fold.js';
 
 /**
@@ -54,11 +55,12 @@ export default class extends Controller {
 
         if (this.hasNoMatchTarget) {
             this.noMatchTarget.hidden = query === '' || shown > 0;
-            this.noMatchTarget.textContent = (this.noMatchTarget.dataset.template ?? '').replace('%query%', typed);
+            sayNothingFound(this.noMatchTarget, { query: typed });
         }
 
         if (this.hasShowAllTarget) {
-            this.showAllTarget.hidden = query === '';
+            // Nothing found has this way out as its button
+            this.showAllTarget.hidden = query === '' || shown === 0;
         }
 
         this.whileBrowsingTargets.forEach((element) => {

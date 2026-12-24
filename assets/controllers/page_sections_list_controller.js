@@ -1,14 +1,15 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 
 /**
  * Page editor (manage_page_sections.html.twig): orders the page's own sections by drag (SortableJS, loaded only here)
  * or by the Move up / Move down buttons, which work by keyboard and on phones where a long-press drag is awkward.
  * Every change posts the whole order (ReorderPageSectionsController); saves go out one after another, each with the
- * order at the moment it is sent. A refused or failed save is said in the page - a reload shows the stored order.
+ * order at the moment it is sent. A refused or failed save is said in the floating message - a reload shows the stored order.
  */
 export default class extends Controller {
-    static targets = ['list', 'error'];
+    static targets = ['list'];
 
     static values = {
         url: String,
@@ -119,24 +120,13 @@ export default class extends Controller {
             });
 
             if (response.ok) {
-                this.showError(null);
-
                 return;
             }
 
             const data = await response.json().catch(() => ({}));
-            this.showError(typeof data.error === 'string' && data.error !== '' ? data.error : this.failedMessageValue);
+            say(typeof data.error === 'string' && data.error !== '' ? data.error : this.failedMessageValue, 'danger');
         } catch (error) {
-            this.showError(this.failedMessageValue);
+            say(this.failedMessageValue, 'danger');
         }
-    }
-
-    showError(message) {
-        if (!this.hasErrorTarget) {
-            return;
-        }
-
-        this.errorTarget.textContent = message ?? '';
-        this.errorTarget.classList.toggle('d-none', message === null);
     }
 }

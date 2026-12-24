@@ -61,6 +61,8 @@ readonly final class RecentActivityItem
         public null|int $relayTotalSeconds = null,
         public int $relayPuzzleCount = 0,
         public null|string $relayRoundSlug = null,
+        // Name of the pair/team ($teamId), when it has one
+        public null|string $teamName = null,
     ) {
     }
 
@@ -129,6 +131,7 @@ readonly final class RecentActivityItem
      *     relay_total_seconds?: null|int,
      *     relay_puzzle_count?: null|int,
      *     relay_round_slug?: null|string,
+     *     team_name?: null|string,
      *     ...
      * } $row
      */
@@ -185,6 +188,7 @@ readonly final class RecentActivityItem
             relayTotalSeconds: isset($row['relay_total_seconds']) ? (int) $row['relay_total_seconds'] : null,
             relayPuzzleCount: isset($row['relay_puzzle_count']) ? (int) $row['relay_puzzle_count'] : 0,
             relayRoundSlug: $row['relay_round_slug'] ?? null,
+            teamName: $row['team_name'] ?? null,
         );
     }
 

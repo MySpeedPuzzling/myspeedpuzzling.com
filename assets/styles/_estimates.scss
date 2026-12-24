@@ -5,12 +5,12 @@
 // never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
-$est-ink: #2b3445;
-$est-muted: #6b7488;
-$est-ref: #4e54c8;
-$est-grid: #e3e9ef;
-$est-mint: #42d697;
-$est-mint-text: #116b48;
+$est-ink: $gray-900;
+$est-muted: $text-soft;
+$est-ref: $accent;
+$est-grid: $gray-300;
+$est-mint: $success;
+$est-mint-text: $success-ink;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
 
@@ -139,7 +139,7 @@ $est-mint-text: #116b48;
 
     // Never colour alone: an estimated or rough time has a dashed outline
     &--estimated {
-        outline: 1px dashed #a9b3c4;
+        outline: 1px dashed $gray-500;
         outline-offset: -1px;
     }
 
@@ -180,7 +180,7 @@ $est-mint-text: #116b48;
         border-radius: 12px;
         background: rgba($est-mint, .12);
         // Grey enough on mint
-        color: #5b667b;
+        color: $text-soft;
         font-size: .8125rem;
         line-height: 1.4;
 
@@ -275,19 +275,6 @@ $est-mint-text: #116b48;
             display: none;
         }
     }
-
-    // A bottom sheet on phones
-    @media (max-width: 575.98px) {
-        .est-sheet__dialog {
-            align-items: flex-end;
-            min-height: 100%;
-            margin: 0;
-        }
-
-        .modal-content {
-            border-radius: 1rem 1rem 0 0;
-        }
-    }
 }
 
 // --- Pair / team estimates (docs/features/pair-team-predictions/README.md) ---------------------------------------------
@@ -374,7 +361,7 @@ $est-mint-text: #116b48;
     justify-content: center;
     width: 24px;
     height: 24px;
-    border: 2px solid #fff;
+    border: 2px solid $white;
     border-radius: 50%;
     background: $gray-200;
     color: $est-ink;
@@ -385,7 +372,7 @@ $est-mint-text: #116b48;
 
     &--c0 { background: #e4e6fb; color: #3a3f9e; }
     &--c1 { background: #fde6ea; color: #a12a45; }
-    &--c2 { background: #e0f3ec; color: #1d6b4f; }
+    &--c2 { background: $success-tint; color: #1d6b4f; }
     &--c3 { background: #fff1d6; color: #8a5a00; }
     &--guest { background: $gray-100; color: $est-muted; border-style: dashed; border-color: $gray-400; }
     &--masked { background: $gray-200; color: $est-muted; }
@@ -465,8 +452,8 @@ $est-mint-text: #116b48;
     // iOS: the inset grouped list of a sheet (HIG)
     &--ios .lu-list {
         border-radius: .75rem;
-        background: #fff;
-        box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+        background: $white;
+        box-shadow: $shadow-card;
     }
 }
 
@@ -583,8 +570,8 @@ $est-mint-text: #116b48;
     margin-left: .25rem;
     padding: 0 .375rem;
     border-radius: 999px;
-    background: #e0f3ec;
-    color: #1d6b4f;
+    background: $success-tint;
+    color: $success-ink;
     font-size: .6875rem;
     font-weight: 600;
     vertical-align: 1px;
@@ -610,7 +597,7 @@ $est-mint-text: #116b48;
 
 .lu-people {
     // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
-    --lu-surface: #fff;
+    --lu-surface: #{$white};
 
     &__back {
         display: inline-flex;
@@ -688,7 +675,7 @@ $est-mint-text: #116b48;
 }
 
 .lu-chooser--page .lu-people {
-    --lu-surface: var(--#{$prefix}body-bg, #fff);
+    --lu-surface: var(--#{$prefix}body-bg, #{$white});
 }
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
@@ -696,8 +683,11 @@ $est-mint-text: #116b48;
     &__header {
         position: relative;
         padding: .5rem .75rem 0;
-        border-bottom: 0;
         justify-content: flex-end;
+
+        .btn-close {
+            margin-right: -.75rem;
+        }
     }
 
     &__grabber {
@@ -713,24 +703,6 @@ $est-mint-text: #116b48;
 
     &__body {
         padding-top: 0;
-    }
-
-    .lu-skeleton {
-        display: none;
-    }
-
-    // Slow answers only: the skeleton fades in after 250 ms
-    &--loading .lu-skeleton {
-        display: block;
-        animation: lu-skeleton-in .2s ease .25s both;
-
-        span {
-            display: block;
-            height: 44px;
-            margin-bottom: 8px;
-            border-radius: .5rem;
-            background: $gray-100;
-        }
     }
 
     &--popover {
@@ -750,7 +722,7 @@ $est-mint-text: #116b48;
             overflow-y: auto;
             border: 1px solid $est-grid;
             border-radius: .75rem;
-            box-shadow: 0 .75rem 2rem -.5rem rgba(43, 52, 69, .28);
+            box-shadow: $shadow-action-list;
         }
 
         .lu-sheet__grabber {
@@ -764,11 +736,6 @@ $est-mint-text: #116b48;
     body:has(#line-up-sheet.lu-sheet--popover.show) .modal-backdrop.show {
         opacity: .08;
     }
-}
-
-@keyframes lu-skeleton-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
 }
 
 // "Estimates for" control on list pages
@@ -788,7 +755,7 @@ $est-mint-text: #116b48;
     padding: .25rem .625rem;
     border: 1px solid $est-grid;
     border-radius: 999px;
-    background: #fff;
+    background: $white;
     color: $est-ink;
     font-size: .8125rem;
     text-decoration: none;
@@ -825,7 +792,7 @@ $est-mint-text: #116b48;
         height: 13px;
         border-radius: 50%;
         background: $est-ink;
-        color: #fff;
+        color: $white;
         font-size: 9px;
         font-weight: 700;
         line-height: 13px;

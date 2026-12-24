@@ -99,6 +99,7 @@ final class GallerySharingController extends AbstractController
         $limitReached = count($viewers) >= GalleryViewer::MAX_PER_GALLERY;
 
         return GalleryOwnerRequest::ownersOnly($this->render('gallery_sharing/page.html.twig', [
+            'page_notice_first' => $owner->isPrivateProfile,
             'gallery' => $gallery,
             'owner' => $owner,
             'viewers' => $viewers,

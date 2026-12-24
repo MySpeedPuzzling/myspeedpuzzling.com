@@ -171,7 +171,7 @@ final class OrganizedEventsTest extends WebTestCase
         self::assertResponseRedirects('/en/you-organize');
         $crawler = $browser->followRedirect();
 
-        self::assertSelectorTextContains('.alert-success', 'Published');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Published');
         // Published: offered back to draft now
         $actions = $this->ownActions($this->item($crawler, OrganizationFixture::COMPETITION_DRAFT_NIGHT));
         self::assertCount(0, $actions->filter('button[data-publish]'));

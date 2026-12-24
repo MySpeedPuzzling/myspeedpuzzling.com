@@ -127,7 +127,7 @@ final class ImportFlowScreensTest extends WebTestCase
         $crawler = $this->browser->request('GET', $base);
         $header = $crawler->filter('[data-testid="import-flow-header"]');
         self::assertSame('/en/import', $header->filter('[data-testid="import-flow-back"]')->attr('href'));
-        self::assertSame('Step 4 of 5 · Puzzles', self::spaced($header->filter('[data-testid="import-flow-step-name"]')->text()));
+        self::assertSame('Puzzles Step 4 of 5', self::spaced($header->filter('[data-testid="import-flow-steps-name"]')->text()));
         self::assertSame(
             // Step 3: the file names nobody else - passed by itself
             [['1', 'done'], ['2', 'done'], ['3', 'done'], ['4', 'open'], ['5', 'open']],
@@ -148,12 +148,12 @@ final class ImportFlowScreensTest extends WebTestCase
         self::assertSame($base . '/columns', $menu->filter('[data-testid="import-flow-menu-how-read"]')->attr('href'));
         self::assertCount(1, $menu->filter('[data-testid="import-flow-menu-discard"]'));
         self::assertCount(0, $menu->filter('[data-testid="import-flow-menu-finish"]'));
-        // ... and at the very bottom of the page, as a plain link with its one sentence
-        self::assertStringContainsString('btn-link', (string) $crawler->filter('[data-testid="discard-import"]')->attr('class'));
+        // ... and at the very bottom of the page, as the shared delete button with its one sentence
+        self::assertStringContainsString('btn-delete', (string) $crawler->filter('[data-testid="discard-import"]')->attr('class'));
 
         // A screen inside a step says its own step, claims nothing about the others, and leads to "Where you are"
         $puzzles = $this->browser->request('GET', $base . '/puzzles')->filter('[data-testid="import-flow-header"]');
-        self::assertSame('Step 4 of 5 · Puzzles', self::spaced($puzzles->filter('[data-testid="import-flow-step-name"]')->text()));
+        self::assertSame('Puzzles Step 4 of 5', self::spaced($puzzles->filter('[data-testid="import-flow-steps-name"]')->text()));
         self::assertSame(
             [['1', 'done'], ['2', 'ahead'], ['3', 'ahead'], ['4', 'ahead'], ['5', 'ahead']],
             $puzzles->filter('[data-testid="import-flow-step"]')->each(static fn (Crawler $step): array => [$step->attr('data-number'), $step->attr('data-state')]),

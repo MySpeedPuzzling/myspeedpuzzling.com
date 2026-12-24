@@ -105,7 +105,10 @@ export function ownPlace(answer, self) {
     return {
         place: Number.isInteger(row.place) && row.state !== WAITING ? row.place : null,
         state: typeof row.state === 'string' ? row.state : 'official',
-        running: answer.status === 'running',
+        // "so far" while anybody may still come in before it: the round runs - or, for a finish IN the extra time, while
+        // the extra time does (`counts.stillGoing` only then; extra-time.md). A finish within the limit is settled once
+        // the limit passed: whoever finishes in the extra time ranks after it
+        running: answer.status === 'running' || (row.inExtraTime === true && Number.isInteger(answer.counts?.stillGoing)),
     };
 }
 
@@ -215,6 +218,8 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
             place: Number.isInteger(row.place) ? row.place : null,
             seconds: Number.isInteger(row.seconds) ? row.seconds : null,
             pieces: Number.isInteger(row.pieces) ? row.pieces : null,
+            // In the extra time after the limit (extra-time.md) - the board ranks it already, the row says so
+            inExtraTime: row.inExtraTime === true,
         });
     }
 
@@ -285,6 +290,10 @@ export function drawBoardRow(doc, row, context) {
         tags.push(context.t('board_just_now'));
     } else if (row.state === WAITING) {
         tags.push(context.t('board_waiting'));
+    }
+
+    if (row.inExtraTime === true) {
+        tags.push(context.t('board_extra_time'));
     }
 
     for (const text of tags) {
@@ -502,6 +511,9 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             line = context.t('board_loading');
         } else if (counts !== null && view.status === 'running') {
             line = `${context.tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 })}, ${context.tc('board_puzzling', counts.puzzling ?? 0, { '%count%': counts.puzzling ?? 0 })}`;
+        } else if (counts !== null && Number.isInteger(counts.stillGoing)) {
+            // The extra time after the limit runs (extra-time.md): the round is over, not everybody is
+            line = `${context.tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 })}, ${context.tc('board_still_going', counts.stillGoing, { '%count%': counts.stillGoing })}`;
         } else if (counts !== null) {
             line = context.tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 });
         }

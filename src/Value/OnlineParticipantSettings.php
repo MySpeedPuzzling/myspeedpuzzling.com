@@ -13,13 +13,14 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * definition of both - the state (OnlineRoundState), the heartbeat's per-round cache (OnlineAccessLight) and the push
  * after a save (OnlineRoundSettingsLiveUpdates) all read them here.
  *
- * In: finish detection, live video, participants seeing each other, the studio, what time's up asks (pieces left or
+ * In: finish detection, live video, participants seeing each other, the studio (= the event's "Allow spectators"), what time's up asks (pieces left or
  * placed) - and (join-link.md §3.1, §3.2) `camera` (`required` = the camera on the puzzle, `none` = the simple timer)
  * and `autoConfirm` (a Finished tap becomes the result by itself). Those two are in the array and the hash only for a
  * round that is not what every round was before them (`required` + review): a round enabled before keeps exactly its
  * settings and hash - no open phone fetches anything at the deploy - and a phone reads a missing key as that default
  * (compete_controller.js cameraMode()). `asksReady` ("Ask puzzlers to tap I'm ready", ready-step.md) the same way: only
- * when off. Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
+ * when off. `extraMinutes` (extra time after the limit, extra-time.md) the same way: only when on - the round's clock
+ * moments are in RoundClock::stateHash(), the minutes here, so a phone fetches its state when either changes. Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
  * - changing those sends no phone to fetch its state.
  */
 final readonly class OnlineParticipantSettings
@@ -33,20 +34,27 @@ final readonly class OnlineParticipantSettings
         public OnlineCameraMode $camera = OnlineCameraMode::Required,
         public bool $autoConfirm = false,
         public bool $asksReady = true,
+        public null|int $extraMinutes = null,
     ) {
     }
 
-    public static function of(OnlineRound $onlineRound): self
+    /**
+     * @param bool $spectatorsAllowed the event's "Allow spectators" (OnlineStageSettingsRepository::switchesOf()) - it is
+     *     `studio` since "Watch the stage" replaced the round's studio page (venue-parts.md §3 "As built: S"): the phone
+     *     shows its link to the public page by it. The round's own `studio_enabled` is read no more (cleanup, docs/TODO.md)
+     */
+    public static function of(OnlineRound $onlineRound, bool $spectatorsAllowed = false): self
     {
         return new self(
             detection: $onlineRound->detectionMode,
             video: $onlineRound->videoEnabled,
             seeEachOther: $onlineRound->participantsSeeEachOther,
-            studio: $onlineRound->studioEnabled,
+            studio: $spectatorsAllowed,
             unfinishedMeasure: $onlineRound->unfinishedMeasure,
             camera: $onlineRound->cameraMode,
             autoConfirm: $onlineRound->confirmsAutomatically(),
             asksReady: $onlineRound->asksReady,
+            extraMinutes: $onlineRound->extraMinutes,
         );
     }
 
@@ -55,7 +63,7 @@ final readonly class OnlineParticipantSettings
      * + review, `asksReady` only when it is off (ready-step.md: every round of before keeps its array and hash, a phone
      * reads a missing key as on)
      *
-     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false}
+     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int}
      */
     public function toArray(): array
     {
@@ -74,6 +82,10 @@ final readonly class OnlineParticipantSettings
 
         if ($this->asksReady === false) {
             $settings['asksReady'] = false;
+        }
+
+        if ($this->extraMinutes !== null) {
+            $settings['extraMinutes'] = $this->extraMinutes;
         }
 
         return $settings;

@@ -20,11 +20,11 @@
         {% endif %}
 
         {% if selection.puzzleIds is empty %}
-            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
         {% elseif count == 0 %}
-            <div class="alert alert-info mb-0">{{ 'mark_solved.nothing_to_mark'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'mark_solved.nothing_to_mark'|trans}, with_context = false) }}
         {% elseif marking.tooMany %}
-            <div class="alert alert-warning mb-0" data-testid="mark-solved-too-many">{{ 'mark_solved.too_many'|trans({'%count%': count, '%max%': constant('SpeedPuzzling\\Web\\Message\\MarkPuzzlesSolved::MAX_PUZZLES')}) }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'mark_solved.too_many'|trans({'%count%': count, '%max%': constant('SpeedPuzzling\\Web\\Message\\MarkPuzzlesSolved::MAX_PUZZLES')}), testid: 'mark-solved-too-many'}, with_context = false) }}
         {% else %}
             <p>{{ 'mark_solved.message'|trans({'%count%': count}) }}</p>
 
@@ -32,21 +32,17 @@
                 {{ include('puzzle_selection/_hidden_inputs.html.twig') }}
                 <input type="hidden" name="confirm" value="1">
 
-                <div class="mb-4">
-                    <label class="form-label fw-medium" id="mark-solved-when-label" for="mark-solved-when-year">{{ 'mark_solved.when.label'|trans }}</label>
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'mark_solved.when.label'|trans, for: 'mark-solved-when-year', attributes: {id: 'mark-solved-when-label'}}, with_context: false) }}
                     {{ include('puzzle_selection/_solve_date_fields.html.twig', {year: attempt.year, month: attempt.month, day: attempt.day, id_prefix: 'mark-solved-when'}) }}
                     {% if attempt.error %}
-                        <div class="invalid-feedback d-block">{{ ('mark_solved.when.error.' ~ attempt.error)|trans }}</div>
+                        {{ include('form/_error.html.twig', {words: ('mark_solved.when.error.' ~ attempt.error)|trans}, with_context: false) }}
+                    {% else %}
+                        {{ include('form/_help.html.twig', {words: 'mark_solved.when.help'|trans}, with_context: false) }}
                     {% endif %}
-                    <small class="form-text text-muted">{{ 'mark_solved.when.help'|trans }}</small>
                 </div>
 
-                <div class="d-grid gap-2 d-sm-flex">
-                    <button type="submit" class="btn btn-primary flex-grow-1" data-loading-text="{{ 'forms.saving'|trans }}">
-                        {{ own_icon('solved', 'line', 'bi me-1') }} {{ 'mark_solved.submit'|trans({'%count%': count}) }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'mark_solved.submit'|trans({'%count%': count}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         {% endif %}
     </div>

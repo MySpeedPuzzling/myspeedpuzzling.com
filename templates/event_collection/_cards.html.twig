@@ -4,11 +4,17 @@
 #}
 <ul class="ec-grid">
     {% for puzzle in puzzles.puzzles %}
-        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: from + loop.index, focus: from > 0 and loop.first, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
+        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: from + loop.index, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
     {% endfor %}
 </ul>
 {% if puzzles.total > next_from %}
     <turbo-frame id="{{ frame }}{{ next_from }}" class="ec-step" target="_top">
-        <p class="ec-more"><a class="btn btn-outline-primary" href="{{ path('event_collection', {collectionId: collection.collectionId, from: next_from}) }}" data-turbo-frame="{{ frame }}{{ next_from }}" rel="nofollow">{{ 'event_collection.show_more'|trans }}</a></p>
+        {{ include('_show_more.html.twig', {
+            list: '.ec-page .ec-card',
+            step: min(next_from - from, puzzles.total - next_from),
+            shown: next_from,
+            total: puzzles.total,
+            button: {href: path('event_collection', {collectionId: collection.collectionId, from: next_from}), rel: 'nofollow', 'data-turbo-frame': frame ~ next_from},
+        }, with_context = false) }}
     </turbo-frame>
 {% endif %}

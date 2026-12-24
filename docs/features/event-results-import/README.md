@@ -211,6 +211,7 @@ a refusal is answered 422 in the modal with the reason, a success closes the mod
 | Result detail | the team's results, no person | same |
 | Global fastest pairs/teams, Hub recent activity | **not shown** (D4) | shown |
 | Profiles, Players page, ratings, insights, XP | nobody's | the claimer's, like any team time; the profile's results and recent activity show the claimers + "+2" and the PPM counts every person (`SolvedPuzzle::$anonymousCount`) |
+| Pairs & teams, the add form's picker (`GetCoPuzzlers`) | nobody's | Pairs & teams: "Anna, +2", with nobody else known "4 puzzlers"; a spot without a name is nobody to pick, rename or link, and a team that is not whole (`isWhole()`) cannot be chosen for a new time, which would be saved smaller: not offered by the picker, no "Add time" on its card and page, nobody filled in from an old `?team=` address |
 
 **The team's name at the event never changes** (Sarah Does Puzzles, 2026-12-05: "when people claim a time it changes
 it to their name"): it is the sheet's name, `event_imported_result.name`, read through `Value\EventResultsImport\EventTeamName`

@@ -11,6 +11,8 @@
  * stageLayout({stage, video, wall, puzzleSlots}) → {
  *   show,            // false: nothing to show (no stage, Off air without a slide, a draft) - the panel hides
  *   scene,           // 'host' | 'presentation' | 'results' | 'break' | 'live' | null
+ *   layout,          // 'call' | 'presentation' | null - the Stage's (A) word for it, null on the Broadcast (LAYOUTS below)
+ *   empty,           // true: a Stage call nobody is in (show false)
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
  *                    // | {kind: 'live'} (the hosts' tiles, the puzzle cameras and the live results together)
  *                    // | {kind: 'person', video, away} (the speaker without a picture - `cameraOff` or `away` on the
@@ -120,8 +122,19 @@ function puzzlesOf(wall, video, slots) {
     return puzzles;
 }
 
+/**
+ * The Stage (A) of a day (venue-parts.md §3 "As built: A0"): the answer says `layout` 'call' (whoever joined, a
+ * Meet-like call) or 'presentation' (a slide or a shared screen, the cameras small) beside `scene`, which stays in the
+ * words of the release before ('host' for the call) so pages open at the deploy draw it as before. Absent = the
+ * Broadcast (B) or an older answer: null. A call with nobody in it is `empty` - the panel hides as for no stage; how a
+ * page says "The stage is empty" is the Stage's builder's (A2), never a new scene.
+ */
+export const LAYOUTS = ['call', 'presentation'];
+
+const layoutOf = (stage) => (LAYOUTS.includes(stage?.layout) ? stage.layout : null);
+
 export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots = LIVE_PUZZLES_PHONE } = {}) {
-    const empty = { show: false, scene: null, main: null, tiles: [], puzzles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
+    const empty = { show: false, scene: null, layout: null, empty: false, main: null, tiles: [], puzzles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
 
     if (stage === null || typeof stage !== 'object') {
         return empty;
@@ -129,9 +142,10 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
 
     const scene = ['host', 'presentation', 'results', 'break', 'live'].includes(stage.scene) ? stage.scene : null;
     const logo = typeof stage.logo === 'string' && stage.logo !== '' ? stage.logo : null;
+    const layout = layoutOf(stage);
 
     if (scene === null) {
-        return { ...empty, logo };
+        return { ...empty, layout, empty: layout === 'call', logo };
     }
 
     const videoWorks = video !== null && video.inHall === true && video.unreachable !== true;
@@ -196,6 +210,8 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         return {
             show: true,
             scene,
+            layout,
+            empty: false,
             main: main.kind === 'video' || main.kind === 'pair' ? { kind: 'logo' } : main,
             tiles: [],
             puzzles: [],
@@ -217,6 +233,8 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
     return {
         show: true,
         scene,
+        layout,
+        empty: false,
         main,
         tiles,
         puzzles,

@@ -28,7 +28,7 @@
             {% set window = community_period_window(option, people.periodStart(option)) %}
             <p class="community-window">{{ window }}</p>
             {% if list is empty %}
-                <p class="community-most-active-empty">{{ ('players.most_active.empty.' ~ option.value)|trans }}</p>
+                {{ include('_status_line.html.twig', {icon: 'puzzle', text: ('players.most_active.empty.' ~ option.value)|trans, class: 'community-most-active-empty mb-0'}, with_context = false) }}
             {% else %}
                 <ol class="community-most-active-list" role="list">
                     {% for person in list %}

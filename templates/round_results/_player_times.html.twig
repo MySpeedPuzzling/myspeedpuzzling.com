@@ -1,83 +1,62 @@
 {#
-    The times puzzlers added for one puzzle of the round (GetRoundResults) - unofficial, no positions. Part of
-    round_results.html.twig and, below a round's published official results, of round_results/_official.html.twig.
-    Included right after the indentation of its line, so its lines keep the page's indentation and it ends without a
-    newline: a round page renders byte for byte as before. Expects the page context plus puzzle and puzzle_results.
+    The times puzzlers added for one puzzle of the round (GetRoundResults) - unofficial, no positions; or the organizer's
+    results (imported from their results sheet), the official ones: with their places, the cup for the first. Part of
+    round_results.html.twig, of round_results/_relay.html.twig, of the event page's "Latest results" and, below a round's
+    published official results, of round_results/_official.html.twig. The rows are the list of times
+    (docs/features/list-of-times.md "Results of a round"). Expects the page context plus puzzle and puzzle_results.
 #}
-{% from 'puzzle_intelligence/_macros.html.twig' import skill_icon %}
-{#- The organizer's results (imported from their results sheet) are the official ones: their places in a first column -#}
 {% set with_rank = page.hasOrganizerResults() %}
-<div class="table-responsive custom-table-wrapper mb-4">
-                <table class="table custom-table table-striped table-hover mb-0 rr-times-table">
-                    <thead>
-                    <tr>
-                        {% if with_rank %}<th class="text-center" style="width: 3rem;">#</th>{% endif %}
-                        <th>{{ 'puzzler_name'|trans }}</th>
-                        <th class="text-end">{{ 'round_results.column_result'|trans }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% set previous_status = null %}
-                    {% for result in puzzle_results %}
-                        {% if previous_status is not null and result.status != previous_status %}
-                            <tr>
-                                <td colspan="{{ with_rank ? 3 : 2 }}" class="small text-muted fw-medium">{{ ('round_results.section.' ~ result.status.value)|trans }}</td>
-                            </tr>
-                        {% endif %}
-                        {% set previous_status = result.status %}
-
-                        {% set is_own_row = logged_user.profile is not null and result.containsPlayer(logged_user.profile.playerId) %}
-                        <tr class="{{ is_own_row ? 'table-active-player' }}" data-round-result-status="{{ result.status.value }}">
-                            {% if with_rank %}<td class="text-center tabular-nums" data-round-result-rank>{{ result.rank }}</td>{% endif %}
-                            <td class="player-name">
-                                {#- The team's name at the event stays on top once anybody claimed it (nobody yet: _anonymous_puzzlers says it) -#}
-                                {% if result.teamName is not null and result.players|length > 1 and result.players|filter(p => p.anonymousSlot is null) is not empty %}<div class="lb-badges mb-1"><span class="result-pill result-pill-neutral result-pill-wraps" data-round-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ result.teamName }}</span></div>{% endif %}
-                                {% for player in result.players|filter(p => p.anonymousSlot is null) %}
-                                    {% if not loop.first %}<br>{% endif %}{% set player_masked = player.isPrivate and (logged_user.profile is null or player.playerId != logged_user.profile.playerId) %}
-                                    {% if player_masked %}
-                                        <span class="player-name-item small text-muted">{{ 'secret_puzzler_name'|trans }}</span>
-                                        <i class="bi bi-incognito text-muted"></i>
-                                    {% elseif player.playerId is not null %}
-                                        {% if logged_user.profile is not null and logged_user.profile.activeMembership and not player.rankingOptedOut %}
-                                            {{ skill_icon(player.skillTierName ?? 'unknown', 16) }}
-                                        {% else %}
-                                            {{ skill_icon('locked', 16) }}
-                                        {% endif %}
-                                        <a class="player-name-item" href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: player_masked) }}>{{ player_display_name(player.playerName, player.playerCode) }}</a>
-                                        {% if player.playerCountry is not null %}
-                                            <small class="shadow-custom fi fi-{{ player.playerCountry.name }}"></small>
-                                        {% endif %}
-                                    {% else %}
-                                        <span class="player-name-item">{{ player.playerName }}</span>
-                                    {% endif %}
-                                {% endfor %}{% if result.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: result.players, team_name: result.teamName}) }}{{ include('event_result_claim/_claim_button.html.twig', {time_id: result.timeId, players: result.players, competition_id: event.id}) }}{% endif %}{% if result.fromOrganizer and app.user %}{{ include('round_results/_organizer_claims_menu.html.twig') }}{% endif %}
-                            </td>
-                            <td class="text-end">
-                                {% if result.status.value == 'unfinished' %}
-                                    <span class="tabular-nums">{{ 'round_results.pieces_placed'|trans({'%placed%': result.piecesPlaced, '%total%': puzzle.piecesCount}) }}</span>
-                                    {% if result.finishedLaterSeconds is not null %}
-                                        <br><small class="text-muted">{{ 'round_results.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</small>
-                                    {% endif %}
-                                    {% if result.timeLimitSeconds is not null %}
-                                        <br><small class="text-muted">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.timeLimitSeconds, people: result.players|length}) }}</small>
-                                        {% if result.finishedLaterSeconds is null %}
-                                            <br><small class="text-muted">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: puzzle.piecesCount, limit_seconds: result.timeLimitSeconds}) }}</small>
-                                        {% endif %}
-                                    {% endif %}
-                                {% else %}
-                                    <span class="tabular-nums">{{ result.seconds|puzzlingTime }}</span>
-                                    {% if result.rank is not null and result.rank > 1 %}
-                                        <br>{{ include('_time_gaps.html.twig', {to_leader: result.gapToLeader, to_faster: result.gapToFaster}) }}
-                                    {% endif %}
-                                {% endif %}
-                                {#- An in-person round happens on its own date - only an online round solved at home and sent later
-                                    has results of different days -#}
-                                {% if event.isOnline and result.finishedAt is not null %}
-                                    <br><small class="text-muted">{{ result_date(result.finishedAt, result.datePrecision) }}</small>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>{# no newline: the include's line brings it #}
+{% set ranked_count = puzzle_results|filter(result => result.rank is not null)|length %}
+{% set own_result = logged_user.profile is not null and with_rank ? puzzle_results|filter(result => result.rank is not null and result.rank > 10 and result.containsPlayer(logged_user.profile.playerId))|first : null %}
+{% if own_result %}
+    {{ include('times/_my_place.html.twig', {rank: own_result.rank, total: ranked_count, row_id: 'round-result-' ~ own_result.timeId, with_share: false}, with_context = false) }}
+{% endif %}
+<div class="times-list times-list-event{{ not with_rank ? ' times-list-unranked' }} mb-4">
+    <table class="times-table" role="table" style="--times-digits: {{ ranked_count|plain_number|length }}">
+        {{ include('times/_head.html.twig', {explains: puzzle_results|filter(result => result.gap is not null and not result.gap.isNone) is not empty, ranked: with_rank, date: false, value: 'round_results.column_result'|trans}, with_context = false) }}
+        <tbody role="rowgroup">
+        {% set previous_status = null %}
+        {% for result in puzzle_results %}
+            {% if previous_status is not null and result.status != previous_status %}
+                <tr class="times-section" role="row"><td role="cell">{{ ('round_results.section.' ~ result.status.value)|trans }}</td></tr>
+            {% endif %}
+            {% set previous_status = result.status %}
+            {% set unfinished = result.status.value == 'unfinished' %}
+            {% set own = logged_user.profile is not null and result.containsPlayer(logged_user.profile.playerId) %}
+            {% set unclaimed = result.players|filter(player => player.anonymousSlot is not null) %}
+            {%- set place %}<span data-round-result-rank>{{ result.rank is not null ? include('round_results/_place.html.twig', {place: result.rank, cup: true}, with_context = false) }}</span>{% endset -%}
+            {%- set facts -%}
+                {#- The team's name at the event stays once anybody claimed it (nobody yet: it stands in place of the people) -#}
+                {%- if result.teamName is not null and result.players|length > 1 and unclaimed|length < result.players|length %}<span class="times-fact times-fact-team" data-round-team-name>{{ own_icon(result.players|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ result.teamName }}</span>{% endif -%}
+                {%- if unfinished -%}
+                    {%- if result.finishedLaterSeconds is not null %}<span class="times-fact">{{ 'round_results.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>{% endif -%}
+                    {%- if result.timeLimitSeconds is not null -%}
+                        <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.timeLimitSeconds, people: result.players|length}, with_context = false) }}</span>
+                        {%- if result.finishedLaterSeconds is null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: puzzle.piecesCount, limit_seconds: result.timeLimitSeconds}, with_context = false) }}</span>{% endif -%}
+                    {%- endif -%}
+                {%- endif -%}
+                {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days -#}
+                {%- if event.isOnline and result.finishedAt is not null %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision) }}</time>{% endif -%}
+            {%- endset -%}
+            {%- set actions -%}
+                {%- if unclaimed is not empty %}{{ include('event_result_claim/_claim_button.html.twig', {time_id: result.timeId, players: result.players, competition_id: event.id}) }}{% endif -%}
+                {%- if result.fromOrganizer and app.user %}{{ include('round_results/_organizer_claims_menu.html.twig') }}{% endif -%}
+            {%- endset -%}
+            {{ include('round_results/_list_row.html.twig', {
+                attributes: {'data-round-result-status': result.status.value},
+                row_id: own ? 'round-result-' ~ result.timeId,
+                ranked: with_rank,
+                place: place,
+                own: own,
+                people: result.players,
+                team_name: result.teamName,
+                facts: facts,
+                actions: actions,
+                gap: result.gap,
+                unfinished: unfinished,
+                value: unfinished ? 'round_results.pieces_placed'|trans({'%placed%': result.piecesPlaced, '%total%': puzzle.piecesCount}) : result.seconds|puzzlingTime,
+            }, with_context = false) }}
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

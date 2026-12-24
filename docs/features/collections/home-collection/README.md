@@ -251,15 +251,17 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
 ### Owner tools (P4, P5, P6, P8) - as built
 
 - **Filters and sorts on the collection page** (client-side, `collection_filter_controller.js`, no new statement;
-  `collections/_filter_tools.html.twig` in place of `_difficulty_sort.html.twig`, from 4 puzzles as before). The cards
+  `collections/_filters.html.twig`, a row of pills with its sheet, `docs/design-system/filters.md` "A list filtered in the browser",
+  from 4 puzzles as before). The cards
   carry, on collection pages only, `data-solved` (the viewer's own solve: the owner's `puzzle_statuses`, a signed-in
   visitor's `viewer_puzzle_statuses`, none for a guest), `data-lent` (owner only), `data-added`, `data-name` /
-  `data-brand` (folded), `data-ean` (the first one), `data-copies`. Chips "All / Solved / Not solved" ("Solved by me"
-  for a visitor) and, for the owner, "All / At home / Lent out"; a card without the attribute (re-rendered by a stream)
+  `data-brand` (folded), `data-ean` (the first one), `data-copies`. Filters "Solved / Not solved" ("Solved by me"
+  for a visitor) and, for the owner, "At home / Lent out", each only while the list holds both; a card without the attribute (re-rendered by a stream)
   is never hidden by them (the owner's solves for a visitor: "Solved by the owner" below). Sort: Recently added (default), Oldest first, Name A–Z, Pieces ↑ / ↓, Brand A–Z, EAN, plus
   the members' Easiest / Hardest; missing values last, equal pieces / brand / EAN by name. The sort is remembered per
   collection in `localStorage` (`collection-sort:<id>` / `collection-sort:main:<player>`; an option the page no longer
-  offers is ignored; a throwing storage changes nothing) and Reset forgets it. One pass over the cards, display
+  offers is ignored; a throwing storage changes nothing), "Clear all" leaves it. The filters are in the address, so Back brings them
+  back and a fresh visit starts without them. One pass over the cards, display
   written only where it changes. **A sort is painted at once by the cards' CSS `order`** (the list is a flex row; ~30 ms
   for 368 cards in Chromium, where moving every card took about a second to the next paint), then the cards are moved
   into the same DOM order in idle chunks of 60 and the orders cleared - keyboard focus and screen readers follow the
@@ -268,7 +270,7 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   same order again writes nothing. `collection_selection_controller.js` recounts once per batch of disconnected
   checkboxes. The owner gets "Filter by my fields" → My data `?tab=puzzles&collection=<id|main>`.
 - **Solved by the owner** (2026-12-11, an Android tester who lends her puzzles to friends): on somebody else's
-  collection page a viewer who may know the owner's solves gets chips "All / Solved by Rodica / Not solved by Rodica"
+  collection page a viewer who may know the owner's solves gets the filter "Solved by Rodica / Not solved by Rodica"
   (next to their own "Solved by me"; a guest gets only these), a quiet line "✓ Solved by Rodica" on each card she
   solved and `data-owner-solved` on every card - and somebody who may not gets none of the three (no chips, no line,
   no attribute in the HTML). **The rule** (`CollectionOwnerSolves`, the one place): the viewer sees the collection
@@ -288,10 +290,10 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   setting, the profile and the viewer's own blocks allow it (it also runs, and shows nothing, when she turns out to
   have blocked the viewer); none for everybody else and none on the owner's own page (`CollectionOwnerSolvesTest`). Card re-rendered by a
   stream: no attribute, never hidden by the chips. **A link with the filter on:** `?owner_solved=1` (or `0`) checks,
-  on connect, the chip group marked `data-url-param="owner_solved"` - "Solved by Rodica" for a visitor, the owner's
+  on connect, the filter with that name in the address (`param`) - "Solved by Rodica" for a visitor, the owner's
   own "Solved" on her page (she opens her own link first), never a visitor's "Solved by me"; nobody else has such a
   group (no access, or fewer than 4 puzzles - no filter bar), so the link opens the collection unfiltered, never an
-  error. **The owner shares it** from the filter bar: "Share the solved ones" (`_share_link_button.html.twig`:
+  error. **The owner shares it** from the line under the filters (`collections/_list_links.html.twig`): "Share the solved ones" (`_share_link_button.html.twig`:
   the apps' native share sheet through the `share` bridge, Web Share on a phone's browser, copy + "Link copied" on
   a desktop) - only where the link shows something: the collection is not private and her Solved puzzles list is
   public. While that list is private she gets a quiet "Show others which ones you solved" opening its visibility

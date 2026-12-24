@@ -1,14 +1,21 @@
 {# The account e-mail is still not verified a few days after registering (PlayerProfile::$emailVerificationReminder):
    a quiet reminder with a new link, on every page until the link is clicked. Not dismissable - verifying ends it.
    Neutral wording: it is about the address, never the player. #}
-<div class="container mt-3">
-    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 mb-0 fs-sm" role="status" data-email-unverified>
-        <span class="me-auto"><i class="bi bi-envelope-exclamation me-1" aria-hidden="true"></i>{{ 'email_unverified.text'|trans({'%email%': email}) }}</span>
-        <form action="{{ path('resend_email_verification') }}" method="post" class="d-flex flex-wrap align-items-center gap-2">
-            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
-            <input type="hidden" name="return" value="{{ notices_return_url ?? app.request.requestUri }}">
-            <button type="submit" class="btn btn-sm btn-outline-dark btn-on-alert text-wrap">{{ 'email_unverified.resend'|trans }}</button>
-            <a href="{{ path('change_account_email') }}" class="alert-link fw-normal">{{ 'email_unverified.change_address'|trans }}</a>
-        </form>
-    </div>
+{% set text %}{{ include('_text_with_email.html.twig', {text: 'email_unverified.text'|trans, email: email}, with_context = false) }}{% endset %}
+<div class="container account-notice" role="status" data-email-unverified>
+    {% embed '_notice.html.twig' with {
+        kind: 'waiting',
+        title: 'email_unverified.title'|trans,
+        text: text,
+        link: {url: path('change_account_email'), label: 'email_unverified.change_address'|trans},
+        return_url: notices_return_url ?? app.request.requestUri,
+    } only %}
+        {% block actions %}
+            <form action="{{ path('resend_email_verification') }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
+                <input type="hidden" name="return" value="{{ return_url }}">
+                <button type="submit" class="btn btn-outline-secondary">{{ 'email_unverified.resend'|trans }}</button>
+            </form>
+        {% endblock %}
+    {% endembed %}
 </div>

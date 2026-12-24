@@ -7,11 +7,11 @@
 {% set target = plan_switch_available ? membership.planSwitchTarget(now) : null %}
 {% set to_yearly = target is not null and target.name == 'Yearly' %}
 
-<div class="border rounded-3 px-3 py-2 mb-3">
-    <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+<div class="mt-3 mb-3">
+    <div class="d-flex flex-wrap align-items-center column-gap-3 membership-plan-switch">
         <div class="me-auto">
             <div class="fw-medium">
-                <i class="ci-calendar me-1 text-muted" aria-hidden="true"></i>
+                {{ own_icon('cal', 'line', 'bi me-1 text-muted') }}
                 {{ ('membership.plan_switch.' ~ membership.plan.name|lower)|trans }}
             </div>
 
@@ -20,7 +20,7 @@
                     {{ ('membership.plan_switch.scheduled_' ~ membership.scheduledPlan.name|lower)|trans({'%date%': membership.scheduledPlanChangeAt|format_date('long')}) }}
                 </div>
             {% elseif to_yearly %}
-                <div class="small text-success">{{ 'membership.plan_switch.yearly_offer'|trans }}</div>
+                <div class="small text-dark">{{ 'membership.plan_switch.yearly_offer'|trans }}</div>
             {% endif %}
         </div>
 

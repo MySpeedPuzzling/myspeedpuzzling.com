@@ -6,11 +6,9 @@
 {% block content %}
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('marketplace'), fallbackTitle: 'marketplace.how_it_works.back_to_marketplace'|trans} %}
 
-    <h1 class="h3 mb-4">
-        {{ own_icon('help', 'line', 'bi me-2') }}{{ 'marketplace.how_it_works.title'|trans }}
-    </h1>
+    {{ include('_page_head.html.twig', {title: 'marketplace.how_it_works.title'|trans}, with_context = false) }}
 
-    <p class="lead text-muted mb-4">{{ 'marketplace.how_it_works.intro'|trans }}</p>
+    <p class="page-intro">{{ 'marketplace.how_it_works.intro'|trans }}</p>
 
     <div class="row g-4 mb-5">
         <div class="col-md-6">
@@ -18,7 +16,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">1</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step1.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step1.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step1.description'|trans }}</p>
                 </div>
@@ -30,7 +28,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">2</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step2.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step2.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step2.description'|trans }}</p>
                 </div>
@@ -42,7 +40,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">3</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step3.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step3.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step3.description'|trans }}</p>
                 </div>
@@ -54,7 +52,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">4</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step4.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step4.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step4.description'|trans }}</p>
                 </div>
@@ -66,7 +64,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">5</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step5.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step5.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step5.description'|trans }}</p>
                 </div>
@@ -78,7 +76,7 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; font-size: 1.1rem;">6</span>
-                        <h5 class="mb-0">{{ 'marketplace.how_it_works.step6.title'|trans }}</h5>
+                        <h2 class="part-title mb-0">{{ 'marketplace.how_it_works.step6.title'|trans }}</h2>
                     </div>
                     <p class="text-muted mb-0">{{ 'marketplace.how_it_works.step6.description'|trans }}</p>
                 </div>
@@ -88,14 +86,14 @@
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <h5 class="mb-3">{{ own_icon('team', 'line', 'bi me-2') }}{{ 'marketplace.how_it_works.community.title'|trans }}</h5>
+            <h2 class="part-title mb-3">{{ 'marketplace.how_it_works.community.title'|trans }}</h2>
             <p class="text-muted mb-0">{{ 'marketplace.how_it_works.community.description'|trans }}</p>
         </div>
     </div>
 
-    <div class="card border-warning border mb-4">
+    <div class="card mb-4">
         <div class="card-body">
-            <h5 class="mb-3"><i class="bi bi-shield-check me-2"></i>{{ 'marketplace.how_it_works.safety.title'|trans }}</h5>
+            <h2 class="part-title mb-3">{{ 'marketplace.how_it_works.safety.title'|trans }}</h2>
             <p class="text-muted mb-2">{{ 'marketplace.how_it_works.safety.description'|trans }}</p>
             <p class="text-muted mb-0"><small>{{ 'marketplace.how_it_works.safety.block_info'|trans }}</small></p>
         </div>

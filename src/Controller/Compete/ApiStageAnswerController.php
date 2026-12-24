@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\Stage\StageInviteSignal;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\StageGuestAnswer;
@@ -32,7 +33,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * `still_solving`, `closed`, `taken_out`, `solved_ahead`, `not_in_room`; `invite_not_found` 404; `invalid_fields` 422.
  * Their voice is the one of the lounge's own Microphone (LiveVideoKeys::hallIdentityOf(), the voice's heartbeat = the
  * link's round). Once committed: the invitation's signal goes, the stage and the lounge are told (`online.stage`,
- * `online.venue` - every page reads again, the guest's own page publishes its microphone by the lounge's answer).
+ * `online.venue` - every page reads again, the guest's own page publishes its microphone by the lounge's answer); a
+ * Leave also takes them out of the public stage meeting (StageMeetingRemoval - never left to their page).
  */
 final class ApiStageAnswerController extends AbstractController
 {
@@ -46,6 +48,7 @@ final class ApiStageAnswerController extends AbstractController
         private readonly LoungeSignal $loungeSignal,
         private readonly ClockInterface $clock,
         private readonly StudioInviteRepository $studioInviteRepository,
+        private readonly StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -119,6 +122,10 @@ final class ApiStageAnswerController extends AbstractController
         $this->stageInviteSignal->clear($invite, $day->scope);
         $this->stageSignal->changed($day);
         $this->loungeSignal->venueChanged($day);
+
+        if ($answer === StageGuestAnswer::Leave) {
+            $this->stageMeetingRemoval->tidy($invite->round);
+        }
 
         return $this->api->json([
             'stage' => [

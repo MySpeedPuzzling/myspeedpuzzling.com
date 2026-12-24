@@ -1,0 +1,5 @@
+{#- The words of a button that leaves the site, and its arrow: the arrow never stands alone on a second line. `label` -#}
+{% set words = label|split(' ') %}
+{% set last = words|last %}
+{% if words|length > 1 %}{{ words|slice(0, words|length - 1)|join(' ') }} <span class="text-nowrap">{{ last }}{% else %}<span>{{ last }}{% endif %}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i></span>
+{#- -#}

@@ -64,7 +64,7 @@ final class PublishCompetitionController extends AbstractController
             default => 'drafts_core.flash.published_waiting',
         };
 
-        $this->addFlash('success', $this->translator->trans($flash));
+        $this->addFlash($flash === 'drafts_core.flash.published_waiting' ? 'waiting' : 'success', $this->translator->trans($flash));
 
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 

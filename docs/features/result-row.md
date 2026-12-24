@@ -55,6 +55,23 @@ What keeps it short:
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
 
+## Recent activity: the same row as a feed
+
+`feed: true` in both templates. What differs from a list of one's results:
+
+- **When** instead of the date: when it was saved ("12 minutes ago", counted up by `relative_time_controller.js`). A result known
+  to its month or year only shows that ("September 2026").
+- **Who** (`with_who`, everybody's Recent activity): a column of its own on a computer, all people of a team under each other. On
+  phones they are the first line, above the puzzle: two, then "+2". On a player's own profile the puzzle leads, the people of a pair
+  or team stand under it, and there is no column Who.
+- **Your own results** among other people's (`own`): a coral tint, a coral line on the left edge and the pill "You". Not on
+  a profile - everything there is that player's.
+- **My time** (`my_time`): your best time on the puzzle beside somebody else's solo time - under the time on a computer, among the
+  facts on a phone.
+- The team's pill only when the pair or team has a name. No place, no PPM, no "Personal best", and never a photo: the feed's
+  query does not ask who may see it.
+- ⋯ only for whoever may change the result; on an imported one it offers only "Remove from my profile".
+
 ## The search above the list
 
 `templates/filters/_search.html.twig` + `_search-field.scss` + `search_field_controller.js`: a field of its own in front of the
@@ -66,5 +83,6 @@ nothing in it. A list with another search gives the partial its own `model` and 
 ## Where
 
 - The profile's results, solo, pairs and teams (`_player_solvings.html.twig`).
+- Recent activity: everybody's page and the one on a profile (`components/RecentActivity.html.twig`).
 
-Tests: `ResultRowTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).
+Tests: `ResultRowTest`, `RecentActivityTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).

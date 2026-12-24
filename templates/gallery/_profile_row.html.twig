@@ -18,7 +18,7 @@
         {% endif %}
     </div>
     {% if galleries is empty %}
-        <p class="fs-sm text-muted mb-0" data-testid="profile-galleries-empty">{{ 'gallery.profile.owner_empty'|trans }}</p>
+        {{ include('_status_line.html.twig', {icon: 'gallery', text: 'gallery.profile.owner_empty'|trans, testid: 'profile-galleries-empty', class: 'mb-0'}, with_context = false) }}
     {% else %}
         <div class="gallery-row-strip" data-testid="profile-galleries-strip">
             {% for gallery in galleries %}

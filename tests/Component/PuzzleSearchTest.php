@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Component;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Component\PuzzleSearch;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
@@ -89,7 +90,10 @@ final class PuzzleSearchTest extends WebTestCase
         ], $this->optionValues($crawler));
         self::assertSame($list, $crawler->filter('#puzzle-search-list option[selected]')->attr('value'));
 
-        self::assertCount(3, $crawler->filter('[id^="puzzle-list-item-"]'));
+        // Rows and their number fade together while the next answer is on its way, the filters do not
+        self::assertCount(3, $crawler->filter('.ls-list [id^="puzzle-list-item-"]'));
+        self::assertSame('3 puzzles', $crawler->filter('#puzzle-search-count.ls-list[role="status"]')->text());
+        self::assertCount(0, $crawler->filter('.ls-list .puzzle-search, .ls-list .ls-list'));
         self::assertCount(1, $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_1000_04));
         self::assertCount(0, $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_500_01));
     }
@@ -223,6 +227,14 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertNull($this->puzzleSearchOf($component)->pieces);
     }
 
+    public function testNothingFoundFadesLikeTheRows(): void
+    {
+        $component = $this->createLiveComponent('PuzzleSearch', ['search' => 'no puzzle is called this'], self::createClient());
+        $component->setRouteLocale('en');
+
+        self::assertCount(1, $component->render()->crawler()->filter('.ls-list .nothing-here'));
+    }
+
     public function testLegacyBucketLinkKeepsFiltering(): void
     {
         $client = self::createClient();
@@ -284,20 +296,25 @@ final class PuzzleSearchTest extends WebTestCase
 
         $crawler = new Crawler($component->refresh()->render()->toString());
 
-        // The brand chip names the brand without the picker's puzzle count, one chip per difficulty tier
+        // The brand's pill names the brand without the picker's puzzle count, one pill per difficulty tier, the chosen ones first
+        self::assertSame(['Remove filter 500 pieces', 'Remove filter Ravensburger', 'Remove filter Easy', 'Remove filter Average'], $this->removable($crawler));
         self::assertSame(
-            ['Remove filter Ravensburger', 'Remove filter 500 pieces', 'Remove filter Easy', 'Remove filter Average'],
-            $crawler->filter('.puzzle-search-chip')->each(static fn (Crawler $chip): string => (string) $chip->attr('aria-label')),
+            ['Filters 4 4 active', '500 pieces', 'Ravensburger', 'Easy', 'Average', 'Artist', 'Event', 'My list'],
+            $crawler->filter('.filter-bar [data-filter-opens]')->each(static fn (Crawler $pill): string => $pill->text()),
         );
-        self::assertSame('4', $crawler->filter('[data-testid="puzzle-search-filters-button"] .badge')->text());
-        self::assertSame('false', $crawler->filter('[data-testid="puzzle-search-filters-button"]')->attr('aria-expanded'));
-        self::assertSame('puzzle-search-filters', $crawler->filter('[data-testid="puzzle-search-filters-button"]')->attr('aria-controls'));
-        self::assertCount(1, $crawler->filter('.puzzle-search-chips-clear'), '"Clear all" next to two chips or more');
+        self::assertSame('false', $crawler->filter('[data-testid="filters-button"]')->attr('aria-expanded'));
+        self::assertSame('puzzle-search-filters', $crawler->filter('[data-testid="filters-button"]')->attr('aria-controls'));
+        // On a phone beside the count, on a computer at the end of the pills
+        self::assertCount(1, $crawler->filter('.filter-row-end .filter-clear.d-lg-none'));
+        self::assertCount(1, $crawler->filter('.filter-bar .filter-clear.d-none.d-lg-inline-flex'));
+        // The lines of the sheet say what is chosen
+        self::assertSame('Brand Ravensburger', $crawler->filter('[data-filter-part="brand"] .filter-line')->text());
+        self::assertSame('Artist Any', $crawler->filter('[data-filter-part="artist"] .filter-line')->text());
 
         // "Show N puzzles" counts what the list shows - the component's own total, no query of its own
-        self::assertSame(1, preg_match('/Total found: (\d+)/', $crawler->text(), $found));
+        self::assertSame(1, preg_match('/^(\d+) puzzle/', $crawler->filter('#puzzle-search-count')->text(), $found));
         self::assertGreaterThan(0, (int) $found[1]);
-        self::assertStringContainsString(sprintf('Show %d puzzle', (int) $found[1]), $crawler->filter('[data-testid="puzzle-search-show-results"]')->text());
+        self::assertStringContainsString(sprintf('Show %d puzzle', (int) $found[1]), $crawler->filter('[data-testid="filters-show"]')->text());
 
         // One tier's × (the props as the member's request left them - a reload here would have no viewer)
         $component->call('removeFilter', ['filter' => PuzzleSearch::FILTER_DIFFICULTY, 'value' => '2']);
@@ -321,35 +338,71 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertSame('a-z', $puzzleSearch->sortBy);
 
         $crawler = new Crawler($component->render()->toString());
-        self::assertCount(0, $crawler->filter('[data-testid="puzzle-search-chips"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="puzzle-search-filters-button"] .badge'));
-        self::assertNotNull($crawler->filter('.puzzle-filters-sheet-foot [data-live-action-param="clearFilters"]')->attr('disabled'));
+        self::assertSame([], $this->removable($crawler));
+        self::assertSame('Filters', $crawler->filter('[data-testid="filters-button"]')->text());
+        self::assertCount(1, $crawler->filter('.filter-clear'), 'only the one of the sheet');
+        self::assertNotNull($crawler->filter('.filter-sheet-foot [data-live-action-param="clearFilters"]')->attr('disabled'));
     }
 
-    public function testAGuestGetsNoChipForAMembersOnlyFilter(): void
+    public function testAGuestGetsNoPillForAMembersOnlyFilter(): void
     {
         $client = self::createClient();
         $component = $this->search($client, null, ['difficultyTiers' => ['2'], 'list' => 'wishlist', 'pieces' => '1000-1500']);
 
         $crawler = new Crawler($component->refresh()->render()->toString());
 
+        self::assertSame(['Remove filter 1000–1500 pieces'], $this->removable($crawler));
         self::assertSame(
-            ['Remove filter 1000–1500 pieces'],
-            $crawler->filter('.puzzle-search-chip')->each(static fn (Crawler $chip): string => (string) $chip->attr('aria-label')),
+            ['', 'pieces', 'brand', 'artist', 'event'],
+            $crawler->filter('.filter-bar [data-filter-opens]')->each(static fn (Crawler $pill): string => (string) $pill->attr('data-filter-opens')),
         );
+
+        // The difficulty is a locked line in the sheet: no field, no level, nothing it would open
+        $locked = $crawler->filter('[data-testid="filter-locked-difficulty"]');
+        self::assertSame('Difficulty Members', $locked->text());
+        self::assertSame('#membersExclusiveModal', $locked->attr('data-bs-target'));
+        self::assertNull($locked->attr('data-bs-toggle'), 'the script closes the sheet before the window opens');
+        self::assertCount(0, $crawler->filter('[data-filter-part="difficulty"], [data-model="difficultyTiers"], .filter-place .diff-icon'));
     }
 
-    public function testTheScannerIsAMembersToolAndTheSheetIsInlineOnTheWebFromLg(): void
+    /**
+     * What an address of the time before the pills could carry (bookmarks, shared links, "Back")
+     *
+     * @param array<string, mixed> $props
+     */
+    #[DataProvider('oldAddresses')]
+    public function testAnOldAddressStillFilters(array $props, string $pill): void
+    {
+        $client = self::createClient();
+        $crawler = new Crawler($this->search($client, PlayerFixture::PLAYER_WITH_STRIPE, $props)->refresh()->render()->toString());
+
+        self::assertSame([$pill], $this->removable($crawler));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function oldAddresses(): iterable
+    {
+        yield 'brand' => [['brandId' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER], 'Remove filter Ravensburger'];
+        yield 'one piece count' => [['pieces' => '500'], 'Remove filter 500 pieces'];
+        yield 'a preset' => [['pieces' => '495-505'], 'Remove filter 500 pieces'];
+        yield 'a range without an end' => [['pieces' => '2000-'], 'Remove filter 2000+ pieces'];
+        yield 'a list' => [['list' => 'wishlist'], 'Remove filter Wishlist'];
+        yield 'a difficulty' => [['difficultyTiers' => ['0']], 'Remove filter Difficulty: Unknown'];
+    }
+
+    public function testTheScannerIsAMembersToolAndEveryFieldIsThereOnce(): void
     {
         $client = self::createClient();
         $crawler = new Crawler($this->search($client, PlayerFixture::PLAYER_WITH_STRIPE)->render()->toString());
 
         // A member's button starts the shared scanner, which fills this page's search field
-        self::assertCount(1, $crawler->filter('.puzzle-search-field[data-controller="barcode-scanner"] input[data-model="debounce(250)|search"][data-barcode-scanner-target="input"]'));
-        self::assertCount(1, $crawler->filter('.puzzle-search-scan[data-barcode-scanner-target="toggleButton"]'));
-        self::assertCount(1, $crawler->filter('.puzzle-search-field [data-barcode-scanner-target="wrapper"]'));
+        self::assertCount(1, $crawler->filter('.search-field[data-controller~="barcode-scanner"] input[data-model="debounce(300)|search"][data-barcode-scanner-target="input"]'));
+        self::assertCount(1, $crawler->filter('.search-field-scan[data-barcode-scanner-target="toggleButton"]'));
+        self::assertCount(1, $crawler->filter('.search-field [data-barcode-scanner-target="wrapper"]'));
 
-        // The web: one sheet that is the inline block from `lg`, every filter field once
+        // The web: one sheet that is the panel under a pill from `lg`, every filter field once
         self::assertCount(1, $crawler->filter('#puzzle-search-filters.offcanvas-lg.offcanvas-bottom'));
         self::assertCount(1, $crawler->filter('[data-model="on(change)|brandId"]'));
         self::assertCount(1, $crawler->filter('#sortingDropdown'));
@@ -359,9 +412,56 @@ final class PuzzleSearchTest extends WebTestCase
         $crawler = new Crawler($this->search($client, PlayerFixture::PLAYER_REGULAR)->render()->toString());
 
         // Anybody else: the lock and the members' modal, no camera
-        self::assertCount(1, $crawler->filter('.puzzle-search-scan-locked[data-bs-target="#membersExclusiveModal"] .ci-locked'));
+        self::assertCount(1, $crawler->filter('.search-field-scan[data-bs-toggle="modal"][data-bs-target="#membersExclusiveModal"] .search-field-scan-lock'));
         self::assertCount(0, $crawler->filter('[data-barcode-scanner-target="toggleButton"]'));
         self::assertCount(0, $crawler->filter('[data-barcode-scanner-target="wrapper"]'));
+    }
+
+    public function testNothingFoundOffersTheNextStep(): void
+    {
+        $client = self::createClient();
+        $member = $this->nothingFound($client, PlayerFixture::PLAYER_WITH_STRIPE, ['search' => 'Zyxwvut']);
+
+        self::assertSame('Nothing found for “Zyxwvut”', $member->filter('.nothing-here-title')->text());
+        self::assertSame('Scan the barcode', $member->filter('button.btn-primary[data-action="press#press"]')->text());
+        self::assertSame('.puzzle-search [data-barcode-scanner-target="toggleButton"]', $member->filter('button.btn-primary')->attr('data-press-for-value'));
+        self::assertSame(['/en/puzzle-add'], $member->filter('a.nothing-here-quiet')->extract(['href']));
+
+        // A code is on the box already: it comes along to the form
+        $code = $this->nothingFound($client, null, ['search' => '4099999999999']);
+        self::assertSame(['/en/puzzle-add?ean=4099999999999'], $code->filter('a')->extract(['href']));
+        self::assertCount(0, $code->filter('button'));
+
+        // As printed on the box, with gaps - but never two numbers of pieces, or a brand's code with a letter
+        foreach (['4 099999 999999' => '?ean=4099999999999', '978-99-99999-99-9' => '?ean=9789999999999', '7001-7002' => '', '99999-9999-X' => ''] as $typed => $query) {
+            self::assertSame(['/en/puzzle-add' . $query], $this->nothingFound($client, null, ['search' => $typed])->filter('a')->extract(['href']), $typed);
+        }
+
+        $filtered = $this->nothingFound($client, null, ['pieces' => '7001-7002', 'search' => 'Zyxwvut']);
+        self::assertSame('Nothing found for “Zyxwvut” with this filter', $filtered->filter('.nothing-here-title')->text());
+        self::assertSame('Clear all', $filtered->filter('button[data-live-action-param="clearFilters"]')->text());
+
+        // The bar's own "Clear all" goes while the empty place has one; the sheet keeps its own
+        $page = new Crawler($this->search($client, null, ['pieces' => '7001-7002'])->refresh()->render()->toString());
+        self::assertCount(1, $page->filter('.filter-pill-remove'));
+        self::assertCount(1, $page->filter('.filter-clear'), 'only the one of the sheet');
+        self::assertCount(1, $page->filter('.nothing-here [data-live-action-param="clearFilters"]'));
+
+        self::assertSame('No puzzle fits this filter', $this->nothingFound($client, null, ['pieces' => '7001-7002'])->filter('.nothing-here-title')->text());
+
+        // Not a member: no scanner to press
+        self::ensureKernelShutdown();
+        $other = $this->nothingFound(self::createClient(), PlayerFixture::PLAYER_REGULAR, ['search' => 'Zyxwvut']);
+        self::assertSame(['/en/puzzle-add'], $other->filter('a.btn-primary')->extract(['href']));
+        self::assertCount(0, $other->filter('button'));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function nothingFound(KernelBrowser $client, null|string $playerId, array $data): Crawler
+    {
+        return new Crawler($this->search($client, $playerId, $data)->refresh()->render()->toString())->filter('.nothing-here');
     }
 
     public function testTheAppsGetTheSheetAtEveryWidth(): void
@@ -370,14 +470,22 @@ final class PuzzleSearchTest extends WebTestCase
         $client->setServerParameter('HTTP_USER_AGENT', self::NATIVE_IOS_USER_AGENT);
         $crawler = new Crawler($this->search($client, null)->render()->toString());
 
-        self::assertCount(1, $crawler->filter('.puzzle-search-native #puzzle-search-filters.offcanvas.offcanvas-bottom[data-native-prevent-pull-to-refresh]'));
+        self::assertCount(1, $crawler->filter('#puzzle-search-filters.offcanvas.offcanvas-bottom[data-native-prevent-pull-to-refresh]'));
         self::assertCount(0, $crawler->filter('.offcanvas-lg'));
         self::assertCount(0, $crawler->filter('details'), 'The old inline expander is gone');
     }
 
+    /**
+     * @return list<string>
+     */
+    private function removable(Crawler $crawler): array
+    {
+        return $crawler->filter('.filter-pill-remove')->each(static fn (Crawler $button): string => (string) $button->attr('aria-label'));
+    }
+
     private function activeSort(Crawler $crawler): null|string
     {
-        return $crawler->filter('[data-live-action-param="changeSortBy"].active')->attr('data-live-sort-param');
+        return $crawler->filter('[data-live-action-param="changeSortBy"][aria-current="true"]')->attr('data-live-sort-param');
     }
 
     /**

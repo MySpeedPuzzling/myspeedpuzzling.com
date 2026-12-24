@@ -530,6 +530,47 @@ final class PuzzleAddControllerTest extends WebTestCase
         yield 'collection, field missing' => ['collection', null];
     }
 
+    /**
+     * The form says so under the photo of the box ("A photo of the finished puzzle is enough too."), in Speed and Relax
+     */
+    #[DataProvider('provideModesWithTheFinishedPhotoOnly')]
+    public function testThePhotoOfTheFinishedPuzzleIsEnoughForANewPuzzleOfAResult(string $mode, bool $isEnough): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        self::assertSame('A photo of the finished puzzle is enough too.', $crawler->filter('.result-form-either')->text());
+        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        $submission = ['mode' => $mode, 'brand' => 'Ravensburger', 'puzzle' => 'Lighthouse at Noon', 'puzzlePiecesCount' => '500'] + $this->submissionOf($crawler);
+
+        $crawler = $browser->request(
+            'POST',
+            '/en/puzzle-add',
+            ['puzzle_add_form' => $submission, 'new_puzzle_id' => $newPuzzleId],
+            ['puzzle_add_form' => ['finishedPuzzlesPhoto' => $this->boxPhoto()]],
+        );
+
+        if ($isEnough) {
+            $this->assertResponseRedirects();
+            $image = self::getContainer()->get(Connection::class)->fetchOne('SELECT image FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]);
+            self::assertIsString($image, 'The puzzle got its picture from the finished photo');
+        } else {
+            $this->assertResponseStatusCodeSame(422);
+            self::assertCount(1, $crawler->filter('#puzzle_add_form_puzzlePhoto_error1'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function provideModesWithTheFinishedPhotoOnly(): iterable
+    {
+        yield 'speed puzzling' => ['speed_puzzling', true];
+        yield 'relax' => ['relax', true];
+        yield 'the collection asks for the box' => ['collection', false];
+    }
+
     public function testAKnownPuzzleIsSavedWithoutItsBrand(): void
     {
         $browser = self::createClient();

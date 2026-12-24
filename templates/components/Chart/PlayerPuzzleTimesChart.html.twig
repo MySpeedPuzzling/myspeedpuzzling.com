@@ -4,7 +4,7 @@
             {{ render_chart(computed.chart) }}
 
             <button
-                class="d-none position-absolute btn btn-sm btn-outline-primary shadow zoom-reset"
+                class="d-none position-absolute btn btn-sm btn-outline-primary zoom-reset"
                 data-action="time-chart#resetZoom"
                 data-time-chart-target="zoomButton"
             >
@@ -12,12 +12,12 @@
             </button>
         </div>
     {% else %}
-        <div class="card card-body p-2 my-3 shadow">
+        <div class="card card-body p-2 my-3">
             <div style="height: {{ this.height }}px;" data-controller="time-chart" class="position-relative">
                 {{ render_chart(computed.chart) }}
 
                 <button
-                    class="d-none position-absolute btn btn-sm btn-outline-primary shadow zoom-reset"
+                    class="d-none position-absolute btn btn-sm btn-outline-primary zoom-reset"
                     data-action="time-chart#resetZoom"
                     data-time-chart-target="zoomButton"
                 >

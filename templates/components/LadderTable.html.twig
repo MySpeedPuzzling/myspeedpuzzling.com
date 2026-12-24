@@ -36,17 +36,19 @@
         }) }}
     {% endif %}
 
-    {# Same row as the player profile results and the puzzle leaderboards (_leaderboard_player, _leaderboard_time_badges,
-       _leaderboard.scss): rank · image · whoever solved it with the puzzle · time - never scrolls sideways. A tap on the row
-       opens the result detail (docs/features/puzzle-result-detail.md) #}
+    {# The list of times (docs/features/list-of-times.md) with the puzzle in every row. A tap on the row opens the result
+       detail (docs/features/puzzle-result-detail.md) #}
     {# Full board: the gap row and "Show more" are GET forms answered with the new rows only (LadderRowsController) #}
     {% if full_board %}
         {% set reveal_url = path('ladder_rows', {type: this.type, piecesCount: this.piecesCount}) %}
         {% set reveal_params = this.revealParams %}
     {% endif %}
-    <div class="custom-table-wrapper ps-wrapper mt-3 mb-3">
-        <table class="table table-hover ps-table mb-0"{% if full_board %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
-            <tbody{% if full_board %} id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ROWS_ID') }}"{% endif %}>
+    {% if items is not empty %}
+    <div class="times-list times-list-puzzles mt-3 mb-3">
+        <table class="times-table" role="table" style="--times-digits: {{ this.totalCount|plain_number|length }}"{% if full_board %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
+            {{ include('times/_head.html.twig', {explains: items|length > 1, puzzle: true}, with_context = false) }}
+
+            <tbody role="rowgroup"{% if full_board %} id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ROWS_ID') }}"{% endif %}>
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
             {% set difficulty_tiers = this.difficultyTiers %}
             {% set ranks = this.ranks %}
@@ -75,20 +77,18 @@
                     position: loop.index,
                 }) }}
             {% endfor %}
-            {% if items is empty and full_board %}
-                <tr>
-                    <td colspan="4" class="text-center text-muted py-4">
-                        {%- if this.country is not null -%}
-                            {{ 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|upper|country_name}) }}
-                        {%- else -%}
-                            {{ 'leaderboards.times.empty'|trans }}
-                        {%- endif -%}
-                    </td>
-                </tr>
-            {% endif %}
             </tbody>
         </table>
     </div>
+    {% elseif full_board %}
+        <p class="text-center text-muted py-4 mb-3">
+            {%- if this.country is not null -%}
+                {{ 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|upper|country_name}) }}
+            {%- else -%}
+                {{ 'leaderboards.times.empty'|trans }}
+            {%- endif -%}
+        </p>
+    {% endif %}
 
     {% if full_board %}
         {{ include('leaderboards/_times_board_show_more.html.twig', {rows_below: this.rowsBelowCount, count: this.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params}) }}

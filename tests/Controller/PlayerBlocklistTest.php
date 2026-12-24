@@ -48,17 +48,18 @@ final class PlayerBlocklistTest extends WebTestCase
         $browser = self::createClient();
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertCount(0, $crawler->filter('#blockPlayerModal'));
+        self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertCount(1, $crawler->filter('#blockPlayerModal form'));
-        // The ⋯ menu is in the header and in its compact bar; the modal is rendered once
-        self::assertCount(2, $crawler->filter('[data-bs-target="#blockPlayerModal"]'));
+        // The ⋯ menu is in the header and in its compact bar, and its line asks first
+        $lines = $crawler->filter('form[data-testid="block-player"][data-turbo-confirm^="Block this player? You will stop seeing"]');
+        self::assertCount(2, $lines);
+        self::assertSame(['Block', 'Block'], $lines->extract(['data-native-confirm-button']));
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
-        self::assertCount(0, $crawler->filter('#blockPlayerModal'));
+        self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
     }
 
     public function testBlockingFromAProfileLandsOnOwnProfileAndHidesThePlayer(): void
@@ -68,7 +69,7 @@ final class PlayerBlocklistTest extends WebTestCase
 
         $profileUrl = '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE;
         $crawler = $browser->request('GET', $profileUrl);
-        $form = $crawler->filter('#blockPlayerModal form')->form();
+        $form = $crawler->filter('form[data-testid="block-player"]')->form();
 
         $browser->submit($form, [], ['HTTP_REFERER' => 'http://localhost' . $profileUrl]);
 

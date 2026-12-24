@@ -19,9 +19,11 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
 use SpeedPuzzling\Web\Value\RoundStatus;
+use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -131,7 +133,6 @@ readonly final class RoundsTimelineBuilder
                 leaf: new DateLeaf(
                     from: $localDay,
                     to: $round->dayKnown ? null : $localDay->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1)),
-                    tone: $past ? DateLeaf::TONE_MUTED : ($isOnline ? DateLeaf::TONE_ONLINE : DateLeaf::TONE_IN_PERSON),
                 ),
                 status: $status,
                 when: self::when($status, $round, $now),
@@ -141,10 +142,18 @@ readonly final class RoundsTimelineBuilder
                 officialResults: $round->resultsPublished,
                 addTimeUrl: $canAddTime && $started ? $this->addTimeUrl($competitionId, $round) : null,
                 puzzlesAnnounced: $round->puzzles !== [],
-                watchUrl: $videoAvailable && $round->onlineVideo && self::stillWatchable($round, $now)
+                // Only while the event allows spectators: the address moves to the day's "Watch the stage" (venue-parts.md
+                // §3 "As built: S"), off = no public page
+                watchUrl: $videoAvailable && $round->onlineVideo && $round->spectatorsAllowed && self::stillWatchable($round, $now)
                     ? $this->urlGenerator->generate('online_watch', ['roundId' => $round->id])
                     : null,
                 analyticsStudioUrl: $isPublic ? $this->analyticsStudioUrl($event, $round) : null,
+                broadcastWatchUrl: $isPublic && YoutubeVideoId::fromLink($round->broadcastYoutubeUrl) !== null && self::stillWatchable($round, $now)
+                    ? $this->urlGenerator->generate('online_broadcast_watch', [
+                        'competitionId' => strtolower($competitionId),
+                        'day' => LiveVideoScope::hallOn($competitionId, $round->startsAt, $round->timezone),
+                    ])
+                    : null,
             );
         }
 

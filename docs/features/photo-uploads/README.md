@@ -160,7 +160,7 @@ and `multiscan_controller.js` (quick-add):
 | Upload cannot work at all (CORS, store refusing, server refused, kill switch) | Photo goes with the form as a file - today's path | "The photo will be sent together with the form when you save." |
 | Object storage down (Hetzner outage) | `PUT` fails → retries → goes with the form → `FailoverS3Adapter` spools it locally as before | As above, the save works |
 | Save's answer lost (dropped, edge 502/504, deploy) - no photo bytes in it | One automatic resend after 2.5 s; a resend of a saved form = the saved result | "Saving… trying once more", then the result page (or "This result was already saved – here it is.") |
-| Save lost twice, or a save with photo bytes lost | No more automatic tries | Red alert above Save: saving didn't finish, everything filled in is still here, try again / another connection. Tapping Save again re-uses the uploaded photos |
+| Save lost twice, or a save with photo bytes lost | No more automatic tries | Notice above Save: saving didn't finish, everything filled in is still here, try again / another connection. Tapping Save again re-uses the uploaded photos |
 | Save slow (no answer in 20 s) | Waits | Info note: saving takes longer than usual, keep the page open |
 | Refused form (422: first try, missing field, …) | Photos come back as tokens with their preview | The form with the error; photos shown in their drop areas, "Your photo is still here" |
 | Photo too large even after shrinking (a 200 MP shot the browser cannot decode) | Not uploaded; Save takes it out | "This photo is too large to upload (N MB)." next to the field (unchanged) |
@@ -168,7 +168,7 @@ and `multiscan_controller.js` (quick-add):
 | The server cannot read an uploaded photo back when the form is saved (§4.3) | The form is refused (422), the token stays in it; the next save reads again | At the top of the form and next to the photo: "We could not open your photo just now. It is still in the form - save again in a moment, or choose the photo again." Everything typed is there |
 | Player picks another photo / edits it | Old upload aborted, its place let go, new one starts | The status line restarts |
 | The phone hands over a photo of 0 bytes, or one the browser cannot read (§4.2) | Taken out of the form when picked - never uploaded, never sent | Next to the field: "This photo could not be read from your device, so it is not attached. You can save without it, or pick it again…" Save works |
-| A save dies at once with a photo inside the request (§4.2) | It may be the connection or the photo - both are said | Red alert: "It may be the connection, or the photo could not be sent from your device" + "Try again" and "Save without the photo"; the photo is named when it happens again at once |
+| A save dies at once with a photo inside the request (§4.2) | It may be the connection or the photo - both are said | Notice above Save: "It may be the connection, or the photo could not be sent from your device" + "Try again" and "Save without the photo"; the photo is named when it happens again at once |
 | Multiscan quick-add | Same uploader; "Add puzzle" waits for the upload and sends the token; a token the server cannot use → the next tap sends the file | The line under the photo; button disabled while waiting |
 
 ### 4.1 What can still lose a form

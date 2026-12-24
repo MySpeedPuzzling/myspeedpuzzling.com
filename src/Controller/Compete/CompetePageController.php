@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
@@ -93,6 +94,7 @@ final class CompetePageController extends AbstractController
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
         private readonly PartnersOfEvent $partnersOfEvent,
         private readonly AdvanceCards $advanceCards,
+        private readonly OnlineStageSettingsRepository $stageSettingsRepository,
     ) {
     }
 
@@ -164,6 +166,9 @@ final class CompetePageController extends AbstractController
             'partners' => $context->hasTeamRounds ? $this->partnersOfEvent->linesOf($context->competition->id->toString(), $context->participant->id->toString()) : null,
             // Solving in advance (venue-parts.md §7): nothing for whoever may not
             'advance_cards' => $this->advanceCards->of($context->participant, $token),
+            // The consent card's broadcast line (venue-parts.md §3 "As built: B"): fixed at the page's load - the agreement
+            // given on this card carries `broadcast: true` only when the line was on it (compete_controller.js acceptPhotos())
+            'broadcast_line' => $this->stageSettingsRepository->switchesOf($context->competition->id->toString())->broadcastEnabled,
         ]));
     }
 

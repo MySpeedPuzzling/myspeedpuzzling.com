@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -160,6 +163,66 @@ final class PuzzledEntryPointsTest extends WebTestCase
         // The story stays where the ×'s label says: the account menu
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter('a.dropdown-item[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
+    }
+
+    /**
+     * The site leads to the story through 15 January 2027 by the player's own calendar, by Prague's for a guest
+     *
+     * @return iterable<string, array{null|string, string, bool}>
+     */
+    public static function endOfTheSeason(): iterable
+    {
+        yield 'Auckland, its last minute' => ['Pacific/Auckland', '2027-01-15 10:59:00', true];
+        yield 'Auckland, 16 January' => ['Pacific/Auckland', '2027-01-15 11:00:00', false];
+        yield 'Los Angeles, its last minute, after the freeze' => ['America/Los_Angeles', '2027-01-16 07:59:00', true];
+        yield 'Los Angeles, 16 January' => ['America/Los_Angeles', '2027-01-16 08:00:00', false];
+        yield 'a player without a time zone, the last minute in Prague' => ['', '2027-01-15 22:59:00', true];
+        yield 'a player without a time zone, 16 January in Prague' => ['', '2027-01-15 23:00:00', false];
+        yield 'a guest, the last minute in Prague' => [null, '2027-01-15 22:59:00', true];
+        yield 'a guest, 16 January in Prague' => [null, '2027-01-15 23:00:00', false];
+    }
+
+    #[DataProvider('endOfTheSeason')]
+    public function testTheCardsAndTheMenuRowLeaveAfterTheirLastDayAndTheStoryStays(null|string $timezone, string $now, bool $shown): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = $browser->getContainer();
+        $container->set(ClockInterface::class, new MockClock($now . ' UTC'));
+        $app = ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')];
+
+        if ($timezone === null) {
+            $entries = [
+                ['/', [], '[data-testid="puzzled-entry-guest"]'],
+                ['/native/en/welcome', $app, '[data-testid="puzzled-entry-guest"]'],
+            ];
+        } else {
+            $container->get(Connection::class)->executeStatement(
+                'UPDATE player SET timezone = :timezone WHERE id = :id',
+                ['timezone' => $timezone === '' ? null : $timezone, 'id' => PlayerFixture::PLAYER_REGULAR],
+            );
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $entries = [
+                ['/en/hub', [], '[data-testid="puzzled-entry-hub"]'],
+                ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, [], '[data-testid="puzzled-entry-profile"]'],
+                [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a[data-testid="menu-puzzled"]'],
+                ['/native/en/you', $app, 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
+                ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
+            ];
+        }
+
+        foreach ($entries as [$url, $server, $entry]) {
+            $crawler = $browser->request('GET', $url, server: $server);
+            self::assertResponseIsSuccessful($url);
+            self::assertCount($shown ? 1 : 0, $crawler->filter($entry), $url);
+
+            if ($shown === false) {
+                self::assertCount(0, $crawler->filter('a[href*="/puzzled/2026"]'), $url . ': nothing leads there any more');
+            }
+        }
+
+        $browser->request('GET', self::STORY_URL);
+        self::assertResponseIsSuccessful();
     }
 
     /**

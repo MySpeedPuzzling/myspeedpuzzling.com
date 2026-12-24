@@ -862,6 +862,13 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', $picker . '&predicted_max=600&solving=' . $pair);
         self::assertCount(1, $page->filter('[data-testid="picker-solving-budget-note"]'));
 
+        // A name of their own is printed as they typed it, on the button and in its list
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE puzzling_team SET name = 'Night & Co' WHERE id = :id", ['id' => $pair]);
+        $solving = $browser->request('GET', $picker . '&solving=' . $pair)->filter('[data-testid="picker-solving"]');
+        self::assertStringContainsString('Night & Co', $solving->filter('button')->text());
+        self::assertStringNotContainsString('&amp;', $solving->filter('button')->text());
+        self::assertSame('Night & Co', trim($solving->filter('.action-list [aria-current]')->text()));
+
         $page = $browser->request('GET', $picker . '&solving=solo');
         self::assertNotSame('line-up', $page->filter('.puzzle-picker-estimate [data-testid="estimate-line"]')->first()->attr('data-basis'));
 

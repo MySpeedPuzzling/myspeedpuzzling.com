@@ -60,7 +60,7 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
             self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-details"]')->attr('class'));
             self::assertStringContainsString('/ 500', $crawler->filter('[data-testid="unfinished-details"]')->text());
             self::assertStringContainsString('21 pieces left', $crawler->filter('[data-testid="unfinished-details"]')->text());
-            self::assertSame('Total time, if you finished it afterwards (optional)', trim($crawler->filter('[data-unfinished-result-target="timeLabel"]')->text()));
+            self::assertSame('Total time, if you finished it afterwards', trim($crawler->filter('[data-unfinished-result-target="timeLabel"]')->text()));
         }
     }
 
@@ -96,6 +96,8 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
         $modal = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
 
         $crawler = $browser->request('GET', '/en/edit-time/' . $timeId, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        // The window comes after the page's date pickers were made: its day has a picker of its own
+        self::assertCount(1, $crawler->filter('turbo-frame [data-controller~="datepicker"] input.date-picker[name$="[finishedAt]"]'));
         $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [...$this->submission($crawler), 'unfinished' => '1', 'piecesPlaced' => '300']], server: $modal);
 
         self::assertResponseIsSuccessful();
@@ -132,7 +134,7 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
             $crawler = $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [...$this->submission($crawler, $time), ...$fields]]);
 
             self::assertResponseStatusCodeSame(422, $case);
-            self::assertStringContainsString($message, $crawler->filter('form')->text(), $case);
+            self::assertStringContainsString($message, $crawler->filter('form[name="edit_puzzle_solving_time_form"]')->text(), $case);
             self::assertSame(479, $this->stored($timeId)['pieces_placed'], $case);
         }
     }

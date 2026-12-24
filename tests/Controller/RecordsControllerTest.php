@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -27,7 +28,7 @@ final class RecordsControllerTest extends WebTestCase
         self::assertNotSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
         self::assertCount(1, $crawler->filter('[data-testid="records-filters"]'));
         // The active tab of the leaderboards
-        self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.player-tab.active')->text()));
+        self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.page-tab.active')->text()));
     }
 
     /**
@@ -67,9 +68,45 @@ final class RecordsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/pairs/1000-pieces');
 
         self::assertResponseIsSuccessful();
-        $ownRows = $crawler->filter('tr.table-active-player');
+        $ownRows = $crawler->filter('tr.is-own');
         self::assertGreaterThan(0, $ownRows->count());
-        self::assertStringContainsString('/en/result/' . PuzzleSolvingTimeFixture::TIME_12, (string) $ownRows->first()->filter('a.ps-time-value')->attr('href'));
+        self::assertStringContainsString('/en/result/' . PuzzleSolvingTimeFixture::TIME_12, (string) $ownRows->first()->filter('.times-time a')->attr('href'));
+    }
+
+    public function testEveryRowKeepsACellForEveryColumnHead(): void
+    {
+        $browser = self::createClient();
+
+        $table = $browser->request('GET', '/en/ladder/pairs/1000-pieces')->filter('.times-table');
+
+        self::assertSame('table', $table->attr('role'));
+        $heads = $table->filter('[role="columnheader"]')->each(static fn (Crawler $head): string => $head->attr('aria-label') ?? trim($head->text()));
+        self::assertSame(['#', 'Name', 'Puzzle', 'Details', 'Date', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
+
+        $rows = $table->filter('tr.times-row');
+        self::assertGreaterThan(0, $rows->count());
+        $rows->each(static function (Crawler $row) use ($heads): void {
+            self::assertCount(count($heads), $row->filter('[role="cell"]'));
+        });
+    }
+
+    public function testPeopleNobodyHasClaimedYetAreCountedNotShownWithoutAName(): void
+    {
+        $browser = self::createClient();
+        $slot = static fn (int $number): array => ['player_id' => null, 'player_name' => null, 'anonymous_slot' => 'a:018d0000-0000-0000-0000-00000000000' . $number];
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET puzzling_type = 'team', team = :team WHERE id = :id",
+            [
+                'id' => PuzzleSolvingTimeFixture::TIME_12,
+                'team' => json_encode(['team_id' => null, 'puzzlers' => [['player_id' => PlayerFixture::PLAYER_REGULAR, 'player_name' => null], $slot(1), $slot(2)]], JSON_THROW_ON_ERROR),
+            ],
+        );
+
+        $row = $browser->request('GET', '/en/ladder/groups/1000-pieces')->filter('tr.times-row');
+
+        self::assertCount(1, $row);
+        self::assertCount(1, $row->filter('.times-people .lb-name'));
+        self::assertSame('+2', trim($row->filter('[data-testid="anonymous-more"]')->text()));
     }
 
     /**
@@ -174,7 +211,10 @@ final class RecordsControllerTest extends WebTestCase
         self::assertSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
         // The canonical page is the board without its filters
         self::assertSame('http://localhost/en/ladder/solo/500-pieces', $crawler->filter('link[rel="canonical"]')->attr('href'));
-        self::assertSame('Last 12 months', trim($crawler->filter('a.records-chip.active[aria-current="page"]')->eq(1)->text()));
+        $period = $crawler->filter('#filter-period-on');
+        self::assertSame('Last 12 months', trim($period->filter('.filter-pill-words')->text()));
+        self::assertSame('/en/ladder/solo/500-pieces', $period->filter('a.filter-pill-remove')->attr('href'));
+        self::assertCount(1, $crawler->filter('#records-period-last-12-months[checked]'));
         // The board's reveal forms carry the period on
         self::assertStringContainsString('period=last-12-months', (string) $browser->getResponse()->getContent());
         self::assertCount(0, $crawler->filter('[data-testid="records-locked-note"]'));
@@ -190,9 +230,12 @@ final class RecordsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // The board without them, and a line saying so
         self::assertCount(1, $crawler->filter('[data-testid="records-locked-note"]'));
-        self::assertCount(4, $crawler->filter('button.records-chip-locked[data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(0, $crawler->filter('.records-toggle'));
-        self::assertSame('All time', trim($crawler->filter('a.records-chip.active[aria-current="page"]')->eq(1)->text()));
+        $filters = $crawler->filter('[data-testid="records-filters"]');
+        self::assertCount(4, $filters->filter('.filter-line[data-bs-target="#membersExclusiveModal"]'));
+        // Only the period is theirs: no pill, field or value of the others
+        self::assertSame(['', 'period'], $filters->filter('[data-filter-opens]')->each(static fn (Crawler $pill): string => (string) $pill->attr('data-filter-opens')));
+        self::assertCount(0, $filters->filter('.filter-pill--chosen, [name="country"], [name="first_try"], [name="unboxed"], [name="from"], [value="custom"]'));
+        self::assertCount(1, $filters->filter('#records-period-all[checked]'));
     }
 
     public function testAMemberFiltersByFirstTriesAndDates(): void
@@ -204,33 +247,70 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="records-locked-note"]'));
-        self::assertSame('true', $crawler->filter('.records-toggle.active')->attr('aria-pressed'));
-        self::assertCount(1, $crawler->filter('details.records-custom[open] input[name="from"][value="2020-01-01"]'));
+        self::assertSame('true', $crawler->filter('a#filter-first_try')->attr('aria-current'));
+        self::assertStringNotContainsString('first_try', (string) $crawler->filter('a#filter-first_try')->attr('href'));
+        self::assertSame('1 Jan 2020 – 31 Dec 2030', trim($crawler->filter('#filter-period-on .filter-pill-words')->text()));
+        self::assertCount(1, $crawler->filter('#records-period-custom[checked]'));
+        self::assertCount(1, $crawler->filter('#records-filters input[name="from"][value="2020-01-01"]'));
         // Toggling a filter off is a link that keeps the others
-        $unboxedLink = (string) $crawler->filter('.records-toggle:not(.active)')->attr('href');
+        $unboxedLink = (string) $crawler->filter('a#filter-unboxed:not([aria-current]):not([role])')->attr('href');
         self::assertStringContainsString('first_try=1', $unboxedLink);
         self::assertStringContainsString('unboxed=1', $unboxedLink);
     }
 
-    public function testMemberPicksTheCountryFromATypeaheadWhoseOptionsOpenTheRecordsOfThatCountry(): void
+    public function testTheCountryHasOneNameInThePagesLanguage(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces/country/cz');
+        $crawler = $browser->request('GET', '/de/rangliste/einzelspieler/500-teile?country=cz');
+        self::assertStringContainsString('(Tschechien)', $crawler->filter('h1')->text());
+        self::assertSame('Tschechien', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertMatchesRegularExpression('/^Tschechien \(\d+\)$/', trim($crawler->filter('#records-country option[selected]')->text()));
+
+        // By that name, not by the English one or the number of players
+        $names = $crawler->filter('#records-country option:not([value=""])')->each(static fn ($option): string => (string) preg_replace('/ \(\d+\)$/', '', trim($option->text())));
+        $sorted = $names;
+        (new \Collator('de'))->sort($sorted);
+        self::assertGreaterThan(2, count($names));
+        self::assertSame($sorted, $names);
+
+        // Nobody of this country is there: still its German name
+        $crawler = $browser->request('GET', '/de/rangliste/einzelspieler/500-teile?country=no');
+        self::assertSame('Norwegen', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertSame('Norwegen', trim($crawler->filter('#records-country option[selected]')->text()));
+    }
+
+    public function testAMemberPicksTheCountryInTheSheetAndTakesItAwayWithTheCross(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces');
+        $form = $crawler->filter('#records-filters form');
+        self::assertSame('/en/records', $form->attr('action'));
+
+        // The form sends every field, the empty ones too: the board's own path comes out of it
+        $browser->submit($form->form(), ['country' => 'cz']);
+        self::assertResponseRedirects('/en/ladder/solo/500-pieces/country/cz');
+
+        $crawler = $browser->followRedirect();
+        self::assertSame('cz', $crawler->filter('#records-country option[selected]')->attr('value'));
+        self::assertSame('/en/ladder/solo/500-pieces', $crawler->filter('#filter-country-on a.filter-pill-remove')->attr('href'));
+        self::assertSame('/en/ladder/solo/500-pieces', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
+
+        $browser->submit($crawler->filter('#records-filters form')->form(), ['period' => 'last-12-months', 'unboxed' => '1']);
+        self::assertResponseRedirects('/en/ladder/solo/500-pieces/country/cz?period=last-12-months&unboxed=1');
+    }
+
+    public function testACountrysOwnPageStaysThatCountryWhenAGuestClearsThePeriod(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces/country/cz?period=last-12-months');
 
         self::assertResponseIsSuccessful();
-
-        $select = $crawler->filter('select[data-controller~="country-typeahead"][data-controller~="select-navigate"]');
-        self::assertCount(1, $select);
-
-        $options = $select->filter('option');
-        self::assertSame('/en/ladder/solo/500-pieces', $options->eq(0)->attr('value'));
-        self::assertSame('All countries', trim($options->eq(0)->text()));
-
-        $selected = $select->filter('option[selected]');
-        self::assertCount(1, $selected);
-        self::assertSame('/en/ladder/solo/500-pieces/country/cz', $selected->attr('value'));
+        self::assertSame('/en/ladder/solo/500-pieces/country/cz', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
     }
 
     private function metaDescription(Crawler $crawler): string

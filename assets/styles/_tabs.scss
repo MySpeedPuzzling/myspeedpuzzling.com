@@ -1,0 +1,114 @@
+// Tabs that lead to sister pages (templates/_tabs.html.twig, DESIGN.md "The Tabs Rule"): the player's pages, leaderboards,
+// messages, requests ... Phones: from edge to edge, they fill the row when they fit and slide when they do not, the edge that
+// hides more fades (scroll_tabs_controller.js). From 768 px: from the left, as wide as their words.
+
+$tabs-line: 3px;
+$tabs-fade: 1.75rem;
+
+.page-tabs {
+    margin-bottom: 1rem;
+    border-bottom: 1px solid $border-color;
+
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+    }
+
+    @include media-breakpoint-up(md) {
+        margin-bottom: 1.5rem;
+    }
+}
+
+.page-tabs-scroller {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    @include media-breakpoint-up(md) {
+        gap: 2rem;
+    }
+
+    .can-scroll-end > & {
+        mask-image: linear-gradient(to right, #000 calc(100% - #{$tabs-fade}), transparent);
+    }
+
+    .can-scroll-start > & {
+        mask-image: linear-gradient(to left, #000 calc(100% - #{$tabs-fade}), transparent);
+    }
+
+    .can-scroll-start.can-scroll-end > & {
+        mask-image: linear-gradient(to right, transparent, #000 $tabs-fade, #000 calc(100% - #{$tabs-fade}), transparent);
+    }
+}
+
+.page-tab {
+    position: relative;
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 48px;
+    // The first word stands where the page's text begins
+    padding: 0 15px;
+    color: $gray-700;
+    font-size: .9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &:hover,
+    &.active {
+        color: $gray-900;
+    }
+
+    &.active::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: $tabs-line;
+        background: $primary;
+        content: "";
+    }
+
+    // Inside the row: what slides would cut a ring around it
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+
+    @include media-breakpoint-up(md) {
+        flex: none;
+        padding: 0;
+        font-size: 1.0625rem;
+    }
+}
+
+// Material: the line is as wide as the words alone, however wide the tab and whatever stands behind them, round at the top
+html.platform-android {
+    .page-tab.active::after {
+        content: none;
+    }
+
+    .page-tab-words {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        align-self: stretch;
+    }
+
+    .page-tab.active .page-tab-words::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: $tabs-line;
+        border-radius: $tabs-line $tabs-line 0 0;
+        background: $primary;
+        content: "";
+    }
+}

@@ -157,8 +157,13 @@ final class ResultsImportComparisonTest extends KernelTestCase
         $page = $container->get(GetRoundResults::class)->forRound($round, null)[PuzzleFixture::PUZZLE_500_02];
 
         self::assertSame(
-            array_map(static fn (RoundResult $result): array => [$result->teamName, $result->status, $result->rank, $result->gapToLeader, $result->gapToFaster], $page),
-            array_map(static fn (PreviewResultRow $row): array => [$row->teamName, $row->status, $row->rank, $row->gapToLeader, $row->gapToFaster], ResultsImportComparison::rankedRows($event)),
+            array_map(static fn (RoundResult $result): array => [$result->teamName, $result->status, $result->rank], $page),
+            array_map(static fn (PreviewResultRow $row): array => [$row->teamName, $row->status, $row->rank], ResultsImportComparison::rankedRows($event)),
+        );
+        // The page's own gaps (list-of-times.md "Results of a round"): a tie shares them, only finishes within the limit have any
+        self::assertSame(
+            [[null, null], [270, 270], [270, 270], [670, 400], null, null, null],
+            array_map(static fn (RoundResult $result): null|array => $result->gap === null ? null : [$result->gap->toFastest, $result->gap->toAbove], $page),
         );
         self::assertSame(['Quick Hands', 'Tie One', 'Tie Two', 'Slow Starters', 'Many Pieces', 'Few Pieces', 'After Whistle'], array_map(static fn (RoundResult $result): null|string => $result->teamName, $page));
     }

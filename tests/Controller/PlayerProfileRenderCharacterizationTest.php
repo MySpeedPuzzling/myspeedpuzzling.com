@@ -122,15 +122,16 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
         return [
             'h1' => self::texts($crawler->filter('h1')),
             'chips' => self::texts($crawler->filter('.player-chip')),
-            'private_alert' => self::texts($crawler->filter('.alert-secondary')->reduce(static fn (Crawler $alert): bool => $alert->filter('.bi-incognito')->count() > 0)),
+            'private_alert' => self::texts($crawler->filter('.alert-secondary')->reduce(static fn (Crawler $alert): bool => $alert->filter('.own-icon')->count() > 0)),
             'standing' => self::texts($crawler->filter('.profile-standing .card')),
             'rating_history_frame' => $crawler->filter('turbo-frame#msp-rating-history')->count(),
             'chart' => $chart->count() === 0 ? null : [
                 'heading' => self::texts($chart->filter('h2')),
                 // The two lists as sets: equal counts come in whatever order the database's aggregate gives (they swapped between
                 // runs on one database), the order itself is PlayerAverageTimeChartTest's. The heading above pins the default
-                'pieces' => self::sorted($chart->filter('select[data-model="pieces"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value'))),
-                'brands' => self::sorted($chart->filter('select[data-model="brand"] option')->each(static fn (Crawler $option): string => $option->attr('value') . ' = ' . self::text($option))),
+                'pieces' => self::sorted($chart->filter('input[name="average-time-pieces"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value'))),
+                'brands' => self::sorted($chart->filter('#average-time-brand option')->each(static fn (Crawler $option): string => $option->attr('value') . ' = ' . self::text($option))),
+                'filters' => $chart->filter('.filter-bar > .filter-pill')->each(static fn (Crawler $pill): string => (string) $pill->attr('id')),
                 'locked' => $chart->filter('[data-members-glass="average_time"]')->count(),
                 'canvas' => $chart->filter('canvas')->count(),
             ],
@@ -147,7 +148,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
             'tabs' => $results->filter('[data-live-action-param="changeResultsCategory"]')->each(
                 static fn (Crawler $button): string => self::text($button) . ($button->attr('disabled') !== null ? ' [disabled]' : '') . (str_contains((string) $button->attr('class'), 'active') ? ' [active]' : ''),
             ),
-            'brands' => $results->filter('select[data-model="manufacturer"] option')->each(static fn (Crawler $option): string => self::text($option)),
+            'brands' => $results->filter('#profile-brand option')->each(static fn (Crawler $option): string => self::text($option)),
             'teams' => $results->filter('select[data-model="team"] option')->each(static fn (Crawler $option): string => self::text($option)),
             'rows' => $results->filter('.result-table tbody tr')->each(static fn (Crawler $row): string => implode(' | ', array_filter([
                 self::rowText($row),

@@ -15,13 +15,13 @@
                   {%- if error is not null %} aria-describedby="rc-edit-error-{{ comment_id }}"{% endif %}
                   data-action="input->result-comments#growEdit">{{ content }}</textarea>
         {% if is_notice %}
-            <p class="rc-notice" id="rc-edit-error-{{ comment_id }}" role="status"><i class="bi bi-hourglass-split" aria-hidden="true"></i><span>{{ error|trans }}</span></p>
+            <p class="rc-notice" id="rc-edit-error-{{ comment_id }}" role="status">{{ own_icon('wait', 'line', 'bi') }}<span>{{ error|trans }}</span></p>
         {% elseif error is not null %}
             <p class="rc-error" id="rc-edit-error-{{ comment_id }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
         {% endif %}
         <div class="rc-composer-foot">
-            <a class="btn btn-link btn-sm" href="{{ path('result_comments_edit', {commentId: comment_id, cancel: 1}) }}" rel="nofollow">{{ 'result_comments.cancel'|trans }}</a>
-            <button type="submit" class="btn btn-primary btn-sm">{{ 'result_comments.save'|trans }}</button>
+            <a class="btn btn-quiet btn-sm" href="{{ path('result_comments_edit', {commentId: comment_id, cancel: 1}) }}" rel="nofollow">{{ 'result_comments.cancel'|trans }}</a>
+            <button type="submit" class="btn btn-primary btn-sm btn-hit">{{ 'result_comments.save'|trans }}</button>
         </div>
     </form>
 </turbo-frame>

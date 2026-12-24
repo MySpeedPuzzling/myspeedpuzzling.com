@@ -24,9 +24,7 @@
 .form-control,
 .form-select {
   &.is-invalid,
-  &.is-invalid:focus,
-  .was-validated &:invalid,
-  .was-validated &:invalid:focus {
+  &.is-invalid:focus {
     @include field-ring(var(--field-error, #{$field-error}));
   }
 }
@@ -60,8 +58,7 @@
   box-shadow: 0 0 0 2px var(--field-error, #{$field-error});
 }
 
-.form-check-input.is-invalid,
-.was-validated .form-check-input:invalid {
+.form-check-input.is-invalid {
   box-shadow: 0 0 0 1px var(--field-error, #{$field-error});
 }
 
@@ -101,6 +98,27 @@
 }
 
 
+// The stars of a rating (rating/_rate_transaction_form.html.twig): the circle is not seen, its star shows where the keys are
+.star-radio:focus-visible + .star-label {
+  outline: 2px solid var(--field-ink, #{$field-ink});
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+
+// Year, month and day in one row: each as wide as its longest answer, the day goes under them where they do not fit
+.mark-solved-when {
+  flex-wrap: wrap;
+
+  .form-select {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 12px 32px;
+    background-position: right 12px center;
+  }
+}
+
+
 // The parts of templates/form/
 // --------------------------------------------------
 
@@ -115,6 +133,16 @@
 
 fieldset.field {
   min-width: 0; // a <fieldset> grows with its content otherwise
+}
+
+// "Go to the first one" (_end.html.twig) leaves the name above the box in sight, under the site's header too
+.field:is(fieldset),
+:is(.field, .result-form) :is(input, select, textarea) {
+  scroll-margin-top: calc(var(--header-height, 101px) + 3rem);
+
+  .modal & {
+    scroll-margin-top: 3rem;
+  }
 }
 
 // The name above a field (_label.html.twig). The class `required` decides: with it the star, without it the word
@@ -166,9 +194,22 @@ fieldset.field {
   gap: .25rem;
 }
 
-// A link beside the name stands at the end of the line
-a.field-label-aside {
-  margin-left: auto;
+// A link beside the name, at the end of the line and outside the label. Its touch area is higher than the words
+.field-label-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: $form-label-margin-bottom;
+
+  .field-label {
+    margin-bottom: 0;
+  }
+
+  .field-label-aside {
+    padding-block: .75rem;
+    margin-block: -.75rem;
+  }
 }
 
 // "* Please fill in" / "You can leave anything empty", once above the fields (_fill_in.html.twig)
@@ -186,6 +227,7 @@ a.field-label-aside {
 
 .form-text a,
 .field-legend a,
+.field-choice-words a,
 a.field-label-aside {
   color: $field-ink;
   text-decoration: underline;
@@ -226,7 +268,9 @@ a.field-label-aside {
     min-width: 0;
   }
 
+  // A block: the middle of its first line is the middle of the control, 12px from the top
   .form-check-label {
+    display: block;
     margin: 0;
     color: $field-ink;
     font-size: $font-size-base;
@@ -275,7 +319,10 @@ a.field-label-aside {
   border-left: 2px solid $input-disabled-border-color;
 }
 
+$switch-slide: .2s ease-out;
+
 .field-choice--switch > .form-check-input {
+  @include transition(background-position $switch-slide, background-color $switch-slide);
   width: 46px;
   height: 28px;
   margin-top: -2px;
@@ -313,20 +360,38 @@ a.field-label-aside {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 31'%3e%3ccircle cx='15.5' cy='15.5' r='13.5' fill='%23fff'/%3e%3c/svg%3e") !important;
 }
 
-// Android app: an outline and a small knob while it is off, a big one when it is on
+// Android app: an outline and a small knob while it is off, a big one when it is on. The knob is drawn here, so that it
+// grows on its way
 .field-choice--android.field-choice--switch > .form-check-input {
+  @include transition(background-color $switch-slide, box-shadow $switch-slide);
+  position: relative;
   width: 52px;
   height: 32px;
   margin-top: -4px;
   background-color: $white;
-  background-size: 32px 32px;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3e%3ccircle cx='16' cy='16' r='8' fill='%236d768b'/%3e%3c/svg%3e") !important;
+  background-image: none !important;
   box-shadow: inset 0 0 0 2px $field-edge;
+
+  &::after {
+    @include transition(transform $switch-slide, background-color $switch-slide);
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: $text-soft;
+  }
 
   &:checked {
     background-color: $primary;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3e%3ccircle cx='16' cy='16' r='12' fill='%23fff'/%3e%3c/svg%3e") !important;
     box-shadow: none;
+
+    &::after {
+      background-color: $white;
+      transform: translateX(20px) scale(1.5);
+    }
   }
 
   &.is-invalid {
@@ -368,8 +433,9 @@ a.field-label-aside {
 }
 
 
-// The end of a form (_end.html.twig), on a page and in a window alike. Phone: the main button over the whole width, the way
-// out as plain words below it, deleting after a line. Computer: one row on the right, deleting alone on the left
+// The end of a form (_end.html.twig), on a page and in a window alike. Phone: the main button over the whole width, a second
+// one outlined and the way out as plain words below it, deleting after a line. Computer: one row on the right, deleting alone
+// on the left
 // --------------------------------------------------
 
 .form-end {
@@ -384,6 +450,8 @@ a.field-label-aside {
     justify-content: center;
     gap: .5rem;
     white-space: normal;
+    // Two lines of long words stand close together, one line keeps the family's height (48px on Android)
+    min-height: calc(var(--#{$prefix}btn-padding-y) * 2 + var(--#{$prefix}btn-font-size) * var(--#{$prefix}btn-line-height) + var(--#{$prefix}btn-border-width) * 2);
     line-height: 1.2;
   }
 }
@@ -438,7 +506,8 @@ a.field-label-aside {
   font-weight: $font-weight-medium;
 }
 
-@include media-breakpoint-up(md) {
+// One row: the main button on the right, the way out beside it, deleting alone on the left
+@mixin form-end-row {
   .form-end {
     flex-flow: row-reverse wrap;
     align-items: center;
@@ -464,5 +533,42 @@ a.field-label-aside {
     .btn {
       width: auto;
     }
+  }
+}
+
+@include media-breakpoint-up(md) {
+  @include form-end-row;
+}
+
+// A window that is low because of the keyboard, on any phone (the container is in _window.scss): one row leaves the fields more
+@container low-window (max-height: 26rem) {
+  @include form-end-row;
+
+  .form-end {
+    gap: .5rem;
+
+    > .btn {
+      --#{$prefix}btn-padding-x: .875rem;
+      min-width: 0;
+    }
+
+    // Long words go on two lines beside Cancel instead of pushing it onto a row of its own
+    > .form-end-main {
+      flex: 1 1 8rem;
+      max-width: max-content;
+    }
+  }
+}
+
+// Three answers in a small window do not fit in one row: under each other on a computer too, Cancel as plain words
+.form-end-column.form-end {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: .375rem;
+
+  .form-end-cancel.btn {
+    --#{$prefix}btn-border-color: transparent;
+    --#{$prefix}btn-bg: transparent;
+    --#{$prefix}btn-hover-border-color: transparent;
   }
 }

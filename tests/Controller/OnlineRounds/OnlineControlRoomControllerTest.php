@@ -94,12 +94,14 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         // No intro under the title: "Start in 10 s" stands on the first screen (host quick wins, 2026-12-21)
         self::assertCount(0, $crawler->filter('[data-online-control-intro]'));
 
-        // The quiet ways: the toolkit's "Message on the screens" as before, and the day's Stage by its own name - also
-        // without live video or a venue (the Stage page opens for the same hosts as this page)
+        // The quiet ways: the toolkit's "Message on the screens" as before; the day's Stage by its own name in the top bar
+        // (design/stage-and-broadcast.md §4.1) - also without live video or a venue (the Stage page opens for the same
+        // hosts as this page), there once
         $message = $crawler->filter('.online-control-ways [data-online-tool="message"]');
         self::assertSame('Message on the screens', trim($message->text()));
         self::assertStringStartsWith('/en/display-control/' . self::COMPETITION . '?return=', (string) $message->attr('href'));
-        $stage = $crawler->filter('.online-control-ways [data-online-tool="stage"]');
+        self::assertCount(1, $crawler->filter('[data-online-tool="stage"]'));
+        $stage = $crawler->filter('.online-control-bar [data-online-tool="stage"]');
         self::assertSame('/en/online-competitions/' . self::COMPETITION . '/stage?round=' . self::ROUND, $stage->attr('href'));
         self::assertSame('Stage', trim($stage->text()));
         $browser->request('GET', (string) $stage->attr('href'));

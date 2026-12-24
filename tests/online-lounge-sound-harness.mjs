@@ -217,6 +217,27 @@ const open = (...heard) => ({ open: true, heard: ['h:*', ...heard] });
 const NOBODY = ['setVoices', ['h:*']];
 
 const scenarios = {
+    'a guest on the stage is heard on the Stage page with "Listen to the Lounge" off - the Lounge\'s voices are not': async () => {
+        const [vera, nora] = [microphone(), microphone()];
+        const NORA = 'p:0b2c3d4e5f607182';
+        const one = page({ playsHosts: true, list: [person(VERA, vera), person(NORA, nora, 'Nora')] });
+        await flush();
+        one.sound.setLounge(open(NORA));
+        one.sound.setStageVoices([VERA]);
+        await flush();
+        assert.deepEqual(played(one), [vera], 'the guest, never the Lounge with the switch off');
+        assert.ok(one.session.calls.some(([, voices]) => voices.includes(VERA)), 'the session is told the guest\'s voice');
+        assert.equal(one.sound.status().playing, 0, 'the line counts the Lounge only');
+
+        one.sound.setOn(true, { tap: true });
+        await flush();
+        assert.deepEqual(new Set(played(one)), new Set([vera, nora]), 'the switch on: the Lounge too');
+        one.sound.setStageVoices([]);
+        one.sound.setLounge(open(NORA));
+        await flush();
+        assert.deepEqual(played(one), [nora], 'off the stage: the guest goes with it');
+    },
+
     'a lounge voice the server lists is played once, through one element': async () => {
         const vera = microphone();
         const one = await listening({ list: [person(VERA, vera)] }, open(VERA));
@@ -635,15 +656,15 @@ const scenarios = {
         assert.equal(one.box.children.length, 0, 'a late answer plays nothing');
     },
 
-    'the switch: on once the host joined with sound, the browser\'s own choice wins': () => {
-        assert.equal(soundWanted({ stored: null, joined: false }), false);
-        assert.equal(soundWanted({ stored: null, joined: true }), true);
-        assert.equal(soundWanted({ stored: 'off', joined: true }), false);
-        assert.equal(soundWanted({ stored: 'on', joined: false }), true);
+    '"Listen to the Lounge": off until this browser turns it on - joining the stage never does, the old key is not read': () => {
+        assert.equal(soundWanted({ stored: null }), false);
+        assert.equal(soundWanted({ stored: null, joined: true }), false, 'a join turns nothing on (Jan, 12-24)');
+        assert.equal(soundWanted({ stored: 'off' }), false);
+        assert.equal(soundWanted({ stored: 'on' }), true);
 
-        const kept = new Map();
+        const kept = new Map([['msp:stage:lounge-sound', 'on']]);
         const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
-        assert.equal(storedChoice(storage), null);
+        assert.equal(storedChoice(storage), null, 'the key of before (on by itself at a join) counts for nothing');
         storeChoice(storage, false);
         assert.equal(storedChoice(storage), 'off');
         storeChoice(storage, true);

@@ -36,7 +36,8 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         $used = self::literalKeys(__DIR__ . '/../assets/controllers/online_control_controller.js');
 
         // Built from a value
-        foreach (['waiting', 'scheduled', 'countdown', 'running', 'ended'] as $screen) {
+        // `extra`: the phase while the extra time after the limit runs (control_rows.js extraPhase())
+        foreach (['waiting', 'scheduled', 'countdown', 'running', 'ended', 'extra'] as $screen) {
             $used[] = 'status_' . $screen;
         }
 
@@ -54,7 +55,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         // A row's one word without live video (assets/online/control_rows.js rowState()) and the number beside the clock
         // (summaryOf())
-        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
+        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving', 'finished_extra', 'stopped_at_limit', 'stopped_extra', 'still_going'] as $word) {
             $used[] = 'row_' . $word;
         }
 
@@ -165,10 +166,11 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         $texts = $this->render('online_rounds/control_texts.html.twig', ['video_console' => true]);
         $used = self::quotedKeys(__DIR__ . '/../assets/online/console_video.js', '/^video_[a-z_]+$/');
 
-        // Built from a value: a tile's video (console_grid.js tileVideoState()), the connection (console_room.js
-        // RoomLink), a microphone that failed (console_talk.js MIC_ERRORS), an invitation's state (console_invites.js
-        // inviteView(), on air apart), a refused invite / end (console_room.js studioRefusal())
-        foreach (['connecting', 'in_studio', 'not_joined', 'no_camera', 'paused', 'loading', 'playing'] as $state) {
+        // Built from a value: a tile's video (console_grid.js tileVideoState() - never `in_studio` any more: a guest of the
+        // stage stays in the hall), the connection (console_room.js RoomLink), a microphone that failed (console_talk.js
+        // MIC_ERRORS), the tile's stage state (console_invites.js stageTileView()), a refused act the server gave no words
+        // for (console_room.js stageRefusal())
+        foreach (['connecting', 'not_joined', 'no_camera', 'paused', 'loading', 'playing'] as $state) {
             $used[] = 'video_tile_' . $state;
         }
 
@@ -180,17 +182,19 @@ final class OnlineRoundsTextsTest extends KernelTestCase
             $used[] = 'video_talk_error_' . $error;
         }
 
-        foreach (['invited', 'joined', 'on_air', 'declined', 'expired', 'ended', 'withdrawn'] as $status) {
-            $used[] = 'video_studio_' . $status;
+        foreach (['asked', 'on_stage', 'on_stage_hidden'] as $status) {
+            $used[] = 'video_stage_' . $status;
         }
 
-        foreach (self::STUDIO_REFUSALS as $refusal) {
-            $used[] = 'video_studio_error_' . $refusal;
+        foreach (['sign_in', 'forbidden', 'offline', 'failed'] as $refusal) {
+            $used[] = 'video_stage_error_' . $refusal;
         }
 
         $missing = array_values(array_diff(array_unique($used), array_keys($texts)));
 
         self::assertSame([], $missing, 'texts the console uses but control_texts.html.twig does not have with video');
+        self::assertSame('Bring to the stage', $texts['video_stage_bring'] ?? null);
+        self::assertSame('On the stage: %count%', $texts['video_stage_link_on_stage'] ?? null);
         self::assertGreaterThan(50, count(array_unique($used)));
         self::assertTexts($texts, ['limit', 'count_entered', 'tile_uploads_pending', 'tile_reported_left', 'tile_reported_placed']);
 

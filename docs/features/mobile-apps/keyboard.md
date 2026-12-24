@@ -419,3 +419,26 @@ Every other camera (`_barcode_scanner_viewfinder.html.twig`: the add form, the s
 search, the puzzle search, the improvement list, adding to an event or shared collection) has the same layers in the
 page's stacking. Not checked whether one of those pages has a fixed bar or list that can meet the camera; none was
 reported.
+
+## 2026-12-23: windows in a phone's browser
+
+Since that day every window comes from the bottom in a phone's browser too, where the keyboard comes. Walked before it went
+out: Safari on the iPhone simulator (iOS 27.2) with key taps, new and old look, and Chrome 133 on the Android emulator (new look):
+Lend, Edit time (note, puzzle list), New message, a comment, New gallery - field and button above the keyboard, the window back in
+its place after it.
+
+- **What was wrong:** Safari lays the keyboard over the page (695 px of layout viewport, 365 px left).
+  A short window is fine: Safari moves its view up to the field, the button comes with it. In a tall one (Edit time) Save ended
+  under the bar and could not be scrolled up, with the old look as well; in New gallery the buttons were out of reach until the
+  keyboard went (seen with the new look, the old one was not walked): `.modal` and `.modal-body` keep their scrolling to themselves (`overscroll-behavior-y: contain`, against pull-to-refresh), so Safari never
+  moves its view further.
+- **Fix:** `assets/window_keyboard.js` publishes what the keyboard still covers of the layout viewport as `--window-keyboard-room`
+  on `<html>` (0 again with the keyboard or the window gone), `_window.scss` adds it: a window that scrolls as a whole can be
+  scrolled that much further and nothing in it moves by itself; where only the body scrolls, the body gets lower and the buttons
+  stand on the keyboard. Not in the apps: `native-keyboard-up` (above) and Android's WebView do it there.
+- **Chrome** keeps the layout viewport too (783 px, 471 left) and moves its view further by itself; there the room matters where
+  only the body scrolls.
+- **Safari's own, unchanged:** behind its glass bar the page shows below the window, and the page behind scrolls along when a
+  finger drags a short window with the keyboard up.
+
+Test: `WindowKeyboardScriptTest`.

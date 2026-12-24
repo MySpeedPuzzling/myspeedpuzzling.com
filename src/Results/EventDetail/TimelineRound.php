@@ -39,6 +39,9 @@ readonly final class TimelineRound
         // The round's analytics studio (docs/features/competitions-management/analytics-studio.md §8) - a public page and a
         // round with a slug, before its results too: commentators prepare before the round
         public null|string $analyticsStudioUrl = null,
+        // "Watch the broadcast" of the round's day - a public page, the event's Broadcast on with a YouTube stream, until a
+        // while after the round (venue-parts.md §3 "As built: B"); next to "Watch live" when both exist
+        public null|string $broadcastWatchUrl = null,
     ) {
     }
 

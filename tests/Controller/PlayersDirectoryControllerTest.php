@@ -93,11 +93,14 @@ final class PlayersDirectoryControllerTest extends WebTestCase
             $crawler = $browser->request('GET', '/en/puzzlers/all', server: ['HTTP_USER_AGENT' => $userAgent]);
             self::assertResponseIsSuccessful();
 
-            $links = $crawler->filter('.players-directory-more a, .community-full-list-controls a');
-            // Show more, the four periods, All / Solo
+            $links = $crawler->filter('.players-directory .show-more a, .community-full-list-controls a');
+            // Show more (the rest at once, so no "Show all"), the four periods, All / Solo
             self::assertCount(7, $links, $userAgent);
 
-            self::assertSame(array_fill(0, 7, $app ? 'replace' : ''), $links->extract(['data-turbo-action']), $userAgent);
+            // "Show more" fills its own frame and writes the longer list's address over this one everywhere
+            self::assertSame([...array_fill(0, 6, $app ? 'replace' : ''), 'replace'], $links->extract(['data-turbo-action']), $userAgent);
+            self::assertSame('players-directory-cards', $links->last()->attr('data-turbo-frame'), $userAgent);
+            self::assertCount(1, $crawler->filter('turbo-frame#players-directory-cards[target="_top"] .show-more'), $userAgent);
         }
     }
 
@@ -108,11 +111,15 @@ final class PlayersDirectoryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->names($crawler));
-        self::assertSelectorTextContains('.players-directory-empty', 'Nobody matches all of these filters yet.');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits this filter');
         self::assertSame(
             '/en/puzzlers/all?scope=cz&sort=recent#players-directory',
-            $crawler->filter('.players-directory-empty a')->attr('href'),
+            $crawler->filter('.nothing-here a')->attr('href'),
         );
+        self::assertSame('Clear all', $crawler->filter('.nothing-here a')->text());
+
+        $browser->request('GET', '/en/puzzlers/all?scope=cz&instagram=1&swaps=1&events=1');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits all 3 filters');
     }
 
     public function testCardsOpenThePlayerCardAndLinkTheProfile(): void

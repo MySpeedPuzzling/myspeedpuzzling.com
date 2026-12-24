@@ -257,7 +257,7 @@ final class PhotoWallFlowTest extends WebTestCase
         self::assertStringContainsString('1 shared gallery link is paused', $edit->filter('[data-testid="settings-gallery-links"]')->text());
         self::assertSame('Paused', trim($this->page($browser, '/en/my-galleries')->filter('[data-testid="my-galleries-wall-state"]')->text()));
         $this->goneForAGuest($browser, '/g/' . $token, self::JOHN);
-        self::assertStringContainsString('the link doesn\'t work until you confirm it', $this->open($browser, $token)->filter('[data-testid="gallery-owner-bar"]')->text(), 'The owner on their Paused page');
+        self::assertStringContainsString('the link doesn\'t work until you confirm it', $this->open($browser, $token)->filter('.notice[data-testid="gallery-owner-bar"]')->text(), 'The owner on their Paused page');
 
         $page = $this->page($browser, '/en/share-my-photos');
         self::assertCount(1, $page->filter('[data-testid="photo-wall-paused"]'));
@@ -277,7 +277,7 @@ final class PhotoWallFlowTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::MEMBER);
 
         $page = $this->page($browser, '/en/settings/privacy');
-        self::assertStringContainsString('1 gallery link you share stops working until you confirm it.', $page->filter('.settings-ask')->text(), 'The question before turning private');
+        self::assertStringContainsString('1 gallery link you share stops working until you confirm it.', $page->filter('[data-testid="settings-ask"]')->text(), 'The question before turning private');
 
         // Once it is private, the row leads to the links that wait
         $notice = $page->filter('[data-testid="settings-gallery-links"]');

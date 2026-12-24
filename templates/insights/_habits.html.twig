@@ -6,7 +6,7 @@
 {% set habits = this.report.habits %}
 {% set break_range = 0.15 %}
 <section class="ins-sec" id="insights-habits" data-testid="insights-section-habits">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.habits.question', title: 'insights.habits.title', badge: 'mixed', badge_text: 'insights.badge.habits'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.habits.question', title: 'insights.habits.title', badge_text: 'insights.badge.habits'}) }}
 
     {% if habits.notSureYet %}
         <p class="ins-take">{{ 'insights.habits.not_sure_yet'|trans }}</p>

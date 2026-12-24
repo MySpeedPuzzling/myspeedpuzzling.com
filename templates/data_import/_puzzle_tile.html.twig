@@ -13,7 +13,7 @@
 {% set alt = 'puzzle_img_alt'|trans({'%puzzle%': (shown.brandName ?? '') ~ ' ' ~ shown.name}) %}
 {% set box = 'import-tile-' ~ card.importPuzzleId %}
 <div class="col" data-testid="import-puzzle-tile" data-import-puzzle-id="{{ card.importPuzzleId }}" data-puzzle-id="{{ shown.puzzleId }}" data-how="{{ shown.how }}" data-version="{{ card.decisionVersion }}">
-    <div class="card h-100 shadow-sm">
+    <div class="card h-100">
         <input type="hidden" name="cards[{{ card.importPuzzleId }}][version]" value="{{ card.decisionVersion }}">
         <input type="hidden" name="cards[{{ card.importPuzzleId }}][catalogue]" value="{{ shown.puzzleId }}">
         <label for="{{ box }}" class="d-block p-2 mb-0 flex-grow-1" style="cursor: pointer; min-height: 44px;">

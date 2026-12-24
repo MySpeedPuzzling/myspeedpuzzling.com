@@ -290,6 +290,50 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
     }
 
+    /**
+     * "Stage and spectators" (venue-parts.md §3 "As built: A0"): the way to the Stage and the event's three switches, all
+     * off until a host turns one on; each row turns one and keeps the others; an expired form changes nothing
+     */
+    public function testTheStageCardTurnsOneSwitchAtATime(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::LINKS);
+        $card = $crawler->filter('[data-online-stage-card]');
+        self::assertCount(1, $card);
+        self::assertStringEndsWith('/online-competitions/' . self::COMPETITION . '/stage', (string) $card->filter('a[data-online-stage-open]')->attr('href'));
+        self::assertSame(
+            ['spectators' => 'false', 'broadcast' => 'false', 'screen_share' => 'false'],
+            array_combine($card->filter('[data-online-stage-switch]')->each(static fn (Crawler $row): string => (string) $row->attr('data-online-stage-switch')), $card->filter('[data-online-stage-switch]')->each(static fn (Crawler $row): string => (string) $row->attr('data-on'))),
+        );
+        $spectators = $card->filter('[data-online-stage-switch="spectators"]');
+        self::assertSame('Allow spectators', $spectators->filter('.mng-setting-name')->text());
+        // The value keeps line breaks (white-space: pre-line): no white space of the template around its words
+        self::assertSame('OffOnly the event\'s participants see the stage.', $spectators->filter('.mng-setting-value')->text(normalizeWhitespace: false));
+        self::assertSame('Only the event\'s participants see the stage.', $spectators->filter('.mng-row-sub')->text());
+
+        $settings = '/en/online-competitions/' . self::COMPETITION . '/stage/settings';
+        $browser->request('POST', $settings, ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '1']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringEndsWith('#online-stage-card', (string) $browser->getResponse()->headers->get('Location'));
+        $browser->request('POST', $settings, ['_token' => 'csrf-token', 'switch' => 'screen_share', 'on' => '1']);
+        $browser->request('POST', $settings, ['_token' => 'forged', 'switch' => 'spectators', 'on' => '1']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(
+            ['spectators_allowed' => false, 'broadcast_enabled' => true, 'stage_screen_share' => true],
+            array_map(static fn (mixed $value): bool => (bool) $value, (array) $this->connection($browser)->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share FROM online_stage_settings WHERE competition_id = :id', ['id' => self::COMPETITION])),
+        );
+
+        $crawler = $browser->request('GET', self::LINKS);
+        self::assertSame('true', $crawler->filter('[data-online-stage-switch="broadcast"]')->attr('data-on'));
+        self::assertSame('0', $crawler->filter('[data-online-stage-switch="broadcast"] input[name="on"]')->attr('value'), 'the button turns it off now');
+
+        // Somebody who is no organiser of the event changes nothing
+        self::ensureKernelShutdown();
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', $settings, ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '0']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testOnlyTheEventsOrganisersSeeTheLinks(): void
     {
         $browser = self::createClient();
@@ -427,7 +471,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->token($browser, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('1 person has a personal link now.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('1 person has a personal link now.', $crawler->filter('[data-flash="success"]')->text());
         self::assertSame('http://localhost/en/compete/' . $nora, $this->links($crawler)[OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
         // Nobody misses one any more
         self::assertCount(0, $crawler->filter('[data-online-links-missing]'));
@@ -475,7 +519,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         }
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Olivia Online has a new personal link. The old one no longer works.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Olivia Online has a new personal link. The old one no longer works.', $crawler->filter('[data-flash="success"]')->text());
         self::assertSame('participant-' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'), 'the page lands on the person');
         self::assertSame('http://localhost/en/compete/' . $token, $this->links($crawler)[OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
     }
@@ -490,7 +534,7 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::LINKS . '#participant-' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 303);
         self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->token($browser, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
-        self::assertStringContainsString('No round of this event uses online timing', $browser->followRedirect()->filter('.alert-warning')->text());
+        self::assertStringContainsString('No round of this event uses online timing', $browser->followRedirect()->filter('[data-flash="warning"]')->text());
     }
 
     public function testANewLinkNeedsTheFormsToken(): void
@@ -502,7 +546,7 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::LINKS . '#participant-' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 303);
         self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->token($browser, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
-        self::assertStringContainsString('The page was open for too long', $browser->followRedirect()->filter('.alert-danger')->text());
+        self::assertStringContainsString('The page was open for too long', $browser->followRedirect()->filter('[data-flash="danger"]')->text());
 
         // Without any token
         $browser->request('POST', self::LINKS . '/' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '/regenerate');
@@ -526,7 +570,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         $browser->request('GET', self::LINKS);
         $browser->request('POST', self::LINKS . '/' . self::WAITLISTED . '/regenerate', ['_token' => 'csrf-token']);
         self::assertResponseRedirects(self::LINKS . '#participant-' . self::WAITLISTED, 303);
-        self::assertStringContainsString('Walter Waiting is on the waitlist', $browser->followRedirect()->filter('.alert-warning')->text());
+        self::assertStringContainsString('Walter Waiting is on the waitlist', $browser->followRedirect()->filter('[data-flash="warning"]')->text());
         self::assertNull($this->token($browser, self::WAITLISTED));
     }
 

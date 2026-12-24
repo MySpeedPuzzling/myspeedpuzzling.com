@@ -5,19 +5,19 @@
 //
 
 $ins-you: #e8484b;
-$ins-ref: #4e54c8;
+$ins-ref: $accent;
 $ins-ref-soft: #eceefb;
 $ins-faster: #13a07a;
 $ins-slower: #d4602a;
-$ins-neutral: #aeb4be;
-$ins-ink: #2b3445;
-$ins-ink-2: #4b566b;
-$ins-muted: #6b7488;
-$ins-line: #e3e9ef;
-$ins-grid: #edf1f5;
-$ins-surface-2: #f3f5f9;
-$ins-primary-soft: #fff0f0;
-$ins-primary-ink: #d63c42;
+$ins-neutral: $gray-500;
+$ins-ink: $gray-900;
+$ins-ink-2: $gray-700;
+$ins-muted: $text-soft;
+$ins-line: $gray-300;
+$ins-grid: $gray-300;
+$ins-surface-2: $gray-200;
+$ins-primary-soft: $primary-tint;
+$ins-primary-ink: $primary-ink;
 
 .ins {
     font-variant-numeric: tabular-nums;
@@ -28,34 +28,10 @@ $ins-primary-ink: #d63c42;
 
 .ins-intro {
     margin-top: 1rem;
-
-    &__head {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-    }
 }
 
-.ins-title {
-    font-size: 1.375rem;
-    margin: 0;
-    text-wrap: balance;
-
-    @include media-breakpoint-up(md) {
-        font-size: 1.625rem;
-    }
-}
-
-.ins-lead {
-    margin: .375rem 0 0;
-    color: $ins-ink-2;
-    max-width: 68ch;
-}
-
-.ins-only-you {
-    margin: .25rem 0 0;
-    font-size: .8125rem;
-    color: $ins-muted;
+.ins-intro .status-line {
+    margin: .5rem 0 0;
 }
 
 .ins-asks {
@@ -291,6 +267,7 @@ $ins-primary-ink: #d63c42;
     border: 1px solid transparent; // a line on hover
     color: $ins-ink;
     text-decoration: none;
+    overflow-wrap: anywhere; // a word of a puzzle's name longer than the box
 
     &:hover {
         border-color: $ins-line;
@@ -399,38 +376,6 @@ $ins-primary-ink: #d63c42;
         margin: 0;
         font-size: 1.1875rem;
         text-wrap: balance;
-    }
-}
-
-.ins-badge {
-    padding: .1875rem .5rem;
-    border-radius: 999px;
-    font-size: .6875rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-
-    &--free {
-        background: $ins-surface-2;
-        color: $ins-ink-2;
-    }
-
-    &--member {
-        background: $ins-primary-soft;
-        color: $ins-primary-ink;
-    }
-
-    &--mixed {
-        background: $ins-ref-soft;
-        color: $ins-ref;
-    }
-
-    &--preview {
-        border: 1px dashed $ins-neutral;
-        color: $ins-muted;
-        font-weight: 500;
-        text-transform: none;
-        letter-spacing: 0;
     }
 }
 
@@ -737,7 +682,12 @@ $ins-primary-ink: #d63c42;
 
     &__icon {
         font-size: 1.125rem;
+        line-height: 1;
         color: $ins-muted;
+
+        > svg {
+            display: block;
+        }
     }
 
     &__title {

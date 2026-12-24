@@ -179,14 +179,14 @@ final class BrandPiecesPuzzlesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.puzzle-list-item'));
-        self::assertSame('Ravensburger 500-Piece Puzzles – Page 2', $crawler->filter('h1')->text());
+        self::assertSame("Ravensburger 500-Piece Puzzles\u{a0}– Page 2", $crawler->filter('h1')->text());
         self::assertJsonLdIsValid($crawler);
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertStringNotContainsString('Median solo time', $crawler->text());
         self::assertSame('http://localhost/en/puzzle/brand/ravensburger/500-pieces/page/2', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/fr/puzzle/marque/ravensburger/500-pieces/page/2', $crawler->filter('link[rel="alternate"][hreflang="fr"]')->attr('href'));
         self::assertSame('http://localhost/puzzle/znacka/ravensburger/500-dilku/strana/2', $crawler->filter('link[rel="alternate"][hreflang="cs"]')->attr('href'));
-        self::assertSame('/en/puzzle/brand/ravensburger/500-pieces', $crawler->filter('nav.catalogue-pagination a[rel="prev"]')->attr('href'));
+        self::assertSame('/en/puzzle/brand/ravensburger/500-pieces', $crawler->filter('nav.page-numbers a[rel="prev"]')->attr('href'));
     }
 
     public function testLocalizedRoutes(): void

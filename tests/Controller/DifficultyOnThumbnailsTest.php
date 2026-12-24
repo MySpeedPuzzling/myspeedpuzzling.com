@@ -53,7 +53,7 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
     {
         foreach ($this->viewers() as $viewer => $isMember) {
             $crawler = $this->component(LadderTable::class, ['type' => 'solo', 'piecesCount' => 500, 'limit' => 10], $viewer);
-            $rows = $crawler->filter('.ps-table tbody tr');
+            $rows = $crawler->filter('.times-list tbody tr');
 
             self::assertGreaterThan(0, $rows->count());
             $this->assertCorners($isMember ? $rows->count() : 0, $crawler, $viewer);

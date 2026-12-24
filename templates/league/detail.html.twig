@@ -52,11 +52,11 @@
                 </ol>
             </nav>
 
-            <h1 class="h3 mb-2" data-league-title>
-                <i class="bi bi-trophy lg-title-icon me-1" aria-hidden="true"></i>{{ head.name }}
+            <h1 class="page-title mb-2" data-league-title>
+                {{ head.name }}
                 {# the category only when the league's own name does not say it already (like the event standing page) #}
                 {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
-                {% if category_label|lower not in head.name|lower %}<span class="lg-chip lg-chip--title" data-league-category>{{ category_label }}</span>{% endif %}
+                {% if category_label|lower not in head.name|lower %}{{ include('_label.html.twig', {label: category_label, attributes: {'data-league-category': ''}}, with_context = false) }}{% endif %}
             </h1>
             {% if can_manage %}<p class="small mb-2"><a href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
 

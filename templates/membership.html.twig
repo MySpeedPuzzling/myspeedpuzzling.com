@@ -10,7 +10,7 @@
 
 {% macro status(tone, icon, title) %}
     <div class="membership-status">
-        <span class="membership-status-icon membership-status-icon--{{ tone }}" aria-hidden="true"><i class="{{ icon }}"></i></span>
+        <span class="membership-status-icon membership-status-icon--{{ tone }}" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
         <p class="membership-status-title">{{ title }}</p>
     </div>
 {% endmacro %}
@@ -29,6 +29,11 @@
     {% set store_living = membership and membership.hasLivingStoreSubscription %}
 
     <div class="membership-page pb-5">
+        {# Above both columns: the title stands in the left one only #}
+        {% if notice is not null %}
+            <div class="mb-4">{{ include('membership/_page_notice.html.twig', {notice: notice, in_app: false}, with_context = false) }}</div>
+        {% endif %}
+
         {# ============ Hero: pitch | the next step ============ #}
         <section class="row gy-4 gx-lg-5 align-items-start membership-hero">
             <div class="col-lg-6">
@@ -50,8 +55,6 @@
             <div class="col-lg-6">
                 <div class="card membership-offer" id="membership-offer">
                     <div class="card-body">
-                        {{ include('membership/_store_notices.html.twig', {notices: store_notices|default([]), app_store: null}) }}
-
                         {% if membership and membership.hasLifetimeGrant %}
                             {{ m.status('ok', 'bi bi-check-lg', 'membership.lifetime_membership_active'|trans) }}
 
@@ -68,28 +71,24 @@
                         {% elseif store_living and not is_active %}
                             {% set store = membership.billingStore %}
                             {% if membership.storeSubscriptionState.value == 'pending' %}
-                                {{ m.status('wait', 'ci-time', 'native_app.membership.store_pending'|trans) }}
+                                {{ m.status('wait', 'wait', 'native_app.membership.store_pending'|trans) }}
                             {% else %}
-                                {{ m.status('warn', 'bi bi-exclamation-lg', 'membership.store.payment_problem'|trans({'%store%': store.brandName})) }}
+                                {# What to do stands in the notice above #}
+                                {{ m.status('wait', 'bi bi-dash-lg', 'native_app.membership.inactive'|trans) }}
                             {% endif %}
-                            {{ include('membership/_store_management.html.twig', {store: store}) }}
+                            {{ include('membership/_store_management.html.twig', {store: store, notice: notice}, with_context = false) }}
                         {% elseif in_trial %}
                             {{ include('membership/_free_trial_status.html.twig', {membership: membership, now: now}) }}
 
                             {{ include('membership/_subscription_plans.html.twig') }}
                         {% elseif is_active %}
-                            {% if store_billed and membership.storeSubscriptionState.value == 'grace' %}
-                                {{ m.status('warn', 'bi bi-exclamation-lg', 'membership.store.payment_problem'|trans({'%store%': membership.billingStore.brandName})) }}
+                            {% if notice is not null and notice.kind.value == 'payment_problem' %}
+                                {{ m.status('ok', 'bi bi-check-lg', 'native_app.membership.active'|trans) }}
                             {% elseif membership.billingPeriodEndsAt %}
                                 {{ m.status('ok', 'bi bi-check-lg', 'membership.subscription_active'|trans) }}
 
                                 {% if voucher_free_periods is empty %}
-                                    <dl class="membership-facts">
-                                        <div>
-                                            <dt>{{ 'membership.next_payment'|trans }}</dt>
-                                            <dd>{{ membership.billingPeriodEndsAt|format_date('long') }}</dd>
-                                        </div>
-                                    </dl>
+                                    {{ include('_status_line.html.twig', {icon: 'cal', text: 'membership.next_payment'|trans ~ ': ' ~ membership.billingPeriodEndsAt|format_date('long'), testid: 'membership-next-payment'}, with_context = false) }}
                                 {% endif %}
                             {% elseif membership.endsAt and membership.endsAt > now %}
                                 {{ m.status('warn', 'bi bi-exclamation-lg', 'membership.membership_cancelling'|trans) }}
@@ -120,21 +119,15 @@
                             {% if has_discount %}
                                 {{ include('membership/_subscription_discount.html.twig', {
                                     membership: membership,
-                                    last: not has_management,
                                 }) }}
                             {% endif %}
 
                             {% if voucher_free_periods is empty and not membership.billingPeriodEndsAt and membership.activeUntil(now) %}
-                                <dl class="membership-facts">
-                                    <div>
-                                        <dt>{{ 'membership.membership_active_until'|trans }}</dt>
-                                        <dd>{{ membership.activeUntil(now)|format_date('long') }}</dd>
-                                    </div>
-                                </dl>
+                                {{ include('_status_line.html.twig', {icon: 'cal', text: 'membership.membership_active_until'|trans ~ ': ' ~ membership.activeUntil(now)|format_date('long'), testid: 'membership-active-until'}, with_context = false) }}
                             {% endif %}
 
                             {% if store_billed %}
-                                {{ include('membership/_store_management.html.twig', {store: membership.billingStore}) }}
+                                {{ include('membership/_store_management.html.twig', {store: membership.billingStore, notice: notice}, with_context = false) }}
                             {% endif %}
 
                             {% if has_management %}
@@ -145,7 +138,7 @@
                             {% set show_redeem_link = not membership.hasLifetimeGrant and not store_billed %}
                         {% else %}
                             {% if membership and membership.isEndedFreeTrialOnly(now) %}
-                                {{ m.status('wait', 'ci-time', 'free_trial.status.ended'|trans) }}
+                                {{ m.status('wait', 'bi bi-clock', 'free_trial.status.ended'|trans) }}
                             {% elseif membership and not membership.isActive(now) %}
                                 {{ m.status('wait', 'bi bi-arrow-counterclockwise', 'membership.membership_expired'|trans) }}
                                 <p class="text-muted">{{ 'membership.expired_info'|trans }}</p>
@@ -157,7 +150,8 @@
                                 <h2 class="h5 mb-3">{{ 'membership.choose_your_subscription'|trans }}</h2>
                             {% endif %}
 
-                            {{ include('membership/_subscription_plans.html.twig') }}
+                            {# The trial above is the coral step then #}
+                            {{ include('membership/_subscription_plans.html.twig', {trial_offered: is_web() and logged_user.profile.freeTrialAvailable}) }}
                         {% endif %}
 
                         {# One row of small links under the card: enter a voucher code (members whose months it can add to) and,
@@ -169,7 +163,7 @@
                                     <a href="{{ path('claim_voucher') }}" class="text-decoration-none" data-testid="membership-redeem-voucher"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a>
                                 {% endif %}
                                 {% if is_web() %}
-                                    <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="ci-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
+                                    <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="bi bi-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
                                 {% endif %}
                             </p>
                         {% endif %}
@@ -278,7 +272,7 @@
                     }) }}
                 {% else %}
                     <h2>{{ 'membership.closing.title_plans'|trans }}</h2>
-                    <a href="#membership-offer" class="btn btn-primary btn-shadow">{{ 'membership.closing.button_plans'|trans }}</a>
+                    <a href="#membership-offer" class="btn btn-primary">{{ 'membership.closing.button_plans'|trans }}</a>
                 {% endif %}
             </section>
         {% endif %}
@@ -321,7 +315,7 @@
                     {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.gift.question'|trans}} %}
                         {% block body %}
                             <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
-                            <p><a href="{{ path('gift_membership') }}"><i class="ci-gift me-1"></i> {{ 'gift_voucher.buy_button'|trans }}</a></p>
+                            <p><a href="{{ path('gift_membership') }}"><i class="bi bi-gift me-1" aria-hidden="true"></i> {{ 'gift_voucher.buy_button'|trans }}</a></p>
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

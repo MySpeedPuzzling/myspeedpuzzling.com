@@ -15,29 +15,21 @@
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\CustomFields\\SolvingTimeCustomValuesController::CSRF_TOKEN_ID')) }}">
     <input type="hidden" name="context" value="{{ context }}">
 
-    <p class="form-text mt-0 mb-3"><i class="bi bi-lock me-1"></i>{{ 'my_fields.private_note'|trans }}</p>
+    <p class="form-text mt-0 mb-3">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'my_fields.private_note'|trans }}</p>
 
     {% if my_fields.fields is empty %}
         <p class="text-muted">{{ 'my_fields.values.no_fields'|trans }}</p>
         <a href="{{ path('my_fields') }}" data-turbo-frame="_top" class="btn btn-outline-primary d-inline-flex align-items-center" style="min-height: 44px;">{{ 'my_fields.manage_link'|trans }}</a>
     {% else %}
         {% if my_fields.problems is not empty %}
-            <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
+            <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: 'my_fields.values.not_saved'|trans}, with_context = false) }}</div>
         {% endif %}
 
+        {% if my_fields.fields|length > 1 %}{{ include('form/_fill_in.html.twig', {show: 'all_optional'}, with_context: false) }}{% endif %}
         {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-field'}) }}
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            {% if in_modal|default(false) and context == 'page' %}
-                {# The result is on the page under the modal - cancelling only closes it #}
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</button>
-            {% else %}
-                <a href="{{ path('puzzle_result_detail', {timeId: time_id}) }}" class="btn btn-secondary d-inline-flex align-items-center" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</a>
-            {% endif %}
-            <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;">
-                <i class="bi bi-check-lg me-1"></i>{{ 'forms.save'|trans }}
-            </button>
-        </div>
+        {# On the page with the result under the window, Cancel only closes it #}
+        {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: in_modal|default(false) and context == 'page' ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_result_detail', {timeId: time_id})}}, with_context: false) }}
 
         <p class="form-text mb-0 mt-3">
             <a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a>

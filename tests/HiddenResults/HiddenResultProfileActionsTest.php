@@ -87,7 +87,8 @@ final class HiddenResultProfileActionsTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/hidden-results/' . $kept . '/change-time' . $query);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/hidden-results/' . $kept . '/change-time?return=' . $back, $crawler->filter('form[action*="/change-time"]')->attr('action'));
-        self::assertCount(1, $crawler->filter('a[href="' . $back . '"]'));
+        self::assertCount(1, $crawler->filter('.web-back a[href="' . $back . '"]'));
+        self::assertCount(1, $crawler->filter('.form-end-cancel[href="' . $back . '"]'));
         $this->post('/en/hidden-results/' . $kept . '/change-time' . $query, ['hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2026-10-20T18:30', 'timezone' => 'UTC']]);
         self::assertResponseRedirects($back, 303);
     }
@@ -133,6 +134,7 @@ final class HiddenResultProfileActionsTest extends WebTestCase
         $crawler = $this->post('/en/hidden-results/' . $id . '/change-time', ['hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2027-03-01T10:00', 'timezone' => 'UTC']]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('within the next 90 days', $crawler->filter('[data-testid="hidden-until"]')->text());
+        self::assertSame('#hidden-until-at', $crawler->filter('.form-end-wrong a')->attr('href'));
         self::assertSame('2026-10-20 18:30:00', $this->hiddenRow($id)['release_at'] ?? null);
     }
 

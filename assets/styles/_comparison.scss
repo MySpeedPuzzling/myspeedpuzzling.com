@@ -7,36 +7,13 @@
 $cmp-a: #fe4042;
 $cmp-b: $accent;
 $cmp-text: #111;
-$cmp-muted: #5b616d;
-$cmp-line: #eceef2;
+$cmp-muted: $text-soft;
+$cmp-line: $gray-300;
 $cmp-self-tint: rgba($primary, .08);
 $cmp-b-tint: #eef0fb;
 
 .cmp {
     font-variant-numeric: tabular-nums;
-}
-
-.cmp-head {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    margin-bottom: .75rem;
-
-    &__loading {
-        line-height: 1;
-    }
-}
-
-.cmp-icon-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 1.125rem;
 }
 
 // --- Shared comparison (preview) --------------------------------------------------------------------------------------
@@ -97,8 +74,8 @@ $cmp-b-tint: #eef0fb;
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: #eef0f4;
-        color: #4b5160;
+        background: $gray-200;
+        color: $gray-700;
         font-size: .9375rem;
 
         &--unavailable {
@@ -161,35 +138,6 @@ $cmp-b-tint: #eef0fb;
     &--b {
         background: $cmp-b;
     }
-}
-
-.cmp-tag {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    height: 18px;
-    padding: 0 .4rem;
-    border-radius: 999px;
-    background: rgba($primary, .12);
-    color: darken($primary, 22%);
-    font-size: .6875rem;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.cmp-members-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: .2rem;
-    height: 20px;
-    padding: 0 .45rem;
-    border-radius: 999px;
-    background: $gray-200;
-    color: $cmp-muted;
-    font-size: .6875rem;
-    font-weight: 500;
-    vertical-align: middle;
-    white-space: nowrap;
 }
 
 // --- Line-up strip ----------------------------------------------------------------------------------------------------
@@ -323,6 +271,7 @@ $cmp-bleed: 1rem;
     }
 
     &__members {
+        flex-shrink: 1;
         padding: 0;
         font-size: .75rem;
         text-align: left;
@@ -370,12 +319,6 @@ $cmp-bleed: 1rem;
     }
 }
 
-.cmp-notice {
-    margin: .5rem 0 0;
-    padding: .5rem .75rem;
-    font-size: .875rem;
-}
-
 // --- Cards and summary ------------------------------------------------------------------------------------------------
 
 .cmp-body {
@@ -390,13 +333,6 @@ $cmp-bleed: 1rem;
         justify-content: space-between;
         gap: .125rem .5rem;
         margin-bottom: .5rem;
-    }
-
-    &__title {
-        margin: 0;
-        font-size: .9375rem;
-        font-weight: 500;
-        color: $cmp-text;
     }
 
     &__hint {
@@ -473,7 +409,7 @@ $cmp-bleed: 1rem;
     }
 
     &__bar-tie {
-        background: #c3c8d1;
+        background: $edge;
     }
 
     // "3 ties" - the grey of the bar, so the three numbers visibly add up to the puzzles both solved
@@ -487,7 +423,7 @@ $cmp-bleed: 1rem;
         height: 8px;
         margin-right: .25rem;
         border-radius: 4px;
-        background: #c3c8d1;
+        background: $edge;
         vertical-align: 1px;
     }
 
@@ -625,7 +561,7 @@ $cmp-bleed: 1rem;
 .cmp-tabs {
     display: flex;
     margin-top: .75rem;
-    border-bottom: 1px solid #e3e6ec;
+    border-bottom: 1px solid $gray-300;
 }
 
 .cmp-tab {
@@ -811,16 +747,6 @@ $cmp-bleed: 1rem;
     border-radius: 10px;
     background: $gray-100;
     font-size: .875rem;
-}
-
-.cmp-more {
-    display: flex;
-    justify-content: center;
-    padding: 1rem 0 1.5rem;
-
-    .btn {
-        min-height: 44px;
-    }
 }
 
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
@@ -1297,6 +1223,10 @@ $cmp-bleed: 1rem;
 .cmp-sheet {
     .modal-header {
         gap: .5rem;
+
+        .btn-close {
+            margin-left: 0;
+        }
     }
 
     &__count {
@@ -1441,29 +1371,6 @@ $cmp-bleed: 1rem;
         border: 0;
     }
 
-    &--skeleton {
-        pointer-events: none;
-
-        span:first-child {
-            flex: 0 0 auto;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: $gray-200;
-        }
-
-        span:last-child {
-            width: 45%;
-            height: .75rem;
-            border-radius: 4px;
-            background: $gray-200;
-        }
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: cmp-skeleton-pulse 1.2s ease-in-out infinite alternate;
-        }
-    }
-
     .cmp-avatar {
         flex: 0 0 auto;
     }
@@ -1522,12 +1429,6 @@ $cmp-bleed: 1rem;
     }
 }
 
-@keyframes cmp-skeleton-pulse {
-    to {
-        opacity: .45;
-    }
-}
-
 .cmp-locked-line,
 .cmp-locked-field {
     display: flex;
@@ -1543,9 +1444,15 @@ $cmp-bleed: 1rem;
     font-size: .875rem;
     text-align: left;
 
-    span:not(.cmp-members-tag, .members-tag) {
+    span:not(.members-tag) {
         flex: 1 1 auto;
     }
+}
+
+// "You're in it" beside a name that is cut: the label keeps its words
+.cmp-you {
+    flex: none;
+    white-space: nowrap;
 }
 
 .cmp-locked-line {

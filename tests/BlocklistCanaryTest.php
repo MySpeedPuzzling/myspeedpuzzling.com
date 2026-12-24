@@ -51,6 +51,8 @@ use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
+use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 
@@ -91,7 +93,7 @@ final class BlocklistCanaryTest extends WebTestCase
         '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 => 'social-compact',
         '/en/ladder/solo/500-pieces' => 'social-compact',
         '/en/ladder/solo/500-pieces?period=last-12-months' => 'social-compact',
-        '/en/recent-activity' => 'ra-post-footer',
+        '/en/recent-activity' => 'sc-activity-',
     ];
 
     protected function tearDown(): void
@@ -795,11 +797,11 @@ final class BlocklistCanaryTest extends WebTestCase
         $url = '/en/ladder/level?period=month';
 
         TestingLogin::asPlayer($browser, self::BYSTANDER);
-        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        $page = (string) $browser->request('GET', $url)->filter('table.board-table')->html();
         self::assertStringContainsString(self::BLOCKED_NAME, $page, 'The blocked player must be on this month\'s list - else it is no canary.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
-        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        $page = (string) $browser->request('GET', $url)->filter('table.board-table')->html();
         self::assertStringContainsString('board-row-' . self::BYSTANDER, $page, 'The blocker\'s list must show the others.');
         self::assertStringNotContainsString(self::BLOCKED, $page, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $page, 'The blocker is shown a player they blocked.');
@@ -1117,6 +1119,8 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1500_01, secondPuzzleId: PuzzleFixture::PUZZLE_1500_02);
         [$first] = $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Relay Rockets', 5025, size: 3);
+        $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Corner Crew', 5200, size: 3);
+        $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Night Owls', 5300, size: 3);
         self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ClaimEventResultSlot($first->id->toString(), self::BLOCKED));
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
@@ -1131,6 +1135,7 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: the bystander does not see the relay team.');
         self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary: the name opens no card.');
         self::assertStringContainsString('01:23:45', $content);
+        self::assertSame([['', ''], ['2:55', '2:55'], ['4:35', '1:40']], self::gaps($browser->getCrawler()), 'No canary: no gaps.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
@@ -1138,6 +1143,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('01:23:45', $content, 'The blocked player\'s relay team is gone, not just their name.');
+        self::assertSame([['', ''], ['1:40', '1:40']], self::gaps($browser->getCrawler()), 'A gap gives away the time of a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED, $content);
     }
 
@@ -2196,6 +2202,17 @@ final class BlocklistCanaryTest extends WebTestCase
             static fn (Crawler $row): string => (string) $row->attr('data-official-rank'),
         ));
         self::assertCount(2, $crawler->filter('[data-official-results] [data-official-entry-puzzles]'));
+        self::assertSame([['', ''], ['18:20', '18:20']], self::gaps($crawler->filter('[data-official-results]')), 'A gap gives away the time of a player they blocked.');
+    }
+
+    /**
+     * Behind the fastest and behind the one above, row by row
+     *
+     * @return list<list<string>>
+     */
+    private static function gaps(Crawler $list): array
+    {
+        return $list->filter('tbody tr')->each(static fn (Crawler $row): array => $row->filter('.times-gap')->each(static fn (Crawler $gap): string => $gap->text()));
     }
 
     /**
@@ -2236,6 +2253,8 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('Hugo Slow', $content, 'The blocker is shown a player they blocked.');
         self::assertSame(['2', '3'], $ranks($crawler));
+        // Nobody they see is faster: a gap would tell them the hidden time
+        self::assertSame([['', ''], ['5:00', '5:00']], self::gaps($crawler->filter('[data-official-challenge]')), 'A gap gives away the time of a player they blocked.');
     }
 
     /**
@@ -2559,7 +2578,8 @@ final class BlocklistCanaryTest extends WebTestCase
             $block = $browser->request('GET', $url)->filter('[data-league-overall] [data-league-unplaced]');
             self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), $url);
             self::assertCount($shown - 1, $block->filter('[data-league-unplaced-row]'), $url);
-            self::assertStringContainsString('(' . ($shown - 1) . ' ', $block->filter('summary')->text(), $url);
+            self::assertSame(1, $shown - 1, $url);
+            self::assertStringEndsWith(' weeks played 1 pair', $block->filter('summary')->text(), $url);
         }
     }
 
@@ -3075,7 +3095,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/msp-rating');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.msp-this-week')->text(), 'The climber tile is no canary.');
-        self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.lb-table')->text(), 'The ladder row is no canary.');
+        self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.board-table')->text(), 'The ladder row is no canary.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/msp-rating');
@@ -3686,7 +3706,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
-        self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
+        self::assertSame('1', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
         self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles does not count the comment before the block - it is no canary.');
 
         $this->block();
@@ -3695,10 +3715,10 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
+        self::assertSame('', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
         self::assertSame('', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles counts a comment of a player the viewer blocked.');
 
-        $crawler->filter('.ra-post-footer, .social-compact')->each(static function (Crawler $node): void {
+        $crawler->filter('.social-compact')->each(static function (Crawler $node): void {
             self::assertStringNotContainsString(self::BLOCKED_NAME, $node->outerHtml());
             self::assertStringNotContainsString(self::BLOCKED, $node->outerHtml());
         });
@@ -3726,7 +3746,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
-        self::assertSame('1 new', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
+        self::assertSame('1 new', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
 
         $this->block();
         self::ensureKernelShutdown();
@@ -3734,9 +3754,9 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
-        self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
-        $entry = $crawler->filter('#ra-social-' . $thirdTime . ' a.post-comments');
+        self::assertSame('1', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
+        self::assertSame('', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
+        $entry = $crawler->filter('#sc-activity-' . $thirdTime . ' a.post-comments');
         self::assertStringNotContainsString(self::BLOCKED, $entry->outerHtml());
         self::assertSame('Comments, 1', $entry->attr('aria-label'));
     }
@@ -4050,10 +4070,11 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * The stage's Live scene (venue-parts.md §3 "As built: Live") shows a finisher the puzzle cameras of those still
-     * solving - the lounge's Puzzle wall: somebody the finisher blocked is not on it, in no form
+     * The Stage has no Live scene since A0 (venue-parts.md §3 "As built: A0"): its answer carries no puzzle camera for
+     * anybody, a blocked player's least of all - the lounge's Puzzle wall (`venue`) is where a finisher watches others
+     * solve (next test). The Broadcast's Live (B) brings its own case
      */
-    public function testTheStagesLiveSceneShowsNoPuzzleCameraOfABlockedPlayer(): void
+    public function testTheStageShowsNoPuzzleCameraOfABlockedPlayer(): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
@@ -4062,17 +4083,20 @@ final class BlocklistCanaryTest extends WebTestCase
 
         $browser->request('GET', OnlineStageScene::READ);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'the solver is not on the wall before the block - it is no canary.');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"live":true', $content, 'the host is not on the stage - it is no canary.');
+        self::assertStringNotContainsString('"wall"', $content);
 
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
         );
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        OnlineStageScene::forget(self::getContainer());
         $browser->request('GET', OnlineStageScene::READ);
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('"wall":[]', $content, 'the blocker is shown the puzzle camera of a player they blocked');
+        self::assertStringNotContainsString('"wall"', $content, 'the blocker is shown puzzle cameras on the stage');
         self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
         self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
@@ -4080,7 +4104,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
     /**
      * A puzzle camera never crosses a block - either way, like a lounge camera (the coordinator's decision, 2026-12-21): on
-     * the stage's Live wall, the lounge's Puzzle wall (`venue` → `wall`) and the round's strip of "other participants"
+     * the stage (which shows none since A0), the lounge's Puzzle wall (`venue` → `wall`) and the round's strip of "other participants"
      * (`people` → `strip`). The finisher (PLAYER_REGULAR) and the solver (BLOCKED) - first the finisher blocks, then the
      * solver blocks the finisher.
      */
@@ -4122,7 +4146,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $onWall = '"wall":[{"kind":"participant","id":"' . $arthur . '"}]';
 
         $before = $read();
-        self::assertStringContainsString($onWall, $before['stage'], 'The solver is not on the stage\'s wall - no canary.');
+        self::assertStringNotContainsString('"wall"', $before['stage'], 'The Stage shows no puzzle camera (venue-parts.md §3 "As built: A0").');
         self::assertStringContainsString($onWall, $before['venue'], 'The solver is not on the lounge\'s wall - no canary.');
         self::assertTrue($before['strip'], 'The solver is not on the strip - no canary.');
 
@@ -4132,7 +4156,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
         );
         $blocked = $read();
-        self::assertStringContainsString('"wall":[]', $blocked['stage'], 'The stage shows the blocker the camera of whom they blocked.');
+        self::assertStringNotContainsStringIgnoringCase($arthur, $blocked['stage'], 'The stage shows the blocker the camera of whom they blocked.');
         self::assertStringContainsString('"wall":[]', $blocked['venue'], 'The lounge shows the blocker the camera of whom they blocked.');
         self::assertNull($blocked['strip'], 'Whom the viewer blocked is in their `people`.');
 
@@ -4145,7 +4169,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => PlayerFixture::PLAYER_REGULAR],
         );
         $blocker = $read();
-        self::assertStringContainsString('"wall":[]', $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
+        self::assertStringNotContainsStringIgnoringCase($arthur, $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
         self::assertStringContainsString('"wall":[]', $blocker['venue'], 'The lounge shows the blocked player the camera of who blocked them.');
         self::assertNotTrue($blocker['strip'], 'The strip shows the blocked player who blocked them.');
     }
@@ -4187,6 +4211,158 @@ final class BlocklistCanaryTest extends WebTestCase
             // Somebody outside the block still sees the guest
             $browser->request('GET', OnlineStageScene::READ_GUEST);
             self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, (string) $browser->getResponse()->getContent());
+        }
+    }
+
+    /**
+     * "Watch the stage" (venue-parts.md §3 "As built: S"), signed in: a host the viewer blocked keeps the voice but no
+     * picture, id or name - `hidden`, as on the compete pages - in the state and in its people
+     */
+    public function testWatchTheStageShowsNoPictureOfABlockedHost(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        StageWatchScene::open(self::getContainer(), self::BLOCKED);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $before = $this->stageWatch($browser);
+        self::assertStringContainsString('"speaker":{"kind":"host","video":"' . StageWatchScene::HOST_VIDEO . '"', $before, 'No host on the stage - it is no canary.');
+
+        $this->blockBetween(PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
+        $after = $this->stageWatch($browser);
+        self::assertStringContainsString('"speaker":{"kind":"host","video":null,"hidden":true}', $after, 'the blocker is shown a host they blocked');
+        self::assertStringNotContainsString(StageWatchScene::HOST_VIDEO, $after);
+        self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $after);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $after);
+    }
+
+    /**
+     * A person standing on the stage is not on "Watch the stage" of somebody who blocked them, nor of somebody they
+     * blocked: no picture, no name - a guest of the page still sees them
+     */
+    public function testWatchTheStageLeavesOutAGuestEitherWayOfABlock(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        StageWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest($container, PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+
+        $guest = $this->stageWatch($browser);
+        self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, $guest, 'Nobody stands on the stage - it is no canary.');
+        self::assertStringNotContainsStringIgnoringCase(OnlineStageScene::GUEST, $guest, 'never a participant id');
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, self::BLOCKED], [self::BLOCKED, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $content = $this->stageWatch($browser);
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, 'the stage itself stays');
+            self::assertStringNotContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+            $browser->getCookieJar()->clear();
+        }
+    }
+
+    /**
+     * The results beside "Watch the stage": a result of somebody the viewer blocked (or who blocked them) is left out
+     */
+    public function testWatchTheStageResultsLeaveOutABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        StageWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        // Olivia (PLAYER_REGULAR) finished with an official result
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $results = function () use ($browser): array {
+            $this->stageWatch($browser);
+            $browser->request('GET', StageWatchScene::STATE);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertIsArray($answer['results'] ?? null);
+
+            return $answer['results'];
+        };
+
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+        self::assertCount(1, $results(), 'No result on the board - it is no canary.');
+
+        foreach ([[self::BLOCKED, PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_REGULAR, self::BLOCKED]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            self::assertSame([], $results(), "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $this->stageWatch($browser));
+        }
+    }
+
+    /**
+     * `…/stage/watch/state` + `…/people` of the Online Test Cup, read again at once (the people and the stage forgotten)
+     */
+    private function stageWatch(KernelBrowser $browser): string
+    {
+        $container = self::getContainer();
+        $container->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        OnlineStageScene::forget($container);
+        $content = '';
+
+        foreach ([StageWatchScene::STATE, StageWatchScene::PEOPLE] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $content .= (string) $browser->getResponse()->getContent();
+        }
+
+        return $content;
+    }
+
+    private function blockBetween(string $blocker, string $blocked): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b) AND blocked_id IN (:a, :b)', ['a' => $blocker, 'b' => $blocked]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+        );
+    }
+
+    /**
+     * "Watch the broadcast" (venue-parts.md §3 "As built: B"), signed in: a result of somebody the viewer blocked (or
+     * who blocked them) is not in its live results - neither in the page's first answer nor in its state
+     */
+    public function testWatchTheBroadcastResultsLeaveOutABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        BroadcastWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        // Olivia (PLAYER_REGULAR) finished with an official result
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $read = function () use ($browser, $container): array {
+            $container->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+            OnlineStageScene::forget($container);
+            $browser->request('GET', BroadcastWatchScene::PAGE);
+            self::assertResponseIsSuccessful();
+            $page = (string) $browser->getResponse()->getContent();
+            $browser->request('GET', BroadcastWatchScene::STATE);
+            self::assertResponseIsSuccessful();
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertIsArray($answer['results'] ?? null);
+
+            return [$page, $answer['results']];
+        };
+
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+        [$page, $results] = $read();
+        self::assertCount(1, $results, 'No result on the board - it is no canary.');
+        // Her result carries the name she is entered with (Olivia's participant row)
+        self::assertStringContainsString('Olivia Online', $page, 'No result in the page - it is no canary.');
+
+        foreach ([[self::BLOCKED, PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_REGULAR, self::BLOCKED]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            [$page, $results] = $read();
+            self::assertSame([], $results, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString('Olivia Online', $page, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page, "{$blocker} blocked {$blocked}");
         }
     }
 }

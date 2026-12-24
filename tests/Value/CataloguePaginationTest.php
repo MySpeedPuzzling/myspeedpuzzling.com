@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Value;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Value\CataloguePagination;
 
@@ -51,31 +50,5 @@ final class CataloguePaginationTest extends TestCase
         $empty = new CataloguePagination(page: 1, totalItems: 0);
         self::assertSame(0, $empty->firstItem());
         self::assertSame(0, $empty->lastItem());
-    }
-
-    /**
-     * @return iterable<string, array{int, int, list<null|int>}>
-     */
-    public static function links(): iterable
-    {
-        yield 'single page' => [1, 1, [1]];
-        yield 'first of three' => [1, 3, [1, 2, 3]];
-        yield 'first of many' => [1, 127, [1, 2, 3, null, 11, null, 127]];
-        yield 'middle' => [64, 127, [1, null, 54, null, 62, 63, 64, 65, 66, null, 74, null, 127]];
-        yield 'last' => [127, 127, [1, null, 117, null, 125, 126, 127]];
-        yield 'single missing page is shown, not elided' => [5, 12, [1, 2, 3, 4, 5, 6, 7, null, 12]];
-        yield 'jump next to the end' => [3, 13, [1, 2, 3, 4, 5, null, 13]];
-        yield 'jump right before the end' => [3, 14, [1, 2, 3, 4, 5, null, 13, 14]];
-    }
-
-    /**
-     * @param list<null|int> $expected
-     */
-    #[DataProvider('links')]
-    public function testLinksShowFirstLastNeighboursAndJumps(int $page, int $totalPages, array $expected): void
-    {
-        $pagination = new CataloguePagination(page: $page, totalItems: $totalPages * CataloguePagination::PER_PAGE);
-
-        self::assertSame($expected, $pagination->links());
     }
 }

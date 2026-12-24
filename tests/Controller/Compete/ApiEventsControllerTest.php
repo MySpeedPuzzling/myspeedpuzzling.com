@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
+use SpeedPuzzling\Web\Query\GetBroadcastWallConsents;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
@@ -463,6 +464,27 @@ final class ApiEventsControllerTest extends WebTestCase
         self::postJson($this->browser, self::api('BenWithoutAnyRound2222', 'events'), ['deviceId' => 'phone-a', 'events' => [self::event('page.hidden', self::nowMs(), roundId: null)]]);
 
         self::assertRefused($this->browser, 409, 'round_not_online');
+    }
+
+    /**
+     * The consent card's broadcast line (venue-parts.md §3 "As built: B"): `consent.given` with `{"broadcast": true}` from
+     * the phone is stored as sent and puts its participant on the program's Live wall; the same agreement without the line
+     * (`{}`) never does
+     */
+    public function testTheBroadcastLinesConsentReachesTheProgramsWall(): void
+    {
+        $now = self::nowMs();
+        $switchedOn = new DateTimeImmutable('@' . intdiv($now - 120_000, 1000));
+        $wall = fn (): array => self::getContainer()->get(GetBroadcastWallConsents::class)->ofRound(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $switchedOn, TestClock::now());
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'events'), ['deviceId' => 'phone-a', 'events' => [self::event('consent.given', $now - 60_000)]]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $wall(), 'an agreement without the line');
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'events'), ['deviceId' => 'phone-a', 'events' => [self::event('consent.given', $now - 30_000, ['broadcast' => true])]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], self::json($this->browser)['refused']);
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_ANONYMOUS => true], $wall());
     }
 
     /**

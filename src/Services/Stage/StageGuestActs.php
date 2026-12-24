@@ -33,7 +33,7 @@ final readonly class StageGuestActs
 {
     // Each has its words: online_stage.guests.refused.<reason>
     public const array REFUSALS = [
-        'not_found', 'not_in_room', 'still_solving', 'closed', 'taken_out', 'solved_ahead',
+        'not_found', 'not_in_room', 'still_solving', 'closed', 'taken_out', 'solved_ahead', StageGuestRules::CAMERA_NOT_READY,
         StudioInviteRefused::STAGE_FULL, StudioInviteRefused::ALREADY_INVITED,
     ];
 
@@ -45,6 +45,7 @@ final readonly class StageGuestActs
         private StageInviteSignal $stageInviteSignal,
         private StageSignal $stageSignal,
         private LoungeSignal $loungeSignal,
+        private StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -94,6 +95,8 @@ final readonly class StageGuestActs
 
         $this->stageInviteSignal->clear($invite, $day->scope);
         $this->signalled($day);
+        // Out of the public stage meeting too, whatever their page does (spectators never see a thanked guest)
+        $this->stageMeetingRemoval->tidy($invite->round);
 
         return null;
     }

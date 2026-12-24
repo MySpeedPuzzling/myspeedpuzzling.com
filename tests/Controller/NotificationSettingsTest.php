@@ -168,7 +168,7 @@ final class NotificationSettingsTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::URL);
         self::assertCount(0, $crawler->filter('[name="notification_settings_in_app[notifyFaster]"][checked]'));
-        self::assertCount(0, $crawler->filter('.alert-success'), 'an autosave leaves no flash behind');
+        self::assertCount(0, $crawler->filter('[data-flash="success"]'), 'an autosave leaves no flash behind');
     }
 
     public function testWithoutTheScriptAFormStillSavesWithAFlash(): void
@@ -188,12 +188,12 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertTrue($player->allowDirectMessages);
         self::assertTrue($player->resultEmailsEnabled);
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Your e-mail settings are saved.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Your e-mail settings are saved.', $crawler->filter('[data-flash="success"]')->text());
 
         $form = $crawler->filter('form[name="notification_settings_in_app"]')->form();
         $browser->submit($form);
         self::assertResponseRedirects(self::URL . '#in-app-notifications', 303);
-        self::assertStringContainsString('Your in-app notification settings are saved.', $browser->followRedirect()->filter('.alert-success')->text());
+        self::assertStringContainsString('Your in-app notification settings are saved.', $browser->followRedirect()->filter('[data-flash="success"]')->text());
     }
 
     public function testAnExpiredFormWithoutTheScriptSaysSoOnThePage(): void

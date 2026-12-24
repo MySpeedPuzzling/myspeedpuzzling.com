@@ -96,7 +96,7 @@ final class ApiVideoTokenController extends AbstractController
         }
 
         $deviceId = OnlineHeartbeat::deviceId($body['deviceId'] ?? null);
-        $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::tryFrom($body['room']) : null;
+        $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::askable($body['room']) : null;
         $role = $body['role'] ?? LiveVideoDeviceRole::Camera->value;
         $role = is_string($role) ? LiveVideoDeviceRole::tryFrom($role) : null;
 

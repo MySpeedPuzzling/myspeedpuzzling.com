@@ -569,6 +569,7 @@ SELECT
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
     cpr.result_missing_pieces,
+    cpr.result_in_extra_time,
     cpr.qualified_at,
     cpr.result_entered_at,
     cpr.result_puzzles,
@@ -588,7 +589,7 @@ SQL,
 
         $places = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
+            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_in_extra_time: bool, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
             $roundId = strtolower($row['round_id']);
             // The official record of a pair/team round lives on the team
             $solo = isset($soloRounds[$roundId]);
@@ -599,7 +600,7 @@ SQL,
                 roundId: $roundId,
                 teamId: $row['team_id'] !== null ? strtolower($row['team_id']) : null,
                 table: $solo ? $row['table_number'] : null,
-                result: $solo ? RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']) : RoundEntryResult::none(),
+                result: $solo ? RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']) : RoundEntryResult::none(),
                 qualified: $solo && $row['qualified_at'] !== null,
                 enteredAt: $solo ? self::date($row['result_entered_at']) : null,
                 enteredBy: $solo ? self::enteredBy($row['entered_by_name'], $row['entered_by_code']) : null,
@@ -635,6 +636,7 @@ SELECT
     ct.result_pieces_placed,
     ct.result_did_not_start,
     ct.result_missing_pieces,
+    ct.result_in_extra_time,
     ct.result_line_up,
     ct.qualified_at,
     ct.result_entered_at,
@@ -655,14 +657,14 @@ SQL,
 
         $teams = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, round_id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
+            /** @var array{id: string, round_id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_in_extra_time: bool, result_line_up: null|string, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
             $roundId = strtolower($row['round_id']);
             $teams[] = new ParticipantsSheetTeam(
                 id: strtolower($row['id']),
                 roundId: $roundId,
                 name: $row['name'],
                 table: $row['table_number'],
-                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']),
                 qualified: $row['qualified_at'] !== null,
                 enteredAt: self::date($row['result_entered_at']),
                 enteredBy: self::enteredBy($row['entered_by_name'], $row['entered_by_code']),

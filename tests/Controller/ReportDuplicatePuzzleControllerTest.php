@@ -72,6 +72,8 @@ final class ReportDuplicatePuzzleControllerTest extends WebTestCase
         $crawler = $browser->submit($form);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form[name="report_duplicate_puzzle_form"] .field-legend', 'One of the two is enough');
+        self::assertSelectorNotExists('form[name="report_duplicate_puzzle_form"] :is(.field-star, .field-optional)');
         self::assertSelectorTextContains('form[name="report_duplicate_puzzle_form"]', 'You cannot report a puzzle as a duplicate of itself');
         self::assertSame(PuzzleFixture::PUZZLE_1000_04, $crawler->filter('input[name="report_duplicate_puzzle_form[duplicatePuzzleUrl]"]')->attr('value'));
         self::assertSame('cs', $crawler->filter('select[name="report_duplicate_puzzle_form[sourceNameLanguage]"] option[selected]')->attr('value'));

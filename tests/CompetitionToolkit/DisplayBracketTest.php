@@ -168,7 +168,7 @@ final class DisplayBracketTest extends WebTestCase
         [, $state] = self::displayState($this->browser, self::createDisplay(self::CUP, [['type' => 'timer'], ['type' => 'leaderboard']], OfficialResultsFixture::ROUND_GROUP_A));
         self::assertArrayNotHasKey('bracket', $state);
         self::assertIsArray($state['texts']);
-        self::assertSame(['startsIn', 'timesUp', 'stopped', 'notStarted', 'scheduled', 'finished', 'piecesPlaced', 'category', 'table', 'pieces', 'invalid'], array_keys($state['texts']));
+        self::assertSame(['startsIn', 'timesUp', 'stopped', 'notStarted', 'scheduled', 'finished', 'piecesPlaced', 'category', 'table', 'pieces', 'invalid', 'extraTime'], array_keys($state['texts']));
 
         // A hidden bracket element asks for nothing either
         [, $state] = self::displayState($this->browser, self::createDisplay(self::CUP, [['type' => 'bracket', 'hidden' => true]], OfficialResultsFixture::ROUND_GROUP_A));
@@ -239,6 +239,7 @@ final class DisplayBracketTest extends WebTestCase
             'category' => 'solo',
             'starts_at' => new DateTimeImmutable(TestClock::FROZEN_NOW),
             'minutes_limit' => 60,
+            'extra_minutes' => null,
             'timezone' => null,
             'badge_bg' => '#fe696a',
             'stopwatch_status' => null,

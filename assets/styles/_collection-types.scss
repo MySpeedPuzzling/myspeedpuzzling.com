@@ -1,45 +1,9 @@
 // What a collection is for (docs/features/collections/types-and-look.md): the owner's "Done" section under a To do or
 // Ordered list (templates/components/Collections/DoneSection.html.twig).
 .collection-done {
-    .collection-done-toggle {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        width: 100%;
-        min-height: 44px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        text-align: start;
-
-        > .bi-check-circle-fill {
-            font-size: 1.5rem;
-            line-height: 1;
-        }
-    }
-
-    .collection-done-chevron {
-        transition: transform .2s ease;
-    }
-
-    .collection-done-toggle:not(.collapsed) .collection-done-chevron {
-        transform: rotate(180deg);
-    }
-
-    .collection-done-bar {
-        height: 4px;
-        margin-top: .75rem;
-        border-radius: 2px;
-        background: var(--#{$prefix}gray-200);
-        overflow: hidden;
-
-        span {
-            display: block;
-            height: 100%;
-            border-radius: inherit;
-            background: var(--#{$prefix}success);
-        }
+    .bi-check-circle-fill {
+        font-size: 1.25rem;
+        line-height: 1.5rem;
     }
 
     .collection-done-row {
@@ -61,7 +25,7 @@
     place-items: center;
     flex: none;
     vertical-align: middle;
-    color: #fff;
+    color: $white;
     background: var(--collection-color, #d23a3e);
 
     &.collection-tile-md {
@@ -123,6 +87,7 @@
     background: var(--#{$prefix}body-bg);
     cursor: pointer;
     line-height: 1.3;
+    hyphens: auto; // two columns at 320 px: a long German word breaks where the language breaks it
 
     .form-check-input {
         flex: none;
@@ -195,7 +160,7 @@
 }
 
 .btn-check:checked + .collection-color-choice > i {
-    color: #fff;
+    color: $white;
 }
 
 .btn-check:focus-visible + .collection-icon-choice,
@@ -247,10 +212,6 @@
     &:hover .library-name {
         color: var(--#{$prefix}primary);
     }
-
-    .dropdown-menu {
-        max-width: calc(100vw - 2rem);
-    }
 }
 
 .library-tiles > li,
@@ -299,7 +260,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    color: #fff;
+    color: $white;
     font-size: 1.05rem;
 
     &:not([class*="bg-"]) {
@@ -369,6 +330,11 @@
     .bi {
         display: inline-block;
         width: 1em;
+    }
+
+    // Our own drawings fill their box: room to the dot before and the words after them
+    .own-icon {
+        margin-inline: .125em;
     }
 }
 
@@ -626,15 +592,5 @@
             width: 100%;
             min-height: 44px;
         }
-    }
-}
-
-// "Stop looking after it" in the quiet line under the title: a finger's height on a phone, a word in the line elsewhere
-.org-librarian-stop {
-    min-height: 44px;
-
-    @include media-breakpoint-up(md) {
-        min-height: 0;
-        padding-block: 0;
     }
 }

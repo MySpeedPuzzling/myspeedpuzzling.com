@@ -87,15 +87,22 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
 
 ### Agenda row anatomy
 
-`[date leaf] [name / edition name / place / tags] [when · ☆ · ⋯]`
+`[date tile] [name, edition name / place / by … / when · N going / tags] [☆ · ⋯]` - Jan's pick "The date first",
+2026-12-23. The lists are white cards, from edge to edge on a phone (`.ev-rows`, `.ev-lines`, `.ev-series-lines`). From
+992 px "In 10 days · 64 going" stands at the right of the name. Below that the place, the days left and "N going" are one line
+of facts, and so are a series line's place, number of editions and "Next: …": one that does not fit goes to the next line as a
+whole, without its dot (mixin `ev-flow`).
 
-- **Date leaf**: weekday band (`SAT–SUN`), day (`10–11`), month (`OCT`, `OCT–NOV` across months). Band colour: coral
-  in person, blue online, grey past or no date ("TBA"). The year lives in the month header. Long-running occurrences
-  (over 14 days) show only the first day in the leaf and a "Runs until 7 Dec 2027" tag.
-- **Name**: the event name; for an edition the series name, then the edition name on its own line - left out when it
-  equals the series name (case-insensitive, as `CompetitionReference::displayName()`). The whole row opens its page.
-- **Place**: `[flag] City, Country`. The city is cut with an ellipsis when too long; the country is always shown in
-  full; a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
+- **Date tile** (`_date_leaf.html.twig`, one on the whole site): grey, weekday (`Sat–Sun`), day (`10–11`), month (`Oct`, `Oct–Nov`
+  across months); an outlined "TBA" without a date. No colour for in person or online: the place line says it in words
+  ("In person" where no city or country is known yet, `say_in_person`). The year lives in the month header.
+  Long-running occurrences (over 14 days) show only the first day in the tile and a "Runs until 7 Dec 2027" tag.
+- **Name**: the event name; for an edition the series name, then the edition name after a comma - left out when it
+  equals the series name (case-insensitive, as `CompetitionReference::displayName()`). Never cut: it wraps, long words
+  break (`ev-whole-name`). The whole row opens its page.
+- **The viewer's own event** (Going): a coral tint, a coral edge on the left, a white tile (`ev-row-going`).
+- **Place**: `[flag] City, Country`. It wraps like text and is never cut (the city may be a long
+  venue); a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
   only sign of the country. Online occurrences say "Online"; one with a country (`location_country_code`, which also
   sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: an organisation's virtual events only
   Canadian residents may enter) - with the country's name visually hidden after the word, flag and word on one line.
@@ -104,15 +111,18 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
   build the server's markup. `Place` keeps the country of an online occurrence (`EventRowFactory::place()`).
 - **Tags**: Waiting for approval (admins only, never a draft) · ✓ Going · Recurring (editions) · Who can enter (the
   organiser's text - an edition's own, else its series' - with a visually hidden "Who can enter:" before it) ·
-  registration state · Results (past) · Runs until … · "41 going".
-- **When**: "Live" (with the pulsing dot, long-running ones too), "Tomorrow", "This weekend" (a Fri–Sun of the current Monday-first week, so never next week's), "In 16 days"
+  registration state · Results (past) · Runs until … "41 going" is not a tag, it follows the when.
+- **When**: the label "Live now" (with the pulsing dot, long-running ones too), first among the tags; else in words, "Tomorrow", "This weekend" (a Fri–Sun of the current Monday-first week, so never next week's), "In 16 days"
   (up to 30 days; coral when ≤ 14).
 - **☆** follows the event (an edition's star follows its series). Guests get "Sign in to follow events and series."
   under the row. No star on past rows, nor on rows waiting for approval (admins only).
 - **⋯** only on rows the viewer can manage (and on every row for admins).
 
+**A past event** (`_archive_line.html.twig`) is the same, only quieter: the date in words in the tile's column, a thin name that
+wraps, the place, "Results" with the cup beside it (under it where both do not fit; at the right end from 768 px).
+
 **Month roll-up**: several upcoming editions of one series in the same month are **one row**: the series name,
-"3 sessions" and a date chip per edition (each chip opens its edition page; the name opens the series page). The leaf
+"3 sessions" and a date chip per edition (each chip opens its edition page; the name opens the series page). The tile
 shows the first date. Sessions of one edition (rounds on separate days, see "Dates") roll up the same way, a chip
 per session linking `#round-<id>` on the edition page. Live editions are never rolled up (they are under Live). At most
 **6 chips** (`EventsPageBuilder::MAX_SESSION_CHIPS`), then **"+N more →"** to the series page - the row still stands

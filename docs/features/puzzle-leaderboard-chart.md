@@ -6,14 +6,21 @@ Code: `src/Component/Chart/PuzzleTimesChart.php`, `src/Services/LeaderboardHisto
 `assets/controllers/leaderboard_chart_controller.js`, `src/Component/PuzzleTimes.php`,
 `templates/components/PuzzleTimes.html.twig`, `templates/components/Chart/PuzzleTimesChart.html.twig`.
 
+## Update 2026-12-24: the list of times
+
+The table below the chart is the shared list of times (`list-of-times.md`: its look, its facts, the two gaps). "Jump to me" under
+the chart became the line "#143 of 1,891 · top 7.6 % · My row"; "Show 100 more" and "Show all" are the shared end of a list
+(`_show_more.html.twig`): "Show all" is offered up to 500 times. Which rows show, and when, stays as described here.
+
 ## Update 2026-10-02: numbers strip and the puzzle header
 
 Jan's redesign of the puzzle page (mobile first, designs on a claude.ai canvas):
 
 - Under the Solo / Pair / Team tabs (since 2026-12-23 with the prediction card between them - one switch for both,
-  `insights/estimates.md` "One switch") a strip of numbers **for the selected tab**: Fastest · Median · Average · Your
-  best (with "#rank of total", a tap jumps to the viewer's row; with any pair or team in Pair/Team). The Average stays next
-  to one's own best (2026-10-19, a player missed it once they had a time); four cells fold into 2 × 2 below 576 px. It
+  `insights/estimates.md` "One switch") the numbers **for the selected tab**: Your best (with
+  "#rank of total", a tap jumps to the viewer's row; with any pair or team in Pair/Team) · Fastest · Median · Average. The Average stays next
+  to one's own best (2026-10-19, a player missed it once they had a time); since 2026-12-24 it is
+  the shared card of `docs/design-system/numbers.md`, one's own time on top on a phone and first in the row on a wide page. It
   lives in the Live component, so a tab switch re-renders it with the list and chart.
 - The old "my attempts" card became one slim line under the strip: latest time (or "My time") with its edit button, then
   the gap to the next milestone ("faster than N %" left 2026-10-20 for the rank share, see below) - parts that do not fit move to the next line whole, the "·" shows only
@@ -328,7 +335,7 @@ the reasoning of 2026-09-30.)*
   - Rank: the same tie rule as the table (equal time = rank of the row above); it used to be the position, which could disagree.
   - **Rank share (feature request #281, 2026-10-20):** every rank on a puzzle - the "Your best" cell, the profile's results
     chip, the result detail's chip, the recap after adding a time - is followed by `_rank_share.html.twig`: a short bar
-    (filled with the share of the others behind) + "top 14.7 %". `Value\RankShare` is the one rule: rank ÷ total rounded
+    (filled with the share of the others behind; not in the "Your best" cell) + "top 14.7 %". `Value\RankShare` is the one rule: rank ÷ total rounded
     **up** (never better than the truth), one decimal, two under 1 % ("top 0.22 %"), #1 = "fastest", nothing below 10 on
     the list, shown in the bottom half too (the rank next to it says the same - Jan). It replaced "faster than N %" (one
     percentage per screen). Chips (`_rank_chip.html.twig`) let the share drop under the rank whole on a narrow row; the

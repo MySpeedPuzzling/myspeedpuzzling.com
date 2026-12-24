@@ -20,9 +20,9 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-group-times-page" data-import-flow-screen="not_added_times">
     <turbo-frame id="import-group-times">
-        <div class="card card-body shadow-sm mb-3" data-testid="import-group-times-summary"
+        <div class="card card-body mb-3" data-testid="import-group-times-summary"
              data-rows="{{ summary.rows }}" data-looked-at="{{ summary.lookedAt }}" data-faster="{{ summary.faster }}" data-slower="{{ summary.slower }}" data-most="{{ summary.most }}">
-            <h2 class="h6 mb-2">{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|format_number}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|format_number}) }}</h2>
             {% if summary.rows == 0 %}
                 <p class="fs-sm text-muted mb-0">{{ 'data_import.group.flash.nothing'|trans }}</p>
             {% else %}
@@ -37,15 +37,13 @@
                         <p class="fs-sm mb-1" data-testid="import-group-times-slower">{{ 'data_import.group.times.slower_range'|trans({'%from%': summary.slowerFrom|format_number({max_fraction_digit: 1}), '%to%': summary.slowerTo|format_number({max_fraction_digit: 1})}) }}</p>
                     {% endif %}
                     {% if summary.most is not null %}
-                        <p class="alert alert-info fs-sm mt-2 mb-2" data-testid="import-group-times-most">
-                            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ ('data_import.group.times.most_' ~ summary.most)|trans }}
-                        </p>
+                        <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: ('data_import.group.times.most_' ~ summary.most)|trans, testid: 'import-group-times-most'}, with_context = false) }}</div>
                     {% endif %}
                     {% if summary.examples is not empty %}
                         <p class="fs-sm fw-medium mt-2 mb-2">{{ 'data_import.group.times.examples'|trans }}</p>
                         <div class="d-flex flex-column gap-3 mb-3">
                             {% for example in summary.examples %}
-                                <div class="border rounded-3 p-2" data-testid="import-group-times-example" data-direction="{{ example.direction }}">
+                                <div class="grey-tile p-2" data-testid="import-group-times-example" data-direction="{{ example.direction }}">
                                     {{ include('data_import/_add_row.html.twig', {row: example.row}) }}
                                     {% if example.expected is not null %}
                                         <p class="fs-sm text-muted mt-1 mb-0">
@@ -70,7 +68,7 @@
                     <input type="hidden" name="code" value="unusual_time">
                     {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
                     {% if also > 0 %}
-                        <fieldset class="border rounded-3 p-2 mb-3" data-testid="import-group-times-also" data-rows="{{ also }}" data-stands="{{ said_stands|default(false) ? 1 : 0 }}">
+                        <fieldset class="mb-3" data-testid="import-group-times-also" data-rows="{{ also }}" data-stands="{{ said_stands|default(false) ? 1 : 0 }}">
                             {% if said_stands|default(false) %}
                                 <p class="fs-sm mb-0">{{ 'data_import.once.also_said.stands'|trans({'%number%': also|format_number}) }}</p>
                             {% else %}
@@ -88,11 +86,11 @@
                         <button type="submit" name="action" value="add_anyway" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-group-times-right">
                             {{ 'data_import.group.times.right'|trans({'%number%': summary.rows|format_number}) }}
                         </button>
-                        <button type="submit" name="action" value="leave_out" class="btn btn-link text-wrap" style="min-height: 44px;" data-testid="import-group-times-leave_out" formnovalidate
+                        <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-group-times-leave_out" formnovalidate
                                 formaction="{{ path('data_import_group_answer_start', {importId: import.importId, request: request_ids.leave_out}) }}">
                             {{ 'data_import.group.times.leave_out'|trans({'%number%': summary.rows|format_number}) }}
                         </button>
-                        <a href="{{ path('data_import_not_added', scope) }}" class="btn btn-link text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
+                        <a href="{{ path('data_import_not_added', scope) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
                             {{ 'data_import.group.times.one_by_one'|trans }}
                         </a>
                     </div>

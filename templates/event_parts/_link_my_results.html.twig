@@ -5,7 +5,7 @@
     Variables: link_my_results (null|int), event
 #}
 {% if link_my_results|default(null) is not null %}
-    <div class="d-flex flex-wrap align-items-center gap-2 border rounded-3 px-3 py-2 mb-3" data-link-my-results>
+    <div class="card flex-row flex-wrap align-items-center gap-2 px-3 py-2 mb-3" data-link-my-results>
         <i class="ci-link text-primary" aria-hidden="true"></i>
         <span class="flex-grow-1 small" style="min-width: 12rem;">
             <span class="fw-semibold">{{ 'event_wizard_backfill.event_page.title'|trans }}</span>

@@ -17,7 +17,7 @@
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="data-import-new-page">
-    <h1 class="h3 mb-2">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.new.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.new.title'|trans }}</h1>
     <p class="text-muted">{{ 'data_import.new.intro'|trans }}</p>
 
     {% if held is not empty %}
@@ -25,36 +25,34 @@
         {{ include('data_import/_places_taken.html.twig', {held: held, limit: places}) }}
     {% endif %}
 
-    <div class="card card-body shadow-sm mb-3" data-testid="import-google-card">
-        <h2 class="h5"><i class="bi bi-link-45deg me-1"></i>{{ 'data_import.google.title'|trans }}</h2>
+    <div class="card card-body mb-3" data-testid="import-google-card">
+        <h2 class="part-title mb-2">{{ 'data_import.google.title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
 
             {# One form, one import: sent twice (a double click), the second answers the first's import #}
             <input type="hidden" name="import_id" value="{{ google_import_id }}">
 
-            <label for="data-import-google-link" class="form-label">{{ 'data_import.google.link_label'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'data_import.google.link_label'|trans, for: 'data-import-google-link'}, with_context: false) }}
             <input type="url" inputmode="url" id="data-import-google-link" name="google_link" value="{{ google_link }}"
-                   class="form-control{{ link_refusal is not null ? ' is-invalid' }}" style="font-size: 16px; min-height: 44px;"
+                   class="form-control{{ link_refusal is not null ? ' is-invalid' }}"
                    placeholder="https://docs.google.com/spreadsheets/d/…" maxlength="2000" required
                    autocomplete="off" autocapitalize="off" spellcheck="false"
                    aria-describedby="data-import-google-help{{ link_refusal is not null ? ' data-import-google-error' }}"{{ link_refusal is not null ? ' aria-invalid="true"' }}>
             {% if link_refusal is not null %}
-                <div id="data-import-google-error" class="invalid-feedback d-block" role="alert" data-testid="import-link-refusal">{{ link_refusal }}</div>
+                {{ include('form/_error.html.twig', {words: link_refusal, id: 'data-import-google-error', attributes: {role: 'alert', 'data-testid': 'import-link-refusal'}}, with_context: false) }}
             {% endif %}
             <div id="data-import-google-help" class="form-text">
                 {{ 'data_import.google.share_hint'|trans }}
-                <span class="fw-semibold text-nowrap">{{ 'data_import.google.share_steps'|trans }}</span>
+                <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span>
             </div>
 
-            <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-testid="import-google-submit">
-                <i class="bi bi-cloud-download me-1"></i>{{ 'data_import.google.submit'|trans }}
-            </button>
+            {{ include('form/_end.html.twig', {main: 'data_import.google.submit'|trans, main_attributes: {'data-testid': 'import-google-submit'}}, with_context: false) }}
         </form>
     </div>
 
-    <div class="card card-body shadow-sm mb-3">
-        <h2 class="h5"><i class="bi bi-file-earmark-arrow-up me-1"></i>{{ 'data_import.new.file_title'|trans }}</h2>
+    <div class="card card-body mb-3">
+        <h2 class="part-title mb-2">{{ 'data_import.new.file_title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post" enctype="multipart/form-data"
               data-controller="data-import-upload"
               data-action="submit->data-import-upload#submit"
@@ -69,35 +67,36 @@
             {# Filled by the script when it started an upload and falls back to this form: the same import goes on #}
             <input type="hidden" name="import_id" value="" data-data-import-upload-target="importId">
 
-            <label for="data-import-file" class="form-label">{{ 'data_import.new.file_label'|trans }}</label>
-            <input type="file" id="data-import-file" name="file" class="form-control" style="font-size: 16px; min-height: 44px;"
+            {{ include('form/_label.html.twig', {words: 'data_import.new.file_label'|trans, for: 'data-import-file'}, with_context: false) }}
+            <input type="file" id="data-import-file" name="file" class="form-control"
                    {% if accept %}accept="{{ accept }}" {% endif %}required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
             <div id="data-import-file-help" class="form-text">{{ 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}) }}</div>
 
-            <div class="alert alert-danger fs-sm mt-3 mb-0" role="alert" data-data-import-upload-target="error" data-testid="import-refusal"{{ refusal is null ? ' hidden' }}>{{ refusal }}</div>
-
+            {# The script writes the words and shows or hides them, the notice around them follows (_notice.scss) #}
+            <div class="notice-by-script">
+                {% embed '_notice.html.twig' with {kind: 'problem', inside: true, refusal: refusal} only %}
+                    {% block body %}<p role="alert" data-data-import-upload-target="error" data-testid="import-refusal"{{ refusal is null ? ' hidden' }}>{{ refusal }}</p>{% endblock %}
+                {% endembed %}
+            </div>
             {# The file is up but the check could not be reached - never a dead end: the import's page finishes it #}
-            <div class="alert alert-warning fs-sm mt-3 mb-0" role="alert" data-data-import-upload-target="arrived" data-testid="import-arrived" hidden>
-                {{ 'data_import.new.arrived'|trans }}
-                <a href="{{ path('data_imports') }}" class="alert-link" data-data-import-upload-target="arrivedLink">{{ 'data_import.new.arrived_link'|trans }}</a>
+            <div class="mt-3" role="alert" data-data-import-upload-target="arrived" data-testid="import-arrived" hidden>
+                {{ include('_notice.html.twig', {
+                    kind: 'waiting',
+                    inside: true,
+                    text: 'data_import.new.arrived'|trans,
+                    link: {url: path('data_imports'), label: 'data_import.new.arrived_link'|trans, attributes: {'data-data-import-upload-target': 'arrivedLink'}},
+                }, with_context = false) }}
             </div>
-
             <div class="mt-3" data-data-import-upload-target="progress" hidden>
-                <div class="progress" style="height: 10px;">
-                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-data-import-upload-target="bar"></div>
-                </div>
-                <div class="fs-sm text-muted mt-1" aria-live="polite" data-data-import-upload-target="status"></div>
+                {% set upload_name %}<span role="status" data-data-import-upload-target="status"></span>{% endset %}
+                {% set upload_number %}<span data-data-import-upload-target="number"></span>{% endset %}
+                {{ include('_progress.html.twig', {name: upload_name, number: upload_number, percent: 0, you: true, fill: {'data-data-import-upload-target': 'bar'}}, with_context = false) }}
             </div>
 
-            <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-data-import-upload-target="submit">
-                {{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.new.submit'|trans }}
-            </button>
+            {{ include('form/_end.html.twig', {main: 'data_import.new.submit'|trans, main_attributes: {'data-data-import-upload-target': 'submit'}}, with_context: false) }}
         </form>
     </div>
 
-    <div class="alert alert-info fs-sm d-flex gap-2">
-        <i class="bi bi-info-circle flex-shrink-0"></i>
-        <span>{{ 'data_import.nothing_until_add'|trans }} {{ 'data_import.new.kept_note'|trans({'%days%': keep_days}) }}</span>
-    </div>
+    {{ include('_notice.html.twig', {kind: 'info', text: 'data_import.nothing_until_add'|trans ~ ' ' ~ 'data_import.new.kept_note'|trans({'%days%': keep_days})}, with_context = false) }}
 </div>
 {% endblock %}

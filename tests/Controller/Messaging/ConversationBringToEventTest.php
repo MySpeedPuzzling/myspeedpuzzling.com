@@ -214,7 +214,7 @@ final class ConversationBringToEventTest extends WebTestCase
         self::assertTrue($this->isBrought(SellSwapListItemFixture::SELLSWAP_01, self::PRAGUE));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString("Noted, you're bringing Puzzle 1 to Puzzle Meetup Prague · Puzzle Meetup #1.", $crawler->filter('#main-content > .container > .alert-success')->text());
+        self::assertStringContainsString("Noted, you're bringing Puzzle 1 to Puzzle Meetup Prague · Puzzle Meetup #1.", $crawler->filter('#toast-container > [data-flash="success"]')->text());
     }
 
     public function testOnlyTheSellerMayBringIt(): void

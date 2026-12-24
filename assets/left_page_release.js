@@ -20,13 +20,18 @@
 //   releaseResponsivePictures() for every copy it drops (measured in real Chromium, docs/features/mobile-apps/performance.md).
 
 // A transition of Bootstrap 5.2 ends in a callback on the instance (`_queueCallback`): one disposed before it ran meets
-// an emptied instance and throws (the apps' error beacon reported it, puzzle_filters_controller.js). The longest
+// an emptied instance and throws (the apps' error beacon reported it, filter_sheet_controller.js). The longest
 // transition is 0.35 s and Bootstrap's own fallback timer fires 5 ms after it.
 export const TRANSITION_SETTLED_MS = 600;
 
 /** True while the instance has a show / hide on its way */
 function isTransitioning(instance, element) {
     if (instance._isTransitioning === true) {
+        return true;
+    }
+
+    // A closed Modal has one more to come: its flag is off already while the grey behind it still fades
+    if (instance._isShown === false && instance._backdrop?._isAppended === true) {
         return true;
     }
 

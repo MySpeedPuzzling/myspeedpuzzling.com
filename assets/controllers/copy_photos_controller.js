@@ -14,7 +14,7 @@ import { probePhoto } from '../photo_readability.js';
  * - **Adding**: several photos at once (up to the places left), each shrunk like every photo of the site
  *   (assets/image_compression.js - what its EXIF said read first, assets/photo_metadata.js) and uploaded in the
  *   background straight to object storage (assets/photo_upload.js - retries, stall watchdog), a tile with a progress
- *   ring for each. Once up, its token is POSTed to the attach route; the answer is a Turbo Stream that replaces the
+ *   bar for each. Once up, its token is POSTed to the attach route; the answer is a Turbo Stream that replaces the
  *   section (#copy-photos-<item>). Attaches go one after the other. Whatever cannot be uploaded in the background (the
  *   kill switch DIRECT_PHOTO_UPLOADS, a refused start, a store this browser cannot reach) is sent as a file to the
  *   upload route instead - the plain form's path; an upload that gave up on the connection offers "Try again".
@@ -37,7 +37,6 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'imag
 const URL_MARGIN_MS = 3 * 60 * 1000;
 // How far a finger travels before it counts as a swipe in the lightbox (down to close: 1.6× that)
 const SWIPE_MIN_PX = 50;
-const RING_LENGTH = 100;
 
 /** itemId → Map(key → entry): the uploads of an item, whatever happens to the element that started them */
 const uploadsByItem = new Map();
@@ -139,11 +138,11 @@ function buildTile(entry) {
     tile.innerHTML = `
         <div class="copy-photo-frame">
             <img class="copy-photo-preview" alt="" width="480" height="480" hidden>
-            <div class="copy-photo-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-                <svg viewBox="0 0 36 36" aria-hidden="true">
-                    <circle class="copy-photo-progress-track" cx="18" cy="18" r="15.9155"></circle>
-                    <circle class="copy-photo-progress-bar" cx="18" cy="18" r="15.9155" pathLength="${RING_LENGTH}" stroke-dasharray="${RING_LENGTH}" stroke-dashoffset="${RING_LENGTH}"></circle>
-                </svg>
+            <div class="copy-photo-progress">
+                <span class="copy-photo-percent" aria-hidden="true"></span>
+                <span class="progress-line progress-line--you progress-line--small">
+                    <span class="progress-line__track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span class="progress-line__fill" style="width: 0%"></span></span>
+                </span>
             </div>
             <div class="copy-photo-pending-note" hidden>
                 <span class="copy-photo-pending-text"></span>
@@ -167,7 +166,8 @@ function renderTile(entry) {
     const tile = entry.tile;
     const preview = tile.querySelector('.copy-photo-preview');
     const progress = tile.querySelector('.copy-photo-progress');
-    const bar = tile.querySelector('.copy-photo-progress-bar');
+    const bar = tile.querySelector('.progress-line__track');
+    const number = tile.querySelector('.copy-photo-percent');
     const note = tile.querySelector('.copy-photo-pending-note');
     const text = tile.querySelector('.copy-photo-pending-text');
     const retryButton = tile.querySelector('.copy-photo-pending-retry');
@@ -182,14 +182,16 @@ function renderTile(entry) {
     const percent = entry.upload ? entry.upload.percent : (entry.percent || 0);
 
     progress.hidden = !busy;
-    progress.classList.toggle('is-indeterminate', busy && !determinate);
+    // No number yet (the photo is prepared, waits for the connection or is being saved): the bar moves
+    progress.querySelector('.progress-line').classList.toggle('progress-line--moving', busy && !determinate);
+    number.textContent = determinate ? `${percent} %` : '';
     tile.setAttribute('aria-busy', busy ? 'true' : 'false');
 
     if (determinate) {
-        progress.setAttribute('aria-valuenow', String(percent));
-        bar.setAttribute('stroke-dashoffset', String(RING_LENGTH - percent));
+        bar.setAttribute('aria-valuenow', String(percent));
+        bar.firstElementChild.style.width = `${percent}%`;
     } else {
-        progress.removeAttribute('aria-valuenow');
+        bar.removeAttribute('aria-valuenow');
     }
 
     const failures = { failed: texts.failed, notsaved: texts.not_saved, unreadable: texts.unreadable };
@@ -310,7 +312,7 @@ function attach(entry) {
     });
 }
 
-/** The photo as a file to the upload route - the plain form's path, with a progress ring */
+/** The photo as a file to the upload route - the plain form's path, with a bar */
 function sendFile(entry) {
     if (entry.dismissed || !entry.file) {
         return;
@@ -869,6 +871,11 @@ export default class extends Controller {
     }
 
     outsideClick(event) {
+        // "Delete this photo?" lies over the page: after its Cancel the menu is still there, and the focus back in it
+        if (event.target instanceof Element && event.target.closest('#question')) {
+            return;
+        }
+
         this.menuTargets.forEach((menu) => {
             if (menu.open && !menu.contains(event.target)) {
                 this.closeMenu(menu);
@@ -878,15 +885,6 @@ export default class extends Controller {
 
     closeMenu(menu) {
         menu.open = false;
-        menu.querySelectorAll('details[open]').forEach((inner) => {
-            inner.open = false;
-        });
-    }
-
-    closeMenus(event) {
-        const menu = event?.currentTarget?.closest('.copy-photo-menu');
-        this.menuTargets.forEach((one) => this.closeMenu(one));
-        menu?.querySelector('summary')?.focus();
     }
 
     keydown(event) {

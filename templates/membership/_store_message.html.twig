@@ -1,0 +1,8 @@
+{# What the store answered, under the buttons: store_subscription_controller.js shows the one of its tone and writes the words #}
+{% for tone, kind in {warning: 'waiting', info: 'info', success: 'done'} %}
+    <div role="status" hidden data-store-subscription-target="message" data-tone="{{ tone }}">
+        {% embed '_notice.html.twig' with {kind: kind, inside: true} only %}
+            {% block body %}<p data-role="message"></p>{% endblock %}
+        {% endembed %}
+    </div>
+{% endfor %}

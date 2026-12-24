@@ -246,6 +246,12 @@
     }
 }
 
+// Something waits for the player: the colours of a notice that waits
+.ns-row-waiting .ns-row-icon {
+    background: $warning-tint;
+    color: $warning-ink;
+}
+
 // A form with one button is a row of its own
 form.ns-row-action {
     margin: 0;
@@ -386,7 +392,7 @@ form.ns-row-action {
     }
 
     .bi {
-        color: $success;
+        color: $success-ink;
     }
 }
 
@@ -597,6 +603,11 @@ form.ns-row-action {
 .set-fields {
     display: grid;
     gap: .875rem;
+}
+
+// The first field stands as far below the title of its part as from the next field (the apps' lists have their own space)
+.ns-web :is(.ns-section-title, .ns-section-lead) + .set-fields {
+    margin-top: .875rem;
 }
 
 .set-field,
@@ -822,6 +833,11 @@ html.native-keyboard-up .set-save.is-stuck {
         color: $white;
     }
 
+    .ns-row-waiting .ns-row-icon {
+        background: $warning-ink;
+        color: $white;
+    }
+
     .ns-row-open:active {
         background: $gray-300;
     }
@@ -975,6 +991,8 @@ html.native-keyboard-up .set-save.is-stuck {
 .ns-android {
     .ns-lead {
         margin-bottom: .25rem;
+
+        + .notice { margin-top: .75rem; }
     }
 
     .ns-section-lead {

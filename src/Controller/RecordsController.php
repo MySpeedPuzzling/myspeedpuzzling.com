@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayersPerCountry;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\RecordsFilter;
+use SpeedPuzzling\Web\Value\RecordsFilterPills;
 use SpeedPuzzling\Web\Value\RecordsPeriod;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +30,8 @@ final class RecordsController extends AbstractController
     public function __construct(
         readonly private GetPlayersPerCountry $getPlayersPerCountry,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private EventsPageDates $eventsPageDates,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -70,12 +77,12 @@ final class RecordsController extends AbstractController
         $isMember = $profile !== null && $profile->activeMembership;
         $filter = RecordsFilter::fromRequest($request, $isMember, $pathType, $pathPieces, $pathCountry);
 
-        // /records naming a preset board without filters is that board
-        if ($route === 'records' && $filter->isIndexable() && $filter->lockedAsked === []) {
-            $link = $filter->link();
-
-            return $this->redirectToRoute($link['route'], $link['params']);
+        // /records naming a preset board is that board, its filters with it (the sheet's form is sent to /records)
+        if ($route === 'records' && $filter->presetRoute() !== null && $filter->lockedAsked === []) {
+            return $this->redirect($this->address($filter));
         }
+
+        $noFilters = $filter->with(period: RecordsPeriod::AllTime, firstTryOnly: false, unboxedOnly: false);
 
         $canonical = $filter->canonical();
 
@@ -84,9 +91,11 @@ final class RecordsController extends AbstractController
             'board_filter_params' => $filter->filterParams(withCountry: false),
             'canonical_url' => $this->generateUrl($canonical['route'], $canonical['params'], 0),
             // Only members pick a country
-            'countries' => $isMember ? $this->getPlayersPerCountry->count() : [],
+            'countries' => $isMember ? $this->countries($request->getLocale()) : [],
             'is_member' => $isMember,
             'periods' => RecordsPeriod::cases(),
+            'filter_pills' => RecordsFilterPills::of($filter, $isMember, $this->clock->now(), $this->ownDates($filter), $request->getLocale(), $this->address(...)),
+            'filters_clear_url' => $this->address($isMember ? $noFilters->withoutCountry() : $noFilters),
         ]);
 
         if ($filter->isIndexable() === false) {
@@ -94,5 +103,35 @@ final class RecordsController extends AbstractController
         }
 
         return $response;
+    }
+
+    /**
+     * @return list<array{code: string, name: string, count: int}>
+     */
+    private function countries(string $locale): array
+    {
+        $playersByCode = [];
+
+        foreach ($this->getPlayersPerCountry->count() as $players) {
+            if ($players->countryCode !== null) {
+                $playersByCode[$players->countryCode->name] = $players->playersCount;
+            }
+        }
+
+        return CountryFilterOptions::withCounts($playersByCode, $locale);
+    }
+
+    private function address(RecordsFilter $filter): string
+    {
+        $link = $filter->link();
+
+        return $this->generateUrl($link['route'], $link['params']);
+    }
+
+    private function ownDates(RecordsFilter $filter): string
+    {
+        $day = fn (null|DateTimeImmutable $day): string => $day !== null ? $this->eventsPageDates->format($day, 'yMMMd') : '…';
+
+        return $day($filter->customFrom) . ' – ' . $day($filter->customTo);
     }
 }

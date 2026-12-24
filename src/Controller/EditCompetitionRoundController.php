@@ -361,7 +361,7 @@ final class EditCompetitionRoundController extends AbstractController
         $revealedRightAway = array_filter($revealed, static fn (array $item): bool => $item['revealsAt'] === null);
 
         if ($revealedRightAway !== []) {
-            $this->addFlash('warning', $this->translator->trans('competition.reveal.flash.round_updated_revealed', [
+            $this->addFlash('success', $this->translator->trans('competition.reveal.flash.round_updated_revealed', [
                 '%puzzles%' => implode(', ', array_column($revealedRightAway, 'name')),
             ]));
         }

@@ -29,9 +29,11 @@ $ns-ios-footnote: #6d6d72;
 
 .ns-section-title {
     margin: 0 0 .5rem;
-    font-size: 1.0625rem;
-    font-weight: $font-weight-semibold;
+    // The heading of every page on the web; the apps have the section names of their own settings below
     color: $gray-900;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 }
 
 .ns-section-subtitle {
@@ -140,7 +142,7 @@ $ns-ios-footnote: #6d6d72;
     color: $gray-800;
 
     .bi {
-        color: $success;
+        color: $success-ink;
     }
 }
 
@@ -508,39 +510,4 @@ body.ns-body-ios {
         width: 2.5em;
         height: 1.375em;
     }
-}
-
-// The notifications page: the one-time offer and the empty state (templates/notifications.html.twig)
-.push-offer-body {
-    display: flex;
-    gap: .875rem;
-}
-
-.push-offer-icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    background: tint-color($primary, 88%);
-    color: $primary;
-    font-size: 1.125rem;
-}
-
-.push-offer-text {
-    min-width: 0;
-}
-
-.push-offer-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: .5rem;
-    margin-top: .75rem;
-}
-
-.notifications-empty-icon {
-    font-size: 2.5rem;
-    color: $gray-500;
 }

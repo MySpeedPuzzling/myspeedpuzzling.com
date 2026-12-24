@@ -1,33 +1,12 @@
-    <ul class="nav nav-tabs mb-4 small-tabs">
-        <li class="nav-item">
-            <a class="nav-link {{ active_tab == 'conversations' ? 'active' : '' }}" href="{{ path('conversations_list') }}">
-                {{ 'messaging.conversations'|trans }}
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {{ active_tab == 'requests' ? 'active' : '' }}" href="{{ path('conversations_list', {tab: 'requests'}) }}">
-                {{ 'messaging.requests'|trans }}
-                {% if pending_count > 0 %}
-                    {{ include('_label.html.twig', {kind: 'unread', label: pending_count, class: 'ms-1'}, with_context = false) }}
-                {% endif %}
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {{ active_tab == 'ignored' ? 'active' : '' }}" href="{{ path('conversations_list', {tab: 'ignored'}) }}">
-                {{ 'messaging.ignored'|trans }}
-                {% if ignored_count > 0 %}
-                    {{ include('_label.html.twig', {kind: 'count', label: ignored_count, class: 'ms-1'}, with_context = false) }}
-                {% endif %}
-            </a>
-        </li>
-    </ul>
+    {{ include('_tabs.html.twig', {label: 'messaging.title'|trans, tabs: [
+        {label: 'messaging.conversations'|trans, url: path('conversations_list'), active: active_tab == 'conversations'},
+        {label: 'messaging.requests'|trans, url: path('conversations_list', {tab: 'requests'}), active: active_tab == 'requests', waiting: pending_count},
+        {label: 'messaging.ignored'|trans, url: path('conversations_list', {tab: 'ignored'}), active: active_tab == 'ignored', count: ignored_count > 0 ? ignored_count : null},
+    ]}, with_context = false) }}
 
     {% if active_tab == 'ignored' %}
         {% if ignored_conversations is empty %}
-            <div class="text-center py-5 text-muted">
-                {{ own_icon('hidden', 'line', 'bi fs-1 d-block mb-3') }}
-                <p>{{ 'messaging.no_ignored_conversations'|trans }}</p>
-            </div>
+            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.ignored'|trans}, with_context = false) }}
         {% else %}
             <div class="row g-3">
                 {% for conversation in ignored_conversations %}
@@ -37,10 +16,7 @@
         {% endif %}
     {% elseif active_tab == 'requests' %}
         {% if pending_requests is empty %}
-            <div class="text-center py-5 text-muted">
-                <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-                <p>{{ 'messaging.no_pending_requests'|trans }}</p>
-            </div>
+            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.message_requests'|trans}, with_context = false) }}
         {% else %}
             <div class="row g-3">
                 {% for request in pending_requests %}
@@ -50,12 +26,9 @@
         {% endif %}
     {% else %}
         {% if conversations is empty %}
-            <div class="text-center py-5 text-muted">
-                {{ own_icon('chat', 'line', 'bi fs-1 d-block mb-3') }}
-                <p>{{ 'messaging.no_conversations_yet'|trans }}</p>
-            </div>
+            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.conversations'|trans}, with_context = false) }}
         {% else %}
-            <div class="list-group shadow-custom">
+            <div class="card list-group list-group-flush">
                 {% for conversation in conversations %}
                     {{ include('messaging/_conversation_list_item.html.twig') }}
                 {% endfor %}

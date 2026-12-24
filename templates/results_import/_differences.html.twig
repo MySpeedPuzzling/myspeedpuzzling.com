@@ -5,7 +5,7 @@
 #}
 {% set pieces_count = item.puzzle ? item.puzzle.piecesCount : null %}
 <section class="mb-4" data-results-import-differences>
-    <h2 class="h5 mb-2">{{ 'results_import.differences.heading'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'results_import.differences.heading'|trans }}</h2>
 
     {% if item.eventChanges is not empty %}
         <ul class="list-unstyled small mb-3" data-results-import-event-changes>
@@ -37,7 +37,7 @@
                 <li class="list-group-item d-flex flex-wrap justify-content-between gap-2" data-results-import-team-change="{{ change.kind }}">
                     <div class="min-w-0">
                         <span class="fw-medium text-break">{{ change.teamName }}</span>
-                        {% if change.claimed %}<span class="badge text-bg-light border ms-1" data-results-import-claimed>{{ 'results_import.differences.claimed'|trans }}</span>{% endif %}
+                        {% if change.claimed %}{{ include('_label.html.twig', {label: 'results_import.differences.claimed'|trans, class: 'ms-1', attributes: {'data-results-import-claimed': ''}}, with_context = false) }}{% endif %}
                         <div class="text-muted">
                             {%- if change.kind == 'added' -%}
                                 {{ 'results_import.differences.added'|trans }}

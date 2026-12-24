@@ -29,14 +29,16 @@ batch with a puzzle already in the target.
 ## How it works
 
 - **Page** (`collections/detail.html.twig`, `can_select` = owner with an active membership): every card gets a
-  checkbox over its image's top left corner (`_puzzle_library_item.html.twig`, `selectable`), the list gets
+  checkbox over its image's top left corner (`_puzzle_library_item.html.twig`, `selectable`; `.collection-select-check`:
+  the forms' 24 px tick box, 44 px to touch, on a phone whole on the picture, 6 px in from its corner), the list gets
   `collections/_selection_bar.html.twig`. The comparison launcher pill is hidden while anything is selected (it sat
   under the bar).
   `collection_selection_controller.js`:
   - first tick shows the bar ("N selected", plural from `browser_translation()`); while anything is selected a tap on
     a card toggles it instead of following its links, and the card menus are hidden (one action at a time);
   - shift-click selects a range; Esc clears (not while a modal is open);
-  - "Select all" picks the cards the filters show; selected cards hidden by a later filter stay selected;
+  - "Select all" picks every card that matches the filters, also those that wait behind "Show 50 more"
+    (`assets/rows_in_steps.js`: 50 rows show at first) - the bar and the question name the number; selected cards hidden by a later filter stay selected;
   - the bar is a form: Move / Copy / Remove post `puzzleIds[]` (+ stateless CSRF `collection_selection`) into
     `modal-frame`; after a successful modal submit (`data-collection-selection-form`) the selection is cleared.
   - Phones: the bar spans the screen; Select all, Copy, Lend and Remove sit behind ⋯.
@@ -118,7 +120,7 @@ How it works:
   the reserve streams keep the checkbox) has the checkbox on the card's corner, outside the puzzle link, and the
   "Reserved" badge moves aside. The bar is `_puzzle_selection_bar.html.twig` with a list of actions - the collection
   bar is one use of it. Lend/borrow: one selection over both tabs; "Select all" and shift-ranges take only shown
-  cards (`getClientRects()`: filtered out or on the other tab = not shown).
+  cards (`getClientRects()`: filtered out or on the other tab = not shown; a row that waits behind "Show 50 more" counts).
 - Routes (POST, members, 403 otherwise; an action the list does not have = 404): `puzzle_list_selected_action`
   (`/en/my-lists/{list}/selected/{action}`, `ApplyToSelectedListPuzzlesController`: confirm modal
   `puzzle_selection/confirm_modal.html.twig`, reserve/unreserve act at once), `puzzle_list_selected_add_to_collection`

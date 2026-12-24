@@ -20,15 +20,17 @@
 
     <div class="row pb-4">
         <div class="col-lg-8">
-            <h1 class="h2 text-break">{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}</h1>
+            <h1 class="page-title mb-2">{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}</h1>
             <p class="text-muted">{{ 'artists.edit.intro'|trans }}</p>
             <p><a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.edit.view_page'|trans }}</a></p>
 
-            <div class="card shadow my-3">
+            <div class="card my-3">
                 <div class="card-body">
+                    {% form_theme form 'form/fields.html.twig' %}
                     {{ form_start(form) }}
                         {{ form_errors(form) }}
-                        <div class="mb-3">
+                        {{ include('form/_fill_in.html.twig') }}
+                        <div class="field">
                             {{ form_label(form.photo) }}
                             {% set kept_photo = kept_photos.photo ?? null %}
                             {% if artist.photo is not null and kept_photo is null %}
@@ -41,8 +43,7 @@
                                 stash_field: 'photo',
                                 kept_photo: kept_photo,
                             }, with_context = false) }}
-                            {{ form_help(form.photo) }}
-                            {{ form_errors(form.photo) }}
+                            {% if form.photo.vars.errors|length == 0 %}{{ form_help(form.photo) }}{% endif %}
                         </div>
                         {% if artist.photo is not null %}
                             {{ form_row(form.removePhoto) }}
@@ -54,7 +55,11 @@
                             {{ form_row(form.countryCode) }}
                         </div>
                         {{ form_row(form.links) }}
-                        <button type="submit" class="btn btn-primary mt-2" data-artist-edit-submit>{{ 'artists.edit.form.save'|trans }}</button>
+                        {{ include('form/_end.html.twig', {
+                            main: 'artists.edit.form.save'|trans,
+                            main_attributes: {'data-artist-edit-submit': true},
+                            form: form,
+                        }, with_context: false) }}
                     {{ form_end(form) }}
                 </div>
             </div>
@@ -62,7 +67,7 @@
             {% if viewer_is_maintainer %}
                 <section class="card my-4" aria-labelledby="artist-leave-title" data-artist-leave>
                     <div class="card-body">
-                        <h2 class="h6" id="artist-leave-title">{{ 'artists.edit.leave.title'|trans }}</h2>
+                        <h2 class="part-title mb-2" id="artist-leave-title">{{ 'artists.edit.leave.title'|trans }}</h2>
                         <p class="small text-muted">{{ 'artists.edit.leave.description'|trans }}</p>
                         <form method="post" action="{{ path('artist_page_leave', {artistId: artist.id}) }}" data-turbo-confirm="{{ 'artists.edit.leave.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'artists.edit.leave.button'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('artist-page-leave-' ~ artist.id) }}">

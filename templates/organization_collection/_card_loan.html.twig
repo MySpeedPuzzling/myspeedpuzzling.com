@@ -18,7 +18,7 @@
     <div class="org-loan-actions">
         {% if lends and loan is not null %}
             {{ include('organization_collection/_return_button.html.twig', {collection_id: collection_id, loan: loan, puzzle_name: puzzle_name}, with_context = false) }}
-            <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-link text-muted" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.pass_on_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-pass-on">{{ 'organization_collection.lend.pass_on'|trans }}</a>
+            <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-secondary btn-hit" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.pass_on_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-pass-on">{{ 'organization_collection.lend.pass_on'|trans }}</a>
         {% elseif lends %}
             <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.button_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-lend" data-organization-loan-target="focus">
                 <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.button'|trans }}

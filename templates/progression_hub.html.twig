@@ -28,28 +28,28 @@
         {# A top-level page: no trail. The back button appears when the link that brought the reader here says where
            they came from (?return= - the user menu, the getting started tile, the explainers' links) #}
         {{ include('_page_crumbs.html.twig', {levels: []}) }}
-        <h1 class="h2 mb-1">{{ 'progression_hub.title'|trans }}</h1>
-        <p class="text-body-secondary mb-4">{{ 'progression_hub.intro'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'progression_hub.title'|trans }}</h1>
+        <p class="page-intro">{{ 'progression_hub.intro'|trans }}</p>
 
-        <h2 class="progression-hub-group">{{ 'progression_hub.group.just_you'|trans }}</h2>
+        <h2 class="part-title progression-hub-group">{{ 'progression_hub.group.just_you'|trans }}</h2>
         <div class="progression-hub-card">
             {{ _self.hub_row(xp_open ? path('xp_explainer') : null, 'bi-arrow-up-circle', 'level', 'progression_hub.level.title'|trans, 'progression_hub.level.text'|trans) }}
             {{ _self.hub_row(xp_open ? path('badges_overview') ~ '#how-achievements-work' : null, 'medal', 'achievements', 'progression_hub.achievements.title'|trans, 'progression_hub.achievements.text'|trans({'%count%': achievements_count})) }}
         </div>
 
-        <h2 class="progression-hub-group">{{ 'progression_hub.group.against_the_clock'|trans }}</h2>
+        <h2 class="part-title progression-hub-group">{{ 'progression_hub.group.against_the_clock'|trans }}</h2>
         <div class="progression-hub-card">
             {{ _self.hub_row(path('methodology') ~ '#msp-rating', 'place', 'competition', 'progression_hub.rating.title'|trans, 'progression_hub.rating.text'|trans) }}
             {{ _self.hub_row(path('methodology') ~ '#skill-tier', 'rank-expert', 'competition', 'progression_hub.skill_tier.title'|trans, 'progression_hub.skill_tier.text'|trans) }}
         </div>
 
-        <h2 class="progression-hub-group">{{ 'progression_hub.group.for_everyone'|trans }}</h2>
+        <h2 class="part-title progression-hub-group">{{ 'progression_hub.group.for_everyone'|trans }}</h2>
         <div class="progression-hub-card">
             {{ _self.hub_row(xp_open ? path('karma_explainer') : null, 'thumb', 'karma', 'progression_hub.karma.title'|trans, 'progression_hub.karma.text'|trans) }}
         </div>
 
         <div class="progression-hub-which">
-            <h2 class="h6 mb-1">{{ 'progression_hub.which.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'progression_hub.which.title'|trans }}</h2>
             <p class="mb-0">{{ 'progression_hub.which.text'|trans }}</p>
         </div>
 

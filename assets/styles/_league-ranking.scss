@@ -46,29 +46,8 @@
 .rk-rules {
     margin-bottom: 1rem;
 
-    .lg-chips {
+    .lg-rules {
         margin-bottom: .5rem;
-    }
-}
-
-.rk-how {
-    margin-bottom: .25rem;
-
-    > summary {
-        width: fit-content;
-        padding: .375rem 0;
-        color: $lg-coral-ink;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    ul {
-        margin: .25rem 0 .75rem;
-        padding-left: 1.125rem;
-    }
-
-    li {
-        margin-bottom: .25rem;
     }
 }
 
@@ -77,7 +56,7 @@
     margin: 0;
     overflow: hidden;
     border-radius: 14px;
-    background: #fff;
+    background: $white;
     // the /puzzle cards' shadow, literal so the embed compiles too (_league.scss `.lg-puzzle`)
     box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
     font-variant-numeric: tabular-nums;
@@ -153,8 +132,8 @@
     margin-left: .25rem;
     padding: .0625rem .4375rem;
     border-radius: 999px;
-    background: $lg-coral-ink;
-    color: #fff;
+    background: $lg-coral;
+    color: $white;
     font-size: .6875rem;
     font-weight: 600;
 }
@@ -289,7 +268,7 @@
 .standing-embed--dark {
     .rk-rows,
     .rk-row + .rk-row {
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
         background: transparent;
     }
 
@@ -400,7 +379,7 @@
     gap: .5rem;
 
     .btn[aria-pressed] {
-        border-color: $lg-coral-ink;
+        border-color: $lg-coral;
         background: $lg-coral-soft;
         color: $lg-coral-ink;
     }

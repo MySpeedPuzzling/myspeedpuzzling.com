@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -36,6 +37,7 @@ final class ResendEmailVerificationController extends AbstractController
     #[Route(
         path: '/resend-email-verification',
         name: 'resend_email_verification',
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['POST'],
     )]
     public function __invoke(Request $request, #[CurrentUser] UserAccount $userAccount): Response
@@ -71,7 +73,7 @@ final class ResendEmailVerificationController extends AbstractController
             return $this->back($request);
         }
 
-        $this->addFlash('success', $this->translator->trans('auth.verify_email.resend_sent'));
+        $this->addFlash('stays', $this->translator->trans('auth.verify_email.resend_sent'));
 
         return $this->back($request);
     }

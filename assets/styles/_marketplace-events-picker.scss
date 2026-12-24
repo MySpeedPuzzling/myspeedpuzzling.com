@@ -1,11 +1,11 @@
 // Marketplace at events: the "What will you bring?" picker and the listing form field. See docs/features/marketplace/11-events.md
 
-$event-offers-line: #e3e9ef;
-$event-offers-soft: #f3f5f9;
-$event-offers-dark: #2b3445;
+$event-offers-line: $gray-300;
+$event-offers-soft: $gray-200;
+$event-offers-dark: $gray-900;
 // The confirmation after "I'm going": green text on its tint is 5.4:1
-$event-offers-success: #17784f;
-$event-offers-success-soft: #e8faf2;
+$event-offers-success: $success-ink;
+$event-offers-success-soft: $success-tint;
 
 // ---- The picker page (templates/marketplace/event_offers_picker.html.twig) ----
 
@@ -37,7 +37,7 @@ $event-offers-success-soft: #e8faf2;
     height: 1.875rem;
     border-radius: 50%;
     background: $success;
-    color: #fff;
+    color: $white;
 }
 
 .event-offers-picker-eyebrow {
@@ -92,11 +92,11 @@ $event-offers-success-soft: #e8faf2;
     align-items: center;
     margin: 0;
     padding: .5625rem .75rem;
-    background: #fff;
+    background: $white;
     cursor: pointer;
 
     &:has(.event-offers-picker-check:checked) {
-        background: #fffafa;
+        background: mix($primary, $white, 3%);
     }
 
     @include media-breakpoint-up(sm) {
@@ -158,15 +158,6 @@ $event-offers-success-soft: #e8faf2;
     border-radius: .5rem;
 }
 
-.event-offers-picker-footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: .875rem;
-}
-
 // ---- The listing form field (templates/sell-swap/_event_fields.html.twig) ----
 
 .marketplace-events-form-check {
@@ -177,7 +168,7 @@ $event-offers-success-soft: #e8faf2;
     padding: .5rem .625rem;
     border: 1px solid $event-offers-line;
     border-radius: .375rem;
-    background: #fff;
+    background: $white;
 
     & + & {
         margin-top: .375rem;
@@ -224,34 +215,14 @@ $event-offers-success-soft: #e8faf2;
     .bi {
         flex: none;
         margin-top: .125rem;
-        color: #d63c42;
+        color: $primary-ink;
     }
 }
 
 // ---- "Bring to event" in a conversation (templates/messaging/_conversation_bring_to_event.html.twig) ----
 
-.conversation-bring-menu {
-    max-width: min(20rem, calc(100vw - 2rem));
-
-    .dropdown-header {
-        padding-top: .375rem;
-        padding-bottom: .375rem;
-        border-bottom: 0;
-        background: $event-offers-soft;
-        color: $gray-600;
-        font-size: .75rem;
-        white-space: normal;
-    }
-
-    .dropdown-item {
-        white-space: normal;
-    }
-}
-
-.conversation-bring-menu-going {
+.conversation-bring-going {
     display: block;
     margin-top: .125rem;
     color: $event-offers-success;
-    font-weight: 400;
-    text-transform: none;
 }

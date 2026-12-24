@@ -47,7 +47,7 @@ final class PlayerSolvedPuzzlesCollectionFilterTest extends WebTestCase
         $component->set('collection', CollectionFixture::COLLECTION_STRIPE_TREFL);
         $crawler = $component->render()->crawler();
         self::assertEqualsCanonicalizing(array_values(array_intersect($all, $trefl)), $this->shownPuzzles($crawler));
-        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text());
+        self::assertSame('1', $crawler->filter('.filter-pill-count')->text());
         self::assertCount(1, $crawler->filter('input[data-model="collection"][value="' . CollectionFixture::COLLECTION_STRIPE_TREFL . '"][checked]'));
 
         $component->set('collection', PlayerSolvedPuzzles::COLLECTION_MAIN);
@@ -95,7 +95,7 @@ final class PlayerSolvedPuzzlesCollectionFilterTest extends WebTestCase
 
         $chips = $crawler->filter('[data-model="collection"]')->each(static fn (Crawler $chip): string => (string) $chip->attr('value'));
         self::assertNotContains(CollectionFixture::COLLECTION_FAVORITES, $chips);
-        self::assertStringNotContainsString('Completed Favorites', $crawler->filter('.filters')->html());
+        self::assertStringNotContainsString('Completed Favorites', $crawler->filter('.filter-place')->html());
 
         $all = $this->shownPuzzles($crawler);
         $component->set('collection', CollectionFixture::COLLECTION_FAVORITES);

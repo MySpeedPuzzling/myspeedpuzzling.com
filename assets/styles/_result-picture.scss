@@ -211,7 +211,7 @@
 
 .rpe-canvas {
     border-radius: 10px;
-    box-shadow: 0 12px 34px -10px rgba(20, 26, 40, .5);
+    box-shadow: $shadow-picture-big;
     cursor: grab;
     display: block;
 

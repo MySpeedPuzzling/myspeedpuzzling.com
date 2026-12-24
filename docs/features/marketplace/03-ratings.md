@@ -116,8 +116,8 @@ Update via event handler when `TransactionRated` event fires.
 ## Controllers
 
 ```
-src/Controller/Rating/RateTransactionController.php     # GET+POST /en/rate-transaction/{soldSwappedItemId}
-src/Controller/Rating/PlayerRatingsController.php       # GET /en/player/{playerId}/ratings
+src/Controller/Rating/RateTransactionController.php     # GET+POST /en/rate-transaction/{soldSwappedItemId} (an address per language)
+src/Controller/Rating/PlayerRatingsController.php       # GET /en/player/{playerId}/ratings (an address per language)
 ```
 
 ## UI
@@ -133,15 +133,16 @@ Appears after marking as sold, or accessible from sold history and notifications
 │ 🧩 Ravensburger Sunset 1000pc       │
 │ Sold to: Puzzler Jane               │
 │                                      │
-│ Rating: ★★★★☆  (click to select)    │
+│ Rating*                              │
+│ ★★★★☆  (click to select)             │
 │                                      │
-│ Review (optional):                   │
+│ Review  optional                     │
 │ ┌──────────────────────────────────┐ │
 │ │ Great communication, fast        │ │
 │ │ shipping, puzzle in perfect...   │ │
 │ └──────────────────────────────────┘ │
 │                                      │
-│ [Submit Rating]                      │
+│ [Submit Rating]  Cancel              │
 └──────────────────────────────────────┘
 ```
 
@@ -178,7 +179,7 @@ When a transaction is completed with a registered buyer:
 
 ```
 templates/rating/rate_transaction.html.twig    # Rating form
-templates/rating/player_ratings.html.twig      # All ratings for a player
+templates/rating/player_ratings_modal.html.twig # All ratings for a player (a window; without one: the profile)
 templates/rating/_rating_card.html.twig        # Single rating display
 templates/rating/_rating_stars.html.twig       # Star display partial (reusable)
 templates/rating/_rating_summary.html.twig     # Average + count summary (for profile/marketplace)

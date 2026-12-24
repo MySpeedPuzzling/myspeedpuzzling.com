@@ -9,6 +9,18 @@ paths:
 Loaded when you edit the message catalogues. 6 locales: en (source), cs, de, es, fr, ja. Every key a job introduces
 exists in all six before the PR / feature request is done (skill `missing-translations` checks at scale).
 
+**How we speak to the reader:** in everything a player sees we say **du** in German and **ty** in Czech (Jan, 2026-12): small
+letters ("du", "dein"), the imperative as people say it ("suche", never "such"). Two people and more (a pair, a team, a
+league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader's gender ("puzzle, která máš složená", not
+"jsi složil"); another player's action has both ("půjčil(a)"). **Formal stay** ("Sie" / "vy"): e-mails, legal texts,
+the organisers' and admin pages. A page both use (event page, registration, printed slips) speaks to the player. "Sie" and "Ihr"
+often mean "they" and "their": read the sentence, never search and replace. Not changed yet: online competitions
+(`compete`, `online_*`, `live_results` …).
+**French says "vous"**, to players too, also in what one player sends another in their own name (`*.chat.*`); a
+sentence that begins with a verb as well ("Réessayez", never "Réessaie"). `FrenchVousTest` finds tu / toi / ton / ta / tes / te / t'.
+The one exception: predictions say "tu" to one player (`recap_prediction`, `insights.estimate`, `added_time_recap`,
+`puzzle_intelligence.prediction`; Jan 2026-12-14, `RecapTextsTest`).
+
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 
 - **Never "suspicious"** in anything a person reads - "Needs verification" / "Awaiting verification" (results.md, time verification).
@@ -22,3 +34,4 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - Members-only features: `membership.benefits.items.*` change together with `templates/membership/_benefits.html.twig` (root CLAUDE.md).
 - Texts read by the browser go through `browser_translation()` (raw message + the catalogue's locale) so `assets/translation_choice.js` picks plural forms like PHP (players.md, live activity feed).
 - `[[timelapse]]…[[/timelapse]]` and `[[cloudflare_storage]]…` in `privacy_policy.content_v2` / `data_deletion.content` mark passages shown only where that switch is on (`legal_text_parts`, venue.md §7): the same markers in every locale.
+- **An address without a language** never changes the player's saved one (`UserLocaleListener`). When it says something or leads to a page, its route sets `SPEAKS_PLAYER_LOCALE` (the reader's language, never shared-cached) - `LanguageLessAddressTest`.

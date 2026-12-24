@@ -18,11 +18,11 @@
                 <i class="bi bi-arrow-left me-1"></i>{{ 'borrow_request.list.title'|trans }}
             </a>
 
-            <h1 class="h3 mb-2">{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}</h1>
+            <h1 class="page-title mb-2">{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}</h1>
             <p class="fs-sm text-muted mb-3">
                 {{ request_overview.createdAt|ago }}
                 {% if request_overview.isOpen %}
-                    · {{ 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|date('j. n. Y')}) }}
+                    · {{ 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}) }}
                 {% endif %}
             </p>
 
@@ -41,7 +41,7 @@
 
                     <div class="d-flex flex-column gap-2 mb-3">
                         {% for item in request_overview.items %}
-                            <div class="card card-body p-2 shadow-sm">
+                            <div class="card card-body p-2">
                                 <div class="d-flex gap-2 align-items-center">
                                     {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
                                     <div class="flex-grow-1 min-width-0">
@@ -98,7 +98,7 @@
             {% else %}
                 <div class="d-flex flex-column gap-2 mb-3">
                     {% for item in request_overview.items %}
-                        <div class="card card-body p-2 shadow-sm">
+                        <div class="card card-body p-2">
                             <div class="d-flex gap-2 align-items-center">
                                 {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
                                 <div class="flex-grow-1 min-width-0">
@@ -114,10 +114,10 @@
                                             {% endif %}
                                         {% endif %}
                                         {% if item.status.isOpen %}
-                                            <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline">
+                                            <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
                                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                                 <input type="hidden" name="itemId" value="{{ item.itemId }}">
-                                                <button type="submit" class="btn btn-link btn-sm p-0 fs-sm text-muted">{{ 'borrow_request.detail.withdraw_one'|trans }}</button>
+                                                <button type="submit" class="link-button link-button--quiet">{{ 'borrow_request.detail.withdraw_one'|trans }}</button>
                                             </form>
                                         {% endif %}
                                     </div>

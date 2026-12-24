@@ -12,7 +12,7 @@
     <div class="row g-4">
         {# ============ LEFT: calendar grid + day detail ============ #}
         <div class="col-12 col-lg-8">
-            <div class="card shadow-sm activity-calendar-main-card">
+            <div class="card activity-calendar-main-card">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <button
@@ -24,7 +24,7 @@
                         >
                             <i class="bi bi-chevron-left"></i>
                         </button>
-                        <h2 class="h5 mb-0 text-capitalize">{{ currentMonthLabel }}</h2>
+                        <h2 class="part-title text-capitalize">{{ currentMonthLabel }}</h2>
                         <button
                             type="button"
                             class="btn btn-icon btn-outline-secondary btn-sm"
@@ -104,7 +104,7 @@
                     </div>
 
                     {% if not this.hasActivityThisMonth %}
-                        <p class="mt-3 mb-0 text-muted small">{{ 'activity_calendar.no_activity_this_month'|trans }}</p>
+                        {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_activity_this_month'|trans, testid: 'calendar-month-empty', class: 'mt-3 mb-0'}, with_context = false) }}
                     {% endif %}
                 </div>
             </div>
@@ -112,13 +112,13 @@
             {# ============ Day detail ============ #}
             {% if this.selectedDay is not null %}
                 {% set selectedDate = date(this.selectedDay) %}
-                <div class="card shadow-sm mt-3">
+                <div class="card mt-3">
                     <div class="card-body">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h3 class="h6 mb-0">{{ selectedDate|format_datetime('full', 'none') }}</h3>
+                            <h3 class="part-title">{{ selectedDate|format_datetime('full', 'none') }}</h3>
                             <button
                                 type="button"
-                                class="btn btn-link btn-sm p-0"
+                                class="btn btn-sm btn-icon btn-outline-secondary btn-hit"
                                 data-action="live#action"
                                 data-live-action-param="clearSelection"
                             >
@@ -128,7 +128,7 @@
                         </div>
 
                         {% if this.selectedDaySolvings is empty %}
-                            <p class="mb-0 text-muted small">{{ 'activity_calendar.no_solvings_on_day'|trans }}</p>
+                            {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
                         {% else %}
                             <ul class="list-unstyled mb-0">
                                 {% for solve in this.selectedDaySolvings %}
@@ -192,43 +192,18 @@
         <div class="col-12 col-lg-4">
             {% if logged_user is defined and logged_user is not null and logged_user.profile is not null and logged_user.profile.activeMembership %}
                 {% if not this.streakOptedOut %}
-                    <div class="card shadow-sm mb-3">
-                        <div class="card-body text-center">
-                            <h3 class="h6 mb-3">{{ 'activity_calendar.streak_title'|trans }}</h3>
-                            <div class="row g-0 align-items-center">
-                                {% if this.isCurrentMonth %}
-                                    <div class="col-6 border-end">
-                                        <div class="small text-muted mb-1">{{ 'activity_calendar.current_streak'|trans }}</div>
-                                        <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            {# Red once puzzled today, a line until then #}
-                                            {{ own_icon('streak', this.streak.puzzledToday ? 'on' : 'line', 'bi') }}
-                                            <span>{{ this.streak.current }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-6">
-                                        <div class="small text-muted mb-1">{{ 'activity_calendar.longest_streak'|trans }}</div>
-                                        <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            {{ own_icon('streak', 'line', 'bi') }}
-                                            <span>{{ this.streak.longest }}</span>
-                                        </div>
-                                    </div>
-                                {% else %}
-                                    <div class="col-12">
-                                        <div class="small text-muted mb-1">{{ 'activity_calendar.longest_streak'|trans }}</div>
-                                        <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            {{ own_icon('streak', 'line', 'bi') }}
-                                            <span>{{ this.streak.longest }}</span>
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
+                    {# Red once puzzled today, a line until then #}
+                    {% set current_streak %}{{ own_icon('streak', this.streak.puzzledToday ? 'on' : 'line', 'bi me-1') }}{{ this.streak.current }}{% endset %}
+                    {% set longest_streak %}{{ own_icon('streak', 'line', 'bi me-1') }}{{ this.streak.longest }}{% endset %}
+                    {{ include('_part_head.html.twig', {title: 'activity_calendar.streak_title'|trans, level: 3}, with_context = false) }}
+                    {{ include('_numbers.html.twig', {class: 'mb-3', items: (this.isCurrentMonth ? [{label: 'activity_calendar.current_streak'|trans, value: current_streak}] : [])|merge([
+                        {label: 'activity_calendar.longest_streak'|trans, value: longest_streak},
+                    ])}, with_context = false) }}
                 {% endif %}
 
-                <div class="card shadow-sm mb-3">
+                <div class="card mb-3">
                     <div class="card-body">
-                        <h3 class="h6 mb-2">{{ 'activity_calendar.day_of_week_heatmap'|trans }}</h3>
+                        <h3 class="part-title mb-2">{{ 'activity_calendar.day_of_week_heatmap'|trans }}</h3>
                         <p class="small text-muted mb-2">{{ 'activity_calendar.day_of_week_hint'|trans }}</p>
                         <div class="d-flex align-items-stretch gap-1">
                             {% for dowKey, count in this.dowBuckets %}
@@ -246,9 +221,9 @@
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body">
-                        <h3 class="h6 mb-2">{{ 'activity_calendar.hour_of_day_chart'|trans }}</h3>
+                        <h3 class="part-title mb-2">{{ 'activity_calendar.hour_of_day_chart'|trans }}</h3>
                         <p class="small text-muted mb-2">{{ 'activity_calendar.hour_of_day_hint'|trans }}</p>
                         <div style="position: relative; height: 280px;">
                             {{ render_chart(this.hourOfDayChart) }}

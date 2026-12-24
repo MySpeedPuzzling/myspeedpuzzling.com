@@ -1,46 +1,6 @@
 // An event's Photos page and its card on the event pages (docs/features/galleries.md §6.2, §6.3; templates/event_photos/,
 // templates/event_parts/_photos_card.html.twig). The grid itself is the result photos' (.rp-grid, _result-photos.scss).
 
-.ep-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: .75rem 1rem;
-    margin-bottom: 1rem;
-}
-
-.ep-head-text {
-    flex: 1 1 18rem;
-    min-width: 0;
-}
-
-.ep-title {
-    margin: 0 0 .25rem;
-    font-size: 1.5rem;
-    font-weight: 500;
-}
-
-.ep-lead {
-    margin: 0;
-    font-size: $font-size-sm;
-
-    a {
-        color: $gray-700;
-        text-decoration: none;
-    }
-}
-
-.ep-tabs {
-    margin-bottom: 1rem;
-}
-
-.ep-tab-count {
-    margin-left: .25rem;
-    opacity: .7;
-    font-variant-numeric: tabular-nums;
-}
-
 .ep-empty {
     padding: 2.5rem 1rem;
     border: 1px dashed $gray-300;
@@ -73,28 +33,37 @@
 }
 
 .ep-team-count,
-.ep-team-badge {
+.ep-team-mark {
     position: absolute;
     left: 6px;
+    pointer-events: none;
+}
+
+.ep-team-count {
+    top: 6px;
     padding: 1px 6px;
     border-radius: $border-radius-pill;
     background: rgba($black, .6);
     color: $white;
     font-size: .6875rem;
     line-height: 1.5;
-    pointer-events: none;
 }
 
-.ep-team-count {
-    top: 6px;
-}
-
-.ep-team-badge {
+.ep-team-mark {
     bottom: 6px;
     max-width: calc(100% - 12px);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+
+    // Three small photos in a row on the narrowest phone: the word has the room, not the drawing
+    @media (max-width: 359.98px) {
+        left: 4px;
+        max-width: calc(100% - 8px);
+        padding-inline: 4px;
+
+        > .bi,
+        > .own-icon {
+            display: none;
+        }
+    }
 }
 
 .ep-team-item-hidden img {
@@ -114,6 +83,10 @@
         white-space: normal;
         text-align: start;
         max-width: 100%;
+    }
+
+    .link-button {
+        font-size: inherit;
     }
 }
 
@@ -138,14 +111,7 @@
     font-size: 1.5rem;
 }
 
-// The team's Official tab (E2): a held photo's mark wraps (it is a sentence), the photo stays clear
-.ep-held-badge {
-    right: 6px;
-    white-space: normal;
-    text-overflow: clip;
-    background: rgba($primary, .85);
-}
-
+// The team's Official tab (E2)
 .ep-official-held img {
     opacity: .8;
 }
@@ -173,7 +139,7 @@
 // The organisers' own box: a card as on their other pages
 .ep-upload--team {
     background: $white;
-    box-shadow: 0 .0625rem .25rem rgba($gray-900, .06);
+    box-shadow: $shadow-card;
 }
 
 .ep-upload-title {
@@ -243,7 +209,7 @@
     }
 
     &[data-state="added"] .ep-upload-state {
-        color: $success;
+        color: $success-ink;
     }
 }
 
@@ -283,10 +249,19 @@
     text-overflow: ellipsis;
 }
 
+// Plain dots, as the ⋯ of a result and of the feed: only what a finger hits is larger, no width is taken from the name
 .ep-upload-menu .btn {
     margin-top: 2px;
+    padding: 0;
+    border: 0;
+    color: $gray-600;
     font-size: .875rem;
     line-height: 1;
+
+    &:hover,
+    &:focus-visible {
+        color: $gray-900;
+    }
 }
 
 .ep-upload-menu form {

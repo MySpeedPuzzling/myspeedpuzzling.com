@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPurchasedGiftVouchers;
 use SpeedPuzzling\Web\Query\GetStoreSubscriptionNotices;
 use SpeedPuzzling\Web\Query\GetVoucherFreePeriods;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\MembershipNotice;
 use SpeedPuzzling\Web\Results\PlayerMembership;
 use SpeedPuzzling\Web\Results\StoreSubscriptionNotice;
 use SpeedPuzzling\Web\Services\Membership\MembershipPlanSwitching;
@@ -117,6 +118,8 @@ final class MembershipController extends AbstractController
             $yearlyPaid = $baseYearly * (100 - $discount) / 100;
         }
 
+        $notice = MembershipNotice::choose($this->getStoreSubscriptionNotices->forPlayer($profile->playerId), $membership, null);
+
         return $this->render('membership.html.twig', [
             'membership' => $membership,
             'player' => $player,
@@ -129,8 +132,9 @@ final class MembershipController extends AbstractController
             'yearlyPerMonthPrice' => number_format($yearlyPaid / 12, $decimals, '.', ''),
             'plan_switch_available' => $this->membershipPlanSwitching->isAvailable(),
             'voucher_free_periods' => $membership !== null ? $this->getVoucherFreePeriods->notEndedForPlayer($profile->playerId, $now) : [],
-            // In-app store subscriptions that bill nothing here but matter: pending, or paid twice (H §13.2)
-            'store_notices' => $this->getStoreSubscriptionNotices->forPlayer($profile->playerId),
+            // A payment problem, or an in-app store subscription that bills nothing here but matters (H §13.2)
+            'notice' => $notice,
+            'page_notice_first' => $notice !== null,
             // Gift vouchers (docs/features/gift-vouchers.md): the ones this player bought
             'purchased_gift_vouchers' => $this->getPurchasedGiftVouchers->ofBuyer($profile->playerId),
         ]);
@@ -151,6 +155,8 @@ final class MembershipController extends AbstractController
         $playerId = $player->id->toString();
         $notices = $sells ? $this->getStoreSubscriptionNotices->forPlayer($playerId) : [];
 
+        $notice = $sells ? MembershipNotice::choose($notices, $membership, $appStore) : null;
+
         // A purchase waiting for approval (Ask to Buy, SCA) is not bought a second time
         $purchasePending = array_filter($notices, static fn (StoreSubscriptionNotice $notice): bool => $notice->pending) !== [];
 
@@ -160,7 +166,8 @@ final class MembershipController extends AbstractController
                 'now' => $now,
                 'store_component' => $sells,
                 'app_store' => $appStore,
-                'notices' => $notices,
+                'notice' => $notice,
+                'page_notice_first' => $notice !== null,
             ]);
         }
 
@@ -175,7 +182,8 @@ final class MembershipController extends AbstractController
             'membership' => $membership,
             'now' => $now,
             'app_store' => $appStore,
-            'notices' => $notices,
+            'notice' => $notice,
+            'page_notice_first' => $notice !== null,
             'account_token' => $accountToken,
             'products' => StoreMembershipCatalogue::forBridge($sellsDiscount ? $discount->percent : null),
             'discount' => $discount,

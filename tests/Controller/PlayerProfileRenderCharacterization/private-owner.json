@@ -13,17 +13,9 @@
         "heading": [
             "500 pieces average time per month"
         ],
-        "pieces": [
-            "1000",
-            "2000",
-            "300",
-            "500"
-        ],
-        "brands": [
-            "018d0002-0000-0000-0000-000000000001 = Ravensburger (8)",
-            "018d0002-0000-0000-0000-000000000002 = Trefl (1)",
-            "all = All Brands"
-        ],
+        "pieces": [],
+        "brands": [],
+        "filters": [],
         "locked": 1,
         "canvas": 0
     },
@@ -34,14 +26,11 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (9)",
             "Trefl (2)"
         ],
-        "teams": [
-            "All pairs and teams",
-            "John Doe (2)"
-        ],
+        "teams": [],
         "rows": [
             "Puzzle 11 300 pieces300 pcs · Ravensburger 1st try #2 of 2 20 Sep 18 00:15:00 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000011,/en/puzzle/018d0003-0000-0000-0000-000000000011",
             "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try Solved 3× #2 of 5 21.43 Sep 30 00:23:20 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
@@ -64,7 +53,7 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (9)",
             "Trefl (2)"
         ],
@@ -86,7 +75,7 @@
             "Team 0 [disabled] [active]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (9)",
             "Trefl (2)"
         ],
@@ -96,7 +85,7 @@
         ],
         "rows": [],
         "empty": [
-            "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
+            "No puzzles here yet."
         ],
         "shown": []
     }

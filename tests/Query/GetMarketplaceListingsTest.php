@@ -79,15 +79,16 @@ final class GetMarketplaceListingsTest extends KernelTestCase
         }
     }
 
-    public function testFilterByListingType(): void
+    public function testAnOfferToSellOrSwapIsFoundByBoth(): void
     {
-        $items = $this->query->search(listingType: ListingType::Swap);
+        $types = fn (ListingType $listingType): array => array_values(array_unique(array_map(
+            static fn (MarketplaceListingItem $item): string => $item->listingType,
+            $this->query->search(listingType: $listingType),
+        )));
 
-        self::assertNotEmpty($items);
-
-        foreach ($items as $item) {
-            self::assertSame('swap', $item->listingType);
-        }
+        self::assertEqualsCanonicalizing(['sell', 'both'], $types(ListingType::Sell));
+        self::assertEqualsCanonicalizing(['swap', 'both'], $types(ListingType::Swap));
+        self::assertNotContains('both', $types(ListingType::Free));
     }
 
     public function testFilterByPriceRange(): void

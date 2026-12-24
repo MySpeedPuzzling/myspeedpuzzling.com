@@ -204,6 +204,7 @@ SELECT
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
     cpr.result_missing_pieces,
+    cpr.result_in_extra_time,
     cpr.result_entered_at,
     cpr.result_entered_by_id,
     entered_by.name AS entered_by_name,
@@ -230,7 +231,7 @@ SQL,
 
         $entries = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string, participant_id: string, participant_name: string, participant_country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_is_private: null|bool} $row */
+            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_in_extra_time: bool, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string, participant_id: string, participant_name: string, participant_country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_is_private: null|bool} $row */
             $entries[] = new RoundResultEntry(
                 ref: RoundEntryRef::participantRound($row['id']),
                 kind: RoundResultEntry::KIND_PERSON,
@@ -244,7 +245,7 @@ SQL,
                 playerCode: $row['player_code'],
                 playerName: $row['player_name'],
                 tableNumber: $row['table_number'],
-                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']),
                 rank: null,
                 qualifiedAt: self::date($row['qualified_at']),
                 resultEnteredAt: self::date($row['result_entered_at']),
@@ -282,6 +283,7 @@ SELECT
     ct.result_pieces_placed,
     ct.result_did_not_start,
     ct.result_missing_pieces,
+    ct.result_in_extra_time,
     ct.result_line_up,
     ct.result_entered_at,
     ct.result_entered_by_id,
@@ -351,7 +353,7 @@ SQL,
 
         $entries = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
+            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_in_extra_time: bool, result_line_up: null|string, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
             $teamMembers = $members[$row['id']] ?? [];
             $countries = [];
             foreach ($teamMembers as $member) {
@@ -373,7 +375,7 @@ SQL,
                 playerCode: null,
                 playerName: null,
                 tableNumber: $row['table_number'],
-                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+                result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']),
                 rank: null,
                 qualifiedAt: self::date($row['qualified_at']),
                 resultEnteredAt: self::date($row['result_entered_at']),

@@ -20,18 +20,22 @@
         {% if continued and is_web() %}
             <a class="qa-back" href="{{ path('puzzle_qa_mine') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.mine.title'|trans }}</a>
         {% endif %}
-        <h1 class="h3 mb-2">{{ 'puzzle_qa.mine.title'|trans }}</h1>
+        <h1 class="page-title mb-1">{{ 'puzzle_qa.mine.title'|trans }}</h1>
         {% if not continued %}
-            <p class="text-muted fs-sm">{{ 'puzzle_qa.mine.intro'|trans }}</p>
+            <p class="page-intro">{{ 'puzzle_qa.mine.intro'|trans }}</p>
         {% endif %}
 
         {% if show_asked %}
             <section class="qa-mine-part" aria-labelledby="qa-mine-asked">
-                <h2 class="qa-mine-title" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
+                <h2 class="part-title mt-3 mb-1" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
                 <p class="qa-mine-sub">{{ 'puzzle_qa.mine.asked_intro'|trans }}</p>
-                <div class="qa-card">
+                <div{% if asked is not empty %} class="qa-card"{% endif %}>
                     {% if asked is empty %}
-                        <p class="qa-empty">{{ 'puzzle_qa.mine.asked_empty'|trans }}</p>
+                        {{ include('_status_line.html.twig', {
+                            icon: 'comment',
+                            text: (asked_page > 1 ? 'nothing_here.no_more' : 'puzzle_qa.mine.asked_empty')|trans,
+                            testid: 'qa-asked-empty',
+                        }, with_context = false) }}
                     {% else %}
                         <ol class="qa-list list-unstyled mb-0">
                             {% for question in asked %}
@@ -64,20 +68,30 @@
                                 </li>
                             {% endfor %}
                         </ol>
-                        {% if asked_next is not null %}
-                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {asked: asked_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
-                        {% endif %}
                     {% endif %}
+                    {{ include('_page_numbers.html.twig', {
+                        page: asked_page,
+                        previous: asked_page > 1 ? path('puzzle_qa_mine', {asked: asked_previous ?: null}) : null,
+                        next: asked_next is not null ? path('puzzle_qa_mine', {asked: asked_next}) : null,
+                        nofollow: true,
+                    }, with_context = false) }}
                 </div>
             </section>
         {% endif %}
 
         {% if show_own %}
             <section class="qa-mine-part" aria-labelledby="qa-mine-own">
-                <h2 class="qa-mine-title" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
-                <div class="qa-card">
-                    {% if own is empty %}
-                        <p class="qa-empty">{{ 'puzzle_qa.mine.empty'|trans }}</p>
+                <h2 class="part-title mt-3 mb-1" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
+                <div{% if own is not empty %} class="qa-card"{% endif %}>
+                    {% if own is empty and own_page > 1 %}
+                        {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
+                    {% elseif own is empty %}
+                        {{ include('_nothing_here.html.twig', {
+                            rows: 'people',
+                            title: 'nothing_here.questions.title'|trans,
+                            text: 'nothing_here.questions.text'|trans,
+                            button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
+                        }, with_context = false) }}
                     {% else %}
                         <ol class="qa-list list-unstyled mb-0">
                             {% for row in own %}
@@ -108,7 +122,7 @@
                                     </p>
                                     {%- set state = entry.routingState() -%}
                                     {% if state is not null %}
-                                        <p class="qa-state"><i class="bi {{ state == 'nobody' ? 'bi-info-circle' : 'bi-send' }}" aria-hidden="true"></i> {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
+                                        <p class="qa-state">{{ include('_icon_named.html.twig', {name: state == 'nobody' ? 'info' : 'bi-send'}, with_context = false) }} {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
                                     {% endif %}
                                     <div class="qa-mine-actions">
                                         <a class="btn btn-outline-secondary btn-sm" href="{{ open_url }}"{% if kind != 'tip' %} data-controller="puzzle-qa-link"{% endif %} rel="nofollow">{{ 'puzzle_qa.mine.open'|trans }}</a>
@@ -122,10 +136,13 @@
                                 </li>
                             {% endfor %}
                         </ol>
-                        {% if own_next is not null %}
-                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {offset: own_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
-                        {% endif %}
                     {% endif %}
+                    {{ include('_page_numbers.html.twig', {
+                        page: own_page,
+                        previous: own_page > 1 ? path('puzzle_qa_mine', {offset: own_previous ?: null}) : null,
+                        next: own_next is not null ? path('puzzle_qa_mine', {offset: own_next}) : null,
+                        nofollow: true,
+                    }, with_context = false) }}
                 </div>
             </section>
         {% endif %}

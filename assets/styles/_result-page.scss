@@ -111,7 +111,7 @@
   height: auto;
   max-height: var(--rp-height);
   border-radius: $border-radius-lg;
-  box-shadow: 0 .9rem 1.9rem -.6rem rgba($dark, .5);
+  box-shadow: $shadow-picture-big;
 
   // The row keeps its height while the picture is on its way
   .rp-picture:not(.is-empty) & { align-self: center; }
@@ -120,7 +120,7 @@
     // What follows starts higher on a low window
     max-height: clamp(20rem, 100svh - 17rem, 36rem);
     border-radius: $border-radius-xl;
-    box-shadow: 0 1.75rem 3.5rem -1.25rem rgba($dark, .5);
+    box-shadow: $shadow-picture-big;
   }
 }
 
@@ -146,22 +146,17 @@
   }
 }
 
-.rp-tag {
+.rp-tag--faster {
   display: inline-flex;
   align-items: center;
   gap: .3rem;
   padding: .2rem .65rem;
   border-radius: 50rem;
-  background: $white;
   box-shadow: 0 .2rem .6rem -.1rem rgba($dark, .25);
-  color: $dark;
   font-size: .8125rem;
   font-weight: 500;
-}
-
-.rp-tag--faster {
-  background: #c9f3df;
-  color: #0a5c3a;
+  background: $success-tint;
+  color: $success-ink;
 }
 
 .rp-finish {
@@ -302,7 +297,7 @@
     display: inline-flex;
     flex: 1 1 10rem;
     min-width: 0;
-    padding-inline: .75rem;
+    padding-inline: .25rem; // two in a row at 360 px: the words need the room, they stand in the middle anyway
     align-items: center;
     justify-content: center;
     gap: .5rem;
@@ -336,7 +331,7 @@
   border: 2px solid $white;
   border-radius: .5625rem;
   background: $white;
-  box-shadow: 0 .875rem 1.75rem -.625rem rgba($dark, .42), 0 .125rem .375rem rgba($dark, .14);
+  box-shadow: $shadow-picture-big;
   overflow: hidden;
   container-type: inline-size;
   transform: rotate(-3deg);
@@ -449,9 +444,6 @@
   b { display: block; font-weight: 600; }
 }
 
-.rp-share__main {
-  box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
-}
 
 .rp-columns {
   // Over the first screen's glow, which reaches down here; no z-index, the level sheet inside has to stay on top of the page
@@ -521,9 +513,26 @@
 
 // As tall as a usual board, so what is below does not jump
 .rp-placeholder {
+  display: flex;
+  flex-direction: column;
   height: 26rem;
-  border-radius: 1.25rem;
-  background: $gray-100;
+
+  .rp-box { flex: 1; }
+
+  // Inside the card, over the people
+  .ls-shapes:has(> &) ~ .ls-slow {
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    min-height: 9rem;
+    border-radius: 0 0 1.25rem 1.25rem;
+  }
+
+  > .ls-bar:first-child { height: 1rem; margin-top: .375rem; }
+
+  > .ls-bar + .ls-bar { margin-top: .625rem; }
+
+  .ls-block { height: 9rem; margin-bottom: .75rem; }
 }
 
 .rp-section__title {
@@ -556,23 +565,12 @@
 // The same arrow as the green label by the time: down = less time
 .rp-faster {
   margin-right: .25rem;
-  color: #0a8f52;
+  color: $success-ink;
 }
 
-// Everything below the first screen lies on the same card: a thin outline and a shadow one can see - white on white fades
-// into the page (Jan 2026-12-16)
-%rp-card {
-  border: 1px solid #dfe5ec;
-  background: $white;
-  box-shadow: 0 1px 2px rgba($dark, .05), 0 .5rem 1.25rem -.5rem rgba($dark, .16);
-}
-
+// Everything below the first screen lies on the site's white card (its hairline and shadow keep it from fading into the page)
 .rp-box {
-  @extend %rp-card;
-  border-radius: 1.25rem;
-}
-
-.rp-box {
+  @include white-card;
   display: block;
   margin-top: .875rem;
   padding: 1.125rem;
@@ -636,7 +634,7 @@
 
   path {
     fill: none;
-    stroke: #c6cfda;
+    stroke: $edge;
     stroke-dasharray: 0 10;
     stroke-linecap: round;
     stroke-width: 8.2;
@@ -686,7 +684,7 @@
     width: .5rem;
     height: .5rem;
     border-radius: 50%;
-    background: #c6cfda;
+    background: $edge;
   }
 }
 
@@ -704,14 +702,14 @@
     position: relative;
     width: .9375rem;
     height: .9375rem;
-    border: 1.5px dashed #c6cfda;
+    border: 1.5px dashed $edge;
     border-radius: 50%;
     font-style: normal;
   }
 
   .is-taken {
     border: 0;
-    background: #c6cfda;
+    background: $edge;
   }
 
   .is-own {
@@ -778,13 +776,13 @@
     border-radius: 4px;
   }
 
-  i { background: #d5dce4; }
+  i { background: $gray-400; }
 
   @media (min-width: 992px) { height: 1.25rem; }
 }
 
 .rp-try__bar s,
-.rp-tries__key s { background: repeating-linear-gradient(115deg, rgba(#42d697, .65) 0 2px, rgba(#42d697, .16) 2px 6px); }
+.rp-tries__key s { background: repeating-linear-gradient(115deg, rgba($success, .65) 0 2px, rgba($success, .16) 2px 6px); }
 
 .rp-try__time {
   color: $dark;
@@ -842,7 +840,7 @@
   width: 100%;
 
   .is-placed { fill: $primary; }
-  .is-open { fill: #dde3ea; }
+  .is-open { fill: $gray-400; }
 }
 
 .rp-people-title {
@@ -907,14 +905,13 @@
 }
 
 .rp-next__item {
-  @extend %rp-card;
+  @include white-card;
   display: flex;
   align-items: center;
   gap: .5rem;
   width: 100%;
   min-height: 3.25rem;
   padding: .5rem .75rem;
-  border-radius: $border-radius-xl;
   color: $dark;
   font-size: .9375rem;
   font-weight: 500;
@@ -968,9 +965,8 @@
 .rp-tiles .recap-row-pending,
 .rp-tiles .recap-achievements,
 .rp-tiles .recap-row-tease {
-  @extend %rp-card;
+  @include white-card;
   padding: 1rem;
-  border-radius: 1.25rem;
 }
 
 .rp-stat {
@@ -982,7 +978,20 @@
   &:hover { color: $body-color; }
 }
 
-.rp-stat--loading { background: $gray-100; box-shadow: none; }
+// The month before it comes
+#result-month .ls {
+  height: 100%;
+
+  .ls-shapes { height: 100%; }
+
+  .ls-slow { display: none; }
+
+  .ls-bar:first-child { width: 70%; height: 1rem; margin-top: .25rem; }
+
+  .ls-bar + .ls-bar { width: 54%; margin-top: .625rem; }
+
+  .ls-block { width: 100%; height: 3.5rem; margin-top: auto; }
+}
 
 .rp-stat__title,
 .rp-tiles :is(.recap-level, .recap-row-pending) .recap-row-title > :first-child {
@@ -1027,8 +1036,6 @@
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
   .recap-xp-plus { order: 5; color: $dark; font-size: .875rem; }
 
-  .recap-bar { background: #e1e7ed; }
-
   .recap-bar-fill {
     --new: calc(var(--from) / max(var(--to), .0001) * 100%);
 
@@ -1052,9 +1059,13 @@
   margin-top: .25rem;
   padding: 0;
 
-  > summary {
-    min-height: 2.25rem;
-    margin-bottom: -.5rem;
+  // The tile is narrow: the arrow stands in its side room, so the words keep two lines on the smallest phone
+  > .fold-line { gap: 0; margin-right: -.75rem; }
+
+  // The tile ends below the words, not below the room for the finger
+  &:not([open]) > .fold-line { margin-bottom: -.875rem; }
+
+  > .fold-line > .fold-title {
     font-size: .8125rem;
     line-height: 1.25;
   }
@@ -1070,7 +1081,7 @@
     min-width: 0;
     height: 3.625rem;
     border-radius: .5rem;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: $ring-white;
     object-fit: cover;
 
     + img { margin-left: -1.125rem; }
@@ -1134,7 +1145,7 @@
     left: -.375rem;
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(90deg, #e1e7ed, #c3ccd7);
+    background: linear-gradient(90deg, $gray-300, $edge);
     content: "";
   }
 
@@ -1151,14 +1162,9 @@
   }
 }
 
-.rp-scale--progress i {
-  bottom: 3px;
-  left: -.375rem;
-  height: 6px;
-  margin: 0;
-  border: 0;
-  border-radius: 3px;
-  box-shadow: none;
+// As tall as the steps beside it, so the words under both stand on one line
+.rp-stand__progress {
+  margin: 1.25rem 0 .375rem;
 }
 
 .rp-stairs {
@@ -1171,7 +1177,7 @@
   i {
     flex: 1;
     border-radius: 3px;
-    background: #e1e7ed;
+    background: $gray-300;
   }
 
   .is-done { background: tint-color($primary, 50%); }

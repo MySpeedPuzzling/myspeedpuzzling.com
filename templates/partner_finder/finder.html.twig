@@ -33,7 +33,7 @@
 
         <header class="pf-head">
             <div class="pf-head-text">
-                <h1 class="pf-title">{{ 'partner_finder.page.heading'|trans }}</h1>
+                <h1 class="page-title mb-1">{{ 'partner_finder.page.heading'|trans }}</h1>
                 <p class="pf-lead">{{ 'partner_finder.page.lead'|trans({'%event%': event_name}) }}</p>
                 {%- set found_count = listings ? listings.foundCount : teaser.foundCount -%}
                 {% if found_count > 0 %}
@@ -54,7 +54,7 @@
             {% set others = rows|filter(row => not row.own) %}
 
             {% if own %}
-                <h2 class="pf-section-title">{{ 'partner_finder.page.your_listing'|trans }}</h2>
+                <h2 class="part-title mt-4 mb-2">{{ 'partner_finder.page.your_listing'|trans }}</h2>
                 <div class="pf-own">
                     {{ include('partner_finder/_listing_row.html.twig', {row: own, order: 0}) }}
                 </div>
@@ -71,7 +71,7 @@
                 </div>
             {% else %}
                 {% if own %}
-                    <h2 class="pf-section-title">{{ 'partner_finder.page.others'|trans }}</h2>
+                    <h2 class="part-title mt-4 mb-2">{{ 'partner_finder.page.others'|trans }}</h2>
                 {% endif %}
 
                 {{ include('partner_finder/_filters.html.twig') }}
@@ -82,9 +82,13 @@
                     {% endfor %}
                 </div>
 
-                <div class="pf-no-match" data-partner-finder-target="noMatch" hidden>
-                    <p class="mb-2">{{ 'partner_finder.page.no_match'|trans }}</p>
-                    <button type="button" class="btn btn-link btn-sm p-0" data-action="partner-finder#reset">{{ 'partner_finder.page.reset_filters'|trans }}</button>
+                <div data-partner-finder-target="noMatch" role="status" hidden>
+                    {{ include('_nothing_found.html.twig', {
+                        rows: 'people',
+                        fits: 'people',
+                        in_browser: 3,
+                        clear: {attributes: {'data-action': 'partner-finder#reset'}},
+                    }, with_context = false) }}
                 </div>
 
                 {% if listings.capped %}

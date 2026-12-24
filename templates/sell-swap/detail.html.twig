@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'sell_swap_list.title'|trans }}{% if not isOwnProfile %} - {{ profile_name(player) }}{% endif %}{% endblock %}
+{% block title %}{{ 'sell_swap_list.title'|trans }}{% if not isOwnProfile %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
 {% set can_select = isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership %}
@@ -16,64 +16,28 @@
 
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
 
-    <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
-        <div>
-            <h1 class="h3 mb-0 d-flex align-items-center">
-                <span>{{ own_icon('offer', 'line', 'bi me-2') }}{{ 'sell_swap_list.title'|trans }}</span>
-                {% if isOwnProfile %}
-                    <a href="{{ path('edit_sell_swap_list_settings', {playerId: player.playerId, 'return': path('sell_swap_list_detail', {playerId: player.playerId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}), 'return_title': 'sell_swap_list.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal text-primary ms-2 text-decoration-underline">
-                        <i class="ci-eye me-1"></i>{{ 'collections.public'|trans }}
-                    </a>
-                {% else %}
-                    <small class="fs-sm fw-normal text-primary ms-2">
-                        <i class="ci-eye me-1"></i>{{ 'collections.public'|trans }}
-                    </small>
-                {% endif %}
-            </h1>
-            <p class="text-muted mb-0 small">
-                {% if not isOwnProfile %}
-                    {{ profile_name(player) }}
-                    <span class="text-muted px-2">•</span>
-                {% endif %}
-                {% if isOwnProfile %}
-                    <a href="{{ path('listing_requests', {tab: 'received'}) }}" class="text-decoration-underline" data-testid="listing-requests-link">
-                        {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.list.link'|trans({'%count%': waiting_listing_requests}) }}</a>
-                    <span class="text-muted px-2">•</span>
-                {% endif %}
-                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
-                {{ 'sell_swap_list.items_count'|trans({'%count%': '<span id="sellswap-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
-                {% if player.ratingCount > 0 %}
-                    <span class="text-muted px-2">•</span>
-                    {% include 'rating/_rating_summary.html.twig' with {average_rating: player.averageRating, rating_count: player.ratingCount, player_id: player.playerId} %}
-                {% endif %}
-            </p>
-        </div>
+    {% set own_path = path('sell_swap_list_detail', {playerId: player.playerId}) %}
+    {% set edit_path = path('edit_sell_swap_list_settings', {playerId: player.playerId, 'return': path('sell_swap_list_detail', {playerId: player.playerId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}), 'return_title': 'sell_swap_list.title'|trans}) %}
+    {% set count %}{{ 'sell_swap_list.items_count'|trans({'%count%': '<span id="sellswap-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
+    {% set rating %}{% if player.ratingCount > 0 %}{% include 'rating/_rating_summary.html.twig' with {average_rating: player.averageRating, rating_count: player.ratingCount, player_id: player.playerId} %}{% endif %}{% endset %}
+    {% set who_sees_it %}{% if isOwnProfile %}{{ include('collections/_who_sees_it.html.twig', {visibility: 'public', edit_path: edit_path}, with_context = false) }}{% endif %}{% endset %}
+    {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: 'sell_swap_list.title'|trans ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
+    {{ include('_page_head.html.twig', {
+        title: 'sell_swap_list.title'|trans,
+        facts: [isOwnProfile ? null : profile_name(player), count, rating, who_sees_it],
+        buttons: isOwnProfile ? [
+            {label: 'listing_request.list.link'|trans({'%count%': 0}), icon: ['chat'], url: path('listing_requests', {tab: 'received'}), attr: {'data-testid': 'listing-requests-link', title: 'listing_request.list.link'|trans({'%count%': waiting_listing_requests})}}|merge(waiting_listing_requests > 0 ? {count: waiting_listing_requests} : {}),
+            {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'},
+            {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
+        ] : [],
+        menu: isOwnProfile ? include('sell-swap/_more_menu.html.twig', {player_id: player.playerId, is_member: logged_user.profile.activeMembership}, with_context = false) : '',
+    }, with_context = false) }}
 
-        <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
-            {% if isOwnProfile %}
-                {{ include('multiscan/_entry_button.html.twig', {}) }}
-            {% endif %}
-            {% if isOwnProfile %}
-                {{ include('_share_button.html.twig', {share_url: url('sell_swap_list_detail', {playerId: player.playerId}), share_title: 'sell_swap_list.title'|trans ~ ' – ' ~ profile_name(player)}) }}
-                <a href="{{ path('sold_swapped_history', {playerId: player.playerId}) }}" class="btn btn-sm btn-outline-secondary">
-                    {{ own_icon('period', 'line', 'bi me-1') }} {{ 'sell_swap_list.history.button'|trans }}
-                </a>
-                <a href="{{ path('edit_sell_swap_list_settings', {playerId: player.playerId, 'return': path('sell_swap_list_detail', {playerId: player.playerId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}), 'return_title': 'sell_swap_list.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
-                    <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
-                </a>
-            {% endif %}
-        </div>
-    </div>
-
-    {% if events_banner|default(null) is not null %}
-        {{ include('marketplace/_events_banner.html.twig', {banner: events_banner, state: events_hint_state}) }}
-    {% endif %}
-
-    {% if isOwnProfile and (settings is null or not settings.currency and not settings.customCurrency or settings.shippingCountries is empty) %}
-        {% include 'sell-swap/_settings_checklist.html.twig' with {
-            settings: settings,
-            editUrl: path('edit_sell_swap_list_settings', {playerId: player.playerId, 'return': path('sell_swap_list_detail', {playerId: player.playerId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}), 'return_title': 'sell_swap_list.title'|trans}),
-        } only %}
+    {# One notice (DESIGN.md "The One Notice Rule"): what the offers miss, then the events #}
+    {% if missing_settings is not null %}
+        {{ include('sell-swap/_settings_notice.html.twig', {missing: missing_settings, edit_url: edit_path}, with_context = false) }}
+    {% elseif events_banner is not null %}
+        {{ include('marketplace/_events_notice.html.twig', {banner: events_banner, state: events_hint_state}, with_context = false) }}
     {% endif %}
 
     {% if settings %}
@@ -106,10 +70,8 @@
                             <div class="text-muted small mb-1">{{ own_icon('country', 'line', 'bi me-1') }}{{ 'sell_swap_list.settings.ships_to'|trans }}</div>
                             <div class="d-flex flex-wrap gap-1">
                                 {% for code in settings.shippingCountries %}
-                                    <span class="badge bg-light text-dark border">
-                                        <small class="shadow-custom fi fi-{{ code }}"></small>
-                                        {{ code|upper|country_name }}
-                                    </span>
+                                    {% set country %}<small class="shadow-custom fi fi-{{ code }}"></small> {{ code|upper|country_name }}{% endset %}
+                                    {{ include('_label.html.twig', {label: country}, with_context = false) }}
                                 {% endfor %}
                             </div>
                         </div>
@@ -134,69 +96,38 @@
     {% endif %}
 
     {% if items|length > 3 %}
-        <div class="filters mb-3">
-            <div class="row gx-2 align-items-center">
-                <div class="col-12 col-sm-6 col-lg-3 mb-2">
-                    <div class="position-relative">
-                        <input class="form-control" type="text"
-                               data-collection-filter-target="search"
-                               data-action="input->collection-filter#filter"
-                               placeholder="{{ 'filters.text_search_placeholder'|trans }}">
-                    </div>
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <select class="form-select" data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter">
-                        <option value="">{{ 'filters.manufacturer_placeholder'|trans }}</option>
-                    </select>
-                </div>
-
-                {{ include('_artist_filter_client.html.twig', {wrapper_class: 'col-6 col-sm-3 col-lg-2 mb-2'}) }}
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <select class="form-select"
-                            data-collection-filter-target="listingTypeSelect"
-                            data-action="change->collection-filter#filter">
-                        <option value="all">{{ 'sell_swap_list.filter.all_types'|trans }}</option>
-                        <option value="swap">{{ 'sell_swap_list.listing_type.swap'|trans }}</option>
-                        <option value="sell">{{ 'sell_swap_list.listing_type.sell'|trans }}</option>
-                        <option value="free">{{ 'sell_swap_list.listing_type.free'|trans }}</option>
-                    </select>
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <input type="number" class="form-control" placeholder="{{ 'sell_swap_list.filter.min_price'|trans }}"
-                           data-collection-filter-target="priceMin"
-                           data-action="input->collection-filter#filter">
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <input type="number" class="form-control" placeholder="{{ 'sell_swap_list.filter.max_price'|trans }}"
-                           data-collection-filter-target="priceMax"
-                           data-action="input->collection-filter#filter">
-                </div>
-
-                <div class="col-12 mb-2">
-                    {{ include('_pieces_filter_client.html.twig') }}
-                </div>
-
-                {{ include('_difficulty_filter_chips.html.twig') }}
-                {{ include('_difficulty_sort.html.twig') }}
-            </div>
-        </div>
-    {% endif %}
-
-    {% if items|length > 3 %}
-        <div class="mb-2">
-            <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
-        </div>
+        {{ include('filters/_list.html.twig', {
+            items: items,
+            insights: puzzle_insights,
+            with_difficulty: insights_with_difficulty,
+            unit: 'offers',
+            choices: [{
+                key: 'offer',
+                icon: 'swap',
+                label: 'marketplace.filter.offer'|trans,
+                target: 'listingType',
+                param: 'offer',
+                offered: items|map(item => item.listingType.value)|reduce((types, type) => type in types ? types : types|merge([type]), [])|length > 1,
+                words: {
+                    sell: 'marketplace.listing_type.sell'|trans,
+                    swap: 'marketplace.listing_type.swap'|trans,
+                    free: 'marketplace.listing_type.free'|trans,
+                },
+            }],
+            price: items|map(item => item.price ?? 0)|reduce((prices, price) => price in prices ? prices : prices|merge([price]), [])|length > 1,
+            sorts: insights_with_difficulty ? {
+                '': 'sorting.default_order'|trans,
+                easiest: 'sorting.easiest'|trans,
+                hardest: 'sorting.hardest'|trans,
+            } : {},
+        }, with_context = false) }}
     {% endif %}
 
     <div id="sellswap-list-container">
     {% if items is empty %}
         {{ include('sell-swap/_empty_state.html.twig') }}
     {% else %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid mb-3">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {{ include('sell-swap/_item.html.twig', {
                     item: item,
@@ -209,12 +140,9 @@
                 }) }}
             {% endfor %}
         </div>
+        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
-        <div class="hidden" data-collection-filter-target="noResults">
-            <div class="alert alert-warning mb-0">
-                {{ 'filters.no_puzzle_matches_filters'|trans }}
-            </div>
-        </div>
+        {{ include('filters/_list_nothing_found.html.twig', {rows: 'offers', fits: 'offers'}, with_context = false) }}
     {% endif %}
     </div>
 
@@ -224,10 +152,10 @@
 
     {% if can_select %}
         {{ include('_puzzle_selection_bar.html.twig', {actions: [
-            {label: 'puzzle_selection.sell_swap.sold.button'|trans, short: 'puzzle_selection.sell_swap.sold.short'|trans, icon: 'bi bi-check-circle', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'sold'})},
-            {label: 'puzzle_selection.sell_swap.reserve.button'|trans, icon: 'saved', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'reserve'})},
-            {label: 'puzzle_selection.sell_swap.unreserve.button'|trans, icon: 'saved', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'unreserve'})},
-            {label: 'collection_selection.remove'|trans, icon: 'ci-trash', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'remove'}), danger: true},
+            {label: 'puzzle_selection.sell_swap.sold.button'|trans, short: 'puzzle_selection.sell_swap.sold.short'|trans, icon: 'bi bi-check-circle', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'sold'}), asks: true},
+            {label: 'puzzle_selection.sell_swap.reserve.button'|trans, icon: 'saved', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'reserve'}), asks: true},
+            {label: 'puzzle_selection.sell_swap.unreserve.button'|trans, icon: 'saved', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'unreserve'}), asks: true},
+            {label: 'collection_selection.remove'|trans, icon: 'bi-trash', url: path('puzzle_list_selected_action', {list: 'sell-swap', action: 'remove'}), danger: true},
         ]}) }}
     {% endif %}
 </div>

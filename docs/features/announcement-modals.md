@@ -19,14 +19,16 @@ previous one, no targeting, marked as "displayed" by any HTML response - even wi
 
 ### Order of checks (cheapest first)
 
-1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment would claim the modal and show nothing)
+1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment would claim the modal and show nothing); no page the browser loads ahead (`Sec-Purpose: prefetch`)
 2. no `?return=` (a step of a flow), route not on `QUIET_ROUTES` (membership, checkout, voucher, sign-in/registration/password/account, edit profile, add/edit time, stopwatch), not admin / API
-3. web only - native apps sell membership through their stores; nor a page an app's own HTTP client fetched
+3. in the apps only a modal whose `AnnouncementModal::showsInApps()` says so (the Christmas greeting; never one that
+   offers a membership - the apps sell it through their stores), and never on a page the apps open as a sheet
+   (`NativePathConfiguration::ALL_MODAL_ROUTES`); nor a page an app's own HTTP client fetched
    (`PlatformDetector::isAppHttpClient()`): nobody sees it, and it would use up the one time
 4. signed in
 5. no announcement modal shown to this player in the last `COOLDOWN_DAYS` (14) - except a modal whose
    `AnnouncementModal::ignoresCooldown()` says so (the XP launch reveal: the first thing a player sees after the
-   launch; the next modal's pause then counts from it)
+   launch; the next modal's pause then counts from it; the Christmas greeting: it lives for three days)
 6. first enum case with no impression yet whose rule says yes
 7. **claim**
 
@@ -69,6 +71,7 @@ opened" in the admin numbers therefore means "the level was revealed".
 | Case (priority order) | Rule | Audience |
 |---|---|---|
 | `xp_launch_reveal` | `XpLaunchRevealRule` | every player with a counted solving time (`PlayerProfile::$hasSolvingTime`), not opted out of XP, once the XP launch switch is on; ignores the pause. Its template is the reveal's first step (`XpLaunchRevealModal` component - its queries run on that one page view only). Opening `/my/xp-reveal` claims the same impression (docs/features/xp-levels/README.md "The launch reveal") |
+| `christmas_2026` | `Christmas2026AnnouncementRule` | every signed-in player (members too) registered at least 3 days ago, on the web and in both apps, 24-26 December 2026 only (absolute dates: the text is about the redesign of that month); ignores the pause, most active players saw `gift_voucher` just before. No link, only "Back to puzzling". Picture `_christmas_2026_scene.html.twig`, styles `_christmas-window.scss` (coral sky, Jan's pick of two): the last piece of a jigsaw tree glides in, then the lights come on |
 | `gift_voucher` | `GiftVoucherAnnouncementRule` | every signed-in player (members too) registered at least 3 days ago, only 15 Nov - 20 Dec. "Gift a voucher" opens the gift page (`gift_membership`); docs/features/gift-vouchers.md "Announcement modal" |
 | `free_trial_offer` | `FreeTrialOfferRule` | players who can start the free trial right now (since 2026-12-02 brand-new accounts too) |
 

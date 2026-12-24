@@ -11,7 +11,15 @@
 {% if next_offset is not null %}
     <li class="qa-list-more">
         <turbo-frame id="qa-list-more" class="d-block">
-            <a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind, offset: next_offset}) }}" data-turbo-frame="qa-list-more" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a>
+            {% set entries_total = kind == 'tips' ? section.tipsCount : section.questionsCount %}
+            {% set entries_left = entries_total - next_offset %}
+            {{ include('_show_more.html.twig', {
+                list: '.qa-list > .qa-item',
+                step: entries_left > 0 ? min(constant('SpeedPuzzling\\Web\\Query\\GetPuzzleQa::LIST_PAGE'), entries_left) : null,
+                shown: entries_left > 0 ? next_offset : null,
+                total: entries_left > 0 ? entries_total : null,
+                button: {href: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind, offset: next_offset}), rel: 'nofollow', 'data-turbo-frame': 'qa-list-more'},
+            }, with_context = false) }}
         </turbo-frame>
     </li>
 {% endif %}

@@ -17,13 +17,13 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 2}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-sheet-rows-page" data-import-flow-screen="sheet_rows">
-    <h1 class="h3 mb-2">{{ 'data_import.columns.rows.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.columns.rows.title'|trans }}</h1>
     <p class="text-muted fs-sm text-break">{{ sheet_name }} · {{ 'data_import.columns.state.need_look'|trans({'%number%': total|format_number}) }}</p>
 
     {% if state in ['recognising', 'parsing'] %}
-        <p class="alert alert-info fs-sm" data-testid="import-rows-not-ready">{{ 'data_import.columns.rows.not_ready'|trans }}</p>
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'data_import.columns.rows.not_ready'|trans, testid: 'import-rows-not-ready'}, with_context = false) }}
     {% elseif rows is empty %}
-        <p class="alert alert-info fs-sm" data-testid="import-rows-empty">{{ 'data_import.columns.rows.empty'|trans }}</p>
+        {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.columns.rows.empty'|trans, testid: 'import-rows-empty'}, with_context = false) }}
     {% else %}
         <p class="fs-sm text-muted">{{ 'data_import.columns.rows.intro'|trans }}</p>
 

@@ -25,14 +25,13 @@
 
         {% if refusal %}
             <div role="alert" data-round-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
+        {% elseif not registration.isOpen %}
+            <div role="status">{{ include('_notice.html.twig', {kind: 'info', icon: 'cal', text: 'round_registration.page.only_give_back'|trans}, with_context = false) }}</div>
+        {% elseif event_full %}
+            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'round_registration.page.event_full'|trans}, with_context = false) }}</div>
         {% endif %}
         {% if not_on_list %}
             <p class="mb-3" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</p>
-        {% endif %}
-        {% if not registration.isOpen %}
-            <div role="status">{{ include('_notice.html.twig', {text: 'round_registration.page.only_give_back'|trans}, with_context = false) }}</div>
-        {% elseif event_full %}
-            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', text: 'round_registration.page.event_full'|trans}, with_context = false) }}</div>
         {% endif %}
         {% if registration.entryFeeText %}
             <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>

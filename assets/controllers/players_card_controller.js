@@ -115,8 +115,10 @@ export default class extends Controller {
         this.removeFrame();
         const frame = document.createElement('turbo-frame');
         frame.id = FRAME_ID;
-        frame.className = 'players-card-frame';
-        frame.innerHTML = '<div class="players-card-loading"><span class="spinner-border text-primary" aria-hidden="true"></span></div>';
+        frame.className = 'players-card-frame ls-now';
+        // A load that takes long or fails says so with "Try again" (loading_place_controller.js)
+        frame.setAttribute('data-controller', 'loading-place');
+        frame.append(document.getElementById('player-card-waiting').content.cloneNode(true));
         frame.addEventListener('turbo:frame-load', this.onFrameLoad);
         frame.addEventListener('turbo:frame-missing', this.onFrameMissing);
         this.dialog.appendChild(frame);
@@ -342,8 +344,13 @@ export default class extends Controller {
         }
     }
 
-    // A Favorite / Compare answer that is not the card (e.g. the full comparison to swap someone out): a full visit
+    // A Favorite / Compare answer that is not the card (e.g. the full comparison to swap someone out): a full visit.
+    // The card itself did not come: an error page is no place to land on, "Try again" stands in the card instead
     onFrameMissing(event) {
+        if (this.focusOnLoad && !event.detail.response.redirected) {
+            return;
+        }
+
         event.preventDefault();
         this.close({ restoreFocus: false });
 
@@ -371,8 +378,9 @@ export default class extends Controller {
             return;
         }
 
-        // Inside the card, or in the members modal the card opened on top of itself
-        if (this.dialog.contains(target) || target.closest('.modal')) {
+        // Inside the card - also what its own tap has replaced meanwhile ("Try again") -, or in the members modal the card
+        // opened on top of itself
+        if (event.composedPath().includes(this.dialog) || target.closest('.modal')) {
             return;
         }
 

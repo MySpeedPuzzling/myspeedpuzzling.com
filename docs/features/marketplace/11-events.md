@@ -15,7 +15,7 @@ here that turns out wrong is fixed **here first**, then in code.
 | Opt-out from "ask to bring it" | Not in v1. |
 | Picker default | Nothing ticked. |
 | Event page | **E2** — one compact card, copy changes with the viewer. |
-| Marketplace | A **select in the filter panel**; results as **one list, bringing first**, divider, "Only what they're bringing" checkbox; shipping filters off under an event. |
+| Marketplace | A **select in the filters' sheet** (its own pill "Event"); results as **one list, bringing first**, divider, "Only what they're bringing" checkbox; shipping filters off under an event. |
 | After "I'm going" | **F1** members with ≥1 published listing → the picker page as a next step (`?joined=1`). **F2** everyone else → event page with the card highlighted in buyer wording ("just joined" flash). |
 | Listing form | Friendly reminder always; event checkboxes when the seller goes to a qualifying event. |
 | Chat | "Bring to event" seller action: *bring it* / *bring it and reserve it for {buyer}*. "Ask to bring it" pre-fills the contact message (buyer's locale). |
@@ -214,7 +214,7 @@ Phase 0 (`b3f54eb3`, on `main` before the feature): editions got the "I'm going"
 | Event card (E2) | `GetEventOffers::isMarketplaceEvent()` (PHP, no query) + `summary()` (one statement: counts, 4 avatars, the viewer's line), `Services\EventJustJoinedFlash`, `templates/_event_offers.html.twig` on `event_detail` and `edition_detail`. |
 | Marketplace | `GetMarketplaceListings` (`event`, `onlyBringing`, `bringing` sort key, `countParts()`, labels `bringingTo` / `sellerGoesTo` via LATERAL joins on the page's rows only), `GetEventsWithSellersGoing` (cache pool `marketplace_events_cache`, 10 min, key per day), `MarketplaceListing` URL props `event` + `onlyBringing` + `clearEvent` action, `noindex, follow` with `?event=`. |
 | Chat | "Ask to bring it" → `start_marketplace_conversation?event=…` pre-fills `marketplace_events.chat.prefill` in the buyer's locale. Seller action `sell_swap_bring_to_event` (`POST /en/sell-swap/{itemId}/bring-to-event`, CSRF id `sell_swap_bring_to_event`) in its own container `#conversation-bring-to-event-{itemId}` (`_conversation_bring_to_event.html.twig`) so the reserve streams don't wipe it; `GetMarketplaceEvents::forListingSeller()` (the "X is going too" flag in the same statement). |
-| Banner | `GetMarketplaceEventsHintState` + `Value\MarketplaceEventsBanner` + `templates/marketplace/_events_banner.html.twig`; seller states need an active membership; no buyer banner while already filtering by that event; `IsHintDismissed::dismissedAmong()` reads the disclaimer + the events hint in one query. |
+| Banner | `GetMarketplaceEventsHintState` + `Value\MarketplaceEventsBanner` + `templates/marketplace/_events_notice.html.twig`, a tip and the last of the page's notices (its state is asked for only then); seller states need an active membership; no buyer banner while already filtering by that event; `IsHintDismissed::dismissedAmong()` reads the marketplace's three hints in one query. |
 | Dates | `Services\EventDateFormatter` + Twig `event_dates(from, to)` - locale-aware short ranges ("Oct 10–11", "10.–11. 10.", "10月10日–11日"; another year than this one: "Feb 6–7, 2027") for every new label. |
 
 Choices beyond the contract: "Ask to bring it" is not offered on a listing reserved for someone else; guests get a

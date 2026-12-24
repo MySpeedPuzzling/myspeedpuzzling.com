@@ -1,0 +1,14 @@
+{#
+    The player card and the MSP Rating card while they load (players_card_controller.js puts it into the frame): the way out
+    works already, the shapes stand where the person, the numbers, the months and the buttons come.
+#}
+<div class="players-card players-card-waiting">
+    {% set shapes %}
+        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    {% endset %}
+    {{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
+    {{ include('players/_card_close.html.twig') }}
+</div>

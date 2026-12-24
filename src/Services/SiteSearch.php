@@ -264,12 +264,18 @@ readonly final class SiteSearch
     private function isCodeOfAny(string $query, array $puzzles): bool
     {
         $code = SearchText::code($query);
+        $searchQuery = PuzzleSearchQuery::fromUserInput($query);
 
         if ($code === '') {
             return false;
         }
 
         foreach ($puzzles as $puzzle) {
+            // "RAVENSBURGER" in the brand code field of a Ravensburger puzzle is no code
+            if ($searchQuery->isBrand($puzzle->manufacturerName)) {
+                continue;
+            }
+
             $codes = [...EanList::fromStored($puzzle->puzzleEan)->codes(), ...BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->codes()];
 
             foreach ($codes as $puzzleCode) {

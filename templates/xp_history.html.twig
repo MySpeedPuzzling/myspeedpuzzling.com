@@ -13,7 +13,7 @@
     {% endembed %}
 
     <header class="mb-3">
-        <h1 class="h3 mb-1">{{ 'xp.history.title'|trans }}</h1>
+        <h1 class="page-title mb-1">{{ 'xp.history.title'|trans }}</h1>
         <p class="text-body-secondary fs-sm mb-2">{{ 'xp.history.subtitle'|trans }}</p>
 
         {% if not xp_profile.optedOut %}
@@ -25,9 +25,13 @@
     </header>
 
     {% if blocks|length == 0 %}
-        <div class="xp-teaser">
-            <span>{{ 'xp.history.empty'|trans }}</span>
-        </div>
+        {# With a result and no XP (a repeat without a time) another result is not what helps #}
+        {{ include('_nothing_here.html.twig', {
+            rows: 'results',
+            title: 'nothing_here.xp.title'|trans,
+            text: 'nothing_here.xp.text'|trans,
+            button: has_result ? null : {url: path('puzzle_add'), label: 'nothing_here.solved.button'|trans, icon: 'time'},
+        }, with_context = false) }}
     {% else %}
         {% for block in blocks %}
             {% set total = block.total() %}
@@ -77,33 +81,7 @@
             </section>
         {% endfor %}
 
-        {% if last_page > 1 %}
-            {% set window_from = max(1, page - 2) %}
-            {% set window_to = min(last_page, page + 2) %}
-            <nav class="mt-3" aria-label="{{ 'xp.history.pagination'|trans }}">
-                <ul class="pagination flex-wrap">
-                    {% if page > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('xp_history', {page: page - 1}) }}" aria-label="{{ 'xp.history.previous_page'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
-                    {% endif %}
-                    {% if window_from > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('xp_history', {page: 1}) }}">1</a></li>
-                        {% if window_from > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
-                    {% endif %}
-                    {% for p in window_from..window_to %}
-                        <li class="page-item {{ p == page ? 'active' }}">
-                            <a class="page-link" href="{{ path('xp_history', {page: p}) }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
-                        </li>
-                    {% endfor %}
-                    {% if window_to < last_page %}
-                        {% if window_to < last_page - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
-                        <li class="page-item"><a class="page-link" href="{{ path('xp_history', {page: last_page}) }}">{{ last_page }}</a></li>
-                    {% endif %}
-                    {% if page < last_page %}
-                        <li class="page-item"><a class="page-link" href="{{ path('xp_history', {page: page + 1}) }}" aria-label="{{ 'xp.history.next_page'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
-                    {% endif %}
-                </ul>
-            </nav>
-        {% endif %}
+        {{ include('_page_numbers.html.twig', {page: page, pages: last_page, route: 'xp_history'}, with_context = false) }}
     {% endif %}
 
     <p class="small text-body-secondary mt-3">

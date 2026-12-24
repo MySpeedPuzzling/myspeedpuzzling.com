@@ -42,6 +42,7 @@ final class WishlistReadersAreClassifiedTest extends TestCase
     private const array TEMPLATES = [
         '_puzzle_library_item.html.twig' => 'Somebody else\'s page: the rule is the owner\'s own to see.',
         'components/PuzzleStatusToggles.html.twig' => self::THE_HEART,
+        'puzzle/_dropdown_removals.html.twig' => self::THE_HEART,
         'puzzle/_wishlist_toggle.html.twig' => self::THE_HEART,
         'wishlist/_dropdown_action.html.twig' => self::THE_HEART,
     ];

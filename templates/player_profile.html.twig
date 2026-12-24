@@ -49,31 +49,37 @@
     {# The header's player name is the page's H1 #}
     <twig:PlayerHeader player="{{ player }}" tab="profile" :heading="true" />
 
-    {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
+    {# The own profile: one notice, and in its season one card under it, picked by WhatStandsAboveTheContent (the e-mail
+       banners are base.html.twig's) - somebody else's profile has neither #}
+    {% if own_notice == 'ResultsToCheck' or own_notice == 'CopiesRemoved' %}
+        {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
+    {% elseif own_notice == 'GettingStarted' or own_notice == 'GettingStartedRest' %}
+        <div class="mb-3">
+            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
+        </div>
+    {% elseif own_notice == 'AddCountry' %}
+        <twig:Players:CountryNudge />
+    {% elseif own_notice == 'AddTimeZone' %}
+        {# docs/features/player-timezone.md #}
+        {{ include('_notice.html.twig', {
+            kind: 'tip',
+            testid: 'add-time-zone',
+            title: 'player_timezone.panel.timezone_title'|trans,
+            text: 'player_timezone.panel.timezone_why'|trans,
+            button: {url: path('edit_profile') ~ '#' ~ constant('SpeedPuzzling\\Web\\FormType\\EditProfileFormType::TIMEZONE_ANCHOR'), label: 'player_timezone.panel.choose'|trans},
+            hint: constant('SpeedPuzzling\\Web\\Value\\HintType::ProfileCompletion').value,
+        }, with_context = false) }}
+    {% endif %}
+
+    {% if season_card == 'Month' %}
+        {{ include('month_recap/_card.html.twig', {card: month_recap_card(), placement: 'profile'}) }}
+    {% elseif season_card == 'Puzzled' %}
+        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
+    {% endif %}
 
     {# "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only - empty for everybody else #}
     {% if hidden_results|default([]) is not empty %}
         {{ include('hidden_results/_profile_block.html.twig') }}
-    {% endif %}
-
-    {% if getting_started is not null %}
-        <div class="mb-3">
-            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
-        </div>
-    {% elseif is_own_profile %}
-        {# "Add your country" while the player has none - a newcomer's checklist asks for it already (docs/features/players-page/README.md) #}
-        <twig:Players:CountryNudge class="mb-3" />
-        {# "Complete your profile" (time zone, docs/features/player-timezone.md) - never next to the checklist above, and it waits while the country nudge asks #}
-        <twig:ProfileCompletion class="mb-3" />
-    {% endif %}
-
-    {# Puzzled 2026, the year-in-review story: on the player's OWN profile only, for whom the gate lets in (docs/features/puzzled-2026.md) #}
-    {% set recap_card = is_own_profile ? month_recap_card() : null %}
-    {% if recap_card is not null %}
-        {# The finished month goes first, for ten days (docs/features/month-recap.md "The card") #}
-        {{ include('month_recap/_card.html.twig', {card: recap_card, placement: 'profile'}) }}
-    {% elseif is_own_profile and puzzled_entry_shown() %}
-        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
     {% endif %}
 
     {# Near the top: the member's achievements, best first (the owner's free-account line otherwise) #}
@@ -81,7 +87,7 @@
 
     {% if player.isPrivate and (logged_user.profile is null or logged_user.profile.playerId is not same as player.playerId) %}
         <div class="alert alert-secondary d-flex align-items-start gap-3 p-3 rounded-3 shadow-sm">
-            <i class="bi bi-incognito fs-2 text-muted flex-shrink-0"></i>
+            {{ own_icon('hidden', 'line', 'bi fs-2 text-muted flex-shrink-0') }}
             <div class="small lh-sm">
                 <p class="mb-1">
                     <strong>{{ 'secret_puzzler_name'|trans }}!</strong> {{ 'profile.private_profile_info_1'|trans }}
@@ -102,11 +108,11 @@
         <div class="profile-standing mb-4">
             {# Ranking opted-out player viewing own profile #}
             {% if player.rankingOptedOut and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
-                    <div class="card shadow-sm flex-grow-1">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
+                    <div class="card flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
+                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.skill.title'|trans }}</small>
                             </div>
                             <small class="text-muted">
@@ -115,10 +121,10 @@
                             </small>
                         </div>
                     </div>
-                    <div class="card shadow-sm flex-shrink-0 flex-grow-0">
+                    <div class="card flex-shrink-0 flex-grow-0">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
+                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                             </div>
                             <small class="text-muted">
@@ -134,20 +140,20 @@
 
             {# Private player viewing own profile — explain why no rankings #}
             {% elseif player.isPrivate and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
-                    <div class="card shadow-sm flex-grow-1">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
+                    <div class="card flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bi bi-incognito text-muted" style="font-size: 1.2rem;"></i>
+                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.skill.title'|trans }}</small>
                             </div>
                             <small class="text-muted">{{ 'puzzle_intelligence.skill.private_profile_explanation'|trans }}</small>
                         </div>
                     </div>
-                    <div class="card shadow-sm flex-shrink-0 flex-grow-0">
+                    <div class="card flex-shrink-0 flex-grow-0">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bi bi-incognito text-muted" style="font-size: 1.2rem;"></i>
+                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                             </div>
                             <small class="text-muted">{{ 'puzzle_intelligence.elo.private_profile_explanation'|trans }}</small>
@@ -157,7 +163,7 @@
 
             {# Normal member view #}
             {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <twig:PlayerSkillProfile playerId="{{ player.playerId }}" />
                     <twig:PlayerRatingProfile
                         playerId="{{ player.playerId }}"
@@ -166,7 +172,7 @@
                 </div>
             {# Everybody else: the rating card only - the header's skill-tier chip is the one lock on the page #}
             {% else %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <twig:PlayerRatingProfile
                         playerId="{{ player.playerId }}"
                         :isOwnProfile="false"
@@ -177,8 +183,8 @@
             {# The MSP Rating day by day (docs/features/msp-rating-history.md) - only for a player on the ladder, loaded
                when it scrolls into view so the profile pays nothing for it up front #}
             {% if player.mspRatingRank is not null %}
-                <turbo-frame id="msp-rating-history" class="d-block w-100" src="{{ path('msp_rating_card', {playerId: player.playerId}) }}" loading="lazy">
-                    <div class="msp-profile-history msp-profile-history-loading" aria-hidden="true"></div>
+                <turbo-frame id="msp-rating-history" class="d-block w-100" src="{{ path('msp_rating_card', {playerId: player.playerId}) }}" loading="lazy" data-controller="loading-place">
+                    {% set shapes %}<div class="msp-profile-history msp-profile-history-loading"><i class="ls-bar"></i><i class="ls-block"></i><i class="ls-block"></i></div>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
                 </turbo-frame>
             {% endif %}
         </div>
@@ -196,30 +202,25 @@
             </div>
         {% endif %}{% if is_own_profile or profile_galleries is not empty %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: is_own_profile}, with_context = false) }}{% endif %}
 
-        <ul class="nav nav-fill nav-tabs mt-2" role="tablist" {{ stimulus_controller('tabs') }}>
-            <li class="nav-item">
-                <a class="nav-link active" href="#recent-activity" data-bs-toggle="tab" role="tab" {{ stimulus_action('tabs', 'showTab') }}>
-                    <div class="text-center">
-                        <h6 class="media-tab-title text-nowrap pt-2 mb-0">{{ 'profile.recent_activity'|trans|raw }}</h6>
-                    </div>
-                </a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="#info" data-bs-toggle="tab" role="tab" {{ stimulus_action('tabs', 'showTab') }}>
-                    <div class="text-center">
-                        <h6 class="media-tab-title text-nowrap pt-2 mb-0">{{ 'profile.personal_info'|trans|raw }}</h6>
-                    </div>
-                </a>
-            </li>
-        </ul>
+        {# The same page shown in another way: Bootstrap's own tabs switch the panels, no controller of ours #}
+        {{ include('_seg_switch.html.twig', {
+            role: 'tablist',
+            class: 'mt-4',
+            chosen: {class: ['active'], 'aria-selected': 'true'},
+            other: {'aria-selected': 'false'},
+            options: {'recent-activity': 'profile.recent_activity', info: 'profile.personal_info'}|map((label, pane) => {
+                label: label|trans,
+                selected: pane == 'recent-activity',
+                attributes: {id: pane ~ '-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#' ~ pane, 'aria-controls': pane},
+            }),
+        }, with_context = false) }}
 
         <div class="tab-content">
-            <div class="tab-pane fade show active" id="recent-activity" role="tabpanel">
+            <div class="tab-pane fade show active" id="recent-activity" role="tabpanel" aria-labelledby="recent-activity-tab">
                 <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
             </div>
 
-            <div class="tab-pane fade" id="info" role="tabpanel">
+            <div class="tab-pane fade" id="info" role="tabpanel" aria-labelledby="info-tab">
                 <div class="card border-0 p-3 mt-3">
                     <div class="row">
                         <div class="col-sm">
@@ -295,34 +296,37 @@
         {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
         {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
-                <h3>
-                    {{ own_icon('gift', 'line', 'bi me-1') }}
+                <h2 class="part-title mb-2">
                     {{ 'referral.supporters.title'|trans }}
                     {% if affiliate_supporters.total_count > 0 %}
                         {{ include('_label.html.twig', {kind: 'count', label: affiliate_supporters.total_count, class: 'ms-1'}, with_context = false) }}
                     {% endif %}
-                </h3>
+                </h2>
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
-                    <div class="mb-3" style="max-width: 450px;" data-controller="clipboard">
-                        <small class="text-muted">{{ 'referral.profile.share_link'|trans }}</small>
-                        <div class="input-group input-group-sm">
+                    {%- set referral_url = url('homepage', {'_locale': 'en', 'ref': player.code}) %}
+                    <div class="mb-3" style="max-width: 32rem;" data-controller="clipboard copy-link" data-copy-link-url-value="{{ referral_url }}" data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
+                        {{ include('form/_label.html.twig', {words: 'referral.profile.share_link'|trans, for: 'referral-link'}, with_context: false) }}
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <input
+                                id="referral-link"
                                 data-action="click->clipboard#selectInputContent dblclick->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                {{ stimulus_target('clipboard', 'input') }}
-                                value="{{ url('homepage', {'_locale': 'en', 'ref': player.code}) }}"
-                                class="form-control form-control-sm"
+                                data-clipboard-target="input"
+                                data-copy-link-target="field"
+                                value="{{ referral_url }}"
+                                class="form-control field-readonly flex-grow-1"
+                                style="flex-basis: 18rem; width: auto;"
                                 type="text"
                                 readonly
                             >
                             {% if is_web() %}
-                            <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-sm btn-icon btn-primary" type="button">
-                                <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share"></i>
+                            <button class="btn btn-outline-primary btn-sm" type="button" data-copy-link-target="button" data-action="copy-link#copy">
+                                <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
                             </button>
                             {% endif %}
                         </div>
                         {% if is_native_app() %}
-                            {{ include('_share_link_button.html.twig', {url: url('homepage', {'_locale': 'en', 'ref': player.code}), title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
+                            {{ include('_share_link_button.html.twig', {url: referral_url, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
                         {% endif %}
                     </div>
                 {% endif %}
@@ -334,19 +338,18 @@
                         </p>
                     {% endif %}
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-3">
                         {% for supporter in affiliate_supporters.public_supporters %}
                             <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
-                               class="d-flex align-items-center gap-2 text-decoration-none bg-light rounded-pill px-3 py-1">
-                                {% if supporter.player_avatar %}
-                                    <img src="{{ supporter.player_avatar|thumbnail('avatar') }}"
-                                         class="rounded-circle"
-                                         width="24" height="24"
-                                         alt="">
-                                {% else %}
-                                    <i class="ci-user text-muted"></i>
-                                {% endif %}
-                                <small class="text-body">{{ supporter.player_name ?? 'Secret Puzzler' }}</small>
+                               class="d-flex align-items-center gap-2 text-decoration-none">
+                                {{ include('_player_avatar.html.twig', {
+                                    player_id: supporter.player_id,
+                                    name: player_display_name(supporter.player_name, supporter.player_code),
+                                    avatar: supporter.player_avatar,
+                                    country_code: null,
+                                    size: 'sm',
+                                }, with_context = false) }}
+                                <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>
                             </a>
                         {% endfor %}
                     </div>
@@ -355,7 +358,7 @@
         {% endif %}
 
         <div>
-            <h2 class="h4 mt-3">{{ 'profile.solved_puzzles'|trans }}</h2>
+            {{ include('_part_head.html.twig', {title: 'profile.solved_puzzles'|trans, class: 'mt-4'}, with_context = false) }}
 
             {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to #}
             {% set team_filter = app.request.query.get('team') %}

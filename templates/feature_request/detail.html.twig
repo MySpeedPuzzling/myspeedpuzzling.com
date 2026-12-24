@@ -8,7 +8,7 @@
 
     {% set is_mine = logged_user.profile is not null and logged_user.profile.playerId == feature_request.authorId %}
     {% set is_open = feature_request.status.value == 'open' %}
-    <div class="card shadow-sm mb-4 {% if is_mine and is_open %}border-primary border-opacity-50{% elseif feature_request.status.value == 'completed' %}border-success border-opacity-50{% elseif feature_request.status.value == 'in_progress' %}border-info border-opacity-50{% elseif feature_request.status.value == 'declined' %}border-secondary border-opacity-25{% endif %}">
+    <div class="card mb-4">
         <div class="card-body {{ feature_request.status.value == 'declined' ? 'opacity-75' : '' }}">
             <div class="d-flex align-items-start gap-3">
                 {# Vote column #}
@@ -48,7 +48,7 @@
                 </div>
 
                 <div class="flex-grow-1">
-                    <h1 class="h4 mb-2">
+                    <h1 class="page-title mb-2">
                         {{ feature_request.title }}
                         {% if feature_request.status.value == 'in_progress' %}
                             {{ include('_label.html.twig', {kind: 'waiting', label: 'feature_requests.status.in_progress'|trans, class: 'ms-1'}, with_context = false) }}
@@ -65,23 +65,28 @@
 
                     {% if feature_request.githubUrl %}
                         <div class="mt-2">
-                            <a href="{{ feature_request.githubUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark">
+                            <a href="{{ feature_request.githubUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary btn-hit">
                                 <i class="bi bi-github me-1"></i>{{ 'feature_requests.view_on_github'|trans }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i>
                             </a>
                         </div>
                     {% endif %}
-
-                    {% if feature_request.adminComment %}
-                        <div class="alert alert-light border mt-3 mb-0">
-                            <div class="d-flex align-items-center mb-1">
-                                <i class="bi bi-megaphone me-2"></i>
-                                <strong>{{ 'feature_requests.admin_response'|trans }}</strong>
-                            </div>
-                            <div style="white-space: pre-line;">{{ feature_request.adminComment }}</div>
-                        </div>
-                    {% endif %}
                 </div>
             </div>
+
+            {# Under the votes and the words, not beside them: on a narrow phone a word or two would fit on a line #}
+            {% if feature_request.adminComment %}
+                <div class="mt-3">
+                    {% embed '_notice.html.twig' with {
+                        icon: 'bi-megaphone',
+                        inside: true,
+                        title: 'feature_requests.admin_response'|trans,
+                        comment: feature_request.adminComment,
+                        testid: 'admin-response',
+                    } only %}
+                        {% block body %}<p style="white-space: pre-line;">{{ comment }}</p>{% endblock %}
+                    {% endembed %}
+                </div>
+            {% endif %}
 
             <div class="d-flex align-items-center gap-2 small text-muted mt-3 pt-3 border-top">
                 {{ include('messaging/_avatar.html.twig', {avatar: feature_request.authorAvatar, size: 24}) }}
@@ -101,34 +106,13 @@
                     {% else %}
                         <div class="d-flex gap-2">
                             <a href="{{ path('feature_request_edit', {'featureRequestId': feature_request.id}) }}" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-pencil me-1"></i>{{ 'feature_requests.edit_button'|trans }}
+                                {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'feature_requests.edit_button'|trans }}
                             </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                                <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_button'|trans }}
-                            </button>
-                        </div>
-
-                        {# Delete confirmation modal #}
-                        <div class="modal fade" id="deleteModal" tabindex="-1">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">{{ 'feature_requests.delete_confirm_title'|trans }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <p>{{ 'feature_requests.delete_confirm_message'|trans }}</p>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'feature_requests.report_cancel_button'|trans }}</button>
-                                        <form method="post" action="{{ path('feature_request_delete', {'featureRequestId': feature_request.id}) }}">
-                                            <button type="submit" class="btn btn-danger btn-sm">
-                                                <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_confirm_button'|trans }}
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
+                            <form method="post" action="{{ path('feature_request_delete', {'featureRequestId': feature_request.id}) }}" data-turbo-confirm="{{ 'feature_requests.delete_confirm_message'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_button'|trans }}
+                                </button>
+                            </form>
                         </div>
                     {% endif %}
                 </div>
@@ -137,38 +121,34 @@
     </div>
 
     {# Comments Section #}
-    <h2 class="h5 mb-3">
-        {{ own_icon('comment', 'line', 'bi me-2') }}{{ 'feature_requests.comments_title'|trans }}
-        <small class="text-muted">({{ comments|length }})</small>
+    <h2 class="part-title mb-3">
+        {{ 'feature_requests.comments_title'|trans }}
+        {{ include('_label.html.twig', {kind: 'count', label: comments|length}, with_context = false) }}
     </h2>
 
     {# Comment Form #}
     {% if logged_user.profile is not null and logged_user.profile.activeMembership and comment_form is not null %}
-        <div class="card shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body">
+                {% form_theme comment_form 'form/fields.html.twig' %}
                 {{ form_start(comment_form) }}
-                    <div class="mb-2">
-                        {{ form_widget(comment_form.content) }}
-                    </div>
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="bi bi-send me-1"></i>{{ 'feature_requests.add_comment_button'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_label.html.twig', {words: 'feature_requests.add_comment_button'|trans, for: comment_form.content.vars.id, class: 'visually-hidden'}, with_context: false) }}
+                    {{ form_row(comment_form.content) }}
+                    {{ include('form/_end.html.twig', {main: 'feature_requests.add_comment_button'|trans}, with_context: false) }}
                 {{ form_end(comment_form) }}
             </div>
         </div>
     {% elseif logged_user.profile is null or not logged_user.profile.activeMembership %}
-        <div class="card shadow-sm mb-3 position-relative">
+        <div class="card mb-3 position-relative">
             <div class="card-body">
                 <textarea class="form-control mb-2" rows="3" disabled placeholder="{{ 'feature_requests.comment_placeholder'|trans }}"></textarea>
-                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.8); border-radius: inherit;">
+                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(var(--cz-white-rgb), .8); border-radius: inherit;">
                     <button
-                        class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm shadow-custom text-wrap"
+                        class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm text-wrap"
                         data-bs-toggle="modal"
                         data-bs-target="#membersExclusiveModal"
                     >
-                        <i class="ci-locked me-1"></i>
+                        {{ own_icon('lock', 'line', 'bi me-1') }}
                         {{ 'feature_requests.comment_members_only'|trans }}
                     </button>
                 </div>
@@ -178,11 +158,15 @@
 
     {# Comments List #}
     {% if comments is empty %}
-        <p class="text-muted small">{{ 'feature_requests.no_comments_yet'|trans }}</p>
+        {{ include('_status_line.html.twig', {
+            icon: 'comment',
+            text: (logged_user.profile is not null and logged_user.profile.activeMembership and comment_form is not null ? 'feature_requests.no_comments_yet_write' : 'feature_requests.no_comments_yet')|trans,
+            testid: 'feature-request-no-comments',
+        }, with_context = false) }}
     {% else %}
         <div class="d-flex flex-column gap-2">
             {% for comment in comments %}
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body py-2 px-3">
                         <div class="d-flex align-items-start gap-2">
                             {{ include('messaging/_avatar.html.twig', {avatar: comment.authorAvatar, size: 32}) }}
@@ -192,38 +176,11 @@
                                     <span class="text-muted">&middot; {{ comment.createdAt|ago }}</span>
 
                                     {% if logged_user.profile is not null %}
-                                        <button
-                                            type="button"
-                                            class="btn btn-link btn-sm text-muted p-0 ms-auto"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#reportModal{{ comment.id|slice(0, 8) }}"
-                                            title="{{ 'feature_requests.report_button'|trans }}"
-                                        >
-                                            <i class="bi bi-flag" style="font-size: 0.75rem;"></i>
-                                        </button>
-
-                                        {# Report Modal #}
-                                        <div class="modal fade" id="reportModal{{ comment.id|slice(0, 8) }}" tabindex="-1">
-                                            <div class="modal-dialog modal-dialog-centered">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">{{ 'feature_requests.report_confirm_title'|trans }}</h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <p>{{ 'feature_requests.report_confirm_message'|trans }}</p>
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'feature_requests.report_cancel_button'|trans }}</button>
-                                                        <form method="post" action="{{ path('feature_request_report_comment', {'commentId': comment.id}) }}">
-                                                            <button type="submit" class="btn btn-warning btn-sm">
-                                                                <i class="bi bi-flag me-1"></i>{{ 'feature_requests.report_confirm_button'|trans }}
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <form method="post" action="{{ path('feature_request_report_comment', {'commentId': comment.id}) }}" class="ms-auto" data-turbo-confirm="{{ 'feature_requests.report_confirm_message'|trans }}" data-native-confirm-button="{{ 'feature_requests.report_button'|trans }}">
+                                            <button type="submit" class="link-button link-button--quiet text-muted" title="{{ 'feature_requests.report_button'|trans }}" aria-label="{{ 'feature_requests.report_button'|trans }}">
+                                                <i class="bi bi-flag"></i>
+                                            </button>
+                                        </form>
                                     {% endif %}
                                 </div>
                                 <div class="small" style="white-space: pre-line;">{{ comment.content }}</div>

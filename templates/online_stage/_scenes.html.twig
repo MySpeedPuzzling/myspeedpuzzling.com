@@ -1,0 +1,14 @@
+{#
+    The Broadcast's (B) scene buttons (venue-parts.md §3 "As built: B"): what fits now (BroadcastHostView `suggested`,
+    shown while another scene is on) and the five scenes - stage_scenes_host.js draws them. Printed by the director page
+    (`controller: 'online-broadcast'`); the Stage (A) prints none: whoever joins is on the stage (StageActPolicy
+    `scene_retired`). `data-online-stage-scene` is the button's scene whichever page prints it.
+    Variables: controller (the Stimulus identifier, default `online-stage`)
+#}
+{% set controller = controller|default('online-stage') %}
+<button type="button" class="btn btn-primary online-stage-suggest" data-{{ controller }}-target="suggest" data-action="{{ controller }}#suggestedScene" hidden></button>
+<div class="online-stage-scenes" role="group" aria-label="{{ 'online_stage.scenes.label'|trans }}">
+    {% for scene in ['host', 'live', 'presentation', 'results', 'break'] %}
+        <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="{{ controller }}#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
+    {% endfor %}
+</div>

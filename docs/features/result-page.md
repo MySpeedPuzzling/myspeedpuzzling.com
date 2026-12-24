@@ -9,7 +9,8 @@ screenshot: picture, time, warm words, puzzle, "Share your result" (`docs/featur
 1. **The first answer is the whole result.** Picture address, time, words and buttons need no script and no
    further request. Anything that may take long or fail is a frame loaded after the page.
 2. **A failing part goes away, the page stays.** A picture that fails leaves a soft colour (`result_hero_controller.js`),
-   a frame that fails hides itself (`optional_frame_controller.js`).
+   the board waits with grey shapes and says when it did not load (DESIGN.md "The Loading Rule"), the month tile
+   hides itself when it fails (`optional_frame_controller.js`).
 3. **Never a word that calls a time slow or a place low.** A place in the lower half is told as the puzzlers who took
    longer; the last place as "on the board with N others".
 4. **The add form and its handlers know nothing of this page.** If it breaks, the result is already saved.
@@ -81,7 +82,7 @@ first of: made afterwards, a long break, a good fact the page shows nowhere else
 Two equal columns from 992 px, the same as the first screen's. What next is one row above both; first column the prediction
 and the tries, second the board, achievements, level + month, where you stand, the one lock. Without the tries' bars the
 board stands in their place in the first column. A phone shows the prediction, the tries (or the board), what next, the rest.
-Cards have a thin outline and a visible shadow (`%rp-card`): white on white faded away.
+Cards are the site's white card (`@include white-card`): its hairline and shadow keep white on white from fading away.
 
 - **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it
   saved on the one before. Never more than **four** (the first, the fastest, the one before, this one), the rest behind

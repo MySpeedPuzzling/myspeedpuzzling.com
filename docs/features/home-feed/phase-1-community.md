@@ -36,7 +36,7 @@ site and the apps are light only; the build adds no `prefers-color-scheme`.
 | # | Section | Today | Phase 1 |
 |---|---------|-------|---------|
 | 1 | Header | H1 "Speed Puzzlers", search field, scope chips + "Another country…" select (3 lines) | **One line**: H1 "Community" + scope picker (Android: a chip row under the title); then search per platform |
-| 2 | Country nudge | "Add your country" (`Players:CountryNudge`) | unchanged, under the header |
+| 2 | Country nudge | "Add your country" (`Players:CountryNudge`) | a notice since 2026-12-24, under the header |
 | 3 | Period switch | - | **Week · Month · Nov · All time** (new), above both 4 and 5 on every platform |
 | 4 | Fact strips | Spotlight numbers | **Fact cards** per scope × period; "Upcoming events →" as a link line under the strip |
 | 5 | Most active | Spotlight "Most active this month" + `Players:ThisWeek` | **One list** per period: 5 rows + "See all" (full list, with Solo/All) |
@@ -98,7 +98,7 @@ chips stay 32 dp visually): segments, chips, the scope button, See all, the Solo
 
 ### Web, phone (< 992 px)
 
-- Header line: H1 + a scope **dropdown button** (Bootstrap dropdown, all web widths): World, your country (the guest
+- Header line: H1 + a scope **dropdown button** (the list behind ⋯ of `.claude/rules/frontend.md`, from the bottom on phones): World, your country (the guest
   guess `players_scope_guess_controller.js` fills it), then the existing country typeahead
   (`country_typeahead_controller.js`, TomSelect, flags and counts). No offcanvas sheet.
 - The in-page instant search field (`Players:Search`) stays - the web has no native screen.
@@ -714,13 +714,13 @@ Where the build differs from the plan above, and why:
   the strip's overflow clip, so every card past the screen's edge widened the document (972 px at 390 px) and phones
   zoomed the whole page out. `.community-facts-strip` is now `position: relative`. Check: `scrollWidth` equals the
   viewport at 320/360/390 px, web + iOS + Android user agents, all 6 locales, guest and signed in.
-- **Two surfaces, one rule each**: numbers sit on **grey stat tiles** (`$gray-200`: fact cards, country tiles); lists
-  of people and boards sit in **white cards with the site's card shadow** (`$box-shadow-sm` = `.shadow-sm`, hairline
-  `$border-color`, 1 rem radius - mixins `players-surface` / `players-section-card` in `players/_page.scss`). Jan's
+- **Two surfaces, one rule each**: numbers sit on **grey stat tiles** (`$gray-200`: fact cards); lists
+  of people and boards sit in **white cards with the site's card shadow** (mixin `white-card`, `_mixins.scss`, DESIGN.md
+  "The One Box Rule"; since December 2026 the country tiles are such cards too, a coral ring on the chosen one). Jan's
   rule: a white card on the white page always gets the shadow (Suggested for you, search results too). The section
-  cards (Most active, People, the countries, the Country Cup) start at **768 px (md)**; on a phone the sections stay
-  flat and full width (Jan: "good call to not be card on mobile"). Never a card in a card: inside the countries card
-  the tiles are grey.
+  cards (Most active, People, the Country Cup) start at **768 px (md)**; on a phone the sections stay
+  flat and full width (Jan: "good call to not be card on mobile"). Never a card in a card: the country tiles are the
+  cards, nothing is around them.
 - **Facts on desktop**: always two full rows - `--community-fact-columns` = half the cards (rounded up), and with an
   odd count the headline card (puzzles finished) takes both rows' first cell with a 2.75 rem number.
 - **Most active rows**: hairlines between rows, the count in medium weight, moment chips tinted coral (news, not

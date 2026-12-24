@@ -1,0 +1,35 @@
+{# Announcement modal "christmas_2026" (docs/features/announcement-modals.md): Merry Christmas, thank you, and please be
+   patient while the new design arrives piece by piece. Once per player ever, web and apps; Christmas2026AnnouncementRule
+   decides who gets it and until when. The flakes are spread by a fixed formula, so every render is the same picture. #}
+<div
+    class="modal fade"
+    tabindex="-1"
+    role="dialog"
+    id="announcement-modal"
+    aria-labelledby="announcement-modal-title"
+    data-controller="autoshow-modal"
+    data-autoshow-modal-seen-url-value="{{ path('announcement_modal_seen') }}"
+    data-autoshow-modal-name-value="{{ announcement.value }}"
+>
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content xmas-window">
+            <div class="xmas-picture">
+                {{ include('modals/announcements/_christmas_2026_scene.html.twig') }}
+                <span class="xmas-snow" aria-hidden="true">
+                    {%- for i in 0..29 -%}
+                        <i style="--x: {{ (i * 37 + 11) % 100 }}%; --y: {{ ((i * 53 + 7) % 90) / 100 }}; --s: {{ 2 + (i * 7) % 4 }}px; --o: {{ 0.45 + ((i * 3) % 5) / 10 }}; --d: {{ 11 + (i * 5) % 9 }}s; --w: {{ (i * 13) % 20 }}s;"></i>
+                    {%- endfor -%}
+                </span>
+                <button type="button" class="xmas-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"><span aria-hidden="true"></span></button>
+            </div>
+
+            <div class="modal-body text-center">
+                <h5 class="modal-title xmas-title" id="announcement-modal-title">{{ 'christmas_2026.title'|trans }}</h5>
+                <p class="xmas-thanks">{{ 'christmas_2026.thanks'|trans }}</p>
+                <p>{{ 'christmas_2026.design'|trans }}</p>
+                <p class="mb-4">{{ 'christmas_2026.patience'|trans }}</p>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">{{ 'christmas_2026.button'|trans }}</button>
+            </div>
+        </div>
+    </div>
+</div>

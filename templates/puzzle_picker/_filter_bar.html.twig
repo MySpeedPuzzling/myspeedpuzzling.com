@@ -1,34 +1,19 @@
-{# Filter button + active-filter chips. Every link here is a throw-away variant of the page
-   (noindex), hence rel="nofollow" on all of them. "Reset" is the bare URL.
-   Expects: criteria, brand_names, collection_names #}
-{# The event "Pick one for us" picks from is the line above the bar, not a filter to take off #}
-{% set active_filters = criteria.activeFilters|filter(filter => filter.type != 'event_collection') %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3 puzzle-picker-filter-bar">
-    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#puzzlePickerFilters">
-        <i class="bi bi-sliders me-1"></i>{{ 'puzzle_picker.filters.button'|trans }}{% if active_filters|length > 0 %} <span class="badge bg-primary rounded-pill ms-1">{{ active_filters|length }}</span>{% endif %}
-    </button>
+{#
+    The picker's filters: a pill each, and the sheet with all of them (docs/design-system/filters.md). Every link is a throw-away
+    variant of the page (noindex), hence rel="nofollow" on them.
 
-    {% for filter in active_filters %}
-        <a class="badge rounded-pill bg-secondary text-dark fw-normal text-decoration-none py-2 px-3"
-           rel="nofollow"
-           href="{{ path('puzzle_picker', filter.queryParametersWithoutThis|merge(picker_link_seed|default({}))) }}"
-           title="{{ 'puzzle_picker.chips.remove'|trans }}">
-            {% if filter.type == 'brand' %}
-                {{ brand_names[filter.value] ?? filter.translationKey|trans }}
-            {% elseif filter.type == 'collection' %}
-                {{ own_icon('list', 'line', 'bi me-1') }}{{ collection_names[filter.value] ?? filter.translationKey|trans }}
-            {% elseif filter.type == 'difficulty' %}
-                {{ 'puzzle_intelligence.difficulty.tier_label'|trans }}: {{ filter.translationKey|trans }}
-            {% else %}
-                {{ filter.translationKey|trans(filter.translationParameters) }}
-            {% endif %}
-            <i class="bi bi-x-lg ms-1" aria-hidden="true"></i><span class="visually-hidden"> – {{ 'puzzle_picker.chips.remove'|trans }}</span>
-        </a>
-    {% endfor %}
-
-    {% if event_collection ? active_filters|length > 0 : not criteria.isDefault %}
-        <a class="btn btn-outline-secondary btn-sm rounded-pill puzzle-picker-reset" rel="nofollow" href="{{ path('puzzle_picker', event_collection ? {event_collection: event_collection.collectionId}|merge(picker_link_seed|default({})) : {}) }}">
-            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'puzzle_picker.filters.reset'|trans }}
-        </a>
-    {% endif %}
+    Expects: criteria, filter_pills, and what _filters.html.twig needs
+#}
+{% set is_filtered = event_collection ? filter_pills|filter(pill => pill.isOn) is not empty : not criteria.isDefault %}
+{% set reset_url = path('puzzle_picker', event_collection ? {event_collection: event_collection.collectionId}|merge(picker_link_seed|default({})) : {}) %}
+{# The empty card has its own "Reset filters": never two in view #}
+{% set nothing_found = pick|default(null) is not null and pick.isEmpty %}
+<div class="filter-place puzzle-picker-filter-bar mb-3" data-controller="filter-sheet">
+    {{ include('filters/_bar.html.twig', {
+        pills: filter_pills,
+        sheet: 'puzzlePickerFilters',
+        clear_url: is_filtered and not nothing_found ? reset_url : null,
+        clear_words: 'puzzle_picker.filters.reset'|trans,
+    }, with_context = false) }}
+    {{ include('puzzle_picker/_filters.html.twig') }}
 </div>

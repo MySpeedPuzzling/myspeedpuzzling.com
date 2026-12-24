@@ -141,6 +141,8 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('GET', '/en/registrations-by-round/' . self::NATIONALS);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', '1 of 1 places taken');
+        // The bar has no colour for it, so it is a word
+        self::assertSelectorTextSame('[data-registration-round="' . self::ROUND . '"] [data-round-full]', 'Full');
         self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', 'One person waiting');
 
         $page = '/en/registrations-by-round/' . self::NATIONALS . '/' . self::ROUND;

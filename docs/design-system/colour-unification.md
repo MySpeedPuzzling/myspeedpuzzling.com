@@ -19,6 +19,8 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Buttons (white label), links, outlines, selected state, icons, tints, charts | #fe696a | `$primary` |
 | Small coral text on a tint | #c7393b | `$primary-ink` |
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
+| Green words and small ticks on a light ground (`.text-success` is this colour) | #17714a | `$success-ink` |
+| Green fills, big numbers, charts | #42d697 | `$success` |
 | Secondary text in new parts | #5b6478 | `$text-soft` |
 | Secondary text on pages not moved yet, ⋯, placeholders | #7d879c | `$gray-600` |
 
@@ -34,7 +36,36 @@ Each step is one PR with before / after pictures at 390 and 1280 px.
       `$primary-ink`. The local names (`$ins-primary-ink`, `$pfg-coral-ink`, `$membership-coral-ink`, `$rp-coral-link` ...) go.
 - [ ] 2. The hand-made greys the same way.
 - [ ] 3. E-mails (inline colours).
-- [ ] 4. A test that fails on a new hand-typed red or grey, like `CssCustomPropertyPrefixTest`.
+- [x] 4. `HandTypedColourGuardTest`: a new hand-typed colour fails. Files not cleaned yet stand there with their number of
+      typed colours, which nobody raises; colours that belong to one file alone stand there with a reason.
+- [x] 5. Every typed value that equals a shared colour uses its name in the site's styles (the compiled CSS did not change).
+      Left: the live screens, templates and scripts.
 
 Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the picture editor, printed
 sheets.
+
+## Before you delete a class
+
+A class that no file contains as a whole word can still be in use: many names are put together from a beginning and a value.
+`bg-purple` stands nowhere, but the Library page writes `bg-` and the list's colour (`puzzle_library/_list_tile.html.twig`).
+
+1. Search the templates, `assets/` and `src/` for the whole name **and** for every shorter beginning followed by `{{`, `${`,
+   `' ~`, `' .` or `' +`. The cut need not be after a hyphen: `cmp-matrix-r{{ n }}`.
+2. Search the same way for a class that is surely in use and only ever joined (`cmp-matrix-r3`). Not found = the search is wrong.
+3. Then look at the values: `text-` plus a tone is only ever a Bootstrap colour, `bg-` is not.
+
+Beginnings that were joined on 2026-12-24 (search again, this list ages; the live screens' `online-…`, `msp-…`, `as-…` too):
+
+`alert-`, `badge-skill-`, `badge-tier-`, `bg-`, `bracket-round-`, `bracket-status-`, `brand-directory-logo-`, `btn-`,
+`btn-outline-`, `cmp-avatar--`, `cmp-dot--`, `cmp-duel__side--`, `cmp-gap--`, `cmp-key-`, `cmp-matrix-r`, `cmp-ring-`,
+`cmp-swatch-`, `collection-tile-`, `community-fact-`, `community-header-`, `community-today--`, `compete-puzzle--`,
+`cover-wall--`, `dr-tier-`, `ev-cal-day-`, `ev-cal-grid-`, `ev-cal-name-`, `ev-cal-run-`, `ev-leaf-`, `ev-org-card-next-`,
+`ev-round-`, `ev-series-next-`, `ev-your-event-`, `gift-voucher-status--`, `gift-voucher-swatch--`, `has-marker-`,
+`ins-dot--`, `ins-kind--`, `ins-moves__list--`, `ins-pace__bar--`, `ins-stag--`, `ins-strip--`, `lb-avatar-`, `lb-tint-`,
+`lb-value-`, `lg-grid-wrap--`, `live-refresh-status-`, `lpp-status--`, `lpp-tint-`, `lu-avatar--`, `medal-rarity-`,
+`members-glass--`, `members-preview--`, `membership-status-icon--`, `mng-notice--`, `mng-pill--`, `mng-ready--`,
+`msp-photo-viewer-`, `nothing-here--`, `ns-body-`, `ns-row-`, `ntf-icon-`, `numbers__grid--`, `one-thing--`, `pf-kind-`,
+`pf-speed-`, `players-card-notice-`, `popular-chip-`, `popular-rows-`, `popular-strip-`, `progress-bar-skill-`,
+`progression-hub-icon-`, `pz-style--`, `range-bar__zone--`, `result-photos-public-`, `result-pill-`, `rp-beyond-`,
+`rp-more-`, `rp-print--`, `rpe-type--`, `sheet-…-`, `social-identity-badge-`, `text-`, `text-skill-`, `tier-`,
+`xp-avatar-ring-`, `xp-level-band-`

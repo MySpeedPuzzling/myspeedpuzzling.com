@@ -5,16 +5,13 @@
 
 // Family colours (the progression drafts): progress = indigo, achievements = amber, competition = coral,
 // community = teal. The skill tier keeps the rank colours (--rank-*).
-$progress-indigo: #4e54c8;
-$progress-indigo-soft: #ecedfb;
-$progress-indigo-text: #3a3fa8;
+$progress-indigo: $accent;
 $progress-amber-soft: #fbf1df;
 $progress-amber-text: #8a5a12;
-$progress-coral-soft: #ffeaea;
-$progress-coral-text: #b8323a;
+$progress-coral-soft: $primary-tint;
+$progress-coral-text: $primary-ink;
 $progress-teal-soft: #e1f3ed;
 $progress-teal-text: #0f6e56;
-$progress-gold-deep: #f0a500;
 $progress-gold: #ffd700;
 
 // The ring: an arc toward the next level on the band's own lighter track, drawn on a masked pseudo-element OUTSIDE the
@@ -44,7 +41,7 @@ $progress-gold: #ffd700;
         background: conic-gradient(
             var(--xp-level-ring, #{$xp-sky}),
             var(--xp-level-ring-to, #{$xp-sky}) calc(var(--xp-progress) * 360deg),
-            var(--xp-level-track, rgba(43, 52, 69, .14)) calc(var(--xp-progress) * 360deg)
+            var(--xp-level-track, rgba($gray-900, .14)) calc(var(--xp-progress) * 360deg)
         );
         -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--xp-ring-width)), #000 calc(100% - var(--xp-ring-width)));
         mask: radial-gradient(farthest-side, transparent calc(100% - var(--xp-ring-width)), #000 calc(100% - var(--xp-ring-width)));
@@ -160,7 +157,7 @@ a.xp-avatar-ring:focus-visible {
             margin: 0 !important;
             border: 0;
             border-radius: 50%;
-            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234b566b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
+            background: $white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234b566b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
             box-shadow: 0 0 0 1px rgba(43, 52, 69, .12), 0 1px 3px rgba(43, 52, 69, .25);
             content: '';
         }
@@ -221,7 +218,7 @@ a.xp-avatar-ring:focus-visible {
 }
 
 .player-head-member {
-    color: #b23b3d;
+    color: $primary-ink;
 
     .bi {
         font-size: .75rem;
@@ -324,7 +321,7 @@ a.xp-avatar-ring:focus-visible {
     }
 
     span {
-        color: #4b566b;
+        color: $gray-700;
     }
 }
 
@@ -348,18 +345,12 @@ a.xp-avatar-ring:focus-visible {
     column-gap: .75rem;
 }
 
-.achievements-showcase-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
 .achievements-showcase-summary {
     display: inline-flex;
     align-items: center;
     gap: .375rem;
     min-height: 44px;
-    color: #4b566b;
+    color: $gray-700;
     font-size: .8125rem;
     text-decoration: none;
     white-space: nowrap;
@@ -421,7 +412,7 @@ a.xp-avatar-ring:focus-visible {
 
 .achievements-showcase-empty {
     margin: 0;
-    color: #6b7488;
+    color: $text-soft;
     font-size: .875rem;
 }
 
@@ -430,7 +421,7 @@ a.xp-avatar-ring:focus-visible {
     display: flex;
     align-items: baseline;
     gap: .5rem;
-    color: #6b7488;
+    color: $text-soft;
     font-size: .875rem;
 
     a {
@@ -452,13 +443,13 @@ a.xp-avatar-ring:focus-visible {
     height: 44px;
     margin: -10px -12px -10px 0;
     border-radius: 50%;
-    color: #7d879c;
+    color: $gray-600;
     font-size: 1rem;
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-        background: #f3f5f9;
-        color: #373f50;
+        background: $gray-200;
+        color: $gray-800;
     }
 }

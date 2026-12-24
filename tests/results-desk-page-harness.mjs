@@ -94,4 +94,6 @@ process.stdout.write(JSON.stringify({
     unchecked: text(question?.querySelector('[data-publish-unchecked]')),
     checkAt: question?.querySelector('[data-publish-unchecked] a')?.getAttribute('href') ?? null,
     confirm: text(desk.querySelector('[data-results-desk-target~="publishConfirm"]')),
+    // A result in the extra time after the limit (extra-time.md): the shared label, as the server drew it
+    extraTime: [...desk.querySelectorAll('[data-results-desk-target~="tbody"] [data-extra-time]')].map((label) => ({ look: label.className, text: text(label), icon: label.querySelector('i.own-icon') !== null })),
 }), () => process.exit(0));

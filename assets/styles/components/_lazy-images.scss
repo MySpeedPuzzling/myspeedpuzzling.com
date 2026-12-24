@@ -7,7 +7,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;      // Center horizontally
-  background-color: #e9ecef;    // Placeholder background
+  background-color: $shape-bar;    // Placeholder background
 
   // Size variants
   &.lazy-img-40 { max-width: 40px; max-height: 40px; }

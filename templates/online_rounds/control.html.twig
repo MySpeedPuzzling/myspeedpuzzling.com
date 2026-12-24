@@ -11,10 +11,10 @@
     from the state below and the polls of online_live (without live video a row per person - control_rows.js); the
     clock's actions are the round stopwatch's own routes, asked for JSON.
     With live video (video_console - stream VM, contract phase-1b.md) the page gains the console: the video value, the
-    studio in the ⋯ menu and the panel (control_video*.html.twig); without it the page is the same to the byte, so every
-    addition is an inline condition that leaves no line behind.
+    state beside the top bar's Stage link and the panel (control_video*.html.twig); without it the page is the same to the
+    byte, so every addition is an inline condition that leaves no line behind.
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
-    start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
+    start_at_value, start_at_min, video_console, stage_day (the round's day of the stage), stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
     for the stopwatch start - "Reveal the puzzles" next to the start, ticked, "Test start" after "Start in 10 s" and the
     "(test run)" marks, only when there are any), messages
     (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2), check_ins_waiting (people waiting at the
@@ -51,7 +51,7 @@
                         <li><a href="{{ path('manage_round_stopwatch', {roundId: round_id}|merge(here)) }}" class="mng-menu-item" data-online-tool="stopwatch"><i class="bi bi-stopwatch" aria-hidden="true"></i>{{ 'competition.stopwatch.title'|trans }}</a></li>
                         {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{# Timer screens and stream overlays (competition toolkit D8) - only for whom the toolkit is on #}<li><a href="{{ path('competition_displays', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item" data-online-tool="displays"><i class="bi bi-tv" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}</a></li>{% endif %}
                         {% if item.round.slug is not null %}{# The commentators' analytics studio of this round (analytics-studio.md §8) - 0 statements here #}<li><a href="{{ path('analytics_studio_round', {roundId: round_id}) }}" class="mng-menu-item" target="_blank" rel="nofollow noopener" data-online-tool="analytics-studio" data-analytics-studio-link><i class="bi bi-graph-up" aria-hidden="true"></i>{{ 'analytics_studio.organiser.link'|trans }}</a></li>{% endif %}
-                        <li><a href="{{ path('online_accuracy', {roundId: round_id}) }}" class="mng-menu-item" data-online-tool="accuracy"><i class="bi bi-bullseye" aria-hidden="true"></i>{{ 'online_rounds.control.tools.accuracy'|trans }}</a></li><li><a href="{{ path('online_giveaways', {competitionId: competition_id}) }}" class="mng-menu-item" data-online-tool="giveaways"><i class="bi bi-gift" aria-hidden="true"></i>{{ 'online_giveaways.title'|trans }}</a></li>{{ video_console ? include('online_rounds/control_video_tool.html.twig') }}
+                        <li><a href="{{ path('online_accuracy', {roundId: round_id}) }}" class="mng-menu-item" data-online-tool="accuracy"><i class="bi bi-bullseye" aria-hidden="true"></i>{{ 'online_rounds.control.tools.accuracy'|trans }}</a></li><li><a href="{{ path('online_giveaways', {competitionId: competition_id}) }}" class="mng-menu-item" data-online-tool="giveaways"><i class="bi bi-gift" aria-hidden="true"></i>{{ 'online_giveaways.title'|trans }}</a></li>
                     {% endblock %}
                 {% endembed %}
             </div>
@@ -90,6 +90,12 @@
             <div class="online-control-clock-digits" data-online-control-target="clock" aria-live="off">00:00:00</div>
             <ul class="online-control-summary" data-online-control-target="summary" aria-live="polite"></ul>
             <span class="online-control-updated" data-online-control-target="updated" aria-live="polite"></span>
+            {# The day's Stage (venue-parts.md §3, design/stage-and-broadcast.md §4.1) - what every puzzler's page shows; opens
+               beside the control room. The same hosts as here (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE) and a round with
+               online timing is always one of its days, so it opens for whoever sees this link - with or without live video
+               or a venue. With live video its state stands beside it (console_video.js renderStageLink(): live, how many
+               on it, asked) #}
+            <a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet online-control-stage" data-online-tool="stage" target="_blank" rel="noopener"{{ (video_console ?? false) ? ' data-online-console="stageLink"' }}><i class="bi bi-easel" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}{% if video_console ?? false %}<span class="online-control-stage-state" data-online-console="stageState" aria-live="polite" hidden></span>{% endif %}</a>
         </div>
 
         <section class="mng-card online-control-clock" aria-labelledby="online-control-clock-title">
@@ -124,8 +130,9 @@
                         <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
                     </button>
                 </div>
-                {# While it runs finishes can be confirmed already - one person goes back and forth #}
-                <div data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                {# While it runs finishes can be confirmed already - one person goes back and forth; so in the extra time after the
+                   limit (`extra`, extra-time.md), when the round is not over yet #}
+                <div data-online-control-when="running extra" {{ status != 'running' ? 'hidden' }}>
                     <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-outline-primary" data-online-tool="review">
                         <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
                     </a>
@@ -142,7 +149,7 @@
                         </a>
                     </div>
                 </div>
-                <div class="online-control-end" data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                <div class="online-control-end" data-online-control-when="running extra" {{ status != 'running' ? 'hidden' }}>
                     <button type="button" class="btn btn-outline-danger" data-action="online-control#askToEnd" data-online-control-target="actionButton">
                         <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.end'|trans }}
                     </button>
@@ -157,10 +164,6 @@
                 <li><a href="#online-messages" class="mng-quiet" data-online-tool="messages"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>{{ 'online_rounds.messages.title'|trans }}</a></li>
                 <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
                 {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
-                {# The day's Stage (venue-parts.md §3) - what every puzzler's page shows; opens beside the control room. The same
-                   hosts as here (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE) and a round with online timing is always one of its
-                   days, so it opens for whoever sees this link - with or without live video or a venue #}
-                <li><a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet" data-online-tool="stage" target="_blank" rel="noopener"><i class="bi bi-easel me-1" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}</a></li>
             </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
 
@@ -192,16 +195,17 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h2 class="modal-title h5" id="online-control-end-title">{{ 'online_rounds.control.end_dialog.title'|trans }}</h2>
+                        {# In the extra time (extra-time.md) the dialog says what ending it means then - data-extra-text #}
+                        <h2 class="modal-title h5" id="online-control-end-title" data-extra-text="{{ 'online_rounds.control.end_dialog.extra_title'|trans }}">{{ 'online_rounds.control.end_dialog.title'|trans }}</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'online_rounds.control.end_dialog.keep'|trans }}"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-0">{{ 'online_rounds.control.end_dialog.body'|trans }}</p>
+                        <p class="mb-0" data-extra-text="{{ 'online_rounds.control.end_dialog.extra_body'|trans }}">{{ 'online_rounds.control.end_dialog.body'|trans }}</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'online_rounds.control.end_dialog.keep'|trans }}</button>
                         <button type="button" class="btn btn-danger" data-action="online-control#endNow" data-online-control-target="actionButton">
-                            <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.end_dialog.confirm'|trans }}
+                            <i class="bi bi-stop-fill me-1" aria-hidden="true"></i><span data-extra-text="{{ 'online_rounds.control.end_dialog.extra_confirm'|trans }}">{{ 'online_rounds.control.end_dialog.confirm'|trans }}</span>
                         </button>
                     </div>
                 </div>

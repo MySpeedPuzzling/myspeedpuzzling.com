@@ -59,7 +59,7 @@ final class ShowHiddenResultAsNotFirstTryController extends AbstractController
             HiddenResultReleaseOutcome::Released => $this->addFlash('success', $this->translator->trans('hidden_results.flash.shown')),
             HiddenResultReleaseOutcome::NeedsAttention => $this->addFlash('warning', $this->translator->trans('hidden_results.flash.needs_attention')),
             // A secret round puzzle not revealed yet (docs/features/hidden-results.md §8) - shown right after the reveal
-            HiddenResultReleaseOutcome::WaitingForReveal => $this->addFlash('info', $this->translator->trans('hidden_results.flash.waiting_for_reveal')),
+            HiddenResultReleaseOutcome::WaitingForReveal => $this->addFlash('waiting', $this->translator->trans('hidden_results.flash.waiting_for_reveal')),
             default => $this->addFlash('success', $this->translator->trans('hidden_results.flash.not_first_try')),
         };
 

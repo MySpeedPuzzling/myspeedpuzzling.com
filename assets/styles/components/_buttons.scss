@@ -45,6 +45,23 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
 }
 
 
+// Words stay on one line as long as the button fits; only one wider than its place wraps, instead of running out of the
+// screen. Its neighbours never squeeze it - a place whose buttons give way says `flex-shrink: 1`. Joined and round buttons,
+// the ones in a table and beside a page's title (`_page-head.scss` measures those) keep their one line
+
+$btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page-head-buttons *, td *, .btn-icon';
+
+.btn:not(:where(#{$btn-kept}, #{$btn-one-line})) {
+  max-width: calc(100% + 1px); // a third of a pixel too long still fits
+  white-space: normal;
+  text-wrap: balance;
+
+  &:not(:where(.w-100, .text-wrap)) {
+    flex-shrink: 0;
+  }
+}
+
+
 // Outline buttons
 
 @each $color, $value in $theme-colors {
@@ -85,7 +102,7 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
 
 
 // The second button (DESIGN.md, the One Button Rule): white, a grey line, dark words and a coral icon, no shadow. Under the
-// mouse, pressed, chosen or open it is filled with the coral as ever, and its icon takes the colour of its words. The
+// mouse, pressed or chosen it is filled with the coral as ever, and its icon takes the colour of its words. The
 // secondary outline is the same button without the coral: its own icon colour, a grey filling
 
 .btn-outline-primary:not(#{$btn-kept}),
@@ -102,7 +119,14 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   --#{$prefix}btn-active-border-color: #{$edge};
 }
 
-// `--btn-icon`: the coral of a page that has a darker one (events, organiser)
+// Open it stays white: its list says that it is open
+.btn-outline-primary.show:not(#{$btn-kept}) {
+  --#{$prefix}btn-active-color: #{$gray-900};
+  --#{$prefix}btn-active-bg: #{$white};
+  --#{$prefix}btn-active-border-color: #{$edge};
+}
+
+// `--btn-icon`: the coral of a page that has a darker one (organiser)
 .btn-outline-primary:not(#{$btn-kept}) {
   > i,
   > svg {
@@ -113,7 +137,6 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   &:focus-visible,
   &:active,
   &.active,
-  &.show,
   .btn-check:checked + & {
     > i,
     > svg {
@@ -151,6 +174,91 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   }
 }
 
+// 44 px to hit, 48 in the Android app, whatever it looks like. Never on two that stand closer than that
+@mixin button-hit-area {
+  position: relative;
+
+  // Not ::after, that is the arrow of a .dropdown-toggle
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--btn-circle, 44px));
+    height: max(100%, var(--btn-circle, 44px));
+    transform: translate(-50%, -50%);
+  }
+}
+
+.btn-hit {
+  @include button-hit-area;
+}
+
+// A row of them that can wrap: the lines just far enough apart that no two hit areas overlap (a .btn-sm is 35 px high)
+.btn-hit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5625rem .5rem;
+
+  :where(html.platform-android) & {
+    row-gap: .8125rem;
+  }
+}
+
+// The quietest button: plain words. Only for a way out that changes nothing ("Not now", "Keep") beside or under another
+// button, and for "Select all"; what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
+.btn-quiet {
+  --#{$prefix}btn-color: #{$gray-900};
+  --#{$prefix}btn-hover-color: #{$gray-900};
+  --#{$prefix}btn-hover-bg: #{$gray-200};
+  --#{$prefix}btn-active-color: #{$gray-900};
+  --#{$prefix}btn-active-bg: #{$gray-200};
+  --#{$prefix}btn-disabled-color: #{$gray-700};
+  @include button-hit-area;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 .2rem rgba($primary, .35);
+  }
+}
+
+// A word in a sentence or a row that does something: it looks like a link, whether it is an <a> or a <button>.
+// `--quiet`: what can be done but need not be, dark and underlined
+.link-button {
+  @include button-hit-area;
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $link-color;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: $link-decoration;
+
+  &:hover {
+    color: $link-hover-color;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &--quiet {
+    color: $gray-900;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: $primary-ink;
+    }
+  }
+
+  :where(html.platform-android) & {
+    --btn-circle: 48px;
+  }
+}
+
 // The theme has no focus ring ($input-btn-focus-width: 0): the keyboard's focus gets one of its own, on this button
 // only - a mouse never shows it
 .btn-outline-primary {
@@ -173,25 +281,6 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
     box-shadow: $focus-ring, $soft-lift;
   }
 }
-
-
-// Adding box-shadow to all solid buttons
-
-@each $color, $value in $theme-colors {
-  @if $color != 'secondary' or $color != 'light' {
-    .btn-#{$color}.btn-shadow {
-      --#{$prefix}btn-box-shadow: 0 .5rem 1.125rem -.5rem #{rgba($value, .9)};
-      box-shadow: var(--#{$prefix}btn-box-shadow);
-    }
-  }
-}
-.btn-secondary,
-.btn-light {
-  &.btn-shadow {
-    box-shadow: 0 .5rem 1.125rem -.5rem rgba($black, .15);
-  }
-}
-.btn-shadow:hover { box-shadow: none; }
 
 
 // Icon inside button
@@ -485,34 +574,23 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   }
 }
 
+// "Continue to payment · €6.00 / month": two parts of a button's words, the dot between them is drawn here in the colour of
+// the words. In two lines there is no dot: the farther the line grows over one line's height, the farther up it goes, and
+// the edge cuts it off
+.btn-facts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: .875rem;
+  overflow: clip;
 
-// Video popup button
-
-.btn-video {
-  display: inline-block;
-  width: $btn-video-size;
-  height: $btn-video-size;
-  transition: $btn-video-transition;
-  border-radius: 50%;
-  background-color: $btn-video-bg;
-  color: $btn-video-color;
-  text-align: center;
-  line-height: $btn-video-size;
-  box-shadow: $btn-video-box-shadow;
-  vertical-align: middle;
-  &::before {
-    font: {
-      family: 'cartzilla-icons';
-      size: $btn-video-font-size;
-      weight: 700;
-    }
-    content: '\e969';
-  }
-
-  // hover state
-  &:hover {
-    background-color: $btn-video-hover-bg;
-    color: $btn-video-hover-color;
-    box-shadow: $btn-video-hover-box-shadow;
+  > * + *::before {
+    position: absolute;
+    top: calc((100% - 1lh) * -9);
+    width: .875rem;
+    margin-left: -.875rem;
+    text-align: center;
+    content: "·";
   }
 }

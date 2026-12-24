@@ -335,10 +335,65 @@ final class InAppMembershipTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
-        self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text());
+        $notice = $crawler->filter('[data-testid="store-notice-second"]');
+        self::assertStringContainsString('reportaproblem.apple.com', $notice->text());
+        self::assertCount(0, $notice->filter('a, button'), 'the apps get the words only');
 
         $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
-        self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text(), 'the web page shows it too');
+        $notice = $crawler->filter('[data-testid="store-notice-second"]');
+        self::assertStringContainsString('reportaproblem.apple.com', $notice->text(), 'the web page shows it too');
+        self::assertCount(1, $notice->filter('a[href="https://apps.apple.com/account/subscriptions"]'));
+    }
+
+    /**
+     * An app without the store component (or with selling switched off) can neither manage nor explain a store subscription
+     */
+    public function testAnAppThatCannotSellSaysNothingAboutStoreSubscriptions(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR, StoreSubscriptionState::Grace);
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_REGULAR] as $playerId) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+
+            foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $app => $userAgent) {
+                $page = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-testid="native-membership"]');
+                self::assertCount(1, $page, $app);
+                self::assertCount(0, $page->filter('.notice, .status-line, [data-testid^="store-"]'), $app);
+            }
+        }
+    }
+
+    /**
+     * What is most important stands above the page, once, with the button that solves it - on the web and in the app of
+     * its store. "Confirm your e-mail" waits meanwhile.
+     */
+    public function testAPaymentProblemStandsAloneAboveThePage(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR, StoreSubscriptionState::Grace);
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE user_account SET email_verified_at = NULL WHERE user_id = (SELECT user_id FROM player WHERE id = :id)',
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['web' => self::WEB, 'Android' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['Android']] as $where => $userAgent) {
+            $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            $notices = $crawler->filter('.notice:not(.is-inside)');
+            self::assertCount(1, $notices, $where . ': the second subscription waits until this is solved');
+            self::assertSame('store-payment-problem', $notices->attr('data-testid'), $where);
+            self::assertStringContainsString('Google Play', $notices->text(), $where);
+            self::assertStringContainsString('Your membership is active.', $crawler->filter('.membership-status')->text(), $where);
+        }
+
+        self::assertCount(1, $crawler->filter('.membership-offer [data-testid="store-manage"]'), 'the app: the button stays in the card');
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertCount(1, $crawler->filter('a[href="https://play.google.com/store/account/subscriptions"]'), 'not a second time in the card');
+        self::assertCount(1, $crawler->filter('[data-testid="store-payment-problem"] a[href="https://play.google.com/store/account/subscriptions"]'));
     }
 
     /**
@@ -357,10 +412,11 @@ final class InAppMembershipTest extends WebTestCase
             self::assertCount(0, $crawler->filter('[data-testid="store-notice-second"]'), $where);
             $notices[$where] = $this->text($crawler->filter('[data-testid="store-notice-discount"]'));
             $this->assertNoRawKeys($notices[$where], $where);
+            self::assertCount($where === 'web' ? 1 : 0, $crawler->filter('[data-testid="store-notice-discount"] a[href="https://apps.apple.com/account/subscriptions"]'), $where);
         }
 
-        self::assertNotSame('', $notices['web']);
-        self::assertSame($notices['web'], $notices['iOS']);
+        self::assertNotSame('', $notices['iOS']);
+        self::assertStringStartsWith($notices['iOS'], $notices['web'], 'the same words, and the button on the web');
         self::assertSame('', $notices['Android']);
     }
 
@@ -393,7 +449,9 @@ final class InAppMembershipTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="store-payment-problem"] [data-testid="membership-store-manage"]'));
         self::assertCount(1, $crawler->filter('[data-testid="membership-store-manage"]'));
+        self::assertStringContainsString('no active membership', $crawler->filter('.membership-status')->text());
         self::assertStringNotContainsString('/en/buy-membership', (string) $this->browser->getResponse()->getContent(), 'a Stripe checkout would be refused anyway');
         self::assertCount(0, $crawler->filter('.membership-sticky'));
     }

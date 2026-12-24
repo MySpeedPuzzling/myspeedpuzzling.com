@@ -4,13 +4,13 @@
 .ss {
     --ss-ink: #{$gray-900};
     --ss-text: #{$body-color};
-    --ss-muted: #7d879c;
-    --ss-faint: #9aa5b5;
-    --ss-line: #e3e9ef;
-    --ss-soft: #f3f5f9;
-    --ss-hover: #f7f8fb;
+    --ss-muted: #{$gray-600};
+    --ss-faint: #{$gray-600};
+    --ss-line: #{$gray-300};
+    --ss-soft: #{$gray-200};
+    --ss-hover: #{$gray-100};
     --ss-accent: #{$primary};
-    --ss-accent-soft: #fff0f0;
+    --ss-accent-soft: #{$primary-tint};
     color: var(--ss-text);
     font-size: 1rem;
 }
@@ -20,7 +20,7 @@
     align-items: center;
     gap: .5rem;
     padding: .625rem 1rem;
-    background: #fff;
+    background: $white;
 }
 
 .ss-field {
@@ -38,8 +38,8 @@
     transition: border-color .15s, background-color .15s;
 
     &:focus-within {
-        background: #fff;
-        border-color: #cfd6df;
+        background: $white;
+        border-color: $edge;
     }
 }
 
@@ -80,8 +80,8 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #c5cdd8;
-    color: #fff;
+    background: $gray-600;
+    color: $white;
     font-size: .625rem;
 }
 
@@ -101,7 +101,7 @@
 
     &.active {
         background: var(--ss-accent);
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -154,7 +154,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #fff;
+    background: $white;
     border-bottom: 1px solid var(--ss-line);
 
     &[hidden] {
@@ -186,7 +186,7 @@
     padding: 0 .875rem;
     border: 1px solid var(--ss-line);
     border-radius: 999px;
-    background: #fff;
+    background: $white;
     color: var(--ss-ink);
     font-size: .9375rem;
     font-weight: 500;
@@ -204,10 +204,10 @@
     &[aria-pressed="true"] {
         border-color: var(--ss-ink);
         background: var(--ss-ink);
-        color: #fff;
+        color: $white;
 
         .ss-filter-count {
-            color: rgba(255, 255, 255, .72);
+            color: rgba($white, .72);
         }
     }
 }
@@ -264,7 +264,7 @@
 }
 
 .ss-label-count {
-    color: var(--ss-faint);
+    color: $text-soft;
     font-weight: 500;
 }
 
@@ -320,7 +320,7 @@
     padding: .5rem .25rem .5rem .75rem;
     border: 0;
     background: none;
-    color: var(--ss-faint);
+    color: $text-soft;
     font-size: .75rem;
 }
 
@@ -416,7 +416,7 @@
 }
 
 .ss-row-go {
-    color: #b4bcc8;
+    color: $gray-500;
     font-size: .875rem;
 }
 
@@ -454,20 +454,20 @@
 }
 
 .ss-thumb-letter {
-    background: #eef1f6;
+    background: $shape-bar;
     color: var(--ss-ink);
     font-size: 1rem;
     font-weight: 700;
 }
 
 .ss-thumb-org {
-    background: #eef3ff;
-    color: #4b6bd6;
+    background: $info-tint;
+    color: $info-ink;
 }
 
 .ss-thumb-logo {
     border: 1px solid var(--ss-line);
-    background: #fff;
+    background: $white;
 
     img {
         padding: 3px;
@@ -640,7 +640,7 @@ body.ss-native-page main#main-content {
 .ss-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(43, 52, 69, .28);
+    background: rgba($gray-900, .28);
     backdrop-filter: blur(3px);
     opacity: 0;
     transition: opacity .18s;
@@ -656,8 +656,8 @@ body.ss-native-page main#main-content {
     max-height: calc(100dvh - 7rem);
     overflow: hidden;
     border-radius: 1.25rem;
-    background: #fff;
-    box-shadow: 0 1.5rem 4rem -1rem rgba(43, 52, 69, .35);
+    background: $white;
+    box-shadow: $shadow-window;
     opacity: 0;
     transform: translate(-50%, -.75rem);
     transition: opacity .18s, transform .18s;
@@ -670,7 +670,7 @@ body.ss-native-page main#main-content {
 
     .ss-bar {
         padding: .875rem 1rem;
-        border-bottom: 1px solid #eef1f5;
+        border-bottom: 1px solid $gray-300;
     }
 
     .ss-body {

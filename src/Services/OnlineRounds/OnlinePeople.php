@@ -47,6 +47,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *   only. Blocked missing, private masked, as everywhere here.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
+ * - forProgram(): the Broadcast's program page (OBS) - what a signed-out visitor may see of whom the program shows (its
+ *   standing guests, its wall, the results' top), no card and no heart.
  *
  * A person is `{id, name, country, avatar, video, following, card}`: `id` the participant, `video` the id they carry in
  * the live video rooms of the round's day (null before their first key) - a page knows a camera or a voice by it,
@@ -574,6 +576,58 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
+     * The public "Watch the stage" page of an event day (venue-parts.md §3 "As built: S"): the hosts by their video id and
+     * the guests standing on the Stage now - nobody else's camera is ever named there. No participant id leaves: a guest is
+     * `{id, video, name, country, avatar}` with `id` = the video id (people.js keys by it). `names` (participant id → the name shown) is for the server's own use - the
+     * results the page shows are named by it, never sent as such.
+     * - a guest or an entrant the viewer blocked, or who blocked the viewer, is missing (either way, as the lounge's
+     *   cameras); a host keeps the one-way rule: missing only for whom the viewer blocked - a host speaks for the event;
+     * - a private player has the name the official results show (the organiser's), a private host none;
+     * - signed out (`$viewerPlayerId` null): what any visitor may see - no statement for relations.
+     *
+     * @param list<string> $guests participant ids standing on the Stage now (OnlineStageView's `guests`, server side)
+     * @return array{people: list<array{id: string, video: string, name: string, country: null|string, avatar: null|string}>, hosts: list<OnlineHost>, names: array<string, string>}
+     */
+    public function forStageWatch(CompetitionRound $round, array $guests, null|string $viewerPlayerId): array
+    {
+        $competitionId = $round->competition->id->toString();
+        $relations = $viewerPlayerId === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $eitherWay = array_values(array_unique([...$relations['blocked'], ...$relations['blockers']]));
+        // A public page reveals nobody, whoever is signed in: a private player keeps the organiser's name and no picture
+        // also for the people she allowed (as the studio's watch page did - PrivateProfileCanaryTest)
+        $relations['revealed'] = [];
+        $answer = $this->forViewer($competitionId, $round, $viewerPlayerId, ['blocked' => $eitherWay] + $relations);
+        $guests = array_map(strtolower(...), $guests);
+        $people = [];
+        $names = [];
+
+        foreach ($answer['people'] as $person) {
+            $names[strtolower($person['id'])] = $person['name'];
+
+            if ($person['video'] !== null && in_array(strtolower($person['id']), $guests, true)) {
+                $people[] = [
+                    // people.js keys a person by an `id` - the video id here: no participant id leaves the event
+                    'id' => $person['video'],
+                    'video' => $person['video'],
+                    'name' => $person['name'],
+                    'country' => $person['country'],
+                    'avatar' => $person['avatar'],
+                ];
+            }
+        }
+
+        return [
+            'people' => $people,
+            'hosts' => $this->hosts(
+                $this->directory->of($competitionId),
+                static fn (string $playerId): bool => $playerId === $viewerPlayerId,
+                $relations['blocked'],
+            ),
+            'names' => $names,
+        ];
+    }
+
+    /**
      * The organiser sees everybody by the names they typed; a picture only of a profile everybody may see
      *
      * @return OnlinePeopleAnswer
@@ -738,5 +792,29 @@ final class OnlinePeople implements ResetInterface
     private function avatar(null|string $path): null|string
     {
         return $path === null ? null : $this->imageThumbnail->thumbnailUrl($path, self::AVATAR_PRESET);
+    }
+
+    /**
+     * The Broadcast's program page (venue-parts.md §3 "As built: B", design stage-and-broadcast.md §7): no viewer - the
+     * names a signed-out visitor sees (a private player masked as the official results mask them, also under a wall
+     * camera), only of the participants the program may show (`$participantIds`: standing guests, the Live wall, the
+     * results' top), never a card or a heart. `hosts` as everywhere: a private host without a name
+     *
+     * @param list<string> $participantIds
+     * @return OnlinePeopleAnswer
+     */
+    public function forProgram(CompetitionRound $round, array $participantIds): array
+    {
+        $wanted = array_flip(array_map(strtolower(...), $participantIds));
+        $answer = $this->forViewer($round->competition->id->toString(), $round, null);
+        $people = [];
+
+        foreach ($answer['people'] as $person) {
+            if (isset($wanted[strtolower($person['id'])])) {
+                $people[] = [...$person, 'following' => false, 'card' => false];
+            }
+        }
+
+        return ['people' => $people, 'hosts' => $answer['hosts']];
     }
 }

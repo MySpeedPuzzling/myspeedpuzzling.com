@@ -456,6 +456,13 @@ final class Comparison
         $this->limit = min(ComparisonCriteria::MAX_LIMIT, $this->limit + ComparisonCriteria::PAGE_SIZE);
     }
 
+    // Offered only for a list that fits (_show_more.html.twig); showAll() is the filter "everything, shared or not"
+    #[LiveAction]
+    public function showAllRows(): void
+    {
+        $this->limit = ComparisonCriteria::MAX_LIMIT;
+    }
+
     /**
      * Puts a player or pair/team into the viewer's line-up (the add sheet). A line-up at its cap opens the swap prompt
      * for it - for members too, never a dead end; with `replaceRowId` (the prompt's answer) that row makes room.

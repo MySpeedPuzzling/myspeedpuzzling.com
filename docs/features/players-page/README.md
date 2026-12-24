@@ -305,8 +305,8 @@ translated into all six locales in one pass at the end.
   - `GetCommunityScopeStats::countries()` is memoized per request (`ResetInterface`).
 - **"Competes in events".** One definition, `GetPlayersDirectory::competesInEventsSql()`: connected to a publicly
   visible event. It is used by the directory.
-- **Nudge.** `HintType::PlayersCountryNudge`. It is also shown on the player's own profile when the Getting started
-  checklist is not.
+- **Nudge.** `HintType::PlayersCountryNudge`. It is also the own profile's notice when nothing more important
+  waits and Getting started is done or hidden (`WhatStandsAboveTheContent`).
 
 ### Measured
 

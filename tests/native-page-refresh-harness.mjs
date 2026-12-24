@@ -68,14 +68,14 @@ const launcherMarkup = (label) => `<div class="comparison-launcher" data-control
 // `hold`: the component holds what a script added (the puzzle list's appended pages - `data-msp-refresh-hold`)
 // `pill`: the live event pill ([refresh key, words]) - its words follow the clock, its key says what it is
 const pillMarkup = ([key, words]) => `<div class="live-event-pill" data-controller="live-event-pill" data-refresh-key="${key}"><a class="live-event-pill-link" id="pill" href="/en/events/x">${words}</a></div>`;
-const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '', hold = false, pill = null } = {}) => `<!DOCTYPE html><html><head>`
+const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '', hold = false, pill = null, floating = null } = {}) => `<!DOCTYPE html><html><head>`
     + assets
     + `<title>${title}</title>`
     + `<meta name="turbo-cache-control" content="no-preview">${meta ? '<meta name="msp-page-cache" content="refresh">' : ''}`
     + `<meta name="msp-rendered-at" content="${version}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="${viewer}"></head>`
     + `<body${launcher !== null ? ' class="has-comparison-launcher"' : ''}><div id="outside">outside ${version}</div><main>`
-    + (flash ? `<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert" id="flash-text">Saved</div></div>` : '')
+    + (flash ? `<div class="container mt-3" role="status" data-flash="success"><div class="notice" id="flash-text">Saved</div></div>` : '')
     + (notices !== null ? `<div id="msp-account-notices">${notices}</div>` : '')
     + `<p id="text">puzzle ${version}</p>`
     + `<details id="more"><summary>More</summary>more ${version}</details>`
@@ -91,6 +91,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + `</main>`
     + (launcher !== null ? `<div class="comparison-launcher-spacer" aria-hidden="true"></div>${launcherMarkup(launcher)}` : '')
     + (pill !== null ? pillMarkup(pill) : '')
+    + `<div id="toast-container">${floating ?? ''}</div>`
     + `</body></html>`;
 
 // The e-mail banner of an unverified address (_email_unverified_banner.html.twig, shortened)
@@ -211,7 +212,7 @@ async function run(input) {
     const requests = [];
     // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
     const componentRequests = [];
-    const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null), pill: input.freshPill !== undefined ? input.freshPill : (input.pill ?? null) };
+    const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null), pill: input.freshPill !== undefined ? input.freshPill : (input.pill ?? null), floating: input.freshFloating ?? null };
     // `freshStatus`: the page's answer has another status; `freshAssetsChanged`: a deploy changed the tracked assets
     let answer = (path) => (path === '/en/ladder-rows' ? {
         // `rowsStatus`: 204 - nothing to reveal (the board changed since the page loaded)
@@ -435,6 +436,7 @@ async function run(input) {
         title: w.document.title,
         banner: $('[data-email-unverified]') !== null,
         flash: text('flash-text'),
+        floating: text('toast-container'),
         launcher: text('launcher'),
         launcherClass: w.document.body.classList.contains('has-comparison-launcher'),
         spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,

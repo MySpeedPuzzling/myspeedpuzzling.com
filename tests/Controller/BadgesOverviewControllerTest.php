@@ -11,8 +11,10 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The achievements catalogue is public since the launch (no feature flag) - guests, free players and members alike.
@@ -20,6 +22,8 @@ use Symfony\Component\Clock\MockClock;
  */
 final class BadgesOverviewControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use QueryCountAssertions;
 
     public function testAnonymousVisitorSeesTheCatalogue(): void
@@ -98,8 +102,8 @@ final class BadgesOverviewControllerTest extends WebTestCase
         // 3. the rest by progress, highest first (cells without anything to measure last)
         $progress = [];
         for ($i = 4; $i < AchievementCounts::earnable(); $i++) {
-            $bar = $cells->eq($i)->filter('[role="progressbar"]');
-            $progress[] = $bar->count() > 0 ? (int) $bar->attr('aria-valuenow') : -1;
+            $bar = $cells->eq($i)->filter('.progress-line--you .progress-line__fill');
+            $progress[] = $bar->count() > 0 ? self::percent($bar) : -1;
         }
         $sorted = $progress;
         rsort($sorted);
@@ -125,12 +129,12 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $steps->count());
         self::assertLessThanOrEqual(3, $steps->count());
 
-        $percents = $steps->filter('[role="progressbar"]')->each(static fn ($bar): int => (int) $bar->attr('aria-valuenow'));
+        $percents = $steps->filter('.progress-line--you .progress-line__fill')->each(self::percent(...));
         $sorted = $percents;
         rsort($sorted);
         self::assertSame($sorted, $percents);
         // The highest step is the highest progress of the whole shelf
-        $shelf = $crawler->filter('.achievement-shelf [role="progressbar"]')->each(static fn ($bar): int => (int) $bar->attr('aria-valuenow'));
+        $shelf = $crawler->filter('.achievement-shelf .progress-line__fill')->each(self::percent(...));
         self::assertNotSame([], $shelf);
         self::assertSame(max($shelf), $percents[0]);
         // Requirement as text, the AP it brings, the sheet opens on the next tier - the viewer's own
@@ -144,16 +148,16 @@ final class BadgesOverviewControllerTest extends WebTestCase
         $browser->disableReboot();
 
         $crawler = $browser->request('GET', '/en/achievements');
-        self::assertCount(0, $crawler->filter('.achievement-new-chip'), 'Before the drop of 29 October 2026');
+        self::assertCount(0, $crawler->filter('[data-achievement-new]'), 'Before the drop of 29 October 2026');
 
         /** @var MockClock $clock the test environment's clock (config/services_test.php) */
         $clock = $browser->getContainer()->get('clock');
         $clock->modify('2026-11-01 10:00:00');
         $crawler = $browser->request('GET', '/en/achievements');
 
-        self::assertCount(5, $crawler->filter('.achievement-new-chip'));
-        self::assertCount(1, $crawler->filter('article#night_owl .achievement-new-chip'));
-        self::assertCount(0, $crawler->filter('article#puzzles_solved .achievement-new-chip'), 'The launch came with no drop');
+        self::assertCount(5, $crawler->filter('[data-achievement-new]'));
+        self::assertCount(1, $crawler->filter('article#night_owl [data-achievement-new]'));
+        self::assertCount(0, $crawler->filter('article#puzzles_solved [data-achievement-new]'), 'The launch came with no drop');
 
         // A member's shelf: the same five, on the cell's "New" pill
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -163,7 +167,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
 
         $clock->modify('2026-11-28 15:00:00');
         $crawler = $browser->request('GET', '/en/achievements');
-        self::assertCount(0, $crawler->filter('.achievement-new-chip'), 'New for 30 days');
+        self::assertCount(0, $crawler->filter('[data-achievement-new]'), 'New for 30 days');
     }
 
     public function testTheCatalogueIsAReferenceThatReadsNothingPersonal(): void
@@ -315,8 +319,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $crawler = $browser->request('GET', '/en/achievements');
         $explainer = $crawler->filter('details#how-achievements-work');
-        self::assertCount(1, $explainer);
-        self::assertNull($explainer->attr('open'));
+        self::assertFolds(['how-achievements-work'], $explainer);
     }
 
     private function insertBadge(string $playerId, string $type, null|int $tier, bool $revealed): void
@@ -325,5 +328,10 @@ final class BadgesOverviewControllerTest extends WebTestCase
             'INSERT INTO badge (id, player_id, type, earned_at, tier, revealed_at) VALUES (:id, :playerId, :type, ' . TestClock::SQL_NOW . ', :tier, :revealedAt)',
             ['id' => Uuid::uuid7()->toString(), 'playerId' => $playerId, 'type' => $type, 'tier' => $tier, 'revealedAt' => $revealed ? '2026-10-01 10:00:00' : null],
         );
+    }
+
+    private static function percent(Crawler $bar): int
+    {
+        return (int) preg_replace('/\D.*$/', '', substr((string) $bar->attr('style'), strlen('width: ')));
     }
 }

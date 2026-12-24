@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class CustomFieldFormData
 {
-    #[NotBlank]
+    #[NotBlank(message: 'form_message.custom_field_name')]
     #[Length(max: CustomFieldDefinition::NAME_MAX_LENGTH)]
     public null|string $name = null;
 

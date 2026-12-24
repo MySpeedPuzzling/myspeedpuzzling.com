@@ -382,9 +382,9 @@ SQL,
      */
     private function teamRounds(string $competitionId): array
     {
-        /** @var list<array{id: string, name: string, category: string, team_size: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int}> $rows */
+        /** @var list<array{id: string, name: string, category: string, team_size: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, extra_minutes: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            "SELECT round.id, round.name, round.category, round.team_size, round.stopwatch_status, round.stopwatch_started_at, round.stopwatch_stopped_at, round.minutes_limit
+            "SELECT round.id, round.name, round.category, round.team_size, round.stopwatch_status, round.stopwatch_started_at, round.stopwatch_stopped_at, round.minutes_limit, online.extra_minutes
              FROM competition_round round
              INNER JOIN online_round online ON online.round_id = round.id
              WHERE round.competition_id = :competitionId
@@ -399,10 +399,12 @@ SQL,
         $moment = static fn (null|string $utc): null|DateTimeImmutable => $utc === null ? null : new DateTimeImmutable($utc, new \DateTimeZone('UTC'));
 
         foreach ($rows as $row) {
-            $clock = RoundClock::fromStopwatch($row['stopwatch_status'], $moment($row['stopwatch_started_at']), $moment($row['stopwatch_stopped_at']), $row['minutes_limit'] ?? 0, $now);
-            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded(), 'mayMove' => $clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED, 'changesAtMs' => match ($clock->status) {
-                RoundClock::SCHEDULED => $clock->startedAtMs,
-                RoundClock::RUNNING => $clock->endsAtMs,
+            // With its extra time after the limit (extra-time.md): it runs - and changes - until the extra time's end
+            $clock = RoundClock::fromStopwatch($row['stopwatch_status'], $moment($row['stopwatch_started_at']), $moment($row['stopwatch_stopped_at']), $row['minutes_limit'] ?? 0, $now, $row['extra_minutes']);
+            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING || $clock->isInExtraTime(), 'ended' => $clock->isOverForEverybody(), 'mayMove' => $clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED, 'changesAtMs' => match (true) {
+                $clock->status === RoundClock::SCHEDULED => $clock->startedAtMs,
+                $clock->status === RoundClock::RUNNING => $clock->finalEndsAtMs(),
+                $clock->isInExtraTime() => $clock->extraEndsAtMs,
                 default => null,
             }];
         }

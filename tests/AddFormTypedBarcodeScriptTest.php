@@ -223,20 +223,6 @@ final class AddFormTypedBarcodeScriptTest extends TestCase
     }
 
     /**
-     * The kill switch TYPED_BARCODE: a missed scan is forgotten with the pick, as before
-     */
-    public function testSwitchedOffAMissedScanIsForgottenAsBefore(): void
-    {
-        [$missed, $picked, $saved] = $this->steps([['scan' => self::CODE], ['puzzle' => self::BY_NAME], ['save' => 'yes']], $this->missed(), switchedOn: false);
-
-        self::assertSame(self::CODE, $missed['ean']);
-        self::assertNull($picked['panel']);
-        self::assertIsString($picked['message']);
-        self::assertSame([], $saved['links']);
-        self::assertSame(['/en/puzzle-by-ean-search/' . self::CODE], $saved['lookups']);
-    }
-
-    /**
      * @return list<mixed>
      */
     private function list(mixed $value): array
@@ -272,11 +258,11 @@ final class AddFormTypedBarcodeScriptTest extends TestCase
      * @param list<array<string, mixed>> $answers
      * @return list<array<string, mixed>>
      */
-    private function steps(array $steps, array $answers = [], bool $switchedOn = true, int $errors = 0): array
+    private function steps(array $steps, array $answers = [], int $errors = 0): array
     {
         $facts = ScriptHarnessProcess::run(self::HARNESS, [
             'name' => 'typed barcode',
-            'page' => ['scanner' => true, 'sharedCode' => true, 'typed' => $switchedOn],
+            'page' => ['scanner' => true, 'sharedCode' => true, 'typed' => true],
             'eanAnswers' => $answers,
             'steps' => $steps,
         ]);

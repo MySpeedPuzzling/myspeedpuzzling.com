@@ -100,6 +100,21 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertStringNotContainsString('My own answer.', $content);
     }
 
+    public function testAPageWithoutAnythingYetInvitesToAsk(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ME);
+        $crawler = $this->browser->request('GET', self::URL);
+
+        self::assertSame('No questions for you from the last 30 days.', $crawler->filter('[data-testid="qa-asked-empty"]')->text());
+        self::assertSame(
+            "Your questions and tips will be here Ask or share a tip on a puzzle's page. Look for puzzles",
+            $crawler->filter('.nothing-here-words')->text(),
+        );
+        self::assertSame(['/en/puzzle'], $crawler->filter('.nothing-here a')->extract(['href']));
+        // White cards are for entries only
+        self::assertCount(0, $crawler->filter('.qa-card'));
+    }
+
     public function testOwnEntriesArePagedTwentyAtATime(): void
     {
         $question = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Paged question?');
@@ -120,6 +135,15 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.qa-mine-own'));
         self::assertStringContainsString('Paged answer 21', $crawler->filter('.qa-mine-own')->text());
         self::assertCount(0, $crawler->filter('#qa-mine-asked'));
+        self::assertSame('Page 2', $crawler->filter('.page-numbers')->text());
+        self::assertSame(self::URL, $crawler->filter('.page-numbers a[rel~="prev"]')->attr('href'));
+        self::assertCount(0, $crawler->filter('.page-numbers a[rel~="next"]'));
+
+        // Everything on that page deleted: the way back stays
+        $crawler = $this->browser->request('GET', self::URL . '?offset=40');
+        self::assertCount(0, $crawler->filter('.qa-mine-own, .nothing-here'));
+        self::assertSame('Nothing more here.', $crawler->filter('[data-testid="no-more"]')->text());
+        self::assertSame(self::URL . '?offset=20', $crawler->filter('.page-numbers a[rel~="prev"]')->attr('href'));
     }
 
     public function testAskedToYouKeepsTheCardsRulesOver30Days(): void

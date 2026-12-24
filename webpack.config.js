@@ -40,6 +40,9 @@ Encore
     // Puzzled 2026, the year-in-review story (templates/puzzled/story.html.twig, assets/puzzled_story.js): a standalone
     // page with its own small bundle (Stimulus + the story's controllers + its stylesheet), never precached for every visitor
     .addEntry('puzzled_story', './assets/puzzled_story.js')
+    // The Broadcast's program page for OBS (docs/features/online-competitions/venue-parts.md §3 "As built: B",
+    // assets/online_program.js): standalone like the display, never precached for every visitor
+    .addEntry('online_program', './assets/online_program.js')
     // Page stylesheets of the online competitions (docs/features/online-competitions/), linked only on their pages
     .addStyleEntry('compete', './assets/styles/compete.scss')
     .addStyleEntry('online_rounds', './assets/styles/online_rounds.scss')
@@ -52,11 +55,11 @@ Encore
 
     // When enabled, Webpack "splits" your files into smaller pieces for greater optimization.
     .splitEntryChunks()
-    // ...except the live entry (and its native-app Turbo), the display, the analytics studio, the standing embed and the Puzzled story: one file of its own each (+ runtime.js),
+    // ...except the live entry (and its native-app Turbo), the display, the analytics studio, the standing embed, the Puzzled story and the program page: one file of its own each (+ runtime.js),
     // sharing no split chunk with `app` - the site's pages keep exactly the script tags they had, and each of these is
     // complete in itself
     .configureSplitChunks((splitChunks) => {
-        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story'].includes(chunk.name);
+        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program'].includes(chunk.name);
     })
 
     // will require an extra script tag for runtime.js

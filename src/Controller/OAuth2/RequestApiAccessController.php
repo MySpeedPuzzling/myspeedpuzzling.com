@@ -76,7 +76,7 @@ final class RequestApiAccessController extends AbstractController
                 ),
             );
 
-            $this->addFlash('success', $this->translator->trans('flashes.oauth2_request_submitted'));
+            $this->addFlash('waiting', $this->translator->trans('flashes.oauth2_request_submitted'));
 
             return $this->redirectToRoute('settings_developers');
         }

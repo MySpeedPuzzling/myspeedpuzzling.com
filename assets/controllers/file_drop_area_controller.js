@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { showDropIcon } from '../photo_drop_area.js';
 
 /**
  * The photo drop areas (.file-drop-area): "Choose file" opens the picker, a chosen image shows as the preview.
@@ -57,15 +58,11 @@ export default class extends Controller {
                             }
 
                         } else if (fileData.startsWith('data:video')) {
-                            icon.innerHTML = '';
-                            icon.className = '';
-                            icon.className = 'file-drop-icon ci-video';
+                            showDropIcon(icon, 'bi-film');
                             removeEditButton(fileArea[i]);
 
                         } else {
-                            icon.innerHTML = '';
-                            icon.className = '';
-                            icon.className = 'file-drop-icon ci-document';
+                            showDropIcon(icon, 'bi-file-earmark-text');
                             removeEditButton(fileArea[i]);
                         }
                     }

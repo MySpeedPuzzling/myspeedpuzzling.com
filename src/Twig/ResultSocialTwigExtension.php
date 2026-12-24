@@ -53,19 +53,6 @@ final class ResultSocialTwigExtension extends AbstractExtension
             }
         }
 
-        return $this->countsFor($timeIds);
-    }
-
-    /**
-     * The counts of a list of results that is no feed page - the profile's Recent activity (docs/features/home-feed/
-     * phase-3-reactions-share.md "On the profile"): one statement per list; each ReactionCounts says whether its
-     * result may be applauded at all (`reactable`)
-     *
-     * @param list<string> $timeIds
-     * @return array<string, ReactionCounts>
-     */
-    public function countsFor(array $timeIds): array
-    {
         if ($timeIds === []) {
             return [];
         }
@@ -76,7 +63,7 @@ final class ResultSocialTwigExtension extends AbstractExtension
     /**
      * The compact social control of a list of results (result_social/_compact_social.html.twig - docs/features/home-feed/
      * phase-3-reactions-share.md "Everywhere", Jan 2026-12-11: the puzzle page's leaderboard and relax board, the times
-     * boards and their "Show more" rows, the profile's Solved puzzles, the feed's group rows): ONE applause statement
+     * boards and their "Show more" rows, the profile's Solved puzzles, Recent activity, the feed's group rows): ONE applause statement
      * (counts, the viewer's own applause and whether each result may be applauded at all - `reactable`) and ONE
      * comments statement (counts + "N new", no id cap) for the whole list, never one per row. Nothing - and no
      * statement - while neither applause nor comments are shown to the viewer; the comments statement only while
@@ -113,7 +100,6 @@ final class ResultSocialTwigExtension extends AbstractExtension
             new TwigFunction('result_story_card_url', $this->resultStoryUrls->cardUrl(...)),
             new TwigFunction('result_story_share_url', $this->resultStoryUrls->sharePageUrl(...)),
             new TwigFunction('result_reaction_feed_counts', $this->feedCounts(...)),
-            new TwigFunction('result_reaction_counts', $this->countsFor(...)),
             new TwigFunction('result_social_for', $this->listSocial(...)),
             // The story card's rank words, as drawn ("12th of 214")
             new TwigFunction('result_story_rank', fn (int $rank, int $total): string => $this->resultStoryCardRenderer->rankText($rank, $total, $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en')),

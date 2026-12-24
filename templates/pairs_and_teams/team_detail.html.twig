@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
-{% set member_names = team.members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? player_display_name(null, member.playerCode)))|join(', ') %}
+{# The people of an imported event team nobody has claimed yet: "+2", "4 puzzlers" with nobody known - as on the Pairs & teams cards #}
+{% set known_members = team.members|filter(member => not member.anonymous) %}
+{% set member_names = known_members is empty ? 'puzzling_team.anonymous_puzzlers'|trans({'%count%': team.size}) : known_members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? player_display_name(null, member.playerCode)))|join(', ') ~ (team.whole ? '' : ', +' ~ team.unclaimedCount) %}
 {% set page_title = team.name ?? member_names %}
 
 {% block title %}{{ page_title }} – {{ (team.isPair ? 'puzzling_team.pair' : 'puzzling_team.team')|trans }}{% endblock %}
@@ -10,42 +12,36 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('homepage'), fallbackTitle: 'navigation.home'|trans} %}
 
-<div class="d-flex flex-wrap align-items-start gap-2 mb-1">
-    <h1 class="h3 mb-0 flex-grow-1">
-        <span class="users-icons me-1"><i class="ci-user"></i><i class="ci-user"></i>{% if not team.isPair %}<i class="ci-user"></i>{% endif %}</span>
-        {{ page_title }}
-    </h1>
-
-    {% if is_member %}
-        <a class="btn btn-sm btn-outline-primary" href="{{ path('pairs_and_teams', {show: team.isPair ? 'pairs' : 'teams'}) }}">
-            <i class="ci-edit me-1"></i>{{ (team.name is null ? 'pairs_and_teams.name_it' : 'pairs_and_teams.rename')|trans }}
-        </a>
-        <a class="btn btn-sm btn-primary" href="{{ path('puzzle_add', {team: team.teamId}) }}">
-            <i class="ci-add me-1"></i>{{ 'pairs_and_teams.add_time'|trans }}
-        </a>
-        {% if can_pick_puzzle %}
-            <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzle_picker', {solving: team.teamId}) }}" data-testid="team-pick-puzzle">
-                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzling_team.pick_puzzle'|trans }}
-            </a>
-        {% endif %}
-    {% endif %}
-
-    {# The comparison of pairs/teams (docs/features/player-comparison.md) - its state rides on the viewer's profile row #}
-    {% if comparison == 'add' %}
+{# The comparison of pairs/teams (docs/features/player-comparison.md) - its state rides on the viewer's profile row. Behind
+   the ⋯ for a member of the team, who has more to do here #}
+{% set compare_class = is_member ? 'dropdown-item' : 'btn btn-outline-secondary' %}
+{% set compare %}
+    {%- if comparison == 'add' -%}
         {{ include('comparison_entry/_subject_form.html.twig', {
             action: 'add',
             subject: comparison_ref,
             form_class: 'team-compare',
-            button_class: 'btn btn-sm btn-outline-primary',
+            button_class: compare_class,
             icon: 'compare',
+            in_list: is_member,
             label: 'comparison_entry.add'|trans,
         }) }}
-    {% elseif comparison == 'open' %}
-        <a class="btn btn-sm btn-outline-primary team-compare" href="{{ path('comparison', {kind: team.isPair ? 'pairs' : 'teams'}) }}">
-            <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'comparison_entry.in_comparison_open'|trans }}
+    {%- elseif comparison == 'open' -%}
+        <a class="{{ compare_class }} team-compare" href="{{ path('comparison', {kind: team.isPair ? 'pairs' : 'teams'}) }}">
+            {% if is_member %}{{ include('action_list/_line.html.twig', {icon: 'bi-check2', label: 'comparison_entry.in_comparison_open'|trans}, with_context = false) }}{% else %}<i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'comparison_entry.in_comparison_open'|trans }}{% endif %}
         </a>
-    {% endif %}
-</div>
+    {%- endif -%}
+{% endset %}
+{% set compare_item %}{% if compare|trim is not empty %}<li>{{ compare }}</li>{% endif %}{% endset %}
+{{ include('_page_head.html.twig', {
+    title: page_title,
+    buttons: is_member ? [
+        team.whole ? {label: 'pairs_and_teams.add_time'|trans, icon: ['plusc'], url: path('puzzle_add', {team: team.teamId})} : null,
+        {label: (team.name is null ? 'pairs_and_teams.name_it' : 'pairs_and_teams.rename')|trans, icon: ['edit'], url: path('pairs_and_teams', {show: team.isPair ? 'pairs' : 'teams'})},
+        can_pick_puzzle ? {label: 'puzzling_team.pick_puzzle'|trans, icon: ['next'], url: path('puzzle_picker', {solving: team.teamId}), attr: {'data-testid': 'team-pick-puzzle'}} : null,
+    ] : [compare|trim is not empty ? {html: compare, label: 'comparison_entry.add'|trans} : null],
+    menu: is_member ? compare_item : '',
+}, with_context = false) }}
 
 <p class="text-muted mb-4" data-testid="team-members">
     {# An imported event result nobody has claimed yet has no names to list (docs/features/event-results-import/README.md) #}
@@ -58,16 +54,16 @@
     {% endif %}
 </p>
 
-<div class="card card-body shadow-sm mb-4" data-testid="team-stats">
-    <h2 class="h5">{{ 'puzzling_team.stats_title'|trans }}</h2>
+<div class="mb-4" data-testid="team-stats">
+    {{ include('_part_head.html.twig', {title: 'puzzling_team.stats_title'|trans}, with_context = false) }}
 
     {% if stats is not null %}
-        <div class="row g-3 fs-sm">
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_results'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.timed + stats.relaxed }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_puzzles'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.puzzles }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_pieces'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.pieces|plain_number }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_since'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.first ? stats.first|date('m/Y') : '–' }}</div></div>
-        </div>
+        {{ include('_numbers.html.twig', {items: [
+            {label: 'puzzling_team.stats_results'|trans, value: stats.timed + stats.relaxed},
+            {label: 'puzzling_team.stats_puzzles'|trans, value: stats.puzzles},
+            {label: 'puzzling_team.stats_pieces'|trans, value: stats.pieces|plain_number},
+            {label: 'puzzling_team.stats_since'|trans, value: stats.first ? stats.first|events_date('yMMM') : '–'},
+        ]}, with_context = false) }}
 
         {# The Insights number of this pair/team (LineUpSynergies) - only once there are enough results to say it #}
         {% if synergy is not null and synergy.effect is not null %}
@@ -85,27 +81,31 @@
         {% endif %}
 
         {% if stats.best is not empty %}
-            <h3 class="h6 mt-4">{{ 'puzzling_team.stats_best'|trans }}</h3>
-            <ul class="list-unstyled fs-sm mb-0">
-                {% for pieces, best in stats.best %}
-                    <li>
-                        <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
-                        <strong>{{ best.time|puzzlingTime }}</strong>
-                        – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="card card-body mt-3">
+                <h3 class="part-title mb-2">{{ 'puzzling_team.stats_best'|trans }}</h3>
+                <ul class="list-unstyled fs-sm mb-0">
+                    {% for pieces, best in stats.best %}
+                        <li>
+                            <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
+                            <strong>{{ best.time|puzzlingTime }}</strong>
+                            – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
         {% endif %}
     {% else %}
-        <p class="fs-sm text-muted mb-2">{{ 'puzzling_team.stats_members_only'|trans }}</p>
-        {# A guest in an app that sells nothing gets no way to a membership #}
-        {% if logged_user.profile is not null or sells_membership() %}
-            <div>{{ include('members_only/_tag.html.twig', {button: true, testid: 'team-stats-locked'}, with_context = false) }}</div>
-        {% endif %}
+        <div class="card card-body">
+            <p class="fs-sm text-muted mb-2">{{ 'puzzling_team.stats_members_only'|trans }}</p>
+            {# A guest in an app that sells nothing gets no way to a membership #}
+            {% if logged_user.profile is not null or sells_membership() %}
+                <div>{{ include('members_only/_tag.html.twig', {button: true, testid: 'team-stats-locked'}, with_context = false) }}</div>
+            {% endif %}
+        </div>
     {% endif %}
 </div>
 
-<h2 class="h5">{{ 'puzzling_team.results_title'|trans }} <span class="text-muted">({{ times|length }})</span></h2>
+<h2 class="part-title mb-2">{{ 'puzzling_team.results_title'|trans }} <span class="text-muted">({{ times|length }})</span></h2>
 
 {% if times is empty %}
     <p class="text-muted">{{ 'pairs_and_teams.not_used_yet'|trans }}</p>
@@ -140,7 +140,7 @@
 {% endif %}
 
 {% if related_teams is not empty %}
-    <h2 class="h5">{{ 'puzzling_team.related_title'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'puzzling_team.related_title'|trans }}</h2>
     <p class="fs-sm text-muted">{{ 'puzzling_team.related_help'|trans }}</p>
     <ul class="list-unstyled mb-5" data-testid="related-teams">
         {% for related in related_teams %}

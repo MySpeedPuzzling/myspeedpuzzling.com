@@ -6,33 +6,17 @@
 // Purple color for lend/borrow list (soft purple)
 $soft-purple: #9b8bb8;
 
-.border-purple {
-    border-color: $soft-purple !important;
-}
-
 .bg-purple {
     background-color: $soft-purple !important;
-    color: #fff !important;
-}
-
-.text-purple {
-    color: $soft-purple !important;
+    color: $white !important;
 }
 
 // Teal color for solved puzzles list (soft teal)
 $soft-teal: #5bc0de;
 
-.border-teal {
-    border-color: $soft-teal !important;
-}
-
 .bg-teal {
     background-color: $soft-teal !important;
-    color: #fff !important;
-}
-
-.text-teal {
-    color: $soft-teal !important;
+    color: $white !important;
 }
 
 // Lent puzzle styling in collections - emphasize "not home" state
@@ -157,7 +141,7 @@ $soft-teal: #5bc0de;
 // Accessibility: Improve text-muted contrast for WCAG AA compliance
 // Original $gray-600 (#7d879c) has ~4:1 ratio, this achieves ~6:1
 .text-muted {
-    color: #5a6370 !important;
+    color: $text-soft !important;
 }
 
 // Accessibility: Make links distinguishable in muted text sections
@@ -197,16 +181,16 @@ $tier-very-hard: #8a1820;
 
 // 3D badge style — only for the main difficulty badge, not inline metric badges
 .badge-tier-styled, .badge-skill-styled {
-  border: 1px solid #fff;
+  border: 1px solid $white;
   box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.3);
 }
 
-.badge-tier-veryeasy { background-color: $tier-very-easy !important; color: #fff !important; }
-.badge-tier-easy { background-color: $tier-easy !important; color: #fff !important; }
-.badge-tier-average { background-color: $tier-average !important; color: #fff !important; }
-.badge-tier-challenging { background-color: $tier-challenging !important; color: #fff !important; }
-.badge-tier-hard { background-color: $tier-hard !important; color: #fff !important; }
-.badge-tier-veryhard { background-color: $tier-very-hard !important; color: #fff !important; }
+.badge-tier-veryeasy { background-color: $tier-very-easy !important; color: $white !important; }
+.badge-tier-easy { background-color: $tier-easy !important; color: $white !important; }
+.badge-tier-average { background-color: $tier-average !important; color: $white !important; }
+.badge-tier-challenging { background-color: $tier-challenging !important; color: $white !important; }
+.badge-tier-hard { background-color: $tier-hard !important; color: $white !important; }
+.badge-tier-veryhard { background-color: $tier-very-hard !important; color: $white !important; }
 
 .text-tier-veryeasy { color: $tier-very-easy !important; }
 .text-tier-easy { color: $tier-easy !important; }
@@ -244,13 +228,13 @@ $skill-legend: #1a1a2e;
   --rank-legend: #{$skill-legend};
 }
 
-.badge-skill-enthusiast { background-color: $skill-enthusiast !important; color: #fff !important; }
-.badge-skill-apprentice { background-color: $skill-apprentice !important; color: #fff !important; }
-.badge-skill-proficient { background-color: $skill-proficient !important; color: #fff !important; }
-.badge-skill-advanced { background-color: $skill-advanced !important; color: #fff !important; }
-.badge-skill-expert { background-color: $skill-expert !important; color: #fff !important; }
-.badge-skill-master { background-color: $skill-master !important; color: #fff !important; }
-.badge-skill-legend { background-color: $skill-legend !important; color: #fff !important; }
+.badge-skill-enthusiast { background-color: $skill-enthusiast !important; color: $white !important; }
+.badge-skill-apprentice { background-color: $skill-apprentice !important; color: $white !important; }
+.badge-skill-proficient { background-color: $skill-proficient !important; color: $white !important; }
+.badge-skill-advanced { background-color: $skill-advanced !important; color: $white !important; }
+.badge-skill-expert { background-color: $skill-expert !important; color: $white !important; }
+.badge-skill-master { background-color: $skill-master !important; color: $white !important; }
+.badge-skill-legend { background-color: $skill-legend !important; color: $white !important; }
 
 .text-skill-enthusiast { color: $skill-enthusiast !important; }
 .text-skill-apprentice { color: $skill-apprentice !important; }
@@ -328,7 +312,7 @@ $skill-legend: #1a1a2e;
 // Confidence indicators
 $confidence-low: #e8a838;    // amber/warning
 $confidence-medium: #5ec4d4; // teal
-$confidence-high: #42d697;   // green
+$confidence-high: $success;   // green
 
 .text-confidence-low { color: $confidence-low !important; }
 .text-confidence-medium { color: $confidence-medium !important; }
@@ -388,7 +372,7 @@ $confidence-high: #42d697;   // green
         aspect-ratio: 1 / 1;
         border: 1px solid $gray-300;
         border-radius: 6px;
-        background: #fff;
+        background: $white;
         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.06);
         display: flex;
         flex-direction: column;
@@ -427,13 +411,13 @@ $confidence-high: #42d697;   // green
         }
 
         &--selected {
-            background-color: rgba(254, 64, 66, 0.08);
+            background-color: rgba($primary, 0.08);
             border-color: $primary;
             box-shadow: 0 0 0 2px rgba(254, 64, 66, 0.2);
         }
 
         &--streak {
-            background: linear-gradient(180deg, rgba(254, 64, 66, 0.06), rgba(254, 64, 66, 0.02));
+            background: linear-gradient(180deg, rgba($primary, 0.06), rgba($primary, 0.02));
         }
 
         &--empty-day {
@@ -489,7 +473,7 @@ $confidence-high: #42d697;   // green
         font-size: 0.7rem;
         font-weight: 700;
         line-height: 1;
-        color: #fff;
+        color: $white;
         white-space: nowrap;
 
         @include media-breakpoint-down(sm) {
@@ -501,7 +485,7 @@ $confidence-high: #42d697;   // green
 
         &--first-attempt {
             background-color: #f2b705;
-            color: #fff;
+            color: $white;
             gap: 2px;
         }
     }

@@ -424,7 +424,7 @@ final class SocialLoginFlowTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main > .container .alert-success', 'Google is connected. You can now use it to sign in.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Google is connected. You can now use it to sign in.');
         // ... and the card marks the freshly connected row quietly, no alert box
         self::assertAnySelectorTextContains('[data-testid="settings-sign-in-methods"] .text-success', 'Connected — you can now use it to sign in.');
         self::assertSelectorNotExists('[data-testid="settings-sign-in-methods"] .alert');
@@ -694,7 +694,7 @@ final class SocialLoginFlowTest extends WebTestCase
         // The same confirmation again (the parked profile is not used up): the error under the box,
         // the newsletter tick kept, nothing created
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('please agree to the Terms of service', $crawler->filter('#social-register-terms-error')->text());
+        self::assertStringContainsString('please agree to the Terms of service', $crawler->filter('#social-register-terms_error')->text());
         self::assertCount(1, $crawler->filter('input[name="terms"].is-invalid'));
         self::assertCount(1, $crawler->filter('input[name="newsletter"][checked]'));
         self::assertSame($token, $crawler->filter('form[action="/register/social"] input[name="token"]')->attr('value'));
@@ -741,7 +741,7 @@ final class SocialLoginFlowTest extends WebTestCase
         $browser->followRedirect();
         self::assertResponseRedirects();
         $browser->followRedirect();
-        self::assertSelectorTextContains('main > .container .alert-danger', 'Connecting failed.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'Connecting failed.');
 
         self::assertSame(0, $this->identityCount($browser, "g-forged-{$suffix}"));
     }
@@ -1133,7 +1133,7 @@ final class SocialLoginFlowTest extends WebTestCase
         self::assertResponseRedirects('/login');
 
         $crawler = $browser->followRedirect();
-        $alert = $crawler->filter('.alert-danger');
+        $alert = $crawler->filter('.notice.is-problem');
         self::assertCount(1, $alert);
 
         $text = $alert->text();

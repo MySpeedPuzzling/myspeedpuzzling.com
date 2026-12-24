@@ -4,8 +4,7 @@
     chips' anchors exist before it loads. `data-live-ignore`: the Insights live component's re-renders leave a loaded
     frame alone while its id stays the same; a filter the part reads changes the id (InsightsLazyPart::frameId()), the
     component then puts this placeholder back with the new src and Turbo loads it again. Links inside go to the whole
-    page (target="_top"). A failed load (an error, an answer without the frame - an expired session) shows "Couldn't load
-    this part" with "Try again" (insights_frame_controller.js).
+    page (target="_top"). Grey shapes under the heads and "Try again" after a failed load: _loading.html.twig.
 
     Variables: part (InsightsLazyPart value), criteria (InsightsCriteria)
 #}
@@ -19,15 +18,26 @@
     'insights-improvement': {key: 'improvement'},
 } %}
 <turbo-frame id="{{ frame.id }}" src="{{ frame.src }}" loading="lazy" target="_top" data-live-ignore data-testid="insights-frame-{{ part }}"
-    data-controller="insights-frame" data-insights-frame-error-value="{{ 'insights.frames.error'|trans }}" data-insights-frame-retry-value="{{ 'insights.frames.retry'|trans }}">
+    data-controller="loading-place">
     {% for anchor in frame.anchors %}
         {% set key = heads[anchor].key %}
         <section class="ins-sec ins-sec--loading" id="{{ anchor }}" data-testid="insights-lazy-{{ key }}" aria-busy="true">
-            {{ include('insights/_section_head.html.twig', {question: 'insights.' ~ key ~ '.question', title: 'insights.' ~ key ~ '.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
-            <div class="ins-loading-box" role="status">
-                <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-                <span>{{ 'insights.loading'|trans }}</span>
-            </div>
+            {{ include('insights/_section_head.html.twig', {question: 'insights.' ~ key ~ '.question', title: 'insights.' ~ key ~ '.title', badge_text: 'insights.badge.members'}) }}
+            {% set shapes %}
+                <div class="ins-loading-box{{ key == 'shelf' ? ' ins-loading-box--picks' }}">
+                    <i class="ls-bar"></i><i class="ls-bar"></i>
+                    {% if key == 'shelf' %}
+                        {# Five picks, each as high as it comes #}
+                        {% for width in [38, 30, 44, 34, 40] %}
+                            <div class="ls-person"><i class="ls-block"></i><span><i class="ls-bar" style="width: {{ width }}%;"></i><i class="ls-bar" style="width: 24%;"></i></span></div>
+                        {% endfor %}
+                        <i class="ls-bar"></i><i class="ls-bar"></i>
+                    {% else %}
+                        <i class="ls-block"></i>
+                    {% endif %}
+                </div>
+            {% endset %}
+            {{ include('_loading.html.twig', {shapes: shapes, says: loop.first}, with_context = false) }}
         </section>
     {% endfor %}
 </turbo-frame>

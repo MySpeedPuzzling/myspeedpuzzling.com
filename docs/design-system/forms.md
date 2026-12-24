@@ -22,7 +22,8 @@ the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's
 ## Star or "optional"
 
 Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You
-can leave anything empty". `FieldMarkExtension` works it out:
+can leave anything empty". **Adding and editing look the same**: a needed field keeps its star when it is already filled in.
+`FieldMarkExtension` works it out:
 
 | Field | Mark |
 |---|---|
@@ -37,8 +38,11 @@ can leave anything empty". `FieldMarkExtension` works it out:
 | `field_mark: FieldMark::Optional` | the other way round |
 | `field_mark: FieldMark::Changes` | both are in the label, a script picks one with the label's class `required` |
 | `field_mark: FieldMark::None` | it starts with an answer |
-| `field_marks: true` (of the form) | the page has more fields, written by hand: marks always |
+| `field_marks: true` (of the form) | marks always: the page has more fields, written by hand, or the fields beside the needed one are ticks |
 | `help_stays: true` | the help says how to write the value, so it stays beside an error |
+
+`{{ form_row(form.password, {password_toggle: true}) }}` adds the eye that shows a password.
+`label_aside: {words, href, attributes}` puts a link at the end of the line of the name.
 
 **A mark that lies is worse than none, and a mark never changes what a form accepts**: `required` also decides what the browser
 stops and whether a list has an empty line, so it is never changed for the look. `FieldMarkTellsTheTruthTest` finds a field that says
@@ -49,12 +53,16 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 
 | Partial | |
 |---|---|
-| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line) |
+| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `script_words` (a script writes the words) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
-| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
+| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
 | `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
+| `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
+
+Two shared parts also stand on pages without our fields (organisers, moderators): `puzzle/_code_inputs.html.twig` (barcodes, brand
+codes) and `puzzle/_names_editor.html.twig`. They look like the rest of the form when the page gives them a `mark`.
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
@@ -67,13 +75,51 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 
 | Input | |
 |---|---|
-| `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form` |
-| `cancel` | `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
+| `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form`. `main_href`: it is a link. Without `main` a window can only be closed |
+| `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names; `{words, href}`: a link |
+| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block, for example to make it stick inside a tall window |
+| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
 
 Its buttons are the family's (44px, 48 on Android, round ends).
+
+On a page nothing stays: the end comes after the last field, never a bar over the page. A window is the other case: its buttons are
+always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery) the end stands in the
+`.modal-footer`; outside the `<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
+While a keyboard leaves a window with such a foot at most 26rem, the buttons stand in one row there too (`low-window`, a container query on
+the window: the iPhone app and browsers lower the window, not the page).
+
+**The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
+they keep `btn w-100` and the plain words under it.
+
+## The result form
+
+Add, edit and the edit window share `_solving_time_form.html.twig` (`.result-form`, `_result-form.scss`). Four parts with a name: Puzzle,
+Result, Who solved it?, More; in Collection mode the last three give way to the collection. A phone and the window have a line
+between two parts, which belongs to the part below it (`.result-form-part`), so a hidden part takes its line along. A computer has
+the shared white cards; "Who solved it?" is none.
+
+The scripts hold on to more than names and ids, so look here before something moves:
+
+| What | Who needs it |
+|---|---|
+| `.field-group` blocks with `data-puzzle-add-form-target` | `puzzle-add-form` hides them with `d-none` per mode. The own fields stand right before `commonSection`: a sibling rule hides them |
+| the label of the day | the same script toggles its class `required`: star in Speed, "optional" in Relax (`FieldMark::Changes`) |
+| the words of "Time" | `unfinished-result` writes them with `textContent` and toggles `required` on them, so its target is a span inside the name (`script_words` of `form/_label`); the star stands beside it |
+| the Save button | `submit-prevention` writes "not saved" and "still saving" right before it: a full row of `.form-end` |
+| `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
+
+A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
+high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
+three digits stay whole in the edit window too. Between 992 and 1279 px, and in the edit window at every
+width, the day stands under the time.
+
+"* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
+is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,
+`PuzzleAddControllerTest`). "When to show this result" is a page where everything is needed: the same fields without stars
+(`standalone` of `hidden_results/_add_form_field`). "Edit hidden result" is a short form of its own, not this one: only the time of a
+finished result, or the pieces of an unfinished one, has a star.
 
 ## Values
 

@@ -1,9 +1,9 @@
 // A page that says one thing (_one_thing.html.twig): one column in the middle, on a computer as wide as on a phone, so the
 // words are easy to read and the button is not a long bar
 
-$one-thing-ok: #16875a;
-$one-thing-warn: #aa4d0e;
-$one-thing-danger: #b23b3d;
+$one-thing-ok: $success-ink;
+$one-thing-warn: $warning-ink;
+$one-thing-danger: $danger-ink;
 
 .one-thing {
     max-width: 460px;

@@ -116,7 +116,7 @@ final class PushSoftAskTest extends WebTestCase
         $browser = $this->signedIn(self::IOS_UA);
         $browser->request('POST', '/en/messages/new/' . PlayerFixture::PLAYER_WITH_FAVORITES, [
             'message' => 'Hello, is the puzzle still available?',
-        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        ], server: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
 
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
@@ -130,7 +130,7 @@ final class PushSoftAskTest extends WebTestCase
         $browser = $this->signedIn(self::BROWSER_UA);
         $browser->request('POST', '/en/messages/new/' . PlayerFixture::PLAYER_WITH_FAVORITES, [
             'message' => 'Hello, is the puzzle still available?',
-        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        ], server: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
 
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('push-soft-ask', (string) $browser->getResponse()->getContent());

@@ -390,6 +390,8 @@ export function createLoungePanel({
     let chatReader = null;
     let people = null;
     let offPeople = null;
+    let offStage = null;
+    let stageWatched = null;
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
@@ -701,6 +703,20 @@ export function createLoungePanel({
     const drawCounter = () => {
         const left = MAX_TEXT - parts.text.value.length;
         parts.counter.textContent = context.tc('lounge_chars_left', left);
+    };
+
+    // Standing on the stage (compete_video_page.js standsOnStage()): the stage's guest line is the one place to mute - the
+    // lounge's own microphone, camera and Raise hand step aside; told at once when it changes, the video page may come later
+    const onStage = () => {
+        const videoPage = context.video?.() ?? null;
+
+        if (videoPage !== stageWatched) {
+            offStage?.();
+            stageWatched = videoPage;
+            offStage = videoPage?.onStageStanding?.(() => draw()) ?? null;
+        }
+
+        return videoPage?.standsOnStage?.() === true;
     };
 
     const listenToPeople = () => {
@@ -1307,6 +1323,7 @@ export function createLoungePanel({
         // The browser refused the microphone (or it could not be published): nobody hears this page, whatever the
         // server says - the line is the failure with Try again alone, the button never looks on
         const micRefused = video === 'mic_refused';
+        const standing = onStage();
 
         let line = '';
 
@@ -1318,6 +1335,9 @@ export function createLoungePanel({
             line = refusalText(view.reason);
         } else if (view.state === 'chat_only') {
             line = answer.me.roundVideo === true ? context.t('lounge_chat_only_here') : context.t('lounge_chat_only');
+        } else if (standing) {
+            // Their microphone is the stage's now: one short line instead of the lounge's own buttons
+            line = context.t('lounge_on_stage');
         } else if (view.state === 'speaking' && micRefused) {
             // Said by the video line (lounge_video_mic_refused) with Try again
             line = '';
@@ -1433,9 +1453,12 @@ export function createLoungePanel({
 
         const atTable = inside && tableOfVideo() !== null;
         // "Join the talk" in the result window (result_panel.js) is offered only while the Microphone button would open it
-        parts.card.setAttribute(TALK_ATTRIBUTE, talkReady() ? '1' : '');
-        parts.mic.hidden = parts.mic.hidden || atTable;
-        parts.hand.hidden = parts.hand.hidden || atTable;
+        // Standing on the stage: never "Join the talk" either - it would open the lounge's microphone behind the stage's Mute
+        parts.card.setAttribute(TALK_ATTRIBUTE, talkReady() && !standing ? '1' : '');
+        parts.mic.hidden = parts.mic.hidden || atTable || standing;
+        parts.hand.hidden = parts.hand.hidden || atTable || standing;
+        parts.camera.hidden = parts.camera.hidden || standing;
+        parts.cameraNote.hidden = standing;
         parts.tabs.hidden = atTable;
         confirmCameras();
         drawTiles(inside && !down);
@@ -1713,6 +1736,9 @@ export function createLoungePanel({
         chatReader = null;
         offPeople?.();
         offPeople = null;
+        offStage?.();
+        offStage = null;
+        stageWatched = null;
         people = null;
 
         if (tilesTimer !== null) {

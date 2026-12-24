@@ -56,7 +56,8 @@ final class AlbumFlowTest extends WebTestCase
 
         // An empty album: Add photos
         $manage = $browser->followRedirect();
-        self::assertCount(1, $manage->filter('[data-testid="my-gallery-empty"]'));
+        self::assertCount(1, $manage->filter('[data-testid="my-gallery-empty"] [data-testid="my-gallery-add-photos"]'));
+        self::assertCount(1, $manage->filter('[data-testid="my-gallery-add-photos"]'));
         self::assertStringContainsString('Only you see this gallery.', $manage->filter('[data-testid="my-gallery-sharing"]')->text());
 
         // The picker: every finish with a photo, the private one marked "Only you"
@@ -73,7 +74,7 @@ final class AlbumFlowTest extends WebTestCase
         self::assertStringContainsString('3 finishes added to the gallery.', (string) $browser->getResponse()->getContent());
         self::assertSame([PuzzleSolvingTimeFixture::TIME_08, PuzzleSolvingTimeFixture::TIME_07, PuzzleSolvingTimeFixture::TIME_06], $this->items($manage));
         self::assertSame(['only_you'], $manage->filter('[data-testid="my-gallery-item-state"]')->each(static fn (Crawler $badge): string => (string) $badge->attr('data-state')));
-        self::assertStringContainsString('3 finishes · 3 photos shown to others', $manage->filter('[data-testid="my-gallery-counts"]')->text());
+        self::assertStringContainsString('3 finishes · 3 photos shown to others', $manage->filter('.page-head-facts')->text());
 
         // Arrange: the full order as JSON - survives a reload
         $token = (string) $manage->filter('[data-controller="photo-gallery-order"]')->attr('data-photo-gallery-order-token-value');
@@ -149,7 +150,7 @@ final class AlbumFlowTest extends WebTestCase
         // The modal: the albums, "New gallery"; somebody else's result is nothing to add
         $modal = $browser->request('GET', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08 . ',' . PuzzleSolvingTimeFixture::TIME_02, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $modal->filter('turbo-frame#modal-frame [data-modal-sheet]'));
+        self::assertCount(1, $modal->filter('turbo-frame#modal-frame [data-modal-scrollable]:not([data-modal-sheet])'));
         self::assertStringContainsString('1 finish with its photos.', $modal->text());
         self::assertSame('/en/my-galleries/new?results=' . PuzzleSolvingTimeFixture::TIME_08, $modal->filter('[data-testid="gallery-add-new"]')->attr('href'));
         $button = $modal->filter('[data-testid="gallery-add-to-' . $galleryId . '"]');
@@ -164,7 +165,7 @@ final class AlbumFlowTest extends WebTestCase
 
         // Already there: the check
         $modal = $browser->request('GET', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
-        self::assertStringContainsString('Already in it', $modal->filter('[data-testid="gallery-add-to-' . $galleryId . '"]')->text());
+        self::assertStringContainsString('Already in it', $modal->filter('div[data-testid="gallery-add-to-' . $galleryId . '"]')->text(), 'A line, nothing to press');
 
         // The result itself
         $result = $this->page($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_08);
@@ -180,6 +181,13 @@ final class AlbumFlowTest extends WebTestCase
         // New gallery with the picked finish, from the modal: it closes and the new gallery opens
         $new = $browser->request('GET', '/en/my-galleries/new?results=' . PuzzleSolvingTimeFixture::TIME_08, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertStringContainsString('1 finish goes into it.', $new->text());
+        // As high as its fields on a phone; Android keeps its full screen with the button in the top bar
+        self::assertCount(1, $new->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet]):not([data-modal-fullscreen]) .modal-footer [data-testid="gallery-form-submit"]'));
+        $android = $browser->request('GET', '/en/my-galleries/new', server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]',
+        ]);
+        self::assertCount(1, $android->filter('turbo-frame#modal-frame > [data-modal-fullscreen] .modal-header [data-testid="gallery-form-submit"]'));
         $form = $new->filter('[data-testid="gallery-form-submit"]')->form();
         $form['gallery_form[title]'] = 'Second';
         $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
@@ -285,6 +293,13 @@ final class AlbumFlowTest extends WebTestCase
         self::assertCount(1, $new->filter('[data-testid="gallery-lock"]'));
         self::assertCount(0, $new->filter('form'), 'No form at the cap');
 
+        // No fields to give the whole screen to: a low window on Android too
+        $android = $browser->request('GET', '/en/my-galleries/new', server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]',
+        ]);
+        self::assertCount(1, $android->filter('[data-modal-scrollable]:not([data-modal-fullscreen]) [data-testid="gallery-lock"]'));
+
         // A lapsed member with five
         $this->connection()->executeStatement(
             "INSERT INTO membership (id, player_id, created_at, ends_at, platform) VALUES (gen_random_uuid(), :player, " . TestClock::SQL_NOW . " - INTERVAL '1 year', " . TestClock::SQL_NOW . " + INTERVAL '30 days', 'web')",
@@ -311,8 +326,18 @@ final class AlbumFlowTest extends WebTestCase
         $form['gallery_form[visibility]'] = 'link';
         $page = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $page->filter('[data-testid="gallery-private-warning"]'));
+        self::assertCount(1, $page->filter('[data-testid="gallery-private-warning"][role="alert"]'));
+        self::assertCount(1, $page->filter('form > [data-testid="gallery-private-warning"] ~ .field [name="gallery_form[title]"]'), 'The warning comes before the first field');
         self::assertEquals(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM gallery WHERE owner_id = :id', ['id' => self::JANE]));
+
+        // The window, on the web and with Android's button in the top bar: the first thing in its body
+        $app = 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]';
+
+        foreach (['Mozilla/5.0', $app] as $userAgent) {
+            $window = $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertCount(1, $window->filter('.modal-body > [data-testid="gallery-private-warning"][role="alert"]:first-child ~ .field [name="gallery_form[title]"]'));
+        }
 
         $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
         self::assertResponseStatusCodeSame(303);
@@ -339,12 +364,12 @@ final class AlbumFlowTest extends WebTestCase
         $form['gallery_form[visibility]'] = 'link';
         $page = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('will see these 2 photos', $page->filter('[data-testid="gallery-private-warning-count"]')->text());
+        self::assertStringContainsString('will see these 2 photos', $page->filter('[data-testid="gallery-private-warning"]')->text());
 
         $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
         self::assertResponseStatusCodeSame(303);
         $manage = $browser->followRedirect();
-        self::assertStringContainsString('2 photos', $manage->filter('[data-testid="my-gallery-counts"]')->text(), 'The warning\'s N is what the link shows');
+        self::assertStringContainsString('2 photos', $manage->filter('.page-head-facts')->text(), 'The warning\'s N is what the link shows');
         self::assertSame([PuzzleSolvingTimeFixture::TIME_37, PuzzleSolvingTimeFixture::TIME_02], $this->itemIds($this->galleryIdOf(self::JANE, 'Hers')));
     }
 

@@ -30,5 +30,5 @@
 {% elseif page.privateCount > 0 %}
     <p class="rx-who-private text-muted fs-sm mb-0 mt-1"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'reactions.private_more'|trans({'%count%': page.privateCount}) }}</p>
 {% elseif page.reactors is empty %}
-    <p class="text-muted fs-sm mb-0">{{ 'reactions.who_empty'|trans }}</p>
+    {{ include('_status_line.html.twig', {icon: 'team', text: 'reactions.who_empty'|trans, testid: 'reactors-empty', class: 'mb-0'}, with_context = false) }}
 {% endif %}

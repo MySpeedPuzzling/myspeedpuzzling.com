@@ -117,7 +117,7 @@ final class PageSectionEditorTest extends WebTestCase
         self::assertSame(1, $this->sectionCount(self::OWN_EVENT));
 
         $crawler = $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'The section was added to the page.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'The section was added to the page.');
         self::assertCount(1, $crawler->filter('[data-section-id]'));
     }
 
@@ -362,7 +362,7 @@ final class PageSectionEditorTest extends WebTestCase
         $this->assertResponseStatusCodeSame(303);
         self::assertSame(1, $this->sectionCount(self::OWN_EVENT));
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'The page was open for too long');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'The page was open for too long');
 
         $crawler = $this->browser->request('GET', '/en/manage-event-page/' . self::OWN_EVENT);
         $this->browser->submit($crawler->filter('form[action$="/page-section-visibility/' . $sectionId . '"]')->form());

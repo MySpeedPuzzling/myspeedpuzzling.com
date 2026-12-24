@@ -3,7 +3,7 @@
 // two by two on a phone or in a side card.
 
 // More than before is green, less is red (Jan, 2026-12-23) - always with the arrow and what it is compared with
-$numbers-up:    #1d7a4a;
+$numbers-up:    $success-ink;
 $numbers-down:  #a8393b;
 
 .numbers {
@@ -32,6 +32,16 @@ $numbers-down:  #a8393b;
         background: $white;
     }
 
+    // Side by side the numbers stand on one line, also when one label needs two: label, number, note and change share rows
+    @supports (grid-template-rows: subgrid) {
+        > div:not(.numbers__own) {
+            display: grid;
+            grid-row: span 4;
+            grid-template-rows: subgrid;
+            align-content: start;
+        }
+    }
+
     dt {
         display: flex;
         align-items: flex-start;
@@ -48,7 +58,13 @@ $numbers-down:  #a8393b;
             line-height: 1;
         }
 
-        > span {
+        // Median and average have the statistics' own signs, not an icon of our set
+        > svg {
+            flex: none;
+        }
+
+        > span,
+        > a {
             min-width: 0;
         }
     }
@@ -100,10 +116,12 @@ $numbers-down:  #a8393b;
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) auto;
+    position: relative;
     align-items: center;
+    align-content: center;
     column-gap: .75rem;
-    background: #ffeded;
-    box-shadow: inset 3px 0 $primary;
+    background: $primary-tint;
+    box-shadow: $bar-coral;
 
     dt,
     .numbers__sub {
@@ -115,6 +133,33 @@ $numbers-down:  #a8393b;
         grid-column: 2;
         padding-right: .35rem;
         font-size: 1.25rem;
+    }
+}
+
+// The whole line is the link: a <dl> takes no link around its cells, so the word's link lies over them
+.numbers__link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+    }
+
+    &:hover,
+    &:focus-visible {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            outline: 2px solid $primary-ink;
+            outline-offset: -2px;
+        }
     }
 }
 
@@ -140,5 +185,26 @@ $numbers-down:  #a8393b;
 @container (min-width: 34rem) {
     .numbers__grid--4 {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 40rem) {
+    // Yours is the first in the row, wider than the others: its value stands beside its words. Two or three others only -
+    // with four it keeps its line, with one that is a card of two halves
+    .numbers__grid--1.has-own {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .numbers__grid--2.has-own {
+        grid-template-columns: 2fr repeat(2, minmax(0, 1fr));
+    }
+
+    .numbers__grid--3.has-own {
+        grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+    }
+
+    .numbers__grid:not(.numbers__grid--4) > .numbers__own {
+        grid-row: 1 / span 4;
+        grid-column: 1;
     }
 }

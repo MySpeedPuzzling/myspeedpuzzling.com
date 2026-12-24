@@ -1,6 +1,7 @@
-{# "Who applauded" in the site modal (web, from a feed card): small on desktop, a sheet on phones #}
+{# "Who applauded" in the site modal (web, from a feed card): small on a computer, from the bottom and as high as its
+    list on a phone (DESIGN.md "The Window Rule") #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-sm" data-modal-sheet data-modal-scrollable>
+    <div data-modal-size="modal-sm" data-modal-scrollable>
         <div class="modal-header">
             <h2 class="modal-title h5">{{ 'reactions.who_title'|trans }} <span class="rx-who-count">{{ 'reactions.who_count'|trans({'%count%': total}) }}</span></h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

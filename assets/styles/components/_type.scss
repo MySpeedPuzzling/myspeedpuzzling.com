@@ -3,14 +3,6 @@
 // --------------------------------------------------
 
 
-// 404 display heading
-
-.display-404 {
-  color: $white;
-  text-shadow: -.0625rem 0 var(--#{$prefix}primary), 0 .0625rem var(--#{$prefix}primary), .0625rem 0 var(--#{$prefix}primary), 0 -.0625rem var(--#{$prefix}primary);
-}
-
-
 // Lists
 
 .list-style {
@@ -72,4 +64,13 @@ dd {
 
 .blockquote-footer {
   margin-top: -($blockquote-margin-y * .5);
+}
+
+// Green words and small ticks
+//
+// The theme's green ($success) is for fills: as a word or a small sign on a light ground it is 1.9:1. The utility itself
+// stays as it is (utilities.scss is standing_embed's too), a dark ground sets --success-ink to a light green
+
+.text-success {
+  color: var(--success-ink, #{$success-ink}) !important;
 }

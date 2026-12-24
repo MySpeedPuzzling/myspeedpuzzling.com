@@ -8,21 +8,21 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_link.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_link.title'|trans}, with_context = false) }}
 
 {% set claim = link_request.isClaim %}
-<p class="lead fs-6">
+<p class="page-intro">
     {{ (claim ? 'pairs_and_teams.guest_claims.question' : 'pairs_and_teams.guest_link.question')|trans({'%player%': link_request.askerLabel, '%guest%': link_request.guestName}) }}
     <a href="{{ path('player_profile', {playerId: link_request.askerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
 </p>
 
 {% if link_request.pending %}
-    <div class="alert alert-info fs-sm">
-        {% if claim %}
-            {{ 'pairs_and_teams.guest_claims.explain_to_member'|trans({'%count%': link_request.results|length, '%player%': link_request.askerLabel, '%guest%': link_request.guestName}) }}
-        {% else %}
-            {{ 'pairs_and_teams.guest_link.explain'|trans({'%count%': link_request.results|length}) }}
-        {% endif %}
+    <div class="mb-3">
+        {{ include('_notice.html.twig', {
+            text: claim
+                ? 'pairs_and_teams.guest_claims.explain_to_member'|trans({'%count%': link_request.results|length, '%player%': link_request.askerLabel, '%guest%': link_request.guestName})
+                : 'pairs_and_teams.guest_link.explain'|trans({'%count%': link_request.results|length}),
+        }, with_context = false) }}
     </div>
 
     {{ include('pairs_and_teams/_guest_doubles.html.twig', {doubles: link_request.doubles, own: not claim, partner: link_request.askerLabel, player: link_request.askerLabel}) }}
@@ -31,7 +31,7 @@
         <form action="{{ path('pairs_and_teams_guest_link_answer', {requestId: link_request.requestId}) }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="answer" value="accept">
-            <button type="submit" class="btn btn-primary"><i class="ci-check me-1"></i>{{ (claim ? 'pairs_and_teams.guest_claims.confirm' : 'pairs_and_teams.guest_link.accept')|trans({'%player%': link_request.askerLabel}) }}</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ (claim ? 'pairs_and_teams.guest_claims.confirm' : 'pairs_and_teams.guest_link.accept')|trans({'%player%': link_request.askerLabel}) }}</button>
         </form>
         <form action="{{ path('pairs_and_teams_guest_link_answer', {requestId: link_request.requestId}) }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf }}">
@@ -40,8 +40,12 @@
         </form>
     </div>
 {% else %}
-    <div class="alert alert-secondary fs-sm" data-testid="guest-link-answered">
-        {{ (link_request.accepted ? 'pairs_and_teams.guest_link.already_accepted' : 'pairs_and_teams.guest_link.already_declined')|trans }}
+    <div class="mb-3">
+        {{ include('_notice.html.twig', {
+            kind: link_request.accepted ? 'done' : 'info',
+            text: (link_request.accepted ? 'pairs_and_teams.guest_link.already_accepted' : 'pairs_and_teams.guest_link.already_declined')|trans,
+            testid: 'guest-link-answered',
+        }, with_context = false) }}
     </div>
 {% endif %}
 

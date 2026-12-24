@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCameraOff;
 use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -57,6 +58,7 @@ final readonly class RoundStopwatchLiveUpdates
         private NextRoundTaps $nextRoundTaps,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
+        private StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -172,6 +174,9 @@ final readonly class RoundStopwatchLiveUpdates
             if ($day !== null) {
                 $this->loungeSignal->clockChanged($day);
                 $this->attendanceChanged($round);
+                // Whose round begins stands on the Stage no more: out of the public stage meeting now, or at the
+                // moment the countdown makes them solving (StageMeetingRemoval - never left to their page)
+                $this->stageMeetingRemoval->clockMoved($round);
             }
         } catch (\Throwable $exception) {
             // Never fails the write nor the push - the cached clock turns over by itself (ROUND_HASH_TTL_SECONDS)

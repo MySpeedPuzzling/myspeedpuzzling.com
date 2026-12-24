@@ -18,6 +18,9 @@ namespace SpeedPuzzling\Web\Value;
  * - line_up: who played a pair's/team's result - null (everyone), "one_missing" or "substitute" (RoundEntryLineUp,
  *   official-results.md "Who played"); only on a pair/team entry with a result somebody played as the set leaves it,
  *   a `result` change to none or did not start drops it. Its own field for the same reason as missing_pieces
+ * - extra_time: true / false - the result was finished in the extra time after the limit, or not finished after keeping
+ *   going past it (docs/features/online-competitions/extra-time.md); only next to a finished or unfinished result as
+ *   the set leaves it, a `result` change to none or did not start drops it. Its own field for the same reason
  */
 enum RoundResultField: string
 {
@@ -28,4 +31,5 @@ enum RoundResultField: string
     case Proposal = 'proposal';
     case MissingPieces = 'missing_pieces';
     case LineUp = 'line_up';
+    case ExtraTime = 'extra_time';
 }

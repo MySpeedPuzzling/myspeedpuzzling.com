@@ -14,7 +14,7 @@
 {% endif %}
 {% set owed = choice.owedRoundNames %}
 {% if owed is not empty and (registration.entryFeeText or registration.paymentInstructions) %}
-    <div class="border rounded p-2 small mb-2" data-round-owed>
+    <div class="grey-tile small mb-2" data-round-owed>
         <strong>{{ 'round_registration.card.to_pay'|trans({'%rounds%': owed|join(', ')}) }}</strong>
         {% if registration.paymentInstructions %}
             <div class="mt-1" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|nl2br }}</div>
@@ -23,8 +23,7 @@
     <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
 {% endif %}
 {% if over is not empty %}
-    <details class="rr-earlier mb-2" data-earlier-rounds="{{ over|length }}">
-        <summary class="small">{{ 'round_registration.card.earlier'|trans({'%count%': over|length}) }}</summary>
-        {{ include('_registration_my_rounds.html.twig', {choice: choice, registrants: over}, with_context: false) }}
-    </details>
+    {% embed '_fold.html.twig' with {fold: {title: 'round_registration.card.earlier'|trans({'%count%': over|length}), more: true, attr: {'data-earlier-rounds': over|length}}} %}
+        {% block body %}{{ include('_registration_my_rounds.html.twig', {choice: choice, registrants: over}, with_context: false) }}{% endblock %}
+    {% endembed %}
 {% endif %}

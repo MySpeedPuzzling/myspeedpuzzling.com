@@ -7,7 +7,7 @@
                 {% set t_name = skill.skillTier.name|lower %}
                 {% set top_percentile = (100 - skill.skillPercentile)|number_format(1) %}
 
-                <div class="card shadow-sm h-100 {{ not loop.first ? 'mt-2' : '' }}">
+                <div class="card h-100 {{ not loop.first ? 'mt-2' : '' }}">
                     <div class="card-body py-2 px-3 d-flex flex-column">
                         {# Header: badge left, pieces + help right #}
                         <div class="d-flex align-items-center justify-content-between mb-1">
@@ -69,7 +69,7 @@
         {% else %}
             {# No skill tiers yet — show progress #}
             {% if progress is not empty %}
-                <div class="card shadow-sm h-100">
+                <div class="card h-100">
                     <div class="card-body py-2 px-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="fw-semibold">{{ 'puzzle_intelligence.skill.progress_title'|trans }}</span>
@@ -79,14 +79,13 @@
                             <div class="{{ not loop.last ? 'mb-2 pb-2 border-bottom' : '' }}">
                                 <div class="fw-medium mb-1">{{ 'pieces_count'|trans({ '%count%': pc })|raw }}</div>
 
-                                {% set qual_pct = ((data.qualifying_puzzles / minQualifyingPuzzles * 100) > 100 ? 100 : (data.qualifying_puzzles / minQualifyingPuzzles * 100)) %}
-                                <div class="d-flex align-items-center justify-content-between mb-1">
-                                    <small class="text-muted">{{ 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': minSolversPerPuzzle}) }}</small>
-                                    <small class="text-muted">{{ data.qualifying_puzzles }}/{{ minQualifyingPuzzles }}</small>
-                                </div>
-                                <div class="progress" style="height: 6px;">
-                                    <div class="progress-bar bg-primary" style="width: {{ qual_pct }}%;"></div>
-                                </div>
+                                {{ include('_progress.html.twig', {
+                                    name: 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': minSolversPerPuzzle}),
+                                    number: data.qualifying_puzzles ~ ' / ' ~ minQualifyingPuzzles,
+                                    percent: data.qualifying_puzzles / minQualifyingPuzzles * 100,
+                                    you: logged_user.profile.playerId == playerId,
+                                    class: 'fs-sm',
+                                }, with_context = false) }}
                             </div>
                         {% endfor %}
                     </div>

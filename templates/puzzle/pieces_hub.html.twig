@@ -62,7 +62,7 @@
             {
                 "@type": "ListItem",
                 "position": 3,
-                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+                "name": {{ 'page_numbers.page'|trans({'%page%': pagination.page})|json_ld }}
             }
             {% endif %}
         ]
@@ -80,34 +80,19 @@
 {% endblock %}
 
 {% block content %}
-    <h1 class="mb-2">{{ is_first_page ? 'pieces_hub.title'|trans({'%pieces%': stats.piecesCount}) : pieces_title }}</h1>
+    {{ include('_page_head.html.twig', {title: is_first_page ? 'pieces_hub.title'|trans({'%pieces%': stats.piecesCount}) : pieces_title}, with_context = false) }}
 
     {% if is_first_page %}
-        <div class="row g-2 mb-2">
-            <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
-                    <div class="fs-4 fw-bold">{{ stats.puzzlesCount }}</div>
-                    <small class="text-muted">{{ 'brand_hub.stats.puzzles'|trans }}</small>
-                </div>
-            </div>
-            <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
-                    <div class="fs-4 fw-bold">{{ stats.solvesCount }}</div>
-                    <small class="text-muted">{{ 'brand_hub.stats.solves'|trans }}</small>
-                </div>
-            </div>
-            <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
-                    <div class="fs-4 fw-bold">{{ stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–' }}</div>
-                    <small class="text-muted">{{ 'brand_hub.stats.median_time'|trans }}</small>
-                </div>
-            </div>
-        </div>
+        {{ include('_numbers.html.twig', {class: 'mb-2', items: [
+            {label: 'brand_hub.stats.puzzles'|trans, value: stats.puzzlesCount|plain_number},
+            {label: 'brand_hub.stats.solves'|trans, value: stats.solvesCount|plain_number},
+            {label: 'brand_hub.stats.median_time'|trans, value: stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–'},
+        ]}, with_context = false) }}
 
         <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
 
         {% if stats.topBrands|length > 0 %}
-            <h2 class="h5">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
             <p class="mb-3">
                 {% for brand in stats.topBrands %}
                     {# The brand's own page for this size when it is indexable, its hub otherwise #}
@@ -121,7 +106,7 @@
 
     {% if puzzles|length > 0 %}
         {% if is_first_page %}
-            <h2 class="h5 mb-1">{{ 'pieces_hub.all_puzzles'|trans({'%pieces%': stats.piecesCount}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'pieces_hub.all_puzzles'|trans({'%pieces%': stats.piecesCount}) }}</h2>
         {% endif %}
         <p class="text-muted small mb-2">{{ 'catalogue.range'|trans({
             '%from%': pagination.firstItem|plain_number,
@@ -141,12 +126,14 @@
         </div>
     {% endif %}
 
-    {{ include('puzzle/_pagination.html.twig', {
-        pagination: pagination,
+    {{ include('_page_numbers.html.twig', {
+        page: pagination.page,
+        pages: pagination.totalPages,
         route: 'pieces_puzzles',
         page_route: 'pieces_puzzles_page',
-        route_params: {pieces: stats.piecesCount},
-    }) }}
+        parameters: {pieces: stats.piecesCount},
+        jumps: true,
+    }, with_context = false) }}
 
     {{ include('puzzle/_catalogue_more_links.html.twig', {
         guide_pieces: guide_path is not null ? stats.piecesCount : null,

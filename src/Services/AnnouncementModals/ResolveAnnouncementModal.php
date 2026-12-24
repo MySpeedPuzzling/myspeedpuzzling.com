@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\AnnouncementModals;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\ClaimAnnouncementModalImpression;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\AnnouncementModal;
@@ -61,8 +62,12 @@ final class ResolveAnnouncementModal implements ResetInterface
         'online_control_room', 'online_review', 'online_accuracy',
         // Online competitions: the host's studio and its Stage tab - on air
         'online_studio', 'online_stage',
+        // Online competitions: the Broadcast's director page - on air
+        'online_broadcast',
         // Online competitions: the public watch page - full-screen video, also an OBS browser source
-        'online_watch',
+        'online_watch', 'online_stage_watch',
+        // "Watch the broadcast": the organiser's stream beside the live results
+        'online_broadcast_watch',
     ];
 
     private bool $resolved = false;
@@ -111,11 +116,6 @@ final class ResolveAnnouncementModal implements ResetInterface
             return null;
         }
 
-        // No offers in the native apps (docs/features/mobile-apps/README.md D5) - none of these modals at all
-        if ($this->platformDetector->isWeb() === false) {
-            return null;
-        }
-
         // Nobody sees a page that an app's HTTP client fetched - it must not use up the one time
         if (PlatformDetector::isAppHttpClient($request)) {
             return null;
@@ -128,7 +128,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         }
 
         $now = $this->clock->now();
-        $modal = $this->firstModalFor($viewer, $now);
+        $modal = $this->firstModalFor($viewer, $now, inApp: $this->platformDetector->isWeb() === false);
 
         if ($modal === null) {
             return null;
@@ -139,7 +139,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         return $envelope->last(HandledStamp::class)?->getResult() === true ? $modal : null;
     }
 
-    private function firstModalFor(PlayerProfile $viewer, \DateTimeImmutable $now): null|AnnouncementModal
+    private function firstModalFor(PlayerProfile $viewer, \DateTimeImmutable $now, bool $inApp): null|AnnouncementModal
     {
         $cooldownStart = $now->modify('-' . self::COOLDOWN_DAYS . ' days');
         $inCooldown = false;
@@ -161,6 +161,11 @@ final class ResolveAnnouncementModal implements ResetInterface
             $rule = $rules[$modal->value] ?? null;
 
             if ($rule === null || isset($viewer->modalImpressions[$modal->value])) {
+                continue;
+            }
+
+            // No offers in the native apps (docs/features/mobile-apps/README.md D5)
+            if ($inApp && $modal->showsInApps() === false) {
                 continue;
             }
 
@@ -191,6 +196,11 @@ final class ResolveAnnouncementModal implements ResetInterface
             return false;
         }
 
+        // A page the browser loads ahead (Chrome while an address is typed): it may never be shown to anybody
+        if (str_contains((string) $request->headers->get('Sec-Purpose', ''), 'prefetch')) {
+            return false;
+        }
+
         if ($request->query->has('return')) {
             return false;
         }
@@ -202,6 +212,11 @@ final class ResolveAnnouncementModal implements ResetInterface
         }
 
         if (str_starts_with($route, 'admin') || str_contains($route, 'internal_api') || str_starts_with($route, 'api_')) {
+            return false;
+        }
+
+        // The apps open these as a sheet or a full-screen story of their own: no window over a window
+        if ($this->platformDetector->isWeb() === false && in_array($route, NativePathConfiguration::ALL_MODAL_ROUTES, true)) {
             return false;
         }
 

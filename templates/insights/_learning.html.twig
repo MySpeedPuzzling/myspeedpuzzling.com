@@ -1,7 +1,7 @@
 {# "How much do I gain from repeating a puzzle?" (members; LearningCurveBuilder) - you against everybody #}
 {% set learning = this.report.learningCurve %}
 <section class="ins-sec" id="insights-learning" data-testid="insights-section-learning">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.learning.question', title: 'insights.learning.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.learning.question', title: 'insights.learning.title', badge_text: 'insights.badge.members'}) }}
 
     {% if not this.isMember %}
         {{ include('insights/_lock.html.twig', {

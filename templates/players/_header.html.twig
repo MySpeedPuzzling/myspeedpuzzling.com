@@ -59,19 +59,17 @@
                     <span class="visually-hidden">{{ 'players.scope.sheet_title'|trans }}: </span>
                     <span class="community-scope-button-name">{{ scope_name }}</span>
                 </button>
-                <div class="dropdown-menu dropdown-menu-end community-scope-menu">
-                    <a href="{{ path('players') }}" class="dropdown-item community-scope-item"{% if scope.isWorld %} aria-current="page"{% endif %}>
-                        {{ own_icon('country', 'line', 'bi') }}{{ 'players.scope.world'|trans }}
-                    </a>
+                <ul class="dropdown-menu dropdown-menu-end action-list community-scope-menu" {{ include('action_list/_attributes.html.twig', {title: 'players.scope.sheet_title'|trans}, with_context = false) }}>
+                    {{ include('action_list/_choice.html.twig', {label: 'players.scope.world'|trans, chosen: scope.isWorld, url: path('players'), end: own_icon('country', 'line')}, with_context = false) }}
                     {% if home_country is not null %}
-                        <a href="{{ path('players', {scope: home_country.name}) }}" class="dropdown-item community-scope-item"{% if scope.country == home_country %} aria-current="page"{% endif %}>
-                            <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{{ home_country.localizedName(locale) }}
-                        </a>
+                        {% set home_flag %}<i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{% endset %}
+                        {{ include('action_list/_choice.html.twig', {label: home_country.localizedName(locale), chosen: scope.country == home_country, url: path('players', {scope: home_country.name}), end: home_flag}, with_context = false) }}
                     {% endif %}
-                    <a href="#" class="dropdown-item community-scope-item" hidden data-players-scope-guess-target="chip">
-                        <i class="shadow-custom fi" aria-hidden="true" data-players-scope-guess-target="flag"></i><span data-players-scope-guess-target="name"></span>
-                    </a>
-                    <div class="dropdown-divider"></div>
+                    <li><a href="#" class="dropdown-item" hidden data-players-scope-guess-target="chip">
+                        <span class="action-list-icon"></span><span class="action-list-words" data-players-scope-guess-target="name"></span><span class="action-list-end"><i class="shadow-custom fi" aria-hidden="true" data-players-scope-guess-target="flag"></i></span>
+                    </a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
                     <form method="get" action="{{ path('players') }}" class="community-scope-other">
                         <label class="visually-hidden" for="players-scope-select">{{ 'players.scope.another'|trans }}</label>
                         {{ include('players/_country_select.html.twig', {
@@ -85,7 +83,8 @@
                         }) }}
                         <noscript><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'players.scope.show'|trans }}</button></noscript>
                     </form>
-                </div>
+                    </li>
+                </ul>
             </div>
         {% endif %}
     </div>

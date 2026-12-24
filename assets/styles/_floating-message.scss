@@ -51,6 +51,13 @@
         opacity: 0;
     }
 
+    // Came with the page: toast_controller.js puts it on the screen in a moment - without scripts it is there at once
+    @media (scripting: enabled) {
+        &[data-came-with-page] {
+            display: none;
+        }
+    }
+
     @include media-breakpoint-up(sm) {
         width: auto;
         max-width: 560px;

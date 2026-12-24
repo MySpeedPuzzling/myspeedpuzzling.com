@@ -29,10 +29,6 @@
            only), no "login"/"sign-in" in the action URL, the field id or the
            button text, and no other text input in the form. #}
         {% block next_step %}
-            {% if alert %}
-                <div class="alert alert-warning" role="alert">{{ alert }}</div>
-            {% endif %}
-
             {% if code_available %}
                 <form action="{{ path('sign_in_code') }}" method="post" novalidate class="auth-code-form" data-controller="sign-in-code" data-action="submit->sign-in-code#submit submit->last-sign-in#remember" data-last-sign-in-method="link">
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Security\\SignInCodeAuthenticator::CSRF_TOKEN_ID')) }}">
@@ -40,7 +36,7 @@
                         <input type="hidden" name="return" value="{{ return_path }}">
                     {% endif %}
 
-                    <label class="form-label" for="one-time-code">{{ 'auth.sign_in_code.label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'auth.sign_in_code.label'|trans, for: 'one-time-code'}, with_context: false) }}
                     <input
                         class="form-control auth-code-input{{ code_error ? ' is-invalid' : '' }}"
                         type="text"
@@ -60,7 +56,7 @@
                         {% if code_error %}aria-invalid="true" aria-describedby="one-time-code-error"{% endif %}
                     >
                     {% if code_error %}
-                        <div class="invalid-feedback d-block" id="one-time-code-error">{{ code_error }}</div>
+                        {{ include('form/_error.html.twig', {words: code_error, id: 'one-time-code-error'}, with_context: false) }}
                     {% endif %}
 
                     <button type="submit" class="btn btn-primary w-100 mt-3" data-sign-in-code-target="button" data-turbo-submits-with="{{ 'auth.sign_in_code.submitting'|trans }}">

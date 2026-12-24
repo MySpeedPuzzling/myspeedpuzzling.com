@@ -2,16 +2,16 @@
 // Mobile first. A list of compact rows rather than tiles - who, from where, how fast, what they want - readable at 100.
 // Rows: avatar | main | side (action) from 640 px; below, the side moves under the main column as one line.
 
-$pf-border: #e3e6ec;
-$pf-soft: #f3f5f9;
-$pf-muted: #7d879c;
-$pf-ink: #373f50;
+$pf-border: $progress-track;
+$pf-soft: $gray-200;
+$pf-muted: $gray-600;
+$pf-ink: $gray-800;
 $pf-coral-soft: mix($primary, $white, 10%);
-$pf-coral-ink: #d63c42;
+$pf-coral-ink: $primary-ink;
 $pf-team-soft: #eef1fd;
 $pf-team-ink: #4459b8;
-$pf-group-soft: #e9f6ef;
-$pf-group-ink: #2f8f5b;
+$pf-group-soft: $success-tint;
+$pf-group-ink: $success-ink;
 $pf-goal-soft: #fff6e3;
 $pf-goal-ink: #8a5a00;
 
@@ -34,17 +34,14 @@ $pf-goal-ink: #8a5a00;
     min-width: 0;
 }
 
-.pf-title {
-    margin: 0 0 .25rem;
-    color: $pf-ink;
-    font-size: 1.5rem;
-    font-weight: 500;
-}
-
 .pf-lead {
     margin: 0;
     color: $gray-700;
     font-size: $font-size-sm;
+
+    .pf-form-page & {
+        margin-bottom: 1rem;
+    }
 }
 
 // "N found a partner here" (closed with Found my partner) - quiet social proof under the lead
@@ -63,15 +60,6 @@ $pf-goal-ink: #8a5a00;
 
 .pf-list-me {
     flex-shrink: 0;
-}
-
-.pf-section-title {
-    margin: 1.25rem 0 .5rem;
-    color: $pf-muted;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
 }
 
 // Kind chips (rows, teaser)
@@ -115,7 +103,7 @@ $pf-goal-ink: #8a5a00;
     gap: .625rem;
     padding: .625rem;
     border-radius: .625rem;
-    background: #f6f7fa;
+    background: $gray-200;
 }
 
 .pf-seg {
@@ -246,7 +234,7 @@ button.pf-chip {
 }
 
 .pf-chip-custom {
-    border: 1px dashed #c3c9d6;
+    border: 1px dashed $edge;
     background: $white;
 }
 
@@ -342,7 +330,7 @@ a.pf-listing-name {
 }
 
 .pf-listing-code {
-    color: #9aa3b5;
+    color: $text-soft;
     font-family: $font-family-monospace;
     font-size: .6875rem;
 }
@@ -377,7 +365,7 @@ a.pf-listing-name {
     align-items: center;
     gap: .25rem .875rem;
     margin-top: .25rem;
-    color: #5b6478;
+    color: $text-soft;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
 
@@ -425,12 +413,12 @@ a.pf-listing-name {
 
     &::before {
         content: "\201C";
-        color: #c3c9d6;
+        color: $gray-500;
     }
 
     &::after {
         content: "\201D";
-        color: #c3c9d6;
+        color: $gray-500;
     }
 }
 
@@ -483,11 +471,7 @@ a.pf-listing-name {
     }
 }
 
-.pf-remove {
-    color: $pf-muted;
-}
-
-// "I'd like to puzzle with you": a details/summary - the panel opens under the button
+// "I'd like to puzzle with you": a details/summary - the panel opens under the button, on a phone as a part of the card
 .pf-contact {
     position: relative;
 
@@ -504,16 +488,10 @@ a.pf-listing-name {
     }
 }
 
-.pf-contact-panel {
+.pf-contact > .pf-contact-panel { // the child: stronger than the plain forms of the own row, which have no margin
     display: grid;
     gap: .375rem;
-    width: min(20rem, calc(100vw - 3rem));
-    margin-top: .5rem;
-    padding: .75rem;
-    border: 1px solid $pf-border;
-    border-radius: .625rem;
-    background: $white;
-    box-shadow: 0 .375rem 1.125rem rgba(40, 50, 70, .1);
+    margin-top: .75rem;
 }
 
 .pf-contact-kinds {
@@ -535,19 +513,6 @@ a.pf-listing-name {
     gap: .375rem;
     min-height: 32px;
     font-size: .8125rem;
-}
-
-.pf-contact-label {
-    margin: 0;
-    color: $pf-ink;
-    font-size: .75rem;
-    font-weight: 600;
-}
-
-.pf-contact-help {
-    margin: 0;
-    color: $pf-muted;
-    font-size: .6875rem;
 }
 
 // "Who did you team up with?" under the own row's Found my partner (a .pf-contact-panel)
@@ -588,7 +553,7 @@ a.pf-listing-name {
 
 .pf-found-help {
     margin: 0;
-    color: $pf-muted;
+    color: $form-text-color;
     font-size: .75rem;
 }
 
@@ -617,20 +582,13 @@ a.pf-listing-name {
     font-size: $font-size-sm;
 }
 
-.pf-no-match {
-    padding: 1.25rem;
-    color: $pf-muted;
-    font-size: $font-size-sm;
-    text-align: center;
-}
-
 .pf-capped,
 // Guest teaser
 .pf-teaser {
     padding: 1.25rem 1rem;
     border: 1px solid $pf-border;
     border-radius: .75rem;
-    background: linear-gradient(135deg, #fff3f2 0%, #fffafa 45%, #fdfcff 100%);
+    background: linear-gradient(135deg, mix($primary, $white, 8%) 0%, mix($primary, $white, 3%) 45%, $white 100%);
     text-align: center;
 }
 
@@ -646,7 +604,7 @@ a.pf-listing-name {
     .lb-avatar {
         margin: 0;
         border-radius: 50%;
-        box-shadow: 0 0 0 2px $white;
+        box-shadow: $ring-white;
     }
 }
 
@@ -679,11 +637,6 @@ a.pf-listing-name {
 }
 
 // The listing form
-.pf-form {
-    display: grid;
-    gap: 1.125rem;
-}
-
 .pf-form-wrap {
     // Lets Bootstrap's scrollable modal reach header / body / footer through the form
     display: contents;
@@ -694,41 +647,6 @@ a.pf-listing-name {
     color: $pf-muted;
     font-size: .8125rem;
     font-weight: 400;
-}
-
-.pf-form-field {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.pf-form-label {
-    display: block;
-    width: 100%;
-    margin-bottom: .375rem;
-    color: $pf-ink;
-    font-size: .875rem;
-    font-weight: 500;
-}
-
-.pf-form-sublabel {
-    display: block;
-    margin: .625rem 0 .25rem;
-    color: $gray-700;
-    font-size: .8125rem;
-}
-
-.pf-form-optional {
-    color: #9aa3b5;
-    font-size: .75rem;
-    font-weight: 400;
-}
-
-.pf-form-help {
-    margin: .25rem 0 0;
-    color: $pf-muted;
-    font-size: .75rem;
 }
 
 .pf-choices {
@@ -786,28 +704,28 @@ a.pf-listing-name {
 }
 
 .pf-form-group-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem 1rem;
-    margin-top: .625rem;
+    margin-top: 1rem;
+
+    > .field:last-child {
+        margin-bottom: 0;
+    }
 
     &[hidden] {
         display: none;
     }
 }
 
-.pf-form-inline {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    margin: 0;
-    color: $gray-700;
-    font-size: .8125rem;
+// Two short numbers beside each other: the boxes stand in one line also when one name takes two
+.pf-numbers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 1rem;
+    max-width: 22rem;
 }
 
-.pf-number {
-    width: 4.5rem;
+.pf-custom {
+    margin-top: 1rem;
 }
 
 .pf-custom-chips {
@@ -823,6 +741,7 @@ a.pf-listing-name {
 
 .pf-custom-entry {
     display: flex;
+    align-items: center;
     gap: .375rem;
 
     &[hidden] {
@@ -836,7 +755,7 @@ a.pf-listing-name {
 }
 
 .pf-counter {
-    color: #9aa3b5;
+    color: $pf-muted;
     font-size: .75rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
@@ -861,12 +780,6 @@ a.pf-listing-name {
         font-size: 1.125rem;
         line-height: 1.2;
     }
-}
-
-.pf-form-actions {
-    display: flex;
-    gap: .5rem;
-    margin-top: 1.25rem;
 }
 
 @media (min-width: 576px) {
@@ -909,11 +822,15 @@ a.pf-listing-name {
     }
 
     // The panel floats under the button, right-aligned, over the rows below
-    .pf-contact-panel {
+    .pf-contact > .pf-contact-panel {
         position: absolute;
         top: 100%;
         right: 0;
         z-index: 5;
+        width: 20rem;
+        margin-top: .5rem;
+        padding: .75rem;
+        @include white-card-big;
     }
 
     .pf-teaser {

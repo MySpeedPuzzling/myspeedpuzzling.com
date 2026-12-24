@@ -1,15 +1,11 @@
-<div class="text-center py-5">
-    <div class="mb-3">
-        {{ own_icon('wish', 'line', 'bi fs-1 text-muted') }}
-    </div>
-    {% if isOwnProfile|default(false) %}
-        <h4 class="text-muted">{{ 'wish_list.empty.title'|trans }}</h4>
-        <p class="text-muted">{{ 'wish_list.empty.message'|trans }}</p>
-        <p class="fs-sm mb-0" data-testid="empty-list-import">{{ 'import_guide.entry.puzzles_question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
-    {% else %}
-        <h4 class="text-muted">{{ 'wish_list.empty.title_other'|trans }}</h4>
-        {% if player|default(null) is not null %}
-            <p class="text-muted">{{ 'wish_list.empty.message_other'|trans({'%name%': profile_name(player)}) }}</p>
-        {% endif %}
-    {% endif %}
-</div>
+{# Nothing on the wish list. Optional: isOwnProfile (the viewer's own page) - anybody else reads only that there is nothing #}
+{% if isOwnProfile|default(false) %}
+    {{ include('_nothing_here.html.twig', {
+        rows: 'puzzles',
+        title: 'nothing_here.wishlist.title'|trans,
+        text: 'nothing_here.wishlist.text'|trans,
+        button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
+    }, with_context = false) }}
+{% else %}
+    {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+{% endif %}

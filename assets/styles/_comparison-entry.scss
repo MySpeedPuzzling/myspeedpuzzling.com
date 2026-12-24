@@ -9,7 +9,7 @@ $comparison-launcher-height-sm: 48px;
 $comparison-launcher-offset: 12px;
 $comparison-launcher-offset-sm: 16px;
 // The badge: the e-mails' link coral - white on it is 4.6:1, the brighter $primary would be 2.9:1
-$comparison-launcher-count-bg: #d63c42;
+$comparison-launcher-count-bg: $primary-ink;
 $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 
 .comparison-launcher {
@@ -26,11 +26,11 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     display: flex;
     align-items: center;
     height: $comparison-launcher-height;
-    border: 1px solid #e3e6ec;
+    border: 1px solid $gray-300;
     border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 .5rem 1.5rem rgba(#373f50, .18), 0 1px 3px rgba(#373f50, .12);
-    color: #373f50;
+    background: $white;
+    box-shadow: $shadow-pill;
+    color: $gray-800;
     font-size: .9375rem;
     font-weight: 500;
     line-height: 1;
@@ -49,7 +49,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     }
 
     &:hover {
-        box-shadow: 0 .625rem 1.75rem rgba(#373f50, .24), 0 1px 3px rgba(#373f50, .14);
+        box-shadow: $shadow-pill-hover;
     }
 
     // Scrolling down: the pill slips under the screen's edge, scrolling up brings it back (comparison_launcher_controller.js)
@@ -122,12 +122,12 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     padding: 0;
     border: 0;
     background: none;
-    color: #6c727f;
+    color: $text-soft;
     font-size: .8125rem;
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
-        color: #373f50;
+        color: $gray-800;
     }
 
     &:focus-visible {
@@ -152,7 +152,7 @@ $comparison-launcher-hit: 48px;
         left: 0;
         top: 25%;
         bottom: 25%;
-        border-left: 1px solid #e3e6ec;
+        border-left: 1px solid $gray-300;
     }
 
     &::after {
@@ -227,8 +227,8 @@ $comparison-launcher-hit: 48px;
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    box-shadow: 0 0 0 2px #fff;
-    background: #fff;
+    box-shadow: $ring-white;
+    background: $white;
 
     & + & {
         margin-left: -6px;
@@ -254,8 +254,8 @@ $comparison-launcher-hit: 48px;
 .comparison-launcher-face-icon {
     align-items: center;
     justify-content: center;
-    background: #eceef2;
-    color: #6c727f;
+    background: $shape-bar;
+    color: $text-soft;
     font-size: .75rem;
 }
 
@@ -268,7 +268,7 @@ $comparison-launcher-hit: 48px;
     padding: 0 .375rem;
     border-radius: 999px;
     background: $comparison-launcher-count-bg;
-    color: #fff;
+    color: $white;
     font-size: .75rem;
     font-weight: 600;
 }

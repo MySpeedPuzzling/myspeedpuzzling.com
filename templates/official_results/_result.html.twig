@@ -1,12 +1,13 @@
 {# One official result (RoundEntryResult) as text - "1:23:45", "457 of 500 pieces · 43 missing" (an unfinished result whose
    pieces are known: the round's one puzzle, or the puzzles a pick entry chose), "Did not start", or a dash for no result
    yet. One line where it fits; a narrow cell breaks before " · 43 missing", never inside it. Expects: result,
-   pieces_count (optional, null|int) #}
+   pieces_count (optional, null|int), with_missing (optional, false = the pieces still missing are said elsewhere:
+   round_results/_official_row.html.twig) #}
 {%- if result.seconds is not null -%}
     {{ result.seconds|puzzlingTime }}
 {%- elseif result.piecesPlaced is not null -%}
     {%- if pieces_count|default(null) is not null and result.piecesPlaced < pieces_count -%}
-        {{ 'official_results.result.unfinished_of'|trans({'%placed%': result.piecesPlaced, '%pieces%': pieces_count}) }}<span class="text-nowrap" data-official-unfinished-missing="{{ pieces_count - result.piecesPlaced }}"> · {{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - result.piecesPlaced}) }}</span>
+        {{ 'official_results.result.unfinished_of'|trans({'%placed%': result.piecesPlaced, '%pieces%': pieces_count}) }}{% if with_missing ?? true %}<span class="text-nowrap" data-official-unfinished-missing="{{ pieces_count - result.piecesPlaced }}"> · {{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - result.piecesPlaced}) }}</span>{% endif %}
     {%- else -%}
         {{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}
     {%- endif -%}

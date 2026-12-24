@@ -9,6 +9,39 @@
 }
 
 // The puzzle - in the modal header, or above the body on the full page
+// "Remove from my profile", "Not on our team: …": quiet beside the time, two lines close to each other. The first reaches
+// into the free room above, the last into the room below: 36 px to hit each
+.pr-claim-actions .link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    color: $text-soft;
+    font-size: .75rem;
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &::before {
+        top: 0;
+        height: 100%;
+        transform: translateX(-50%);
+    }
+
+    &:first-child::before {
+        top: -8px;
+        height: calc(100% + 8px);
+    }
+
+    &:last-child::before {
+        height: calc(100% + 8px);
+    }
+
+    &:only-child::before {
+        height: calc(100% + 16px);
+    }
+}
+
 .pr-puzzle {
     display: flex;
     align-items: center;
@@ -46,7 +79,7 @@
 
 .pr-puzzle-meta {
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
 }
 
 // Pinned modal header: the puzzle with the close button, under it whose results with the best time
@@ -71,8 +104,6 @@
     .btn-close {
         flex-shrink: 0;
         align-self: flex-start;
-        margin: 2px 0 0;
-        font-size: 1.125rem;
     }
 }
 
@@ -89,7 +120,7 @@ a.pr-team-link {
     max-width: 100%;
     margin-top: 2px;
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
     text-decoration: none;
 
     span {
@@ -121,7 +152,7 @@ a.pr-team-link {
     font-size: .625rem;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: #8a909c;
+    color: $text-soft;
 }
 
 .pr-best-time {
@@ -147,11 +178,11 @@ a.pr-team-link {
     gap: 3px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: #f1f2f6;
+    background: $gray-200;
     font-variant-numeric: tabular-nums;
     font-size: .75rem;
     line-height: 1.4;
-    color: #4b5160;
+    color: $gray-700;
     white-space: nowrap;
 
     .bi {
@@ -191,8 +222,8 @@ a.pr-team-link {
 // The latest attempt against its prediction, under the profile's prediction sorts (feature request #292): a faster one
 // lightly green, a slower one the plain chip - never discouraging
 .pr-chip-prediction-ahead {
-    background: #e3f4ec;
-    color: #146c43;
+    background: $success-tint;
+    color: $success-ink;
 }
 
 // The share next to a rank on a puzzle (_rank_share.html.twig): a short bar filled with the share of the others behind
@@ -210,7 +241,7 @@ a.pr-team-link {
     width: 28px;
     height: 4px;
     border-radius: 999px;
-    background: #dcdfe7;
+    background: $progress-track;
     overflow: hidden;
 
     > span {
@@ -221,28 +252,12 @@ a.pr-team-link {
     }
 }
 
-// The narrow "Your best" tile on the puzzle page: the text over a full-width bar
-.rank-share-stacked {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-    white-space: normal;
-
-    .rank-share-bar {
-        width: 100%;
-        max-width: 72px;
-        height: 3px;
-        background: #f3d6d7;
-    }
-}
-
 // Every attempt: date #N ......... time, then PPM ......... deltas
 .pr-attempt {
     padding: .5rem 0;
 
     & + & {
-        border-top: 1px solid #eceef2;
+        border-top: 1px solid $gray-300;
     }
 }
 
@@ -263,7 +278,7 @@ a.pr-team-link {
     margin-left: 6px;
     font-size: .6875rem;
     font-weight: 400;
-    color: #9aa0ab;
+    color: $text-soft;
 }
 
 .pr-attempt-time {
@@ -278,7 +293,7 @@ a.pr-team-link {
     gap: 2px 8px;
     margin-top: 1px;
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
 }
 
 .pr-deltas {

@@ -67,6 +67,7 @@ final class StopwatchControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED);
         $this->assertResponseIsSuccessful();
+        self::assertCount(1, $browser->getCrawler()->filter('h1'), 'The page has a name of its own, on the web only for screen readers and search');
     }
 
     public function testKeyboardHintNamesSpaceAndEnter(): void
@@ -130,7 +131,7 @@ final class StopwatchControllerTest extends WebTestCase
         self::assertSame('1', $runningRow->attr('data-stopwatch-shelf-lap-count'));
         self::assertNotEmpty($runningRow->attr('data-stopwatch-shelf-last-start'));
         self::assertCount(1, $crawler->filter('[data-stopwatch-target="switchDialog"]'));
-        self::assertCount(1, $crawler->filter('a[href="/en/stopwatch?new=1"] .ci-add'));
+        self::assertCount(1, $crawler->filter('a[href="/en/stopwatch?new=1"] .bi-plus-lg'));
         // The dialog's words are set when it asks (they name the stopwatch that goes on)
         self::assertCount(1, $crawler->filter('[data-stopwatch-target="switchText"]'));
         self::assertCount(1, $crawler->filter('[data-stopwatch-target="switchPauseBtn"]'));

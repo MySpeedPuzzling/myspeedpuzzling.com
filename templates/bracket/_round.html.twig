@@ -18,11 +18,7 @@
     </header>
     <p class="bracket-round-when">
         <i class="bi bi-clock me-1" aria-hidden="true"></i>
-        {%- if round.startTimeKnown -%}
-            {{ round.startsAt|date('d.m. H:i', round.timezone) }}
-        {%- else -%}
-            {{ round.startsAt|date('d.m.', round.timezone) }}
-        {%- endif -%}
+        {{- date(round.startsAt, round.timezone)|events_date('MMMd') }}{% if round.startTimeKnown %}, {{ round.startsAt|date('H:i', round.timezone) }}{% endif -%}
     </p>
     {% if feed is not null %}
         {%- set settings = feed.step.settings -%}

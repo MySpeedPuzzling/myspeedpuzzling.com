@@ -16,26 +16,23 @@
         ],
     }, with_context = false) }}
 
-    {% if not disclaimer_dismissed %}
-        <div
-            class="alert alert-warning small mb-3 d-flex align-items-start"
-            {{ stimulus_controller('dismiss-hint', {
-                url: path('dismiss_hint'),
-                type: 'marketplace_disclaimer',
-            }) }}
-        >
-            <div class="flex-grow-1">
-                <i class="bi bi-exclamation-triangle me-1"></i>
-                {{ 'marketplace.disclaimer'|trans }}
-            </div>
-            {% if logged_user.profile is not null %}
-                <button type="button" class="btn-close ms-2 flex-shrink-0" aria-label="{{ 'forms.close'|trans }}" {{ stimulus_action('dismiss-hint', 'dismiss') }}></button>
-            {% endif %}
-        </div>
-    {% endif %}
-
-    {% if events_banner is not null %}
-        {{ include('marketplace/_events_banner.html.twig', {banner: events_banner, state: events_hint_state}) }}
+    {# One notice, the first that is still open (MarketplaceController) #}
+    {% if notice is not null and notice.value == 'marketplace_disclaimer' %}
+        {{ include('_notice.html.twig', {
+            kind: 'tip',
+            icon: 'info',
+            text: 'marketplace.disclaimer'|trans,
+            hint: notice.value,
+            testid: 'marketplace-disclaimer',
+        }, with_context = false) }}
+    {% elseif notice is not null and notice.value == 'marketplace_settings_checklist' %}
+        {{ include('sell-swap/_settings_notice.html.twig', {
+            missing: missing_settings,
+            edit_url: path('edit_sell_swap_list_settings', {playerId: logged_user.profile.playerId, 'return': path('marketplace'), 'return_title': 'marketplace.title'|trans}),
+            hint: notice.value,
+        }, with_context = false) }}
+    {% elseif events_banner is not null %}
+        {{ include('marketplace/_events_notice.html.twig', {banner: events_banner, state: events_hint_state}, with_context = false) }}
     {% endif %}
 
     {% if logged_user.profile is not null %}

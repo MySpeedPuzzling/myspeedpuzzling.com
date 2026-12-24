@@ -1823,7 +1823,7 @@ export class PeopleView {
 
             return {
                 text: this.say('row_restore'),
-                html: `<button type="button" class="btn btn-sm btn-outline-success sheet-row-action" data-row-action="restore" tabindex="-1" aria-label="${escapeHtml(label)}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>`,
+                html: `<button type="button" class="btn btn-sm btn-outline-secondary sheet-row-action" data-row-action="restore" tabindex="-1" aria-label="${escapeHtml(label)}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>`,
                 copy: '',
                 marker: this.marker(`person:${person.id}:removed`),
             };
@@ -1833,7 +1833,7 @@ export class PeopleView {
 
         return {
             text: this.say('row_actions'),
-            html: `<button type="button" class="btn btn-sm btn-link sheet-row-action" data-row-action="menu" tabindex="-1" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>`,
+            html: `<button type="button" class="btn btn-sm sheet-row-action" data-row-action="menu" tabindex="-1" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>`,
             copy: '',
         };
     }

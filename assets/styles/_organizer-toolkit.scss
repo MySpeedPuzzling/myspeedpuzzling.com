@@ -430,7 +430,7 @@
             position: absolute;
             z-index: 2;
             inset: 0;
-            border: 2px solid #c9393f;
+            border: 2px solid $mng-coral-ink;
             pointer-events: none;
             content: '';
         }
@@ -631,7 +631,7 @@
 }
 
 .mng-standing-scroll:focus-visible {
-    outline: 2px solid #c9393f;
+    outline: 2px solid $mng-coral-ink;
     outline-offset: -2px;
 }
 

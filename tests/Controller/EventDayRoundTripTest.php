@@ -80,7 +80,7 @@ final class EventDayRoundTripTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $row->count());
         self::assertSame($monday->format('Y-m-d'), $row->first()->attr('data-ev-from'));
         self::assertStringContainsString($monday->format('l, j F Y'), $row->first()->filter('.visually-hidden')->text());
-        self::assertSame('Mon', $row->first()->filter('.ev-leaf-band')->text());
+        self::assertSame('Mon', $row->first()->filter('.ev-leaf-weekday')->text());
         self::assertSame($monday->format('j'), $row->first()->filter('.ev-leaf-day')->text());
         // The browser's index (search, calendar) carries the same day
         self::assertStringContainsString('"f":"' . $monday->format('Y-m-d') . '"', $html);

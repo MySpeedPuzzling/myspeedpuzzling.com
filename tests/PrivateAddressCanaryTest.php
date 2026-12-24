@@ -45,7 +45,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         before below borrower box boxes brand by cancel case category change chip choose collection collection_id comment competition
         confirm context count country cursor date day days delete_return division done duplicate_confirmed ean edition entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
-        focus for form format frame from from_detail from_round group group_players hint ids import input joined kind labels last
+        focus for form format frame from from_detail from_round group group_players hear hint ids import input joined kind labels lang last
         layout league left limit list locale makes merge method missing mode moment month months name new next nextAfter not_on_list notice obs offset
         online onlyFavorites order organization origin other_player_id own owner pace pace_confirmed page paper part participant
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query

@@ -18,7 +18,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border: 4px solid transparent;
     border-radius: $multiscan-top-corners;
 
-    &.is-read { border-color: #fff; animation: multiscan-flash 0.45s ease-out; }
+    &.is-read { border-color: $white; animation: multiscan-flash 0.45s ease-out; }
     &.is-found { border-color: #28a745; background: rgba(40, 167, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-duplicate { border-color: #ffc107; background: rgba(255, 193, 7, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-unknown { border-color: #dc3545; background: rgba(220, 53, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
@@ -136,7 +136,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
     &[aria-checked="false"] {
         border: 1px dashed $gray-500;
-        background: #fff;
+        background: $white;
         color: $gray-600;
         text-decoration: line-through;
     }
@@ -168,8 +168,8 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-unknown-thumb {
     width: 48px;
     height: 48px;
-    background: #f1f3f5;
-    color: #adb5bd;
+    background: $gray-200;
+    color: $gray-500;
     font-size: 1.4rem;
 }
 
@@ -227,7 +227,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba($black, 0.45);
     z-index: 1040;
 }
 
@@ -266,9 +266,13 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     to { translate: 0 0; opacity: 1; }
 }
 
+@media (max-width: 767.98px) {
+    @include sheet-behind-the-menu('.multiscan-sheet:not(.d-none)');
+}
+
 .multiscan-teaser-viewfinder {
     height: 180px;
-    background: repeating-linear-gradient(45deg, #f1f3f5, #f1f3f5 10px, #e9ecef 10px, #e9ecef 20px);
+    background: repeating-linear-gradient(45deg, $gray-200, $gray-200 10px, $shape-bar 10px, $shape-bar 20px);
 }
 
 // Compact scanner card: floating controls over the camera (or the corner of the input row)
@@ -292,6 +296,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         width: 34px;
         height: 34px;
         padding: 0;
+        box-shadow: $shadow-disc;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -325,7 +330,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.02em;
-        color: #6c757d;
+        color: $text-soft;
     }
 }
 
@@ -344,7 +349,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     height: 28px;
     border-radius: 6px;
     object-fit: contain;
-    background: #fff;
+    background: $white;
 }
 
 .multiscan-brand-logo-empty {
@@ -359,13 +364,4 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
 .multiscan-quick-add .ts-dropdown .ts-dropdown-content {
     max-height: 40vh;
-}
-
-// Entry buttons on the library pages: the "New" badge sits over the top-right corner
-.multiscan-entry {
-    margin-right: 10px;
-
-    .multiscan-entry-badge {
-        pointer-events: none;
-    }
 }

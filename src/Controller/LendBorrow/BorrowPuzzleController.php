@@ -118,8 +118,9 @@ final class BorrowPuzzleController extends AbstractController
                 notes: $formData->notes,
             ));
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
+            // filled-in form (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
@@ -172,7 +173,7 @@ final class BorrowPuzzleController extends AbstractController
                 return $this->render('lend-borrow/_stream.html.twig', $templateParams);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $this->translator->trans('lend_borrow.flash.borrowed'));
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
@@ -183,8 +184,9 @@ final class BorrowPuzzleController extends AbstractController
             'puzzle' => $puzzle,
             'form' => $form,
             'is_already_borrowed' => $isAlreadyBorrowed,
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id'),
+            // A refused form sends them itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id')),
         ];
 
         // Turbo Frame request - return frame content only

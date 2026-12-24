@@ -22,11 +22,11 @@
     {% if mine and not locked %}<span class="rr-giving">{{ 'round_registration.page.giving_up'|trans }}</span>{% endif %}
     <span class="rr-state">
         {% if shown and shown.isWaiting %}
-            {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': shown.waitlistPosition})}, with_context: false) }}
+            {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': shown.waitlistPosition})}, with_context = false) }}
         {% elseif shown and not loses_place %}
-            {{ include('_label.html.twig', {kind: 'done', label: (shown.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans}, with_context: false) }}
+            {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: (shown.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans}, with_context = false) }}
         {% elseif full %}
-            {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.full'|trans}, with_context: false) }}
+            {{ include('_label.html.twig', {label: 'round_registration.state.full'|trans}, with_context = false) }}
         {% elseif round.capacity is not null %}
             <span class="rr-left">{{ 'round_registration.state.left'|trans({'%count%': round.capacity - round.taken - round.waiting}) }}</span>
         {% endif %}

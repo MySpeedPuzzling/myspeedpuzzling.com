@@ -305,7 +305,7 @@ $people-panel-width: 24rem;
     font-size: .8125rem;
     line-height: 1.5;
 
-    &.btn-link {
+    &[data-row-action="menu"] {
         color: $gray-800;
     }
 }

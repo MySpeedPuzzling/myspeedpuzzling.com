@@ -191,7 +191,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         // Never a 200: Turbo Drive drops a 200 answer to a form submission
         self::assertResponseStatusCodeSame(422);
         $block = $crawler->filter('[data-testid="my-data-row-my-fields"]');
-        self::assertCount(1, $block->filter('.alert-danger'));
+        self::assertCount(1, $block->filter('[role="alert"] .notice.is-problem'));
         // The message is at the field it is about, and only there
         $priceField = $block->filter('[data-custom-field="' . $price . '"]');
         self::assertStringContainsString('Enter a number', $priceField->filter('.invalid-feedback')->text());

@@ -49,8 +49,8 @@ final class EventOffersCardTest extends WebTestCase
             '2 puzzlers going to this event are bringing 2 puzzles, and they can bring any of 10 more puzzles if you ask. Meet in person, no shipping.',
             $card->filter('.event-offers-card-text')->text(),
         );
-        self::assertSame('/en/marketplace?event=' . self::FAIR, $card->filter('a.btn-primary')->attr('href'));
-        self::assertSame("See what's coming", $card->filter('a.btn-primary')->text());
+        self::assertSame('/en/marketplace?event=' . self::FAIR, $card->filter('.event-offers-card-actions a.btn')->attr('href'));
+        self::assertSame("See what's coming", $card->filter('.event-offers-card-actions a.btn')->text());
         // Bringing sellers first
         self::assertSame(
             [PlayerFixture::PLAYER_WITH_STRIPE_NAME, 'Admin User'],
@@ -108,7 +108,7 @@ final class EventOffersCardTest extends WebTestCase
             'Nobody has packed anything yet, but 1 puzzler going has 7 puzzles you can ask to bring. Meet in person, no shipping.',
             $card->filter('.event-offers-card-text')->text(),
         );
-        self::assertSame('/en/marketplace?event=' . CompetitionSeriesFixture::EDITION_OFFLINE_1, $card->filter('a.btn-primary')->attr('href'));
+        self::assertSame('/en/marketplace?event=' . CompetitionSeriesFixture::EDITION_OFFLINE_1, $card->filter('.event-offers-card-actions a.btn')->attr('href'));
         self::assertSame(
             'Going too? Click “I\'m going” and you can bring puzzles from your list.',
             $card->filter('.event-offers-card-footer')->text(),

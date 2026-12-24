@@ -6,15 +6,13 @@
 {% block content %}
     <div class="row gy-3 pb-4">
         <div class="col-lg-8">
-            <h1 class="h2">{{ 'account_activity.title'|trans }}</h1>
-            <p class="text-muted fs-sm">{{ 'account_activity.description'|trans }}</p>
+            <h1 class="page-title mb-1">{{ 'account_activity.title'|trans }}</h1>
+            <p class="page-intro">{{ 'account_activity.description'|trans }}</p>
 
             {% if events is empty %}
-                <div class="card card-body shadow my-3">
-                    <p class="text-muted mb-0">{{ 'account_activity.no_events'|trans }}</p>
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'results', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
             {% else %}
-                <div class="card shadow my-3">
+                <div class="card my-3">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead>
@@ -30,14 +28,14 @@
                                     <tr>
                                         <td>
                                             {% if event.eventType.value == 'login_failure' %}
-                                                <span class="badge bg-danger">{{ ('account_activity.event.' ~ event.eventType.value)|trans }}</span>
+                                                {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: ('account_activity.event.' ~ event.eventType.value)|trans}, with_context = false) }}
                                             {% else %}
                                                 {{ ('account_activity.event.' ~ event.eventType.value)|trans }}
                                             {% endif %}
                                         </td>
                                         <td>
                                             {{ event.occurredAt|ago }}
-                                            <div class="fs-sm text-muted">{{ event.occurredAt|date('j. n. Y H:i') }}</div>
+                                            <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
                                         </td>
                                         <td><code class="fs-sm">{{ event.ipAddress ?? '—' }}</code></td>
                                         <td class="fs-sm">{{ event.deviceLabel ?? '—' }}</td>

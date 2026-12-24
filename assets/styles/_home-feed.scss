@@ -1,13 +1,13 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
-// dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
-// (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
-// above its own backdrop, else every tap closes it) → the floating message ($zindex-floating-message).
+// dark theme). Stacking, bottom to top: cards (a card with its list behind ⋯ open: 5) → sticky chips (1010) →
+// "↑ N new" (1015) → header / tab bar (1030) → the floating message ($zindex-floating-message).
 
 // Colours (Jan 2026-12-09): the site's primary coral and its tint only - no darkened reds, no new values. Coral text is
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12);
 $hf-card-radius: $card-border-radius;
+$hf-bar-followed: inset 3px 0 0 rgba($primary, .55); // at the side of a card about somebody you follow
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
 
@@ -46,6 +46,11 @@ $hf-card-radius: $card-border-radius;
 
         .hf-rail-left {
             display: block;
+        }
+
+        // No card above the feed: its first line starts where a card would, level with the two rails
+        .hf-main > .hf-feed:first-of-type > .hf-pill-region + * {
+            margin-top: 1rem;
         }
 
         // The vertical list replaces the chips row on desktop
@@ -114,62 +119,6 @@ $hf-card-radius: $card-border-radius;
     color: $gray-600;
     text-transform: uppercase;
     letter-spacing: .03em;
-}
-
-// "Today in the community": two stat tiles (a big number, a small label), the pieces under them, then the link - the
-// card's padding the same on every side
-.hf-today {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    padding: .75rem;
-
-    .hf-rail-title {
-        margin: 0;
-    }
-
-    .hf-link-more {
-        align-self: flex-start;
-    }
-}
-
-.hf-today-tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .5rem;
-}
-
-.hf-today-tile {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: .5rem .625rem;
-    border-radius: .625rem;
-    background: $hf-tint;
-}
-
-.hf-today-number {
-    color: $gray-900;
-    font-size: 1.5rem;
-    font-weight: $font-weight-bold;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-}
-
-.hf-today-label {
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.3;
-}
-
-.hf-today-pieces {
-    margin: 0;
-    color: $gray-700;
-    font-size: .8125rem;
-
-    .bi {
-        color: $primary;
-    }
 }
 
 
@@ -490,8 +439,10 @@ $hf-chips-fade: 28px;
     top: 3.5rem;
 }
 
-// The site's small primary button (btn btn-primary btn-sm rounded-pill btn-shadow) - only its 44 pt / 48 dp hit area here
+// The site's small primary button (btn btn-primary btn-sm rounded-pill): its 44 pt / 48 dp hit area, and the lift of something
+// that floats over the feed
 .hf-pill {
+    box-shadow: 0 .5rem 1.125rem -.5rem rgba($primary, .9);
     position: relative;
     margin-top: .25rem;
 
@@ -503,6 +454,10 @@ $hf-chips-fade: 28px;
         content: "";
         position: absolute;
         inset: -7px -2px;
+    }
+
+    &:hover {
+        box-shadow: none;
     }
 }
 
@@ -565,14 +520,18 @@ $hf-chips-fade: 28px;
 
     .bi {
         flex: none;
-        color: $success;
+        color: $success-ink;
         font-size: 1.25rem;
         line-height: 1;
+        // Beside the first line of the words
+        align-self: flex-start;
     }
 }
 
 .hf-nothing-new-text {
-    flex: 1 1 auto;
+    // From nothing: long words wrap beside the tick, never under it
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 // "Last visit 12:41": beside the text on a wide feed, under it (lined up with the text) on a phone
@@ -617,8 +576,8 @@ $hf-chips-fade: 28px;
     // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
     overflow-wrap: break-word;
 
-    // Its ⋯ dropdown open (desktop): above the next cards and its own stretched link
-    &:has(.hf-menu-items.show) {
+    // Its list behind ⋯ open: above the next cards and its own stretched link
+    &:has(.action-list.show) {
         z-index: 5;
     }
 
@@ -649,6 +608,21 @@ $hf-chips-fade: 28px;
     gap: .5rem;
     min-width: 0;
     margin-bottom: .125rem;
+
+    // On a narrow phone "28 min ⋯" goes to its own line when the longest word of a name has no room beside it
+    @media (max-width: 359.98px) {
+        flex-wrap: wrap;
+        row-gap: 0;
+
+        > .hf-people {
+            flex-basis: min-content;
+            max-width: 100%;
+        }
+
+        .hf-person {
+            flex-shrink: 1;
+        }
+    }
 }
 
 // Names are never cut (Jan, 2026-12-09: "the names must always be visible"): the people, their tags and the reason
@@ -681,8 +655,9 @@ $hf-chips-fade: 28px;
     font-size: .9375rem;
     line-height: 1.3;
     text-decoration: none;
-    // The last resort only: a single word wider than the line
-    overflow-wrap: anywhere;
+    // The last resort only: a single word wider than the line. Never `anywhere`: it says a name can be one letter wide, and
+    // the time beside it would take the room of the word
+    overflow-wrap: break-word;
 }
 
 // Why the card is here ("Following", "You", "Pair"): short, wraps after the names when there is no room
@@ -806,11 +781,9 @@ $hf-chips-fade: 28px;
     margin-top: .125rem;
 }
 
-// "New" after a new puzzler's name: the neutral result pill, a touch smaller
-.hf-new-tag {
+// "New" after a new puzzler's name
+.hf-new {
     flex: none;
-    padding: 0 5px;
-    font-size: .625rem;
 }
 
 .hf-beat-line {
@@ -1005,24 +978,6 @@ $hf-chips-fade: 28px;
     }
 }
 
-.hf-menu-item {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-    white-space: normal;
-}
-
-// Desktop's dropdown: wide enough for "Hide %name% from my feed" on one line
-.hf-menu-items {
-    z-index: 6;
-    min-width: 16rem;
-
-    .hf-menu-item {
-        white-space: nowrap;
-    }
-}
-
 // --- Group cards ------------------------------------------------------------------------------------------------------
 
 .hf-group-top {
@@ -1081,7 +1036,7 @@ $hf-chips-fade: 28px;
     }
 
     .lb-avatar-img {
-        box-shadow: 0 0 0 2px $white;
+        box-shadow: $ring-white;
     }
 }
 
@@ -1233,6 +1188,12 @@ $hf-chips-fade: 28px;
 }
 
 // A group's rows still on their way (_group_body.html.twig): built like the rows, so of their height; quiet, no animation
+// The rows of a group before they come: the same grey as everywhere (_loading.scss)
+.hf-compact-list[aria-hidden] .placeholder {
+    background-color: $shape-bar;
+    opacity: 1;
+}
+
 .hf-compact-placeholder-thumb {
     flex: none;
     width: 40px;
@@ -1488,7 +1449,7 @@ $hf-chips-fade: 28px;
 
 .hf-caught-up {
     .bi {
-        color: $success;
+        color: $success-ink;
         font-size: 1.25rem;
     }
 }
@@ -1590,69 +1551,6 @@ $hf-chips-fade: 28px;
     }
 }
 
-// --- The ⋯ sheet ---------------------------------------------------------------------------------------------------
-
-.hf-sheet {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    // Bootstrap's offcanvas layer, above its backdrop (1079)
-    z-index: $zindex-offcanvas;
-    display: flex;
-    flex-direction: column;
-    max-width: 640px;
-    max-height: 70vh;
-    margin: 0 auto;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    visibility: hidden;
-    background: $white;
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: $box-shadow-lg;
-    transform: translateY(100%);
-    @include transition(transform .25s ease-in-out);
-
-    &.showing,
-    &.show:not(.hiding) {
-        transform: none;
-    }
-
-    &.showing,
-    &.hiding,
-    &.show {
-        visibility: visible;
-    }
-
-    .offcanvas-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1rem 1rem .5rem;
-    }
-
-    .offcanvas-body {
-        overflow-y: auto;
-        padding: 0 .5rem 1rem;
-    }
-
-    .hf-menu-item {
-        width: 100%;
-        padding: .625rem .75rem;
-        border: 0;
-        border-radius: .5rem;
-        background: transparent;
-        color: $gray-900;
-        font-size: 1rem;
-        text-align: left;
-        text-decoration: none;
-
-        &:hover,
-        &:active {
-            background: $gray-100;
-        }
-    }
-}
-
 // --- Customize feed ----------------------------------------------------------------------------------------------------
 
 .hf-settings-page {
@@ -1661,7 +1559,6 @@ $hf-chips-fade: 28px;
 }
 
 .hf-settings-title {
-    font-size: 1.375rem;
     margin: .5rem 0 1rem;
 }
 
@@ -1671,11 +1568,6 @@ $hf-chips-fade: 28px;
 
 .hf-settings-heading {
     margin-bottom: .5rem;
-    color: $gray-600;
-    font-size: .8125rem;
-    font-weight: $font-weight-semibold;
-    text-transform: uppercase;
-    letter-spacing: .03em;
 }
 
 .hf-settings-row {
@@ -1747,15 +1639,6 @@ $hf-chips-fade: 28px;
     }
 }
 
-// In the site modal's fixed footer: the footer draws the line and the padding
-.hf-settings-actions.hf-settings-actions-footer {
-    position: static;
-    flex: 1 1 auto;
-    margin: 0;
-    padding: 0;
-    border-top: 0;
-}
-
 .hf-hidden-list {
     margin: 0;
     padding: 0;
@@ -1765,17 +1648,17 @@ $hf-chips-fade: 28px;
 .hf-settings-actions {
     position: sticky;
     bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
     background: $white;
     border-top: 1px solid $gray-100;
+
+    > .form-end {
+        margin: 0;
+    }
 }
 
-.hf-settings-done {
-    min-width: 8rem;
-    min-height: 44px;
+.hf-settings-reset {
+    margin: 1.5rem 0 1rem;
 }
 
 .hf-skip:focus {
@@ -1865,12 +1748,12 @@ $hf-chips-fade: 28px;
 }
 
 .hf-card.is-followed {
-    box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card;
+    box-shadow: $hf-bar-followed, $shadow-card;
 }
 
 @media (max-width: 459.98px) {
     .hf-list > .hf-card.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55);
+        box-shadow: $hf-bar-followed;
     }
 }
 
@@ -1921,7 +1804,7 @@ $hf-chips-fade: 28px;
     box-shadow: none;
 
     &.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55);
+        box-shadow: $hf-bar-followed;
     }
 
     > * {
@@ -2096,91 +1979,150 @@ $hf-chips-fade: 28px;
 }
 
 // --- A big moment (cards/_moment.html.twig) -------------------------------------------------------------------------------
-// The fastest time or a personal best: a white card with a soft shadow, the picture large in its own light - the same
-// file once more behind it, blurred. The light has a layer of its own that ends at the card's edge; the card itself never
-// clips, its ⋯ dropdown opens over the next one
+// The fastest time or a personal best: a white card, the picture beside the words in its own light - the same file once
+// more behind it, blurred. The light has a layer of its own that ends at the card's edge and before any word; the card
+// itself never clips, its ⋯ dropdown opens over the next one. Without a picture: the same words, a low card
 
-$hf-moment-radius: $card-border-radius-big;
+// From the card's edge to the picture, and from the picture to the words beside it - the room the light has
+$hf-moment-edge: .875rem;
+$hf-moment-gap: 1.125rem;
+$hf-moment-edge-wide: 1.125rem;
+$hf-moment-gap-wide: 1.75rem;
+// From this width every word stands beside the picture; on a narrower one only the puzzle, the people and the times
+$hf-moment-beside: 576px;
 
 .hf-list > .hf-card.is-moment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: $hf-moment-gap;
+    align-items: start;
     margin-bottom: 1rem;
-    padding: 0 1rem .875rem;
-    border: 0;
-    border-radius: $hf-moment-radius;
-    box-shadow: $shadow-card-big;
+    padding: $hf-moment-edge;
+    @include white-card;
 
     &.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card-big;
+        box-shadow: $hf-bar-followed, $shadow-card;
+    }
+
+    > * {
+        grid-column: 1 / -1;
+    }
+
+    > .hf-moment-head {
+        grid-row: 1;
+    }
+
+    > .hf-moment-stage {
+        grid-row: 2;
+        grid-column: 1;
+    }
+
+    // Without a picture the words have the whole line
+    > .hf-moment-stage ~ .hf-moment-line {
+        grid-row: 2;
+        grid-column: 2;
+    }
+
+    // From here up there is room for a larger picture and for every word beside it
+    @media (min-width: $hf-moment-beside) {
+        // The last row takes the height the picture needs beyond the words, so the words stay together
+        grid-template-rows: repeat(9, auto) 1fr;
+        column-gap: $hf-moment-gap-wide;
+        padding: $hf-moment-edge-wide;
+
+        > .hf-moment-stage {
+            grid-row: 1 / -1;
+
+            ~ * {
+                grid-column: 2;
+            }
+        }
     }
 }
 
-.hf-moment-glow,
 .hf-moment-stage {
-    display: flex;
-    justify-content: center;
-    padding: 1.375rem 1.125rem 0;
+    // The most a picture takes, in its own shape. Its height is known before it has loaded
+    --hf-moment-width: 116px;
+    --hf-moment-height: 140px;
+    // The light's layer is measured from here; the link over the whole card stays above both
+    position: relative;
+
+    &.is-wide {
+        --hf-moment-width: 148px;
+    }
+
+    @media (max-width: 359.98px) {
+        --hf-moment-height: 128px;
+
+        --hf-moment-width: 96px;
+
+        &.is-wide {
+            --hf-moment-width: 112px;
+        }
+    }
+
+    @media (min-width: $hf-moment-beside) {
+        --hf-moment-height: 168px;
+
+        &,
+        &.is-wide {
+            --hf-moment-width: 216px;
+        }
+    }
 }
 
 .hf-moment-glow {
+    $end: $hf-moment-gap - .125rem;
+    @include picture-light-inside(.75rem, .625rem);
     position: absolute;
-    inset: 0;
+    inset: -.625rem (-$end) (-$end) (-$hf-moment-edge);
+    padding: .625rem $end $end $hf-moment-edge;
     overflow: hidden;
-    align-items: flex-start;
-    border-radius: inherit;
     pointer-events: none;
+
+    @media (min-width: $hf-moment-beside) {
+        $end: $hf-moment-gap-wide - .25rem;
+        @include picture-light-inside(.875rem);
+        inset: (-$hf-moment-edge-wide) (-$end) (-$hf-moment-edge-wide) (-$hf-moment-edge-wide);
+        padding: $hf-moment-edge-wide $end $hf-moment-edge-wide $hf-moment-edge-wide;
+        border-radius: $card-border-radius 0 0 $card-border-radius;
+    }
+}
+
+.hf-moment-frame {
+    display: block;
 }
 
 .hf-moment-light,
 .hf-moment-picture {
     display: block;
-    max-width: 100%;
+    width: min(var(--hf-moment-width), var(--hf-moment-height) * var(--hf-moment-ratio));
     height: auto;
     border-radius: .5rem;
-}
+    object-fit: cover;
+    aspect-ratio: var(--hf-moment-ratio);
 
-.hf-moment-light {
-    filter: blur(20px) saturate(1.15);
-    opacity: .75;
-    transform: translateY(12px);
-
-    // The square kept for a picture whose shape is not known yet (is-fitted below): the light has the picture's shape
+    // The square kept for a picture whose shape is not known yet
     &.is-fitted {
         object-fit: contain;
-        aspect-ratio: 1;
     }
 }
 
-.hf-moment-stage {
-    // Above the light, which is positioned; the link over the whole card stays above both
-    position: relative;
-    margin: 0 -1rem;
-    padding-bottom: .25rem;
-}
-
-.hf-moment-frame {
-    flex: 0 1 auto;
-    min-width: 0;
+// Stronger than under the puzzle page's box: its layer is only a finger wide
+.hf-moment-light {
+    @include picture-light(12px, 1.35, 1);
+    transform: translateY(4px) scale(1.05);
 }
 
 .hf-moment-picture {
-    box-shadow: 0 6px 18px rgba($gray-900, .16);
+    @include picture-light-shadow;
 
-    // A picture whose shape is not known yet keeps a square's room; its shadow follows the picture, not the square
+    // Its shadow follows the picture, not the square
     &.is-fitted {
-        object-fit: contain;
-        aspect-ratio: 1;
         border-radius: 0;
         box-shadow: none;
-        filter: drop-shadow(0 6px 9px rgba($gray-900, .16));
+        filter: drop-shadow(0 2px 5px rgba($gray-900, .2));
     }
-}
-
-.hf-moment-head,
-.hf-moment-line,
-.hf-pace,
-.is-moment > .hf-facts,
-.is-moment > .hf-meta {
-    position: relative;
 }
 
 .hf-moment-head {
@@ -2188,7 +2130,11 @@ $hf-moment-radius: $card-border-radius-big;
     align-items: flex-start;
     justify-content: space-between;
     gap: .5rem;
-    margin-top: .875rem;
+    margin-bottom: .75rem;
+
+    @media (min-width: $hf-moment-beside) {
+        margin-bottom: .5rem;
+    }
 }
 
 .hf-moment-title {
@@ -2208,39 +2154,31 @@ $hf-moment-radius: $card-border-radius-big;
     }
 }
 
-// The person and the puzzle on the left, the times on the right on the last line; a word too long for its half sends the
-// times to a line of their own
+// The puzzle and the people on the left, the times on the right; a word too long for its half sends the times to a line
+// of their own
 .hf-moment-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: .375rem .75rem;
-    margin-top: .6rem;
+    gap: .5rem 1rem;
 }
 
 .hf-moment-text {
     // As wide as its longest word needs, never wider than the card: a word longer than that breaks inside itself
-    flex: 1 1 8rem;
-    flex-basis: min-content;
+    flex: 1 1 min-content;
     min-width: 0;
     max-width: 100%;
 
-    .lb-avatar {
-        width: 22px;
-        height: 22px;
-    }
-
-    .hf-name {
-        font-weight: $font-weight-medium;
-    }
-
     .hf-puzzle-name {
         display: block;
-        margin-top: .125rem;
         font-size: 1.125rem;
-        line-height: 1.3;
+        line-height: 1.25;
         overflow-wrap: break-word;
+    }
+
+    .hf-line-who {
+        margin-top: .3rem;
     }
 }
 
@@ -2249,13 +2187,37 @@ $hf-moment-radius: $card-border-radius-big;
     flex: none;
     flex-direction: column;
     align-items: flex-end;
-    gap: .4rem;
+    gap: .5rem;
     margin-left: auto;
 
     .hf-time {
         font-size: 1.625rem;
         font-weight: $font-weight-medium;
         line-height: 1;
+    }
+}
+
+// Beside a picture on a phone everything stands under each other
+@media (max-width: $hf-moment-beside - .02px) {
+    .hf-moment-stage ~ .hf-moment-line {
+        display: block;
+
+        > .hf-moment-result {
+            flex-flow: row wrap;
+            align-items: center;
+            gap: .4rem .5rem;
+            margin-top: .5rem;
+
+            .hf-time {
+                font-size: 1.375rem;
+            }
+        }
+    }
+}
+
+@media (max-width: 359.98px) {
+    .hf-moment-text .hf-puzzle-name {
+        font-size: 1rem;
     }
 }
 
@@ -2275,34 +2237,25 @@ $hf-moment-radius: $card-border-radius-big;
     }
 }
 
-// Where the time stands among everybody's: the line is all of them, the dot is this one
-.hf-pace {
-    height: 4px;
-    margin: .625rem 0 .5rem;
-    border-radius: 4px;
-    background: rgba($gray-900, .13);
-
-    span {
-        position: absolute;
-        top: -4px;
-        width: 12px;
-        height: 12px;
-        border: 2px solid $white;
-        border-radius: 50%;
-        background: $primary;
-        box-shadow: 0 1px 3px rgba($black, .3);
-        transform: translateX(-50%);
-    }
-}
-
-.is-moment > .hf-facts {
+// The pills, the facts and "finished Tue" flow on as one list
+.hf-moment-facts {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .125rem .75rem;
-    margin-top: .5rem;
+    margin-top: .6rem;
     line-height: 1.5;
 
-    > .result-fact {
+    > .hf-facts,
+    > .hf-meta {
+        display: contents;
+    }
+
+    .hf-facts > * {
+        margin-left: 0;
+    }
+
+    .hf-facts > .result-fact {
         margin-left: 0;
         color: $gray-700;
 
@@ -2313,13 +2266,20 @@ $hf-moment-radius: $card-border-radius-big;
     }
 }
 
+// Under a picture on a phone: room for the end of its light
+@media (max-width: $hf-moment-beside - .02px) {
+    .hf-moment-stage ~ .hf-moment-facts {
+        margin-top: 1rem;
+    }
+}
+
 .is-moment > .post-footer {
     margin-top: .625rem;
 }
 
 @media (max-width: 459.98px) {
     .hf-list > .hf-card.is-moment {
-        margin: .5rem 1rem 1rem;
+        margin: .5rem .625rem 1rem;
     }
 }
 

@@ -17,7 +17,7 @@
         {% endfor %}
     {% endif %}
 
-    <section class="border rounded-3 px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
+    <section class="card px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
         <h2 class="visually-hidden" id="my-data-totals-title">{{ 'collection_tools.totals.title'|trans }}</h2>
         <p class="fs-xs text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
         <dl class="my-data-totals mb-0">
@@ -36,9 +36,8 @@
         </dl>
 
         {% if sums.unsolved > 0 %}
-            <details class="my-data-pile mt-1" data-testid="my-data-pile">
-                <summary class="my-data-pile-summary fs-sm">{{ 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}) }}<i class="bi bi-chevron-down ms-1" aria-hidden="true"></i></summary>
-                <div class="row g-3 pb-2 fs-sm">
+            {% embed '_fold.html.twig' with {fold: {title: 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}), more: true, test_id: 'my-data-pile'}} %}{% block body %}
+                <div class="row g-3 fs-sm">
                     {% if sums.unsolvedBrands is not empty %}
                         <div class="col-12 col-sm-6">
                             <h3 class="fs-sm fw-semibold mb-1">{{ 'collection_tools.totals.pile_brands'|trans }}</h3>
@@ -58,7 +57,7 @@
                         </ul>
                     </div>
                 </div>
-            </details>
+            {% endblock %}{% endembed %}
         {% endif %}
     </section>
 {% endif %}

@@ -86,6 +86,8 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // event is an umbrella without online rounds - they go with it (the slides' files are swept as unreferenced)
         'online_slide.competition_id' => self::CASCADES,
         'online_stage.competition_id' => self::CASCADES,
+        'online_stage_settings.competition_id' => self::CASCADES,
+        'online_broadcast_seat.competition_id' => self::CASCADES,
         // The lounge of an online event day (venue-parts.md §4): its switches, raised hands and moderation log belong to the
         // event's online rounds, and an event with rounds is refused (SeriesConversionBlocker::Rounds); a row still there
         // goes with the event

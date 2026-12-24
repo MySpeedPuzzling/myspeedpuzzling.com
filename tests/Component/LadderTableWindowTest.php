@@ -46,7 +46,7 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertCount(1, $board->filter('.lb-gap-row'));
         self::assertStringContainsString('Show ranks 26–60 of 64', $board->filter('.lb-gap-row')->text());
         self::assertSame('63', trim($board->filter('#leaderboard-me .lb-rank')->text()));
-        self::assertCount(1, $board->filter('#leaderboard-me.table-active-player'));
+        self::assertCount(1, $board->filter('#leaderboard-me.is-own'));
         self::assertStringContainsString('63', $board->filter('[data-testid="lb-position"]')->text());
         self::assertStringContainsString('64', $board->filter('[data-testid="lb-position"]')->text());
         self::assertCount(0, $board->filter('[data-testid="lb-not-on-board"]'));

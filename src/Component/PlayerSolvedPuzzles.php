@@ -17,14 +17,18 @@ use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlacingFilter;
 use SpeedPuzzling\Web\Value\PlacingSummary;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
+use SpeedPuzzling\Web\Value\ShowAll;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
@@ -40,7 +44,9 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsLiveComponent]
 final class PlayerSolvedPuzzles
@@ -70,6 +76,12 @@ final class PlayerSolvedPuzzles
 
     public const string COLLECTION_NONE = 'none';
 
+    // A shorter history has no search, filters or order above it, like the lists of the library
+    private const int WORTH_FILTERING_FROM = 4;
+
+    // The pairs and teams offered as a filter, most results first
+    private const int TEAMS_UP_TO = 30;
+
     // Up to this many options the collection filter is chips with each collection's tile, above it one select (a few
     // players keep dozens of collections - production 2026-12-22: 184 of 191 players with custom ones have 8 or fewer)
     public const int COLLECTION_CHIPS_UP_TO = 10;
@@ -95,16 +107,16 @@ final class PlayerSolvedPuzzles
     #[LiveProp]
     public string $pagedList = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $category = 'solo';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'first_try'))]
     public bool $onlyFirstTries = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'unboxed'))]
     public bool $onlyUnboxed = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'sort'))]
     public string $sortBy = 'fastest';
 
     // The profile's player turned time predictions off (docs/features/opt-out.md): no prediction sorts on their profile
@@ -112,25 +124,28 @@ final class PlayerSolvedPuzzles
     public bool $predictionsOptedOut = false;
 
     // A PlacingFilter value - solo results only
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public null|string $placing = null;
 
-    #[LiveProp(writable: true)]
-    public null|string $manufacturer = null;
+    // "" is every brand, never null, the same for the artist: their picker has the empty option as "", and with null Live
+    // leaves no option chosen, the browser then shows the first one and Live sends it back as a choice
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
+    public string $manufacturer = '';
 
     // An artist's id: only puzzles naming this artist (docs/features/artists/README.md "Filters")
-    #[LiveProp(writable: true)]
-    public null|string $artist = null;
+    #[LiveProp(writable: true, url: true)]
+    public string $artist = '';
 
     /**
      * The owner's own collections (the owner alone - a visitor's page never reads, offers or applies them):
-     * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members)
+     * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members).
+     * Private, so never in the page's address, unlike the other filters - the same for the own fields below
      */
     #[LiveProp(writable: true)]
     public null|string $collection = null;
 
     // A PiecesRange param (chip or custom from-to), the single source of truth for the two bounds below
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'pieces'))]
     public null|string $piecesCountRange = null;
 
     #[LiveProp(writable: true, onUpdated: 'onPiecesBoundsUpdated')]
@@ -140,28 +155,29 @@ final class PlayerSolvedPuzzles
     public null|int $piecesMax = null;
 
     // Id of one pair/team: only what the player solved with exactly these people
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public null|string $team = null;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'search'))]
     public null|string $searchQuery = null;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'relax'))]
     public bool $onlyRelax = false;
 
-    #[LiveProp(writable: true)]
+    // Both days as 2026-12-24
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'from'))]
     public null|string $dateFrom = null;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'to'))]
     public null|string $dateTo = null;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'speed'))]
     public null|float $speedValue = null;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'than'))]
     public string $speedComparison = 'faster';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'unit'))]
     public string $speedUnit = 'ppm';
 
     /**
@@ -169,7 +185,7 @@ final class PlayerSolvedPuzzles
      *
      * @var list<string>
      */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public array $difficulty = [];
 
     /**
@@ -269,6 +285,9 @@ final class PlayerSolvedPuzzles
 
     private PersonalBests $personalBests;
 
+    /** @var null|list<FilterPill> built once per render */
+    private null|array $filterPills = null;
+
     public function __construct(
         readonly private PuzzlesSorter $puzzlesSorter,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
@@ -279,6 +298,8 @@ final class PlayerSolvedPuzzles
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private OwnFieldMatches $ownFieldMatches,
         readonly private GetCollectionPuzzleIds $getCollectionPuzzleIds,
+        readonly private TranslatorInterface $translator,
+        readonly private EventsPageDates $dates,
     ) {
         $this->personalBests = new PersonalBests();
     }
@@ -291,6 +312,24 @@ final class PlayerSolvedPuzzles
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         return $profile !== null && $this->playerId !== null && $profile->playerId === $this->playerId;
+    }
+
+    /**
+     * Not one result, whatever the tab and the filters: a new player's profile
+     */
+    public function isNothingSolved(): bool
+    {
+        return $this->allSoloPuzzles === [] && $this->allDuoPuzzles === [] && $this->allTeamPuzzles === [];
+    }
+
+    /**
+     * Whether the search, the filters and the order stand above the list - always while something is chosen or typed
+     */
+    public function isWorthFiltering(): bool
+    {
+        return trim($this->searchQuery ?? '') !== ''
+            || $this->getActiveFiltersCount() > 0
+            || count([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles]) >= self::WORTH_FILTERING_FROM;
     }
 
     #[LiveAction]
@@ -340,6 +379,13 @@ final class PlayerSolvedPuzzles
         $this->limit += self::PAGE_SIZE;
     }
 
+    // Offered only for a list that fits (_show_more.html.twig); a longer one grows step by step
+    #[LiveAction]
+    public function showAllRows(): void
+    {
+        $this->limit = max($this->limit, ShowAll::UP_TO);
+    }
+
     #[LiveAction]
     public function changeSortBy(#[LiveArg] string $sort): void
     {
@@ -358,27 +404,80 @@ final class PlayerSolvedPuzzles
         return $this->predictionsOptedOut === false && $this->hasMembership();
     }
 
+    /**
+     * "Clear all": the filters, never the typed search and never the order
+     */
     #[LiveAction]
     public function resetFilters(): void
     {
-        $this->manufacturer = null;
-        $this->artist = null;
-        $this->collection = null;
-        $this->team = null;
-        $this->piecesCountRange = null;
-        $this->piecesMin = null;
-        $this->piecesMax = null;
+        foreach (['collection', 'brand', 'artist', 'team', 'pieces', 'placing', 'period', 'speed'] as $filter) {
+            $this->removeFilter($filter);
+        }
+
+        $this->difficulty = [];
+        $this->own = [];
         $this->onlyRelax = false;
         $this->onlyFirstTries = false;
         $this->onlyUnboxed = false;
-        $this->dateFrom = null;
-        $this->dateTo = null;
-        $this->speedValue = null;
-        $this->speedComparison = 'faster';
-        $this->speedUnit = 'ppm';
-        $this->difficulty = [];
-        $this->placing = null;
-        $this->own = [];
+    }
+
+    /**
+     * A yes or no pill
+     */
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        match ($filter) {
+            'first' => $this->onlyFirstTries = $this->onlyFirstTries === false,
+            'unboxed' => $this->onlyUnboxed = $this->onlyUnboxed === false,
+            'relax' => $this->onlyRelax = $this->onlyRelax === false,
+            default => null,
+        };
+    }
+
+    /**
+     * The × of a chosen pill - `value` names the one difficulty or the own field of several
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
+    {
+        switch ($filter) {
+            case 'collection':
+                $this->collection = null;
+                break;
+            case 'brand':
+                $this->manufacturer = '';
+                break;
+            case 'artist':
+                $this->artist = '';
+                break;
+            case 'team':
+                $this->team = null;
+                break;
+            case 'pieces':
+                $this->piecesCountRange = null;
+                $this->piecesMin = null;
+                $this->piecesMax = null;
+                break;
+            case 'placing':
+                $this->placing = null;
+                break;
+            case 'period':
+                $this->dateFrom = null;
+                $this->dateTo = null;
+                break;
+            case 'speed':
+                $this->speedValue = null;
+                $this->speedComparison = 'faster';
+                $this->speedUnit = 'ppm';
+                break;
+            case 'difficulty':
+                $this->difficulty = array_values(array_filter($this->difficulty, static fn (string $level): bool => $level !== $value));
+                break;
+            case 'own':
+                unset($this->own[$value ?? '']);
+                break;
+        }
     }
 
     #[PostMount]
@@ -388,6 +487,7 @@ final class PlayerSolvedPuzzles
         $playerId = $this->playerId;
         assert($playerId !== null);
         $this->allRanks = null;
+        $this->filterPills = null;
 
         if (in_array($this->category, ['solo', 'duo', 'group'], true) === false) {
             $this->category = 'solo';
@@ -398,18 +498,27 @@ final class PlayerSolvedPuzzles
             $this->team = null;
         }
 
-        // Writable: anything that is no artist id is no filter ("" = all artists)
-        $this->artist = $this->artist !== null && Uuid::isValid($this->artist) ? strtolower($this->artist) : null;
+        $this->artist = strtolower($this->artist);
 
         $piecesRange = PiecesRange::parse($this->piecesCountRange);
         $this->piecesCountRange = $piecesRange?->toParam();
         $this->piecesMin = $piecesRange?->minPieces;
         $this->piecesMax = $piecesRange?->maxPieces;
 
-        // Members-only filters of every tab (solo, pairs, teams) - their switches are disabled for everybody else
+        $this->dateFrom = self::day($this->dateFrom)?->format('Y-m-d');
+        $this->dateTo = self::day($this->dateTo)?->format('Y-m-d');
+        $this->speedValue = $this->speedValue !== null && $this->speedValue > 0 ? $this->speedValue : null;
+        $this->speedComparison = $this->speedComparison === 'slower' ? 'slower' : 'faster';
+        $this->speedUnit = $this->speedUnit === 'min' ? 'min' : 'ppm';
+
+        // The filters for members, of every tab: whatever the address or a request says, nobody else has them
         if ($this->hasMembership() === false) {
             $this->onlyFirstTries = false;
             $this->onlyUnboxed = false;
+            $this->onlyRelax = false;
+            $this->difficulty = [];
+            $this->removeFilter('period');
+            $this->removeFilter('speed');
         }
 
         $this->difficulty = DifficultyFilter::normalize($this->difficulty);
@@ -428,6 +537,8 @@ final class PlayerSolvedPuzzles
             static fn(SolvedPuzzle $puzzle): string => $puzzle->puzzleId,
             [...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles],
         ));
+
+        $this->dropWhatThePlayerDoesNotHave();
 
         // Difficulty is members-only: for everyone else it is not even queried. The whole history, not just the
         // shown rows - the filter needs every tier
@@ -508,6 +619,31 @@ final class PlayerSolvedPuzzles
 
         // Under "first tries only" / "unboxed only" the rows show those attempts, so they rank on that board
         $this->ranking = $this->getRanking->forPuzzles($playerId, $shownPuzzleIds, firstTries: $this->onlyFirstTries, unboxed: $this->onlyUnboxed);
+    }
+
+    /**
+     * A brand, an artist or a pair from an old or a typed address, with not one result of this player: no filter
+     */
+    private function dropWhatThePlayerDoesNotHave(): void
+    {
+        if ($this->manufacturer !== '' && isset($this->getAvailableManufacturers()[$this->manufacturer]) === false) {
+            $this->manufacturer = '';
+        }
+
+        if ($this->artist !== '' && in_array($this->artist, array_column($this->getAvailableArtists(), 'id'), true) === false) {
+            $this->artist = '';
+        }
+
+        if ($this->team !== null && in_array($this->team, array_column($this->getAvailableTeams(), 'teamId'), true) === false) {
+            $this->team = null;
+        }
+    }
+
+    private static function day(null|string $day): null|DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day ?? '');
+
+        return $date !== false && $date->format('Y-m-d') === $day ? $date : null;
     }
 
     /**
@@ -675,32 +811,31 @@ final class PlayerSolvedPuzzles
 
     /**
      * Runs after the action of the request (populate() is the PreReRender hook), so a tab switched by
-     * changeResultsCategory() or a sort picked by changeSortBy() counts as another list as well. Every value is taken
-     * the way it filters - "" and null alike, members-only filters only for members - so a select Live re-sends with
-     * the same meaning never counts as another list.
+     * changeResultsCategory() or a sort picked by changeSortBy() counts as another list as well. populate() has made one
+     * value of "" and null, and dropped what is not the viewer's, so a select Live re-sends with the same meaning never
+     * counts as another list.
      */
     private function keepTheShownRowsOfTheSameList(): void
     {
-        $isMember = $this->hasMembership();
         $difficulty = $this->difficulty;
         sort($difficulty);
 
         $listKey = implode('|', [
             $this->category,
             $this->sortBy,
-            $this->manufacturer ?? '',
-            $this->artist ?? '',
+            $this->manufacturer,
+            $this->artist,
             $this->collection ?? '',
             $this->team ?? '',
             $this->piecesCountRange ?? '',
             SearchText::fold($this->searchQuery ?? ''),
             $this->onlyFirstTries ? 'first-tries' : '',
             $this->onlyUnboxed ? 'unboxed' : '',
-            $isMember && $this->onlyRelax ? 'relax' : '',
-            $isMember ? ($this->dateFrom ?? '') : '',
-            $isMember ? ($this->dateTo ?? '') : '',
-            $isMember && $this->speedValue !== null ? $this->speedComparison . $this->speedValue . $this->speedUnit : '',
-            $isMember ? implode(',', $difficulty) : '',
+            $this->onlyRelax ? 'relax' : '',
+            $this->dateFrom ?? '',
+            $this->dateTo ?? '',
+            $this->speedValue !== null ? $this->speedComparison . $this->speedValue . $this->speedUnit : '',
+            implode(',', $difficulty),
             $this->placing ?? '',
             http_build_query($this->own),
         ]);
@@ -847,13 +982,12 @@ final class PlayerSolvedPuzzles
      */
     private function applyFilters(array $puzzles, bool $withTeamFilter): array
     {
-        $isMember = $this->hasMembership();
         $piecesRange = PiecesRange::parse($this->piecesCountRange);
         $search = SearchText::fold($this->searchQuery ?? '');
         // A puzzle comes back once per result - its names are folded once
         $searchableTexts = [];
 
-        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($isMember, $piecesRange, $search, $withTeamFilter, &$searchableTexts): bool {
+        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($piecesRange, $search, $withTeamFilter, &$searchableTexts): bool {
             // The owner's own fields (free, the owner only)
             if ($this->ownMatches !== null && isset($this->ownMatches[$puzzle->timeId]) === false) {
                 return false;
@@ -868,20 +1002,18 @@ final class PlayerSolvedPuzzles
                 }
             }
 
-            // FREE FILTERS - available to everyone
-
             // Manufacturer filter
-            if ($this->manufacturer !== null && $this->manufacturer !== '' && $puzzle->manufacturerName !== $this->manufacturer) {
+            if ($this->manufacturer !== '' && $puzzle->manufacturerName !== $this->manufacturer) {
                 return false;
             }
 
             // Artist filter: one of the puzzle's artists
-            if ($this->artist !== null && in_array($this->artist, $this->artistsOf($puzzle)->ids(), true) === false) {
+            if ($this->artist !== '' && in_array($this->artist, $this->artistsOf($puzzle)->ids(), true) === false) {
                 return false;
             }
 
             // Pair/team filter
-            if ($withTeamFilter && $this->team !== null && $this->team !== '' && $puzzle->teamId !== $this->team) {
+            if ($withTeamFilter && $this->team !== null && $puzzle->teamId !== $this->team) {
                 return false;
             }
 
@@ -895,28 +1027,23 @@ final class PlayerSolvedPuzzles
                 return false;
             }
 
-            // MEMBERS EXCLUSIVE FILTERS - only apply if user has membership
-            if ($isMember) {
-                // Relax filter: no time, and no unfinished result either (an unfinished result has no time but is no
-                // relax solve - docs/features/competitions-management/unfinished-results-plan.md)
-                if ($this->onlyRelax === true && $puzzle->isRelax() === false) {
-                    return false;
-                }
+            // Relax filter: no time, and no unfinished result either (an unfinished result has no time but is no
+            // relax solve - docs/features/competitions-management/unfinished-results-plan.md)
+            if ($this->onlyRelax && $puzzle->isRelax() === false) {
+                return false;
+            }
 
-                // Date range filter
-                if ($this->matchesDateRange($puzzle->finishedAt ?? $puzzle->trackedAt) === false) {
-                    return false;
-                }
+            if ($this->matchesDateRange($puzzle->finishedAt ?? $puzzle->trackedAt) === false) {
+                return false;
+            }
 
-                // Speed filter (time in minutes or PPM)
-                if ($this->matchesSpeedFilter($puzzle->time, $puzzle->piecesCount) === false) {
-                    return false;
-                }
+            // Time in minutes or PPM
+            if ($this->matchesSpeedFilter($puzzle->time, $puzzle->piecesCount) === false) {
+                return false;
+            }
 
-                // Difficulty filter
-                if ($this->difficulty !== [] && in_array((string) $this->difficultyOf($puzzle), $this->difficulty, true) === false) {
-                    return false;
-                }
+            if ($this->difficulty !== [] && in_array((string) $this->difficultyOf($puzzle), $this->difficulty, true) === false) {
+                return false;
             }
 
             return true;
@@ -949,18 +1076,15 @@ final class PlayerSolvedPuzzles
 
     private function matchesDateRange(DateTimeImmutable $finishedAt): bool
     {
-        if ($this->dateFrom !== null && $this->dateFrom !== '') {
-            $from = DateTimeImmutable::createFromFormat('d.m.Y', $this->dateFrom);
-            if ($from !== false && $finishedAt < $from->setTime(0, 0, 0)) {
-                return false;
-            }
+        $from = self::day($this->dateFrom);
+        $to = self::day($this->dateTo);
+
+        if ($from !== null && $finishedAt < $from) {
+            return false;
         }
 
-        if ($this->dateTo !== null && $this->dateTo !== '') {
-            $to = DateTimeImmutable::createFromFormat('d.m.Y', $this->dateTo);
-            if ($to !== false && $finishedAt > $to->setTime(23, 59, 59)) {
-                return false;
-            }
+        if ($to !== null && $finishedAt > $to->setTime(23, 59, 59)) {
+            return false;
         }
 
         return true;
@@ -1101,10 +1225,10 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * The pairs and teams the player has results with, most results first. The template names an
-     * unnamed one by its other members, each the way this viewer may see them.
+     * The pairs and teams the player has results with, most results first - and the chosen one, however few it has. An
+     * unnamed one is called by its other members, each the way this viewer may see them.
      *
-     * @return list<array{teamId: string, name: null|string, isPair: bool, players: array<Puzzler>, count: int}>
+     * @return list<array{teamId: string, name: string, isPair: bool, count: int}>
      */
     public function getAvailableTeams(): array
     {
@@ -1117,12 +1241,8 @@ final class PlayerSolvedPuzzles
 
             $teams[$puzzle->teamId] ??= [
                 'teamId' => $puzzle->teamId,
-                'name' => $puzzle->teamName,
+                'name' => $puzzle->teamName ?? $this->namesOf($puzzle->players ?? []),
                 'isPair' => count($puzzle->players ?? []) === 2,
-                'players' => array_filter(
-                    $puzzle->players ?? [],
-                    fn(Puzzler $puzzler): bool => $puzzler->playerId !== $this->playerId,
-                ),
                 'count' => 0,
             ];
             $teams[$puzzle->teamId]['count']++;
@@ -1130,7 +1250,32 @@ final class PlayerSolvedPuzzles
 
         usort($teams, static fn(array $a, array $b): int => $b['count'] <=> $a['count']);
 
-        return array_slice($teams, 0, 30);
+        return array_values(array_filter(
+            $teams,
+            fn(array $team, int $position): bool => $position < self::TEAMS_UP_TO || $team['teamId'] === $this->team,
+            ARRAY_FILTER_USE_BOTH,
+        ));
+    }
+
+    /**
+     * @param array<Puzzler> $players
+     */
+    private function namesOf(array $players): string
+    {
+        $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $names = [];
+
+        foreach ($players as $puzzler) {
+            if ($puzzler->playerId === $this->playerId) {
+                continue;
+            }
+
+            $names[] = $puzzler->isPrivate && $puzzler->playerId !== $viewerId
+                ? $this->translator->trans('secret_puzzler_name')
+                : PlayerDisplayName::orNull($puzzler->playerName, $puzzler->playerCode);
+        }
+
+        return implode(', ', array_filter($names));
     }
 
     /**
@@ -1183,69 +1328,157 @@ final class PlayerSolvedPuzzles
         ));
     }
 
+    /**
+     * The words beside the order: how many puzzles the open tab has now, the number of its tab
+     */
+    public function getPuzzlesCount(): int
+    {
+        return match ($this->category) {
+            'duo' => $this->duoPuzzlesCount,
+            'group' => $this->teamPuzzlesCount,
+            default => count($this->soloSolvedPuzzles),
+        };
+    }
+
     public function getActiveFiltersCount(): int
     {
-        $count = 0;
-        $isMember = $this->hasMembership();
+        return count(array_filter($this->getFilterPills(), static fn (FilterPill $pill): bool => $pill->isOn));
+    }
 
-        // FREE FILTERS - count for everyone
-        if ($this->manufacturer !== null && $this->manufacturer !== '') {
-            $count++;
+    /**
+     * The filters above the list (docs/design-system/filters.md). One that could take nothing away is not there, nor one
+     * that is about the other tabs - a chosen one always is, with its ×. The ones for members only for members: everybody
+     * else sees them locked in the sheet.
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        if ($this->filterPills !== null) {
+            return $this->filterPills;
         }
 
-        if ($this->artist !== null) {
-            $count++;
+        $isSolo = $this->category === 'solo';
+        $isMember = $this->hasMembership();
+        $results = [...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles];
+        $some = static fn (callable $fits): bool => array_any($results, $fits);
+
+        $offered = [
+            count(array_unique(array_column($results, 'piecesCount'))) > 1 ? FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces') : null,
+            count($this->getAvailableManufacturers()) > 1 ? FilterPill::opens('brand', 'brand', 'forms.brand') : null,
+            $this->getCollectionFilterOptions() !== [] ? FilterPill::opens('collection', 'list', 'filters.collection.label') : null,
+            $isMember && ($this->onlyFirstTries || $some(static fn (SolvedPuzzle $result): bool => $result->firstAttempt)) ? new FilterPill('first', 'first', 'only_first_tries_filter', $this->onlyFirstTries) : null,
+            $isMember && ($this->onlyUnboxed || $some(static fn (SolvedPuzzle $result): bool => $result->unboxed)) ? new FilterPill('unboxed', 'unboxed', 'only_unboxed_filter', $this->onlyUnboxed) : null,
+            $isMember && ($this->onlyRelax || $some(static fn (SolvedPuzzle $result): bool => $result->isRelax())) ? new FilterPill('relax', 'relax', 'filters.only_relax', $this->onlyRelax) : null,
+            $isSolo ? FilterPill::opens('placing', 'place', 'filters.placing.label') : null,
+            $isSolo === false && $this->getAvailableTeams() !== [] ? FilterPill::opens('team', 'team', 'filters.pair_or_team') : null,
+            $isMember ? FilterPill::opens('period', 'period', 'filters.date_range') : null,
+            $isMember && count($this->getDifficultyOptions()) > 1 ? FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label') : null,
+            $isMember ? FilterPill::opens('speed', 'time', 'filters.time_filter') : null,
+            $this->getAvailableArtists() !== [] ? FilterPill::opens('artist', 'artist', 'artists.filter.label') : null,
+            $this->isOwner() ? FilterPill::opens('own', 'data', 'own_field_filter.heading') : null,
+        ];
+
+        $chosen = $this->chosenPills();
+        $pills = [];
+
+        foreach (array_filter($offered) as $pill) {
+            if (isset($chosen[$pill->key]) === false) {
+                $pills[] = $pill;
+            }
+        }
+
+        return $this->filterPills = [...array_merge(...array_values($chosen)), ...$pills];
+    }
+
+    /**
+     * What is chosen, by the filter's key - several pills only for the difficulty and the own fields
+     *
+     * @return array<string, non-empty-list<FilterPill>>
+     */
+    private function chosenPills(): array
+    {
+        $name = static fn (string $key, string $icon, string $name, null|string $value = null): FilterPill => FilterPill::chosen($key, $icon, $name, isName: true, value: $value);
+        $pills = [];
+
+        if ($this->piecesCountRange !== null) {
+            $pills['pieces'] = [FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => PiecesRange::parse($this->piecesCountRange)?->label() ?? $this->piecesCountRange])];
+        }
+
+        if ($this->manufacturer !== '') {
+            $pills['brand'] = [$name('brand', 'brand', $this->manufacturer)];
         }
 
         if ($this->collection !== null) {
-            $count++;
+            $pills['collection'] = [$name('collection', 'list', $this->collectionName())];
         }
 
         if ($this->placing !== null) {
-            $count++;
+            $pills['placing'] = [FilterPill::chosen('placing', 'place', 'filters.placing.' . $this->placing)];
         }
 
-        $count += count($this->own);
-
-        if ($this->piecesCountRange !== null) {
-            $count++;
-        }
-
-        if ($this->team !== null && $this->team !== '') {
-            $count++;
-        }
-
-        // MEMBERS EXCLUSIVE FILTERS - only count if user has membership
-        if ($isMember) {
-            if ($this->onlyFirstTries !== false) {
-                $count++;
-            }
-
-            if ($this->onlyUnboxed !== false) {
-                $count++;
-            }
-
-            if ($this->onlyRelax !== false) {
-                $count++;
-            }
-
-            if ($this->dateFrom !== null && $this->dateFrom !== '') {
-                $count++;
-            }
-
-            if ($this->dateTo !== null && $this->dateTo !== '') {
-                $count++;
-            }
-
-            if ($this->speedValue !== null) {
-                $count++;
-            }
-
-            if ($this->difficulty !== []) {
-                $count++;
+        foreach ($this->team === null ? [] : $this->getAvailableTeams() as $team) {
+            if ($team['teamId'] === $this->team) {
+                $pills['team'] = [$name('team', $team['isPair'] ? 'pair' : 'team', $team['name'])];
             }
         }
 
-        return $count;
+        $period = $this->periodPill();
+
+        if ($period !== null) {
+            $pills['period'] = [$period];
+        }
+
+        foreach ($this->difficulty as $level) {
+            $pills['difficulty'][] = FilterPill::difficulty(DifficultyTier::tryFrom((int) $level));
+        }
+
+        if ($this->speedValue !== null) {
+            $pills['speed'] = [FilterPill::chosen('speed', 'time', 'filters.speed_' . $this->speedComparison, [
+                '%value%' => $this->speedValue . ' ' . ($this->speedUnit === 'min' ? $this->translator->trans('filters.minutes') : 'PPM'),
+            ])];
+        }
+
+        if ($this->artist !== '') {
+            $pills['artist'] = [$name('artist', 'artist', array_column($this->getAvailableArtists(), 'name', 'id')[$this->artist] ?? '')];
+        }
+
+        foreach ($this->getOwnFieldChips() as $field) {
+            $values = array_column(array_filter($field['chips'], static fn (array $chip): bool => $chip['active']), 'label');
+
+            if ($values !== []) {
+                $pills['own'][] = $name('own', 'data', $field['label'] . ': ' . implode(', ', $values), $field['id']);
+            }
+        }
+
+        return $pills;
+    }
+
+    private function collectionName(): string
+    {
+        if ($this->collection === self::COLLECTION_NONE) {
+            return $this->translator->trans('filters.collection.none');
+        }
+
+        foreach ($this->offeredCollections() as $collection) {
+            if ($collection->collectionId === $this->collection && $collection->name !== null) {
+                return $collection->name;
+            }
+        }
+
+        return $this->translator->trans('collections.system_name');
+    }
+
+    private function periodPill(): null|FilterPill
+    {
+        $from = self::day($this->dateFrom);
+        $to = self::day($this->dateTo);
+
+        return match (true) {
+            $from !== null && $to !== null => FilterPill::chosen('period', 'period', $this->dates->range($from, $to, 'yMMMd'), isName: true),
+            $from !== null => FilterPill::chosen('period', 'period', 'filters.date_since', ['%date%' => $this->dates->format($from, 'yMMMd')]),
+            $to !== null => FilterPill::chosen('period', 'period', 'filters.date_until', ['%date%' => $this->dates->format($to, 'yMMMd')]),
+            default => null,
+        };
     }
 }

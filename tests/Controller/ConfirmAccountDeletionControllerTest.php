@@ -64,6 +64,44 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         self::assertSame('same-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
     }
 
+    /**
+     * Apple goes on charging a deleted account: the last thing read before the button. The warning above stays the only notice.
+     */
+    public function testAnAppStoreSubscriptionStandsRightAboveTheButton(): void
+    {
+        $browser = self::createClient();
+        [$userAccount, $player] = $this->seedAccountWithPlayer($browser);
+        $token = $this->issueToken($browser, $userAccount);
+        $now = TestClock::now()->format('Y-m-d H:i:s');
+        $connection = $browser->getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $subscriptionId = Uuid::uuid7()->toString();
+        $connection->insert('store_subscription', [
+            'id' => $subscriptionId,
+            'store' => 'app_store',
+            'store_key' => 'deletion-page',
+            'player_id' => $player->id->toString(),
+            'environment' => 'production',
+            'product_id' => 'monthly',
+            'state' => 'active',
+            'auto_renew' => 'true',
+            'created_at' => $now,
+            'updated_at' => $now,
+            'last_synced_at' => $now,
+        ]);
+        $connection->insert('membership', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => $player->id->toString(),
+            'store_subscription_id' => $subscriptionId,
+            'created_at' => $now,
+            'billing_period_ends_at' => TestClock::now()->modify('+20 days')->format('Y-m-d H:i:s'),
+        ]);
+
+        $crawler = $browser->request('GET', '/delete-account/' . $token, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        self::assertSame(['account-deletion-warning'], $crawler->filter('main .notice:not(.is-inside)')->extract(['data-testid']));
+        self::assertCount(1, $crawler->filter('form[action*="/delete-account/"] [data-testid="deletion-store-notice"] a[href="https://apps.apple.com/account/subscriptions"]'));
+    }
+
     public function testTheLastChancePageSpellsOutWhatGoesWithTheAccount(): void
     {
         $browser = self::createClient();
@@ -315,7 +353,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/account-deleted', server: ['HTTP_ACCEPT_LANGUAGE' => 'cs']);
 
         self::assertResponseIsSuccessful();
-        self::assertSaysOneThing($crawler, 'account-deleted', 'Váš účet byl smazán', '/cs');
+        self::assertSaysOneThing($crawler, 'account-deleted', 'Tvůj účet byl smazán', '/cs');
         self::assertSame([], $browser->getResponse()->headers->getCookies());
     }
 

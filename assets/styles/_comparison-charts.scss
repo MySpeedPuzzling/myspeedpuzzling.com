@@ -4,11 +4,11 @@
 // scrolls sideways (the head-to-head grid scrolls inside its own box).
 
 $cmp-a: #fe4042;
-$cmp-b: #4e54c8;
+$cmp-b: $accent;
 $cmp-ink: #111;
-$cmp-ink-body: #4b566b;
-$cmp-ink-muted: #5b616d;
-$cmp-divider: #eceef2;
+$cmp-ink-body: $gray-700;
+$cmp-ink-muted: $text-soft;
+$cmp-divider: $gray-300;
 
 // Charts
 
@@ -202,7 +202,7 @@ $cmp-divider: #eceef2;
 }
 
 .cmp-tier-h2h-tie {
-    background: #c3c8d1;
+    background: $edge;
 }
 
 .cmp-tier-h2h-none {
@@ -254,11 +254,11 @@ $cmp-divider: #eceef2;
 }
 
 .cmp-matrix-self {
-    background: #f3f5f9;
+    background: $gray-200;
 }
 
 .cmp-matrix-none {
-    background: #fafbfc;
+    background: $gray-100;
 }
 
 // ComparisonChartsFactory::RAMP; white text only on the two darkest steps
@@ -266,8 +266,8 @@ $cmp-divider: #eceef2;
     &.cmp-matrix-r1 { background: #e9eafb; }
     &.cmp-matrix-r2 { background: #c9ccf3; }
     &.cmp-matrix-r3 { background: #a4a8ea; }
-    &.cmp-matrix-r4 { background: #7c81dc; color: #fff; }
-    &.cmp-matrix-r5 { background: #4e54c8; color: #fff; }
+    &.cmp-matrix-r4 { background: #7c81dc; color: $white; }
+    &.cmp-matrix-r5 { background: $accent; color: $white; }
 }
 
 .cmp-matrix-ramp {
@@ -320,7 +320,7 @@ $cmp-divider: #eceef2;
     padding: .875rem;
     border: 1px solid #fbdada;
     border-radius: 12px;
-    background: #fff7f7;
+    background: mix($primary, $white, 5%);
 }
 
 .cmp-similar-head {
@@ -337,8 +337,8 @@ $cmp-divider: #eceef2;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: rgba(254, 105, 106, .14);
-    color: #d63c42;
+    background: rgba($primary, .14);
+    color: $primary-ink;
     font-size: 1.25rem;
 }
 
@@ -425,7 +425,7 @@ $cmp-divider: #eceef2;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #f3f5f9;
+    background: $gray-200;
     color: $cmp-ink-body;
 }
 

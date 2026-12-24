@@ -48,6 +48,7 @@
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
+            {% form_theme form with [is_web() ? 'form/fields.html.twig' : 'bootstrap_5_layout.html.twig'] %}
             {{ form_start(form, {action: path('edit_profile'), attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
                 {{ form_errors(form) }}
 
@@ -63,6 +64,8 @@
                     </div>
                 </div>
                 {% do form.avatar.setRendered %}
+
+                {{ include('form/_fill_in.html.twig') }}
 
                 <div class="set-link-phone">
                     {{ include('settings/_profile_link.html.twig', {player_id: player.playerId, code: player.code, can_change: player.activeMembership}, with_context = false) }}
@@ -86,7 +89,7 @@
                 </section>
 
                 <section class="ns-section" aria-labelledby="profile-mine">
-                    <h2 class="ns-section-title" id="profile-mine"><i class="bi bi-lock me-2" aria-hidden="true"></i>{{ 'settings.profile.just_you'|trans }}</h2>
+                    <h2 class="ns-section-title" id="profile-mine">{{ 'settings.profile.just_you'|trans }}</h2>
                     <div class="set-fields">
                         {{ include('_timezone_field.html.twig', {field: form.timezone, row: {help: 'settings.profile.timezone_help'|trans, row_attr: {class: 'set-field'}}}) }}
                         {# Private, never shown (docs/features/player-birth-year.md) - a native select on every platform #}

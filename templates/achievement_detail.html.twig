@@ -59,7 +59,7 @@
         {{ badge_art(type, hero_tier, 96, attrs = {class: 'flex-shrink-0', loading: 'eager', fetchpriority: 'high'}) }}
 
         <div>
-            <h1 class="h3 mb-1">{{ type_label }}</h1>
+            <h1 class="page-title mb-1">{{ type_label }}</h1>
             <p class="text-body-secondary mb-0">{{ ('badges.description.' ~ type.value)|trans }}</p>
             {% if viewer_medal is not null %}
                 <p class="achievement-hero-mine">
@@ -144,18 +144,15 @@
                     {% set more = section.moreListed %}
                     {% if more > 0 %}
                         {% set shown = section.holders|length %}
-                        <div class="holder-more d-flex flex-wrap gap-2 mt-2">
-                            {% if more > more_step %}
-                                <a href="{{ path('achievement_detail', {type: type.value, country: selected_country, tier: section.tier.value, shown: shown + more_step}) }}"
-                                   class="btn btn-outline-primary holder-more-button" rel="nofollow" data-turbo-frame="holders-tier-{{ section.tier.value }}">
-                                    {{- 'badges.holders.show_more'|trans({'%count%': more_step|plain_number}) -}}
-                                </a>
-                            {% endif %}
-                            <a href="{{ path('achievement_detail', {type: type.value, country: selected_country, tier: section.tier.value, shown: min(max_shown, section.listedCount)}) }}"
-                               class="btn btn-outline-primary holder-more-button" rel="nofollow" data-turbo-frame="holders-tier-{{ section.tier.value }}">
-                                {{- 'badges.holders.show_all'|trans({'%count%': section.listedCount|plain_number}) -}}
-                            </a>
-                        </div>
+                        {% set tier_link = {rel: 'nofollow', 'data-turbo-frame': 'holders-tier-' ~ section.tier.value} %}
+                        {{ include('_show_more.html.twig', {
+                            list: '#holders-tier-' ~ section.tier.value ~ ' .holder-row',
+                            step: min(more, more_step),
+                            shown: shown,
+                            total: section.listedCount,
+                            button: tier_link|merge({href: path('achievement_detail', {type: type.value, country: selected_country, tier: section.tier.value, shown: shown + more_step})}),
+                            show_all: tier_link|merge({href: path('achievement_detail', {type: type.value, country: selected_country, tier: section.tier.value, shown: section.listedCount})}),
+                        }, with_context = false) }}
                     {% endif %}
 
                     {% if section.unlistedCount > 0 %}

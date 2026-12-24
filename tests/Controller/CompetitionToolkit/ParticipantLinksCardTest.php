@@ -123,7 +123,7 @@ final class ParticipantLinksCardTest extends WebTestCase
         self::assertSame(ParticipantClaimPolicy::Approval, self::getContainer()->get(GetParticipantClaimPolicy::class)->of(self::EVENT)['stored']);
 
         $page = $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Saved - picks from your list follow the new setting.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Saved - picks from your list follow the new setting.');
         self::assertSame('approval', $page->filter('input[name="' . self::FORM . '[policy]"][checked]')->attr('value'));
 
         $form = $page->filter('[data-claim-policy-save]')->form();

@@ -146,7 +146,7 @@ final class PuzzleBoxStripTest extends WebTestCase
         self::assertSame('Happy <b>Days</b>', $page->filter('h1')->text());
         self::assertCount(2, $page->filter('.puzzle-box-card'));
         self::assertCount(1, $page->filter('.puzzle-box-whole'));
-        self::assertCount(0, $page->filter('.puzzle-box-progress'), 'a guest solved nothing');
+        self::assertCount(0, $page->filter('.progress-line'), 'a guest solved nothing');
         self::assertStringContainsString('return=' . $url, (string) $page->filter('.puzzle-box-card')->attr('href'));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

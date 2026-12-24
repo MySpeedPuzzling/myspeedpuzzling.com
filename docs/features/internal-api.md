@@ -796,7 +796,7 @@ address, tell them in the app, and reach them in their messages. Keyed by the **
 - **A block by hand** is an `email_suppression` row with `source = manual` (mass-mailing README "Suppressed
   addresses"): `MailStreamRouting` drops **every** e-mail to the address - sign-in links and codes, password resets,
   notifications, digests (the newsletter is Listmonk's: it only goes to verified addresses and blocklists bounces on its
-  own). The player sees a slim stripe on every page: "We have stopped sending any e-mails to {email}." + `reason` as
+  own). The player sees a notice on every page: "We have stopped sending any e-mails to {email}." + `reason` as
   written (one language - write it in the player's) + "Please check your address and change it if it is wrong." + the
   link to change it. Kept on the address, so a changed address is free at once (the player does not need us); changing
   back to the blocked one is blocked again. `PUT` again with another reason = the new reason; on an address that already

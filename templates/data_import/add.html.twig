@@ -25,25 +25,23 @@
     {# Nothing is left to add (everything is on the profile, or added): no talk of a button that is not there #}
     {% set nothing_left = add.nothingLeftToAdd and not add.paused and add.runningBatchId is null %}
     {% set all_added = add.rowsReady == 0 and add.hasAdded and not add.hasNotReady and add.runningBatchId is null %}
-    <h1 class="h3 mb-2">{{ 'data_import.add.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.add.title'|trans }}</h1>
     {% if not nothing_left and not all_added %}
         <p class="text-muted fs-sm">{{ 'data_import.add.intro'|trans }}</p>
     {% endif %}
 
     {% if add.paused %}
-        <div class="alert alert-info fs-sm d-flex gap-2" data-testid="import-add-paused">
-            <i class="bi bi-pause-circle flex-shrink-0" aria-hidden="true"></i>
-            <span>{{ 'data_import.add.paused'|trans }}</span>
-        </div>
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-pause-circle', text: 'data_import.add.paused'|trans, testid: 'import-add-paused'}, with_context = false) }}
     {% endif %}
 
     {% if add.runningBatchId is not null %}
-        <div class="alert alert-info fs-sm" data-testid="import-add-running">
-            <p class="mb-2">{{ 'data_import.add.ready.adding'|trans }}</p>
-            <a href="{{ path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}) }}" class="btn btn-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-add-follow">
-                <i class="bi bi-activity me-1" aria-hidden="true"></i>{{ 'data_import.add.ready.follow'|trans }}
-            </a>
-        </div>
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            icon: 'wait',
+            text: 'data_import.add.ready.adding'|trans,
+            button: {url: path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}), label: 'data_import.add.ready.follow'|trans, primary: true, attributes: {'data-testid': 'import-add-follow'}},
+            testid: 'import-add-running',
+        }, with_context = false) }}
     {% endif %}
 
     {# The page follows what still happens by itself - rows being read, puzzles being matched - and is loaded again
@@ -58,16 +56,20 @@
     {% endif %}
 
     {# --- Ready to add: one number a line, zeros left out --- #}
-    <div class="card card-body shadow-sm mb-3" data-testid="import-add-counts"
+    <div class="card card-body mb-3" data-testid="import-add-counts"
          data-rows="{{ add.rowsToTake }}" data-later="{{ add.later }}" data-results="{{ add.results }}" data-owned="{{ add.owned }}" data-wish-list="{{ add.wishList }}" data-already-yours="{{ add.alreadyYours }}">
-        <h2 class="h5 mb-2">{{ (nothing_left or all_added ? 'data_import.add.rows_title' : 'data_import.add_review.ready_title')|trans }}</h2>
+        <h2 class="part-title mb-2">{{ (nothing_left or all_added ? 'data_import.add.rows_title' : 'data_import.add_review.ready_title')|trans }}</h2>
         {# A sheet the player just changed is read again in the background: none of its rows is ready - or counted in
            the button - until it is settled (DataImportRowRepository::sqlReadyRows()) #}
         {% if add.sheetsNotSetUp > 0 %}
-            <p class="alert alert-info fs-sm py-2 d-flex flex-wrap align-items-center gap-2" role="status" data-testid="import-add-reading-again">
-                <span>{{ 'data_import.add_review.reading_again'|trans }}</span>
-                <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="d-inline-flex align-items-center fw-medium" style="min-height: 44px;" rel="nofollow">{{ 'data_import.add_list.refresh'|trans }}</a>
-            </p>
+            <div class="mb-3" role="status">{{ include('_notice.html.twig', {
+                kind: 'waiting',
+                icon: 'wait',
+                inside: true,
+                text: 'data_import.add_review.reading_again'|trans,
+                link: {url: path('data_import_add', {importId: import.importId}), label: 'data_import.add_list.refresh'|trans, attributes: {rel: 'nofollow'}},
+                testid: 'import-add-reading-again',
+            }, with_context = false) }}</div>
         {% endif %}
         {% if add.rowsReady == 0 %}
             {% if all_added %}
@@ -133,8 +135,8 @@
         {% set names_guest = false %}
         {% set names_player = false %}
         {% set has_coarse = false %}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-how">
-            <h2 class="h5 mb-1">{{ 'data_import.columns.title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="import-add-how">
+            <h2 class="part-title mb-1">{{ 'data_import.columns.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add_review.how.hint'|trans }}</p>
             <ul class="list-unstyled mb-0" data-testid="import-add-sheets">
                 {% for sheet in sheets %}
@@ -208,7 +210,7 @@
                         {# One row of the sheet: what the file says, and what it is added as #}
                         {% set example = sheet.exampleId is not null ? (examples[sheet.exampleId] ?? null) : null %}
                         {% if example is not null %}
-                            <div class="border rounded-3 p-2 mt-2" data-testid="import-add-example">
+                            <div class="grey-tile p-2 mt-2" data-testid="import-add-example">
                                 <p class="fs-xs text-muted mb-1 text-break">
                                     {{ 'data_import.add_review.read.example'|trans({'%row%': example.said.rowNumber|format_number}) }}
                                     {% set in_file = [sheet.exampleSaid.time, sheet.exampleSaid.date]|filter(value => value is not null) %}
@@ -260,19 +262,18 @@
 
     {# --- The first results as they will look: the first open, the others unfold --- #}
     {% if sample is not empty %}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-sample">
-            <h2 class="h6 mb-1">{{ 'data_import.add.sample.title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="import-add-sample">
+            <h2 class="part-title mb-1">{{ 'data_import.add.sample.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.sample.hint'|trans }}</p>
             {{ include('data_import/_add_row.html.twig', {row: sample|first}) }}
             {% if sample|length > 1 %}
-                <details class="mt-2" data-testid="import-add-sample-more">
-                    <summary class="fs-sm d-inline-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|format_number}) }}</summary>
-                    <div class="d-flex flex-column gap-3 mt-1">
+                {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|format_number}), more: true, class: 'mt-2', test_id: 'import-add-sample-more'}} %}{% block body %}
+                    <div class="d-flex flex-column gap-3">
                         {% for row in sample|slice(1) %}
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         {% endfor %}
                     </div>
-                </details>
+                {% endblock %}{% endembed %}
             {% endif %}
         </div>
     {% endif %}
@@ -282,8 +283,8 @@
         {# data_import_times_frame_controller.js: an answer without the frame (signed out, the import gone) becomes a full visit #}
         <div id="unusual-times" data-controller="data-import-times-frame">
             <turbo-frame id="import-add-times" src="{{ path('data_import_add_times', {importId: import.importId}) }}" loading="lazy" data-testid="import-add-times-frame">
-                <div class="card card-body shadow-sm mb-3">
-                    <h2 class="h6 mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
+                <div class="card card-body mb-3">
+                    <h2 class="part-title mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
                     <p class="fs-sm text-muted mb-2">{{ 'data_import.add.times.loading'|trans }}</p>
                     <a href="{{ path('data_import_add_times', {importId: import.importId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center align-self-start" style="min-height: 44px;" data-turbo-frame="_top" rel="nofollow">
                         {{ 'data_import.add.times.open'|trans }}
@@ -304,12 +305,12 @@
 
     {# --- The same result on several rows: one result or three? --- #}
     {% if equal_groups is not empty %}
-        <div class="card card-body shadow-sm mb-3" id="equal-rows" data-testid="import-add-equal">
-            <h2 class="h6 mb-1">{{ 'data_import.add.equal.title'|trans }}</h2>
+        <div class="card card-body mb-3" id="equal-rows" data-testid="import-add-equal">
+            <h2 class="part-title mb-1">{{ 'data_import.add.equal.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.equal.hint'|trans }}</p>
             <div class="d-flex flex-column gap-3">
                 {% for row in equal_groups %}
-                    <div class="border rounded-3 p-2" data-testid="import-add-equal-group" data-rows="{{ row.equalRows }}" data-separate="{{ row.addAsSeparate ? 'true' : 'false' }}">
+                    <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-add-equal-group" data-rows="{{ row.equalRows }}" data-separate="{{ row.addAsSeparate ? 'true' : 'false' }}">
                         {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         <p class="fs-sm fw-medium mt-2 mb-2" data-testid="import-add-equal-state">
                             {{ (row.addAsSeparate ? 'data_import.add.equal.separate' : 'data_import.add.equal.one')|trans({'%number%': row.equalRows|format_number}) }}
@@ -336,8 +337,8 @@
     {# --- Not added this time: calm, each with where it is settled --- #}
     {# Not while its only line would be a sheet that is being read: the card would be empty #}
     {% if add.hasNotReady and add.undecided + add.needLook + add.needsExactDay + add.notAdded + add.later + (add.sheetsNotSetUp - add.sheetsBeingRead) > 0 %}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-not-ready">
-            <h2 class="h6 mb-1">{{ 'data_import.add.not_ready.title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="import-add-not-ready">
+            <h2 class="part-title mb-1">{{ 'data_import.add.not_ready.title'|trans }}</h2>
             {{ include('data_import/_not_ready.html.twig', {add: add, import_id: import.importId, daily_limit: daily_limit}) }}
             <p class="fs-sm text-muted mt-1 mb-0">{{ 'data_import.add.not_ready.hint'|trans }}</p>
         </div>
@@ -345,10 +346,9 @@
 
     {# --- What adding does: open before the import's first Add, folded afterwards --- #}
     {% if not nothing_left and not all_added %}
-    <details class="card card-body shadow-sm mb-3 py-0 fs-sm" data-testid="import-add-what"{% if not add.hasAdded %} open{% endif %}>
-        <summary class="d-flex align-items-center gap-2 py-3 fw-semibold" style="min-height: 56px; cursor: pointer;">
-            <i class="bi bi-info-circle text-muted" aria-hidden="true"></i>{{ 'data_import.add_review.what_adding_does'|trans }}
-        </summary>
+    {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.what_adding_does'|trans, card: true, class: 'mb-3 fs-sm', open: not add.hasAdded, test_id: 'import-add-what'}} %}
+        {% block lead %}{{ own_icon('info', 'line', 'bi text-muted') }}{% endblock %}
+        {% block body %}
         {% if add.onlyKeeps %}
             {# Nothing of this tap goes to the profile or a leaderboard: what keeping does #}
             <p class="mb-2" data-testid="import-add-what-keeping">{{ 'data_import.explain.keep'|trans }}</p>
@@ -356,19 +356,20 @@
             <p class="mb-2">{{ 'data_import.explain.add'|trans }}</p>
             <p class="mb-2">{{ 'data_import.explain.no_photo'|trans }}</p>
         {% endif %}
-        <p class="mb-3">{{ 'data_import.add.does.undo'|trans }}</p>
-    </details>
+        <p>{{ 'data_import.add.does.undo'|trans }}</p>
+        {% endblock %}
+    {% endembed %}
     {% endif %}
 
     {# --- The button: a real POST, one id per press --- #}
     {% if add.nothingLeftToAdd and not add.paused and add.runningBatchId is null %}
         {# Everything of the file is on the profile already: no "Add" to press - said plainly, with the way to finish #}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-nothing-to-add">
+        <div class="card card-body mb-3" data-testid="import-add-nothing-to-add">
             {% if add.everythingIsOnProfile %}
                 <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="on_profile"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'data_import.add.nothing_to_add'|trans }}</p>
             {% else %}
                 {# Not everything is on the profile: said neutrally, with what the rows are instead #}
-                <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="mixed"><i class="bi bi-info-circle text-muted me-1" aria-hidden="true"></i>{{ 'data_import.add.nothing_right_now'|trans }}</p>
+                <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="mixed">{{ own_icon('info', 'line', 'bi text-muted me-1') }}{{ 'data_import.add.nothing_right_now'|trans }}</p>
                 <ul class="fs-sm mb-2 ps-3" data-testid="import-add-nothing-why">
                     {% if add.onProfileAlready > 0 %}<li>{{ 'data_import.add.known.title'|trans({'%number%': add.onProfileAlready|format_number}) }}</li>{% endif %}
                     {% if add.repeats > 0 %}<li>{{ 'data_import.add.nothing_why.repeats'|trans({'%number%': add.repeats|format_number}) }}</li>{% endif %}
@@ -411,7 +412,7 @@
         {{ include('data_import/_flow_footer.html.twig', {import: import}, with_context = false) }}
     {% elseif add.undecided > 0 %}
         {# Nothing is ready: the way on is the step that holds the rows back #}
-        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.puzzles.open'|trans, url: path('data_import_puzzles', {importId: import.importId}), icon: 'bi-puzzle', testid: 'import-flow-primary'}}, with_context = false) }}
+        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.puzzles.open'|trans, url: path('data_import_puzzles', {importId: import.importId}), icon: 'puzzle', testid: 'import-flow-primary'}}, with_context = false) }}
     {% elseif add.needLook > 0 %}
         {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.flow.primary.rows'|trans({'%count%': add.needLook, '%number%': add.needLook|format_number}), url: path('data_import_to_fix', {importId: import.importId}), testid: 'import-flow-primary'}}, with_context = false) }}
     {% else %}

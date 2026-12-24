@@ -53,7 +53,9 @@ final class PartnerFinderCardTest extends WebTestCase
         self::assertStringNotContainsString('pf-card-accent', (string) $card->attr('class'), 'plain, no gradient');
 
         self::assertSame('2', $crawler->filter('#taking-part [data-partner-finder-button] .pf-find-count')->text());
-        self::assertCount(1, $card->filter('a.btn-primary'), 'See who\'s looking');
+        self::assertCount(1, $card->filter('a.btn-outline-primary'), 'See who\'s looking');
+        self::assertSame(["I'm going!"], $crawler->filter('.ev-detail .btn-primary')->each(static fn (Crawler $button): string => $button->text()), 'One solid button, in the header');
+        self::assertCount(1, $crawler->filter('.ev-detail-header .btn-primary'));
     }
 
     public function testAListedPlayerGetsTheStatusLine(): void

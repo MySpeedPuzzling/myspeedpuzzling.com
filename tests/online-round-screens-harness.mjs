@@ -262,8 +262,8 @@ const scenarios = {
         const switches = [...element.querySelectorAll('input[role="switch"]')];
         assert.deepEqual(switches.map((input) => input.checked), [true, false, true]);
         assert.match(text(element), /Live results/);
-        assert.match(text(element), /Hear the talk/);
-        assert.match(text(element), /Available when the hosts open the talk/);
+        assert.match(text(element), /Hear the stage/);
+        assert.match(text(element), /Never the Lounge/);
         assert.match(text(element), /Beeps before the start/);
         assert.doesNotMatch(text(element), /profile/i, 'no "Add my result to my profile" before part B');
 
@@ -1083,6 +1083,22 @@ const scenarios = {
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'waiting', forPictures: false, afterRemoval: true, pictures: false, decided: false });
         await timers.advance(250);
         assert.equal(text(dialog().querySelector('.compete-window__detail')), texts.en.result.result_waiting_removal);
+
+        // The extra time runs (extra-time.md): the clock says `ended` from the limit on, yet others are still going - a
+        // finish IN the extra time is placed "so far" until it ends ...
+        share.set({ status: 'ended', counts: { finished: 2, stillGoing: 2 }, rows: [{ ids: ['p-own'], state: 'just_now', place: 2, seconds: 754, inExtraTime: true }] });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 2 so far');
+
+        // ... a finish within the limit is settled once the limit passed: every extra-time finish ranks after it
+        share.set({ status: 'ended', counts: { finished: 2, stillGoing: 2 }, rows: [{ ids: ['p-own'], state: 'just_now', place: 1, seconds: 754 }] });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 1');
+
+        // ... and the extra time over, the extra-time finish is settled too
+        share.set({ status: 'ended', counts: { finished: 2 }, rows: [{ ids: ['p-own'], state: 'just_now', place: 2, seconds: 754, inExtraTime: true }] });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 2');
 
         share.set({ status: 'finished', rows: [{ ids: ['p-own'], state: 'official', place: 2, seconds: 754 }] });
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });

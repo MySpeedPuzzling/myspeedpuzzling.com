@@ -8,7 +8,7 @@
         <p class="web-back mb-2">
             <a href="{{ path('settings_developers') }}" class="fs-sm"><i class="bi bi-arrow-left me-1"></i>{{ 'api_usage.back_to_profile'|trans }}</a>
         </p>
-        <h1 class="h2">{{ 'api_usage.title'|trans }}</h1>
+        <h1 class="page-title mb-2">{{ 'api_usage.title'|trans }}</h1>
         <p class="text-muted fs-sm">{{ 'api_usage.description'|trans }}</p>
 
         {% set query = selected is not null ? {show: selected.key} : {} %}
@@ -17,14 +17,14 @@
             {% if month.previous is not null %}
                 <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.previous.value})) }}" aria-label="{{ 'api_usage.previous_month'|trans }}"><i class="bi bi-chevron-left"></i></a>
             {% endif %}
-            <h2 class="h5 mb-0 text-capitalize">{{ month.start|format_date(pattern: 'LLLL y') }}</h2>
+            <h2 class="part-title mb-0 text-capitalize">{{ month.start|format_date(pattern: 'LLLL y') }}</h2>
             {% if month.next is not null %}
                 <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.next.value})) }}" aria-label="{{ 'api_usage.next_month'|trans }}"><i class="bi bi-chevron-right"></i></a>
             {% endif %}
         </div>
 
         {% if options is empty %}
-            <div class="card card-body shadow my-3">
+            <div class="card card-body my-3">
                 <p class="text-muted mb-0">{{ 'api_usage.nothing_to_show'|trans }}</p>
             </div>
         {% else %}
@@ -47,77 +47,51 @@
                 <p class="text-muted fs-sm">{{ 'api_usage.own_app_note'|trans }}</p>
             {% endif %}
 
-            <div class="row g-3 mb-3">
-                <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
-                        <div class="h4 mb-1">{{ totals.requests|plain_number }}</div>
-                        <div class="fs-sm text-muted">{{ 'api_usage.requests'|trans }}</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
-                        <div class="h4 mb-1">
-                            {{ totals.failed|plain_number }}
-                            {% if totals.failedPercent is not null %}<small class="text-muted fs-sm">({{ totals.failedPercent }} %)</small>{% endif %}
-                        </div>
-                        <div class="fs-sm text-muted">{{ 'api_usage.failed'|trans }}</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
-                        <div class="h4 mb-1">{{ totals.peakRequestsPerMinute ?? '-' }}</div>
-                        <div class="fs-sm text-muted">{{ 'api_usage.peak_per_minute'|trans }}</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
-                        <div class="h4 mb-1">{{ totals.lastRequestAt is not null ? totals.lastRequestAt|format_datetime('short', 'short') : '-' }}</div>
-                        <div class="fs-sm text-muted">{{ 'api_usage.last_request'|trans }}</div>
-                    </div>
-                </div>
-            </div>
+            {{ include('_numbers.html.twig', {class: 'mb-3', attributes: {'data-testid': 'api-usage-numbers'}, items: [
+                {label: 'api_usage.requests'|trans, value: totals.requests|plain_number},
+                {label: 'api_usage.failed'|trans, value: totals.failed|plain_number, sub: totals.failedPercent is not null ? totals.failedPercent ~ ' %'},
+                {label: 'api_usage.peak_per_minute'|trans, value: totals.peakRequestsPerMinute ?? '-'},
+                {label: 'api_usage.last_request'|trans, value: totals.lastRequestAt is not null ? totals.lastRequestAt|format_date('medium') : '-', sub: totals.lastRequestAt is not null ? totals.lastRequestAt|format_time('short')},
+            ]}, with_context = false) }}
 
             {% if totals.requests == 0 %}
-                <div class="card card-body shadow-sm my-3">
+                <div class="card card-body my-3">
                     <p class="text-muted mb-0">{{ 'api_usage.no_requests'|trans }}</p>
                 </div>
             {% else %}
-                <div class="card card-body shadow-sm mb-3">
-                    <h3 class="h6">{{ 'api_usage.per_day'|trans }}</h3>
+                <div class="card card-body mb-3">
+                    <h2 class="part-title mb-2">{{ 'api_usage.per_day'|trans }}</h2>
                     <div style="height: 260px">
                         {{ render_chart(chart) }}
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
-                    <div class="card-body pb-0">
-                        <h3 class="h6">{{ 'api_usage.per_request_type'|trans }}</h3>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>{{ 'api_usage.request_type'|trans }}</th>
-                                    <th class="text-end">{{ 'api_usage.requests'|trans }}</th>
-                                    <th class="text-end">{{ 'api_usage.failed'|trans }}</th>
-                                    <th class="text-end">{{ 'api_usage.average_time'|trans }}</th>
+                {{ include('_part_head.html.twig', {title: 'api_usage.per_request_type'|trans}, with_context = false) }}
+                <div class="small-table-card">
+                    <table role="table" class="small-table small-table-numbers small-table-folds">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">{{ 'api_usage.request_type'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.requests'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.failed'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.average_time'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                            {% for operation in operations %}
+                                <tr role="row">
+                                    {# An address is long: it breaks, only the numbers stay on one line #}
+                                    <td role="cell" class="text-wrap"><code class="text-break">{{ operation.operation }}</code></td>
+                                    <td role="cell" class="fw-medium">{{ operation.requests|plain_number }}</td>
+                                    <td role="cell" data-label="{{ 'api_usage.failed'|trans }}">
+                                        {{- operation.failed|plain_number }}
+                                        {%- if operation.failed > 0 %} <small class="text-muted">({{ operation.failedPercent }} %)</small>{% endif -%}
+                                    </td>
+                                    <td role="cell" data-label="{{ 'api_usage.average_time'|trans }}">{{ operation.averageMs is not null ? operation.averageMs ~ ' ms' : '-' }}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {% for operation in operations %}
-                                    <tr>
-                                        <td><code class="text-break">{{ operation.operation }}</code></td>
-                                        <td class="text-end fw-medium">{{ operation.requests|plain_number }}</td>
-                                        <td class="text-end text-nowrap">
-                                            {{ operation.failed|plain_number }}
-                                            {% if operation.failed > 0 %}<small class="text-muted">({{ operation.failedPercent }} %)</small>{% endif %}
-                                        </td>
-                                        <td class="text-end text-nowrap">{{ operation.averageMs is not null ? operation.averageMs ~ ' ms' : '-' }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             {% endif %}
 

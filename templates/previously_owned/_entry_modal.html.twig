@@ -1,6 +1,6 @@
 {# The sheet of a "Previously owned" entry in the site's modal (PreviouslyOwnedEntryController) #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable data-modal-sheet>
+    <div data-modal-size="" data-modal-scrollable>
         <div class="modal-header">
             <h5 class="modal-title"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{{ 'previously_owned.sheet.title'|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
@@ -8,9 +8,9 @@
         <div class="modal-body">
             {{ include('previously_owned/_entry.html.twig', {entry: entry}, with_context = false) }}
         </div>
-        <div class="modal-footer justify-content-between align-items-start">
+        <div class="modal-footer justify-content-between">
             {{ include('previously_owned/_delete.html.twig', {entry: entry, in_modal: true}, with_context = false) }}
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.close'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.close'|trans }}</button>
         </div>
     </div>
 </turbo-frame>

@@ -190,7 +190,7 @@ final class PasswordResetController extends AbstractController
                 badges: [new RememberMeBadge()],
             );
 
-            $this->addFlash('success', $this->translator->trans('auth.password_reset.done'));
+            $this->addFlash('stays', $this->translator->trans('auth.password_reset.done'));
 
             return $this->redirectToRoute('my_profile', status: Response::HTTP_SEE_OTHER);
         }

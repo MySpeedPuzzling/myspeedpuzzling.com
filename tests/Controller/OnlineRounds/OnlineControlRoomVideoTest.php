@@ -17,8 +17,8 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * The control room with live video (docs/features/online-competitions/contracts/phase-1b.md stream VM): only with a
  * media server configured (REALTIMEKIT_*) and the round's video on does the page carry the console - the video value
- * (the hall's token, the studio's invite / end / JSON, the CSRF token), the studio's tool link, the push-to-talk panel
- * and the console's texts. Without it the page is the Phase 1 page: no trace of video, the same with the server off as
+ * (the hall's token, the day's stage - its state and its acts for "Bring to the stage" -, the CSRF token), the state
+ * beside the top bar's Stage link, the push-to-talk panel and the console's texts. Without it the page is the Phase 1 page: no trace of video, the same with the server off as
  * with the round's switch off, and the parts with video are its only differences. Video costs no statement.
  */
 final class OnlineControlRoomVideoTest extends WebTestCase
@@ -64,25 +64,34 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $video = json_decode((string) $room->attr('data-online-control-video-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($video);
+        $stageDay = $video['stageDay'] ?? null;
+        self::assertIsString($stageDay);
+        // The round's day of the stage: its hall's scope (StageDays)
+        self::assertMatchesRegularExpression('/^hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':\d{4}-\d{2}-\d{2}$/', $stageDay);
+        $stage = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage';
         self::assertSame([
             'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
             'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
-            'invite' => '/en/online-rounds/' . self::ROUND . '/studio-invites',
-            'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
-            'studio' => '/en/online-rounds/' . self::ROUND . '/studio',
+            'stageState' => $stage . '/state?day=' . $stageDay,
+            'stageAct' => $stage . '/act',
         ], $video['urls'] ?? null);
-        self::assertSame('00000000-0000-0000-0000-000000000000', $video['placeholder'] ?? null);
         self::assertIsString($video['csrfToken'] ?? null);
         self::assertNotSame('', $video['csrfToken']);
         self::assertSame(25, $video['pageSize'] ?? null);
 
-        // The host's studio opens beside the control room - on its first tab, the day's Stage (venue-parts.md §3)
-        $studio = $crawler->filter('[data-online-tool="studio"]');
-        self::assertCount(1, $studio);
-        self::assertSame('/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . self::ROUND, $studio->attr('href'));
-        self::assertSame('_blank', $studio->attr('target'));
-        // Called by the page's own name (one name per page)
-        self::assertSame('Stage', trim($studio->text()));
+        // The day's Stage in the top bar (design/stage-and-broadcast.md §4.1), beside the control room in a new tab; its state
+        // (live, how many on it) drawn by the console, empty and hidden until the stage answered. Nothing about the studio
+        $link = $crawler->filter('.online-control-bar [data-online-tool="stage"]');
+        self::assertCount(1, $link);
+        self::assertSame($stage . '?round=' . self::ROUND, $link->attr('href'));
+        self::assertSame('_blank', $link->attr('target'));
+        self::assertSame('stageLink', $link->attr('data-online-console'));
+        self::assertSame('Stage', trim($link->text()));
+        $state = $link->filter('[data-online-console="stageState"]');
+        self::assertCount(1, $state);
+        self::assertNotNull($state->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-online-tool="studio"]'));
+        self::assertStringNotContainsString('/studio', $html);
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
         foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
@@ -111,8 +120,10 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $texts = json_decode((string) $room->attr('data-online-control-texts-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
-        self::assertSame('Invite to the studio', $texts['video_studio_invite'] ?? null);
-        self::assertSame('Invited - %time% left to answer', $texts['video_studio_invited'] ?? null);
+        self::assertSame('Bring to the stage', $texts['video_stage_bring'] ?? null);
+        self::assertSame('Asked to the stage - %time% left to answer', $texts['video_stage_asked'] ?? null);
+        self::assertSame('Live', $texts['video_stage_link_live'] ?? null);
+        self::assertSame([], array_filter(array_keys($texts), static fn (string $key): bool => str_starts_with($key, 'video_studio')));
         self::assertSame('No video from this phone', $texts['video_tile_no_camera'] ?? null);
     }
 
@@ -127,8 +138,9 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $stripped = (string) preg_replace([
             '/ data-online-control-video-value="[^"]*"/',
-            // The Studio opens on its Stage tab (venue-parts.md §3)
-            '/<li><a href="[^"]*\/stage\?round=[^"]*" class="mng-menu-item" data-online-tool="studio".*?<\/a><\/li>/s',
+            // The top bar's Stage link: its state beside it
+            '/ data-online-console="stageLink"/',
+            '/<span class="online-control-stage-state"[^>]*><\/span>/',
             '/<section class="mng-card online-console".*?<\/section>/s',
         ], '', $with);
 

@@ -114,7 +114,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
         );
 
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('main', 'Added 1 referee.');
+        self::assertSelectorTextContains('[data-flash]', 'Added 1 referee.');
         self::assertSelectorExists('li[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"]');
         self::assertSelectorTextContains('main', 'Referees (1)');
     }

@@ -8,7 +8,7 @@ import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
 import { paintStayingPeople } from '../online/staying_people.js';
-import { GROUP_DONE, endedLeadsTo, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
+import { EXTRA, GROUP_DONE, endedLeadsTo, extraLeftText, extraPhase, freshness, offlineToCome, rowOrder, rowState, stillGoing, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -104,6 +104,9 @@ export default class extends Controller {
         this.closed = false;
         this.lastGridRender = 0;
         this.shownScreen = null;
+        // What the page draws: the screen, or `extra` while the extra time runs (control_rows.js extraPhase())
+        this.shownPhase = null;
+        this.phase = null;
         // Rows (without live video): which are open, whether the finished are unfolded, when the list was last touched
         this.rows = !this.hasVideoValue;
         this.openRows = new Set();
@@ -172,6 +175,7 @@ export default class extends Controller {
                     t: (key, params) => this.t(key, params),
                     serverNow: () => this.clock.serverNow(),
                     render: () => this.renderGrid(),
+                    roundView: () => this.view(),
                 });
                 this.video.start();
                 this.renderGrid();
@@ -431,12 +435,21 @@ export default class extends Controller {
     }
 
     askToEnd() {
+        // In the extra time (extra-time.md) the same stop ends it: the dialog says so in its own words
+        const extra = extraPhase(this.view()) === EXTRA;
+
+        for (const element of this.endDialogTarget.querySelectorAll('[data-extra-text]')) {
+            element.dataset.roundText ??= element.textContent;
+            element.textContent = extra ? element.dataset.extraText : element.dataset.roundText;
+        }
+
         this.modal()?.show();
     }
 
     endNow() {
+        const extra = extraPhase(this.view()) === EXTRA;
         this.modal()?.hide();
-        this.act(this.urlsValue.stop, {}, 'done_ended');
+        this.act(this.urlsValue.stop, {}, extra ? 'done_extra_ended' : 'done_ended');
     }
 
     /**
@@ -686,6 +699,8 @@ export default class extends Controller {
             this.noteRevealMoment(view);
         }
 
+        let revealDrawn = false;
+
         if (screen !== this.shownScreen) {
             if (this.hasRevealCheckboxTarget) {
                 // First drawn outside `waiting`: the page's reveal hash is of another stopwatch state (revealHashStale)
@@ -710,21 +725,34 @@ export default class extends Controller {
             }
 
             this.shownScreen = screen;
-            this.statusBadgeTarget.textContent = this.t(`status_${screen}`);
-            this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${screen}`;
-            this.element.dataset.screen = screen;
+            revealDrawn = true;
+        }
+
+        // The extra time after the limit (extra-time.md) is a phase of its own here: the screen stays `ended`, as on the
+        // phones, while who is not done keeps going - End now, Review and the counts of a running round stay
+        const phase = extraPhase(view);
+
+        if (phase !== this.shownPhase) {
+            this.shownPhase = phase;
+            this.statusBadgeTarget.textContent = this.t(`status_${phase}`);
+            this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${phase}`;
+            this.element.dataset.screen = phase;
 
             for (const element of this.element.querySelectorAll('[data-online-control-when]')) {
-                element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(screen);
+                element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(phase);
             }
-
-            this.renderRevealGone();
 
             // Once ended the next step ("Publish results" / "Review") is the one solid button: "Hold to talk" (live
             // video) turns outline, the same button
             const hold = this.element.querySelector('[data-online-console="hold"]');
-            hold?.classList.toggle('btn-danger', screen !== 'ended');
-            hold?.classList.toggle('btn-outline-danger', screen === 'ended');
+            hold?.classList.toggle('btn-danger', phase !== 'ended');
+            hold?.classList.toggle('btn-outline-danger', phase === 'ended');
+            revealDrawn = true;
+        }
+
+        // After the parts of a phase are shown: the reveal's own say comes last
+        if (revealDrawn) {
+            this.renderRevealGone();
         }
 
         let clock = formatClock(view.elapsedMs);
@@ -739,6 +767,13 @@ export default class extends Controller {
             })}`;
         } else if (screen === 'running') {
             line = view.remainingMs === null ? '' : this.t('left', { time: formatClock(view.remainingMs, { ceil: true }) });
+        } else if (phase === EXTRA) {
+            // The total time runs on, as on the phones; under it how long the extra time still runs
+            clock = formatClock(view.totalMs);
+            line = this.t('extra_left', { time: extraLeftText(view.extraLeftMs) });
+        } else if (screen === 'ended' && Number.isFinite(view.extraEndsAtMs)) {
+            clock = formatClock(view.totalMs);
+            line = this.t('extra_ended', { time: formatClock(view.totalMs) });
         } else if (screen === 'ended') {
             const time = { time: formatClock(view.elapsedMs) };
             line = view.endedBy === 'stop' ? this.t('ended_by_stop', time) : this.t('ended_by_limit', time);
@@ -829,23 +864,26 @@ export default class extends Controller {
         // Stale: everybody as the last answer saw them - never "Offline" because the organiser's own page lost its line
         const serverNowMs = fresh.viewNowMs;
         const round = this.view();
+        // The extra time runs (extra-time.md): rows, the summary and "Offline" read it as the running round's
+        const phase = extraPhase(round);
+        this.phase = phase;
         const participants = Array.isArray(this.state.participants) ? this.state.participants : [];
         const views = participants.map((participant) => ({
             participant,
-            view: participantView(participant, { serverNowMs, startedAtMs: round.startedAtMs, endedAtMs: round.endedAtMs, detection: this.state.detection ?? 'off' }),
+            view: participantView(participant, { serverNowMs, startedAtMs: round.startedAtMs, endedAtMs: round.endedAtMs, extraEndsAtMs: round.extraEndsAtMs ?? null, detection: this.state.detection ?? 'off' }),
         }));
 
         const counts = countsOf(views.map((item) => item.view));
         this.renderCounts(counts);
-        this.renderSummary(counts, round.screen, views, fresh.stale);
+        this.renderSummary(counts, phase, views, fresh.stale);
         this.renderStartReach(round, views);
         paintPairsToConfirm(this.element, this.state);
         paintStayingPeople(this.element, this.state);
 
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
-        const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, round.screen) : matchesFilter(item.view, this.filter)));
+        const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, phase) : matchesFilter(item.view, this.filter)));
         // With live video: the console's order, one page of it; without it the rows' order
-        const drawn = this.video ? this.video.arrange(shown) : (this.rows ? this.ordered(shown, round.screen) : shown);
+        const drawn = this.video ? this.video.arrange(shown) : (this.rows ? this.ordered(shown, phase) : shown);
         const seen = new Set();
         const elements = [];
 
@@ -989,6 +1027,11 @@ export default class extends Controller {
 
             if (summary.ahead > 0) {
                 items.push(['ahead', this.t('summary_ahead', { count: summary.ahead })]);
+            }
+
+            // The extra time (extra-time.md): how many are still going - nothing is over before its end
+            if (Number.isInteger(summary.stillGoing)) {
+                items.push(['still_going', this.t('summary_still_going', { count: summary.stillGoing })]);
             }
 
             const key = JSON.stringify(items);
@@ -1303,6 +1346,13 @@ export default class extends Controller {
             chips.push(['warn', this.t('tile_waits_pictures')]);
         }
 
+        // The extra time (extra-time.md): who stopped - at the limit or later -, and while it runs who is still going
+        if ((view.stop ?? null) !== null) {
+            chips.push(['info', this.t(view.stop.atLimit ? 'row_stopped_at_limit' : 'row_stopped_extra')]);
+        } else if (this.phase === EXTRA && stillGoing(view)) {
+            chips.push(['ok', this.t('row_still_going')]);
+        }
+
         let finish = '';
         let finishKind = '';
         const clock = (ms) => (ms === null ? '' : formatClock(ms));
@@ -1310,6 +1360,8 @@ export default class extends Controller {
         if (view.finished) {
             if (view.finishAfterEnd) {
                 finish = this.t('tile_finished_after_end');
+            } else if (view.finishInExtraTime === true) {
+                finish = this.t('tile_finished_extra', { time: clock(view.finishElapsedMs) });
             } else if (view.finishSource === 'detection') {
                 finish = this.t('tile_finished_detected', { time: clock(view.finishElapsedMs) });
 

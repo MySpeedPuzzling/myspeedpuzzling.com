@@ -3,16 +3,9 @@
 {% block title %}{{ 'added_tracking_recap.meta.title'|trans }}{% endblock %}
 
 {% block content %}
-    <h1 class="h2">{{ 'added_tracking_recap.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'added_tracking_recap.title'|trans }}</h1>
 
-    <div class="alert alert-success d-flex" role="alert">
-        <div class="alert-icon">
-            <i class="ci-check-circle"></i>
-        </div>
-        <div>
-            {{ 'flashes.tracking_added'|trans }}
-        </div>
-    </div>
+    <div role="status">{{ include('_notice.html.twig', {kind: 'done', text: 'flashes.tracking_added'|trans}, with_context = false) }}</div>
 
     {% if box_asks_for_next %}{{ include('puzzle_box/_add_next.html.twig', {puzzle_id: tracked_puzzle.puzzleId}, with_context = false) }}{% endif %}
 
@@ -22,8 +15,8 @@
             <button type="button" class="btn btn-accent dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="visually-hidden">{{ 'forms.toggle_dropdown'|trans }}</span>
             </button>
-            <ul class="dropdown-menu shadow-custom">
-                <li><a class="dropdown-item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: tracked_puzzle.puzzleId}) }}">{{ 'added_tracking_recap.the_same_puzzle'|trans }}</a></li>
+            <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: tracked_puzzle.puzzleName, note: 'added_tracking_recap.add_another'|trans}, with_context = false) }}>
+                <li><a class="dropdown-item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: tracked_puzzle.puzzleId}) }}">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-repeat', label: 'added_tracking_recap.the_same_puzzle'|trans}, with_context = false) }}</a></li>
             </ul>
         </div>
 
@@ -48,7 +41,7 @@
                     </div>
                 {% endif %}
                 <div class="col">
-                    <h3 class="card-title">{{ tracked_puzzle.puzzleName }}</h3>
+                    <h2 class="part-title mb-2">{{ tracked_puzzle.puzzleName }}</h2>
                     {{ include('puzzle/_name.html.twig', {
                         name: tracked_puzzle.puzzleName,
                         alternative_names: tracked_puzzle.puzzleAlternativeNames,
@@ -88,7 +81,7 @@
 
     {% if tracked_puzzle.finishedPuzzlePhoto %}
         <div class="mt-4">
-            <h4>{{ 'forms.finished_puzzle_photo'|trans }}</h4>
+            <h2 class="part-title mb-2">{{ 'forms.finished_puzzle_photo'|trans }}</h2>
             <img src="{{ tracked_puzzle.finishedPuzzlePhoto|thumbnail('puzzle_medium') }}" alt="{{ tracked_puzzle.puzzleName }}" class="img-fluid rounded">
         </div>
     {% endif %}

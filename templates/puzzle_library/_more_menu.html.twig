@@ -1,12 +1,12 @@
 {# Behind the ⋯ of the own library (_page_head.html.twig): everything that is not done every day #}
 <li>
     {% if logged_user.profile.activeMembership %}
-        <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame"><i class="bi bi-plus-lg me-2"></i>{{ 'collections.create.button'|trans }}</a>
+        <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame">{{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'collections.create.button'|trans}, with_context = false) }}</a>
     {% else %}
-        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"><i class="ci-locked me-2"></i>{{ 'collections.create.button'|trans }}</button>
+        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'collections.create.button'|trans, members: true}, with_context = false) }}</button>
     {% endif %}
 </li>
 <li><hr class="dropdown-divider"></li>
-<li><a class="dropdown-item" href="{{ path('my_data', {tab: 'puzzles'}) }}" data-testid="library-my-data">{{ own_icon('data', 'line', 'bi me-2') }}{{ 'my_data.title'|trans }}</a></li>
-<li><a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="library-import">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.import_button'|trans }}</a></li>
-<li><a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library">{{ own_icon('export', 'line', 'bi me-2') }}{{ 'collections.export_button'|trans }}</a></li>
+<li><a class="dropdown-item" href="{{ path('my_data', {tab: 'puzzles'}) }}" data-testid="library-my-data">{{ include('action_list/_line.html.twig', {icon: 'data', label: 'my_data.title'|trans}, with_context = false) }}</a></li>
+<li><a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="library-import">{{ include('action_list/_line.html.twig', {icon: 'import', label: 'data_import.home.import_button'|trans}, with_context = false) }}</a></li>
+<li><a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library">{{ include('action_list/_line.html.twig', {icon: 'export', label: 'collections.export_button'|trans}, with_context = false) }}</a></li>

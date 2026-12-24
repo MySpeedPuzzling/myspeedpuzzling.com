@@ -25,6 +25,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * Called right after the ban was committed (nothing reopens: LiveVideoKeys refuses the banned a key), each ending in its
  * own transaction with its own locks (EndStageGuest: StageLock, then LoungeLock) - never inside the ban's.
+ *
+ * `stageOnly`: a host's Mute and the lounge's take out / ban (OnlineModerationActController, OnlineLiveVideoVoiceController)
+ * end the stage too - standing is the invitation, never the voice (StageGuests), so the voice's end alone no longer does.
  */
 final readonly class RemovedGuestsLeave
 {
@@ -38,7 +41,7 @@ final readonly class RemovedGuestsLeave
     ) {
     }
 
-    public function leave(string $competitionId, string $participantId, string $hostPlayerId): void
+    public function leave(string $competitionId, string $participantId, string $hostPlayerId, bool $stageOnly = false): void
     {
         $participant = $this->competitionParticipantRepository->getOfCompetition($competitionId, $participantId);
         $ids = array_map(
@@ -47,6 +50,10 @@ final readonly class RemovedGuestsLeave
         );
 
         foreach ($this->studioInviteRepository->openOfParticipants($ids) as $invite) {
+            if ($stageOnly && $invite->place !== StudioPlace::Stage) {
+                continue;
+            }
+
             $this->end($invite, $hostPlayerId);
         }
     }

@@ -140,7 +140,7 @@ const scenarios = {
         const facts = () => ({
             bar: bar(),
             button: document.querySelector('[data-round-choice-target="submit"]').textContent,
-            red: document.querySelector('[data-round-choice-target="submit"]').className === 'btn btn-danger',
+            red: document.querySelector('[data-round-choice-target="submit"]').className === 'btn btn-delete',
             yes: document.getElementById('ends').checked,
             asks: !document.querySelector('[data-round-choice-target="ends"]').hidden,
         });

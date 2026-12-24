@@ -8,8 +8,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class LendPuzzleFormData
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 2, max: 100)]
+    #[Assert\NotBlank(message: 'form_message.borrower')]
+    #[Assert\Length(min: 2, max: 100, minMessage: 'form_message.borrower')]
     public null|string $borrowerCode = null;
 
     #[Assert\Length(max: 500)]

@@ -56,7 +56,6 @@ final class AddFormScanLookupScriptTest extends TestCase
         $settled = $this->step($facts, 'settled');
         self::assertFalse($settled['sheetOpen']);
         self::assertSame('Could not look up ' . self::CODE . '.Try again', $settled['message']);
-        self::assertSame('warning', $settled['messageLook']);
         self::assertTrue($settled['tryAgain']);
         self::assertFalse($settled['spinner']);
 
@@ -75,7 +74,6 @@ final class AddFormScanLookupScriptTest extends TestCase
         $looking = $this->step($slow, 'whileLookingUp');
         self::assertFalse($looking['sheetOpen']);
         self::assertSame('Looking up ' . self::CODE . ' …', $looking['message']);
-        self::assertSame('quiet', $looking['messageLook']);
         self::assertTrue($looking['spinner']);
         // Given up after 15 s
         self::assertTrue($this->step($slow, 'settled')['tryAgain']);

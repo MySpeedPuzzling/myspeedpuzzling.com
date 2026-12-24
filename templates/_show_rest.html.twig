@@ -1,0 +1,21 @@
+{#-
+    The end of a short list on a page whose other rows are here already and wait folded away (DESIGN.md "The Show More Rule"):
+    a quiet line that says how many there are and opens them. A list that is fetched further ends with _show_more.html.twig.
+
+    count: int - how many rows this tap opens
+    words: null|string - when "Show 7 more" does not say what of ("Show 9 more brands")
+    button: map - the button's attributes; the list's own script shows the rows and hands the first of them to welcomeRow()
+        (assets/new_rows.js)
+    summary: bool - no script of its own: the line opens a <details> around the waiting rows and goes away
+        <details class="show-rest-list" data-controller="show-rest">
+            {{ include('_show_rest.html.twig', {count: 7, summary: true}, with_context = false) }}
+            <ul data-show-rest-target="rows">...</ul>
+        </details>
+-#}
+{% set tag = summary|default(false) ? 'summary' : 'button' %}
+{% set attributes = summary|default(false) ? {'data-action': 'click->show-rest#open'} : {type: 'button'}|merge(button) %}
+<{{ tag }} class="show-rest"
+    {%- for name, value in attributes %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
+    <span data-show-rest-label>{{ words|default('show_more_end.step'|trans({'%count%': count})) }}</span>
+    <svg class="show-rest-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+</{{ tag }}>

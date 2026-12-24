@@ -3,12 +3,11 @@
 // 14 px name in #111, 12 px #CODE in $lb-secondary - but a name wraps instead of being cut: it is all the row has to say.
 // Never scrolls sideways, 320 px included.
 
-$fp-divider: #eceef2;
+$fp-divider: $gray-300;
 
-.fp-only-you {
-    margin: .75rem 0 1rem;
-    font-size: .75rem;
-    color: $lb-secondary;
+// The quiet line stands right under the header's tabs
+.fp-status {
+    margin-top: .75rem;
 }
 
 .fp-section {
@@ -21,9 +20,6 @@ $fp-divider: #eceef2;
     align-items: center;
     gap: 4px 8px;
     margin-bottom: .5rem;
-    font-size: 1.125rem;
-    font-weight: 500;
-    color: #111;
 }
 
 .fp-count {
@@ -31,8 +27,8 @@ $fp-divider: #eceef2;
     min-width: 1.5rem;
     padding: 1px 7px;
     border-radius: 999px;
-    background: #eef0f4;
-    color: #4b5160;
+    background: $gray-200;
+    color: $gray-700;
     font-size: .75rem;
     font-weight: 500;
     line-height: 1.5;
@@ -68,7 +64,7 @@ $fp-divider: #eceef2;
 
     &:hover,
     &:focus-visible {
-        background: #f9fafb;
+        background: $gray-100;
         color: #111;
 
         .fp-name {
@@ -125,26 +121,3 @@ $fp-divider: #eceef2;
     color: $lb-secondary;
 }
 
-.fp-empty {
-    padding: 14px 16px;
-    border-radius: 8px;
-    background: #f9fafb;
-    font-size: .875rem;
-    color: $lb-secondary;
-
-    p {
-        margin-bottom: .5rem;
-
-        &:last-child {
-            margin-bottom: 0;
-        }
-    }
-
-    .btn {
-        margin-top: .25rem;
-    }
-}
-
-.fp-empty-text {
-    color: #111;
-}

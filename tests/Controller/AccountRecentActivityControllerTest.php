@@ -49,10 +49,10 @@ final class AccountRecentActivityControllerTest extends WebTestCase
         $userAccount = $this->seedNativeAccount($browser);
 
         $browser->loginUser($userAccount, 'main');
-        $browser->request('GET', '/en/account/recent-activity');
+        $crawler = $browser->request('GET', '/en/account/recent-activity');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('No account activity recorded yet', (string) $browser->getResponse()->getContent());
+        self::assertSame('Sign-ins to your account will be here', $crawler->filter('.nothing-here-words')->text());
     }
 
     public function testAnonymousVisitorCannotAccessThePage(): void

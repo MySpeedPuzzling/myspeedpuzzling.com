@@ -77,7 +77,7 @@ final class ReleaseEventResultSlotController extends AbstractEventResultClaimCon
         return $this->renderConfirmation(
             $request,
             $this->translator->trans('event_result_claim.release.title'),
-            'event_result_claim/_release_body.html.twig',
+            'release',
             ['context' => $context, 'error' => $error],
             $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
         );

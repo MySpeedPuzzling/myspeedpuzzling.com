@@ -4,52 +4,29 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
-use SpeedPuzzling\Web\Entity\StudioInvite;
-use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
-use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
-use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
-use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
-use SpeedPuzzling\Web\Message\InviteToStudio;
-use SpeedPuzzling\Web\Repository\StudioInviteRepository;
-use SpeedPuzzling\Web\Results\StudioInviteState;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
-use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
-use SpeedPuzzling\Web\Value\CanonicalUuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * "Invite to the studio" (docs/features/online-competitions/contracts/phase-1b.md §4, §5 `online_studio_invite`):
- * `{"participantId": "…"}` → `{invite: {id, participantId, status, invitedAtMs, expiresAtMs, onAirFromMs, onAirToMs}}`
- * (InviteToStudio). Once committed the participant's phone hears about it - the heartbeat's signal, and a
- * hint to ask for it at once (StudioLiveUpdates::invited()).
- *
- * A guest on air who is gone (LostStudioGuests) is ended first, so they can be invited again at once.
- *
- * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
- * `Content-Type: application/json`, the stateless CSRF header). Refusals: `video_unavailable` 409 (LiveVideoSettings, or
- * the round's live video off), `participant_not_found` 404, `not_entered` 409, `already_invited` 409 (with `invite` -
- * the one open), `invalid_fields` 422.
+ * The control room's old "Invite to the studio" (contract phase-1b.md §5 `online_studio_invite`) - retired
+ * (design/stage-and-broadcast.md §5.3, §10 A3): it moved the finisher into the round's public watch-page meeting, where
+ * nobody of the event saw them. The control room brings people to the participants' stage instead (`online_stage_act`
+ * `ask_guest`). A control room opened before the deploy still posts here: after the same authorisation as ever (401 /
+ * 403 / CSRF unchanged) it gets a clear 409 `studio_retired` - its generic error - and nothing is created. Reloaded, it
+ * shows "Bring to the stage". The phone's studio code and `online_studio_end` stay for invitations still open at the
+ * deploy (removed after 28 Feb, docs/TODO.md).
  */
 final class OnlineStudioInviteController extends AbstractController
 {
+    public const string RETIRED = 'studio_retired';
+
     public function __construct(
         private readonly OnlineOrganiserApi $api,
-        private readonly LiveVideoSettings $liveVideoSettings,
-        private readonly StudioInviteRepository $studioInviteRepository,
-        private readonly LostStudioGuests $lostStudioGuests,
-        private readonly MessageBusInterface $messageBus,
-        private readonly StudioLiveUpdates $studioLiveUpdates,
-        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -74,54 +51,6 @@ final class OnlineStudioInviteController extends AbstractController
             return $access;
         }
 
-        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
-            return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
-        }
-
-        $body = OfficialResultsApi::body($request);
-
-        if ($body instanceof JsonResponse) {
-            return $body;
-        }
-
-        $participantId = $body['participantId'] ?? null;
-
-        if (!CanonicalUuid::isValid($participantId)) {
-            return OfficialResultsApi::error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $round = $access['round'];
-        $latest = $this->studioInviteRepository->latestOf($round->id->toString(), $participantId);
-
-        // Before the new invitation: what takes the old guest out of the studio must not meet the new one there
-        if ($latest !== null) {
-            $this->lostStudioGuests->endIfLost($latest);
-        }
-
-        try {
-            $envelope = $this->messageBus->dispatch(new InviteToStudio(
-                competitionId: $round->competition->id->toString(),
-                roundId: $round->id->toString(),
-                participantId: strtolower($participantId),
-                actingPlayerId: $access['playerId'],
-            ));
-        } catch (CompetitionParticipantNotFound) {
-            return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
-        } catch (StudioInviteRefused $refused) {
-            $details = $refused->invite === null ? [] : ['invite' => StudioInviteState::of($refused->invite, $this->clock->now())->toArray()];
-
-            return OfficialResultsApi::error($refused->reason, JsonResponse::HTTP_CONFLICT, $details);
-        } catch (CompetitionRoundNotFound | OnlineRoundNotFound) {
-            // Deleted, or online timing turned off, since the authorisation read it
-            return OfficialResultsApi::error('round_not_online', JsonResponse::HTTP_NOT_FOUND);
-        }
-
-        $invite = $envelope->last(HandledStamp::class)?->getResult();
-        assert($invite instanceof StudioInvite);
-
-        // Committed - the participant's phone hears about it
-        $this->studioLiveUpdates->invited($invite);
-
-        return OfficialResultsApi::json(['invite' => StudioInviteState::of($invite, $this->clock->now())->toArray()]);
+        return OfficialResultsApi::error(self::RETIRED, JsonResponse::HTTP_CONFLICT);
     }
 }

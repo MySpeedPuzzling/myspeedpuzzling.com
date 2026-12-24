@@ -16,7 +16,7 @@
 {% set show_moves = predictions and o.movesCount > 0 %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-rating" data-testid="insights-section-rating">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.rating.question', title: 'insights.rating.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.rating.question', title: 'insights.rating.title', badge_text: 'insights.badge.members'}) }}
 
     {% if standing == 'private' %}
         <p class="ins-take" data-testid="insights-rating-private">{{ 'insights.rating.private'|trans }}</p>
@@ -67,10 +67,7 @@
                     {label: 'insights.rating.path.first_tries', have: path_to.firstTries, needed: path_to.firstTriesNeeded},
                     {label: 'insights.rating.path.results', have: path_to.results, needed: path_to.resultsNeeded},
                 ] %}
-                    <div class="ins-path__row">
-                        <span class="ins-path__label">{{ need.label|trans({'%have%': min(need.have, need.needed), '%needed%': need.needed}) }}</span>
-                        <span class="ins-path__bar" aria-hidden="true"><span style="width: {{ (min(need.have, need.needed) / max(1, need.needed) * 100)|round }}%"></span></span>
-                    </div>
+                    {{ include('_progress.html.twig', {name: need.label|trans({'%have%': min(need.have, need.needed), '%needed%': need.needed}), percent: need.have / max(1, need.needed) * 100, you: true, class: 'mb-3'}, with_context = false) }}
                 {% endfor %}
                 <p class="ins-note">{{ 'insights.rating.path.note'|trans({'%count%': path_to.newResultsNeeded, '%place%': path_to.placeWhenOnLadder}) }}</p>
             </div>
@@ -151,7 +148,8 @@
                                     {# solversNeeded = how many are still missing; the target is the rating's 20 solvers a puzzle #}
                                     {% set target = constant('SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingFormula::MIN_SOLVERS_PER_PUZZLE') %}
                                     <span class="ins-row__meta" data-testid="insights-pending-meta">{{ 'insights.rating.pending.meta'|trans({'%have%': pending.solverCount, '%needed%': target, '%count%': max(0, pending.solversNeeded)}) }}</span>
-                                    <span class="ins-path__bar ins-path__bar--small" aria-hidden="true"><span style="width: {{ (min(pending.solverCount, target) / target * 100)|round }}%"></span></span>
+                                    {# How many puzzlers the puzzle has: not about you #}
+                                    {{ include('_progress.html.twig', {percent: pending.solverCount / target * 100, small: true, class: 'ins-pending-progress'}, with_context = false) }}
                                 </span>
                                 <span class="ins-row__num">{{ pending.gainWhenItCounts >= 0.05 ? '+' ~ pending.gainWhenItCounts|format_number({fraction_digit: 1}) : '±0' }}<small>{{ 'insights.rating.pending.when'|trans }}</small></span>
                             </a>
@@ -169,7 +167,7 @@
 </section>
 
 <section class="ins-sec" id="insights-forecast" data-testid="insights-section-forecast">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.forecast.question', title: 'insights.forecast.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.forecast.question', title: 'insights.forecast.title', badge_text: 'insights.badge.members'}) }}
 
     {% if not has_entries %}
         <p class="ins-take">{{ 'insights.forecast.none'|trans }}</p>

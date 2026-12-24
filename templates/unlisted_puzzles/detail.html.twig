@@ -39,23 +39,20 @@
 ]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-puzzle-page" data-unlisted-left="{{ puzzle.unlistedLeft }}" data-working="{{ working is not null ? working.state : '' }}">
-    <h1 class="h3 mb-1 text-break" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
-    <p class="text-muted mb-2 text-break">
+    <h1 class="page-title mb-1" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
+    <p class="text-muted mb-2 text-break facts-line">
         {%- set facts = [] -%}
         {%- if puzzle.brandText is not null %}{% set facts = facts|merge([puzzle.brandText]) %}{% endif -%}
         {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|format_number})]) %}{% endif -%}
         {%- if puzzle.eans is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.eans'|trans({'%codes%': puzzle.eans|join(', ')})]) %}{% endif -%}
         {%- if puzzle.brandCodes is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.brand_codes'|trans({'%codes%': puzzle.brandCodes|join(', ')})]) %}{% endif -%}
-        {{ facts|join(' · ') }}
+        {%- for fact in facts %} <span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor -%}
     </p>
-    <p class="fs-sm d-flex gap-2 p-2 rounded-2 bg-secondary" data-testid="unlisted-only-you">
-        <i class="bi bi-eye-slash flex-shrink-0" aria-hidden="true"></i>
-        <span>{{ 'unlisted_puzzles.only_you'|trans }}</span>
-    </p>
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
 
     {# --- A pairing or an Undo at work --- #}
     {% if working is not null %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
+        <div class="card card-body mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
             {% if working.waitsForTomorrow %}
                 {# Today's guard on results from spreadsheets is used up: the rest is added tomorrow, by itself #}
                 <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow"><i class="bi bi-calendar-day me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|format_number}) }}</p>
@@ -71,8 +68,8 @@
 
     {# --- The catalogue puzzle it was paired with, and what came of it --- #}
     {% if puzzle.pairedAt is not null %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-paired">
-            <h2 class="h6 mb-2">{{ 'unlisted_puzzles.paired.title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="unlisted-paired">
+            <h2 class="part-title mb-2">{{ 'unlisted_puzzles.paired.title'|trans }}</h2>
             {% if paired is not null %}
                 <a href="{{ path('puzzle_detail', {puzzleId: paired.puzzleId}) }}" class="d-block text-reset text-decoration-none mb-2" data-testid="unlisted-paired-puzzle">
                     {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: paired, file_pieces: puzzle.piecesCount}, with_context = false) }}
@@ -96,7 +93,7 @@
 
     {% for pairing in puzzle.pairings %}
         {% if pairing.state == 'finished' or pairing.state == 'undone' %}
-            <div class="card card-body shadow-sm mb-3 fs-sm" data-testid="unlisted-pairing" data-state="{{ pairing.state }}"
+            <div class="card card-body mb-3 fs-sm" data-testid="unlisted-pairing" data-state="{{ pairing.state }}"
                  data-results-added="{{ pairing.resultsAdded }}" data-results-already-yours="{{ pairing.resultsAlreadyYours }}" data-results-kept="{{ pairing.resultsKept }}" data-items-added="{{ pairing.itemsAdded }}">
                 <p class="fw-medium mb-1">{{ 'unlisted_puzzles.pairing.done'|trans({'%date%': pairing.finishedAt|format_date('long')}) }}</p>
                 <ul class="list-unstyled mb-0">
@@ -130,8 +127,8 @@
     {% endfor %}
 
     {# --- Its results --- #}
-    <div class="card card-body shadow-sm mb-3" data-testid="unlisted-results">
-        <h2 class="h6 mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
+    <div class="card card-body mb-3" data-testid="unlisted-results">
+        <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
         {% if puzzle.results is empty %}
             <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.detail.no_results'|trans }}</p>
         {% else %}
@@ -163,8 +160,8 @@
 
     {# --- Owned / wished --- #}
     {% if puzzle.marks is not empty %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-marks">
-            <h2 class="h6 mb-2">{{ 'unlisted_puzzles.detail.marks'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="unlisted-marks">
+            <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.marks'|trans }}</h2>
             <ul class="list-unstyled mb-0">
                 {% for mark in puzzle.marks %}
                     <li class="py-1" data-testid="unlisted-mark" data-kind="{{ mark.kind }}" data-unlisted="{{ mark.unlisted ? 'true' : 'false' }}">
@@ -190,23 +187,23 @@
 
     {# --- It is this catalogue puzzle --- #}
     {% if can_choose %}
-        <div class="card card-body shadow-sm mb-3" id="match" style="scroll-margin-top: 80px;" data-testid="unlisted-pair">
-            <h2 class="h5 mb-1">{{ 'unlisted_puzzles.pair.title'|trans }}</h2>
+        <div class="card card-body mb-3" id="match" style="scroll-margin-top: 80px;" data-testid="unlisted-pair">
+            <h2 class="part-title mb-1">{{ 'unlisted_puzzles.pair.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.pair.hint'|trans }}</p>
 
             {% if suggested is not null %}
-                <div class="p-2 rounded-2 bg-faded-primary mb-3" data-testid="unlisted-suggestion">
+                <div class="grey-tile p-2 mb-3" data-testid="unlisted-suggestion">
                     <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.suggested.title'|trans }}</p>
                     {{ _self.pair_form(pair_url, csrf, request_id, suggested, puzzle.piecesCount, 'unlisted-suggestion-yes') }}
                     <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-link w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-suggestion-no">{{ 'unlisted_puzzles.suggested.not_this_one'|trans }}</button>
+                        <button type="submit" class="btn btn-outline-secondary w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-suggestion-no">{{ 'unlisted_puzzles.suggested.not_this_one'|trans }}</button>
                     </form>
                 </div>
             {% endif %}
 
             {% if candidates is not empty %}
-                <h3 class="h6">{{ 'unlisted_puzzles.pair.candidates'|trans }}</h3>
+                <h3 class="part-title mb-2">{{ 'unlisted_puzzles.pair.candidates'|trans }}</h3>
                 <div data-testid="unlisted-candidates">
                     {% for catalogue in candidates %}
                         {{ _self.pair_form(pair_url, csrf, request_id, catalogue, puzzle.piecesCount, 'unlisted-candidate') }}
@@ -215,14 +212,14 @@
             {% endif %}
 
             {# The search: a POST - what the file wrote never stands in an address #}
-            <h3 class="h6 mt-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h3>
+            <h3 class="part-title mt-3 mb-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h3>
             <form action="{{ path('unlisted_puzzle_search', {unlistedPuzzleId: puzzle.id}) }}" method="post" role="search" class="mb-2">
                 <input type="hidden" name="_token" value="{{ csrf }}">
-                <label for="unlisted-puzzle-search-input" class="form-label fs-sm text-muted mb-1">{{ 'data_import.puzzles.chooser.search_label'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'data_import.puzzles.chooser.search_label'|trans, for: 'unlisted-puzzle-search-input'}, with_context: false) }}
                 <div class="d-flex gap-2">
-                    <input type="search" id="unlisted-puzzle-search-input" name="search" value="{{ typed }}" class="form-control" style="font-size: 16px; min-height: 44px;" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="unlisted-search-input">
+                    <input type="search" id="unlisted-puzzle-search-input" name="search" value="{{ typed }}" class="form-control" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="unlisted-search-input">
                     <button type="submit" class="btn btn-icon btn-primary" data-testid="unlisted-search-button">
-                        <i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
+                        {{ own_icon('search', 'line', 'bi') }}<span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
                     </button>
                 </div>
             </form>
@@ -243,8 +240,8 @@
 
     {# --- Not in the catalogue at all: add it, with a photo of its box (a page of its own from here) --- #}
     {% if can_choose %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-add-to-catalogue">
-            <h2 class="h5 mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
+        <div class="card card-body mb-3" data-testid="unlisted-add-to-catalogue">
+            <h2 class="part-title mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.catalogue.card_hint'|trans }}</p>
             <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-inline-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-to-catalogue-link">
                 <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.button'|trans }}
@@ -255,7 +252,7 @@
     {# --- Remove: a page of its own says what would go before anything does --- #}
     {% if working is null %}
         <p class="mb-3">
-            <a href="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-link text-danger text-wrap d-inline-flex align-items-center px-0" style="min-height: 44px;" data-testid="unlisted-remove-link" rel="nofollow">
+            <a href="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-delete text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="unlisted-remove-link" rel="nofollow">
                 <i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.remove.title'|trans }}
             </a>
         </p>

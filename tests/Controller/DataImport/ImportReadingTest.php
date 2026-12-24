@@ -286,6 +286,7 @@ final class ImportReadingTest extends WebTestCase
         self::assertSame($reason, $failed->attr('data-reason'));
         self::assertStringContainsString($said, $failed->text());
         self::assertCount(1, $failed->filter('button[data-testid="read-again"]'));
+        self::assertSame(['read-again'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'The one step of the screen is the one coral button.');
         self::assertCount(1, $crawler->filter('button[data-testid="discard-import"]'));
     }
 
@@ -362,7 +363,7 @@ final class ImportReadingTest extends WebTestCase
         $this->browser->request('GET', '/en/import/' . $second);
         $this->assertResponseRedirects('/en/import/' . $first);
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('You already imported this very file', $crawler->filter('.alert-info')->first()->text());
+        self::assertStringContainsString('You already imported this very file', $crawler->filter('[data-flash="info"]')->first()->text());
         self::assertCount(5, $crawler->filter('[data-testid="import-flow-line"]'));
 
         // Only the one import is on the list

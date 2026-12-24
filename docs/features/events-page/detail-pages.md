@@ -44,11 +44,11 @@ Everything below is built from the events page's parts, moved to shared names (`
 
 | Part | Used on |
 |---|---|
-| Date leaf (weekday band, day, month; coral in person, blue online, grey past or TBA) | rows, the Next card, every round of the timeline |
-| Agenda row (leaf · name · line under it · place · tags · when · ⋯) | the series page's upcoming list |
+| Date tile (weekday, day, month; grey, outlined without a date) | rows, the Next card, every round of the timeline |
+| Agenda row (tile · name, edition · place · when · tags · ⋯) | the series page's upcoming list |
 | Tags (Registration states, Going, N going, Results, Runs until, Waiting for approval) | rows, the Next card, archive lines |
 | When label ("Live" with the pulsing `.live-dot`, "Today", "Tomorrow", "This weekend", "In 13 days") | rows, the Next card, the next round |
-| Archive line (date · name · Results · place) | the series page's past, by year |
+| Archive line (date · name · place · Results) | the series page's past, by year |
 | Follow star (stateless CSRF, flips in place) | in a labelled variant in every page header |
 | ⋯ button + the lazily loaded menu (`event_manage_menu`) | page headers, series rows |
 | Place (`[flag] City, Country` / `[flag] Online` - the flag only when the online event has a country) | header facts, rows, lines |
@@ -61,13 +61,19 @@ to the series), the timeline groups rounds into the same sessions, and the JSON-
 ```
 [draft banner, team only]  Draft: only you and your team can see this page.  [Publish]
 Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: links only, the H1 is the current page)
-[logo]  Session 3                                          (H1 = the organiser's name, unchanged)
+[logo]  Session 3                                          (H1 = the organiser's name, unchanged, `.page-title`)
         Organized by Riverbend Jigsaw Association · Who can enter: 18+      (byline, each part only when set)
         [Online] · 5 Dec 2026 · Recurring · 3 rounds       (facts line)
-        [I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [⋯]
+[I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [⋯]   (phones: a row of its own; from 992 px beside the name)
         The organiser's description, plain text, line breaks kept.
 ```
 
+- **Look**: the site's page title (DESIGN.md "The Page Title Rule"): sizes from `.page-title`, dots between the facts from
+  `.facts-line--auto`, the site's own buttons (`btn btn-outline-secondary`, the main one `btn-primary`). They wrap instead of
+  going behind ⋯, which is the team's menu here. The organization page uses the same header.
+- **One main button, in the header** ("I'm going!", "Registration", once it is over "Add my time"): "I'm going!" in Taking
+  part, the partner card, the marketplace card, "Add puzzles" of the event's collection and "Competition account connection"
+  are white. Somebody who is going has no main button in the header.
 - **Breadcrumb**: series page "Events"; edition page "Events › {series}"; event page "Events". An item under an
   organization adds it after "Events" (series "Events › {organization}", edition "Events › {organization} › {series}",
   event "Events › {organization}") while the organization is publicly visible - its team also sees it while it is not.
@@ -198,8 +204,8 @@ participants                          (the CompetitionParticipants component, un
 - **One row per round**, in schedule order (`GetEditionRounds`: by start, ties by id), each with `id="round-<id>"` -
   the anchor the events page and the series page link sessions to. Today the edition page puts the id on its round
   block and the event page on empty spans; both become the row.
-- **Date leaf**: the round's start day in its own zone (`RoundTimezone`), coral in person / blue online / grey once
-  over.
+- **Date tile**: the round's start day in its own zone (`RoundTimezone`). In person or online is the whole event's, never a
+  round's: the page's head says "Online", the place or "In person", the rounds do not repeat it.
 - **Name** as the round badge in its colour (`RoundBadgeColor`, as everywhere a round appears), the category pill
   (Solo / Pair / Team, `data-round-category`), the time limit, and the **start time in the event's zone with the zone
   named** (`data-round-zone`); online events add the visitor's time in the browser (below).
@@ -221,7 +227,7 @@ participants                          (the CompetitionParticipants component, un
   `RoundsTimeline::$rounds` itself stays in schedule order for every other reader (header facts, side column, results
   resolver); the order is the server's (no CSS `order`, no JavaScript), so the iOS and Android apps get the same markup
   with the native `<details>` and nothing moves after load. `#round-<id>` anchors work as before
-  (`event_rounds_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
+  (`fold_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
   shapes, finished season, early start), `EventPagesUiTest` (Season One by date, Hilltop weekend unchanged).
 - **Puzzles inside their round** as compact items: a 44 px thumbnail, the name (linking the puzzle), pieces · brand,
   the difficulty icon for members, the viewer's own badges (solved, in collection…). **Secret puzzles keep every rule**:

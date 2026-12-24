@@ -43,7 +43,7 @@
             </div>
         {% endif %}
         {% if registration.isFull %}
-            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', text: (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans}, with_context = false) }}</div>
+            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans}, with_context = false) }}</div>
         {% endif %}
         {% if registration.entryFeeText %}
             <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>

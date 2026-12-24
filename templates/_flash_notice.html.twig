@@ -1,0 +1,13 @@
+{#
+    A flash message that must be read: the notice above the content, the answer to what the player just did. The short ones
+    float (flash_floats(), base.html.twig).
+
+    Parameters: type ('success', 'stays', 'waiting', 'danger', 'warning', 'info'), message
+#}
+<div class="container mt-3" role="{{ type in ['danger', 'warning'] ? 'alert' : 'status' }}" data-flash="{{ type }}">
+    {{ include('_notice.html.twig', {
+        kind: {danger: 'problem', warning: 'waiting', waiting: 'waiting', info: 'info'}[type] ?? 'done',
+        icon: type == 'waiting' ? 'wait' : null,
+        text: message,
+    }, with_context = false) }}
+</div>

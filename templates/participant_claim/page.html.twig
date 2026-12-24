@@ -19,7 +19,7 @@
             <div class="card shadow-sm my-4" data-claim-state="{{ state }}">
                 <div class="card-body p-4">
                     {% if page is null %}
-                        <h1 class="h4 mb-3">{{ 'participant_claim_link.page.title'|trans }}</h1>
+                        <h1 class="page-title mb-3">{{ 'participant_claim_link.page.title'|trans }}</h1>
                         <p class="mb-0" data-claim-message>
                             {{ (state == 'too_many' ? 'participant_claim_link.page.too_many' : 'participant_claim_link.page.not_valid')|trans }}
                         </p>
@@ -27,11 +27,11 @@
                         <p class="text-muted small mb-1" data-claim-event>
                             {{ page.competitionName }}
                             {% if page.dateFrom %}
-                                · {{ include('_event_date_range.html.twig', {date_from: page.dateFrom, date_to: page.dateTo}) }}
+                                · {{ event_dates(page.dateFrom, page.dateTo) }}
                             {% endif %}
                             {% if page.location %} · {{ page.location }}{% endif %}
                         </p>
-                        <h1 class="h4 mb-3" data-claim-name>
+                        <h1 class="page-title mb-3" data-claim-name>
                             {% if page.participantCountry %}<span class="fi fi-{{ page.participantCountry }} me-1" aria-hidden="true"></span>{% endif %}
                             {{ page.participantName }}
                         </h1>
@@ -63,12 +63,12 @@
                                 <input type="hidden" name="action" value="dispute">
                                 {% if page.viewerOtherPaid %}
                                     {# Approved, the dispute lets go of the viewer's own paid registration - only on their yes #}
-                                    <div class="alert alert-warning small py-2" data-claim-release-paid>
-                                        <p class="mb-2">{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
-                                        <div class="form-check mb-0">
-                                            <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="claim-release-paid" required>
-                                            <label class="form-check-label" for="claim-release-paid">{{ 'participant_claim_link.page.release_paid_confirm'|trans }}</label>
-                                        </div>
+                                    <div class="mb-3" data-claim-release-paid>
+                                        {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}), words: 'participant_claim_link.page.release_paid_confirm'|trans} only %}
+                                            {% block body %}
+                                                {{ include('form/_choice.html.twig', {id: 'claim-release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
+                                            {% endblock %}
+                                        {% endembed %}
                                     </div>
                                 {% endif %}
                                 <button type="submit" class="btn btn-outline-primary" data-claim-dispute>{{ 'participant_claim_link.page.dispute'|trans }}</button>

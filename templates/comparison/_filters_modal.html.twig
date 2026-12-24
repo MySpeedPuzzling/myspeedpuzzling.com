@@ -4,7 +4,7 @@
 {% set criteria = this.criteria %}
 {% set is_member = this.isMember %}
 {% set subjects_count = this.compared|length %}
-{% set members_tag %}<span class="cmp-members-tag"><i class="ci-locked" aria-hidden="true"></i>{{ 'membership.members_exclusive_short'|trans }}</span>{% endset %}
+{% set members_tag = include('members_only/_tag.html.twig', with_context = false) %}
 <div class="modal fade cmp-sheet" id="comparison-filters" tabindex="-1" aria-labelledby="comparison-filters-title" aria-hidden="true" data-testid="comparison-filters">
     <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
@@ -42,7 +42,7 @@
                                 </button>
                             {% else %}
                                 <button type="button" class="cmp-pill cmp-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                    <i class="ci-locked" aria-hidden="true"></i>{{ ('comparison.times.' ~ times)|trans }}
+                                    {{ own_icon('lock', 'line', 'bi') }}{{ ('comparison.times.' ~ times)|trans }}
                                 </button>
                             {% endif %}
                         {% endfor %}
@@ -68,7 +68,7 @@
                             </button>
                         {% else %}
                             <button type="button" class="cmp-pill cmp-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                <i class="ci-locked" aria-hidden="true"></i>{{ 'comparison.period.custom'|trans }} {{ members_tag }}
+                                {{ own_icon('lock', 'line', 'bi') }}{{ 'comparison.period.custom'|trans }} {{ members_tag }}
                             </button>
                         {% endif %}
                     </div>
@@ -128,7 +128,7 @@
                         </div>
                     {% else %}
                         <button type="button" class="cmp-locked-field" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                            <i class="ci-locked" aria-hidden="true"></i>{{ 'comparison.filters.brand_placeholder'|trans }}
+                            {{ own_icon('lock', 'line', 'bi') }}{{ 'comparison.filters.brand_placeholder'|trans }}
                         </button>
                     {% endif %}
                 </fieldset>
@@ -169,7 +169,7 @@
                                 </button>
                             {% else %}
                                 <button type="button" class="cmp-pill cmp-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                    <i class="ci-locked" aria-hidden="true"></i>{{ ('comparison.sort.' ~ sort)|trans(sort_parameters) }} {{ members_tag }}
+                                    {{ own_icon('lock', 'line', 'bi') }}{{ ('comparison.sort.' ~ sort)|trans(sort_parameters) }} {{ members_tag }}
                                 </button>
                             {% endif %}
                         {% endfor %}

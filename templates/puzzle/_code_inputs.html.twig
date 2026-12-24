@@ -4,20 +4,26 @@
     own with × (optional_rows_controller.js). Nothing more shows until "+ another" is tapped.
 
     Required: field - the CodeListType view, label - the field's label (translated)
-    Optional: add_label (default "+ another"), help, max - inputs at most (default 10, 0 = no limit), label_class,
+    Optional: mark - the name with this mark (form/_label.html.twig), in a form that uses form/fields.html.twig: an error then
+              takes the place of the help; add_label (default "+ another"), help, max - inputs at most (default 10, 0 = no limit), label_class,
               wrapper_class, wrapper_attr - more attributes of the wrapper (a Stimulus target), and what
               puzzle/_code_input_rows.html.twig takes (input_attr, remove_label, first_input, first_errors)
 #}
 {% set first = field.children|first %}
 {% set code_keys = field|keys %}
+{% set codes_wrong = mark is defined and (field.vars.errors|length > 0 or field.children|filter(row => row.vars.errors|length > 0)|length > 0) %}
 
-<div class="code-inputs {{ wrapper_class|default('mb-3') }}"
+<div class="code-inputs {{ wrapper_class|default(mark is defined ? 'field' : 'mb-3') }}"
      data-controller="optional-rows"
      data-optional-rows-index-value="{{ code_keys|length > 0 ? max(code_keys) + 1 : 1 }}"
      data-optional-rows-max-value="{{ max|default(constant('SpeedPuzzling\\Web\\Value\\EanList::FORM_MAX_CODES')) }}"
      {% for attribute, value in wrapper_attr|default({}) %}{{ attribute }}="{{ value }}" {% endfor %}>
     <div class="label-row">
-        <label class="{{ label_class|default('form-label') }}" {% if first %}for="{{ first.vars.id }}"{% endif %}>{{ label }}</label>
+        {% if mark is defined %}
+            {{ include('form/_label.html.twig', {words: label, for: first ? first.vars.id : null, mark: mark}, with_context: false) }}
+        {% else %}
+            <label class="{{ label_class|default('form-label') }}" {% if first %}for="{{ first.vars.id }}"{% endif %}>{{ label }}</label>
+        {% endif %}
         <button type="button"
                 class="btn btn-link label-row__link"
                 data-optional-rows-target="add"
@@ -28,7 +34,7 @@
 
     {{ include('puzzle/_code_input_rows.html.twig') }}
 
-    {% if help|default(null) %}
+    {% if help|default(null) and not codes_wrong %}
         <div class="form-text">{{ help }}</div>
     {% endif %}
 </div>

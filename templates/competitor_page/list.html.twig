@@ -34,7 +34,7 @@
         </header>
 
         {% if tag_unknown %}
-            <div class="alert alert-warning small mt-3 mb-0" role="status" data-competitor-list-notice>{{ 'competitor_page.list.tag_unknown'|trans }}</div>
+            <div class="mt-3" role="status" data-competitor-list-notice>{{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-qr-code-scan', text: 'competitor_page.list.tag_unknown'|trans}, with_context = false) }}</div>
         {% endif %}
 
         {% if view.count == 0 %}
@@ -69,7 +69,7 @@
                                         {%- if person.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: person.tables}) }}{% endif -%}
                                     </span>
                                     {%- if person.tables is not empty %}{{ include('competitor_page/_list_tables.html.twig', {tables: person.tables}) }}{% endif %}
-                                    {%- if person.isViewer %} <span class="badge rounded-pill competitor-page-you" data-competitor-list-you>{{ 'competitor_page.list.you'|trans }}</span>{% endif %}
+                                    {%- if person.isViewer %} {{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.list.you'|trans, attributes: {'data-competitor-list-you': ''}}, with_context = false) }}{% endif %}
                                     <i class="bi bi-chevron-right text-muted competitor-list-chevron" aria-hidden="true"></i>
                                 </a>
                             </li>
@@ -91,7 +91,7 @@
                                         {%- if lineup.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: lineup.tables}) }}{% endif -%}
                                     </span>
                                     {%- if lineup.tables is not empty %}{{ include('competitor_page/_list_tables.html.twig', {tables: lineup.tables}) }}{% endif %}
-                                    {%- if lineup.isViewers %} <span class="badge rounded-pill competitor-page-you" data-competitor-list-you>{{ 'competitor_page.list.you'|trans }}</span>{% endif %}
+                                    {%- if lineup.isViewers %} {{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.list.you'|trans, attributes: {'data-competitor-list-you': ''}}, with_context = false) }}{% endif %}
                                     <i class="bi bi-chevron-right text-muted competitor-list-chevron" aria-hidden="true"></i>
                                 </a>
                             </li>

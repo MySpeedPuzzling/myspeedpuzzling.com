@@ -8,17 +8,12 @@ $progression-achievements: #8a5a12;
 $progression-achievements-bg: #fdf3e1;
 $progression-competition: #1d6f6b;
 $progression-karma: #b4383a;
-$progression-muted: #5b616d;
+$progression-muted: $text-soft;
 
 // --- Hub ---------------------------------------------------------------------------------------------------------
 
 .progression-hub-group {
-    margin: 1.5rem 2px .5rem;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: $progression-muted;
+    margin: 1.5rem 0 .75rem;
 }
 
 .progression-hub-card {
@@ -36,12 +31,12 @@ $progression-muted: #5b616d;
     text-decoration: none;
 
     & + & {
-        border-top: 1px solid #e3e9ef;
+        border-top: 1px solid $gray-300;
     }
 
     &:hover,
     &:focus-visible {
-        background: #f6f9fc;
+        background: $gray-100;
         color: inherit;
     }
 }
@@ -89,26 +84,9 @@ $progression-muted: #5b616d;
     margin-top: 1.5rem;
     padding: .875rem 1rem;
     border-radius: .75rem;
-    background: #f6f9fc;
+    background: $gray-100;
     font-size: .875rem;
-    color: #4b566b;
-}
-
-// A "?" next to a progression chip or heading: a 44 px tap target around a small icon
-.progression-help {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    margin: -10px -8px;
-    color: $progression-muted;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-        color: #111;
-    }
+    color: $gray-700;
 }
 
 // --- Achievement Points chip: amber, never the indigo level chip -----------------------------------------------------
@@ -133,7 +111,7 @@ $progression-muted: #5b616d;
     color: $progression-muted;
 
     strong {
-        color: #373f50;
+        color: $gray-800;
     }
 }
 
@@ -148,41 +126,18 @@ $progression-muted: #5b616d;
         align-items: center;
         min-height: 44px;
         padding: 0 1rem;
-        border: 1px solid #dae1e7;
+        border: 1px solid $gray-400;
         border-radius: 999px;
-        color: #373f50;
+        color: $gray-800;
         font-size: .875rem;
         text-decoration: none;
 
         &.active {
-            border-color: #373f50;
-            background: #373f50;
-            color: #fff;
+            border-color: $gray-800;
+            background: $gray-800;
+            color: $white;
         }
     }
-}
-
-.achievement-progress {
-    height: 6px;
-    margin: .375rem 0 .25rem;
-    border-radius: 3px;
-    background: #eef0f4;
-
-    > span {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: $primary; // the site's primary - amber only marks Achievement Points (Jan 2026-10-11)
-    }
-}
-
-.achievements-about {
-    padding: .875rem 1rem;
-    border-radius: .75rem;
-    background: $progression-achievements-bg;
-    font-size: .875rem;
-    color: #4b3a14;
-    scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 
 // --- XP history: one block per solve --------------------------------------------------------------------------------
@@ -224,7 +179,7 @@ $progression-muted: #5b616d;
 .xp-history-lines {
     margin: .5rem 0 0;
     padding: .5rem 0 0;
-    border-top: 1px dashed #e3e9ef;
+    border-top: 1px dashed $gray-300;
     list-style: none;
     font-size: .875rem;
 
@@ -250,21 +205,30 @@ $progression-muted: #5b616d;
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 
+// Its formulas keep their own lines and wrap where the tile ends: nothing cut, nothing to scroll sideways
+.methodology-formula {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 // --- Leaderboards tab row (templates/_leaderboards_nav.html.twig) ------------------------------------------------
-// The player profile's underline tabs (.player-tabs, _player-header.scss), stuck under the site header so the boards
+// The shared tabs (_tabs.scss), stuck under the site header so the boards
 // stay one tap apart however far down a board you are. White behind them: rows scroll underneath.
 
 .leaderboards-nav {
     position: sticky;
     top: var(--header-height, 97px);
     z-index: $zindex-sticky - 20;
-    margin: 0 -15px 1.25rem;
-    padding: 0 15px;
-    background: #fff;
+    background: $white;
 
-    @include media-breakpoint-up(md) {
-        margin-inline: 0;
-        padding-inline: 0;
+    // The edges and the shadow of a list scrolling underneath
+    @include media-breakpoint-up(sm) {
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            inset: 0 -.75rem;
+            background: $white;
+        }
     }
-
 }

@@ -22,17 +22,21 @@
 {% set screen_query = as_list ? {page: page} : (group == 'probably' ? {part: part}|merge(after is not null ? {after: after} : {}) : (group == 'choose' and done > 0 ? {done: done} : {})) %}
 <div id="import-pile" data-testid="import-pile" data-group="{{ group }}" data-import-answers-url="{{ path('data_import_puzzle_group', {importId: import.importId, group: group}|merge(screen_query)) }}" data-step-done="{{ step_done ? 'true' : 'false' }}"{% if fresh|default(false) %} data-import-answers-show{% endif %}>
     {% for notice in notices|default([]) %}
-        <div class="alert alert-{{ notice.type }} fs-sm py-2" role="status" data-testid="import-pile-notice" data-type="{{ notice.type }}">
-            {{ notice.text }}
-            {% if notice.kept|default(false) %}
-                <span class="d-block mt-1" data-testid="import-kept-where">{{ 'data_import.puzzles.said.kept_where'|trans }} <a href="{{ path('unlisted_puzzles') }}" class="alert-link">{{ 'unlisted_puzzles.link'|trans }}</a></span>
-            {% endif %}
+        <div role="status" data-testid="import-pile-notice" data-type="{{ notice.type }}">
+            {% embed '_notice.html.twig' with {kind: {success: 'done', warning: 'waiting', danger: 'problem'}[notice.type] ?? 'info', text: notice.text, kept: notice.kept|default(false)} only %}
+                {% block body %}
+                    {% if kept %}<p data-testid="import-kept-where">{{ 'data_import.puzzles.said.kept_where'|trans }}</p>{% endif %}
+                {% endblock %}
+                {% block actions %}
+                    {%- if kept %}<a href="{{ path('unlisted_puzzles') }}" class="notice-link">{{ 'unlisted_puzzles.link'|trans }}</a>{% endif -%}
+                {% endblock %}
+            {% endembed %}
         </div>
     {% endfor %}
     {# One element whatever it says: an answer given on a list (a card taken back) puts what is true now in it #}
     <div id="import-step-done-slot">
     {% if step_done %}
-        <p class="alert alert-success fs-sm" data-testid="import-step-done"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.next.nothing'|trans }}</p>
+        {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.next.nothing'|trans, testid: 'import-step-done'}, with_context = false) }}
     {% endif %}
     </div>
 
@@ -42,7 +46,7 @@
     {% endif %}
 
     {% if as_list %}
-        <h1 class="h3 mb-2">{{ group_title }}</h1>
+        <h1 class="page-title mb-2">{{ group_title }}</h1>
         {% if group == 'found' %}
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.matched'|trans, testid: 'import-explain-matched'}, with_context = false) }}
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wrong_puzzle'|trans, fold: true, summary: 'data_import.explain.wrong_puzzle_summary'|trans, testid: 'import-explain-wrong-puzzle'}, with_context = false) }}

@@ -60,17 +60,21 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         $field = $crawler->filter('input[type="search"][data-model="debounce(300)|searchQuery"]');
         self::assertCount(1, $field);
         self::assertSame('no such puzzle', $field->attr('value'));
-        self::assertCount(0, $crawler->filter('.dropdown-menu.filters [data-model$="searchQuery"]'));
-        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text(), 'The brand alone');
+        self::assertCount(0, $crawler->filter('.filter-sheet [data-model$="searchQuery"]'));
+        self::assertSame('1', $crawler->filter('.filter-pill-count')->text(), 'The brand alone');
         self::assertCount(0, $crawler->filter('.result-table'));
-        self::assertSame($field->attr('id'), $crawler->filter('.result-rows-empty button[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
-        self::assertStringContainsString('No puzzle found', $crawler->filter('.result-rows-empty')->text());
+        $empty = $crawler->filter('.result-rows-empty');
+        self::assertSame('Nothing found for “no such puzzle” with this filter', $empty->filter('.nothing-here-title')->text());
+        self::assertSame('resetFilters', $empty->filter('button.btn-primary')->attr('data-live-action-param'));
+        self::assertSame($field->attr('id'), $empty->filter('button.nothing-here-quiet[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
 
         // Resetting the filters keeps what was typed
         $component->call('resetFilters');
         $crawler = $component->render()->crawler();
         self::assertSame('no such puzzle', $crawler->filter('input[type="search"]')->attr('value'));
-        self::assertCount(0, $crawler->filter('#filtersDropdown sup'));
+        self::assertCount(0, $crawler->filter('.filter-pill-count'));
+        self::assertSame('Nothing found for “no such puzzle”', $crawler->filter('.nothing-here-title')->text());
+        self::assertSame(['search-field#clear'], $crawler->filter('.result-rows-empty button')->extract(['data-action']));
 
         $component->set('searchQuery', '');
         self::assertGreaterThan(0, $component->render()->crawler()->filter('.result-table tr.result-row')->count());
@@ -80,11 +84,11 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
     {
         $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
         $component->setRouteLocale('en');
-        $component->set('manufacturer', 'No such brand');
+        $component->set('piecesCountRange', '99-100');
         $empty = $component->render()->crawler()->filter('.result-rows-empty');
 
-        self::assertStringContainsString('No puzzle found', $empty->text());
-        self::assertSame('Reset filters', $empty->filter('button[data-live-action-param="resetFilters"]')->text());
+        self::assertSame('No puzzle fits this filter', $empty->filter('.nothing-here-title')->text());
+        self::assertSame('Clear all', $empty->filter('button[data-live-action-param="resetFilters"]')->text());
         self::assertCount(1, $empty->filter('button'));
 
         $component->call('resetFilters');

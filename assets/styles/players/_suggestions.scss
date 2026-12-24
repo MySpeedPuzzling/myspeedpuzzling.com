@@ -92,3 +92,15 @@
         width: 100%;
     }
 }
+
+// Before they come (_loading.html.twig): the cards' own boxes in grey
+.players-suggestions .ls {
+    .lb-avatar-img { width: 100%; height: 100%; }
+
+    .players-suggestion-reason { background: none; }
+
+    .btn { border-radius: 50rem; background: $shape-bar; }
+
+    // The last row of cards
+    .ls-slow { min-height: 8.25rem; }
+}

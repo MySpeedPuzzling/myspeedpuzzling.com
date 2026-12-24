@@ -1,5 +1,8 @@
 ---
 paths:
+  - "templates/_progress.html.twig"
+  - "assets/styles/_progress.scss"
+  - "docs/design-system/progress.md"
   - "templates/_numbers.html.twig"
   - "assets/styles/_numbers.scss"
   - "docs/design-system/numbers.md"
@@ -56,3 +59,14 @@ others. Never a new tile look on a page.
   it is compared with. Only on amounts, never on a solving time. Members-only: leave `change` out for everybody else.
 - `icon` comes from the partial's own list; puzzles solved = `puzzle`, never `solved` (that one is "I solved it", not a count).
 - The card follows its own width (container query), not the screen's.
+
+## Progress: how far something is
+
+`_progress.html.twig` + `_progress.scss`, always `include(…, with_context = false)`; design of record
+`docs/design-system/progress.md` (Jan, 2026-12-23). Never Bootstrap's `.progress` or a new bar on a page.
+
+- `you: true` = coral = the reader's own progress; everything else, also another player's, stays grey. No green, no red.
+- The number is text: `name` + `number` over the bar, or already on the page right beside it (then only `percent`).
+- The bar is `aria-hidden` unless it gets a `label` - only where its number is nowhere in words. Never both.
+- A script's target goes in through `fill` and moves `style.width`.
+- Predictions, rank share, charts, difficulty / skill colours, the level ring and medals are not progress bars.

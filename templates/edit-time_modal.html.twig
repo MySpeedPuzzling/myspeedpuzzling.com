@@ -6,24 +6,9 @@
         </div>
 
         <div class="modal-body">
-            {# Group members may edit, but deleting stays with whoever tracked the time #}
-            {% if solved_puzzle.playerId is same as logged_user.profile.playerId %}
-                <div class="mb-3">
-                    <form action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}"
-                          method="post"
-                          class="d-inline"
-                          data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}{% if xp_delete_warning|default(0) > 0 %} {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}{% endif %}"
-                          data-native-confirm-style="destructive"
-                          data-native-confirm-button="{{ 'delete'|trans }}">
-                        <input type="hidden" name="context" value="{{ return_context }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="ci-trash"></i> {{ 'edit_time.delete_button'|trans }}
-                        </button>
-                    </form>
-                </div>
-            {% endif %}
-
-            <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
+            {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time-modal' : null %}
+            {# The page's date picker was made before this form came: the window asks for its own #}
+            <div data-controller="puzzle-add-form datepicker" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
                 <div class="mb-4">
                     {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling'), id_suffix: '-modal'}) }}
                 </div>
@@ -32,6 +17,18 @@
                     form_action: path('edit_time', {timeId: solved_puzzle.timeId, context: return_context}),
                 }) }}
             </div>
+
+            {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}
+            {% if delete_form is not null %}
+                <form id="{{ delete_form }}"
+                      action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}"
+                      method="post"
+                      data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}{% if xp_delete_warning|default(0) > 0 %} {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}{% endif %}"
+                      data-native-confirm-style="destructive"
+                      data-native-confirm-button="{{ 'delete'|trans }}">
+                    <input type="hidden" name="context" value="{{ return_context }}">
+                </form>
+            {% endif %}
         </div>
     </div>
 </turbo-frame>

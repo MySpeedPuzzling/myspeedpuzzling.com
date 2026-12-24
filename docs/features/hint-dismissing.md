@@ -50,17 +50,18 @@ Allows logged-in users to permanently dismiss informational banners (hints) show
 
 | Type | Page | Alert style |
 |------|------|-------------|
-| `marketplace_disclaimer` | Marketplace index | `alert-warning` |
-| `marketplace_settings_checklist` | Marketplace listing (Live Component) | Settings checklist card |
+| `marketplace_disclaimer` | Marketplace, the first of its notices | Tip (`_notice.html.twig`); a guest sees it without × |
+| `marketplace_settings_checklist` | Marketplace, a member without a currency or shipping countries (`sell-swap/_settings_notice.html.twig`) | Tip |
+| `marketplace_at_events` | Marketplace and the own sell/swap list (`marketplace/_events_notice.html.twig`), the last of their notices | Tip |
 | `feature_requests_intro` | Feature requests list | `alert-info` |
 | `guide_statistics_seen`, `guide_leaderboard_seen` | Not banners - "opened from the Getting started guide" flags written by the `mark-seen` Stimulus controller | - |
 | `getting_started_checklist` | Hub ("Getting started" card, newcomers only) | Checklist card - also dismissed by `HubController` itself once every step is done, see `getting-started-guide.md` |
-| `players_country_nudge` | Players page + the player's own profile ("Add your country", only while the player has no country; `Players:CountryNudge` component) | Warm banner with a country select - see `players-page/README.md` |
-| `profile_completion` | The player's own profile ("Complete your profile": missing time zone, `ProfileCompletion` component; never next to Getting started or the country nudge) | Panel with links to the edit-profile fields - see `player-timezone.md` |
-| `collection_barcodes` | The owner's puzzle library ("N puzzles in your collection have no barcode yet", `Collections:BarcodesHint`, only while > 0) | Small light line - see `puzzles-needing-improvement.md` "Scan the barcodes of your puzzles" |
+| `players_country_nudge` | Players page + the player's own profile ("Add your country", only while the player has no country; `Players:CountryNudge` component) | Notice with a country select - see `players-page/README.md` |
+| `profile_completion` | The player's own profile ("Add your time zone", only while it is missing; the profile's one notice, after Getting started and the country) | Notice with a button to the edit-profile field - see `player-timezone.md` |
+| `collection_barcodes` | The owner's puzzle library ("N puzzles in your collection have no barcode yet", `Collections:BarcodesHint`, only while > 0) | Tip - see `puzzles-needing-improvement.md` "Scan the barcodes of your puzzles" |
 | `achievements_explainer` | Achievements reference (`badges_overview`, "How achievements work") | Collapsible hint (below) |
 
-Note: `marketplace_settings_checklist` is only dismissable in the marketplace. The same settings checklist on the sell-swap list detail page (`sell-swap/detail.html.twig`) is always shown without a dismiss option.
+Note: `marketplace_settings_checklist` is only dismissable in the marketplace. On the own sell/swap list the same notice stays until the settings are there. Both pages show one notice at a time (`MarketplaceController`, `SellSwapListDetailController`; `OneNoticeOnSellingPagesTest` walks the order).
 
 ## Collapsible hints (hide, then open again)
 
@@ -74,10 +75,11 @@ opens it again. `assets/controllers/collapsible_hint_controller.js`:
   everybody and cacheable.
 
 ```twig
-<details id="…"{{ dismissed ? '' : ' open' }}
-         {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'your_hint_type', signedIn: logged_in}) }}>
-    <summary>…</summary>
+{% embed '_fold.html.twig' with {fold: {
+    title: …, card: true, open: not dismissed,
+    attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'your_hint_type', signedIn: logged_in}).toArray(),
+}} %}{% block body %}
     …
     <button type="button" {{ stimulus_action('collapsible-hint', 'hide') }}>…</button>
-</details>
+{% endblock %}{% endembed %}
 ```

@@ -14,7 +14,7 @@
 {% set back_url = safe_return_url(app.request.query.get('return'), path('conversations_list')) %}
 {% set back_title = app.request.query.get('return_title') ?? 'messaging.back_to_messages'|trans %}
 
-<div class="card shadow-custom conversation-card" data-controller="messaging conversation-realtime"
+<div class="card conversation-card" data-controller="messaging conversation-realtime"
      data-messaging-today-value="{{ now()|date('Y-m-d') }}"
      data-messaging-today-label-value="{{ 'messaging.day.today'|trans }}"
      data-conversation-realtime-conversation-id-value="{{ conversation.id }}"
@@ -22,12 +22,12 @@
      data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
     <div class="card-header conversation-header d-flex align-items-center gap-2">
         <a href="{{ back_url }}" class="conversation-back web-back btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
-            <i class="ci-arrow-left" aria-hidden="true"></i>
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
             <span class="conversation-back-label text-truncate ms-1">{{ back_title }}</span>
         </a>
 
         <a href="{{ path('player_profile', {playerId: other_player.id}) }}" class="d-flex align-items-center min-width-0 flex-grow-1 text-decoration-none">
-            {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'me-2'}) }}
+            {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'conversation-avatar me-2'}) }}
             <span class="fw-bold text-truncate">{{ player_display_name(other_player.name, other_player.code) }}</span>
         </a>
 
@@ -35,20 +35,19 @@
             <button class="btn btn-sm btn-icon btn-outline-secondary conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: player_display_name(other_player.name, other_player.code), picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
                 {% if conversation.status.value == 'accepted' %}
                     <li>
                         <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#reportConversationModal">
-                            <i class="bi bi-flag me-1"></i> {{ 'messaging.report_conversation'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'messaging.report_conversation'|trans}, with_context = false) }}
                         </button>
                     </li>
-                    <li><hr class="dropdown-divider"></li>
                 {% endif %}
                 <li>
                     <form action="{{ path('block_user', {playerId: other_player.id}) }}" method="post" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
-                        <button type="submit" class="dropdown-item text-danger">
-                            <i class="bi bi-slash-circle me-1"></i> {{ 'blocklist.block_player'|trans }}
+                        <button type="submit" class="dropdown-item">
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
                         </button>
                     </form>
                 </li>
@@ -57,7 +56,7 @@
     </div>
 
     {% if puzzle_context is not null %}
-        <div class="card-body conversation-context border-bottom bg-light py-2 px-3">
+        <div class="card-body conversation-context border-bottom py-2 px-3">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div class="d-flex align-items-center min-width-0">
                     {% if puzzle_context.image %}
@@ -87,8 +86,8 @@
                 </div>
 
                 {% if is_seller and puzzle_context.itemId is defined %}
-                    <div class="d-flex flex-wrap gap-1">
-                        <div class="d-flex flex-wrap gap-1" id="conversation-listing-actions-{{ puzzle_context.itemId }}">
+                    <div class="btn-hit-row">
+                        <div class="btn-hit-row" id="conversation-listing-actions-{{ puzzle_context.itemId }}">
                             {{ include('messaging/_conversation_listing_actions.html.twig') }}
                         </div>
                         {# Its own target: the reserve / sold streams re-render the actions above without the seller's events #}
@@ -96,6 +95,8 @@
                             <div id="conversation-bring-to-event-{{ puzzle_context.itemId }}">
                                 {{ include('messaging/_conversation_bring_to_event.html.twig', {
                                     item_id: puzzle_context.itemId,
+                                    puzzle_name: puzzle_context.name,
+                                    puzzle_image: puzzle_context.image,
                                     reserved: puzzle_context.reserved,
                                     events: bring_to_event,
                                     buyer_id: other_player is not null ? other_player.id.toString() : null,
@@ -134,7 +135,7 @@
                 <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
                 <div class="d-flex justify-content-center gap-2">
                     <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                        <button type="submit" class="btn btn-success">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                         </button>
                     </form>
@@ -151,14 +152,12 @@
             {{ include('messaging/_message_list.html.twig') }}
 
             <div class="text-center py-3 text-muted">
-                <i class="bi bi-hourglass-split d-block mb-2"></i>
+                {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
                 <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}</p>
             </div>
         {% elseif conversation.status.value == 'accepted' %}
             {% if messages is empty %}
-                <div class="text-center py-4 text-muted">
-                    <p>{{ 'messaging.no_messages_yet'|trans }}</p>
-                </div>
+                {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
             {% else %}
                 {{ include('messaging/_message_list.html.twig') }}
             {% endif %}
@@ -167,7 +166,7 @@
 
     {# Shown while the reader is scrolled up; counts messages that arrived meanwhile (messaging_controller.js) #}
     <div class="chat-jump-anchor">
-        <button type="button" class="chat-jump btn btn-light shadow-sm" hidden
+        <button type="button" class="chat-jump btn btn-icon btn-outline-secondary" hidden
                 data-messaging-target="jump" data-action="messaging#jumpToLatest"
                 aria-label="{{ 'messaging.jump_to_latest'|trans }}" title="{{ 'messaging.jump_to_latest'|trans }}">
             <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -188,7 +187,7 @@
                     <i class="bi bi-send" aria-hidden="true"></i>
                 </button>
             </form>
-            <div class="text-muted d-none d-lg-block mt-1" style="font-size: 0.7rem;"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+            <div class="text-muted d-none d-lg-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
         </div>
     {% endif %}
 </div>
@@ -204,14 +203,11 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="reportReason" class="form-label">{{ 'messaging.report_reason'|trans }}</label>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'messaging.report_reason'|trans, for: 'reportReason'}, with_context: false) }}
                             <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"></textarea>
                         </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'messaging.cancel'|trans }}</button>
-                        <button type="submit" class="btn btn-danger">{{ 'messaging.report_submit'|trans }}</button>
+                        {{ include('form/_end.html.twig', {main: 'messaging.report_submit'|trans, cancel: {words: 'messaging.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
                     </div>
                 </form>
             </div>

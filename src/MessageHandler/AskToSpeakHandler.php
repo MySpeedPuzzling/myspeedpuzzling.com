@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVoices;
+use SpeedPuzzling\Web\Services\Stage\StageGuests;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -35,6 +36,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * 4. Fewer than LoungeVoices::MAX_OPEN open, hands not forced and not `handOnly`: the voice opens (a raised hand of
  *    theirs is lowered). Otherwise their hand is raised (or stays where it is in line) - the answer says their place.
  * Hosts are never counted (`h:*`, no rows).
+ *
+ * **A guest standing on the stage** (StageGuests) who turned their own microphone off opens it again at once: the stage
+ * is its own room - a closed lounge, forced hands and the lounge's count do not hold them back (their Raise hand stays a hand).
  */
 #[AsMessageHandler]
 readonly final class AskToSpeakHandler
@@ -48,6 +52,7 @@ readonly final class AskToSpeakHandler
         private LiveVideoVoices $liveVideoVoices,
         private LoungeDays $loungeDays,
         private LoungeAccess $loungeAccess,
+        private StageGuests $stageGuests,
         private ClockInterface $clock,
     ) {
     }
@@ -70,6 +75,13 @@ readonly final class AskToSpeakHandler
         // open while nobody hears them
         if ($refusal === null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== []) {
             $refusal = 'still_solving';
+        }
+
+        // On the stage (their own microphone off): its own room, whatever the lounge's switch
+        $onStage = $message->handOnly === false && $this->stageGuests->shownAmong($day, [$participantId]) !== [];
+
+        if ($refusal === 'closed' && $onStage) {
+            $refusal = null;
         }
 
         if ($refusal !== null) {
@@ -106,7 +118,7 @@ readonly final class AskToSpeakHandler
 
         $hand = $this->onlineRaisedHandRepository->of($scope, $participantId);
 
-        if ($message->handOnly === false && $day->handsForced() === false && $open < LoungeVoices::MAX_OPEN) {
+        if ($onStage || ($message->handOnly === false && $day->handsForced() === false && $open < LoungeVoices::MAX_OPEN)) {
             if ($hand !== null) {
                 $this->onlineRaisedHandRepository->delete($hand);
             }

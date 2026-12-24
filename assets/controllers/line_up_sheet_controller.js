@@ -7,7 +7,8 @@ import { Modal } from 'bootstrap';
  * a trigger (the card's "with Anna ▾" chip, "Choose people…", a list's "Estimates for" control) loads its url into the
  * sheet's frame and opens it - a popover anchored under the trigger from 576 px, Bootstrap's bottom sheet below. The
  * same controller sits on the sheet itself: a row calls `chosen` and the sheet closes while the card's frame (or the
- * page) updates behind it. The skeleton shows only when the answer is slow (CSS delay) - no blip for a fast one.
+ * page) updates behind it. Grey shapes stand in the frame until its answer is there; one that takes long or fails says so
+ * with "Try again" (loading_place_controller.js). The same list opened again keeps its rows meanwhile.
  * The apps never get here: their triggers are links to native sheets.
  */
 export default class extends Controller {
@@ -20,6 +21,8 @@ export default class extends Controller {
         // On the sheet itself: an "Estimates for" row posts - close at once, the page refreshes behind it
         if (this.element.id === 'line-up-sheet') {
             this.element.addEventListener('submit', () => this.chosen());
+            // Rows already there stay when they cannot be loaded anew - never Turbo's "Content missing" over them
+            this.element.addEventListener('turbo:frame-missing', (event) => event.preventDefault());
         }
     }
 
@@ -37,13 +40,12 @@ export default class extends Controller {
             frame.hidden = !active;
 
             if (active) {
-                sheet.classList.add('lu-sheet--loading');
-                frame.addEventListener('turbo:frame-load', () => sheet.classList.remove('lu-sheet--loading'), { once: true });
-
-                if (frame.getAttribute('src') === this.urlValue) {
+                if (frame.getAttribute('src') === this.urlValue && frame.querySelector('.lu-chooser') !== null) {
                     frame.reload();
                 } else {
-                    frame.innerHTML = '';
+                    frame.replaceChildren(sheet.querySelector('[data-line-up-sheet-waiting]').content.cloneNode(true));
+                    // An address that did not load before loads only when it is set anew
+                    frame.removeAttribute('src');
                     frame.setAttribute('src', this.urlValue);
                 }
             }

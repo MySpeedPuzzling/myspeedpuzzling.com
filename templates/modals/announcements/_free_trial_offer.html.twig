@@ -12,34 +12,33 @@
     data-autoshow-modal-seen-url-value="{{ path('announcement_modal_seen') }}"
     data-autoshow-modal-name-value="{{ announcement.value }}"
 >
-    <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header border-0 pb-0">
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
             </div>
 
-            <div class="modal-body text-center pt-0 px-4 pb-4">
-                <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="110" height="104" class="mb-3" loading="lazy">
+            <div class="modal-body text-center pt-0 px-4">
+                <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="110" height="104" class="mb-3 free-trial-mascot" loading="lazy">
 
                 <h5 class="modal-title h4 mb-2" id="announcement-modal-title">{{ 'free_trial.offer_modal.title'|trans({'%days%': trial_days}) }}</h5>
 
                 <p class="mb-2">{{ 'free_trial.offer_modal.text'|trans }}</p>
 
-                <p class="fw-medium mb-4">{{ 'free_trial.offer.reassurance'|trans }}</p>
+                <p class="fw-medium mb-0">{{ 'free_trial.offer.reassurance'|trans }}</p>
 
-                <div class="d-flex flex-column align-items-center gap-2">
-                    {{ include('membership/_free_trial_start_form.html.twig', {
-                        source: 'offer_modal',
-                        label: 'free_trial.offer.button'|trans,
-                        return: app.request.requestUri,
-                    }) }}
-
-                    <a href="{{ path('membership') }}" class="btn btn-link btn-sm">{{ 'free_trial.offer_modal.what_do_i_get'|trans }}</a>
-
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'free_trial.offer_modal.later'|trans }}</button>
-                </div>
-
+                {{ include('membership/_free_trial_start_form.html.twig', {source: 'offer_modal', return: app.request.requestUri, id: 'free-trial-offer'}) }}
                 <p class="text-muted small mt-3 mb-0">{{ 'free_trial.offer_modal.find_it_later'|trans }}</p>
+            </div>
+            <div class="modal-footer">
+                {% set main %}<i class="bi bi-gift" aria-hidden="true"></i>{{ 'free_trial.offer.button'|trans }}{% endset %}
+                {{ include('form/_end.html.twig', {
+                    main: main,
+                    main_attributes: {form: 'free-trial-offer'},
+                    second: {words: 'free_trial.offer_modal.what_do_i_get'|trans, href: path('membership')},
+                    cancel: {words: 'free_trial.offer_modal.later'|trans, attributes: {'data-bs-dismiss': 'modal'}},
+                    class: 'form-end-column',
+                }, with_context: false) }}
             </div>
         </div>
     </div>

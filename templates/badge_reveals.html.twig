@@ -5,7 +5,7 @@
 {% block content %}
     {# Back to ?return= or the own profile (design-spec §3) #}
     {{ include('_page_crumbs.html.twig', {levels: [], back: {name: player_display_name(logged_user.profile.playerName, logged_user.profile.code), url: path('player_profile', {playerId: logged_user.profile.playerId})}}) }}
-    <h1 class="h2">{{ 'badges.reveals.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'badges.reveals.title'|trans }}</h1>
 
     {% if badges|length > 0 %}
         {# Every earned-but-unrevealed badge as its own little puzzle: a tap flies the pieces in, the icon piece clicks in

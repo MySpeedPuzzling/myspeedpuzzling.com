@@ -10,6 +10,9 @@ use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeParticipantApi;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Services\Stage\StageGuests;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
+use SpeedPuzzling\Web\Value\LoungeDay;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +23,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * `{action: open|hand|stop}` → `{done: true, status: open|hand|off, position}` or `{done: false, refused}` (200):
  * `open` = "Microphone" (heard at once while a place is free and hands are not forced, else in line), `hand` = "Raise
  * hand", `stop` = microphone off / hand down. **The server decides** (AskToSpeakHandler under the lounge's lock); the
- * page publishes its microphone only while `venue` lists it. Every change signals `online.venue` after the commit.
+ * page publishes its microphone only while `venue` lists it. Every change signals `online.venue` after the commit - and
+ * `online.stage` for a guest standing on the stage: their own microphone off keeps them there, muted (StageGuests), and
+ * the stage's pages say so at once.
  */
 final class ApiLoungeVoiceController extends AbstractController
 {
@@ -28,6 +33,8 @@ final class ApiLoungeVoiceController extends AbstractController
         private readonly LoungeParticipantApi $lounge,
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeSignal $signal,
+        private readonly StageGuests $stageGuests,
+        private readonly StageSignal $stageSignal,
     ) {
     }
 
@@ -59,6 +66,9 @@ final class ApiLoungeVoiceController extends AbstractController
 
             if ($changed === true) {
                 $this->signal->venueChanged($day);
+                // Their own microphone off keeps a guest on the Stage, muted (StageGuests - in the public stage meeting
+                // too: nothing for StageMeetingRemoval to tidy)
+                $this->stageChangedIfStanding($day, $participantId);
             }
 
             return $this->lounge->json(['done' => true, 'status' => 'off', 'position' => null]);
@@ -84,7 +94,17 @@ final class ApiLoungeVoiceController extends AbstractController
 
         assert($answer instanceof LoungeVoiceAnswer);
         $this->signal->venueChanged($day);
+        // "Raise hand" gives up an open microphone (AskToSpeakHandler) - a guest on the Stage stays there, muted
+        $this->stageChangedIfStanding($day, $participantId);
 
         return $this->lounge->json(['done' => true, ...$answer->toArray()]);
+    }
+
+    // Their stage tile says "Muted" or speaks again: the stage's pages read it now (one statement, only on a tap)
+    private function stageChangedIfStanding(LoungeDay $day, string $participantId): void
+    {
+        if ($this->stageGuests->shownAmong($day, [$participantId]) !== []) {
+            $this->stageSignal->changed($day);
+        }
     }
 }

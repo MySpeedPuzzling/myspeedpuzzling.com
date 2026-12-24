@@ -1,10 +1,10 @@
 {#
     The floating bar of a list page while puzzles are selected (collection_selection_controller.js,
     docs/features/collections/bulk-actions.md). Its buttons post the selected ids into the modal frame - never in the
-    URL. Expects `actions`: a list of {label, icon, url, short?, danger?, menu?, new_tab?}; the first one stays on phones
+    URL. Expects `actions`: a list of {label, icon, url, short?, danger?, asks?, menu?, new_tab?}; the first one stays on phones
     (with its `short` label when it has one), the rest go behind ⋯ there. `menu`: behind ⋯ on every screen (the bar stays
     one line on a laptop). `new_tab`: a page of its own, not the modal - posted without Turbo into a new tab, so this page
-    and its selection stay (the shelf labels).
+    and its selection stay (the shelf labels). `danger` and `asks`: a question opens (_question_window.html.twig).
 #}
 {% set menu_actions = actions|filter(action => action.menu ?? false) %}
 <form method="post" class="collection-selection-bar shadow-lg" hidden
@@ -15,19 +15,19 @@
     <div data-collection-selection-target="inputs"></div>
 
     <div class="collection-selection-bar-inner">
-        <button type="button" class="btn btn-sm btn-link text-body p-1" data-action="collection-selection#clear"
+        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-action="collection-selection#clear"
                 title="{{ 'collection_selection.clear'|trans }}" aria-label="{{ 'collection_selection.clear'|trans }}">
             <i class="bi bi-x-lg"></i>
         </button>
         <span class="fw-semibold text-nowrap" data-collection-selection-target="count" aria-live="polite"></span>
-        <button type="button" class="btn btn-sm btn-link px-1 text-nowrap d-none d-sm-inline-block" data-action="collection-selection#selectAll"
+        <button type="button" class="btn btn-sm btn-quiet text-nowrap d-none d-sm-inline-block" data-action="collection-selection#selectAll"
                 title="{{ 'collection_selection.select_all_title'|trans }}">
             {{ 'collection_selection.select_all'|trans }}
         </button>
 
         <div class="collection-selection-actions">
             {% for action in actions|filter(action => not (action.menu ?? false)) %}
-                <button type="submit" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}
+                <button type="submit" formaction="{{ action.url }}"{{ (action.danger ?? action.asks ?? false) ? ' data-modal-size="modal-question"' }}{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}
                         class="btn btn-sm text-nowrap {{ loop.first ? 'btn-primary' : ((action.danger ?? false) ? 'btn-outline-danger' : 'btn-outline-primary') ~ ' d-none d-sm-inline-block' }}">
                     {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}
                     {%- if loop.first and action.short is defined -%}
@@ -40,20 +40,21 @@
 
             {# Phones: Select all and every action but the first behind ⋯ - larger screens: the `menu` ones #}
             <div class="dropup{{ menu_actions is empty ? ' d-sm-none' }}">
-                <button type="button" class="btn btn-sm btn-icon btn-outline-primary" data-bs-toggle="dropdown"
+                <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-bs-toggle="dropdown"
                         aria-expanded="false" aria-label="{{ 'collection_selection.more_actions'|trans }}">
-                    <i class="ci-menu"></i>
+                    <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'collection_selection.more_actions'|trans}, with_context = false) }}>
                     <li class="d-sm-none">
                         <button type="button" class="dropdown-item" data-action="collection-selection#selectAll">
-                            <i class="bi bi-check2-all me-1"></i>{{ 'collection_selection.select_all'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-check2-all', label: 'collection_selection.select_all'|trans}, with_context = false) }}
                         </button>
                     </li>
                     {% for action in actions|slice(1) %}
+                        {% if action.danger ?? false %}<li{{ (action.menu ?? false) ? '' : ' class="d-sm-none"' }}><hr class="dropdown-divider"></li>{% endif %}
                         <li{{ (action.menu ?? false) ? '' : ' class="d-sm-none"' }}>
-                            <button type="submit" class="dropdown-item {{ (action.danger ?? false) ? 'text-danger' }}" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}>
-                                {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}{{ action.label }}
+                            <button type="submit" class="dropdown-item {{ (action.danger ?? false) ? 'action-list-danger' }}" formaction="{{ action.url }}"{{ (action.danger ?? action.asks ?? false) ? ' data-modal-size="modal-question"' }}{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}>
+                                {{ include('action_list/_line.html.twig', {icon: action.icon, label: action.label}, with_context = false) }}
                             </button>
                         </li>
                     {% endfor %}

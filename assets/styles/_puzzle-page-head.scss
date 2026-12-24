@@ -4,6 +4,8 @@
 
 $puzzle-head-text: $gray-700;
 $puzzle-head-chip-ground: $gray-200;
+// From the box to the name under it
+$puzzle-head-gap: .75rem;
 
 .puzzle-head {
     position: relative;
@@ -18,7 +20,7 @@ $puzzle-head-chip-ground: $gray-200;
     display: flex;
     justify-content: center;
     width: 100%;
-    margin-bottom: .75rem;
+    margin-bottom: $puzzle-head-gap;
 
     img {
         display: block;
@@ -50,15 +52,18 @@ $puzzle-head-chip-ground: $gray-200;
     position: relative;
     display: flex;
     border-radius: 8px;
-    box-shadow: 0 6px 18px rgba($gray-900, .16);
+    @include picture-light-shadow;
 
+    // As large as the box and the room its light has around it; the picture is drawn at the box's size inside. 2rem at the
+    // sides: a wide box leaves 35px there on a 320px phone, and past the screen's edge the page would slide sideways
     &::before {
+        @include picture-light;
+        @include picture-light-ends($puzzle-head-gap);
         content: '';
         position: absolute;
-        inset: 8px 0 -8px;
-        background: var(--puzzle-head-light) center / cover no-repeat;
-        filter: blur(20px) saturate(1.15);
-        opacity: .75;
+        inset: -2.5rem -2rem (-$puzzle-head-gap);
+        padding: 2.5rem 2rem $puzzle-head-gap;
+        background: var(--puzzle-head-light) center / cover no-repeat content-box;
         pointer-events: none;
     }
 
@@ -88,7 +93,6 @@ $puzzle-head-chip-ground: $gray-200;
     }
 }
 
-// Above the light, which reaches down to the name
 .puzzle-head-info {
     position: relative;
     width: 100%;

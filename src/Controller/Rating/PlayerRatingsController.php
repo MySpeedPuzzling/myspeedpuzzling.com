@@ -20,7 +20,14 @@ final class PlayerRatingsController extends AbstractController
     }
 
     #[Route(
-        path: '/en/player/{playerId}/ratings',
+        path: [
+            'cs' => '/profil-hrace/{playerId}/hodnoceni',
+            'en' => '/en/player/{playerId}/ratings',
+            'es' => '/es/perfil-jugador/{playerId}/calificaciones',
+            'ja' => '/ja/プレイヤー-プロフィール/{playerId}/評価',
+            'fr' => '/fr/profil-joueur/{playerId}/evaluations',
+            'de' => '/de/spieler-profil/{playerId}/bewertungen',
+        ],
         name: 'player_ratings',
     )]
     public function __invoke(string $playerId, Request $request): Response

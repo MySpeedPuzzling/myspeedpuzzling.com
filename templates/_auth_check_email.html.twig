@@ -9,13 +9,15 @@
    Parameters: sent_to (translated "We sent ... to"), email, resent (bool),
    resent_message, webmail (WebmailProvider|null), change_href, resend_action,
    resend_csrf_id, resend_label, resend_wait_label (optional), return_path
-   (optional). #}
+   (optional), alert (translated, optional: takes the place of resent). #}
 {{ include('_auth_back_link.html.twig', {href: back_href|default(path('login'))}) }}
 
 <h1 class="auth-title">{{ 'auth.check_email.title'|trans }}</h1>
 
-{% if resent %}
-    <div class="alert alert-success mt-2" role="status">{{ resent_message }}</div>
+{% if alert|default(null) %}
+    <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: alert}, with_context = false) }}</div>
+{% elseif resent %}
+    <div role="status">{{ include('_notice.html.twig', {kind: 'done', text: resent_message}, with_context = false) }}</div>
 {% endif %}
 
 <p class="auth-sent-to mt-2">{{ sent_to }}</p>

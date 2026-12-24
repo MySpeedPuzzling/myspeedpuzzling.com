@@ -5,7 +5,7 @@
     page to index.
 #}
 
-{% block title %}{{ 'players.card.meta_title'|trans({'%name%': player_display_name(player.playerName, player.code)}) }}{% endblock %}
+{% block title %}{{ 'players.card.meta_title'|trans({'%name%': profile_head_name(player)}) }}{% endblock %}
 
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
@@ -18,10 +18,10 @@
 {% block content %}
     <div class="players-card-page">
         <a class="players-card-page-back web-back" href="{{ path('players') }}">
-            <i class="ci-arrow-left" aria-hidden="true"></i> {{ 'puzzlers.title'|trans }}
+            <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'puzzlers.title'|trans }}
         </a>
 
-        <h1 class="players-card-page-title">{{ 'players.card.title'|trans }}</h1>
+        <h1 class="page-title players-card-page-title">{{ 'players.card.title'|trans }}</h1>
 
         <turbo-frame id="player-card">
             {{ include('players/_card.html.twig') }}

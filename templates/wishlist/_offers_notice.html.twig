@@ -1,0 +1,18 @@
+{#
+    The owner's notice above the wishlist (docs/features/wishlist-availability.md): how many of its puzzles are on the
+    marketplace, linked to the marketplace filtered to them. A Wishlist collection passes its own `offers_text`: it is a part
+    of the wishes. The account's e-mail notice goes first (DESIGN.md "The One Notice Rule").
+#}
+{% if not logged_user.profile.emailNeedsAttention|default(false) and wishlist_availability.isOwnList and wishlist_availability.puzzlesOnMarketplace > 0 %}
+    {% set shipped = wishlist_availability.puzzlesShippedToViewer %}
+    {% embed '_notice.html.twig' with {
+        kind: 'info',
+        icon: 'offer',
+        button: {url: path('marketplace', {onMyWishlist: 1, shipToMyCountry: shipped > 0 ? 1 : null}), label: 'wishlist_availability.banner.see_on_marketplace'|trans},
+        testid: 'wishlist-offers',
+        words: offers_text|default('wishlist_availability.banner.marketplace')|trans({'%count%': wishlist_availability.puzzlesOnMarketplace, '%total%': items|length}),
+        shipped: wishlist_availability.viewerHasCountry ? 'wishlist_availability.banner.shipped'|trans({'%count%': shipped}) : null,
+    } only %}
+        {% block body %}<p>{{ words|raw }}{% if shipped %} {{ shipped }}{% endif %}</p>{% endblock %}
+    {% endembed %}
+{% endif %}

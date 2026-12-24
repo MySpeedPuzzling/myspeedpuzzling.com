@@ -44,14 +44,16 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
   (group-time-editing.md).
 - **The profile page's `<head>` follows the player's own setting** (`PlayerProfile::$isPrivateProfile`,
   the raw flag): title, description, `og:image`, robots and JSON-LD stay anonymous even for an
-  allowed friend, so nothing their browser shares or unfurls carries an identity. The API's
+  allowed friend, so nothing their browser shares or unfurls carries an identity. The page titles of her
+  other pages (calendar, statistics, achievements, galleries, library and its lists, player card) do the same:
+  `profile_head_name(player)` in `title` and `native_title`, never `player_display_name()`. The API's
   `is_private` field reports the same raw setting.
 - **Shared cache**: `PrivateProfileRevealedCacheSubscriber` forces `private, no-store` on any
   response rendered for a viewer who is on somebody's list.
 - **Share image** `/result-image/{timeId}` is public and cached in storage: it follows the player's
   *own* setting, never the viewer (separate `-hidden.png` path so a copy rendered while public is
   not served).
-- **UI**: edit profile -> Visibility -> "Choose who can see me" -> `/en/who-can-see-my-profile`
+- **UI**: edit profile -> Visibility -> "Choose who can see me" -> `/{_locale}/who-can-see-my-profile`
   (`Controller/PrivateProfile/*`): player picker, one-click suggestions from players the owner
   follows, list with Remove. Adding is members-only like the private profile itself; removing never is: after a
   membership has ended the page still opens (and Privacy still links it) with the list and Remove, without the picker.

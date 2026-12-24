@@ -1,24 +1,11 @@
 {% set context = context|default('detail') %}
-{% if puzzle_id in puzzle_statuses.wishlist %}
-    <li>
-        <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle_id}) }}"
-              method="post"
-              class="d-inline"
-              data-turbo="true">
-            <input type="hidden" name="context" value="{{ context }}">
-            <button type="submit" class="dropdown-item text-danger">
-                {# A plain line: red would say "on" on the way to take it off #}
-                {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.remove.button'|trans }}
-            </button>
-        </form>
-    </li>
-{% elseif puzzle_id not in puzzle_statuses.collection and puzzle_id not in puzzle_statuses.borrowed %}
+{% if puzzle_id not in puzzle_statuses.wishlist and puzzle_id not in puzzle_statuses.collection and puzzle_id not in puzzle_statuses.borrowed %}
     <li>
         <a class="dropdown-item"
            href="{{ path('wishlist_add', {puzzleId: puzzle_id}) }}"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.add.button'|trans }}
+            {{ include('action_list/_line.html.twig', {icon: 'wish', label: 'wish_list.add.button'|trans}, with_context = false) }}
         </a>
     </li>
 {% endif %}

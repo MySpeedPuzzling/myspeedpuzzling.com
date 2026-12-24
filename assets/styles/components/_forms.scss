@@ -72,13 +72,6 @@ input[type="search"]::-webkit-search-results-decoration {
     }
   }
 }
-.was-validated .password-toggle .form-control:invalid,
-.was-validated .password-toggle .form-control.is-invalid,
-.was-validated .password-toggle .form-control:valid,
-.was-validated .password-toggle .form-control.is-valid {
-  padding-right: 4rem;
-  & + .password-toggle-btn { right: 2.1rem; }
-}
 
 
 // Checkboxes and radios
@@ -116,50 +109,6 @@ input[type="search"]::-webkit-search-results-decoration {
   .form-check-label {
     margin-top: .1875rem;
   }
-}
-
-
-// Form validation
-
-.valid-tooltip,
-.invalid-tooltip {
-  position: static;
-  margin-top: .25rem;
-}
-.valid-tooltip {
-  color: $success;
-}
-.invalid-tooltip {
-  color: $danger;
-}
-.was-validated {
-  .form-control:invalid,
-  .form-control.is-invalid,
-  .form-check-input:invalid,
-  .form-check-input.is-invalid {
-    &~.invalid-tooltip { display: table; }
-  }
-  .form-control:valid,
-  .form-control.is-valid,
-  .form-check-input:valid,
-  .form-check-input.is-valid {
-    &~.valid-tooltip { display: table; }
-  }
-  .form-control:valid,
-  .form-control.is-valid,
-  .form-select:valid,
-  .form-select.is-valid {
-    border-color: $input-border-color !important;
-  }
-}
-.was-validated .form-check-input:valid ~ .form-check-label,
-.was-validated .form-check-input.is-valid ~ .form-check-label {
-  color: inherit;
-}  
-.was-validated .form-check-input:valid:checked,
-.was-validated .form-check-input.is-valid:checked {
-  border-color: $form-check-input-checked-border-color;
-  background-color: $form-check-input-checked-bg-color;
 }
 
 
@@ -285,6 +234,13 @@ input[type="search"]::-webkit-search-results-decoration {
     color: $gray-500;
     font-size: $font-size-xl;
     line-height: 100%;
+
+    // As high as the glyph: the area keeps its height when a photo is taken out
+    .bi {
+      display: block;
+
+      &::before { vertical-align: top; }
+    }
   }
 
   .file-drop-preview {
@@ -451,18 +407,19 @@ input[type="search"]::-webkit-search-results-decoration {
   border: 2px solid $primary;
 }
 
-.result-photos-cover {
+// Only the first photo shows it, on its lower edge. A tile is 66px wide on a phone: the word keeps one line
+.label-pill.result-photos-cover {
   display: none;
   position: absolute;
-  left: 3px;
-  bottom: 3px;
-  padding: 2px 4px;
-  background: $primary;
-  color: $white;
-  font-size: .5625rem;
+  left: 2px;
+  bottom: 2px;
+  max-width: calc(100% - 4px);
+  padding-inline: 3px;
+  font-size: .625rem;
+  white-space: nowrap;
   pointer-events: none;
 
-  .is-cover > & { display: inline-block; }
+  .is-cover > & { display: inline-flex; }
 }
 
 // × in the corner - a 28 px target that reaches past the tile (44 px with the gap around it)
@@ -487,18 +444,9 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
-// Uploading: a thin bar along the bottom; waiting / failed: a short word over a dimmed photo
+// Uploading: the bar over the photo's lower edge, above the cover's label; waiting / failed: a short word over a dimmed photo
 .result-photos-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 0;
-  background: $primary;
-  border-radius: 0 0 0 $border-radius;
-  transition: width .2s linear;
-  pointer-events: none;
-
+  .is-cover > & { bottom: 1.375rem; }
   .is-done > &, .is-failed > &, .is-retry > &, .is-waiting > & { display: none; }
 }
 

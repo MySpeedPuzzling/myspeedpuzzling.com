@@ -51,6 +51,6 @@ final class PlayersSearchPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers?search=Zyxwvut');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Try a part of the name or the #code', $crawler->filter('.players-search-message')->text());
+        self::assertStringContainsString('Try a part of the name or the #code', $crawler->filter('.players-search .nothing-here-text')->text());
     }
 }

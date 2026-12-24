@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -40,15 +41,46 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
 
         $crawler = $component->render()->crawler();
         self::assertCount(2, $crawler->filter('[data-testid="team-link"]'));
-        self::assertCount(1, $crawler->filter('#only-my-teams'), 'The switch is offered to a signed-in player without membership');
+        self::assertCount(1, $crawler->filter('button#filter-mine[aria-pressed="false"]'), 'The pill is offered to a signed-in player without membership');
+        self::assertCount(1, $crawler->filter('[data-testid="filters-locked"]'), 'The others are for members');
         self::assertStringContainsString('My pairs only', $crawler->text());
 
-        $component->set('onlyMyTeams', true);
+        $component->call('toggleFilter', ['filter' => 'mine']);
 
         $crawler = $component->render()->crawler();
         $links = $crawler->filter('[data-testid="team-link"]');
         self::assertCount(1, $links);
-        self::assertStringContainsString('Admin User', $crawler->filter('tr.table-active-player')->text());
+        self::assertStringContainsString('Admin User', $crawler->filter('tr.is-own')->text());
+    }
+
+    /**
+     * A filter that leaves nothing says so and offers the way back - "Nobody has a time yet" would not be true
+     */
+    public function testAFilterThatLeavesNoPairSaysSoAndIsClearedAtOnce(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->addPairTime('auth0|fav004', ['#admin'], PuzzleFixture::PUZZLE_1000_01);
+
+        $component = $this->createLiveComponent('PuzzleTimes', [
+            'puzzleId' => PuzzleFixture::PUZZLE_1000_01,
+            'piecesCount' => 1000,
+            'category' => 'duo',
+        ], $client);
+        $component->setRouteLocale('en');
+        $pairs = $component->render()->crawler()->filter('tr.times-row')->count();
+        self::assertGreaterThan(0, $pairs);
+
+        $component->set('onlyMyTeams', true);
+        $crawler = $component->render()->crawler();
+
+        self::assertCount(0, $crawler->filter('tr.times-row'));
+        self::assertCount(0, $crawler->filter('[data-testid="be-first-to-solve"]'));
+        self::assertSame('Nobody fits this filter', $crawler->filter('[data-testid="nothing-found"] .nothing-here-title')->text());
+        self::assertSame('resetFilters', $crawler->filter('[data-testid="nothing-found"] button.btn-primary')->attr('data-live-action-param'));
+
+        $component->call('resetFilters');
+        self::assertCount($pairs, $component->render()->crawler()->filter('tr.times-row'));
     }
 
     public function testGuestIsNotOfferedTheSwitch(): void
@@ -62,7 +94,7 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
-        self::assertCount(0, $component->render()->crawler()->filter('#only-my-teams'));
+        self::assertCount(0, $component->render()->crawler()->filter('#filter-mine'));
     }
 
     public function testProfileListsCanBeNarrowedToOnePair(): void
@@ -79,6 +111,9 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
+        self::assertCount(0, $component->render()->crawler()->filter('select[data-model="team"]'), 'Solo results belong to no pair');
+
+        $component->set('category', 'duo');
         $crawler = $component->render()->crawler();
         $options = $crawler->filter('select[data-model="team"] option');
         // "All" + the two pairs, the one with more results first, each named by the other person
@@ -86,10 +121,10 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         self::assertStringContainsString('Admin User (2)', $options->eq(1)->text());
         self::assertStringContainsString('Grandma (1)', $options->eq(2)->text());
 
-        $component->set('category', 'duo');
         $component->set('team', $otherPairTeamId);
 
         $html = $component->render()->toString();
+        self::assertSame('Grandma', new Crawler($html)->filter('#filter-team-on .filter-pill-words')->text());
         self::assertStringContainsString('Grandma', $html);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1500_01, $html);
         self::assertStringContainsString(PuzzleFixture::PUZZLE_2000, $html);

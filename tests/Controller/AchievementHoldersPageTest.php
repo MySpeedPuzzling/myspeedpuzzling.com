@@ -69,7 +69,7 @@ final class AchievementHoldersPageTest extends WebTestCase
         self::assertStringContainsString('3 puzzlers', $crawler->filter('#tier-1 .achievement-tier-section-count')->text());
         // Counted but never listed: said as such, not as a list one could open
         self::assertStringContainsString('+1 puzzler whose profile is not listed', $crawler->filter('#tier-1')->text());
-        self::assertSelectorNotExists('#tier-1 .holder-more-button');
+        self::assertSelectorNotExists('#tier-1 .show-more-button');
     }
 
     public function testAnUnlistedFirstHolderLeavesNobodyWithTheTrophy(): void
@@ -245,18 +245,19 @@ final class AchievementHoldersPageTest extends WebTestCase
         self::assertCount(30, $crawler->filter('#tier-1 .holder-row'));
         // A holder's name opens the profile as a page, not inside the frame ("Content missing")
         self::assertSame('_top', $crawler->filter('turbo-frame#holders-tier-1')->attr('target'));
-        // 15 more listed: one "Show all 45" (no "Show 100 more" below 100), loading only this tier's frame
-        $buttons = $crawler->filter('#tier-1 turbo-frame#holders-tier-1 .holder-more-button');
+        // 15 more listed: the button says so and brings them all, loading only this tier's frame
+        $buttons = $crawler->filter('#tier-1 turbo-frame#holders-tier-1 .show-more-button');
         self::assertCount(1, $buttons);
-        self::assertSame('Show all 45', trim($buttons->text()));
+        self::assertSame('Show 15 more', trim($buttons->text()));
         self::assertSame('holders-tier-1', $buttons->attr('data-turbo-frame'));
         self::assertSame('nofollow', $buttons->attr('rel'));
+        self::assertSame('30 of 45', trim($crawler->filter('#tier-1 .show-more-count')->text()));
 
         $crawler = $browser->request('GET', (string) $buttons->attr('href'), server: ['HTTP_TURBO_FRAME' => 'holders-tier-1']);
 
         self::assertResponseIsSuccessful();
         self::assertCount(45, $crawler->filter('#holders-tier-1 .holder-row'));
-        self::assertSelectorNotExists('#holders-tier-1 .holder-more-button');
+        self::assertSelectorNotExists('#holders-tier-1 .show-more-button');
         self::assertSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
     }
 

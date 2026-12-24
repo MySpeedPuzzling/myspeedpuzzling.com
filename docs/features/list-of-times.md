@@ -1,0 +1,108 @@
+# The list of times
+
+One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`),
+Records (`LadderTable`), the results of an event's round and, with a number instead of a time, the MSP Rating and the progress boards.
+Not the host's pages, displays, embeds and prints: they keep `lb-table`.
+
+Code: `templates/times/`, `assets/styles/_times.scss`. What the puzzle page shows and in which order (top 100, one's own row
+with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
+
+## The look
+
+- One list, three looks by **the width of the list itself** (container queries), not of the screen: beside the puzzle's own
+  column a list is 575 px wide on a screen of 992 px.
+
+  | Width of the list | Look |
+  |---|---|
+  | under 560 px | two lines: name and time, then the facts and the two gaps. One line above explains the two signs |
+  | from 560 px | gaps and time in columns, the facts under the name, the date under the time |
+  | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
+
+- On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
+  between the rows start at the face.
+- **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same
+  (`times/_gap_sign.html.twig`). In columns the signs stand in the head only. Second place is behind the one above, who is the
+  fastest: a phone says the number once.
+- **Facts**: 1st try and Unboxed are pills, they always stay. The rest is icons with a word, the most telling first: attempts,
+  the pair or team, photos, the event, applause and comments, the date last. What does not fit the line is left out whole,
+  never cut (only a team's or an event's name gets "…"); a tap on the row opens the result with everything.
+- **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
+  fit beside every column, with "You" too. A team stands two to a line only where both names fit whole, else each has a line of
+  its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
+- **Room for the date**: a day with its year ("28. Sept. 2024", "2024年10月28日") and a gap over ten hours ("12:15:05") stand side by
+  side in every language; the facts give the room, never the names.
+- **From 560 px applause and comments are never left out**, whatever stands before them: what does not fit goes on the next line.
+  Only on a phone a full line leaves them to the tap on the row.
+- **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends
+  somebody a notification. They reach 13 px under their line, 6 of them into the empty edge of the next row, and any link beside them
+  lies on top (the event, the puzzle's picture).
+- **A change of these widths is measured** in all six languages, solo and pairs, at 835, 839 (the puzzle page on a computer), 957 and
+  1100 px, **signed in** (a visitor has no comment button): at least 8 px between a text and the next one, no text out of its row,
+  the pill, the applause with a count of two digits and the comments all there, a name of 22 letters whole.
+- **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
+  "My row", which goes there.
+- **Places 1 to 3**: the leaderboards (Records, and the MSP Rating, Level, Achievements and Karma) keep their gold, silver and
+  bronze ground behind the number (`.lb-rank-podium`). A puzzle's list never had it. The cup is for the winner of a round's official results.
+- Zeros at the start of a time stay, a gap has none.
+- Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
+  its day (on the relaxed ground, `times-list-plain`).
+
+- **Nothing in it**: "Nobody has a time yet. Be the first." (a quiet line, `_status_line.html.twig`); with a filter on "Nobody fits
+  this filter" and "Clear all" (`_nothing_found.html.twig`); with relax solves only it says so and they follow.
+
+## A list of many puzzles (Records)
+
+- Each row says which puzzle it was: its picture in a box 52 px wide, the same in every row, with the difficulty on its corner for
+  members, then the name and the brand (`times/_puzzle.html.twig`, a cell of its own). The dot between name and brand never stands
+  at the end of a line: a brand that does not fit goes on the next one without it.
+- Everything in its column only from 1140 px, where a name of 22 letters fits; below it the puzzle stands under the name.
+- A phone up to 345 px wide gives the name a line of its own, the time stands beside the puzzle and the date is left to the tap.
+- "You" stands beside the name in columns, in front of the facts on a narrower list.
+- A team has one name on each line; people nobody has claimed yet are "+2" (`_anonymous_puzzlers.html.twig`).
+- The names of the columns stay under the leaderboards' tabs (`--times-tabs`), and so does the row "Jump to me" goes to.
+- `leaderboards/_position_line.html.twig` says one's place as above a puzzle's times. Up to 345 px "Jump to me" stands under it:
+  beside it German broke into six lines.
+
+## Boards of players (MSP Rating, Level, Achievement Points, Karma)
+
+The same card, lines and own row with three cells: place, name, number (`.times-list-board`, `.board-table`, `.board-row`).
+
+- **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number on a phone and in front of it from a
+  list width of 560 px (`leaderboards/_value.html.twig`).
+- **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place, from
+  560 px beside it. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
+- A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
+- **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
+  From 560 px the head of the column says it and the row keeps it for screen readers.
+
+## Results of a round
+
+The round page, an event page's results and "Latest results": `round_results/_list_row.html.twig` (one row),
+`_official_row.html.twig` (published official results), `_player_times.html.twig` (the organiser's sheet, relays, times puzzlers
+logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.times-list-event`.
+
+- **Nothing is cut or left out**: a row here opens no window that would say the rest. Long names and facts go on on the next
+  line, a row grows. Buttons ("Add to my profile", "This was my team") have a line of their own on a phone, in a row without
+  facts the gaps' line when both fit, and stand beside the facts from a list width of 835 px; a pick round's puzzles stand under the name, on a phone a line for each.
+- **The cup** stands for place 1 of an official ranking: the published results (each division, all together) and the organiser's
+  sheet; two who share the place both get it. Never in the ranking of one puzzle of a pick round (the gold 1), in unofficial results
+  or times puzzlers logged - those have no places at all (`times-list-unranked`). Screen readers hear "1".
+- **Gaps** (`TimeGap`): only between times finished within the limit. None for pieces placed, none in the extra time
+  (`extra-time.md`), none from one group to the next. They are counted from the rows the viewer sees: somebody they blocked leaves
+  no trace, whoever comes next is "behind nobody" (`BlocklistCanaryTest`). The ranking of one puzzle counts by that puzzle's own time.
+- The order is the query's, never sorted again in a template.
+- **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
+  "Latest results" only the first (`follows`).
+- From place 11 "#17 of 23" and "My row" stand above the list - of everybody the ranking counts, whoever the viewer may see.
+- Names have one weight, with a profile here or without: only the colour and the link differ. The flag stands level with the name.
+- Pieces placed stand where the time would, what is missing, PPM and the estimate are facts.
+- Not here: the organiser's preview of an import, standings, displays, embeds and prints.
+
+## Rules for the code
+
+- `times/_row.html.twig` is one markup for all looks. The cells give up their table boxes, so **every row, cell and head carries
+  its `role`** and each row has a cell for every head, empty ones too: hide one with `visually-hidden`, never `display: none`, or a
+  screen reader reads the number under the wrong head (`testEveryRowKeepsACellForEveryColumnHead`).
+- A row is one tap target (`row-link`); the name and the pair's or team's page keep links of their own.
+- "This was my team" has a line of its own on a phone, it is never left out.
+- A masked player: `_leaderboard_player.html.twig` prints neither the name nor the id, and nothing here adds one.

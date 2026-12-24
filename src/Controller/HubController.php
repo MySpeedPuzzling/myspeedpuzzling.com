@@ -7,9 +7,12 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Message\DismissHint;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
+use SpeedPuzzling\Web\Results\AboveTheContent;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedView;
+use SpeedPuzzling\Web\Services\WhatStandsAboveTheContent;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HintType;
+use SpeedPuzzling\Web\Value\PlayerNotice;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +27,7 @@ final class HubController extends AbstractController
         readonly private GetPlayerReviewCounts $getPlayerReviewCounts,
         readonly private MessageBusInterface $messageBus,
         readonly private HomeFeedView $homeFeedView,
+        readonly private WhatStandsAboveTheContent $whatStandsAboveTheContent,
     ) {
     }
 
@@ -43,6 +47,7 @@ final class HubController extends AbstractController
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $gettingStarted = null;
         $reviewCounts = null;
+        $above = new AboveTheContent();
 
         if ($profile !== null) {
             // "Review your results" banner (docs/features/duplicate-results.md) - one query, signed-in players only;
@@ -54,9 +59,15 @@ final class HubController extends AbstractController
             if ($progress->shouldBeShown()) {
                 $gettingStarted = $progress;
             }
+
+            // One notice above the feed, and in its season one card under it
+            $above = $this->whatStandsAboveTheContent->onHome($profile, $reviewCounts, $gettingStarted);
         }
 
         $parameters = [
+            'home_notice' => $above->notice?->name,
+            'season_card' => $above->seasonCard?->name,
+            'page_notice_first' => $above->notice?->goesBeforeConfirmingTheEmail() === true,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
             // Open while the core action is still ahead of them; once the first puzzle is logged the
@@ -67,7 +78,7 @@ final class HubController extends AbstractController
         // Home is the catch-up feed (docs/features/home-feed/phase-2-feed.md), for everybody since 2026-12-09
         $response = $this->render('home_feed/feed.html.twig', [...$parameters, ...$this->homeFeedView->firstPage($request, $profile)]);
 
-        if ($gettingStarted !== null && $gettingStarted->isComplete()) {
+        if ($above->notice === PlayerNotice::GettingStartedRest && $gettingStarted?->isComplete() === true) {
             // Everything ticked: this render shows the "all set" state, and it is the last one
             $this->messageBus->dispatch(new DismissHint($profile->playerId, HintType::GettingStartedChecklist));
         }

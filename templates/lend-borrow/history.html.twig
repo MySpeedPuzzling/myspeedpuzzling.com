@@ -6,22 +6,17 @@
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     <div class="web-back mb-2">
-        <a href="{{ path('lend_borrow_list_detail', {playerId: player.playerId}) }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
-            <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'lend_borrow.title'|trans }}
+        <a href="{{ path('lend_borrow_list_detail', {playerId: player.playerId}) }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;">
+            <i class="bi bi-chevron-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'lend_borrow.title'|trans }}
         </a>
     </div>
 
-    <h1 class="h3 mb-4">{{ 'lend_borrow.history.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {title: 'lend_borrow.history.title'|trans}, with_context = false) }}
 
     {% if items is empty %}
-        <div class="text-center py-5">
-            <div class="mb-3">
-                {{ own_icon('period', 'line', 'bi fs-1 text-muted') }}
-            </div>
-            <h4 class="text-muted">{{ 'lend_borrow.history.empty'|trans }}</h4>
-        </div>
+        {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.lend_history'|trans}, with_context = false) }}
     {% else %}
-        <div class="card shadow table-bleed">
+        <div class="card table-bleed">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
                     <thead>

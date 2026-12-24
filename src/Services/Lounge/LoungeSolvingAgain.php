@@ -45,7 +45,7 @@ final readonly class LoungeSolvingAgain
                 return;
             }
 
-            if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true)) {
+            if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true, clock: $access->clock)) {
                 $solvers = $this->solversOf($access);
 
                 // Off the stage first (venue-parts.md §3 "As built: E2"): the invitation ends as by a host's Thank you, so

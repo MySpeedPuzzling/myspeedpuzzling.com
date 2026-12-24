@@ -313,7 +313,7 @@ async function run(input) {
             out.menuStyle = menu.getAttribute('style');
             out.menuPopper = menu.getAttribute('data-bs-popper');
             out.toggleExpanded = toggle.getAttribute('aria-expanded');
-            out.flash = w.document.querySelector('.alert-dismissible') !== null;
+            out.flash = w.document.querySelector('[data-flash]') !== null;
             out.toasts = w.document.querySelectorAll('#toast-container > *').length;
             out.faqAnswerOpen = w.document.querySelector('#answer').classList.contains('show');
             out.playerCard = w.document.querySelectorAll('.players-card-layer').length;
@@ -329,11 +329,13 @@ async function run(input) {
             Turbo.session.view.cacheSnapshot();
             await settle();
             out.liveMenuOpen = w.document.querySelector('.dropdown-menu').classList.contains('show');
-            out.liveFlash = w.document.querySelector('.alert-dismissible') !== null;
+            out.liveFlash = w.document.querySelector('[data-flash]') !== null;
             out.liveAnnouncer = w.document.querySelector('[data-controller~="leaderboard-window"]') !== null;
             out.liveRestoredMark = w.document.body.hasAttribute('data-msp-snapshot');
             const copy = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'];
             out.copyMenuOpen = copy.element.querySelector('.dropdown-menu').classList.contains('show');
+            out.liveListParts = w.document.querySelectorAll('.action-list[popover], .action-list-head, .action-list-shade').length;
+            out.copyListParts = copy.element.querySelectorAll('.action-list[popover], .action-list-head, .action-list-shade').length;
             out.copyRestoredMark = copy.element.hasAttribute('data-msp-snapshot');
             break;
         }

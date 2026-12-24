@@ -14,14 +14,14 @@
         <meta name="theme-color" content="#fe696a">
         {{ encore_entry_link_tags('app') }}
     </head>
-    <body class="bg-light">
+    <body>
         <main class="container py-4 py-sm-5" data-testid="native-auth-callback">
             <div class="auth-page mx-auto">
                 <div class="text-center mb-4">
                     <img width="72" height="72" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">
                 </div>
 
-                <div class="card border-0 shadow-sm">
+                <div class="card border-0">
                     <div class="card-body p-4 text-center">
                         {# refused = NativeAuthStartController: the custom scheme is closed on this platform #}
                         {% if refused|default(false) %}

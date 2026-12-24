@@ -127,7 +127,7 @@ SQL;
             'recentSince' => $recentSince,
         ]);
 
-        /** @var array<string, array{name: null|string, size: int, count: int, together: int, last: null|string, score: float, archived: bool, members: list<string>}> $teams */
+        /** @var array<string, array{name: null|string, size: int, count: int, together: int, last: null|string, score: float, archived: bool, members: list<string>, unclaimed: int}> $teams */
         $teams = [];
         /** @var array<string, array{value: string, label: string, playerId: null|string, code: null|string, country: null|string, avatar: null|string, hidden: bool, count: int, pairCount: int, together: int, pairTogether: int, last: null|string, pairLast: null|string, score: float, pairScore: float}> $people */
         $people = [];
@@ -146,12 +146,23 @@ SQL;
                 'score' => $score,
                 'archived' => $row['archived'],
                 'members' => [],
+                'unclaimed' => 0,
             ];
             $teams[$teamId]['members'][] = $key;
 
+            $label = PlayerDisplayName::orNull($row['player_name'], $row['player_code']) ?? (string) $row['guest_name'];
+
+            // Somebody of an imported event team nobody has claimed yet (docs/features/event-results-import/README.md
+            // "Anonymous slots"): no name, no code - nobody to pick, rename or link. The team counts them
+            if (trim($label) === '') {
+                $teams[$teamId]['unclaimed']++;
+
+                continue;
+            }
+
             $people[$key] ??= [
                 'value' => $row['player_code'] !== null ? '#' . strtoupper($row['player_code']) : (string) $row['guest_name'],
-                'label' => PlayerDisplayName::orNull($row['player_name'], $row['player_code']) ?? (string) $row['guest_name'],
+                'label' => $label,
                 'playerId' => $row['player_id'],
                 'code' => $row['player_code'] !== null ? strtoupper($row['player_code']) : null,
                 'country' => $row['player_country'],
@@ -226,6 +237,7 @@ SQL;
                 score: $team['score'],
                 memberKeys: $team['members'],
                 archived: $team['archived'],
+                unclaimedCount: $team['unclaimed'],
             );
         }
 

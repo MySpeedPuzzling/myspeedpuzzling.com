@@ -232,7 +232,7 @@ export default class extends Controller {
             document.querySelectorAll(`[data-organizer-waits-hint="${id}"]`).forEach(hint => { hint.hidden = !this.isUnsaved(); });
         }
 
-        // The message of the last save stands above the bar, not on it (.mng-toast)
+        // What sticks to the bottom of a list stands above the bar, not on it (_organizer.scss)
         const bar = this.element.querySelector('.mng-savebar');
         document.documentElement.style.setProperty('--mng-bar-height', `${this.element.classList.contains('has-bar') ? bar?.offsetHeight ?? 0 : 0}px`);
 

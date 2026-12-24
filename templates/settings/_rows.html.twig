@@ -15,7 +15,7 @@
             <div class="ns-row-head">
                 <label class="ns-row-label" for="{{ id }}">{{ label }}</label>
                 {% if o.more|default(null) %}
-                    <button type="button" class="ns-info" aria-label="{{ 'settings.more_about'|trans({'%setting%': label}) }}" aria-expanded="false" aria-controls="{{ id }}-more" data-action="settings-page#toggleMore"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                    <button type="button" class="ns-info" aria-label="{{ 'settings.more_about'|trans({'%setting%': label}) }}" aria-expanded="false" aria-controls="{{ id }}-more" data-action="settings-page#toggleMore">{{ own_icon('info', 'line', 'bi') }}</button>
                 {% endif %}
             </div>
             {% if o.help|default(null) %}<label class="ns-row-help" for="{{ id }}">{{ o.help }}</label>{% endif %}
@@ -42,7 +42,7 @@
     <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
 {% endmacro %}
 
-{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger'), testid, row_id, value_ok (a ✓ before the value) #}
+{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value) #}
 {% macro open(href, label, options = {}) %}
     {%- set o = options -%}
     <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>

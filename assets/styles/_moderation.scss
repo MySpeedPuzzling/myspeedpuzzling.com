@@ -157,7 +157,7 @@
         padding: .3125rem .75rem;
         border-radius: 2rem;
         border: 1px solid $gray-300;
-        background: #fff;
+        background: $white;
         font-size: .8125rem;
         line-height: 1.35;
         color: $gray-800;
@@ -252,7 +252,7 @@
     padding: .125rem .625rem;
     border-radius: .375rem;
     border: 1px solid $gray-400;
-    background: #fff;
+    background: $white;
     font-size: .8125rem;
     font-weight: 600;
     line-height: 1.5;
@@ -260,88 +260,33 @@
     white-space: nowrap;
     vertical-align: baseline;
 
-    &.is-approve { border-color: darken($success, 8%); background: darken($success, 8%); color: #fff; }
+    &.is-approve { border-color: darken($success, 8%); background: darken($success, 8%); color: $white; }
     &.is-reject { border-color: $danger; color: $danger; }
-    &.is-unsure { border-color: $gray-800; background: $gray-800; color: #fff; }
-    &.is-primary { border-color: $primary; background: $primary; color: #fff; }
+    &.is-unsure { border-color: $gray-800; background: $gray-800; color: $white; }
+    &.is-primary { border-color: $primary; background: $primary; color: $white; }
 }
 
-// A situation: "If …" → what to do
-.mg-situations {
-    display: grid;
-    gap: .5rem;
-    margin-bottom: 1.25rem;
+// The guide's text stands further in than a page's own (a container in the container), and so do its questions
+.moderator-guide .fold-list {
+    @include list-edge-room(calc(1rem + #{$grid-gutter-width * .5}));
 }
 
-.mg-situation {
-    @include white-card;
-    border: 1px solid transparent; // coral while it is open or linked to
-    scroll-margin-top: 8rem;
+// A situation (_fold.html.twig) ends with what to do
+.mg-do {
+    margin-top: .75rem;
+    line-height: 2;
+    padding: .625rem .75rem;
+    border-radius: .5rem;
+    background: $gray-100;
+}
 
-    > summary {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        padding: .75rem 1rem;
-        cursor: pointer;
-        list-style: none;
-        font-weight: 600;
-        color: $gray-900;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &::after {
-            content: "";
-            flex: 0 0 auto;
-            width: .5rem;
-            height: .5rem;
-            margin-left: auto;
-            border-right: 2px solid $gray-500;
-            border-bottom: 2px solid $gray-500;
-            transform: rotate(45deg);
-            transition: transform .15s ease;
-        }
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
-    }
-
-    &[open] {
-        border-color: rgba($primary, .45);
-    }
-
-    &:target {
-        border-color: $primary;
-    }
-
-    .mg-situation-body {
-        padding: 0 1rem 1rem;
-        font-size: .9375rem;
-
-        > :last-child {
-            margin-bottom: 0;
-        }
-    }
-
-    .mg-do {
-        margin-top: .75rem;
-        line-height: 2;
-        padding: .625rem .75rem;
-        border-radius: .5rem;
-        background: $gray-100;
-    }
-
-    .mg-do-label {
-        margin-right: .5rem;
-        font-size: .75rem;
-        font-weight: 700;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-        color: $gray-600;
-    }
+.mg-do-label {
+    margin-right: .5rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: $gray-600;
 }
 
 // Callouts
@@ -405,7 +350,7 @@
     padding: 1.5rem;
     border-radius: 1rem;
     border: 2px solid $primary;
-    background: linear-gradient(180deg, #fff 0%, #fff6f6 100%);
+    background: linear-gradient(180deg, $white 0%, mix($primary, $white, 6%) 100%);
     scroll-margin-top: 8rem;
 }
 

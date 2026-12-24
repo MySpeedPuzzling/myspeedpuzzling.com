@@ -83,11 +83,14 @@ notification           + target_puzzling_team_id NULL (CASCADE) - PuzzlingTeamRe
 ```
 
 **Pair** — one list (for a pair, the team *is* the person), ordered by the times as a pair (see **Ordering**), counts are pair counts.
-One tap → card collapses to `◉◉ Pair with Anna · 15 times together — Change`.
+One tap → card collapses to `◉◉ Pair with Anna · 15 times together — Change`. Somebody else picked for a pair that has
+Anna already is a question, never a quiet replacement: "Replace Anna, or make it a team?" (`askThird()`, a window with the look of
+the site's questions, also in the apps). "Make it a team" = Anna and the new person, also when another team was put together before;
+Cancel, Escape and Back change nothing.
 
 **Team** — top teams (3+ people, one-offs never shown, "All ▾" expands in place), then people, then search.
 After the first pick the team row narrows to teams containing *everyone selected*, phrased as what a tap adds
-(`+ Grandma → Family · 42×`) — so a tap is always additive, never "replace?".
+(`+ Grandma → Family · 42×`) — so a tap is always additive.
 
 ```
 │ (◉ Anna ×) (◉ Petr ×)                             │
@@ -224,7 +227,8 @@ guest in that one result. The player can also leave by editing the result (any r
   then the other co-puzzlers (`my_co_puzzlers`, fetched once per page), then everybody from
   `player_search_autocomplete?format=co-puzzler`. Guests and the player themselves are never offered.
 - **Cards show every member**: names on the manage page wrap (`text-break`), never `text-truncate` - a cut-off
-  list hid who is in a big team.
+  list hid who is in a big team. The unclaimed people of an imported event team have no name: "Anna, +2"
+  (`event-results-import/README.md`, "Display").
 - **Archive**: `puzzling_team_archive (team, player)`; `GetCoPuzzlers` flags `archived` per viewer, the
   manage page folds them under "Archived". `PuzzlingTeamResolver::resolve(..., usedByPlayerId:)` deletes the
   archive row inside the lookup statement.

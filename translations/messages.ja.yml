@@ -79,6 +79,28 @@
 "pieces_count": "%count%&nbsp;ピース"
 "pieces_count_short": "%count%&nbsp;ピース"
 "show_more": "もっと見る"
+"show_more_end":
+    "step": "さらに%count%件表示"
+    "count": "%total%件中%shown%件"
+    "stop": "。"
+    "all": "すべて表示"
+    "came": "続きを表示しました"
+    "all_came": "すべて表示しました"
+
+"page_numbers":
+    "label": "ページ"
+    "previous": "前のページ"
+    "next": "次のページ"
+    "page": "%page%ページ目"
+    "page_of": "%page% / %pages%ページ"
+    "first": "最初"
+    "last": "最後"
+loading_place:
+    loading: "読み込み中"
+    slow: "いつもより時間がかかっています。"
+    failed: "読み込めませんでした。"
+    again: "もう一度試す"
+    action_lost: "接続が切れました。うまくいったか確認してください。"
 "show_less": "閉じる"
 "page_head":
   "show_all": "すべて表示"
@@ -106,7 +128,6 @@
 "puzzle.relax_solvings_count": "リラックスモードで%count%回完成"
 "never_solved_puzzles": "まだ誰もこれらのパズルを解いていません。最初の挑戦者になりましょう！"
 "show_more_solving_times": "もっと見る (%count%回)"
-"be_first_to_solve": "まだ誰もこれらのパズルを解いていません。最初の挑戦者になりましょう！"
 "be_first_to_group_solve": "これらのパズルはまだグループで解かれていません。最初のグループになりましょう！"
 "email": "メール"
 "facebook": "Facebook"
@@ -114,11 +135,7 @@
 "search": "検索"
 "puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
-"searching": "検索中..."
-"load_more": "さらに読み込む..."
 "back_to_top": "トップに戻る"
-"total_found": "合計発見数: %count%"
-"remaining": "残り: %puzzle%"
 "loading": "読み込み中"
 "any": "すべて"
 "all_pieces": "すべて"
@@ -291,27 +308,33 @@
     records: "記録"
 "filters":
   "button": "フィルター"
+  "show_players": "{0}プレイヤーがいません|]0,Inf[%count%人のプレイヤーを表示"
+  "show_results": "{0}結果がありません|]0,Inf[%count%件の結果を表示"
   "filter_by": "フィルター条件"
   "pieces_placeholder": "- ピース数 -"
-  "manufacturer_placeholder": "- メーカー -"
   "less_than": "%count%未満"
   "more_than": "%count%以上"
   "text_search_placeholder": "パズル名またはコード..."
   "clear_search": "検索をクリア"
-  "nothing_found": "パズルが見つかりません"
+  "first_tries": "初回のみ"
+  event: "イベント"
+  any: "すべて"
+  own_range: "範囲を自分で指定"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"
-  "no_puzzle_matches_filters": "指定されたフィルターに一致するパズルがありません"
   "only_relax": "リラックスパズルのみ"
   "date_range": "期間"
   "date_from": "開始日"
   "date_to": "終了日"
-  "time_filter": "タイムフィルター"
+  "time_filter": "タイムまたはPPM"
+  "pair_or_team": "ペア・チーム"
+  "speed_faster": "%value%より速い"
+  "speed_slower": "%value%より遅い"
+  "date_since": "%date%以降"
+  "date_until": "%date%まで"
   "faster_than": "より速い"
   "slower_than": "より遅い"
   "minutes": "分"
-  "reset": "フィルターをリセット"
-  "all_manufacturers": "すべてのメーカー"
   "all_pairs_and_teams": "すべてのペアとチーム"
   "all_pieces": "すべてのピース数"
   "collection":
@@ -325,7 +348,6 @@
     top10_percent: "上位10%"
     top25_percent: "上位25%"
     bottom_half: "下位半分"
-    any: "すべての順位"
     solo_only: "各パズルのランキングでの順位（ソロの結果のみ）"
 "sorting":
   "sort_by": "並び順"
@@ -355,7 +377,6 @@
     "description": "ブランド・ピース数・難易度で数千種類のジグソーパズルを検索。世界中のスピードパズラーの実際の完成タイムを見て、自分の記録も残しましょう。"
   "title": "ジグソーパズルデータベース"
   "title_short": "パズルデータベース"
-  "missing_puzzle_info": "ここにパズルが見つからない場合、まだ誰も解いておらず、データベースにありません。新しいパズルはタイム追加時に入力できます。"
   "browse":
     "by_brand": "ブランドから探す"
     "by_size": "ピース数から探す"
@@ -390,7 +411,6 @@
     "show_all_results": "自分のすべての結果（%count%）"
   "leaderboard":
     "show_more": "さらに%count%件表示"
-    "show_all": "すべて表示 (%count%)"
     "hidden_rows": "あと%count%件"
     "gap_to_fastest": "最速タイムとの差"
     "gap_to_faster": "ひとつ上のタイムとの差"
@@ -492,7 +512,10 @@
   "meta":
     "title": "パズル追加"
   "title": "追加..."
-  "chosen_puzzle": "選択されたパズル:"
+  "part":
+    "result": "結果"
+    "who": "誰が完成させましたか？"
+    "more": "その他"
   "choose_puzzle": "パズルを選択"
   "puzzle_needed": "リストからパズルを選択するか、新しいものを追加する必要があります"
   "change_puzzle": "選択変更"
@@ -589,7 +612,7 @@
   "seconds": "秒"
   "unknown_error": "予期しないエラーが発生しました :(. 通知済みです。後でもう一度お試しください。"
   "name_help": "この名前でパズルを組み立て、すべてのコミュニティメンバーに表示されます。"
-  "location_help": "現在住んでいる場所（オプション）。"
+  "location_help": "現在住んでいる場所。"
   "location": "所在地"
   "nationality": "国籍"
   "country_most_common": "最も一般的"
@@ -613,6 +636,7 @@
   "brand_keep_typed": "「%typed%」のままにする"
   "brand_use_suggested": "ブランド「%brand%」を使う"
   "pieces_count": "ピース数"
+  "pieces_required": "ピース数を入力してください"
   "puzzle_box_photo": "絵またはパズルボックスの写真"
   "date_finished": "完成日"
   "do_not_remember_date": "日付を覚えていません"
@@ -620,6 +644,7 @@
   "puzzle_identification_number": "ブランドコード"
   "puzzle_photo_is_required": "解決されたパズル、モチーフ、またはボックスの写真が必要です"
   "puzzle_photo_help": "パズルを正しく識別・割り当てできるよう、解決されたパズル、モチーフ、またはボックスの写真を添付してください。"
+  "puzzle_photo_either": "完成したパズルの写真でも大丈夫です。"
   "puzzle_photo": "パズルの写真"
   "identification_number": "ブランドコード"
   "puzzle_choose_placeholder": "検索または新しいパズル名を入力"
@@ -669,7 +694,7 @@
   "title": "通知"
   "mark_as_read": "既読にする"
   "mark_all_as_read": "すべて既読にする"
-  "no_notifications": "通知がありません"
+  "no_notifications": "通知がここに並びます。パズラーをお気に入りに追加すると、新しいタイムがここに表示されます。"
   "show_all": "すべて表示"
   "show_new": "新着を表示"
   "show_all_more_new": "すべて表示（他に新着%number%件）"
@@ -689,7 +714,6 @@
     "puzzles": "%count%個のパズル"
     "show": "%player%：%count%個のパズルを表示"
   "unfinished": "未完成: %pieces%"
-  "show_more": "さらに表示"
   "new_notification": "新しい通知"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
@@ -758,7 +782,6 @@
   "code_placeholder": "バウチャーコードを入力"
   "submit": "バウチャーを利用する"
   "how_it_works": "バウチャーの無料期間はメンバーシップに追加されます。有効なサブスクリプションがある場合、無料期間は現在の請求期間が終わった後に始まり、その間は料金が発生しません。"
-  "back_to_membership": "メンバーシップに戻る"
   "errors":
     "not_found": "このバウチャーコードは存在しません。コードを確認して、もう一度お試しください。"
     "already_used": "このバウチャーは既に別のアカウントで使用されています。"
@@ -907,7 +930,7 @@
         "short": "ブロンズからダイヤモンドまで"
       "ladder_filters":
         "title": "記録のフィルター"
-        "text": "国別、初挑戦のみ、Unboxedのみ、好きな期間での記録。"
+        "text": "国別、初挑戦のみ、箱なしのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
         "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
@@ -1023,7 +1046,7 @@
 "feedback":
   "rate_limited": "この1時間にたくさんのフィードバックをお送りいただきました。少し時間をおいてから再度お試しください。"
   "screenshots":
-    "label": "スクリーンショット（任意）"
+    "label": "スクリーンショット"
     "add": "スクリーンショットを追加"
     "help": "最大%max%枚まで。スクリーンショットは言葉よりも多くを伝えることがあります。"
     "paste_hint": "貼り付け（Ctrl+V）やドラッグ＆ドロップでも追加できます。"
@@ -1473,7 +1496,6 @@ competition_referees:
   "list":
     "count": "{0}パズルなし|]0,Inf[%count%個のパズル"
     "tap_hint": "タイムをタップするとすべての記録を表示します"
-    "show_more": "さらに%count%件表示"
     "none_shared_both": "両方が解いたパズルはまだありません。"
     "none_shared": "比較リストの複数が解いたパズルはまだありません。"
     "show_all": "すべてのパズルを表示"
@@ -1538,15 +1560,12 @@ competition_referees:
     "members_text": "全員を1つの順位表に。メンバーはプレイヤー、ペア、チームを最大%count%件まで、グラフ付きで比較できます。"
 "edit_time":
   "meta":
-    "title": "パズルタイムデータ編集"
-  "title": "パズルタイムデータ編集"
+    "title": "タイムを編集"
+  "title": "タイムを編集"
   "back_to": "%title% に戻る"
   "delete_button": "削除 — なかったことに！"
-  "delete_modal_message": "確認のため..."
   "delete_modal_confirm": "本当に削除しますか？"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
-  "delete_modal_discard_button": "いいえ、残します"
-  "delete_modal_confirm_button": "はい、削除します"
 "error":
   "generic":
     "title": "何かが壊れました"
@@ -1566,10 +1585,8 @@ competition_referees:
   "code": "エラーコード: %code%"
   "code_hint": "お問い合わせの際はこのコードをお知らせください。何が起きたのか調べます。"
 "profile":
-  "results_shown": "%total%件中%shown%件を表示"
   "add_to_favorites": "お気に入りに追加"
   "remove_from_favorites": "お気に入りから削除"
-  "no_puzzles_solved": "解いたパズルがありませんか？挑戦してみて、どれだけできるか見てみましょう！できると信じています！"
   "not_filled": "入力されていません"
   "avatar": "アバター"
   "about_me": "自己紹介"
@@ -1582,8 +1599,8 @@ competition_referees:
   "solved_puzzles": "解いたパズル"
   "solved_puzzles_solo": "個人"
   "solved_puzzles_group": "グループ組み立て"
-  "recent_activity": "最近の<br>アクティビティ"
-  "personal_info": "個人<br>情報"
+  "recent_activity": "最近のアクティビティ"
+  "personal_info": "個人情報"
   "private_profile_info_1": "このパズラーはタイムを共有しないことに決めました。しかし、私たちは遅いタイムや速いタイムはなく、一緒にクリックするのを待っているピースだけがあると主張します。"
   "private_profile_info_2": "もっと知りたいですか？直接会って、タイムを明かすよう説得してみてください。ここでお伝えできるのはそれだけです。"
   "placing_summary": "順位の中央値：%count%個のパズルで%share%"
@@ -1801,7 +1818,7 @@ competition_referees:
     "label": "パズラーを検索"
     "placeholder": "名前または#コードで検索"
     "too_short": "名前を2文字以上、または#コードを入力してください。"
-    "no_match": "「%query%」に一致するパズラーはいません。名前の一部か#コードで試してみてください。"
+    "no_match_hint": "名前の一部か#コードで試してみてください。"
     "found": "%count%人のパズラーが見つかりました"
     "more": "一致度の高い上位%count%件を表示しています。名前をもう少し入力すると絞り込めます。"
     "puzzles": "%count%個のパズル"
@@ -1830,7 +1847,6 @@ competition_referees:
     "small":
       "title": "小さなコミュニティです。"
       "active": "{0}ここに記録されるパズルのひとつひとつが、%country%を世界の地図に載せていきます。|]0,Inf[過去30日間に%count%人のパズラーがパズルを完成させました。"
-    "show_more": "もっと見る"
     "full_list": "全リストを見る"
     "followed":
       "title": "最もフォローされている"
@@ -1937,21 +1953,16 @@ competition_referees:
         "month": "過去30日間"
         "all_time": "全期間"
       "solo": "ソロ・%period%"
-    "show_more": "もっと見る"
     "limit_reached": "最初の%shown%人を表示しています。上の絞り込みでリストを絞れます。"
     "empty": "公開プロフィールを持つパズラーはまだいません。"
-    "empty_filtered": "これらの条件すべてに当てはまる人はまだいません。"
-    "clear_filters": "絞り込みを解除"
     "back": "コミュニティに戻る"
     "back_country": "%country%のプレイヤー"
   "nudge":
-    "title": "あなたはまだ地図に載っていません。"
-    "text": "国を追加すると、その国のパズラーとして表示され、国別カップにも加算されます。"
-    "text_named": "国を追加すると、%country%のパズラーとして表示され、国別カップにも加算されます。"
+    "title": "国を追加"
+    "text": "その国のパズラーとして表示され、国別カップにも加算されます。"
     "label": "あなたの国"
     "choose": "国を選択してください"
     "save": "保存"
-    "dismiss": "今後表示しない"
     "page_title": "国を追加"
     "unknown_country": "その国が見つかりませんでした。リストから選択してください。"
     "back": "パズラー一覧に戻る"
@@ -2129,23 +2140,15 @@ competition_referees:
     "scope_solo": "ソロ"
     "scope_pair": "ペア"
     "scope_team": "チーム"
-    "filters": "フィルター"
-    "clear_filters": "フィルターを解除"
     "filtered": "絞り込み中: %filters%"
-    "done": "完了"
     "filter":
-      "solves": "対象の完成"
-      "first_tries": "初回のみ"
-      "unboxed": "Unboxedのみ"
       "where": "場所"
-      "where_any": "どこでも"
       "where_events": "イベント"
       "where_home": "自宅"
       "timing": "タイム"
-      "timing_any": "タイム計測とリラックス"
       "timing_timed": "タイム計測のみ"
       "timing_relax": "リラックスのみ"
-      "more_brands": "ほかのブランド（%count%）"
+      "more_brands": "さらに%count%ブランドを表示"
     "pieces_short": "%pieces%ピース"
     "pieces_count": "%number%ピース"
     "puzzles_count": "%number%個のパズル"
@@ -2202,22 +2205,19 @@ competition_referees:
       "pieces": "ピース"
       "no_time": "リラックスのみ"
       "no_solo_time": "個人タイムなし"
-      "show_all": "全%count%サイズを表示"
     "brands":
       "title": "ブランド"
       "count": "%number%ブランド"
       "new_count": "新規%number%"
-      "show_all": "全%count%ブランドを表示"
     "bests":
       "title": "%period%の自己ベスト"
       "before": "以前 %time%"
       "first": "初のタイム計測"
-      "more": "さらに%count%件を表示"
       "firsts": "新しい%number%サイズで初タイム"
     "mix":
       "title": "完成の内訳"
       "first_tries": "初回"
-      "unboxed": "Unboxed"
+      "unboxed": "箱なし"
       "at_events": "イベント"
       "relax": "リラックス"
       "with_photo": "写真あり"
@@ -2244,11 +2244,11 @@ competition_referees:
       "bests": "自己ベスト"
       "bests_sub": "期間中に更新した記録と以前のタイム"
       "mix": "完成の内訳"
-      "mix_sub": "初回、Unboxed、イベント、リラックス、写真"
+      "mix_sub": "初回、箱なし、イベント、リラックス、写真"
       "records": "記録"
       "records_sub": "最大のパズル、最も活発な日、最も多く完成"
       "filters": "フィルター"
-      "filters_sub": "サイズ、ブランド、初回、Unboxed、イベント、日付指定"
+      "filters_sub": "サイズ、ブランド、初回、箱なし、イベント、日付指定"
       "button": "メンバーシップを見る"
       "button_app": "メンバーの特典"
 "dates":
@@ -2339,8 +2339,6 @@ xp:
         meta_title: "マイXP履歴"
         title: "マイXP履歴"
         subtitle: "1ポイントまで、すべて記帳済み — あなたの完全なXP台帳です。"
-        empty: "まだXPがありません — 最初の完成がそれを変えます。"
-        pagination: "XP履歴のページ"
         note: "気になる行がありますか？"
         deleted_solve_title: "削除された記録"
         relax: "リラックス"
@@ -2348,8 +2346,6 @@ xp:
             solo: "ソロ"
             duo: "ペア"
             team: "チーム"
-        previous_page: "前のページ"
-        next_page: "次のページ"
     reveal:
         meta_title: "あなたのパズルの歩み、お披露目"
         title: "あなたの歩みが、まるごとXPになりました ✨"
@@ -2506,8 +2502,6 @@ badges:
     holders:
         your_tier: "あなたのティア"
         all_went_further: "このティアを獲得した全員が、すでに上のティアに進んでいます。"
-        show_more: "さらに%count%件表示"
-        show_all: "%count%件すべて表示"
         unlisted: "非公開プロフィールのパズラー +%count%人"
         you_hold: "あなたは%tier%を保持 · %total%人中%serial%番目"
         ladder_label: "ティアごとの保持者"
@@ -2757,7 +2751,6 @@ badges:
             earned: "まだ実績はありません。最初の実績は思っているより近くにあります。"
             all: "まだ実績はありません。"
             rarest: "まだ実績はありません。"
-        progress_label: "%achievement%の%tier%までの進捗"
         rarity: "パズラーの%percent%"
         ap_leaderboard_link: "実績ポイントのリーダーボード"
     shelf:
@@ -2804,7 +2797,6 @@ badges:
     "try_again": "再試行"
     "type_instead": "コードを入力する"
   "puzzle_form":
-    "not_found": "EAN %ean% のパズルが見つかりません。名前で検索するか、新しいパズルとして追加してください。"
     "multiple_brands": "EAN %ean% に複数のブランドが見つかりました。ドロップダウンから選択してください。"
     "multiple_puzzles": "EAN %ean% に複数のパズルが見つかりました。ドロップダウンから選択してください。"
     "looking_up": "%ean% を検索中…"
@@ -2852,7 +2844,6 @@ badges:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "今年のスピードパズリングイベントが始まります！競争相手を知るための統計をお届けします。提示されるすべての統計は、可能な限り関連性を保つため、過去3か月の500ピースパズルのみです。同じパズルを複数回解いた場合、最速のもののみを取ります！<a href=\"%link%\">設定</a>でWJPCアカウントとプロフィールを接続してください。個人カテゴリーの競技者のみ。"
   "connected_participants": "接続済み参加者"
   "not_connected_participants": "参加者"
   "puzzle_solved": "解いたパズル"
@@ -2860,12 +2851,6 @@ badges:
   "fastest": "最速"
   "no_participant_matches_filters": "検索クエリに一致する参加者がいません"
   "filter_by_name": "名前で検索"
-"competition_connection":
-  "meta":
-    "title": "%competitionName%アカウント接続"
-  "title": "%competitionName%アカウント接続"
-  "back_to_competition": "競技会に戻る"
-  "description": "競技会アカウントをMySpeedPuzzlingプロフィールと接続し、他の参加者と比べてどの位置にいるかを確認しましょう。統計を関連性のあるものにするため、過去3か月の500ピースパズルのみを統計に含めます。同じパズルを複数回解いた場合、最速のもののみを取ります！"
 "added_time_recap":
   title: "パズル完成！"
   "add_time": "新しいタイムを追加"
@@ -2899,7 +2884,6 @@ badges:
   "pieces": "ピース"
   "group_puzzlers": "一緒にパズルした人"
 "global_search":
-  "info": "新しい検索へようこそ！パズル名、ean、またはコードで検索。プレイヤーを名前またはコードで検索。フィードバックをお聞かせください。"
   "no_player_found": "プレイヤーが見つかりません :-("
   "no_puzzle_found": "パズルが見つかりません :-("
   "show_all_puzzles": "%count%件の結果をすべて表示"
@@ -3417,9 +3401,9 @@ badges:
         <li><strong>ライブ映像</strong>（主催者がオンにした場合）: 「準備完了」をタップした時点から、パズルを映すカメラの映像がイベントのビデオルームにライブで送られ、主催者がコントロールルームで見ます。<strong>その日にイベントに参加する全員が、ほかのラウンドの人も含めて同じビデオルームにいます。</strong>当サイトのページがほかの参加者にあなたのカメラ映像を表示するのは主催者が許可した場合だけですが、ビデオサービスの仕組み上、参加者が映像を受信することを技術的に防ぐことはできません。その全員に見られる可能性があるものとお考えください。司会者の声はすべての参加者に届きます。司会者はあなたを<strong>スタジオ</strong>に招待することがあり、スタジオではカメラとマイクを使って視聴者の前で話します。スタジオに出るのは「参加する」をタップした場合だけで、いつでも退出できます。ほかの人には、公式結果と同じく、イベントに登録されている名前が、あなたの国とプロフィール画像とともに表示され、名前をタップするとRatingとレベルも表示されます。非公開プロフィールの場合、プロフィールの情報は一切表示されず、この名前と主催者が入力した国だけが表示されます。接続中にプロフィールを非公開にした場合は、入り直さなくても、1分ほどでほかの人の画面に反映されます。ラウンジでも同じです。名前は当サイト自身のサーバーから表示し、ライブ映像はCloudflare（第13項）を経由します。<strong>当サイトがあなたの名前をCloudflareに渡すことはありません。</strong>Cloudflareが受け取るのは、あなたを表すランダムな番号、通話中の映像と音声、そしてほかのあらゆる接続と同じくIPアドレスです。ビデオのページは、接続品質や、端末とブラウザの情報を含む通話の統計情報もCloudflareに送信します。カメラ・マイク・スピーカーの名前がCloudflareに送信されることはありません。Cloudflareにあるあなたの番号の登録は、イベント終了から7日が経った後、ビデオルームに誰もいなくなり次第、当サイトが削除します。Cloudflareは、入退室の時刻など、この番号での過去の通話のデータを保持しています。このデータを当サイトが削除することはできず、保存期間をCloudflareは示していません。通話の統計については6か月と示しています。イベントの公開視聴ページでスタジオを見る場合も、ブラウザはCloudflareに接続します。その際Cloudflareは、IPアドレスと通話の統計情報を、その訪問のために作られたランダムな番号とともに受け取ります。当サイトはこの番号を保存しないため、あなたと結び付けることはできず、Cloudflareにあるこの番号の削除も行いません。当サイトはライブ映像を録画せず、Cloudflareに録画させることもありません。ただし、ほかのビデオ通話と同じく、ほかの参加者が自分の画面を録画することはありえます。</li>
         <li><strong>ラウンジ</strong>: オンラインイベントの参加者が、パズルをしていない間に集まれる場所です。ラウンジに参加して、希望する場合だけカメラとマイクをオンにできます。オンにすると、ラウンジのほかの人にあなたの姿と声が届きます。パズルのカメラと同じく、イベントのビデオルームにいる全員に届く可能性があるものとお考えください。ラウンジには文字のチャットもあり、ラウンジにいる人と主催者が見られます。司会者は誰でもミュートでき、カメラをオフにしたり、ラウンジから退出させることもできます。主催者が誰かをイベントの残りの期間から外した場合、それが誰か、どの主催者がいつ行ったかをイベントとともに保存します。それがあなたのアカウントに関するものであれば、アカウントとともに削除されます。ラウンジの映像と音声は一切録画されず、ほかのライブ映像と同じくCloudflareを経由してライブで流れるだけです。チャットはCloudflareではなく、当サイト自身のサーバーに保存します。非公開プロフィールの場合、ラウンジとそのチャットでも、ほかの人に表示されるのはイベントに登録されている名前だけです。</li>
         <li><strong>メッセージ:</strong> 主催者はイベントの全員に、またはあなただけにメッセージを送ることができ、あなたはパズルの最中も含めて主催者にメッセージを送ることができます。主催者へのメッセージを見られるのは主催者とMySpeedPuzzlingチームだけで、送信した時刻も表示されます。ラウンジのチャットでは、イベント中に自分のメッセージを削除したり、ほかの人のメッセージを報告したりできます。報告には主催者が対応します。報告されたメッセージはMySpeedPuzzlingの管理者にも届くことがあり、管理者はその文面のコピーをモデレーションの記録とともに保持します（第18項）。メッセージは当サイト自身のサーバーに保存し、投稿から30日後に削除します。自分で削除したメッセージの文面も、報告に対応できるよう、それまでは保存します。アカウントを削除すると、あなたが書いたメッセージはすぐに削除されます。誰をミュートしたか、誰を退出させたかなど、ラウンジでの主催者の対応の記録と、ラウンジで誰がカメラをオンにしていたかの記録も、30日後に削除します。</li>
-        <li><strong>誰が何を見られるか:</strong> 写真とラウンドに関するデータを見られるのは、大会の主催者とMySpeedPuzzlingチームだけで、「他の人に表示」がオンになっている間のプロフィールの完成時の写真（上記）を除き、公開されることはありません。コピーを請求することができます（第17項）。主催者はこれらを使って公式結果を確定し、公式結果はほかの大会と同じように公開されます（第21項）。その前にも、イベントの参加者はライブ結果で、誰がどのタイムで完成したかを見ることができます。主催者が自動の結果を選んだ場合は、あなたがタップしたタイムがそのまま公式結果になり、主催者が修正することもできます。スタジオは公開されており、イベントの観戦ページで誰でも視聴できます。[[timelapse]]あなたのタイムラプスをほかに誰が見られるかは、あなたが決めます。ただし、事前に完成させた場合は主催者が視聴します（上記）。[[/timelapse]]</li>
+        <li><strong>誰が何を見られるか:</strong> 写真とラウンドに関するデータを見られるのは、大会の主催者とMySpeedPuzzlingチームだけで、「他の人に表示」がオンになっている間のプロフィールの完成時の写真（上記）を除き、公開されることはありません。コピーを請求することができます（第17項）。主催者はこれらを使って公式結果を確定し、公式結果はほかの大会と同じように公開されます（第21項）。その前にも、イベントの参加者はライブ結果で、誰がどのタイムで完成したかを見ることができます。主催者が自動の結果を選んだ場合は、あなたがタップしたタイムがそのまま公式結果になり、主催者が修正することもできます。主催者が観戦を許可した場合、ステージ（司会者とそこに立つゲスト。あなたのパズルを映すカメラは決して含まれません）は、その観戦ページで誰でも視聴できます。[[timelapse]]あなたのタイムラプスをほかに誰が見られるかは、あなたが決めます。ただし、事前に完成させた場合は主催者が視聴します（上記）。[[/timelapse]]</li>
         <li><strong>非公式の結果と抽選:</strong> ラウンドに参加できなかった場合、後から主催者にタイムを送ることができます。主催者が代わりに入力することもあります。主催者が受け入れると、ラウンドの結果ページの公式結果の下に、あなたの名前とタイムが表示されます。一緒に送った写真やメモを見られるのは、主催者とMySpeedPuzzlingチームだけです。受け入れられなかった場合、写真は削除します。主催者がイベントの人の中から賞品の当選者を抽選で選ぶと、結果ページとイベントのページに当選者の名前と賞品が表示されます。そのために住所をお尋ねすることはありません。非公開プロフィールの場合、自分で送ったタイムは「秘密のパズラー」として表示され、名前が分かるのは主催者だけです。主催者が代わりに入力したタイムと当選した賞品は、公式結果と同じく、イベントに登録されている名前だけが、プロフィールへのリンクなしで表示されます。</li>
-        <li><strong>YouTube:</strong> 主催者は自身のYouTubeチャンネルでスタジオを配信でき、観戦ページからその配信にリンクすることがあります。このような配信とYouTube上のその録画は主催者自身のものであり、YouTubeの規約に従います。スタジオに参加すると、その配信と録画にあなたが映ることがあります。</li>
+        <li><strong>YouTube:</strong> 主催者はイベントの配信（主催者自身のソフトが送り出す当サイトのプログラムページ）を自身のYouTubeチャンネルで流すことができ、当サイトの「配信を見る」ページはその配信を再生します。このような配信とYouTube上のその録画は主催者自身のものであり、YouTubeの規約に従います。パズルを映すカメラが映るのは、そのことが書かれた同意カードで同意した後だけです。オンエア中のゲストや解説者は映像と音声で配信されます。「配信を見る」は、ページを開いた時点で、タップする前から、YouTubeの画像サーバーから動画の静止画を読み込みます（速く表示するため、そのサーバーに前もって接続します）。そのため、そのサーバーにはあなたのIPアドレスが伝わります。YouTubeのプレーヤーは、そのスクリプトとCookieを含めて、「配信を再生」をタップした後にだけ読み込まれます。</li>
         <li><strong>保存期間:</strong> 下の表のとおりです。公式結果は残ります。写真は大会でのあなたのエントリーに属します。アカウントを削除してもエントリーがイベントに残る場合（第21項）、その写真はこれらの期間保存されます。ただし、異議を申し立てて認められた場合や、同意に基づいて撮影された写真について同意を撤回した場合は除きます。自分で追加した、公式結果のないエントリーの写真は、アカウントとともにすぐに削除されます。[[timelapse]]タイムラプスはそこまで保存しません。アカウントを削除すると、その画像と動画をすぐに削除します。事前に完成させた場合も同じで、画像、動画、メモ、申し込んだときの名前を削除し、残るのは公式結果だけです。ペアやチームのタイムラプスと記録はキャプテンのエントリーに属し、キャプテンのアカウントとともに削除されます。主催者が承認したタイムは、ほかのメンバーのために残ります。[[/timelapse]]</li>
         <li><strong>法的根拠:</strong> 写真については、公正な大会の運営とタイムをめぐる紛争の解決についての当サイトおよび主催者の正当な利益（GDPR第6条1項(f)）です。<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡いただければ異議を申し立てることができます（第17項）。2026年12月4日より前に撮影された写真は、あなたの同意（GDPR第6条1項(a)）に基づいて撮影されたもので、同じ方法でいつでも同意を撤回できます。撤回すると写真を削除し、主催者がまだ確定していないタイムは確定されない場合があります。撤回前に行われた処理には影響しません。ライブ映像、ラウンドに関するデータ、結果（非公式の結果と抽選の当選者を含む）、主催者の対応の記録については、公正な大会を運営することについての当サイトおよび主催者の正当な利益（GDPR第6条1項(f)）です。[[timelapse]]タイムラプスと事前の完成については、あなたの同意（GDPR第6条1項(a)）です。同意は大会ページ上で、写真とは別に行います。ラウンドの開始前にスイッチをオフに戻すか、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡いただければいつでも撤回でき、その場合はタイムラプスの画像と動画を削除します。事前に完成させた結果は、認められなくなることがあります。ほかの人に視聴を許可するかどうかはあなたの選択で、いつでも取り消せます。[[/timelapse]]ラウンジとそのチャット、主催者へのメッセージ、主催者に送るタイムについては、あなたが利用を選んだ機能の提供（GDPR第6条1項(b)）です。結果とその写真をプロフィールに追加することについては、ほかの結果と同じく、その機能の提供（GDPR第6条1項(b)）です。</li>
     </ul>
@@ -3446,7 +3430,7 @@ badges:
         </tbody>
     </table>
     </div>
-    <p>写真[[timelapse]]、タイムラプス[[/timelapse]]、ライブ映像は、当サイトの委託を受けて処理するCloudflareとホスティング事業者以外の企業に渡すことはありません（第13項・第15項）。YouTubeに届く可能性があるのはスタジオだけで、主催者が配信する場合に限ります。MySpeedPuzzlingのそのほかの写真は、引き続き当サイトのホスティング事業者に保存されます（第13項）。</p>
+    <p>写真[[timelapse]]、タイムラプス[[/timelapse]]、ライブ映像は、当サイトの委託を受けて処理するCloudflareとホスティング事業者以外の企業に渡すことはありません（第13項・第15項）。YouTubeに届く可能性があるのは主催者の配信だけで、主催者がそこへ流す場合に限ります。私たちはその一切を録画しません。MySpeedPuzzlingのそのほかの写真は、引き続き当サイトのホスティング事業者に保存されます（第13項）。</p>
     <h2>23. その他に処理するデータ</h2>
     <h3 class="h5">プライベートメッセージ</h3>
     <ul>
@@ -3599,7 +3583,7 @@ badges:
     puzzle_qa_entry: "この質問・回答・コツの何が問題なのか教えてください。"
   "form":
     "reason": "報告の理由"
-    "details": "ほかに伝えたいことはありますか？（任意）"
+    "details": "ほかに伝えたいことはありますか？"
     "details_help": "誰が報告したかがプレイヤーに知らされることはありません。"
   "reason":
     "offensive": "攻撃的・差別的"
@@ -3768,9 +3752,7 @@ badges:
   "delete":
     "button": "削除"
     "confirm":
-      "button": "コレクションを削除"
       "message": "コレクション%name%を本当に削除しますか？この操作は元に戻せず、このコレクション内のすべてのパズルも削除されます。"
-      "title": "コレクションを削除"
   "edit":
     "button": "編集"
     "meta":
@@ -3837,8 +3819,6 @@ badges:
   "no_copy_target_message": "このパズルをコピーできる他のコレクションがありません。パズルを整理するためのカスタムコレクションを作成してください。"
   "no_move_target": "利用可能なコレクションがありません"
   "no_move_target_message": "このパズルを移動できる他のコレクションがありません。パズルを整理するためのカスタムコレクションを作成してください。"
-  "no_puzzles": "このコレクションにパズルはありません"
-  "no_puzzles_description": "このコレクションは空です。パズルを追加して始めましょう！"
   "private_page":
     "title": "このリストは非公開です"
     "message": "%name%さんはほかの人に公開していません。"
@@ -3856,11 +3836,10 @@ badges:
   "system_name": "パズルコレクション"
   "export_button": "エクスポート"
   "barcodes_hint":
-    "text": "コレクションの%count%個のパズルにまだバーコードがありません。"
+    "text": "コレクションの%count%個のパズルにまだバーコードがありません"
     "help": "箱をスキャンして、みんながもっと早く見つけられるようにしましょう。"
     "karma": "1つごとにカルマがもらえます。"
     "link": "スキャンする"
-    "dismiss": "非表示"
   "in_your_collection": "コレクションに追加済み"
   "title": "パズルライブラリ"
   "title_other": "%name%のパズルライブラリ"
@@ -3870,6 +3849,7 @@ badges:
   type:
     "owned":
       "name": "マイパズル"
+      "name_other": "所有しているパズル"
       "short": "家にある"
     "wishlist":
       "name": "ウィッシュリスト"
@@ -3935,9 +3915,6 @@ badges:
       "title": "未完成パズルの公開設定を編集"
     "submit": "変更を保存"
     "title": "未完成パズルの公開設定を編集"
-  "empty":
-    "message": "コレクション内のすべてのパズルが完成しました！"
-    "title": "未完成のパズルはありません"
   "flash":
     "updated": "未完成パズルの公開設定が正常に更新されました。"
   "form":
@@ -3964,11 +3941,6 @@ badges:
       "title": "ウィッシュリストの表示設定を編集"
     "submit": "変更を保存"
     "title": "ウィッシュリストの表示設定を編集"
-  "empty":
-    "message": "ウィッシュリストにパズルを追加してください！"
-    "message_other": "%name%のウィッシュリストは空です。"
-    "title": "ウィッシュリストは空です"
-    "title_other": "空のウィッシュリスト"
   "flash":
     "added": "パズルがウィッシュリストに追加されました。"
     "login_required": "ウィッシュリストを管理するにはログインが必要です。"
@@ -3996,7 +3968,6 @@ badges:
     "success": "パズルが売買・交換リストに追加されました。"
     "title": "売買・交換リストに追加"
   "already_in_list": "このパズルは既に売買・交換リストにあります。"
-  "back_to_list": "売買・交換リストに戻る"
   "condition":
     "new": "新品"
     "like_new": "新品同様"
@@ -4015,15 +3986,6 @@ badges:
       "title": "売買・交換リスト設定を編集"
     "submit": "変更を保存"
     "title": "売買・交換リスト設定を編集"
-  "empty":
-    "message": "売却または交換したいパズルを追加してください！"
-    "message_other": "%name%の売買・交換リストは空です。"
-    "title": "売買・交換リストは空です"
-    "title_other": "空の売買・交換リスト"
-  "filter":
-    "all_types": "すべてのタイプ"
-    "max_price": "最高価格"
-    "min_price": "最低価格"
   "flash":
     "added": "パズルが売買・交換リストに追加されました。"
     "item_updated": "売買・交換リストのアイテムが正常に更新されました。"
@@ -4046,7 +4008,6 @@ badges:
     "button": "履歴"
     "buyer": "購入者"
     "date": "日付"
-    "empty": "まだ売却または交換したアイテムはありません。"
     "menu": "履歴"
     "price": "価格"
     "puzzle": "パズル"
@@ -4124,11 +4085,12 @@ badges:
   "reservation_removed.success": "パズルの予約が解除され、再び利用可能になりました。"
   "reserved.success": "リスティングが予約済みとしてマークされました。"
   "settings_alert":
+    "title":
+      "currency": "通貨を設定しましょう"
+      "countries": "発送先の国を選びましょう"
+      "both": "通貨と発送先の国を設定しましょう"
+    "text": "購入を考えている人は、すべての出品でこの情報を見られます。"
     "cta": "設定を完了"
-    "missing_currency": "通貨を設定"
-    "missing_shipping_countries": "発送国を追加"
-    "subtitle": "マーケットプレイスに出品する場合は、まずこれらの手順を完了してください。"
-    "title": "もう少しです！"
 "puzzler_offers":
   "badge": "%count%件のオファー"
   "badge_from": "%count%件のオファー（%price%〜）"
@@ -4153,12 +4115,6 @@ badges:
     "button": "借用元"
     "description": "このパズルを別のプレイヤーから借りたものとしてマークします。"
     "title": "借用としてマーク"
-  "borrowed":
-    "empty":
-      "message": "借用中のパズルはありません。"
-      "message_other": "%name%は借用中のパズルがありません。"
-      "title": "借用中のパズルなし"
-      "title_other": "借用中のパズルなし"
   "borrowed_count": "%count%個借用中"
   "borrowed_from": "%name%から"
   "description": "現在貸出中または借用中のパズル"
@@ -4189,14 +4145,13 @@ badges:
     "new_holder_code_help": "登録ユーザーの場合は#コード（例：#ABC123）を使用してください。未登録の方の場合は名前を入力してください。"
     "new_holder_code_placeholder": "#ABC123 または 田中太郎"
     "notes": "メモ"
-    "notes_placeholder": "この貸出に関するオプションのメモ..."
+    "notes_placeholder": "この貸出に関するメモ..."
     "owner_code": "所有者のプレイヤーコードまたは名前"
     "owner_code_help": "登録ユーザーの場合は#コード（例：#ABC123）を使用してください。未登録の方の場合は名前を入力してください。"
     "owner_code_placeholder": "#ABC123 または 田中太郎"
   "history":
     "title": "貸出・借用履歴"
     "button": "履歴"
-    "empty": "貸出・借用の履歴はまだありません。"
     "puzzle": "パズル"
     "puzzle_deleted": "削除されたパズル"
     "type": "種類"
@@ -4211,12 +4166,6 @@ badges:
     "button": "プレイヤーに貸す"
     "description": "このパズルを別のプレイヤーに貸し出します。相手はさらに他の人に渡したり、あなたに返却したりできます。"
     "title": "パズルを貸す"
-  "lent":
-    "empty":
-      "message": "まだパズルを貸し出していません。パズルメニューを使用して他のプレイヤーにパズルを貸し出してください。"
-      "message_other": "%name%はパズルを貸し出していません。"
-      "title": "貸出中のパズルなし"
-      "title_other": "貸出中のパズルなし"
   "lent_count": "%count%個貸出中"
   "lent_to": "%name%に貸出中"
   "login_required": "貸出リストを管理するにはログインが必要です。"
@@ -4246,11 +4195,6 @@ badges:
       "title": "完成パズルの公開設定を編集"
     "submit": "変更を保存"
     "title": "完成パズルの公開設定を編集"
-  "empty":
-    "message": "パズルを完成させるとここに表示されます！"
-    "message_other": "%name%はまだパズルを完成させていません。"
-    "title": "完成パズルなし"
-    "title_other": "完成パズルなし"
   "flash":
     "updated": "完成パズルの公開設定が正常に更新されました。"
   "form":
@@ -4490,7 +4434,8 @@ badges:
     "identification_number_help": "ブランドの製品コード（例：Ravensburgerパズルの19432）。"
     "identification_number_placeholder": "例：19432"
     "artists": "アーティスト"
-    "artists_help": "任意。絵を描いた人を順番に。登録済みのアーティストを選ぶか、新しいアーティストのフルネームを入力してください。モデレーターが確認します。"
+    "artists_help": "絵を描いた人を順番に。登録済みのアーティストを選ぶか、新しいアーティストのフルネームを入力してください。モデレーターが確認します。"
+    "one_is_enough": "下でもう一つのパズルを探すか、そのURLを貼り付けてください。どちらか一方で大丈夫です。"
     "artists_invalid": "アーティストの1人がもう存在しません(別のアーティストに統合された可能性があります)。または名前が長すぎます。アーティストを選び直してください。"
     "or": "または"
     "photo": "新しい写真"
@@ -4561,11 +4506,8 @@ badges:
   "more_actions": "その他の操作"
   "new_message": "新しいメッセージ"
   "no_conversations": "まだ会話がありません。"
-  "no_conversations_yet": "まだ会話がありません。"
-  "no_ignored_conversations": "無視した会話はありません。"
-  "no_messages_yet": "まだメッセージがありません。会話を始めましょう！"
+  "no_messages_yet": "まだメッセージはありません。最初のメッセージを書いてみましょう。"
   "load_older_messages": "以前のメッセージを読み込む"
-  "no_pending_requests": "保留中のメッセージリクエストはありません。"
   "no_requests": "保留中のリクエストはありません。"
   "pending_notice": "この会話リクエストは承認待ちです。"
   "pending_request_exists": "このユーザーとの保留中のメッセージリクエストが既にあります。"
@@ -4621,7 +4563,6 @@ badges:
   "average": "平均評価"
   "back_to_profile": "プロフィールに戻る"
   "bought_from": "購入先"
-  "cancel": "キャンセル"
   "cannot_rate": "この取引を評価できません。既に評価済みか、評価期間が終了している可能性があります。"
   "count": "%count%件の評価"
   "count_singular": "1件の評価"
@@ -4629,10 +4570,10 @@ badges:
   "invalid_stars": "1から5の星の評価を選択してください。"
   "no_ratings": "まだ評価がありません。"
   "not_allowed": "この取引を評価する権限がありません。"
-  "optional_note": "任意。最大500文字。"
+  "review_help": "500文字まで。"
   "rate_transaction": "この取引を評価"
   "rate_your_transaction": "取引を評価してください"
-  "review_label": "レビュー（任意）"
+  "review_label": "レビュー"
   "review_placeholder": "体験を共有してください..."
   "role":
     "buyer": "購入者"
@@ -4649,13 +4590,9 @@ badges:
   "view_all": "すべて見る"
 "marketplace":
   "on_your_wishlist": "あなたのウィッシュリストにあります"
-  "no_wishlist_results": "今はウィッシュリストのパズルの出品はありません。"
+  "no_wishlist_results": "今はウィッシュリストのパズルの出品はありません"
   "go_to_wishlist": "ウィッシュリストへ"
-  "all": "すべて"
-  "all_brands": "すべてのブランド"
-  "all_conditions": "すべてのコンディション"
   "all_countries": "すべての国"
-  "all_types": "すべてのタイプ"
   "condition":
     "new": "新品"
     "like_new": "新品同様"
@@ -4668,17 +4605,17 @@ badges:
     "on_my_wishlist": "自分のウィッシュリストにある"
     "brand": "ブランド"
     "condition": "コンディション"
-    "filters": "フィルター"
     "pieces": "ピース"
     "price": "価格"
-    "search_placeholder": "パズルを検索..."
+    price_between: "価格 %min%～%max%"
+    price_from: "価格 %min%以上"
+    price_to: "価格 %max%以下"
+    offer: "取引の種類"
+    show_results: "{0}オファーがありません|]0,Inf[%count%件のオファーを表示"
     "set_country_link": "プロフィールを編集)"
     "country": "販売者の国"
     "ship_to_my_country": "自国への発送"
     "ship_to_my_country_disabled": "自国への発送（国を設定してください"
-    "ships_to": "発送先"
-    "sort": "並び替え"
-    "type": "タイプ"
   "how_it_works":
     "back_to_marketplace": "マーケットプレイス"
     "browse_marketplace": "マーケットプレイスを見る"
@@ -4717,25 +4654,20 @@ badges:
     "free": "無料"
     "sell": "売却"
     "swap": "交換"
-  "load_more": "もっと読み込む"
   "manage_my_offers": "オファーを管理"
-  "max": "最大"
   "meta":
     "title": "パズルマーケット – 購入・売却・交換"
     "title_puzzle": "%brand% %puzzle% – 購入・交換"
     "description": "世界中のパズラーとジグソーパズルを売買・交換。MySpeedPuzzlingマーケットプレイスでブランドやピース数から中古パズルを探しましょう。"
     "description_puzzle": "MySpeedPuzzlingマーケットプレイスで世界中のパズラーと%brand% %puzzle%を売買・交換しましょう。"
-  "min": "最小"
   "my_offers": "マイオファー"
-  "no_results": "フィルターに一致するリスティングが見つかりませんでした。"
   "pcs": "ピース"
   "price_not_disclosed": "価格未定"
   "reserved": "予約済み"
   "reserved_label": "予約済み"
   "swap_too": "交換も可"
   "new_seller": "新しい販売者"
-  "result": "合計1件の結果"
-  "results": "合計%count%件の結果"
+  offers_count: "%formatted_count%件のオファー"
   "search_placeholder": "パズル名、EAN..."
   "shipping_cost": "送料"
   "show_all": "すべて表示"
@@ -4888,7 +4820,6 @@ feature_requests:
     no_votes_remaining: "今月の投票はすべて使用済みです。翌月1日にリセットされます。"
     requests_remaining: "(今月の残り提案数：%count%件)"
     limit_reached: "今月の提案上限（3件）に達しました。来月またお越しください！"
-    limit_reached_short: "上限に達しました"
     vote_button: "投票"
     voted_button: "投票済み"
     vote_submitted: "投票が記録されました！"
@@ -4903,7 +4834,8 @@ feature_requests:
     comment_members_only: "メンバーになってディスカッションに参加"
     add_comment_button: "コメントを追加"
     no_requests_yet: "まだ提案はありません。最初のアイデアを共有しましょう！"
-    no_comments_yet: "まだコメントはありません。最初のコメントを投稿しましょう！"
+    no_comments_yet: "まだコメントはありません。"
+    no_comments_yet_write: "まだコメントはありません。最初のコメントを書いてみましょう。"
     requested_by: "提案者"
     votes: "票"
     yours: "自分の"
@@ -4912,16 +4844,11 @@ feature_requests:
     edited_successfully: "機能リクエストが更新されました。"
     delete_button: "削除"
     deleted_successfully: "機能リクエストが削除されました。"
-    delete_confirm_title: "機能リクエストを削除"
     delete_confirm_message: "この機能リクエストを削除してもよろしいですか？この操作は取り消せません。"
-    delete_confirm_button: "はい、削除します"
     cannot_edit: "このリクエストは他のメンバーから投票を受けたため、編集できなくなりました。"
     cannot_edit_has_votes: "他のメンバーからの投票があるリクエストは編集・削除できません。"
     report_button: "報告"
-    report_confirm_title: "コメントを報告"
-    report_confirm_message: "このコメントが不適切または不快だと感じた場合は、ご遠慮なく報告してください。Simonaが確認し、適切な対応を取ります。このコメントを報告しますか？"
-    report_confirm_button: "はい、報告します"
-    report_cancel_button: "キャンセル"
+    report_confirm_message: "このコメントを報告しますか？Simonaが内容を確認し、対応を決めます。"
     status:
         open: "未対応"
         in_progress: "対応中"
@@ -5019,6 +4946,7 @@ puzzle_intelligence:
         profile_title: "MSP Ratingレーティング"
         progress_first_attempts: "初回挑戦"
         progress_total_solves: "総完成数"
+        progress_counts: "初回挑戦 %first%/%first_needed% · 総完成数 %total%/%total_needed%"
         qualification_title: "MSP Ratingランキング"
         qualification_desc: "解答速度に基づいて他のプレイヤーと競います。500ピースパズルの十分な完成数が必要です。"
         heading_500: "MSP Rating · 500ピース"
@@ -5064,6 +4992,32 @@ puzzle_intelligence:
         title: "パズル難易度とMSP Ratingの仕組み"
         subtitle: "パズルインサイトアルゴリズムの完全な透明性"
         show_formula: "計算式を表示"
+        hide_formula: "計算式を隠す"
+        formula_player: "このピース数のベースラインを持つ各プレイヤーについて："
+        formula_counts: "対象になるもの："
+        formula_first: "初回挑戦のみ（プレイヤーとパズルごとに1回）"
+        formula_solo: "ソロで完成したもの。確認が必要な結果は対象外"
+        formula_ceiling: "指数は5.0以下（それを超えると外れ値）"
+        formula_minimum: "最低条件：異なるプレイヤーからの5つの指数"
+        formula_skill_puzzle: "20人以上の初回挑戦者がいる各パズルについて："
+        formula_skill_tier: "ティア：全プレイヤー中のパーセンタイル順位による"
+        formula_window: "ローリングウィンドウ：24ヶ月。減衰：最初の3ヶ月はなし。"
+        formula_rating_puzzle: "ウィンドウ内の各パズルについて（公開プレイヤー20人以上）："
+        formula_first_rank: "初回挑戦者の中での順位"
+        formula_best_rank: "全プレイヤーのベストタイムの中での順位"
+        formula_entry: "参加条件：ウィンドウ内で初回挑戦20回 + 合計50回の完成"
+        formula_display: "表示：レーティング × 1000（例：0.85 → 850）"
+        gap_days: "%days%日"
+        confidence_qualified: "有資格プレイヤー%players%人"
+        confidence_players: "プレイヤー%players%人"
+        tier_bottom: "下位%percent%%"
+        tier_meaning:
+            veryeasy: "通常より25%以上やさしい"
+            easy: "10–25%やさしい"
+            average: "ほぼ通常どおり"
+            challenging: "10–25%難しい"
+            hard: "25–45%難しい"
+            veryhard: "45%以上難しい"
         overview_difficulty_desc: "各パズルの難しさは？あなたのタイムを個人平均と比較して算出します。"
         overview_skill_desc: "あなたのスキルレベルは？各パズルで他のプレイヤーと比較し、難易度と新しさで重み付けしてランク付けします。"
         overview_elo_desc: "ポートフォリオベースの競技レーティング。過去24ヶ月の最高成績を、難易度重み付けと時間減衰で評価。"
@@ -5074,6 +5028,9 @@ puzzle_intelligence:
         baseline_decay_title: "3ヶ月プラトー付きの時間減衰"
         baseline_decay_desc: "直近3ヶ月の完成はフルウェイトでカウントされます。それ以降は古い完成の影響が徐々に減少し、ベースラインが現在の速度を反映するようになります。"
         baseline_decay_formula_note: "ベースラインは各ピース数における初回ソロタイムの<strong>加重中央値</strong>です。最近の完成が中央値により大きく影響します。"
+        age: "%count%ヶ月"
+        age_up_to: "0〜%count%ヶ月"
+        age_weight: "重み%percent%%"
         baseline_exotic_title: "特殊なピース数"
         baseline_exotic_desc: "特殊なピース数のパズル（例：631ピース）の場合、ほとんどのプレイヤーはその正確なピース数で5回の完成データを持っていません。近いピース数のデータから対数空間補間を使ってベースラインを推定することで解決しています。これにより、より多くのパズルが難易度評価を受けられます。タイム予測はさらに一歩進んで、あなたのすべてのピース数を活用します（セクション5）。"
         section_difficulty_title: "パズル難易度"
@@ -5135,7 +5092,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "範囲"
         prediction_personal_title: "個人予測（1回以上の完成歴）"
         prediction_personal_desc: "パズルを以前に解いたことがある場合、<strong>改善率</strong>と<strong>ホルトの減衰トレンド平滑法</strong>を組み合わせて次のタイムを予測します。データが少ない場合は改善率が主導します。履歴が増えるとトレンドモデルが引き継ぎます。"
-        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100%% 改善率予測\n  N = 2-5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100%% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
+        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100% 改善率予測\n  N = 2-5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
         prediction_personal_dampening: "ブレンドにより滑らかな移行が保証されます：データが少ない場合、パズル間の改善パターンが予測を導きます。パズル固有の履歴が増えると、トレンドモデルが引き継ぎます。そのあと、毎晩調整される補正で、前回の完成からどれだけ時間が経ったか、その後あなたのペースがどう変わったか、そのパズルでの最近のタイム、これまでのあなたへの予測がどれだけずれていたかを考慮します。"
         prediction_statistical_title: "初回予測（初めて解くパズル）"
         prediction_statistical_desc: "まだ解いたことのないパズルでは、あなたのペースとパズルの難易度から出発し、あなたについてわかっていることで微調整します："
@@ -6145,6 +6102,7 @@ round_registration:
         checkbox: "これらの登録が削除されることを理解しました"
         who: "このラウンドの人を見る"
     places_taken: "%capacity%枠中%taken%枠が埋まっています"
+    full: "満員"
 
 competition_registration:
   status:
@@ -6261,6 +6219,7 @@ event_photos:
         footer: "公式写真はイベントのチームが公開しています。"
         arrange_note: "写真をドラッグして並べ替えます。共有リンクには最初の写真が表示されます。"
         arrange_failed: "新しい順番を保存できませんでした。もう一度お試しください。"
+        held_short: "未公開"
         held_badge: "すべてのパズルが公開されると全員に表示されます"
         held_line: "%rounds%のパズルが公開されるまで待っている写真が %count% 枚あります：それまではイベントのチームだけが見られます。"
         held_reveal: "%round%のパズルを公開する"
@@ -6296,6 +6255,7 @@ event_photos:
         empty: "写真はまだありません。"
         empty_hint: "このイベントの結果に写真を追加して、ほかの人に公開しましょう。ここに表示されます。"
         team_note: "イベントのチームとしてこのページを見ています：完成したパズルをイベントから非表示にできます。プレイヤーの結果やほかの場所には何も影響しません。"
+        hidden_short: "非表示"
         hidden_badge: "イベントで非表示"
         hidden_count: "非表示の写真 %count% 枚"
         hide: "イベントで非表示にする"
@@ -7334,6 +7294,7 @@ official_results:
     no_label: "このラウンドのテーブル名にそのテーブルは含まれていません。"
     line_up_not_team: "出場メンバーはペアまたはチームにのみ指定できます。"
     line_up_no_result: "出場メンバーはプレイした結果にのみ付けられます。先にタイムまたはピース数を入力してください。"
+    extra_time_no_result: "延長時間のマークはタイムまたは置いたピース数と一緒です。先に結果を入力してください。"
   notification:
     published: "%competition%の%round%の公式結果が公開されました。あなたの結果を見てみましょう。"
   guard:
@@ -7457,8 +7418,8 @@ official_results:
   "meta_description": "MySpeedPuzzlingでの%name%のアクティビティカレンダー。ソロ・ペア・チームでパズルを完成させた日を月ごとに表示します。"
   "prev_month": "前の月"
   "next_month": "次の月"
-  "no_activity_this_month": "今月はまだアクティビティが記録されていません。"
-  "no_solvings_on_day": "この日には解答記録がありません。"
+  "no_activity_this_month": "この月のカレンダーにはパズルがありません。"
+  "no_solvings_on_day": "この日のカレンダーにはパズルがありません。"
   "clear_selection": "選択を解除"
   "first_attempt_marker": "初回挑戦"
   "legend_solo": "ソロ"
@@ -7537,14 +7498,8 @@ official_results:
   "search_label": "ブランドを名前で検索"
   "search_placeholder": "ブランド名"
   "search_button": "検索"
-  "no_match": "「%query%」に一致するブランドはありません。"
   "show_all": "すべてのブランドを表示"
 "catalogue":
-  "pagination":
-    "label": "パズル一覧のページ"
-    "page": "%page%ページ目"
-    "previous": "前のページ"
-    "next": "次のページ"
   "range": "全%total%個中%from%〜%to%個目（完成数の多い順）"
   "guide":
     "how_long": "%pieces%ピースのパズルにかかる時間は？（英語）"
@@ -7693,7 +7648,7 @@ guides:
     "email_already_registered": "このメールアドレスのアカウントはすでにあります。サインインしてください。パスワードがわからない場合は「サインインコードをメールで受け取る」をご利用ください。"
     "too_many_attempts": "この場所からの登録の試行が多すぎます。しばらくしてからもう一度お試しください。"
     "failed": "アカウントを作成できませんでした。しばらくしてからもう一度お試しください。"
-    "name_optional": "お名前（任意）"
+    "name": "お名前"
     "submitting": "アカウントを作成中…"
     "email_taken": "このメールアドレスのアカウントはすでにあります。<a href=\"%sign_in_url%\">サインイン</a>するか、<a href=\"%link_url%\">サインインコードを受け取って</a>ください。"
     "continue_with_email": "メールアドレスで続ける"
@@ -7777,7 +7732,6 @@ guides:
   "account_set_password":
     "title": "パスワードを追加"
     "intro": "現在は接続済みアカウントでサインインしています。パスワードを追加すると、従来のメールアドレス＋パスワードでのサインインも利用できるようになります — 予備のサインイン方法として便利です。"
-    "back": "サインインとセキュリティに戻る"
   "back_to_sign_in": "サインインに戻る"
   "password":
     "show": "パスワードを表示"
@@ -7903,7 +7857,6 @@ email_preferences:
 account_activity:
     title: "最近のアカウントアクティビティ"
     description: "アカウントで発生した直近50件のセキュリティイベント — サインイン、失敗した試行、パスワードの変更です。"
-    no_events: "アカウントアクティビティはまだ記録されていません。"
     footer_hint: "心当たりのないサインインがありますか？すぐにパスワードを変更してください。"
     column_event: "イベント"
     column_when: "日時"
@@ -8127,8 +8080,6 @@ puzzle_picker:
     menu_label: "次は何を？"
     pick_from_collection: "このコレクションから選ぶ"
     filters:
-        button: "フィルター"
-        title: "フィルター"
         apply: "パズルを選ぶ"
         reset: "フィルターをリセット"
         guest_note: "サインインすると、自分の棚と履歴から選べます。"
@@ -8140,7 +8091,6 @@ puzzle_picker:
             include_lent_out: "貸出中のパズルも含める"
             collections_label: "このコレクションだけ"
             collections_note: "何もチェックしなければ棚全体から選びます。"
-            collections_locked: "特定のコレクションから選ぶ – メンバー限定。"
         solved:
             count_toggle: "完成回数で絞り込む"
             label: "自分の履歴"
@@ -8193,7 +8143,6 @@ puzzle_picker:
             engine_personal: "各パズルのあなたの予測タイムに基づきます。"
             engine_community: "コミュニティのソロ平均タイムに基づきます。"
         insights:
-            label: "インサイト（メンバー）"
             difficulty_note: "難易度があるのは十分なデータのあるパズルだけです – このフィルターで候補はかなり絞られます。"
             gap:
                 label: "自分の予測との比較"
@@ -8246,7 +8195,6 @@ puzzle_picker:
             few: "結果が少ない（%count%件以下）"
             rated: "レーティング対象（%count%件以上）"
             popular: "人気（%count%件以上）"
-        remove: "このフィルターを外す"
         predicted_max: "%minutes%分以内"
         gap:
             slower: "予測より遅い"
@@ -8267,7 +8215,6 @@ puzzle_picker:
     results:
         matching: "該当パズル%total%件中%shown%件"
         pick_another: "別のパズルを選ぶ"
-        show_more: "さらに%count%件表示"
     card:
         you: "あなた："
         solved_times: "%count%回完成"
@@ -8378,12 +8325,10 @@ blocklist:
     title: "ブロック中のプレイヤー"
     block_player: "このプレイヤーをブロック"
     intro: "ごくまれに、特定の人を見たくなくなることがあるかもしれません。ブロックしたプレイヤーは、ランキング、結果、アクティビティ、通知に表示されなくなり、あなたにメッセージを送ることもできません。相手に通知されることはなく、相手側の表示は何も変わりません。"
-    empty: "ブロック中のプレイヤーはいません。必要になったときは、相手のプロフィールを開き、名前の横のメニューからブロックできます。"
     other_direction: "特定の人に<strong>あなた</strong>を見られないようにしたい場合は、<a href=\"mailto:%email%\">%email%</a> までご連絡ください。内密に対応します。"
     modal_title: "このプレイヤーをブロックしますか?"
     modal_text: "MySpeedPuzzling のあらゆる場所(ランキング、結果、アクティビティ、通知)でこのプレイヤーが表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはなく、相手側の表示は何も変わりません。"
     modal_undo: "設定 → プライバシーの「ブロック中のプレイヤー」からいつでも解除できます。"
-    cancel: "キャンセル"
     block: "ブロック"
     unblock: "ブロック解除"
     unblock_confirm: "このプレイヤーのブロックを解除しますか?再び表示されるようになります。"
@@ -8391,13 +8336,13 @@ blocklist:
     blocked: "完了しました。このプレイヤーは今後表示されません。"
     unblocked: "ブロックを解除しました。再び表示されます。"
     block_confirm: "このプレイヤーをブロックしますか?MySpeedPuzzling のどこにも表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはありません。"
-    back_to_messages: "メッセージに戻る"
 
 average_time_chart:
     per_month: "月ごと"
     per_week: "週ごと"
     heading_month: "%pieces%ピースの平均タイム(月ごと)"
     heading_week: "%pieces%ピースの平均タイム(週ごと)"
+    not_enough: "このグラフを表示するには、まだタイムが足りません。"
 
 private_profile_viewers:
     title: "私のプロフィールを見られる人"
@@ -8411,9 +8356,8 @@ private_profile_viewers:
     add_submit: "追加"
     choose_player: "プレイヤーを1人以上選んでください。"
     suggestions: "フォロー中のプレイヤー："
-    suggestions_more: "さらに%count%人を表示"
     list_title: "私を見られる人（%count%）"
-    empty: "まだ誰もいません。あなたは全員から隠されています。"
+    empty: "リストにはまだ誰もいません"
     remove: "削除"
     added: "完了しました。相手にあなたのプロフィールと結果が表示されるようになりました。"
     removed: "削除しました。相手には再び「秘密のパズラー」として表示されます。"
@@ -8427,13 +8371,9 @@ favorite_puzzlers:
     only_you: "このページを見られるのはあなただけです。"
     favorites:
         title: "あなたのお気に入り"
-        empty: "お気に入りのパズラーはまだいません。"
-        empty_hint: "パズラーのプロフィールを開いてお気に入りに追加すると、ここに表示されます。"
         find_puzzlers: "パズラーを探す"
     followers:
         title: "あなたをお気に入りに登録している人"
-        empty: "まだ誰もあなたをお気に入りに登録していません。"
-        empty_hint: "誰かが登録すると、ここに表示されます。"
         in_your_favorites: "お気に入り登録済み"
         private_more: "+ 非公開プロフィールのパズラー%count%人"
         private_only: "非公開プロフィールのパズラー%count%人"
@@ -8472,7 +8412,7 @@ favorite_puzzlers:
   "search_failed": "現在検索を利用できません。ゲストを追加するか、#で始まるプレイヤーコードを入力することはできます。"
   "no_results": "見つかりませんでした。名前を入力してゲストを追加できます。"
   "add_guest": "ゲストとして追加（アカウントなし）"
-  "name_it": "このペア／チームに名前を付ける（任意）"
+  "name_it": "このペア／チームに名前を付ける"
   "name_label": "名前"
   "name_help": "結果の横に表示され、誰でも見ることができます。メンバーなら誰でも後から変更できます。"
   "leaving_time": "あなたはこのタイムのメンバーではなくなります。"
@@ -8483,6 +8423,11 @@ favorite_puzzlers:
   "pair_hidden": "%name%とのペアは候補に表示されなくなりました（ペアとチーム → アーカイブ済み）。"
   "hide_failed": "うまくいきませんでした。もう一度お試しください。"
   "add_several": "%count%人を追加"
+  "third":
+    "question": "%name%さんを入れ替えますか？それともチームにしますか？"
+    "text": "チームにすると%name%さんは残り、%new%さんが加わります。入れ替えると%name%さんは外れ、%new%さんが入ります。"
+    "team": "チームにする"
+    "replace": "%name%さんを入れ替える"
   "pending":
     "text": "「%text%」はまだ追加されていません。追加してから、もう一度保存してください。"
     "add_one": "「%name%」を追加"
@@ -8496,8 +8441,6 @@ favorite_puzzlers:
   "intro": "一緒にパズルを解いた人たちを、組んだペアやチームごとにまとめています。ペアやチームはメンバーの顔ぶれそのもので、同じ顔ぶれなら常に同じチームです。"
   "tab_pairs": "ペア"
   "tab_teams": "チーム"
-  "empty_pairs": "まだペアがありません。協力者1人と一緒のタイムを追加すると、ここにペアが表示されます。"
-  "empty_teams": "まだチームがありません。協力者2人以上と一緒のタイムを追加すると、ここにチームが表示されます。"
   "times_together": "一緒に%count%回"
   "not_used_yet": "一緒のタイムはまだありません"
   "one_offs": "一度だけ一緒に解いた相手：%count%"
@@ -8556,7 +8499,8 @@ favorite_puzzlers:
     "saved_too": "そのうち%count%件はあなたも保存しています"
     "waiting": "%player%さんの確認待ち"
     "see_results": "結果を見る"
-    "none_found": "一緒にパズルをした人の結果に、あなたの名前のゲストはいません。別の呼び名や、結果を保存した人で探してみてください。"
+    "none_found": "一緒にパズルをした人の結果に、あなたの名前のゲストはいません。"
+    "none_found_try": "別の呼び名や、結果を保存した人で探してみてください。"
     "search_title": "別の名前や人で探す"
     "search_name": "あなたの別の呼び名"
     "search_name_placeholder": "例：ハナ、はなちゃん"
@@ -8663,6 +8607,7 @@ favorite_puzzlers:
     "title": "はじめに"
     "lead": "ここでできることを、2分で。"
     "more": "もっと見る"
+    "less": "閉じる"
     "to_hub": "ハブへ移動"
     "register": "無料アカウントを作成"
     "track":
@@ -9245,6 +9190,7 @@ comparison_entry:
     launcher_aside: "比較ボタンを端に寄せる"
     launcher_back: "比較ボタンを表示（比較リストに%count%件）"
     flash:
+        open: "開く"
         added: "%name%を比較に追加しました。"
         added_unnamed: "比較に追加しました。"
         added_pair: "ペアを比較に追加しました。"
@@ -9494,7 +9440,7 @@ suspicious_time:
         change_puzzle: "パズルを変更"
         change_puzzle_only_tracker: "別のパズルでしたか？パズルを変更できるのは、この記録を保存した人だけです。"
         correct: "タイムは正しいです"
-        correct_message: "モデレーターに伝えておきたいことはありますか？（任意）"
+        correct_message: "モデレーターに伝えておきたいことはありますか？"
         correct_send: "送信"
         leave: "そのままにする"
         leave_hint: "記録は確認待ちのままで、集計には含まれません。この記録について再度お尋ねすることはありません。"
@@ -10649,7 +10595,6 @@ participants_sheet_people:
     "no_editions": "エディションはまだありません"
     "next": "次回：%date%"
     "last": "前回：%date%"
-    "live": "開催中"
     "no_dates": "日程はまだありません"
     "no_fixed_dates": "オンライン · 日程の固定なし"
     "ongoing": "継続中"
@@ -10835,7 +10780,6 @@ participants_sheet_people:
 # (docs/features/collections/home-collection/README.md "Owner tools")
 collection_tools:
     filter:
-        all: "すべて"
         at_home: "手元にある"
         by_my_fields: "マイ項目で絞り込む"
         lent_label: "手元にある／貸し出し中"
@@ -10966,7 +10910,6 @@ collection_sharing:
     added: "リストに追加しました。"
     change_visibility: "公開設定を変更"
     choose_people: "人を選ぶ…"
-    empty: "まだ誰もいません。このコレクションを見せたい人を追加してください。"
     form_help: "「選んだ人だけ」：保存した後に相手を選びます。それ以外の人にはコレクションは表示されません。"
     intro: "このコレクションを見られるのは、あなたとこのリストの人だけです。追加しても相手に通知は届きません。相手はあなたのパズルライブラリで見つけられます。"
     limit_note: "コレクションを共有できるのは最大%limit%人までです。"
@@ -10986,7 +10929,6 @@ collection_sharing:
     status:
         private: "このコレクションは現在非公開のため、あなたにしか見えません。「選んだ人だけ」を選ぶと、下の人たちにも表示されます。"
         public: "このコレクションは現在公開されているため、全員に表示されます。下の人たちだけに見せるには「選んだ人だけ」を選んでください。"
-        shared: "このコレクションを見られるのは、あなたと下の人たちだけです。"
     suggestions: "フォロー中のプレイヤー："
     title: "「%name%」を見られる人"
     visibility_shared: "選んだ人だけ"
@@ -11556,16 +11498,12 @@ karma:
         title: "カルマは何で獲得したの？"
         total_label: "カルマ"
         breakdown_label: "種類別のカルマ"
-        empty: "まだカルマはありません。EAN付きのパズルを追加するか、パズルの修正を提案してみましょう – 承認された貢献1件につき1カルマです。"
         what_counts: "カウントされるもの"
         undated: "それ以前"
         not_counted: "カウント対象外"
         note: "提案はモデレーターが承認した時点でカウントされます。承認されなかった提案でカルマが減ることはありません。"
         how_it_works: "カルマの仕組み"
         list_link: "カルマ一覧"
-        pagination: "カルマ履歴のページ"
-        previous: "前のページ"
-        next: "次のページ"
         hidden_note: "あなたのカルマはほかの人には表示されません。プロフィールに表示されず、カルマ一覧にも載りません。貢献はこれまでどおりカウントされます。"
         hidden_change: "設定で変更"
     explainer:
@@ -11659,7 +11597,7 @@ my_activity:
     pick_puzzle: "次のパズルを選ぶ"
     level: "レベル%level%"
     level_up: "レベル%from% → %to%"
-    level_progress: "次のレベルまでの進捗"
+    level_xp: "%current% / %needed% XP"
     xp_history_link: "XPの内訳をすべて見る"
     achievements_title: "{1}新しい実績1個|[0,Inf[新しい実績%count%個"
     achievements_teaser: "{1}この期間に実績を1個獲得しました。どの実績かは、メンバーになると確認できます。|[0,Inf[この期間に実績を%count%個獲得しました。どの実績かは、メンバーになると確認できます。"
@@ -11844,6 +11782,7 @@ compete:
         loading: "ラウンジを開いています…"
         speaking: "話せます - ラウンジの全員に聞こえています。"
         mic_held: "ほかのアプリを使っている間にマイクがオフになりました。もう一度話すには「マイク」をタップしてください。"
+        on_stage: "ステージにいます：上の「ミュート」を使ってください。"
         hands_only: "主催者が一人ずつ発言を許可します - 手を挙げてください。"
         mic: "マイク"
         mic_stop: "マイクをオフ"
@@ -11959,6 +11898,7 @@ compete:
         you: "あなた"
         just_now: "たった今"
         waiting: "主催者の確認待ち"
+        still_going: "%count%人が続行中"
     stage:
         title: "ステージ"
         slide: "スライド"
@@ -11966,23 +11906,37 @@ compete:
         no_results: "まだ結果はありません。"
         break: "すぐに戻ります"
         on_air: "主催者が話しています。"
+        empty: "ステージには誰もいません。"
+        people_on: "ステージに誰かがいます。"
+        only_you: "ステージにいるのはあなただけです。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
         host_away: "すぐ戻ります"
         live_puzzles: "パズル中"
-        invited: "ホストがあなたをステージに招待しています - 全員があなたを見て、聞くことができます。"
-        invited_notice: "ホストがあなたをステージに招待しています。結果の画面を閉じてから返事をしてください。"
+        invited: "ホストがあなたをステージに招待しています。"
+        truth: "見ている全員にあなたの姿と声が届きます · %watching%"
+        truth_alone: "見ている全員にあなたの姿と声が届きます。"
+        camera_not_ready: "このスマートフォンではカメラが設定されていません。"
+        watching: "%count%人が視聴中"
+        public: "ステージは公開されています。イベント外の人も見られます。"
+        watch_here: "ここでステージを見る"
+        watch_here_line: "ステージは参加に使っているスマートフォンに表示されます。"
         join: "参加する"
         not_now: "今はしない"
         on_stage: "ステージにいます - 全員があなたを見て、聞いています。"
         leave: "ステージを離れる"
         answer_failed: "うまくいきませんでした - 招待の期限が切れたかもしれません。"
+        on_stage_muted: "ステージにいます（ミュート中）- 全員があなたを見ていますが、声は聞こえません。"
+        mute: "ミュート"
+        unmute: "ミュート解除"
+        muted: "ミュート中"
+        mic_failed: "うまくいきませんでした - もう一度お試しください。"
     settings:
         title: "パズル中の設定"
         change: "設定を変更"
         live_results: "ライブ結果"
         live_results_help: "パズル中に、最近完成した人とあなたの順位を表示します。"
-        hear_talk: "トークを聞く"
-        hear_talk_help: "主催者がトークを開くと使えます。"
+        hear_talk: "ステージを聞く"
+        hear_talk_help: "パズル中も、ホストとステージにいる人の声が聞こえます。ラウンジの音声は流れません。"
         start_beeps: "スタート前のビープ音"
         start_beeps_help: "短いビープ音3回とスタート。音の出る端末で鳴ります。"
         mic_test: "マイクをテスト"
@@ -12049,6 +12003,7 @@ compete:
         consent_title: "パズルの写真について"
         consent_summary_photos: "このページは、タイムの証拠としてパズルの写真を撮影します。写真を見るのは主催者とMySpeedPuzzlingチームだけです（サインインして参加した場合に、プロフィールで公開を選んだ完成写真は除きます）。"
         consent_summary_video: "主催者がライブ映像をオンにした場合、パズルを映すカメラは主催者と、その日にイベントに参加する全員に見られる可能性があります。ライブカメラの映像は録画されません。"
+        consent_summary_broadcast: "主催者の配信にパズルを映すカメラが映ることがあり、主催者はそれをYouTubeに流すことがあります。"
         consent_summary_how_long: "写真は撮影から遅くとも12か月後に削除されます（小さな写真は30日後）。プロフィールの完成写真は、あなたが削除するまで残ります。"
         consent_details: "収集される内容の詳細"
         consent_continue: "理解しました - 続ける"
@@ -12057,6 +12012,7 @@ compete:
         consent_finish: "「完成」をタップするたびに（主催者が完成検知を使う場合は両手を挙げたときにも）、フルサイズの写真1枚と、その前後5秒間のフレーム"
         consent_who: "写真を見るのは、この大会の主催者とMySpeedPuzzlingチームだけです（プロフィールに追加される完成写真は除きます。下記参照）。写真は、当サイトの委託を受けたストレージ事業者が保存します（プライバシーポリシー第13項）。"
         consent_video: "主催者がライブ映像をオンにした場合、パズルを映すカメラの映像はCloudflareを経由してライブで流れ、録画はされません。映像は主催者が見るほか、その日にイベントに参加する全員に見られる可能性があります。当サイトのページがほかの参加者に表示するのは主催者が許可した場合だけですが、技術的に防ぐことはできません。"
+        consent_video_broadcast: "このイベントは配信もされます。パズルを映すカメラが配信に映ることがあります。私たちは何も録画しません。主催者は配信をYouTubeに流すことがあり、YouTubeが録画を残すことがあります。"
         consent_how_long: "小さな写真は撮影から30日後に、それ以外の写真は撮影から12か月後に削除されます。プロフィールの写真は、あなたが削除するまで残ります。"
         consent_withdraw: "%email%までご連絡いただければ異議を申し立てることができます。内容を検討し、異議が認められた場合は写真を削除します。"
         consent_privacy: "データの扱いについて：プライバシーポリシー第22項"
@@ -12210,6 +12166,12 @@ compete:
         keep_puzzling: "未完成なので続ける"
         keep_puzzling_hint: "完成したら、もう一度「完成」をタップしてください。パズルが完成している最初の「完成」が有効になります。"
         round_clock: "ラウンドの時計"
+    extra:
+        time_up: "時間です"
+        left: "あと最大%time%"
+        not_finished: "完成していません"
+        still_going: "戻って続ける"
+        still_going_seconds: "戻って続ける（%seconds%）"
     timeup:
         title: "時間切れ"
         stop: "パズルの手を止めてください。"
@@ -12552,6 +12514,15 @@ online_rounds:
             enabled: "{0}%round%のオンライン計時を有効にしました。|]0,Inf[%round%のオンライン計時を有効にしました。参加者%count%人に専用リンクを発行しました。"
             saved: "%round%のオンライン計時の設定を保存しました。"
             expired: "ページが長時間開かれていました。もう一度お試しください。"
+        extra_time:
+            title: "制限時間後の延長時間"
+            is_off: "オフ"
+            is_on: "制限時間後、最大%count%分"
+            enabled: "制限時間後に延長時間を設ける"
+            help: "制限時間までに終わっていない人は、そのまま続けて完成させられます。延長時間での完成は全体のタイムで記録され、制限時間内の完成の後に並びます。制限時間で止めた人は、続けた人より上位になります。"
+            minutes: "延長時間（分、1-60）"
+            locked: "ラウンド開始からストップウォッチのリセットまでは変更できません。"
+            locked_refused: "ラウンドはすでに開始している（または開始時刻が設定されている）ため、延長時間は変更できません。変更するにはラウンドのストップウォッチをリセットしてください。何も保存されていません。"
     links:
         title: "オンライン計時"
         rounds:
@@ -12641,6 +12612,7 @@ online_rounds:
             finished: "完成：%of%人中%count%人"
             offline: "オフライン：%count%人"
             ahead: "事前の参加：%count%人"
+            still_going: "続行中：%count%人"
         row:
             late: "遅れて届いた"
             no_pictures: "写真なし"
@@ -12662,6 +12634,10 @@ online_rounds:
             solved_ahead: "事前に完了"
             solving_ahead: "事前の挑戦がまだ続いています"
             done: "完成またはピース数報告済み：%count%人"
+            finished_extra: "延長時間で完成"
+            stopped_at_limit: "制限時間で終了"
+            stopped_extra: "延長時間中に終了"
+            still_going: "続行中"
         title: "コントロールルーム"
         tools:
             review: "判定"
@@ -12674,6 +12650,7 @@ online_rounds:
                 countdown: "カウントダウン中"
                 running: "計測中"
                 ended: "終了"
+                extra: "延長時間"
             limit: "制限時間%count%分"
             starts_in: "開始まで%time%"
             starts_at: "%time%に開始（%zone%）"
@@ -12682,6 +12659,8 @@ online_rounds:
             ended_by_limit: "時間切れ - 制限時間により%time%で終了"
             start_reach: "応答中のスマートフォン%present%台中%have%台が開始を受信済み"
             start_missing: "未受信: %names%"
+            extra_left: "時間です · 延長時間：残り%time%"
+            extra_ended: "時間です - 延長時間は%time%で終了しました"
         pairs_to_confirm: "[0,Inf[確認待ちのペア・チーム: %count%組"
         staying:
             line: "%count%人がまだ%round%の結果を見ています。"
@@ -12703,10 +12682,14 @@ online_rounds:
             body: "すべてのスマートフォンにすぐ「時間切れ」が表示され、まだ組んでいる人にはピース数の入力が求められます。オンラインのラウンドは再開できません。"
             confirm: "ラウンドを終了"
             keep: "続行する"
+            extra_title: "延長時間を終了しますか？"
+            extra_body: "まだ続けている人はすぐに終了し、各スマートフォンでピース数の入力が求められます。延長時間は再開できません。"
+            extra_confirm: "延長時間を終了"
         done:
             scheduled: "開始を予約しました。"
             cancelled: "開始を取り消しました。"
             ended: "ラウンドを終了しました。"
+            extra_ended: "延長時間が終了しました。"
         error:
             invalid_csrf: "ページが長時間開かれていました。再読み込みして、もう一度お試しください。"
             scheduling_unavailable: "開始の予約はまだご利用いただけません。"
@@ -12755,6 +12738,7 @@ online_rounds:
             finished_detected: "完成（検出）：%time%"
             detected_at: "検出：%time%"
             tap_at: "タップ：%time%"
+            finished_extra: "延長時間で完成 %time%"
         empty: "このラウンドにはまだ出場者がいません。参加者シートで参加者をこのラウンドに追加してください。"
         empty_filter: "この条件に当てはまる人はいません。"
         presence_unavailable: "現在、オンライン状況を取得できません。タイルには、各スマートフォンが以前に報告した状態が表示されています。"
@@ -12913,6 +12897,8 @@ online_rounds:
                 page_reloaded: "ページを再読み込み"
                 page_reloaded_gone: "ページを再読み込み - %time%不在"
                 timeup_pieces: "ピース数を報告"
+                timeup_stopped: "時間切れで終了"
+                timeup_stopped_undone: "時間切れでの終了を取り消し"
                 detector_changed: "完成の検出が停止 - 「完成」ボタンのみ"
                 detector_running: "完成の検出が作動中"
             photo:
@@ -13095,6 +13081,25 @@ online_rounds:
                 mic_missing: "マイクが見つかりませんでした。"
                 mic_failed: "マイクをオンにできませんでした。もう一度お試しください。"
                 not_connected: "映像はまだ接続されていません。少し待ってから、もう一度お試しください。"
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "ステージに上げる"
+            withdraw: "取り消す"
+            thank_you: "ありがとう"
+            working: "お待ちください…"
+            asked: "ステージに招待済み - 回答まで残り%time%"
+            on_stage: "ステージ上"
+            on_stage_hidden: "ステージ上 - いまは誰にも見えていません(ホストがオフエアか休憩中)"
+            full: "ステージは満員です - 先に誰かにお礼を言ってください。"
+            no_camera: "カメラ未設定"
+            error:
+                sign_in: "サインアウトされています。再度サインインして、ページを再読み込みしてください。"
+                forbidden: "このイベントのステージを管理する権限がなくなりました。"
+                offline: "接続がありません。オンラインに戻ったら、もう一度お試しください。"
+                failed: "うまくいきませんでした。もう一度お試しください。"
+            link_live: "ライブ"
+            link_on_stage: "ステージ上: %count%"
+            link_asked: "招待中: %count%"
         studio:
             invite: "スタジオに招待"
             invite_again: "もう一度招待"
@@ -13227,7 +13232,8 @@ online_rounds:
             back: "イベントに戻る"
 
 email_unverified:
-    text: "メールアドレス %email% の確認をお願いします。お送りしたリンクをクリックしてください。"
+    title: "メールアドレスを確認してください"
+    text: "%email% に送ったリンクを開いてください。"
     resend: "リンクを再送信"
     change_address: "アドレスを変更"
 email_undeliverable:
@@ -13265,11 +13271,9 @@ player_timezone:
         arctic: "北極"
         other: "その他"
     panel:
-        title: "プロフィールを完成させましょう。"
-        text: "ちょっとした情報で、MySpeedPuzzlingがあなたの一日に合わせやすくなります。"
+        choose: "選択する"
         timezone_title: "タイムゾーンを追加"
         timezone_why: "タイムやリマインダーがあなたの現地時刻に合うようになります。"
-        dismiss: "非表示"
 event_duplicate:
     button: "複製"
     help: "下書きとしてコピーを作成します。公開するまで、ほかの人には見えません。"
@@ -14012,7 +14016,6 @@ insights:
         question: "誰と組んでいる？"
         title: "ペアとチーム"
         none: "この期間にペアやチームの結果はありません。"
-        show_more: "さらに%count%件を表示"
         show_fewer: "表示を減らす"
         how_counted: "計算方法"
         find:
@@ -14111,8 +14114,6 @@ insights:
             note: "レーティングのある日ごとに1点（その日の最後の値）。フィルターの期間が適用されます。"
         note: "ペース＝あるピース数での初回のいつものタイム。対象になる初回のたびに更新されます。曲線は全期間をカバーします。"
     frames:
-        error: "この部分を読み込めませんでした。"
-        retry: "もう一度試す"
         chart:
             now: "今"
             today: "今日"
@@ -14302,8 +14303,6 @@ partner_finder:
         empty_title: "まだ誰も募集していません"
         empty_text: "募集を出しましょう。次にここでパートナーを探すパズラーが、真っ先にあなたを見つけます。"
         empty_text_listed: "ここでの最初の募集です。パートナーを探しているパズラーに、あなたの募集が表示されます。"
-        no_match: "この条件に一致する人はいません。"
-        reset_filters: "全員を表示"
         capped: "全%total%件のうち、新しい%count%件を表示しています。"
         filters: "募集を絞り込む"
         filter_kind: "募集の種類"
@@ -14329,7 +14328,6 @@ partner_finder:
         title_edit: "募集を編集"
         submit: "募集を出す"
         submit_edit: "保存"
-        optional: "任意"
         i_am: "今の状況"
         i_am_alone: "1人で参加"
         i_am_group: "すでにグループがある"
@@ -14349,7 +14347,7 @@ partner_finder:
         group_pair_hint: "グループはチームを探します。2人のグループはすでにペアです。"
         goal: "目標"
         strengths: "得意なこと"
-        strengths_limit: "%max%個まで"
+        strengths_limit: "%max%個まで。"
         custom_strengths: "自分の言葉で"
         custom_strengths_placeholder: "例：Wasgij、夜空"
         custom_add_placeholder: "自分で追加"
@@ -14386,7 +14384,7 @@ partner_finder:
         contact_as: "組み方"
         contact_as_pair: "ペアとして"
         contact_as_team: "チームとして"
-        contact_note: "ひとこと（任意）"
+        contact_note: "ひとこと"
         contact_note_placeholder: "あいさつや、得意なことなど"
         contact_help: "あなたが誰なのか、アプリ内とメールで相手に伝わります。あなたのメールアドレスは公開されません。"
         contact_send: "送信"
@@ -14575,7 +14573,6 @@ borrow_request:
         intro: "それぞれの人に、その人のパズルをまとめたお願いが1件届きます。パズルを別の人に移したり、外したりできます。"
         nothing_to_ask: "選んだパズルを今貸せるお気に入りの人はいません。"
         note_label: "%name%さんへのメモ"
-        note_placeholder: "メモを追加（任意）"
         truncated: "一度にお願いできるのは%count%個までです。ここには最初の%count%個だけ表示しています。"
         what_happens: "相手には通知とメールが届き、パズルごとに返事をします。返事があればお知らせします。"
         send: "{0}お願いを送る|]0,Inf[%count%件のお願いを送る"
@@ -14609,8 +14606,6 @@ borrow_request:
         intro: "お気に入りのパズラーに、ウィッシュリストのパズルを貸してほしいとお願いしましょう。お願いされたら返事をしましょう。"
         tab_asked: "自分のお願い"
         tab_received: "届いたお願い"
-        empty_asked: "まだ誰にもお願いしていません。ウィッシュリストで、お気に入りの誰がパズルを持っているか確認できます。"
-        empty_received: "まだ誰からもお願いは届いていません。"
         go_to_wishlist: "ウィッシュリストへ"
         from: "%name%さんから"
         to: "%name%さんへ"
@@ -14691,7 +14686,7 @@ listing_request:
         offer_in_exchange: "自分の販売/交換リストのパズルを交換に提案する"
         offer_hint: "最大%count%個まで。あなたのリストでは何も予約されません。出品者には提案内容だけが表示されます。"
         note_label: "%name%さんへのメモ"
-        note_placeholder: "メモを追加（例：送料についての質問）（任意）"
+        note_placeholder: "例：送料についての質問"
         truncated: "一度にリクエストできるのは%count%個までです。ここには最初の%count%個だけが表示されています。"
         what_happens: "出品者には通知とメールが届き、パズルごとに回答します。OKの場合はパズルがあなたのために予約され、チャットが開きます。"
         send: "{0}リクエストを送信|]0,Inf[リクエストを%count%件送信"
@@ -14731,8 +14726,6 @@ listing_request:
         link: "{0}リクエスト|]0,Inf[リクエスト（回答待ち%count%件）"
         tab_sent: "送信済み"
         tab_received: "受信"
-        empty_sent: "まだ誰にもリクエストしていません。マーケットプレイスや他の人の販売/交換リストでパズルにチェックを入れてください。"
-        empty_received: "あなたのパズルへのリクエストはまだありません。"
         go_to_marketplace: "マーケットプレイスへ"
         from: "%name%さんから"
         to: "%name%さんへ"
@@ -14805,7 +14798,7 @@ event_result_claim:
         title: "私たちのチームではありません"
         button: "私たちのチームではありません：%player%"
         intro: "%player%はこのチームに表示されなくなります。枠が外されたことは本人に通知されますが、誰が外したかは伝えられません。"
-        reason: "メモ（任意、MySpeedPuzzlingチームのみが見ます）"
+        reason: "メモ（MySpeedPuzzlingチームのみが見ます）"
         submit: "チームから外す"
     flash:
         claimed: "チーム%team%のメンバーになりました。"
@@ -14860,6 +14853,7 @@ my_fields:
         choices: "選択肢"
         choices_help: "「リストから1つ」の場合のみ：1行に1つずつ入力します。"
         places: "入力する場所"
+        places_help: "どちらか、または両方を選んでください。"
         for_results: "結果"
         for_collection_items: "コレクションのパズル"
         for_collection_items_help: "コレクションのパズルを編集するときに入力できます。"
@@ -14978,6 +14972,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% / %total%"
     flow:
         imports: "インポート"
         steps_label: "このインポートのステップ"
@@ -15121,7 +15116,7 @@ data_import:
         no_photo: "インポートした記録には写真がありません。あとからどの記録にも追加できます。"
     group:
         title: "行を確認しています"
-        line: "行を確認しています… %done% / %total%"
+        line: "行を確認しています…"
         finishing: "仕上げ中…"
         then_added: "すべての行の確認が終わると、回答の対象となった行が追加されます。その後、このページに追加の進み具合が表示されます。"
         one_by_one: "重複の可能性がある行: %number%。すでにある記録を横に表示しながら、1件ずつ回答します。"
@@ -15209,7 +15204,6 @@ data_import:
         tell_us: "教える"
         and_more: "%names% ほか %number% 枚"
         not_imported: "パズルではありません - インポートしません。"
-        show: "表示"
         holds_puzzles: "パズルが入っています"
         continue_one: "続ける - 「%sheet%」はあとで見ます"
         continue_many: "続ける - あとで見ます"
@@ -15381,7 +15375,7 @@ data_import:
         title_done: "プロフィールに追加しました"
         title_kept: "自分専用に保持しました"
         title_keeping: "自分専用に保持しています"
-        line: "追加中… %done% / %total%"
+        line: "追加中…"
         finishing: "仕上げ中…"
         leave: "このページを離れても大丈夫です。処理はバックグラウンドで続きます。"
         told: "完了したら、通知とメールでお知らせします。"
@@ -15454,7 +15448,7 @@ data_import:
         row: "元に戻す"
         running: "元に戻しています"
         done: "元に戻しました"
-        line: "元に戻しています… %done% / %total%"
+        line: "元に戻しています…"
         finishing: "仕上げ中…"
         confirm:
             title_rows: "この行を元に戻しますか？"
@@ -16035,7 +16029,7 @@ data_import:
         file_help: "Excel ファイル (.xlsx)、CSV または TSV ファイル。最大 %megabytes% MB。"
         submit: "アップロード"
         kept_note: "ファイルは %days% 日間保管したあと削除されます。何かを追加するまではインポートを破棄でき、追加後は追加したものを元に戻せます。"
-        uploading: "アップロード中… %percent% %"
+        uploading: "アップロード中…"
         checking: "ファイルを確認中…"
         arrived: "ファイルは届きましたが、まだ確認できていません。"
         arrived_link: "インポートを開いて完了する"
@@ -16374,7 +16368,6 @@ import_guide:
         bring: "インポートする"
         many_results: "スプレッドシートにたくさんの記録がありますか？"
         import_them: "まとめてインポート"
-        puzzles_question: "パズルをスプレッドシートで管理していますか？"
     newcomer:
         title: "ほかの場所からデータをインポート"
         hint: "スプレッドシートやほかのアプリのエクスポート - 記録・コレクション・ほしい物リスト"
@@ -16515,6 +16508,7 @@ unlisted_puzzles:
             photo_required: "箱の写真が必要です。新しいパズルは写真なしでは追加されません。"
             brand_help: "既にあるブランドはそのまま使われます。ないブランドは新しいブランドとして追加され、同じく承認待ちになります。"
     only_you: "あなただけに表示されます。カタログのパズルと対応させるまで、統計・グラフ・ランキングには含まれません。"
+    we_tell_you: "カタログに登録されたらお知らせしますので、確認してください。"
     empty: "未掲載パズルはありません。スプレッドシートのパズルがカタログにない場合、ここに保管できます。"
     results: "記録: %number%"
     summary:
@@ -16579,6 +16573,7 @@ unlisted_puzzles:
         real_stays: "すでに通常の記録やコレクションのパズルになったものはプロフィールに残ります: %number%。"
         cancel: "残す"
         title: "このパズルを削除する"
+        question: "このパズルを削除しますか？元に戻すことはできません。"
         hint: "未掲載の記録と、所有・ほしい物の情報も一緒に削除されます。プロフィールの内容は変わりません。同じファイルを読み直しても元には戻りません。"
         button: "削除する"
     flash:
@@ -16659,6 +16654,7 @@ previously_owned:
     delete:
         button: "記録を削除"
         confirm: "この記録、自分の項目、このパズルの写真は完全に削除されます。売却・交換済み履歴の行はそのまま残ります。"
+        question: "この記録を削除しますか？"
         done: "記録を削除しました。"
         expired: "ページが長く開かれたままでした。もう一度お試しください。"
         submit: "完全に削除"
@@ -16669,9 +16665,6 @@ previously_owned:
         leaves_list: "出品は売買・交換リストから外れ、売却・交換済み履歴に移ります。"
         remove: "コレクションからも削除する"
         remove_help: "コメント、自分の項目、写真は「手放したパズル」（マイデータ）に保管されます。まだパズルを持っている場合はオフにしてください。"
-    empty:
-        text: "出品を売却・交換済みにすると、手放したパズルがコメント、自分の項目、写真とともにここに保管されます。"
-        title: "まだ手放したパズルはありません"
     history_link: "手放したパズル"
     how:
         given_away: "譲渡"
@@ -16860,7 +16853,7 @@ unfinished_result:
         over_limit: "%time% は %round% の制限時間 %minutes% 分を超えています。完成する前に時間切れになった場合は「制限時間内に完成できなかった」をオンにしてください。入力した時間は合計時間として残ります。"
         pieces_placed: "時間切れの時点で置いたピース数"
         pieces_left: "残り %count% ピース"
-        time_total: "合計時間（後で完成させた場合、任意）"
+        time_total: "合計時間（後で完成させた場合）"
         time_total_help: "時間切れで終了した場合は空欄のままにしてください。"
         pieces_required: "時間切れの時点で何ピース置きましたか？"
         pieces_all: "%count% ピースすべてを置いた場合は完成です。「制限時間内に完成できなかった」をオフにして、時間を入力してください。"
@@ -19244,7 +19237,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "アーティスト"
-        any: "すべてのアーティスト"
     global_search:
         title: "アーティスト"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".
@@ -19260,7 +19252,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "アーティスト"
-        help: "任意 - 絵を描いた人やデザインした人。箱に書かれていることが多いです。"
+        help: "絵を描いた人やデザインした人。箱に書かれていることが多いです。"
         some_not_saved: "パズルはこれらのアーティストなしで保存されました: %artists%。"
         not_saved: "パズルはアーティストなしで保存されました。アーティストを追加できませんでした。"
     footer:
@@ -19276,7 +19268,6 @@ artists:
         search_label: "アーティストを名前で検索"
         search_placeholder: "アーティスト名"
         search_button: "検索"
-        no_match: "「%query%」に一致するアーティストはいません。"
         show_all: "すべてのアーティストを表示"
         empty: "まだアーティストはいません。パズルにアーティスト名が登録されると、ここに表示されます。"
         letters: "頭文字で探す"
@@ -19301,9 +19292,7 @@ artists:
         brands_title: "発売元"
         all_puzzles: "%name% の絵のパズル"
         pieces_label: "ピース数で絞り込む"
-        no_puzzles: "このアーティストが登録されたパズルはまだありません。"
-        no_puzzles_pieces: "このピース数のパズルはありません。"
-        show_all: "すべてのパズルを表示"
+        no_puzzles: "このアーティストが登録されたパズルはまだありません"
         about_pages: "あなたのページですか？アーティストページについて"
     for_artists:
         meta:
@@ -19362,7 +19351,7 @@ artists:
             note: "あなたについて"
             note_help: "チームへのひとこと。たとえば、あなたの作品がどこで発表されているか、本人だと確認できる方法など。"
             proof_url: "本人であることを示すリンク"
-            proof_url_help: "任意：ウェブサイト、SNSのプロフィール、ショップのページなど（https:// で始まるもの）"
+            proof_url_help: "ウェブサイト、SNSのプロフィール、ショップのページなど（https:// で始まるもの）"
             submit: "申請を送信"
             cancel: "キャンセル"
         flash:
@@ -19517,7 +19506,6 @@ native_app:
         terms_of_service: "利用規約"
         organizations: "団体"
         events_archive: "%year%年のイベント"
-        edit_time: "タイムを編集"
         guide_average: "平均タイム"
         guide_how_long: "1000ピースの所要時間"
         puzzle_library: "パズルライブラリ"
@@ -19571,10 +19559,6 @@ native_app:
         drop_photo: "写真を撮るか、スマホから選んでください"
         choose_photo: "写真を選ぶ"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "通知はまだありません"
-        empty_text: "パズラーをお気に入りに追加すると、新しいタイムがここに表示されます。"
-        empty_action: "パズラーを探す"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "未読"
@@ -21983,9 +21967,8 @@ gallery:
         sharing_note: "リンクで見られるのは、他の人に表示している写真だけです。下のグレーの記録はあなただけのものです。"
         items_title: "完成したパズル"
         add_photos: "写真を追加"
-        empty: "まだ写真がありません。写真のある完成記録を追加しましょう。"
         arrange_hint: "ドラッグ（または矢印）で並び順を変えられます。"
-        order_failed: "新しい並び順を保存できませんでした。最後に保存した順に戻しました。"
+        order_failed: "新しい順番を保存できませんでした。もう一度お試しください。"
         cover: "カバー"
         make_cover: "カバーにする"
         move_earlier: "前へ"
@@ -22014,7 +21997,6 @@ gallery:
     select:
         title: "写真を選択"
         lead: "写真のある完成記録%count%件"
-        empty: "まず記録に写真を追加してください。"
         empty_cta: "自分の記録"
         selected: "件選択中"
         add: "ギャラリーに追加"
@@ -22076,7 +22058,6 @@ photo_wall:
         title: "プロフィールは非公開です。それでも写真をリンクで共有しますか？"
         text: "リンクを持っている人（アカウントのない人や、あなたのリストにいない人も含む）は、あなたの写真%count%枚と、今後ほかの人に見せるすべての写真を、あなたの名前とプロフィール画像とともに見られます。その人はリンクをほかの人に渡すこともできます。リンクはいつでも再発行でき、古いリンクは使えなくなりますが、すでに保存されたり開かれたりした写真は相手の手元に残ることがあります。"
         confirm: "リンクで共有"
-        cancel: "キャンセル"
     edit_profile:
         stop_working: "プロフィールを非公開にすると、共有中のリンク%count%件は確認するまで使えなくなります。"
         paused: "共有中のリンク%count%件は、確認するまで一時停止中です。"
@@ -22086,7 +22067,6 @@ gallery_sharing:
     native_title: "見られる人"
     intro: "このギャラリーを見られるのは、あなたとこのリストの人だけです。追加しても通知は届きません。相手は「マイギャラリー」の「あなたと共有」とあなたのプロフィールで見つけられます。"
     status:
-        chosen: "このギャラリーを見られるのは、あなたと下の人だけです。"
         other: "現在、ギャラリーは「%visibility%」です。「選んだ人」を選ぶと、下の人が見られるようになります。"
     switch: "この人たちだけに表示"
     private_profile: "プロフィールが非公開です。ここにいる人がこのギャラリーを開けるのは、プロフィールを見られる人のリストにも入っている場合だけです。"
@@ -22095,7 +22075,6 @@ gallery_sharing:
     removed: "削除しました。このギャラリーはもう開けません。"
     limit_reached: "このギャラリーは上限の%limit%人と共有しています。追加するには誰かを削除してください。"
     limit_note: "ギャラリーは最大%limit%人と共有できます。"
-    empty: "まだ誰もいません。このギャラリーを見せたい人を追加してください。"
     wont_see: "%name%さんには表示されません。プロフィールが非公開で、%name%さんがリストに入っていないためです。"
     add_to_list: "リストに追加"
     allowed: "リストに追加しました。あなたのプロフィールとこのギャラリーが見られるようになりました。"
@@ -22157,9 +22136,6 @@ result_photos:
         native_title: "写真"
         count: "写真%count%枚"
         empty: "まだ写真はありません。"
-        pagination: "写真のページ"
-        previous: "前のページ"
-        next: "次のページ"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:
@@ -22187,7 +22163,6 @@ community_today:
     "events": "今週のイベントで"
     "trending_subtitle": "いつもの週より伸びているパズル"
     "events_subtitle": "パズラーが集まった場所"
-  "show_more": "もっと見る"
   "reason":
     "new": "%count%人 · 新登場"
     "usual": "%count%人 · 普段は週%usual%人"
@@ -22721,8 +22696,9 @@ home_feed:
         show_again: "再表示"
     rail:
         today: "今日のコミュニティ"
-        tile_puzzles: "個のパズルを完成"
-        tile_puzzlers: "人のパズラー"
+        today_title: "今日"
+        tile_puzzles: "完成したパズル"
+        tile_puzzlers: "パズラー"
         tile_pieces: "%n%ピースを配置"
         community: "コミュニティ"
         events: "イベント"
@@ -23099,6 +23075,12 @@ recap_prediction:
             message_pair:
                 "1": "頭は二つ、テーブルは一つ。"
                 "2": "最後のピースには証人が二人。"
+christmas_2026:
+    title: "パズラーの皆さん、メリークリスマス！"
+    thanks: "素晴らしい一年を、そしていつも一緒にいてくださって、ありがとうございます。"
+    design: "実は私たちのテーブルにも、作りかけのパズルがあります。MySpeedPuzzlingの新しいデザインです。1ピースずつはめているところです。皆さんの手がピースよりもケーキでふさがっていそうな12月24日まで、取っておきました。"
+    patience: "見た目が変わっていたり、少しずれて見えたりするところがあっても、どうか温かく見守ってください。ソファの下になくしたピースはありません。まだ正しい場所にはまっていないだけです。"
+    button: "パズルに戻る"
 gift_voucher:
     promo:
         title: "パズラーへの完璧なプレゼントなんて存在しない…"
@@ -23213,13 +23195,11 @@ result_comments:
   mine:
     title: "あなたのコメント"
     intro: "他のプレイヤーの結果に書いたすべてのコメントです。コメントを非表示にしている間も、ここから削除できます。"
-    empty: "まだコメントを書いていません。"
     on_result: "%puzzle%の結果へ（%date%）"
     unavailable: "もう見られない結果へ"
     reply: "あなたの返信"
     deleted: "削除済み - モデレーションのため30日間保管された後、消去されます。"
     open: "開く"
-    more: "もっと見る"
 online_join:
     title: "%event%に参加する"
     eyebrow: "オンライン大会"
@@ -23249,7 +23229,6 @@ online_join:
         add_teammate: "メンバーを追加"
         team_name_pair: "ペア名"
         team_name_team: "チーム名"
-        optional: "（任意）"
         country: "国"
         country_none: "国を選択"
         email: "メールアドレス"
@@ -23356,7 +23335,6 @@ puzzle_qa:
         asked_intro: "完成させたパズルについて、この30日間にあなたへ届いた質問です（後回しにしたものも含みます）。あなたの回答は「あなたが書いたもの」にあります。"
         asked_empty: "この30日間にあなたへの質問はありません。"
         own_title: "あなたが書いたもの"
-        empty: "まだ質問・回答・コツの投稿はありません。"
         open: "開く"
         kind:
             question: "あなたの質問："
@@ -23414,7 +23392,6 @@ puzzle_qa:
     remove_confirm: "全員に対して取り下げますか？モデレーションのためだけに30日間保存されます。"
     open_question: "質問を開く"
     open_your_question: "あなたの質問を開く"
-    show_more: "もっと見る"
     state:
         finding: "完成させたパズラーを探しています…"
         sent: "完成させたパズラーに送信しました"
@@ -23464,8 +23441,6 @@ records:
     type: "個人・ペア・チーム"
     pieces: "ピース数"
     period: "期間"
-    members: "メンバー向けフィルター"
-    button: "フィルター"
   type:
     solo: "個人"
     pairs: "ペア"
@@ -23483,12 +23458,8 @@ records:
     from: "開始"
     to: "終了"
   first_try_only: "初挑戦のみ"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "国"
-    first_try: "初挑戦のみ"
-    unboxed: "Unboxed"
-  locked_note: "国・初挑戦・Unboxed・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
+  unboxed_only: "箱なし"
+  locked_note: "国・初挑戦・箱なし・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
   locked_note_link: "メンバーシップについて"
 event_day_hint:
     round: "%event%では%day%にこのパズルが使われました。その日に完成させましたか？"
@@ -23738,7 +23709,6 @@ result_page:
         people: "あなたとフォロー中の人"
         you: "あなた"
         all: "%count%件の結果をすべて見る"
-        loading: "このパズルの記録を読み込み中"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%count%個目のパズル"
@@ -24370,6 +24340,11 @@ settings:
     save_failed: "保存できませんでした。元の状態に戻しました。もう一度お試しください。"
     saved_flash: "保存しました。"
     moved_flash: "この設定はこちらに移動しました。変更は保存されていませんので、もう一度設定してください。"
+    waiting:
+        results: "確認が必要な記録"
+        mail_bounces: "メールが届いていません"
+        mail_stopped: "メールの送信を停止しています"
+        mail_unconfirmed: "メールアドレスを確認してください"
     hub:
         public_messages_on: "公開プロフィール、メッセージはオン"
         public_messages_off: "公開プロフィール、メッセージはオフ"
@@ -24555,7 +24530,6 @@ event_collection:
     native_title: "パズル"
     see_all: "すべて見る"
     open: "リストを開く"
-    show_more: "もっと見る"
     pick: "ひとつ選んでもらう"
     picking_from: "選ぶ範囲:"
     shuffling: "パズルをシャッフル中…"
@@ -24712,6 +24686,7 @@ online_devices:
             waiting: "確認待ち：この結果は自動では記録されませんでした"
             done: "「完成」 %moment%、到着 %arrived%：%late%後。"
             pieces: "ピース数の報告 %moment%、到着 %arrived%：%late%後。"
+            stopped: "「完成していません」%moment%、%arrived%に到着：%late%遅れ。確定すると、変更するまで続けて組んだものとして扱われます。"
             why: "接続のない端末からの結果は、このように遅れて届きます。その時刻の写真を見てから確認してください。"
             row: "%late%遅れて到着"
             why_timer: "接続のない端末からの結果は、このように遅れて届きます。時刻を確かめてから確認してください。"
@@ -24738,6 +24713,8 @@ online_devices:
         pictures: "タイムは保存されました。"
         time: "タイムは保存されました。"
         pieces: "結果は保存されました。"
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "保存しました。やっぱり続けますか？数秒の間は戻れます。"
     decided:
         time: "主催者がタイムを確定しました"
         result: "主催者が結果を確定しました"
@@ -25277,7 +25254,7 @@ organization_collection:
         hint: "借りたいものがあれば %organization% に頼んでください。"
         title: "%organization% に頼む"
         lead: "団体のチームがあなたの依頼を受け取り、MySpeedPuzzling で返事をします。"
-        note: "メッセージ（任意）"
+        note: "メッセージ"
         send: "依頼を送る"
         team_explain: "%name% さんが %organization% に頼んでいます。団体として返事をしてください。"
         lend_from_collection: "団体のコレクションから貸し出す"
@@ -26021,7 +25998,7 @@ online_stage:
     no_rounds: "このイベントにはオンライン計測のラウンドがまだないため、ステージもありません。"
     video_unavailable: "ここではライブビデオが使えないため、ステージにはスライド、結果、休憩だけが表示されます。"
     preview: "全員に見えている内容"
-    preview_empty: "今はステージに何もありません。ページにステージは表示されません。"
+    preview_empty: "ステージは空です。ホストかゲストが上がると、ページに表示されます。"
     preview_off_air: "オフエア中です。主催者の声は誰にも聞こえません。スライド、結果、休憩は表示されたままです。"
     preview_muted: "ミュート中"
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
@@ -26033,6 +26010,7 @@ online_stage:
     fallback: "話していた人のカメラが切れたため、別の主催者のカメラを表示しています。"
     held: "その日の最初のラウンドが始まるまで表示しません。"
     on_air_badge: "主催者オンエア中"
+    people_on_air_badge: "オンエア中"
     off_air_badge: "主催者オフエア"
     tabs:
         label: "ステージと公開配信"
@@ -26055,8 +26033,10 @@ online_stage:
         off_air: "主催者をオフエアにする"
         back: "前へ"
         next: "次へ"
+        slide_off: "通話に戻る"
     me:
-        start: "カメラとマイクを開始"
+        start: "ステージに上がる"
+        public_line: "参加すると、ステージとラウンジにいる全員にあなたの姿と声が届きます。"
         join_co_host: "2人目の主催者として参加"
         join_hosts: "主催者たちに加わる"
         co_host_line: "別の主催者がすでにステージにいます。その隣に並んで参加します。"
@@ -26134,9 +26114,9 @@ online_stage:
         call_title: "通話中です。"
         call_body: "このページを離れると通話が終わります。"
     lounge:
-        title: "ラウンジの音声"
+        title: "ラウンジを聞く"
         tap: "タップして聞く"
-        off: "オフ - ラウンジの音声は聞こえません。"
+        off: "オフ - ステージは聞こえ、ラウンジは聞こえません。"
         blocked: "オン - タップするまでブラウザが音声を再生しません。"
         hosts_blocked: "タップするまで、ブラウザがほかの主催者の音声を再生しません。"
         elsewhere: "ラウンジの音声は別のウィンドウで再生中です。"
@@ -26187,6 +26167,35 @@ online_stage:
         slide_too_many_pixels: "画像のピクセル数が多すぎます。上限は%limit%メガピクセルです。小さくして（1920 × 1080で十分です）もう一度追加してください。"
         slide_not_added: "その画像は追加されませんでした。もう一度アップロードしてください。"
         unknown_day: "この日にはもうオンラインラウンドがありません。"
+        scene_retired: "ステージでは場面を選びません。参加した人がステージに出ます。"
+        screen_share_off: "ステージでの画面共有はオフです。オンライン計測でオンにしてください。"
+        broadcast_off: "配信はオフです。オンライン計測でオンにしてください。"
+        not_for_this_stage: "それはこのステージの一部ではありません。"
+    settings:
+        title: "ステージと観覧者"
+        intro: "ステージでは主催者が全員に話しかけます。観覧者と配信は、オンにするまでオフのままです。"
+        stage_line: "ここでホストが全員に話します。参加するとそのまま配信されます。"
+        open: "ステージを開く"
+        is_on: "オン"
+        is_off: "オフ"
+        turn_on: "オンにする"
+        turn_off: "オフにする"
+        spectators:
+            title: "観覧者を許可"
+            "on": "個人リンクのない人もステージを見られます。"
+            "off": "ステージを見られるのはイベントの参加者だけです。"
+        broadcast:
+            title: "配信"
+            "on": "このイベントの配信ツールが使えます。"
+            "off": "このイベントには配信がありません。"
+            open: "配信を開く"
+        screen_share:
+            title: "ステージでの画面共有"
+            "on": "主催者はステージで画面を共有できます。"
+            "off": "主催者はカメラとスライドだけを見せます。"
+        flash:
+            saved: "保存しました。"
+            expired: "ページが長く開かれていたため、何も変更されませんでした。もう一度お試しください。"
     guests:
         title: "ステージの参加者"
         intro: "ラウンジから誰かを招待できます。カメラとマイクであなたの隣に並びます。同時に最大%max%人まで。"
@@ -26195,6 +26204,7 @@ online_stage:
         asked: "ステージに招待しました。参加まで2分あります。"
         waiting: "招待済み - 返事を待っています"
         on_stage: "ステージ上"
+        on_stage_muted: "ステージ上 · ミュート中"
         thank: "ありがとう"
         withdraw: "取り消す"
         refused:
@@ -26204,6 +26214,7 @@ online_stage:
             closed: "ラウンジは閉まっています。"
             taken_out: "この人はラウンジから外されました。"
             solved_ahead: "事前に解いたラウンドが終わるまで、カメラはオフのままです。"
+            camera_not_ready: "ここにあるどのスマートフォンでもカメラの準備ができていません - 誰にも見えず聞こえません。"
             stage_full: "ステージは満員です - 先に誰かにお礼を言ってください。"
             already_invited: "すでに招待済みか、ステージにいます。"
             other: "うまくいきませんでした。もう一度お試しください。"
@@ -26610,6 +26621,97 @@ puzzle_toggles:
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
 
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "完成したパズルがここに並びます"
+        text: "タイムはあってもなくても大丈夫です。"
+        button: "最初のパズルを追加"
+    collection:
+        title: "このコレクションにはまだ何もありません"
+        text: "家にあるパズルを追加しましょう。"
+    wishlist:
+        title: "どのパズルが欲しいですか？"
+        text: "パズルのハートをタップすると、ここに表示されます。誰かが出品したときもわかります。"
+    unsolved:
+        title: "これから組むパズルはありません"
+        text: "コレクションに追加すると、ここで待っています。"
+    sell_swap:
+        title: "誰かに譲れるパズルはありますか？"
+        text: "コレクションから出品してみましょう。"
+        button: "マイコレクションへ"
+    lent:
+        title: "貸したパズルがここに並びます"
+        text: "パズルのメニューから貸し出せます。"
+    borrowed: "借りたパズルがここに並びます"
+    lend_history: "貸し借りの記録がここに並びます"
+    sold_history: "販売や交換の記録がここに並びます"
+    previously_owned: "手放したパズルがここに並びます"
+    favorites:
+        title: "誰をフォローしたいですか？"
+        text: "パズラーをお気に入りに追加すると、ここに表示されます。"
+    followers: "あなたをお気に入りに追加したパズラーがここに表示されます"
+    conversations: "会話がここに並びます"
+    message_requests: "返事を待っている人はいません"
+    ignored: "無視している人はいません"
+    notifications:
+        title: "通知がここに並びます"
+        text: "パズラーをお気に入りに追加すると、新しいタイムがここに表示されます。"
+    blocked:
+        title: "ブロックしている人はいません"
+        text: "名前の横のメニューからブロックできます。"
+    borrow_asked: "借りたいとお願いしたパズルがここに並びます"
+    borrow_received: "あなたのパズルを借りたい人がいると、ここに表示されます"
+    offer_asked: "出品者にお願いしたパズルがここに並びます"
+    offer_received: "出品中のパズルを希望する人がいると、ここに表示されます"
+    pairs:
+        title: "ペアがここに並びます"
+        text: "協力者1人と一緒のタイムを追加してください。"
+    teams:
+        title: "チームがここに並びます"
+        text: "協力者2人以上と一緒のタイムを追加してください。"
+    gallery: "写真がここに並びます"
+    comments:
+        title: "コメントがここに並びます"
+        text: "誰かの結果にコメントを書いてみましょう。"
+        button: "最新のタイムを見る"
+    questions:
+        title: "質問とコツがここに並びます"
+        text: "パズルのページで質問したり、コツを共有したりできます。"
+    xp:
+        title: "XPがここに並びます"
+        text: "パズルを完成させるともらえます。"
+    karma:
+        title: "カルマがここに並びます"
+        text: "EAN付きのパズルを追加するか、修正を提案してみましょう。承認されると1件につき1カルマです。"
+    sign_ins: "アカウントへのログインがここに並びます"
+    no_more: "これ以上はありません。"
+    finish_photos:
+        title: "完成したパズルの写真がここに並びます"
+        text: "まず記録に写真を追加してください。"
+    viewers:
+        title: "まだほかの誰にも見えません"
+        text: "見てほしい人を追加しましょう。"
+    others:
+        puzzles: "ここにはまだパズルがありません。"
+    offers:
+        of_puzzle: "今、このパズルの出品はありません"
+        none: "今は出品がありません"
+    fits:
+        puzzles: "[0,1]このフィルターに合うパズルはありません|{2}両方のフィルターに合うパズルはありません|]2,Inf[%count%個のフィルターすべてに合うパズルはありません"
+        people: "[0,1]このフィルターに合う人はいません|{2}両方のフィルターに合う人はいません|]2,Inf[%count%個のフィルターすべてに合う人はいません"
+        requests: "[0,1]このフィルターに合う提案はありません|{2}両方のフィルターに合う提案はありません|]2,Inf[%count%個のフィルターすべてに合う提案はありません"
+        offers: "[0,1]このフィルターに合う出品はありません|{2}両方のフィルターに合う出品はありません|]2,Inf[%count%個のフィルターすべてに合う出品はありません"
+    found:
+        title: "「%query%」に一致するものは見つかりませんでした"
+        with_filters: "[0,1]このフィルターでは「%query%」に一致するものは見つかりませんでした|]1,Inf[これらのフィルターでは「%query%」に一致するものは見つかりませんでした"
+        hint: "名前の一語で試してください。"
+        hint_scan: "名前の一語で試すか、箱のバーコードをスキャンしてください。"
+        scan: "バーコードをスキャン"
+        add_puzzle: "新しいパズルとして追加"
+    look_for_puzzles: "パズルを探す"
+    from_spreadsheet: "スプレッドシートから取り込む"
+
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "MySpeedPuzzlingへ"
@@ -26624,11 +26726,148 @@ emails_stop:
 
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
+    you: "あなた"
     column:
         picture: "画像"
+        who: "パズラー"
+        when: "日時"
         puzzle: "パズル"
         details: "詳細"
         place: "順位"
         date: "日付"
         time: "タイム"
         actions: "操作"
+
+times_list:
+    behind: "差："
+    fastest: "1位"
+    above: "1つ上"
+    behind_fastest: "1位との差"
+    behind_above: "上との差"
+    my_row: "自分の行"
+    nobody_yet: "まだ誰もタイムを記録していません。最初の一人になりましょう。"
+
+extra_time:
+  tag: "延長時間"
+  tag_title: "制限時間後も延長時間に続けて組んだ"
+  export_column: "延長時間"
+  desk_mark: "延長時間としてマーク"
+  desk_unmark: "延長時間のマークを外す"
+  desk_none: "延長時間なし"
+online_broadcast:
+    program:
+        title: "OBS用のプログラム"
+        help: "このリンクをOBSにブラウザソース（1920 × 1080）として追加し、OBSからYouTubeに配信してください。私たちは何も録画せず、何も配信しません。"
+        no_link: "まだリンクはありません。"
+        has_link: "リンクは作成済みです。表示されるのは一度だけです。なくした場合は新しく作成してください。"
+        make: "リンクを作成"
+        make_new: "新しいリンクを作成"
+        confirm_new: "新しいリンクを作成しますか？古いリンクはすぐに使えなくなるため、OBSには新しいリンクが必要です。"
+        shown_once: "表示されるのは今だけです。OBSにコピーしてください。"
+        copy: "コピー"
+        copied: "コピーしました"
+        connected: "開いているプログラムページ: %count%"
+        cameras: "プログラムで表示できるパズルカメラ: %total%台中%count%台（配信をオンにした後に同意した人のみ）"
+        page_title: "プログラム"
+        gone_title: "このプログラムリンクは使えなくなりました"
+    title: "配信"
+    tabs_label: "ステージと配信"
+    off:
+        title: "配信はオフです"
+        text: "オンライン計時のページの「ステージと観覧者」で「配信」をオンにしてください。その後、このページで配信の番組を進行できます。"
+        link: "オンライン計時を開く"
+    video_unavailable: "ここではライブビデオが使えないため、番組にはスライド、結果、休憩だけが表示されます。"
+    on_air_badge: "配信オンエア中"
+    off_air_badge: "配信オフエア"
+    preview: "番組"
+    preview_empty: "今は番組に何もありません。ステージに参加するか、別のシーンを選んでください。"
+    preview_off_air: "オフエア中です。番組には映像が出ません。"
+    controls_label: "配信の操作"
+    go_live: "配信をオンエアにする"
+    off_air: "オフエアにする"
+    share: "画面を共有"
+    stop_share: "共有を停止"
+    slides_help: "ステージのスライドです。追加と並べ替えはステージのタブで行います。"
+    line_up:
+        title: "配信に出ている人"
+        help: "今ステージにいる主催者とゲストです。配信で非表示にしても、ステージには残ります。"
+        empty: "今ステージには誰もいません。"
+        host: "主催者"
+        guest: "ゲスト"
+        hidden: "配信で非表示"
+        hide: "配信で非表示にする"
+        show: "配信に表示する"
+    overlays:
+        title: "オーバーレイ"
+        help: "番組の上に描かれ、映像には焼き込まれません。"
+        name: "話している人の名前"
+        clock: "ラウンドの時計"
+        results: "結果の帯"
+        logo: "イベントのロゴ"
+        soon: "「まもなく開始」カード"
+        soon_card: "まもなく開始"
+    youtube:
+        title: "YouTube配信"
+        help: "YouTubeのライブ配信のリンクを貼り付けてください。リンクがある間、イベントには公開ページ「配信を見る」があり、ライブ結果の横でその配信を再生します。ストリームキーは絶対に貼り付けないでください。"
+        embedding: "配信のYouTube設定で埋め込みを許可してください。許可しないと、ここでは再生されません。"
+        label: "YouTubeのリンク"
+        save: "保存"
+        remove: "リンクを削除"
+        none: "リンクなし：配信の公開ページはありません。"
+        set: "保存しました：配信の公開ページでこの配信が再生されます。"
+        open_watch: "「配信を見る」を開く"
+        confirm_remove: "YouTubeのリンクを削除しますか？配信の公開ページはすぐになくなります。"
+        not_youtube: "YouTube動画へのリンクではありません。YouTubeからライブ配信のリンクをコピーしてください。"
+online_stage_watch:
+  title: "ステージを見る"
+  meta_description: "%event%をライブで観戦：ステージ上の司会とゲスト、そしてライブ結果。"
+  back: "イベントに戻る"
+  live: "ライブ"
+  not_public: "イベントが公開されるまで、このページは主催者だけに表示されます。"
+  day: "日"
+  sound_on: "タップして音声をオン"
+  mute: "ミュート"
+  unmute: "ミュート解除"
+  try_again: "もう一度試す"
+  away: "すぐに戻ります"
+  slide: "ステージのスライド"
+  results:
+    title: "ライブ結果"
+    empty: "まだ結果はありません。"
+  clock:
+    waiting: "まだ始まっていません"
+    starts: "開始まで %time%"
+    running: "進行中 · %time%"
+    ended: "終了"
+  curtain:
+    connecting: "ステージに接続しています…"
+    empty_title: "ステージには今だれもいません"
+    empty_text: "司会はまもなく来ます。参加するとすぐに表示されます。"
+    full_title: "ステージは満員です"
+    full_text: "今は見ている人が多すぎます。1分後にもう一度試します。"
+    lost_title: "接続が切れました"
+    lost_text: "再試行しています…"
+    unreachable_title: "動画サーバーに接続できません"
+    unreachable_text: "接続を試し続けます。結果は引き続き更新されます。"
+    reconnecting: "再接続しています…"
+    closed_title: "ステージは閉じています"
+    closed_text: "現在、観客はこのイベントを見ることができません。"
+  closed:
+    off_title: "観客はこのイベントを見ることができません"
+    off_text: "主催者はステージを観客に公開していません。結果はイベントのページに表示されます。"
+    no_video_title: "このイベントにはライブ動画がありません"
+    no_video_text: "このイベントはライブ動画なしで行われるため、見られるステージはありません。結果はイベントのページに表示されます。"
+    open_event: "イベントへ"
+  no_script: "ステージを表示するにはJavaScriptが必要です。"
+online_broadcast_watch:
+    title: "配信を見る"
+    meta_description: "%event%を主催者の配信でライブ観戦。ライブ結果も表示します。"
+    play: "配信を再生"
+    player_title: "YouTubeでの主催者の配信"
+    gone: "配信は終了したか、主催者がリンクを削除しました。"
+    results:
+        title: "ライブ結果"
+        ahead: "当サイトの結果は映像より先に出ることがあります。"
+    closed:
+        title: "見られる配信はありません"
+        text: "このイベントには今、見られる配信がありません。結果はイベントのページに表示されます。"

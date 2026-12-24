@@ -55,12 +55,12 @@
 
                 {% if isLoggedIn %}
                     <div class="home-hero-actions">
-                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-add-puzzle"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
+                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg" data-testid="homepage-add-puzzle"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
                         <a href="{{ path('hub') }}" class="btn btn-outline-primary btn-lg">{{ 'homepage.hero.hub'|trans }}</a>
                     </div>
                 {% else %}
                     <div class="home-hero-actions">
-                        <a href="{{ path('register') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-register">{{ 'homepage.hero.create_account'|trans }}</a>
+                        <a href="{{ path('register') }}" class="btn btn-primary btn-lg" data-testid="homepage-register">{{ 'homepage.hero.create_account'|trans }}</a>
                         <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
                     </div>
                     <p class="home-hero-browse">
@@ -145,7 +145,7 @@
                 <form class="home-database-search" action="{{ path('puzzles') }}" method="get" role="search">
                     <label class="visually-hidden" for="homepage-search">{{ 'homepage.database.search_label'|trans }}</label>
                     <div class="home-database-field">
-                        <i class="ci-search" aria-hidden="true"></i>
+                        {{ own_icon('search', 'line', 'bi') }}
                         <input type="search" id="homepage-search" name="search" class="form-control" placeholder="{{ 'homepage.database.search_placeholder'|trans }}" autocomplete="off" enterkeyhint="search">
                     </div>
                     <button type="submit" class="btn btn-primary">{{ 'homepage.database.search_button'|trans }}</button>
@@ -200,7 +200,7 @@
                 <h2>{{ 'homepage.closing.signed_title'|trans }}</h2>
                 <p>{{ 'homepage.closing.signed_text'|trans }}</p>
                 <div class="home-closing-actions">
-                    <a href="{{ path('puzzle_add') }}" class="btn btn-light btn-lg"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
+                    <a href="{{ path('puzzle_add') }}" class="btn btn-light btn-lg"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
                     <a href="{{ path('recent_activity') }}" class="btn btn-outline-light btn-lg">{{ 'community_today.more'|trans }}</a>
                 </div>
             {% else %}

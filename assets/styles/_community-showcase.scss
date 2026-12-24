@@ -60,7 +60,7 @@
             object-fit: cover;
             border-radius: .5rem;
             background: $gray-200;
-            box-shadow: 0 4px 10px -4px rgba($gray-900, .35);
+            box-shadow: $shadow-picture;
         }
     }
 
@@ -216,7 +216,12 @@
     left: 1rem;
     right: 1rem;
     z-index: 3;
-    box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+    text-align: left;
+
+    > .notice {
+        margin-bottom: 0;
+        box-shadow: $shadow-pill;
+    }
 }
 
 // Without the wall there is nothing to float over: the notice takes its own place above the pill
@@ -235,7 +240,7 @@
     padding: .5rem .9375rem .5rem .625rem;
     border-radius: 999px;
     background: $white;
-    box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
+    box-shadow: $shadow-pill;
     font-size: .8125rem;
     line-height: 1.3;
     color: $gray-700;
@@ -357,7 +362,7 @@
             object-fit: cover;
             border-radius: .625rem;
             background: $gray-200;
-            box-shadow: 0 6px 14px -6px rgba($gray-900, .4);
+            box-shadow: $shadow-picture;
         }
     }
 
@@ -421,8 +426,8 @@
         flex-direction: column;
         min-width: 0;
         padding: 2rem 2.125rem;
-        border-right: 1px solid #f1e6e6;
-        background: linear-gradient(160deg, #fff7f6 0%, $white 70%);
+        border-right: 1px solid $primary-tint;
+        background: linear-gradient(160deg, mix($primary, $white, 5%) 0%, $white 70%);
     }
 
     .community-today-head {
@@ -575,7 +580,6 @@
         margin: 0;
         padding: 1.375rem 0 .875rem;
         border-bottom: 1px solid $border-color;
-        color: $gray-700;
     }
 
     .community-today-more {
@@ -594,7 +598,7 @@
         .community-today-intro {
             padding: 1.25rem 1.125rem 1.125rem;
             border-right: 0;
-            border-bottom: 1px solid #f1e6e6;
+            border-bottom: 1px solid $primary-tint;
         }
 
         .community-today-head h2 {

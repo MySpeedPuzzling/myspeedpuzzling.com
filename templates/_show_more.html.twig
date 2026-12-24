@@ -1,0 +1,54 @@
+{#-
+    The end of a list that goes on (DESIGN.md "The Show More Rule"): a button that says how many come, under it how many of
+    how many are shown and, up to ShowAll::UP_TO rows, "Show all". Render it only while something is left - when everything
+    is shown nothing stands here. How the list grows is the list's own matter: a Live action, a frame, a script or a link.
+
+    list: null|string - a selector of the list's rows; the first new one gets the focus and a screen reader hears what came
+      (show_more_controller.js); null = the list's own script does both
+    button: map - the button's attributes; with `href` it is a link
+    step: null|int - how many the next tap brings (never more than are left), null = not known
+    shown, total: null|int - null = not known, nothing is said. Never a count query only for this
+    show_all: null|map - the attributes of "Show all"; the 500 are checked here
+    any_length: bool - "Show all" above 500 too: the rows are in the page already
+    loading: null|string - `data-loading` of the wheel in the button (a Live action); a script takes `data-show-more-wheel`, and after
+      its rows writes `data-show-more-label`, `data-show-more-count` and hides `data-show-more-all`
+-#}
+{%- set total = total|default(null) -%}
+{%- set shown = shown|default(null) -%}
+{%- set step = step|default(null) -%}
+{%- set counted = total is not null and shown is not null -%}
+{%- set offers_all = counted and show_all|default(null) is not null and (any_length|default(false) or total <= constant('SpeedPuzzling\\Web\\Value\\ShowAll::UP_TO')) and (step is null or total - shown > step) -%}
+<div
+    class="show-more"
+    data-nosnippet
+    {%- if list is not null %}
+
+    data-controller="show-more"
+    data-action="click->show-more#tapped:capture"
+    data-show-more-list-value="{{ list }}"
+    data-show-more-came-value="{{ 'show_more_end.came'|trans }}"
+    data-show-more-all-came-value="{{ 'show_more_end.all_came'|trans }}"
+    {%- endif %}
+
+>
+    {%- set link = button.href is defined %}
+    <{{ link ? 'a' : 'button type="button"' }} class="btn btn-outline-secondary show-more-button" data-show-more-target="button"
+        {%- for name, value in button %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
+        <span data-show-more-label>{{ step is null ? 'show_more'|trans : 'show_more_end.step'|trans({'%count%': step}) }}</span>
+        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-show-more-wheel{% if loading|default(null) %} data-loading="{{ loading }}"{% endif %}></span>
+    </{{ link ? 'a' : 'button' }}>
+    {% if counted %}
+        <p class="show-more-count">
+            <span data-show-more-count>{{ 'show_more_end.count'|trans({'%shown%': shown|plain_number, '%total%': total|plain_number}) }}</span>
+            {%- if offers_all -%}
+                {%- set all_link = show_all.href is defined -%}
+                <span data-show-more-all>{{ 'show_more_end.stop'|trans }}
+                    <{{ all_link ? 'a' : 'button type="button"' }} class="show-more-all" data-show-more-target="button"
+                        {%- for name, value in show_all %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
+                        {{- 'show_more_end.all'|trans -}}
+                    </{{ all_link ? 'a' : 'button' }}></span>
+            {%- endif %}
+
+        </p>
+    {% endif %}
+</div>

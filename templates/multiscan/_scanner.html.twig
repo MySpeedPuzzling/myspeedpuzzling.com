@@ -2,7 +2,7 @@
    Continuous mode: the scanner keeps running after a read and ignores a code for a short
    cooldown; the tray decides what the read means (docs/features/multiscan/README.md §7).
    Compact on purpose: camera + sound toggles float over the viewfinder, one input row below. #}
-<div class="card shadow-sm mb-3 multiscan-scanner position-relative"
+<div class="card mb-3 multiscan-scanner position-relative"
      data-controller="barcode-scanner"
      data-barcode-scanner-continuous-value="true"
      data-barcode-scanner-autostart-value="true"
@@ -20,7 +20,7 @@
     {# Floating controls: over the camera while it runs, in the corner of the idle bar otherwise #}
     <div class="multiscan-scanner-controls">
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle shadow-sm"
+                class="btn btn-sm btn-light rounded-circle"
                 data-action="click->multiscan#toggleTyped"
                 data-multiscan-target="typedToggle"
                 title="{{ 'multiscan.scanner.type_toggle'|trans }}"
@@ -29,7 +29,7 @@
             <i class="bi-keyboard"></i>
         </button>
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle shadow-sm"
+                class="btn btn-sm btn-light rounded-circle"
                 data-barcode-scanner-target="soundButton"
                 data-action="click->barcode-scanner#toggleSound"
                 title="{{ 'multiscan.scanner.sound'|trans }}"
@@ -37,7 +37,7 @@
             <i class="bi-volume-up"></i>
         </button>
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle shadow-sm"
+                class="btn btn-sm btn-light rounded-circle"
                 data-barcode-scanner-target="toggleButton"
                 data-action="click->barcode-scanner#toggle"
                 title="{{ 'multiscan.scanner.camera'|trans }}"

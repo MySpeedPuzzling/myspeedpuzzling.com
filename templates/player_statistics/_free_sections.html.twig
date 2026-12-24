@@ -15,7 +15,7 @@
             {% endfor %}
         </ul>
         <button type="button" class="pstats-lock-line" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-            <i class="ci-locked" aria-hidden="true"></i>
+            {{ own_icon('lock', 'line', 'bi') }}
             <span>{{ 'statistics.page.locks.sizes'|trans({'%count%': report.sizes|length, '%number%': report.sizes|length|locale_number}) }}</span>
         </button>
     </section>
@@ -34,7 +34,7 @@
         </ul>
         {% if report.brands|length > 3 %}
             <button type="button" class="pstats-lock-line" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                <i class="ci-locked" aria-hidden="true"></i>
+                {{ own_icon('lock', 'line', 'bi') }}
                 <span>{{ 'statistics.page.locks.brands'|trans({'%count%': report.brands|length, '%number%': report.brands|length|locale_number}) }}</span>
             </button>
         {% endif %}

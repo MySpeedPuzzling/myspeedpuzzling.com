@@ -70,7 +70,10 @@ readonly final class RoundResultsExporter
         // Who played (official-results.md "Who played"): a last column only when some pair/team has it
         $withLineUp = array_any($entries, static fn (RoundResultEntry $entry): bool => $entry->lineUp !== null);
         $lineUpHeader = $withLineUp ? [$this->translator->trans('line_up.export_column')] : [];
-        $rows = [[...$this->header($withDivisions, $tableLabels !== null), ...$this->puzzlesHeader($pickFormat), ...$missingHeader, ...$lineUpHeader]];
+        // In extra time (docs/features/online-competitions/extra-time.md): a last column only when some result was
+        $withExtraTime = array_any($entries, static fn (RoundResultEntry $entry): bool => $entry->result->inExtraTime);
+        $extraTimeHeader = $withExtraTime ? [$this->translator->trans('extra_time.export_column')] : [];
+        $rows = [[...$this->header($withDivisions, $tableLabels !== null), ...$this->puzzlesHeader($pickFormat), ...$missingHeader, ...$lineUpHeader, ...$extraTimeHeader]];
 
         foreach ($entries as $entry) {
             $rows[] = [
@@ -78,6 +81,7 @@ readonly final class RoundResultsExporter
                 ...$this->puzzlesRow($entry, $pickFormat),
                 ...($withMissing ? [$entry->missingPieces] : []),
                 ...($withLineUp ? [$entry->lineUp !== null ? $this->translator->trans('line_up.' . ($pairs ? 'pair' : 'team') . '.' . $entry->lineUp->value) : null] : []),
+                ...($withExtraTime ? [$entry->result->inExtraTime ? $this->translator->trans('results_desk.export.yes') : null] : []),
             ];
         }
 

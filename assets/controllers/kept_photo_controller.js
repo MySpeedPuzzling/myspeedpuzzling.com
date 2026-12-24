@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { showDropIcon } from '../photo_drop_area.js';
 
 /**
  * A photo kept from a refused submit (FormPhotoStash): shown in its drop area and sent again as a token.
@@ -30,8 +31,7 @@ export default class extends Controller {
             this.previewTarget.remove();
 
             if (icon) {
-                icon.className = 'file-drop-icon';
-                icon.innerHTML = '<i class="ci-cloud-upload"></i>';
+                showDropIcon(icon);
             }
         }
 

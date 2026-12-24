@@ -8,7 +8,8 @@ import { chooseTranslation } from '../translation_choice.js';
  *
  * - Ticking the first checkbox shows the floating bar; while anything is selected a tap anywhere on a card toggles
  *   it instead of opening the puzzle, and the card menus step aside. Shift-click selects a range. Esc clears.
- * - "Select all" picks the cards the filters show (collection_filter_controller.js hides the rest).
+ * - "Select all" picks every card that matches the filters (collection_filter_controller.js hides the rest), also those that
+ *   wait behind "Show 50 more" (rows_in_steps.js).
  * - The bar's actions post the selected ids into the modal frame as hidden inputs - never in the URL.
  * - The selection lives on this page only: a reload or another page starts empty.
  * - After a successful Move / Copy / Remove (a form marked data-collection-selection-form) the selection is cleared;
@@ -30,10 +31,10 @@ export default class extends Controller {
     }
 
     checkboxTargetDisconnected(checkbox) {
-        // A card removed by a Turbo Stream (removed, replaced) - recount once the DOM settled, the filters' "Total found"
-        // too (collection_filter_controller.js only counts when a filter changes). Once per batch of changes, and not at
-        // all when every reported box is still on the page: a sort moves the cards (Stimulus reports each as
-        // disconnected and connected again, one batch per moved chunk) - nothing was checked, added or removed
+        // A card removed by a Turbo Stream (removed, replaced) - recount once the DOM settled (the list's own count is
+        // collection_filter_controller.js's). Once per batch of changes, and not at all when every reported box is still on
+        // the page: a sort moves the cards (Stimulus reports each as disconnected and connected again, one batch per moved
+        // chunk) - nothing was checked, added or removed
         (this.disconnectedBoxes ??= new Set()).add(checkbox);
 
         if (this.recountQueued) {
@@ -52,13 +53,6 @@ export default class extends Controller {
             }
 
             this.update();
-
-            const visibleCount = this.element.querySelector('[data-collection-filter-target~="visibleCount"]');
-
-            if (visibleCount !== null) {
-                const cards = this.element.querySelectorAll('[data-collection-filter-target~="item"]');
-                visibleCount.textContent = String([...cards].filter((card) => card.style.display !== 'none').length);
-            }
         });
     }
 
@@ -163,8 +157,8 @@ export default class extends Controller {
     }
 
     escape() {
-        // Esc in an open modal closes the modal, not the selection
-        if (document.querySelector('.modal.show') === null) {
+        // Esc in an open window or in the open filters closes those, not the selection
+        if (document.querySelector('.modal.show, .filter-sheet.show, .filter-sheet.is-panel-open') === null) {
             this.clear();
         }
     }
@@ -208,6 +202,7 @@ export default class extends Controller {
             // Hidden by a filter, or on another tab (lend/borrow): not shown = not picked by "Select all"
             // - but behind its box's card it is shown, by the box
             return card === null || card.getClientRects().length > 0
+                || (card.classList.contains('row-waits') && card.style.display !== 'none')
                 || (card.matches('.collection-in-box') && this.element.matches('.collection-boxes-apart') === false);
         });
     }
@@ -241,6 +236,13 @@ export default class extends Controller {
             this.countTarget.textContent = text && typeof text.message === 'string'
                 ? chooseTranslation(text.message, count, text.locale) ?? String(count)
                 : String(count);
+
+            // On a phone the list behind the bar's ⋯ covers the bar: the count stands on top of it (action_list.js)
+            const list = this.barTarget.querySelector('.action-list');
+
+            if (list) {
+                list.dataset.listTitle = this.countTarget.textContent;
+            }
         }
 
         if (this.hasInputsTarget) {

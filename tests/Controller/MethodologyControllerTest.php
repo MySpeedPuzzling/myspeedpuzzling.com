@@ -4,17 +4,25 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class MethodologyControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testPageIsAccessible(): void
     {
         $browser = self::createClient();
 
-        $browser->request('GET', '/en/methodology');
+        $crawler = $browser->request('GET', '/en/methodology');
 
         $this->assertResponseIsSuccessful();
+        $formulas = $crawler->filter('details.fold-more');
+        self::assertFolds(['difficultyFormula', 'skillFormula', 'eloFormula'], $formulas);
+        self::assertSame('Show exact formula', $formulas->first()->filter('.fold-when-closed')->text());
+        self::assertSame('Hide exact formula', $formulas->first()->filter('.fold-when-open')->text());
     }
 
     /**
@@ -29,6 +37,25 @@ final class MethodologyControllerTest extends WebTestCase
         foreach (['/en/methodology', '/metodologie', '/de/methodik', '/es/metodologia', '/fr/methodologie', '/ja/方法論'] as $url) {
             $crawler = $browser->request('GET', $url);
             $this->assertResponseIsSuccessful($url);
+
+            // The names in the formulas (total_solvers) stay, the words around them are the reader's
+            $words = $crawler->filter('body')->text();
+            self::assertStringNotContainsString('%%', $words, $url);
+            self::assertStringNotContainsString('suspicious', $words, $url);
+            if ($url !== '/en/methodology') {
+                self::assertDoesNotMatchRegularExpression('/\b(?:solvers?|easier|harder|days|attempts?|within|Minimum: 5 indices)\b/', $words, $url);
+            }
+
+            // A decimal comma where the language writes one; the formulas keep the notation of code
+            $crawler->filter('pre, code')->each(static function (Crawler $formula): void {
+                $node = $formula->getNode(0);
+                self::assertNotNull($node);
+                $node->parentNode?->removeChild($node);
+            });
+            $sentences = $crawler->filter('main')->text();
+            $point = str_starts_with($url, '/en/') || str_starts_with($url, '/ja/');
+            self::assertStringContainsString($point ? '= 1.15' : '= 1,15', $sentences, $url);
+            self::assertDoesNotMatchRegularExpression($point ? '/\d,\d(?!\d\d)/' : '/\d\.\d/', $sentences, $url);
 
             self::assertCount(3, $crawler->filter('[data-testid="methodology-zones"] strong'), $url . ': the three named zones of the cards');
 

@@ -3,7 +3,7 @@
 <form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: loan.loanId}) }}" method="post">
     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
     {% if names_puzzle ?? true %}<input type="hidden" name="puzzleId" value="{{ loan.puzzleId }}">{% endif %}
-    <button type="submit" class="btn btn-sm btn-outline-success" aria-label="{{ 'organization_collection.lend.returned_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-return" data-organization-loan-target="focus">
+    <button type="submit" class="btn btn-sm btn-outline-primary btn-hit" aria-label="{{ 'organization_collection.lend.returned_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-return" data-organization-loan-target="focus">
         <i class="bi bi-box-arrow-in-left me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.returned_button'|trans }}
     </button>
 </form>

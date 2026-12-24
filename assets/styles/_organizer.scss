@@ -3,29 +3,31 @@
 // `mng-`. White cards with a border AND the soft shadow, dark neutral text, coral only on the one primary action.
 
 $mng-ink: $gray-900;
-$mng-muted: #5b616d;
+$mng-muted: $text-soft;
 $mng-line: $gray-300;
 $mng-sunken: $gray-100;
-$mng-coral-ink: #c9393f;
-$mng-coral-soft: #fff0f0;
-$mng-ok: #17714a;
-$mng-ok-soft: #e4f6ec;
+// The site's one coral: $primary for fillings, lines and icons, these two for words and for pale backgrounds
+$mng-coral-ink: $primary-ink;
+$mng-coral-soft: $primary-tint;
+$mng-ok: $success-ink;
+$mng-ok-soft: $success-tint;
 $mng-warn: #875300;
 $mng-warn-soft: #fff3dc;
-$mng-info: #1f5f9f;
-$mng-info-soft: #e8f2fd;
-$mng-danger: #b92740;
+$mng-info: $info-ink;
+$mng-info-soft: $info-tint;
+$mng-danger: $danger-ink;
+$mng-danger-soft: #fdeaee;
 $mng-radius: .875rem;
 // Where one card ends and the next starts is seen at arm's length: a darker edge, a soft shadow below
 $mng-edge: $gray-400;
 $mng-shadow: 0 1px 2px rgba($gray-900, .06), 0 .375rem 1.125rem -.25rem rgba($gray-900, .12);
-$mng-focus: 0 0 0 3px rgba(#c9393f, .28);
+$mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // ---- Page --------------------------------------------------------------------------------------------------------
 
-// The live entry page (templates/live_results, its styles are in the template) is read in a hall: the same darker coral
+// The live entry page (templates/live_results, its styles are in the template) is read in a hall: a darker coral
 .lr {
-    --btn-icon: #{$mng-coral-ink};
+    --btn-icon: #{$primary-ink};
 
     // The template keeps these buttons' words coral, so their line stays coral too
     .btn-outline-primary {
@@ -34,8 +36,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 }
 
 .mng {
-    --btn-icon: #{$mng-coral-ink};
-
     color: $mng-ink;
 
     h1,
@@ -48,10 +48,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     // A link in a text: the site's coral is too pale on white. No more specific than `.mng a`, so a list's dark links stay dark
     a:where(:not([class])) {
         color: $mng-coral-ink;
-    }
-
-    .text-success {
-        color: $mng-ok !important;
     }
 
     a:focus-visible,
@@ -75,6 +71,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         padding: .375rem 1rem;
         font-size: .9375rem;
         font-weight: 500;
+        flex-shrink: 1;
         white-space: normal;
 
         @include media-breakpoint-up(md) {
@@ -278,82 +275,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
-// ---- Tabs (scroll_tabs_controller.js) ----------------------------------------------------------------------------
-
-.mng-tabs {
-    margin-bottom: 1.5rem;
-    border-bottom: 1px solid $mng-line;
-
-    &.can-scroll-end .mng-tabs-scroller {
-        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-    }
-
-    &.can-scroll-start .mng-tabs-scroller {
-        mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
-    }
-
-    &.can-scroll-start.can-scroll-end .mng-tabs-scroller {
-        mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-    }
-}
-
-.mng-tabs-scroller {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-// As the player's page tabs (_player-header.scss): from 768 px in line with the title, the underline as wide as the label
-.mng-tab {
-    display: inline-flex;
-    flex: none;
-    gap: .375rem;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0 .75rem;
-    color: $gray-700;
-    font-size: .875rem;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-        color: $mng-ink;
-    }
-
-    &.is-active {
-        color: $mng-coral-ink;
-        box-shadow: inset 0 -2px 0 $primary;
-    }
-
-    @include media-breakpoint-up(md) {
-        margin-right: 1.75rem;
-        padding: 0;
-        font-size: .9375rem;
-
-        &:last-child {
-            margin-right: 0;
-        }
-    }
-}
+// ---- The number beside a folded group's name ---------------------------------------------------------------------
 
 .mng-tab-count {
     color: $mng-muted;
     font-size: .8125rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
-}
-
-// Something on that page waits for the organiser
-.mng-tab-dot {
-    width: .5rem;
-    height: .5rem;
-    border-radius: 50%;
-    background: $primary;
 }
 
 // ---- Section: title and help above, the card below ---------------------------------------------------------------
@@ -676,7 +604,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
-// The day a row is about, as the events page's leaf (.ev-leaf) with a quiet strip
+// The day a row is about: the hub's own tile with a quiet strip
 .mng-day {
     flex: none;
     align-self: flex-start;
@@ -746,10 +674,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 }
 
 .mng-day--today {
-    border-color: $mng-coral-ink;
+    border-color: $primary;
 
     .mng-day-name {
-        background: $mng-coral-ink;
+        background: $primary;
         color: $white;
     }
 }
@@ -825,7 +753,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 }
 
 .mng-pill--danger {
-    background: #fdeaee;
+    background: $mng-danger-soft;
     color: $mng-danger;
 }
 
@@ -846,7 +774,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 // Not a colour alone: a cross and an edge
 .mng-pill--rejected {
-    background: #fdeaee;
+    background: $mng-danger-soft;
     color: $mng-danger;
     box-shadow: inset 0 0 0 1px rgba($mng-danger, .35);
 }
@@ -909,7 +837,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     border-color: rgba($mng-danger, .45);
 
     .mng-notice-icon {
-        background: #fdeaee;
+        background: $mng-danger-soft;
         color: $mng-danger;
     }
 }
@@ -951,6 +879,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-variant-numeric: tabular-nums;
 }
 
+// The bar the Results desk still draws itself; everything else has the shared one (_progress.html.twig)
 .mng-progress-bar {
     display: block;
     height: .3125rem;
@@ -1875,38 +1804,6 @@ html:has(.has-bar) {
     }
 }
 
-// "Week 4 saved." where the organiser stands - white, so it reads over the dark footer too
-.mng-toast {
-    position: fixed;
-    z-index: 1080;
-    // Above the save bar while there is one (organizer_edit_form_controller.js)
-    bottom: calc(1.25rem + var(--mng-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    display: flex;
-    gap: .625rem;
-    align-items: center;
-    width: max-content;
-    max-width: calc(100vw - 2rem);
-    padding: .75rem 1.125rem;
-    border: 1px solid $mng-edge;
-    border-radius: .75rem;
-    background: $white;
-    color: $mng-ink;
-    font-size: .9375rem;
-    font-weight: 500;
-    box-shadow: 0 .5rem 1.5rem rgba($gray-900, .3);
-    transform: translateX(-50%);
-
-    &::before {
-        flex: none;
-        width: .625rem;
-        height: .625rem;
-        border-radius: 50%;
-        background: #2ba56c;
-        content: '';
-    }
-}
-
 // ---- Question before something goes (organizer_confirm_controller.js) --------------------------------------------
 
 .mng-dialog {
@@ -2213,7 +2110,7 @@ html:has(.has-bar) {
 
     &[aria-pressed='true'],
     &[aria-current='true'] {
-        background: #ffecec;
+        background: $mng-coral-soft;
         color: $mng-coral-ink;
         font-weight: 600;
     }
@@ -3172,7 +3069,7 @@ html:has(.has-bar) {
     }
 
     &[aria-checked="true"]::before {
-        background: #1d8a56;
+        background: $success-ink;
     }
 
     &[aria-checked="true"]::after {
@@ -4314,7 +4211,7 @@ html:has(.has-bar) {
 
     > .bi {
         margin-top: .0625rem;
-        color: $mng-coral-ink;
+        color: $primary;
         font-size: 1.125rem;
         line-height: 1.3;
     }
@@ -4845,7 +4742,7 @@ html:has(.has-bar) {
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
-    border: 2px solid #8a93a5;
+    border: 2px solid $field-edge;
     border-radius: 50%;
     color: transparent;
     font-size: 1.375rem;

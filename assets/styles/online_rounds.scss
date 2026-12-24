@@ -134,15 +134,13 @@
 
 // The filters of the grid and of the review list: separate buttons that wrap evenly on a narrow screen
 // One line that scrolls sideways when it does not fit (a phone, the review's narrow list) - never a lone chip below
+// The filter chips wrap onto a second line where they do not fit (German at 320 px cut "Fertig" when they scrolled)
 .online-rounds-filters {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.25rem;
-    overflow-x: auto;
     padding: 2px;
     margin: -2px;
-    // A thin bar shows a mouse there is more to the side
-    scrollbar-width: thin;
 
     > .btn {
         flex: 0 0 auto;
@@ -636,6 +634,13 @@ $online-on-air: #d6293e;
     50% {
         opacity: 0.35;
     }
+}
+
+// The video connection's problem badge ("No video connection - trying again"): white words on a red dark enough for
+// them (5.8:1 - `text-bg-danger` printed dark words on the strong pink, never dark text on coral or red)
+.badge.online-console-problem {
+    color: $white;
+    background-color: shade-color($danger, 25%);
 }
 
 // The console's panel: red-edged while the hall hears the moderator
@@ -1189,6 +1194,28 @@ $online-danger: #b92740;
     margin-left: auto;
     color: $online-muted;
     font-size: .875rem;
+}
+
+// The top bar's Stage link (design/stage-and-broadcast.md §4.1) and its state with live video: "Live · On the stage: 2"
+.online-control-stage {
+    margin-right: -.625rem;
+}
+
+.online-control-stage-state {
+    color: $online-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    &::before {
+        content: "·";
+        margin-right: .375rem;
+        color: $online-muted;
+    }
+
+    [data-stage-live="true"] > & {
+        color: $online-danger;
+    }
 }
 
 // The clock's card: its line, the start's reach, then the one thing to do now
@@ -1789,6 +1816,15 @@ $online-danger: #b92740;
     font-variant-numeric: tabular-nums;
 }
 
+// A result in the extra time after the limit (stage_results.js): the shared word beside the name
+.online-stage__tag {
+    margin-inline-start: 0.375rem;
+    white-space: nowrap;
+    color: rgba($white, 0.75);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
 .online-stage__empty {
     margin: 0;
 }
@@ -1911,6 +1947,46 @@ $online-danger: #b92740;
 
 .online-stage-preview-pair .online-stage-preview-host {
     aspect-ratio: 16 / 9;
+}
+
+// A guest on the Stage (stage_call.js): everybody as equal named tiles inside the box, the results under them
+.online-stage-preview-main.is-call {
+    display: block;
+    aspect-ratio: auto;
+    max-width: none;
+    max-height: none;
+}
+
+.online-stage-preview-call {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 0.25rem;
+}
+
+.online-stage-preview-call[data-people="1"] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+}
+
+.online-stage-preview-call .online-stage-preview-host {
+    aspect-ratio: 16 / 9;
+}
+
+.online-stage-preview-call-results {
+    padding: 0.5rem 1rem 0.75rem;
+}
+
+// Nobody on the Stage: the event's logo above the line "The stage is empty"
+.online-stage-preview-logo {
+    display: block;
+    max-width: 10rem;
+    max-height: 6rem;
+    margin: 1rem auto 0;
+    object-fit: contain;
 }
 
 // Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
@@ -2494,6 +2570,163 @@ body:has(.online-stage-bar:not([hidden])) {
     flex-wrap: wrap;
     gap: 0.25rem;
     margin-top: 0.5rem;
+}
+
+// ---------------------------------------------------------------- the Broadcast's director page (venue-parts.md §3 "As built: B")
+// The program preview with its overlays over it: HTML on the picture, never in a video (assets/online/broadcast_overlays.js)
+
+.online-broadcast-frame {
+    position: relative;
+
+    // The name pill names the speaker: no second name on the speaker's tile (a second host keeps theirs)
+    &:has(.online-broadcast-overlays[data-named]) .online-stage-preview-host[data-speaker] .online-stage-preview-host-name {
+        display: none;
+    }
+}
+
+.online-broadcast-overlays {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.online-broadcast-overlay {
+    position: absolute;
+    max-width: 60%;
+    padding: 0.25rem 0.75rem;
+    border-radius: 2rem;
+    background: rgba($gray-900, .8);
+    color: $white;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.online-broadcast-overlay[hidden] {
+    display: none;
+}
+
+.online-broadcast-overlay.is-name {
+    left: 0.75rem;
+    bottom: 0.75rem;
+}
+
+.online-broadcast-overlay.is-clock {
+    top: 0.75rem;
+    right: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-broadcast-overlay.is-logo {
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0;
+    background: none;
+
+    img {
+        display: block;
+        max-width: 4rem;
+        max-height: 2.5rem;
+        object-fit: contain;
+    }
+}
+
+.online-broadcast-overlay.is-soon {
+    top: 50%;
+    left: 50%;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-size: 1.25rem;
+    transform: translate(-50%, -50%);
+}
+
+// The program off air (broadcast_overlays.js offAirFrame()): one calm frame over the whole picture
+.online-broadcast-overlay.is-off_air {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    max-width: none;
+    padding: 2rem;
+    border-radius: 0;
+    background: $gray-900;
+    text-align: center;
+
+    // Its own display would beat the shared `[hidden]` rule (same specificity, later): on air it must go
+    &[hidden] {
+        display: none;
+    }
+
+    img {
+        display: block;
+        max-width: 8rem;
+        max-height: 5rem;
+        object-fit: contain;
+    }
+}
+
+.online-broadcast-off-air-soon {
+    font-size: 2rem;
+}
+
+.online-broadcast-off-air-name {
+    color: $gray-300;
+    font-weight: 400;
+}
+
+.online-broadcast-overlay.is-results {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: auto;
+    max-width: 45%;
+    border-radius: 0.5rem;
+    font-weight: 400;
+
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        gap: 0.5rem;
+    }
+}
+
+.online-broadcast-overlay-title {
+    display: block;
+    font-weight: 600;
+}
+
+.online-broadcast-overlay-place {
+    min-width: 1.25rem;
+    font-weight: 600;
+}
+
+.online-broadcast-overlay-time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-broadcast-people {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.online-broadcast-person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: $white;
+    box-shadow: $shadow-card;
 }
 
 // ---------------------------------------------------------------- a solve recorded in advance (venue-parts.md §7)

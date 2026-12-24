@@ -5,9 +5,9 @@
 // images and zero JS animation. The recap after logging a time: assets/styles/_xp-recap.scss.
 
 $xp-coral:  #ec726f;
-$xp-sky:    #69b3fe;
-$xp-indigo: #4e54c8;
-$xp-navy:   #2b3445;
+$xp-sky:    $info;
+$xp-indigo: $accent;
+$xp-navy:   $gray-900;
 $xp-gold:   #ffd700;
 $xp-gold-deep: #f0a500;
 
@@ -34,7 +34,7 @@ $xp-level-bands: (
     --xp-level-ring-to: #{map-get($colours, ring)};
     --xp-level-track: #{rgba(map-get($colours, ring), .32)};
     --xp-level-ink: #{map-get($colours, ink)};
-    --xp-level-ink-text: #fff;
+    --xp-level-ink-text: #{$white};
   }
 }
 
@@ -55,7 +55,7 @@ $xp-level-bands: (
   align-items: center;
   gap: .3em;
   background: $xp-indigo;
-  color: #fff;
+  color: $white;
   border-radius: 999px;
   padding: .2em .65em;
   font-size: .8rem;
@@ -71,32 +71,6 @@ $xp-level-bands: (
 }
 
 
-// Progress bar toward next level
-
-.xp-progressbar {
-  height: 10px;
-  border-radius: 999px;
-  background: rgba($xp-navy, .1);
-  overflow: hidden;
-}
-
-.xp-progressbar-fill {
-  --xp-progress: 0;
-  height: 100%;
-  width: calc(var(--xp-progress) * 100%);
-  min-width: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, $xp-sky, $xp-indigo);
-  animation: xp-fill .8s ease-out .55s backwards;
-}
-
-@keyframes xp-fill {
-  from {
-    width: 0;
-  }
-}
-
-
 // The XP amount next to a line (XP leaderboard)
 
 .xp-receipt-amount {
@@ -105,7 +79,7 @@ $xp-level-bands: (
   white-space: nowrap;
 }
 
-// Free-user teaser (the locked badges themselves: .badge-art-waiting in _badge-art.scss)
+// Free-user teaser
 
 .xp-teaser {
   display: flex;
@@ -173,12 +147,6 @@ $xp-level-bands: (
 // Accessibility: celebrations stay, motion goes.
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-progressbar-fill {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
   .xp-confetti {
     display: none;
   }

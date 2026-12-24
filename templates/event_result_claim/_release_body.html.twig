@@ -4,20 +4,15 @@
     Inputs:
       - context: EventResultClaimContext
       - error: null|string
-      - in_modal: bool
+      - in_modal: bool - the buttons (_end.html.twig) are then in the window's foot
 #}
-{{ include('event_result_claim/_result_summary.html.twig') }}
 {{ include('event_result_claim/_error.html.twig') }}
+{{ include('event_result_claim/_result_summary.html.twig') }}
 
 <p class="fs-sm">{{ 'event_result_claim.release.intro'|trans }}</p>
 
-<form method="post" action="{{ path('event_result_release', {timeId: context.timeId}) }}" data-testid="event-result-release-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
+<form method="post" id="event-result-form" action="{{ path('event_result_release', {timeId: context.timeId}) }}" data-testid="event-result-release-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('event_result_claim') }}">
 
-    <div class="d-flex flex-wrap gap-2 justify-content-end">
-        {% if in_modal %}
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{{ 'event_result_claim.cancel'|trans }}</button>
-        {% endif %}
-        <button type="submit" class="btn btn-danger btn-sm">{{ 'event_result_claim.release.submit'|trans }}</button>
-    </div>
+    {% if not in_modal %}{{ include('event_result_claim/_end.html.twig', {kind: 'release', context: context, in_modal: false}, with_context: false) }}{% endif %}
 </form>

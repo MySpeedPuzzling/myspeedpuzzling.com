@@ -182,8 +182,9 @@ final class MovePuzzleToCollectionController extends AbstractController
                 comment: $formData->comment,
             ));
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
+            // filled-in form (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
@@ -218,7 +219,7 @@ final class MovePuzzleToCollectionController extends AbstractController
                 ]);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $this->translator->trans('collections.flash.puzzle_moved'));
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);

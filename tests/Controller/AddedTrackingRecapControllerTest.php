@@ -60,12 +60,12 @@ final class AddedTrackingRecapControllerTest extends WebTestCase
         $browser->request('GET', '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_01);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame('h3.card-title + p.puzzle-name-local[lang="cs"]', 'Hádanka jedna');
+        $this->assertSelectorTextSame('h2.part-title + p.puzzle-name-local[lang="cs"]', 'Hádanka jedna');
 
         $browser->request('GET', '/de/tracking-hinzugefuegt/' . PuzzleSolvingTimeFixture::TIME_01);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame('h3.card-title + p.puzzle-name-local[lang="de"]', 'Bayerische Romanze');
+        $this->assertSelectorTextSame('h2.part-title + p.puzzle-name-local[lang="de"]', 'Bayerische Romanze');
     }
 
     public function testCollectionCtaIsShownForPuzzleNotInCollection(): void

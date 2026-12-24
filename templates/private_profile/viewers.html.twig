@@ -10,62 +10,62 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PrivateProfile\\PrivateProfileViewersController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2"><i class="bi bi-incognito me-2"></i>{{ 'private_profile_viewers.title'|trans }}</h1>
-<p class="text-muted">{{ 'private_profile_viewers.intro'|trans }}</p>
-
-{% if not owner.isPrivate %}
-    <div class="alert alert-info fs-sm">
-        <i class="bi bi-info-circle me-1"></i>
-        {{ 'private_profile_viewers.profile_is_public'|trans }}
-        <a href="{{ path('settings_privacy') }}">{{ 'private_profile_viewers.back_to_settings'|trans }}</a>
-    </div>
+{{ include('_page_head.html.twig', {title: 'private_profile_viewers.title'|trans}, with_context = false) }}
+{% if owner.isPrivate %}
+    <p class="text-muted">{{ 'private_profile_viewers.intro'|trans }}</p>
+{% else %}
+    {{ include('_status_line.html.twig', {
+        icon: 'bi-eye',
+        text: 'private_profile_viewers.profile_is_public'|trans,
+        link: {url: path('settings_privacy'), label: 'private_profile_viewers.back_to_settings'|trans},
+        testid: 'private-profile-viewers-public',
+    }, with_context = false) }}
 {% endif %}
 
 {# No form = the membership has ended: people can still be taken off the list, only adding is for members #}
 {% if form is null %}
-    <div class="card card-body shadow-sm mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" data-testid="private-profile-viewers-ended">
+    <div class="card card-body mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" data-testid="private-profile-viewers-ended">
         <p class="mb-0">{{ 'private_profile_viewers.membership_ended'|trans }}</p>
         {{ include('settings/_members_button.html.twig', with_context = false) }}
     </div>
 {% else %}
-    <div class="card card-body shadow-sm mb-4">
-        <h2 class="h5">{{ 'private_profile_viewers.add_title'|trans }}</h2>
+    <div class="card card-body mb-4">
+        {{ include('_part_head.html.twig', {title: 'private_profile_viewers.add_title'|trans}, with_context = false) }}
 
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {action: path('private_profile_viewers')}) }}
             <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                 {{ form_row(form.players) }}
             </div>
 
-            <button type="submit" class="btn btn-primary">{{ 'private_profile_viewers.add_submit'|trans }}</button>
+            {{ include('form/_end.html.twig', {main: 'private_profile_viewers.add_submit'|trans}, with_context: false) }}
         {{ form_end(form) }}
 
         {% if suggestions is not empty %}
-            <hr>
-            <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
-            <div class="d-flex flex-wrap gap-2">
-                {% for suggestion in suggestions %}
-                    <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
-                        <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-plus-lg"></i>
-                            {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
-                        </button>
-                    </form>
-                {% endfor %}
+            <div class="sharing-suggestions">
+                <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for suggestion in suggestions %}
+                        <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-plus-lg"></i>
+                                {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
             </div>
         {% endif %}
     </div>
 {% endif %}
 
-<h2 class="h5">{{ 'private_profile_viewers.list_title'|trans({'%count%': viewers|length}) }}</h2>
+{{ include('_part_head.html.twig', {title: 'private_profile_viewers.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
 
 {% if viewers is empty %}
-    <div class="text-center py-4 text-muted">
-        {{ own_icon('hidden', 'line', 'bi fs-1 d-block mb-3') }}
-        <p>{{ 'private_profile_viewers.empty'|trans }}</p>
-    </div>
+    {{ include('_nothing_here.html.twig', {rows: 'people', title: 'private_profile_viewers.empty'|trans, test_id: 'private-profile-viewers-empty'}, with_context = false) }}
 {% else %}
-    <div class="list-group">
+    <div class="card list-group list-group-flush">
         {% for viewer in viewers %}
             <div data-testid="private-profile-viewer" class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
                 <div class="d-flex align-items-center min-width-0">

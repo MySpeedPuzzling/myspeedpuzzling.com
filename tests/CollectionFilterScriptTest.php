@@ -82,11 +82,13 @@ final class CollectionFilterScriptTest extends TestCase
         ['remembered' => $facts] = $this->scenarios(['remembered']);
 
         self::assertSame('name', $facts['stored']);
-        self::assertSame(['value' => 'name', 'order' => ['p2', 'p4', 'p3', 'p1', 'p5']], $facts['restored']);
+        // The button says it, one tick stands in its list
+        self::assertSame(['value' => 'name', 'words' => 'name', 'ticks' => 1, 'order' => ['p2', 'p4', 'p3', 'p1', 'p5']], $facts['restored']);
         self::assertSame('', $facts['otherCollection']);
         // A remembered sort the page does not offer (a lapsed member's "Easiest") is not applied
         self::assertSame(['value' => '', 'order' => ['p1', 'p2', 'p3', 'p4', 'p5']], $facts['unknownOption']);
-        self::assertSame(['stored' => null, 'order' => ['p1', 'p2', 'p3', 'p4', 'p5']], $facts['afterReset']);
+        // The order is no filter: "Clear all" leaves it
+        self::assertSame(['stored' => 'hardest', 'order' => ['p3', 'p1', 'p4', 'p2', 'p5']], $facts['afterClear']);
         // A storage that throws: the sort still works
         self::assertSame(['p4', 'p2', 'p5', 'p3', 'p1'], $facts['failing']);
     }
@@ -178,6 +180,104 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame('box-1', $choice['sentBack']);
     }
 
+    /**
+     * rows_in_steps.js: every row is in the page, 50 show. The search, the filters, the sorts and "Select all" know all of them.
+     */
+    public function testALongListShowsFiftyRowsAndTheRestOnATap(): void
+    {
+        ['steps' => $facts] = $this->scenarios(['steps']);
+        $list = static fn (int $rows, string $first, string $last, null|string $button, null|string $count, bool $all, string $found): array
+            => ['rows' => $rows, 'first' => $first, 'last' => $last, 'button' => $button, 'count' => $count, 'all' => $all, 'found' => $found];
+        $page = $list(50, 'n1', 'n50', 'Show 50 more', '50 of 120', true, '120');
+
+        self::assertSame($page, $facts['page']);
+        self::assertTrue($facts['handedOver']);
+        self::assertSame([...$list(100, 'n1', 'n100', 'Show 20 more', '100 of 120', false, '120'), 'focus' => 'n51'], $facts['more']);
+        self::assertSame('100 of 120', $facts['said']);
+
+        // The same choice again keeps the rows, another one is another list
+        self::assertSame(100, $facts['sameAgain']);
+        self::assertSame($list(50, 'n1', 'n99', 'Show 10 more', '50 of 60', false, '60'), $facts['filtered']);
+        self::assertSame(60, $facts['pickedOfFiltered']);
+        self::assertSame($page, $facts['unfiltered']);
+        self::assertSame($list(50, 'n120', 'n71', 'Show 50 more', '50 of 120', true, '120'), $facts['sorted']);
+        self::assertSame([...$list(120, 'n120', 'n1', null, null, false, '120'), 'focus' => 'n70'], $facts['everything']);
+        self::assertSame(120, $facts['stillEverything']);
+        self::assertSame($page, $facts['pageOrder']);
+
+        // Two rows left, the next two came up
+        self::assertSame($list(50, 'n3', 'n52', 'Show 50 more', '50 of 118', true, '118'), $facts['removed']);
+
+        // A box of four is one row; opened it stays one, a filter takes it apart
+        self::assertSame($list(50, 'happy days', 'n52', 'Show 50 more', '53 of 120', true, '120'), $facts['box']);
+        self::assertSame($list(54, 'happy days', 'n52', 'Show 50 more', '53 of 120', true, '120'), $facts['boxOpened']);
+        self::assertSame($list(50, 'n2', 'n100', 'Show 10 more', '50 of 60', false, '60'), $facts['boxApart']);
+
+        self::assertSame($list(50, 'n1', 'n50', 'Show 1 more', '50 of 51', false, '51'), $facts['fiftyOne']);
+        self::assertSame($list(50, 'n1', 'n51', null, null, false, '50'), $facts['fifty']);
+
+        self::assertSame(100, $facts['backInTheApps']);
+        self::assertSame(100, $facts['backAfterAFilter']);
+        self::assertIsArray($facts['backToTheFilteredRows']);
+        self::assertSame([60, '60'], [$facts['backToTheFilteredRows']['rows'], $facts['backToTheFilteredRows']['found']]);
+    }
+
+    public function testTheTickedPuzzlesAndTheFiltersKeepOutOfEachOthersWay(): void
+    {
+        // Escape closes the open filters first, the next one unticks
+        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles']], $this->scenarios(['escape']));
+    }
+
+    public function testThePillsShowWhatTheFieldsHoldAndTheAddressKeepsIt(): void
+    {
+        ['pills' => $facts] = $this->scenarios(['pills']);
+
+        $all = ['p1', 'p2', 'p3', 'p4', 'p5'];
+        $rest = ['Solved or not', 'At home or lent out'];
+
+        // Nothing chosen: every filter once, the address as it came
+        $nothing = ['row' => ['Filters00 active', 'Pieces', 'Difficulty', ...$rest, 'On the marketplace'], 'shown' => $all, 'address' => '?return=x', 'button' => 'Show 5 puzzles', 'clear' => false];
+        self::assertSame($nothing, $facts['start']);
+
+        // The chosen ones first, one pill for each level
+        self::assertSame([
+            'row' => ['Filters33 active', '1000 pieces', 'Very easy', 'Unknown', ...$rest, 'On the marketplace'],
+            'shown' => ['p1', 'p3'],
+            'address' => '?return=x&pieces=990-1010&difficulty=1%2C0',
+            'button' => 'Show 2 puzzles',
+            'clear' => true,
+        ], $facts['chosen']);
+        self::assertSame('Remove filter 1000 pieces', $facts['label']);
+
+        self::assertIsArray($facts['pressed']);
+        self::assertSame(['Filters33 active', '1000 pieces', 'Unknown', '+On the marketplace', ...$rest], $facts['pressed']['row']);
+        self::assertSame(['p1'], $facts['pressed']['shown']);
+        self::assertSame('Show 1 puzzle', $facts['pressed']['button']);
+        self::assertSame('On the marketplace', $facts['pressed']['focus'], 'the pill just pressed keeps the focus');
+
+        self::assertIsArray($facts['ownRange']);
+        self::assertSame(['Filters22 active', '400+ pieces', 'Unknown', ...$rest, 'On the marketplace'], $facts['ownRange']['row']);
+
+        // The list answers at once, the address when the typing stops
+        self::assertSame(['atOnce' => ['p3'], 'address' => '?return=x&pieces=400-&difficulty=0&q=garden'], $facts['typed']);
+
+        // Back, and the copy of a page: the same filters, no pill twice
+        self::assertIsArray($facts['back']);
+        self::assertSame($facts['ownRange']['row'], $facts['back']['row']);
+        self::assertSame([['p3'], 'garden', '400'], [$facts['back']['shown'], $facts['back']['typed'], $facts['back']['from']]);
+        self::assertSame($facts['ownRange']['row'], $facts['copy']);
+
+        // "Clear all" is about the filters: what is typed stays
+        self::assertSame([...$nothing, 'shown' => ['p3'], 'address' => '?return=x&q=garden', 'button' => 'Show 1 puzzle', 'typed' => 'garden'], $facts['cleared']);
+
+        self::assertIsArray($facts['junk']);
+        self::assertSame([$nothing['row'], $all], [$facts['junk']['row'], $facts['junk']['shown']]);
+
+        // A filter that cannot change the list is not offered, until it can
+        self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'On the marketplace'], $facts['nothingLent']);
+        self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'At home or lent out', 'On the marketplace'], $facts['oneLent']);
+    }
+
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
     {
         ['block' => $facts] = $this->scenarios(['block']);
@@ -200,8 +300,8 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertFalse($facts['saidAgain']);
         // "Lent out" is chosen: the returned one leaves the list, the next card has the focus
         self::assertSame(['shown' => ['p1', 'p4'], 'count' => '2', 'focus' => 'p4', 'said' => 'Back.', 'grey' => 1, 'inTheBox' => '1'], $facts['returnedUnderLentOut']);
-        // Nothing left to stand on: the chosen chip
-        self::assertSame(['shown' => [], 'count' => '0', 'focus' => '1', 'said' => 'All back.', 'grey' => 0, 'inTheBox' => null], $facts['noneLeft']);
+        // Nothing left to stand on: the chosen filter's pill
+        self::assertSame(['shown' => [], 'count' => '0', 'focus' => 'Lent out', 'said' => 'All back.', 'grey' => 0, 'inTheBox' => null], $facts['noneLeft']);
     }
 
     /**

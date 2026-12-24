@@ -8,7 +8,7 @@
     <ul class="ev-org-social" aria-label="{{ 'organization_page.header.social_links'|trans({'%name%': name}) }}" data-org-social>
         {% for link in links %}
             <li>
-                <a class="ev-org-social-link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer"
+                <a class="btn btn-outline-secondary btn-icon" href="{{ link.url }}" target="_blank" rel="noopener noreferrer"
                    aria-label="{{ link.name }}" title="{{ link.name }}" data-org-social-link="{{ link.platform.value }}">
                     <i class="bi {{ link.platform.iconClass }}" aria-hidden="true"></i>
                 </a>

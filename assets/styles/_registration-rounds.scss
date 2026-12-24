@@ -22,16 +22,16 @@
     flex: none;
     min-height: 2.75rem;
     padding: .375rem 1rem;
-    border: 1px solid #dee2e6;
+    border: 1px solid $gray-300;
     border-radius: 2rem;
-    background: #fff;
-    color: #4b566b;
+    background: $white;
+    color: $gray-700;
     font-size: .9375rem;
 
     &.is-on {
         border-color: $primary;
         background: $primary;
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -47,55 +47,31 @@
         flex: none;
         width: .5rem;
         height: .5rem;
-        border: solid #7d879c;
+        border: solid $gray-600;
         border-width: 0 2px 2px 0;
         transform: rotate(45deg) translate(-2px, -2px);
         transition: transform .15s ease;
     }
 }
 
-.rr-month {
-    @include white-card;
-
+.rr-months {
     margin-bottom: 1rem;
 
-    > summary {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        min-height: 3rem;
-        padding: .5rem 1rem;
-        cursor: pointer;
-        @include rr-fold-mark;
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
-    }
-}
-
-.rr-month-name {
-    font-weight: 600;
-    color: #1f2937;
-
-    &::first-letter {
-        text-transform: uppercase;
+    // The fold keeps the room at the sides
+    .rr-row {
+        padding-right: 0;
+        padding-left: 0;
     }
 }
 
 .rr-month-count {
     margin-left: auto;
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 }
 
 .rr-month-ticked {
-    flex: none;
-    margin-left: auto;
-
-    &:not([hidden]) + .rr-month-count {
-        margin-left: 0;
-    }
+    margin-right: .5rem;
 }
 
 .rr-row {
@@ -105,7 +81,7 @@
     min-height: 4rem;
     margin: 0;
     padding: .5rem 1rem;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
     cursor: pointer;
 
     &[hidden] {
@@ -165,7 +141,7 @@
     flex: none;
     font-size: .875rem;
     font-weight: 600;
-    color: #b02a37;
+    color: $danger-ink;
 }
 
 .rr-row.is-mine:has(.rr-tick:not(:checked)) {
@@ -179,7 +155,7 @@
 
     .rr-name {
         text-decoration: line-through;
-        color: #5f6b80;
+        color: $text-soft;
     }
 }
 
@@ -218,7 +194,7 @@
 .rr-facts,
 .rr-left {
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 }
 
 .rr-state {
@@ -236,6 +212,7 @@
     max-width: 24rem;
 }
 
+$rr-bar-radius: .75rem;
 $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
 
 // The gap between the bar and the edge of the screen, in the page's colour: no rows and half lines of text show in it. An
@@ -251,8 +228,8 @@ $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
         content: '';
         position: absolute;
         // From behind the bar's lower corners down to the edge
-        inset: (-$card-border-radius) 0 auto;
-        height: calc(#{$card-border-radius} + #{$rr-bar-gap});
+        inset: (-$rr-bar-radius) 0 auto;
+        height: calc(#{$rr-bar-radius} + #{$rr-bar-gap});
         background: $body-bg;
     }
 }
@@ -268,9 +245,9 @@ $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
     justify-content: space-between;
     gap: .75rem 1rem;
     padding: .75rem 1rem;
-    border-radius: $card-border-radius;
+    border-radius: $rr-bar-radius;
     background: $white;
-    box-shadow: $shadow-card-big;
+    box-shadow: $shadow-pill;
 
     .btn {
         flex: none;
@@ -303,7 +280,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     flex: 1 0 100%;
     margin: 0;
     padding-bottom: .75rem;
-    border-bottom: 1px solid #eceef2;
+    border-bottom: 1px solid $gray-300;
     line-height: 1.4;
 
     &[hidden] {
@@ -318,7 +295,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 
     small {
         display: block;
-        color: #5f6b80;
+        color: $text-soft;
     }
 }
 
@@ -330,7 +307,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     gap: .25rem .75rem;
     align-items: center;
     padding: .625rem 0;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     &:first-child {
         border-top: 0;
@@ -378,7 +355,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     grid-row: 2;
     grid-column: 3;
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 
     .form-control {
         width: 6.5rem;
@@ -387,7 +364,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 }
 
 .rr-setting-month {
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     > summary {
         display: flex;
@@ -470,9 +447,31 @@ html.native-keyboard-up .rr-bar-ground::before {
     display: none;
 }
 
+// A round in the organiser's list: on a phone its marks stand under its words, the arrow stays at the right edge. Never the
+// row of the choice page, whose columns are above
+:where(.mng-row).rr-row {
+    @include media-breakpoint-down(md) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+
+        > .mng-row-aside {
+            grid-row: 2;
+            grid-column: 2;
+        }
+    }
+}
+
+.rr-row-arrow {
+    color: $mng-muted;
+
+    @include media-breakpoint-down(md) {
+        grid-row: 1;
+        grid-column: 3;
+    }
+}
+
 .rr-progress {
     max-width: 16rem;
-    height: 6px;
     margin-top: .375rem;
 }
 
@@ -482,35 +481,23 @@ html.native-keyboard-up .rr-bar-ground::before {
     align-items: center;
     gap: .25rem .5rem;
     padding: .375rem 0;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     &:first-child {
         border-top: 0;
     }
 
-    // Beside the name while there is room for both, else under it
+    // The label under the facts on a phone, always, like on "Choose your rounds"; at the right on a computer
     .rr-main {
-        flex: 1 1 9rem;
+        flex: 1 1 100%;
+
+        @include media-breakpoint-up(sm) {
+            flex-basis: 9rem;
+        }
     }
 
-    .label-pill {
+    > :not(.rr-main) {
         flex: none;
-    }
-}
-
-.rr-earlier {
-    > summary {
-        display: inline-flex;
-        align-items: center;
-        gap: .5rem;
-        min-height: 2.75rem;
-        color: #4b566b;
-        cursor: pointer;
-        @include rr-fold-mark;
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
     }
 }
 
@@ -596,9 +583,4 @@ html.native-keyboard-up .rr-bar-ground::before {
     @media (max-width: 575.98px) {
         width: 100%;
     }
-}
-
-// A form takes the whole width of its fold, also below the arrow
-.gr-folds .fold-body {
-    padding-right: 0;
 }

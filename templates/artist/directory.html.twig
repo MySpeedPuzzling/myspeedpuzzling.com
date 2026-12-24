@@ -55,7 +55,7 @@
         {label: 'artists.directory.breadcrumb'|trans},
     ], compact: true}) }}
 
-    <h1 class="mb-1">{{ 'artists.directory.title'|trans }}</h1>
+    <h1 class="page-title mb-1">{{ 'artists.directory.title'|trans }}</h1>
     <p class="text-muted fs-sm mb-3">{{ 'artists.directory.intro'|trans }}</p>
 
     <div data-controller="directory-search">
@@ -65,8 +65,8 @@
             label: 'artists.directory.search_label'|trans,
             placeholder: 'artists.directory.search_placeholder'|trans,
             button: 'artists.directory.search_button'|trans,
-            no_match: 'artists.directory.no_match'|trans({'%query%': '%query%'}),
             show_all: 'artists.directory.show_all'|trans,
+            rows: 'people',
         }) }}
     {% else %}
         <p class="text-muted">{{ 'artists.directory.empty'|trans }}</p>
@@ -86,7 +86,7 @@
 
     {% for letter, artists in artists_by_letter %}
         <section class="mb-3" id="artists-{{ letter == '#' ? 'other' : letter|lower }}" data-directory-search-target="section"{{ matching_letters[letter] is defined ? '' : ' hidden' }}>
-            <h2 class="h5 border-bottom pb-1">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
+            <h2 class="part-title border-bottom pb-1 mb-2">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
             <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-1 mb-0">
                 {% for artist in artists %}
                     <li class="col" data-artist-entry data-directory-search-target="entry" data-search="{{ artist.allNames|map(name => name|search_fold)|join("\n") }}"{{ matching[artist.slug] is defined ? '' : ' hidden' }}>

@@ -13,16 +13,14 @@
         <h3 class="h6 mb-2"><i class="bi bi-ticket-perforated me-1"></i>{{ 'competition_registration.card.title'|trans }}</h3>
 
         {% if registration.capacity %}
-            <div class="d-flex flex-wrap justify-content-between gap-1 small text-muted mb-1">
-                <span>{{ 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}) }}</span>
-                {# Where people choose their rounds everybody waits for a round, and is told their place there #}
-                {% if registration.waitlistedCount > 0 and not registration.choice %}
-                    <span>{{ 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) }}</span>
-                {% endif %}
-            </div>
-            <div class="progress mb-2" style="height: 6px;" role="progressbar" aria-label="{{ 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}) }}" aria-valuenow="{{ registration.spotsTaken }}" aria-valuemin="0" aria-valuemax="{{ registration.capacity }}">
-                <div class="progress-bar {{ registration.isFull ? 'bg-danger' : 'bg-success' }}" style="width: {{ registration.takenPercent }}%"></div>
-            </div>
+            {# Where people choose their rounds everybody waits for a round, and is told their place there: no note #}
+            {{ include('_progress.html.twig', {
+                name: 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}),
+                number: registration.isFull ? 'round_registration.full'|trans : '',
+                percent: registration.takenPercent,
+                note: registration.waitlistedCount > 0 and not registration.choice ? 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) : '',
+                class: 'mb-2',
+            }, with_context = false) }}
         {% else %}
             <p class="small text-muted mb-2">{{ 'competition_registration.card.registered_count'|trans({'%count%': registration.spotsTaken}) }}</p>
         {% endif %}
@@ -48,17 +46,11 @@
             {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
         {% elseif registration.isRegistered %}
             {% if registration.isWaitlisted %}
-                <div class="alert alert-warning small py-2 mb-2" role="status">
-                    {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1}) }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1})}, with_context = false) }}</div>
             {% elseif registration.isPaid %}
-                <div class="alert alert-success small py-2 mb-2" role="status">
-                    <i class="bi bi-check-circle-fill me-1"></i>{{ 'competition_registration.card.you_are_paid'|trans }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_paid'|trans}, with_context = false) }}</div>
             {% else %}
-                <div class="alert alert-success small py-2 mb-2" role="status">
-                    <i class="bi bi-check-circle me-1"></i>{{ 'competition_registration.card.you_are_reserved'|trans }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
                 {% if registration.paymentInstructions %}
                     <div class="border rounded p-2 small mb-2" data-registration-payment-instructions>
                         <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
@@ -70,42 +62,44 @@
                 {% endif %}
             {% endif %}
 
-            {% if attendance.canChangeParticipant %}
-                <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1">
-                    {{ 'competition.join.change'|trans }}
-                </a>
-            {% endif %}
-            {# Cancelling is a step of its own (review 2, A-F4): what happens is said first - a paid spot is never let
-               go of by one stray click - and the form carries a token of this event #}
-            {% if registration.isWaitlisted %}
-                {% set leave_kind = 'waitlisted' %}
-            {% elseif not registration.playerSelfJoined %}
-                {% set leave_kind = 'listed' %}
-            {% elseif registration.isPaid %}
-                {% set leave_kind = 'paid' %}
-            {% else %}
-                {% set leave_kind = 'reserved' %}
-            {% endif %}
-            <details class="d-inline-block align-top" data-registration-leave="{{ leave_kind }}">
-                <summary class="btn btn-sm btn-outline-danger">
-                    {% if leave_kind == 'waitlisted' %}
-                        {{ 'competition_registration.card.leave_waitlist'|trans }}
-                    {% elseif leave_kind == 'listed' %}
-                        {{ 'competition.join.leave'|trans }}
-                    {% else %}
-                        {{ 'competition_registration.card.cancel'|trans }}
-                    {% endif %}
-                </summary>
-                <div class="border border-danger-subtle rounded p-2 mt-2 small">
-                    <p class="mb-2">{{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
-                    <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
-                        <button type="submit" class="btn btn-sm btn-danger">
-                            {{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}
-                        </button>
-                    </form>
-                </div>
-            </details>
+            <div class="d-flex flex-wrap align-items-start gap-2">
+                {% if attendance.canChangeParticipant %}
+                    <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">
+                        {{ 'competition.join.change'|trans }}
+                    </a>
+                {% endif %}
+                {# Cancelling is a step of its own (review 2, A-F4): what happens is said first - a paid spot is never let
+                   go of by one stray click - and the form carries a token of this event #}
+                {% if registration.isWaitlisted %}
+                    {% set leave_kind = 'waitlisted' %}
+                {% elseif not registration.playerSelfJoined %}
+                    {% set leave_kind = 'listed' %}
+                {% elseif registration.isPaid %}
+                    {% set leave_kind = 'paid' %}
+                {% else %}
+                    {% set leave_kind = 'reserved' %}
+                {% endif %}
+                <details data-registration-leave="{{ leave_kind }}">
+                    <summary class="btn btn-sm btn-delete">
+                        {% if leave_kind == 'waitlisted' %}
+                            {{ 'competition_registration.card.leave_waitlist'|trans }}
+                        {% elseif leave_kind == 'listed' %}
+                            {{ 'competition.join.leave'|trans }}
+                        {% else %}
+                            {{ 'competition_registration.card.cancel'|trans }}
+                        {% endif %}
+                    </summary>
+                    <div class="border border-danger-subtle rounded p-2 mt-2 small">
+                        <p class="mb-2">{{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
+                        <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
+                            <button type="submit" class="btn btn-sm btn-delete">
+                                {{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}
+                            </button>
+                        </form>
+                    </div>
+                </details>
+            </div>
         {% elseif registration.isOpen %}
             {% if registration.closesAt %}
                 <p class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>

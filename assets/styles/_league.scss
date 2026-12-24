@@ -5,22 +5,23 @@
 // badges, helpers, utilities). Every class is `lg-`. Text colours keep 4.5:1 on white; `?theme=dark` at the end.
 
 $lg-ink: #222;
-$lg-muted: #5b616d;
-$lg-line: #dee2e6;
-$lg-soft: #f6f7f9;
-$lg-coral-ink: #c9393f;
-$lg-coral-soft: #fff0f0;
+$lg-muted: $text-soft !default;
+$lg-line: $gray-300 !default;
+$lg-soft: $gray-200 !default;
+// The site's one coral (fillings, lines) and its darker one for words. The embed sets its own (standing_embed.scss)
+$lg-coral: $primary !default;
+$lg-coral-ink: $primary-ink !default;
+$lg-coral-soft: $primary-tint !default;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
-$lg-total-soft: #f6f7f9;
-$lg-total-head: #b02f35;
-$lg-stripe: #fafbfc;
-$lg-hover: #f1f4f8;
-$lg-pill: #eef0f4;
-$lg-pill-ink: #4b5160;
-// The /puzzle cards' shadow (_popular-puzzles.scss): a hairline ring + a soft lift, literal so the embed compiles too
-$lg-card-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+$lg-total-soft: $gray-200 !default;
+$lg-total-head: $lg-coral !default;
+$lg-stripe: $gray-100 !default;
+$lg-hover: $gray-200 !default;
+$lg-pill: $gray-200 !default;
+$lg-total-hover: $shape-bar !default;
+$lg-pill-ink: $gray-700 !default;
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -36,10 +37,6 @@ $lg-tabs-max: 13;
 .lg-head-main {
     flex: 1 1 22rem;
     min-width: 0;
-}
-
-.lg-title-icon {
-    color: $lg-coral-ink;
 }
 
 // The description: three lines, "More" (a checkbox, no JavaScript) opens the rest
@@ -143,11 +140,10 @@ $lg-tabs-max: 13;
 
 // Who is first once everything is counted (or where a running season is) above the tables: one white card, a winner per table
 .lg-winners {
+    @include white-card;
+
     margin: 0 0 1.25rem;
     padding: .875rem 1.125rem;
-    border-radius: 12px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
 }
 
 .lg-winners-title {
@@ -223,7 +219,7 @@ $lg-tabs-max: 13;
     font-size: .875rem;
 
     .bi {
-        color: $lg-coral-ink;
+        color: $lg-coral;
     }
 }
 
@@ -243,7 +239,7 @@ $lg-tabs-max: 13;
     font-weight: 600;
 
     &:hover {
-        background: #ffe1e1;
+        background: mix($primary, $white, 20%);
     }
 
     &:focus-visible {
@@ -305,14 +301,14 @@ $lg-tabs-max: 13;
     padding: .25rem .9375rem;
     border: 1px solid $lg-line;
     border-radius: 1.25rem;
-    background: #fff;
+    background: $white;
     color: $lg-ink;
     font-size: .9375rem;
     font-weight: 600;
     text-decoration: none;
 
     &:hover {
-        border-color: $lg-coral-ink;
+        border-color: $lg-coral;
         color: $lg-coral-ink;
     }
 
@@ -324,7 +320,7 @@ $lg-tabs-max: 13;
     &[aria-current] {
         border-color: $lg-ink;
         background: $lg-ink;
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -337,8 +333,8 @@ $lg-tabs-max: 13;
     min-height: 2.25rem;
     padding: .125rem .625rem;
     border-color: transparent;
-    background: #eef0f4;
-    color: #4b5160;
+    background: $lg-pill;
+    color: $lg-pill-ink;
     font-size: .8125rem;
 
     &[aria-current] {
@@ -390,8 +386,8 @@ $lg-tabs-max: 13;
     }
 
     > thead > tr > th {
-        background: $lg-coral-ink !important;
-        color: #fff !important;
+        background: $lg-coral !important;
+        color: $white !important;
         font-size: .8125rem;
         font-weight: 600;
 
@@ -478,8 +474,8 @@ $lg-tabs-max: 13;
 .lg-tab-count {
     padding: 0 .4rem;
     border-radius: 1rem;
-    background: #eef0f4;
-    color: #4b5160;
+    background: $lg-pill;
+    color: $lg-pill-ink;
     font-size: .75rem;
     font-weight: 500;
 }
@@ -494,7 +490,7 @@ $lg-tabs-max: 13;
     }
 
     .lg-tab-input:nth-of-type(#{$i}):checked ~ .lg-tabs .lg-tab:nth-of-type(#{$i}) {
-        border-bottom-color: $lg-coral-ink;
+        border-bottom-color: $lg-coral;
         color: $lg-ink;
     }
 
@@ -597,7 +593,7 @@ abbr.lg-usual {
     color: $gray-500;
 }
 
-// Progress line + chips
+// Progress line + the rules in short
 .lg-status {
     display: flex;
     flex-wrap: wrap;
@@ -614,45 +610,20 @@ abbr.lg-usual {
     align-items: center;
 }
 
-.lg-progress-bar {
-    display: inline-flex;
+.lg-progress-weeks {
     flex: 0 0 auto;
-    gap: 3px;
+    width: 12.5rem;
 }
 
-.lg-progress-step {
-    width: 14px;
-    height: 5px;
-    border-radius: 3px;
-    background: #d5d9e0;
-
-    &.is-counted {
-        background: $lg-coral-ink;
-    }
-}
-
-.lg-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-    margin: 0;
+// One quiet line with dots between the rules (.facts-line, its left margin stays)
+.lg-rules {
+    margin-top: 0;
+    margin-bottom: 0;
     padding: 0;
-    list-style: none;
-}
-
-.lg-chip {
-    padding: .1875rem .625rem;
-    border-radius: 1rem;
-    background: #eef0f4;
-    color: #3f4450;
+    color: $lg-muted;
     font-size: .8125rem;
-}
-
-.lg-chip--title {
-    display: inline-block;
-    font-weight: 400;
     line-height: 1.4;
-    vertical-align: middle;
+    list-style: none;
 }
 
 @media (max-width: 575.98px) {
@@ -665,11 +636,10 @@ abbr.lg-usual {
     }
 }
 
-// Phones: the bar over its words, the chips on one line that scrolls sideways
+// Phones: the bar over its words, the rules under them
 @media (max-width: 575.98px) {
     .lg-status {
-        // Never wrapping: a wrapping column is as wide as its widest line, so the chips ran out of the page instead of
-        // scrolling in their own row
+        // Never wrapping: a wrapping column is as wide as its widest line, so the rules ran out of the page
         flex-wrap: nowrap;
         flex-direction: column;
         align-items: stretch;
@@ -681,20 +651,8 @@ abbr.lg-usual {
         align-items: flex-start;
     }
 
-    .lg-chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-    }
-
-    .lg-chip:not(.lg-chip--title) {
-        flex: 0 0 auto;
-        white-space: nowrap;
+    .lg-progress-weeks {
+        width: 100%;
     }
 }
 
@@ -769,7 +727,7 @@ html.native-app .lg-board {
     > :not(caption) > * > * {
         padding-top: .375rem;
         padding-bottom: .375rem;
-        background-color: #fff;
+        background-color: $white;
         vertical-align: middle;
     }
 
@@ -786,7 +744,7 @@ html.native-app .lg-board {
         position: sticky;
         top: 0;
         z-index: 2;
-        background: $lg-coral-ink !important;
+        background: $lg-coral !important;
         font-size: .8125rem;
         font-weight: 600;
         line-height: 1.25;
@@ -865,7 +823,7 @@ html.native-app .lg-board {
     }
 
     > tbody > tr:hover > .lg-col-total {
-        background-color: #e9edf3;
+        background-color: $lg-total-hover;
     }
 
     > thead > tr > .lg-col-total {
@@ -1061,7 +1019,7 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: #fff;
+    background: $white;
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;
@@ -1278,15 +1236,16 @@ summary.lg-row-line {
 }
 
 // Folded under a table: who never played in this division, who has no place in a final one
-.lg-folded {
+.lg-folds {
     margin-bottom: 1rem;
-    color: $lg-muted;
-    font-size: .875rem;
 
-    summary {
-        // A whole finger high
-        padding: .75rem 0;
-        cursor: pointer;
+    .fold-more > .fold-line > .fold-title,
+    .fold-body {
+        font-size: .875rem;
+    }
+
+    .fold-body {
+        color: $lg-muted;
     }
 }
 
@@ -1336,19 +1295,7 @@ summary.lg-row-line {
 
 .lg-how {
     margin: .5rem 0 1.5rem;
-    padding: .625rem .875rem;
-    border: 1px solid $lg-line;
-    border-radius: 8px;
     font-size: .875rem;
-
-    summary {
-        font-weight: 600;
-        cursor: pointer;
-    }
-}
-
-.lg-how-body {
-    padding-top: .5rem;
 }
 
 // "Puzzles this season" under a division's table (league-division-puzzles): on phones one card per row laid out
@@ -1368,15 +1315,14 @@ summary.lg-row-line {
 }
 
 .lg-puzzle {
+    @include white-card;
+
     display: grid;
     grid-template-columns: 80px minmax(0, 1fr);
     grid-template-areas: "image text" "top top";
     column-gap: .75rem;
     min-width: 0;
     padding: .5rem;
-    border-radius: 8px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
     font-size: .875rem;
 }
 
@@ -1440,6 +1386,8 @@ summary.lg-row-line {
 }
 
 .lg-yours-item {
+    @include white-card;
+
     display: grid;
     flex: 0 1 26rem;
     grid-template-columns: 80px minmax(0, 1fr);
@@ -1447,9 +1395,6 @@ summary.lg-row-line {
     align-items: center;
     min-width: 0;
     padding: .625rem;
-    border-radius: 8px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
     font-size: .875rem;
 
     .lg-puzzle-image {
@@ -1546,14 +1491,20 @@ summary.lg-row-line {
 
 // ?theme=dark of the embed
 .standing-embed--dark {
-    .lg-facts,
-    .lg-how {
+    .fold-line,
+    .fold-count,
+    .fold-arrow,
+    .fold-body {
+        color: inherit;
+    }
+
+    .lg-facts {
         background: transparent;
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
     }
 
     .lg-part {
-        border-color: rgba(255, 255, 255, .24);
+        border-color: rgba($white, .24);
         background: transparent;
         color: #e9ecf2;
 
@@ -1577,7 +1528,7 @@ summary.lg-row-line {
     .lg-week-ranking {
         > tbody > tr > *,
         > tbody > tr:nth-of-type(even) > * {
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
             background: transparent;
             color: #e9ecf2;
         }
@@ -1594,7 +1545,7 @@ summary.lg-row-line {
     }
 
     .lg-tabs {
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
     }
 
     .lg-tab {
@@ -1605,6 +1556,7 @@ summary.lg-row-line {
         }
     }
 
+    .lg-rules,
     .lg-tabs-label {
         color: #aab1bf;
     }
@@ -1617,7 +1569,6 @@ summary.lg-row-line {
     }
 
     .lg-tab-count,
-    .lg-chip,
     .lg-elsewhere,
     .lg-division-mark,
     .lg-usual,
@@ -1626,11 +1577,13 @@ summary.lg-row-line {
         color: #e9ecf2;
     }
 
-    .lg-progress-step {
-        background: #3a404b;
+    .lg-progress-weeks {
+        .progress-line__track {
+            background: #3a404b;
+        }
 
-        &.is-counted {
-            background: #ff8a8b;
+        .progress-line__fill {
+            background: #aab1bf;
         }
     }
 
@@ -1643,7 +1596,7 @@ summary.lg-row-line {
         > :not(caption) > * > * {
             background-color: #1d2128;
             color: #e9ecf2;
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
         }
 
         > tbody > tr:nth-of-type(even) > * {
@@ -1655,7 +1608,7 @@ summary.lg-row-line {
         }
 
         > thead > tr > th {
-            background: $lg-coral-ink !important;
+            background: $lg-coral !important;
         }
 
         > thead > tr > .lg-col-total {
@@ -1666,7 +1619,7 @@ summary.lg-row-line {
             background: #2a2f38;
 
             &:not(.text-muted) {
-                color: #fff !important;
+                color: $white !important;
             }
         }
 
@@ -1675,7 +1628,7 @@ summary.lg-row-line {
         }
 
         .lg-podium-end > * {
-            border-bottom-color: rgba(255, 255, 255, .3);
+            border-bottom-color: rgba($white, .3);
         }
 
         .lg-col-team {
@@ -1687,7 +1640,7 @@ summary.lg-row-line {
         }
 
         .lg-first-unplaced > * {
-            border-top-color: rgba(255, 255, 255, .24);
+            border-top-color: rgba($white, .24);
         }
     }
 
@@ -1696,7 +1649,7 @@ summary.lg-row-line {
     .lg-row-item > span,
     .lg-unplaced-list,
     .lg-unplaced-list > .lg-unplaced-row {
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
         background: transparent;
     }
 
@@ -1707,7 +1660,6 @@ summary.lg-row-line {
     .lg-row-item-why,
     .lg-row-chevron,
     .lg-key,
-    .lg-folded,
     .lg-struck,
     .lg-winner-table {
         color: #aab1bf;
@@ -1748,12 +1700,12 @@ summary.lg-row-line {
     }
 
     .lg-col-team::after {
-        background: linear-gradient(to right, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+        background: linear-gradient(to right, rgba($black, .45), rgba($black, 0));
     }
 
     .lg-col-total::before,
     .lg-col-behind::before {
-        background: linear-gradient(to left, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+        background: linear-gradient(to left, rgba($black, .45), rgba($black, 0));
     }
 
     .lg-points {
@@ -1762,7 +1714,7 @@ summary.lg-row-line {
         table,
         th,
         td {
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
             background-color: transparent;
             color: #e9ecf2;
         }
@@ -1770,7 +1722,7 @@ summary.lg-row-line {
         .is-current,
         .is-current > * {
             background-color: #4a2a2e;
-            color: #fff;
+            color: $white;
         }
     }
 }

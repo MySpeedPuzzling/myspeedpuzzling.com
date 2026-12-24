@@ -303,12 +303,11 @@ export default class extends Controller {
         } else {
             nodes.push(document.createTextNode(text));
 
-            if (typeof content.badge === 'string' && content.badge !== '') {
-                const badge = document.createElement('span');
+            // The label as the page draws it (_label.html.twig), from the table's own <template>
+            const label = this.element.querySelector('template[data-needs-verification]');
 
-                badge.className = 'badge bg-warning text-dark fw-normal';
-                badge.textContent = content.badge;
-                nodes.push(document.createTextNode(' '), badge);
+            if (typeof content.badge === 'string' && content.badge !== '' && label !== null) {
+                nodes.push(document.createTextNode(' '), label.content.cloneNode(true));
             }
         }
 

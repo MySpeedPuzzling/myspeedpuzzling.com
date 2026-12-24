@@ -25,7 +25,7 @@ because it is not gated on a component:
 
 | What | Effect on 1.0.0 | Walked on 1.0.0 |
 |---|---|---|
-| `html.native-app` from the server + `_native-app.scss` | tap feedback, no selection on chrome, bottom-sheet modals | no (on the new build only) |
+| `html.native-app` from the server + `_native-app.scss` | tap feedback, no selection on chrome (bottom-sheet modals: `_window.scss`) | no (on the new build only) |
 | the 15-minute reload (`pwa_lifecycle_controller.js`) | a page hidden 15+ min reloads - never with a touched form or a running clock | no |
 | the Mercure reconnect (`mercure_hub_controller.js`) | a closed stream reopens when the page is shown | no |
 | `turbo-cache-control: no-cache` on the live entry layout | no snapshot of that page | no |
@@ -1090,6 +1090,17 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   apps: it shows and hides in one step, the strip switches in the same frame on open and starts in the same frame on
   close, finishing with iOS's own short colour animation (about 0.1 s, then a soft settle). With the old 0.3 s fade
   the strip stayed dark 0.3 s after the page had cleared, then vanished at once.
+  Windows from the bottom (2026-12-24): the strip was grey under a white window. WebKit (`LocalFrameView::fixedContainerEdges`)
+  takes the topmost element 4 px above the bottom edge, in the middle, and walks up to the first fixed or sticky box at least
+  90 % as wide as the page. A dimmed page (backdrop) and a box 90 % as high as the page (`.modal`, a tall window) **keep the
+  colour that was there before**; only a smaller one gives its own. It looks only when a fixed or sticky box comes or goes.
+  So a box of its own says the colour: `.bottom-edge` (base.html.twig, iPhone app only; `_window.scss`), 6 px inside the page,
+  shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a
+  question, alone or over the window it dims. Pages that are a native sheet have no menu under them and no such box. Black for the photo viewer
+  (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
+  not reached: the full-size photo of a copy has a black one of its own inside. What does not work (walked on 26.1 and 27.2,
+  some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
+  a tall window, a shorter backdrop.
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It
@@ -2249,7 +2260,8 @@ had no background; and after he verified the address in Safari, the banner staye
 Me tab, Puzzles - until a pull-to-refresh. His rule: "never display stale data - after serving from cache check the
 data freshness in the background and update the data".
 
-**The button** (web too, Jan asked): `btn-on-alert` (`components/_alert.scss`) - white on the alert's tint, the dark
+**The button** (web too, Jan asked; since 2026-12-24 the banner is a notice with its white button and `btn-on-alert` is gone):
+`btn-on-alert` (`components/_alert.scss`) - white on the alert's tint, the dark
 outline kept, a light grey under the finger with the text staying dark (Bootstrap's outline-dark turned it dark with
 white text). Only the class changes in the web's HTML.
 

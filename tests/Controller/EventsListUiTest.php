@@ -80,7 +80,10 @@ final class EventsListUiTest extends WebTestCase
         self::assertCount(0, $this->rows($crawler, '[data-ev-group="now"] .ev-row', EventsPageFixture::SERIES_SPRINT_LEAGUE_NAME));
 
         $next = $sprint->first();
-        self::assertSame(EventsPageFixture::EDITION_SPRINT_SEASON_NAME . ' · Sprint 3', $next->filter('.ev-row-edition')->text());
+        self::assertSame(
+            EventsPageFixture::SERIES_SPRINT_LEAGUE_NAME . ', ' . EventsPageFixture::EDITION_SPRINT_SEASON_NAME . ' · Sprint 3',
+            $next->filter('.ev-row-name')->text(),
+        );
         self::assertStringEndsWith('/season-one#round-' . EventsPageFixture::ROUND_SPRINT_3, (string) $next->filter('a.ev-row-name')->attr('href'));
         self::assertSame('In 25 days', $next->filter('.ev-when')->text());
         self::assertSame($roundDays[2], $next->attr('data-ev-from'));
@@ -108,8 +111,8 @@ final class EventsListUiTest extends WebTestCase
 
         $sprint = $this->rows($crawler, '[data-ev-group="now"] .ev-row', EventsPageFixture::SERIES_SPRINT_LEAGUE_NAME);
         self::assertCount(1, $sprint);
-        self::assertSame('Live', $sprint->filter('.ev-when')->text());
-        self::assertCount(1, $sprint->filter('.ev-when .live-dot[aria-hidden="true"]'));
+        self::assertSame('Live now', $sprint->filter('.ev-tags .label-pill.ev-when-live')->text());
+        self::assertCount(1, $sprint->filter('.ev-when-live .live-dot[aria-hidden="true"]'));
         self::assertStringContainsString('Sprint 3', $sprint->filter('.ev-row-edition')->text());
     }
 
@@ -120,7 +123,7 @@ final class EventsListUiTest extends WebTestCase
 
         self::assertCount(1, $meadow);
         self::assertSame('Registration', $meadow->filter('.ev-tag-registration')->text());
-        self::assertSame('TBA', $meadow->filter('.ev-leaf-band')->text());
+        self::assertSame('TBA', $meadow->filter('.ev-leaf.ev-leaf-tba .ev-leaf-day')->text());
         self::assertStringContainsString('Date to be announced', $crawler->filter('[data-ev-group="tba"] .ev-month-header')->text());
     }
 
@@ -131,7 +134,7 @@ final class EventsListUiTest extends WebTestCase
 
         self::assertCount(1, $riverside);
         self::assertSame('Full · waitlist', $riverside->filter('.ev-tag-full_waitlist')->text());
-        self::assertSame('2 going', $riverside->filter('.ev-tag-going_count')->text());
+        self::assertSame('2 going', $riverside->filter('.ev-row-when .ev-tag-going_count')->text(), 'beside "In 25 days", not a label');
         self::assertCount(0, $riverside->filter('.ev-tag-registration_open'));
         self::assertStringContainsString('Hamburg', $riverside->filter('.ev-place-city')->text());
         self::assertStringContainsString('Germany', $riverside->filter('.ev-place-country')->text());
@@ -208,6 +211,37 @@ final class EventsListUiTest extends WebTestCase
         // Not in a country view
         $crawler = $this->page($browser, '/en/events?country=de');
         self::assertNotNull($crawler->filter('.ev-your-events')->attr('hidden'));
+    }
+
+    /**
+     * The date tile looks the same for both, so every row and card says "Online", a place or "In person" in words
+     */
+    public function testEveryEventSaysInWordsWhereItIsAndTheViewersOwnOneIsMarked(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET location = NULL, location_country_code = NULL WHERE id = :id',
+            ['id' => EventsPageFixture::COMPETITION_MEADOW_TBA],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->page($browser, '/en/events');
+
+        $places = $crawler->filter('.ev-agenda .ev-row .ev-row-meta, .ev-your-event .ev-your-place')->each(static fn (Crawler $place): string => trim($place->text()));
+        self::assertGreaterThan(5, count($places));
+        self::assertNotContains('', $places);
+
+        $meadow = $this->rows($crawler, '[data-ev-group="tba"] .ev-row', EventsPageFixture::COMPETITION_MEADOW_TBA_NAME);
+        self::assertSame('In person', trim($meadow->filter('.ev-place')->text()));
+        self::assertSame('In person', trim($crawler->filter('.ev-your-event')->last()->filter('.ev-your-place')->text()));
+
+        // Its own page says it in the head
+        $page = $this->page($browser, '/en/events/meadow-puzzle-championship');
+        self::assertSame('In person', trim($page->filter('.ev-detail-facts .ev-place')->text()));
+
+        $own = $crawler->filter('.ev-agenda .ev-row-going');
+        self::assertGreaterThan(0, $own->count());
+        self::assertCount($own->count(), $own->filter('.ev-tag-going .label-pill--you'));
+        self::assertCount($own->count(), $crawler->filter('.ev-agenda .ev-row .ev-tag-going'), 'no other row is the viewer\'s');
     }
 
     public function testAPlayerWhoseCountryHasNothingPlannedIsToldSo(): void
@@ -298,15 +332,15 @@ final class EventsListUiTest extends WebTestCase
         );
 
         self::assertNotNull($crawler->filter('.ev-archive')->attr('hidden'));
-        self::assertNotNull($crawler->filter('.ev-search-nothing')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-events-page-target="searchNothing"]')->attr('hidden'));
 
         // Typed with accents and in other case, every word must match
         $crawler = $this->page($browser, '/en/events?q=HÁRBOR+online');
         self::assertNull($this->rows($crawler, '.ev-agenda .ev-row', EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME)->attr('hidden'));
 
         $crawler = $this->page($browser, '/en/events?q=zzqqxx');
-        self::assertNull($crawler->filter('.ev-search-nothing')->attr('hidden'));
-        self::assertStringContainsString('Nothing found for “zzqqxx”', $crawler->filter('.ev-search-nothing')->text());
+        self::assertNull($crawler->filter('[data-events-page-target="searchNothing"]')->attr('hidden'));
+        self::assertStringContainsString('Nothing found for “zzqqxx”', $crawler->filter('[data-events-page-target="searchNothing"]')->text());
         self::assertNotNull($crawler->filter('.ev-agenda')->attr('hidden'));
     }
 

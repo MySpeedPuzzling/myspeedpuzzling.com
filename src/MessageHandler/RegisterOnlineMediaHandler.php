@@ -122,7 +122,7 @@ readonly final class RegisterOnlineMediaHandler
         } elseif (
             $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
             && $this->isLateFinishEvidence($onlineEntry, $message, $now) === false
-            && self::isOfAnOpenRun($onlineEntry, $message, $now) === false
+            && $this->isOfAnOpenRun($onlineEntry, $message, $now) === false
         ) {
             throw new OnlineEntryAlreadyConfirmed();
         }
@@ -220,22 +220,26 @@ readonly final class RegisterOnlineMediaHandler
     /**
      * A picture of the run whose result was recorded automatically: the run goes on until the round ends ("Not complete?
      * Keep puzzling"), and its last pictures may come a little later. A result a person confirmed closes the evidence -
-     * until a host removes it: the puzzler may go on and finish again, and the host needs that finish's pictures.
+     * until a host removes it: the puzzler may go on and finish again, and the host needs that finish's pictures. With
+     * extra time the run goes on until the extra time ends (online-competitions/extra-time.md).
      */
-    private static function isOfAnOpenRun(OnlineEntry $onlineEntry, RegisterOnlineMedia $message, DateTimeImmutable $now): bool
+    private function isOfAnOpenRun(OnlineEntry $onlineEntry, RegisterOnlineMedia $message, DateTimeImmutable $now): bool
     {
-        $clock = RoundClock::fromRound($onlineEntry->entry->round, $now);
+        $round = $onlineEntry->entry->round;
+        $clock = RoundClock::fromRound($round, $now, $this->onlineRoundRepository->ofRound($round->id->toString())?->extraMinutes);
 
         $officialEntry = OnlineResultConfirmation::entryOf($onlineEntry->entry);
         $removed = $officialEntry->officialResult()->isNone() && $officialEntry->resultEnteredBy !== null;
 
-        if (($onlineEntry->autoConfirmedAt === null && $removed === false) || $clock->startedAtMs === null || $clock->endsAtMs === null) {
+        $endsAtMs = $clock->finalEndsAtMs();
+
+        if (($onlineEntry->autoConfirmedAt === null && $removed === false) || $clock->startedAtMs === null || $endsAtMs === null) {
             return false;
         }
 
         return $message->takenMs >= $clock->startedAtMs
-            && $message->takenMs <= $clock->endsAtMs + self::END_PHOTO_SECONDS * 1000
-            && RoundClock::milliseconds($now) <= $clock->endsAtMs + self::FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS * 1000;
+            && $message->takenMs <= $endsAtMs + self::END_PHOTO_SECONDS * 1000
+            && RoundClock::milliseconds($now) <= $endsAtMs + self::FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS * 1000;
     }
 
     /**
@@ -296,23 +300,27 @@ readonly final class RegisterOnlineMediaHandler
         $round = $onlineEntry->entry->round;
 
         // The time-lapse not offered at all (ONLINE_TIMELAPSE), or a round that does not film
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
         if (
             $this->onlineTimelapseSettings->isOn() === false
-            || $this->onlineRoundRepository->ofRound($round->id->toString())?->cameraMode !== OnlineCameraMode::Required
+            || $onlineRound?->cameraMode !== OnlineCameraMode::Required
         ) {
             throw new OnlineTimelapseRefused(OnlineTimelapseRefused::OFF);
         }
 
-        $clock = RoundClock::fromRound($round, $now);
+        // Until the extra time's end where the round has some (online-competitions/extra-time.md)
+        $clock = RoundClock::fromRound($round, $now, $onlineRound->extraMinutes);
+        $endsAtMs = $clock->finalEndsAtMs();
 
         if (
             $clock->startedAtMs === null
-            || $clock->endsAtMs === null
+            || $endsAtMs === null
             || $clock->status === RoundClock::SCHEDULED
             || $message->runStartedAtMs !== $clock->startedAtMs
             || $message->takenMs < $clock->startedAtMs
-            || $message->takenMs > $clock->endsAtMs + self::END_PHOTO_SECONDS * 1000
-            || RoundClock::milliseconds($now) > $clock->endsAtMs + self::TIMELAPSE_AFTER_END_SECONDS * 1000
+            || $message->takenMs > $endsAtMs + self::END_PHOTO_SECONDS * 1000
+            || RoundClock::milliseconds($now) > $endsAtMs + self::TIMELAPSE_AFTER_END_SECONDS * 1000
         ) {
             throw new OnlineTimelapseRefused(OnlineTimelapseRefused::CLOSED);
         }

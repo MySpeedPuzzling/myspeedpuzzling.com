@@ -8,35 +8,30 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2">{{ own_icon('team', 'line', 'bi me-2') }}{{ 'pairs_and_teams.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'pairs_and_teams.intro'|trans }}</p>
 
 {# "Find results with you" (guest-claims.md): a link, no statement on this page #}
-<a class="card card-body shadow-sm mb-3 text-decoration-none text-body d-flex flex-row align-items-center gap-3" href="{{ path('guest_claims') }}" data-testid="guest-claims-entry">
+<a class="card card-body mb-3 text-decoration-none text-body d-flex flex-row align-items-center gap-3" href="{{ path('guest_claims') }}" data-testid="guest-claims-entry">
     <i class="bi bi-person-check fs-4 text-primary" aria-hidden="true"></i>
     <span class="flex-grow-1">
         <strong>{{ 'pairs_and_teams.guest_claims.entry_title'|trans }}</strong><br>
         <span class="fs-sm text-muted">{{ 'pairs_and_teams.guest_claims.entry_text'|trans }}</span>
     </span>
-    <i class="ci-arrow-right text-muted" aria-hidden="true"></i>
+    <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
 </a>
 
 {# Many results at once (docs/features/my-data.md "Many at once: who solved them"): a link, no statement on this page #}
 <p class="fs-sm mb-3"><a href="{{ path('my_data', {type: 'solo'}) }}" data-testid="who-solved-entry"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'pairs_and_teams.who_solved_entry'|trans }}</a></p>
 
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <a class="nav-link {{ show == 'pairs' ? 'active' }}" href="{{ path('pairs_and_teams') }}">{{ 'pairs_and_teams.tab_pairs'|trans }} <span class="text-muted">({{ pairs_count }})</span></a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {{ show == 'teams' ? 'active' }}" href="{{ path('pairs_and_teams', {show: 'teams'}) }}">{{ 'pairs_and_teams.tab_teams'|trans }} <span class="text-muted">({{ teams_count }})</span></a>
-    </li>
-    {% if guests is not empty %}
-        <li class="nav-item">
-            <a class="nav-link {{ show == 'guests' ? 'active' }}" href="{{ path('pairs_and_teams', {show: 'guests'}) }}">{{ 'pairs_and_teams.tab_guests'|trans }} <span class="text-muted">({{ guests|length }})</span></a>
-        </li>
-    {% endif %}
-</ul>
+{%- set tabs = [
+    {label: 'pairs_and_teams.tab_pairs'|trans, url: path('pairs_and_teams'), active: show == 'pairs', count: pairs_count},
+    {label: 'pairs_and_teams.tab_teams'|trans, url: path('pairs_and_teams', {show: 'teams'}), active: show == 'teams', count: teams_count},
+] -%}
+{%- if guests is not empty -%}
+    {%- set tabs = tabs|merge([{label: 'pairs_and_teams.tab_guests'|trans, url: path('pairs_and_teams', {show: 'guests'}), active: show == 'guests', count: guests|length}]) -%}
+{%- endif -%}
+{{ include('_tabs.html.twig', {label: 'pairs_and_teams.title'|trans, tabs: tabs}, with_context = false) }}
 
 {% if show == 'guests' %}
     {{ include('pairs_and_teams/_guests.html.twig', {guests: guests, csrf: csrf}) }}
@@ -46,7 +41,14 @@
 {% set archived = rows|filter(row => row.archived) %}
 
 {% if rows is empty %}
-    <div class="alert alert-info fs-sm">{{ (show == 'teams' ? 'pairs_and_teams.empty_teams' : 'pairs_and_teams.empty_pairs')|trans }}</div>
+    <div class="mb-4">
+        {{ include('_nothing_here.html.twig', {
+            rows: 'people',
+            title: (show == 'teams' ? 'nothing_here.teams.title' : 'nothing_here.pairs.title')|trans,
+            text: (show == 'teams' ? 'nothing_here.teams.text' : 'nothing_here.pairs.text')|trans,
+            button: {url: path('puzzle_add'), label: 'pairs_and_teams.add_time'|trans},
+        }, with_context = false) }}
+    </div>
 {% endif %}
 
 <div class="pairs-and-teams-list mb-3" data-testid="regular-teams">
@@ -55,27 +57,28 @@
     {% endfor %}
 </div>
 
-{% if one_offs is not empty %}
-    <details class="mb-4" data-testid="one-off-teams">
-        <summary class="text-muted fs-sm mb-2">{{ 'pairs_and_teams.one_offs'|trans({'%count%': one_offs|length}) }}</summary>
+{% if one_offs is not empty or archived is not empty %}
+    <div class="fold-list mb-4">
+    {% if one_offs is not empty %}
+        {% embed '_fold.html.twig' with {fold: {title: 'pairs_and_teams.one_offs'|trans({'%count%': one_offs|length}), wide: true, test_id: 'one-off-teams'}} %}{% block body %}
         {% for row in one_offs %}
             {{ include('pairs_and_teams/_team_card.html.twig', {row: row, csrf: csrf, show: show}) }}
         {% endfor %}
-    </details>
-{% endif %}
-
-{% if archived is not empty %}
-    <details class="mb-4" data-testid="archived-teams">
-        <summary class="text-muted fs-sm mb-2">{{ 'pairs_and_teams.archived'|trans({'%count%': archived|length}) }}</summary>
+        {% endblock %}{% endembed %}
+    {% endif %}
+    {% if archived is not empty %}
+        {% embed '_fold.html.twig' with {fold: {title: 'pairs_and_teams.archived'|trans({'%count%': archived|length}), wide: true, test_id: 'archived-teams'}} %}{% block body %}
         <p class="fs-sm text-muted">{{ 'pairs_and_teams.archived_help'|trans }}</p>
         {% for row in archived %}
             {{ include('pairs_and_teams/_team_card.html.twig', {row: row, csrf: csrf, show: show}) }}
         {% endfor %}
-    </details>
+        {% endblock %}{% endembed %}
+    {% endif %}
+    </div>
 {% endif %}
 
-<div class="card card-body shadow-sm mb-5">
-    <h2 class="h5">{{ 'pairs_and_teams.new_title'|trans }}</h2>
+<div class="card card-body mb-5">
+    {{ include('_part_head.html.twig', {title: 'pairs_and_teams.new_title'|trans}, with_context = false) }}
     <p class="fs-sm text-muted">{{ 'pairs_and_teams.new_help'|trans }}</p>
 
     <form action="{{ path('pairs_and_teams_prepare') }}" method="post" name="prepare_team">

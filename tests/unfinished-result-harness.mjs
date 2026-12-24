@@ -71,7 +71,7 @@ const texts = {
     nudge: '%time% is over the %minutes% min limit of %round%.',
     pieces_left: '%count% pieces left',
     time: 'Time',
-    time_total: 'Total time, if you finished it afterwards (optional)',
+    time_total: 'Total time, if you finished it afterwards',
     limit_for_everyone: '%round% has no time limit on MySpeedPuzzling yet - this sets it for everyone in the round.',
     limit_help: "The round's time limit - the event has none for this puzzle yet.",
 };
@@ -90,7 +90,7 @@ async function mount(round = {}, competition = '') {
             <input name="puzzle_add_form[puzzle]" value="018d0003-0000-0000-0000-000000000005">
             <input name="puzzle_add_form[competition]" value="${competition}">
             <input name="puzzle_add_form[finishedAt]" value="01.07.2024">
-            <label data-unfinished-result-target="timeLabel" class="required">Time</label>
+            <label class="field-label"><span class="field-label-text"><span data-unfinished-result-target="timeLabel" class="field-label-words required">Time</span><span class="field-star">*</span></span> <span class="field-optional">optional</span></label>
             <input name="puzzle_add_form[timeHours]" value="0">
             <input name="puzzle_add_form[timeMinutes]" value="0">
             <input name="puzzle_add_form[timeSeconds]" value="0">
@@ -156,6 +156,8 @@ function state() {
         piecesEnabled: field('piecesPlaced').disabled === false,
         limitHelp: document.querySelector('[data-unfinished-result-target="limitHelp"]').textContent,
         timeLabel: document.querySelector('[data-unfinished-result-target="timeLabel"]').textContent,
+        timeRequired: document.querySelector('[data-unfinished-result-target="timeLabel"]').classList.contains('required'),
+        timeMarks: document.querySelectorAll('label > .field-label-text > .field-star, label > .field-optional').length,
         posted: posted.filter((key) => ['unfinished', 'piecesPlaced', 'timeLimitMinutes'].includes(key)),
         submitBlocked: submit.defaultPrevented,
     };

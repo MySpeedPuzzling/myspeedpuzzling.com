@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { typedClockTime } from '../assets/typed_clock_time.js';
-import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
+import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -74,7 +74,7 @@ function wallTime(day, time) {
 
 function setupDom(lang) {
     const { JSDOM } = require('jsdom');
-    const dom = new JSDOM(`<!doctype html><html lang="${lang}"><body><label for="field">Starting</label><input type="text" id="field" class="date-picker" aria-describedby="field_help"></body></html>`, { pretendToBeVisual: true });
+    const dom = new JSDOM(`<!doctype html><html lang="${lang}"><body><label for="field">Starting</label><input type="text" id="field" class="date-picker" aria-describedby="field_help"><p class="form-end-wrong"><a href="#field">Go there</a></p></body></html>`, { pretendToBeVisual: true });
 
     for (const name of ['window', 'document', 'HTMLElement', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'CustomEvent']) {
         Object.defineProperty(globalThis, name, { value: name === 'window' ? dom.window : (name === 'document' ? dom.window.document : dom.window[name]), configurable: true, writable: true });
@@ -106,6 +106,8 @@ function picker({ lang, visitor, options, value, click }) {
         // The visible input's accessible name (its aria-labelledby's text) and description
         shownName: labelledBy ? dom.window.document.getElementById(labelledBy)?.textContent ?? null : null,
         shownDescribedBy: instance.altInput ? instance.altInput.getAttribute('aria-describedby') : null,
+        // Where "Go there" of a refused form leads: never to the hidden original
+        goesToShown: dom.window.document.querySelector(dom.window.document.querySelector('.form-end-wrong a').getAttribute('href')) === (instance.altInput ?? element),
         // The column (0 = first) of every day of the open month, by its aria label ("October 5, 2026")
         columns: instance.daysContainer ? Object.fromEntries(days().filter((day) => !day.classList.contains('prevMonthDay') && !day.classList.contains('nextMonthDay')).map((day) => [day.getAttribute('aria-label'), days().indexOf(day) % 7])) : {},
     };
@@ -136,6 +138,7 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
 
     if (!label) {
         doc.querySelector('label').remove();
+        doc.querySelector('.form-end-wrong').remove();
     }
 
     if (group) {
@@ -179,6 +182,7 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
         nativeIsField: native ? native.classList.contains('date-picker') && native.classList.contains('flatpickr-mobile') : null,
         labelFor: doc.querySelector('label')?.htmlFor ?? null,
         nativeId: native?.id || null,
+        goesTo: doc.querySelector('.form-end-wrong a')?.getAttribute('href') ?? null,
         fieldType: element.type,
         value: element.value,
     };
@@ -255,6 +259,58 @@ function typedInPicker({ options, typed, given = '', placeholder = '', marks = f
     return values;
 }
 
+// A field in a window (`.modal`): what Escape and scrolling do while its calendar is open, after it is closed, and when the
+// form is taken away with the calendar open
+function overWindow() {
+    const dom = setupDom('en');
+    const doc = dom.window.document;
+    const flatpickr = require('flatpickr');
+    const element = doc.querySelector('input');
+    const modal = doc.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = '<div class="modal-body"></div>';
+    element.before(modal);
+    modal.firstChild.append(element);
+    const make = () => {
+        const made = flatpickr(element, pickerOptions({ altInput: true, dateFormat: 'd.m.Y' }, { pageLang: 'en', visitorLocale: 'en-GB', defaultFormat: flatpickr.formatDate }));
+        openOverWindow(made);
+        return made;
+    };
+    let instance = make();
+    let windowHeard = 0;
+    doc.addEventListener('keydown', (event) => { windowHeard += event.key === 'Escape' ? 1 : 0; });
+    const escape = () => (instance.altInput ?? doc.body).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    let placed = 0;
+    const count = () => {
+        const place = instance._positionCalendar;
+        instance._positionCalendar = (...given) => { placed += 1; return place(...given); };
+    };
+    const scrolls = () => {
+        placed = 0;
+        modal.firstChild.dispatchEvent(new dom.window.Event('scroll'));
+        return placed;
+    };
+
+    count();
+    instance.open();
+    const result = { opened: instance.isOpen, placedOnScroll: scrolls() };
+    escape();
+    result.openAfterEscape = instance.isOpen;
+    result.windowHeardFirst = windowHeard;
+    result.placedWhenClosed = scrolls();
+    escape();
+    result.windowHeardSecond = windowHeard;
+
+    instance.open();
+    instance.destroy();
+    result.calendarsLeft = doc.querySelectorAll('.flatpickr-calendar').length;
+    doc.body.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    result.windowHeardThird = windowHeard;
+    dom.window.close();
+
+    return result;
+}
+
 // isTouchFirst() for a window whose matchMedia answers `touch` for "(hover: none) and (pointer: coarse)"
 const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: () => { throw new Error('no'); } } : {
     matchMedia: (query) => ({ matches: query === '(hover: none) and (pointer: coarse)' ? touch : false }),
@@ -262,6 +318,7 @@ const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: 
 
 process.stdout.write(JSON.stringify({
     clockTimes: (input.clockTimes ?? []).map(typedClockTime),
+    overWindow: input.overWindow ? overWindow() : null,
     typedInPicker: (input.typedInPicker ?? []).map(typedInPicker),
     devices: (input.devices ?? []).map(device),
     touchFirst: (input.touchFirst ?? []).map(touchFirstOf),

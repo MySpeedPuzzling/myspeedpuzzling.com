@@ -16,17 +16,16 @@
     manages registration above its registration card.
 #}
 {% if attendance.pendingRequestParticipantName is not null %}
-    <div class="alert alert-warning small py-2 px-3 mb-2 d-flex flex-wrap align-items-center gap-2" role="status" data-participant-link-pending>
-        <span class="me-auto">
-            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
-            {{ 'participant_linking.attendance.waiting'|trans({'%name%': '<strong>' ~ attendance.pendingRequestParticipantName|e ~ '</strong>'})|raw }}
-        </span>
-        <form method="post" action="{{ path('withdraw_participant_link_request', {'competitionId': competition_id}) }}" class="d-inline">
-            <input type="hidden" name="_token" value="{{ csrf_token('participant-link-withdraw-' ~ competition_id|lower) }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary" data-participant-link-withdraw>
-                {{ 'participant_linking.attendance.take_back'|trans }}
-            </button>
-        </form>
+    <div class="w-100" role="status" data-participant-link-pending>
+        {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'wait', name: attendance.pendingRequestParticipantName, competition_id: competition_id} only %}
+            {% block body %}<p>{{ 'participant_linking.attendance.waiting'|trans({'%name%': '<strong>' ~ name|e ~ '</strong>'})|raw }}</p>{% endblock %}
+            {% block actions %}
+                <form method="post" action="{{ path('withdraw_participant_link_request', {'competitionId': competition_id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('participant-link-withdraw-' ~ competition_id|lower) }}">
+                    <button type="submit" class="btn btn-outline-secondary" data-participant-link-withdraw>{{ 'participant_linking.attendance.take_back'|trans }}</button>
+                </form>
+            {% endblock %}
+        {% endembed %}
     </div>
 {% endif %}
 {% if attendance.claimCandidate is not null %}
@@ -35,21 +34,20 @@
 {% if attendance.registration is not null %}
     {{ include('_event_registration_card.html.twig', {competition_id: competition_id, attendance: attendance, registration: attendance.registration}) }}
 {% elseif attendance.isGoing %}
-    <span class="btn btn-sm btn-success disabled me-2">
-        <i class="bi bi-check-lg me-1"></i>{{ 'competition.join.you_are_going'|trans }}
-    </span>
+    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: 'competition.join.you_are_going'|trans, class: 'me-2', attributes: {'data-testid': 'you-are-going'}}, with_context = false) }}
     {% if attendance.canChangeParticipant %}
         <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1">
             {{ 'competition.join.change'|trans }}
         </a>
     {% endif %}
     <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" class="d-inline">
-        <button type="submit" class="btn btn-sm btn-outline-danger">
+        <button type="submit" class="btn btn-sm btn-delete">
             {{ 'competition.join.leave'|trans }}
         </button>
     </form>
 {% elseif attendance.pendingRequestParticipantName is null and attendance.claimCandidate is null %}
-    <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-primary">
+    {# The header's "I'm going" is the page's one solid button (event_parts/_going_action.html.twig) #}
+    <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-primary">
         <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.im_going'|trans }}
     </a>
 {% endif %}

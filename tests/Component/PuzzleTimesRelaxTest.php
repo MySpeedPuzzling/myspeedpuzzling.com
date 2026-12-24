@@ -64,7 +64,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertIsInt($section);
         self::assertLessThan($section, strrpos($html, 'id="leaderboard-row-'));
 
-        // Newest first, the undated solve last; ×2 for two solves
+        // Newest first, the undated solve last; 2× for two solves
         $list = substr($html, $section);
         $admin = strpos($list, self::ADMIN_NAME);
         $michael = strpos($list, PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
@@ -74,7 +74,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertIsInt($john);
         self::assertLessThan($michael, $admin);
         self::assertLessThan($john, $michael);
-        self::assertStringContainsString('×2', $list);
+        self::assertStringContainsString('2×', $list);
         self::assertStringContainsString('No date', $list);
         // The camera as on a ranked row (docs/features/result-photos.md "As built: phase 3"): the photo is private, so a
         // visitor gets none
@@ -96,6 +96,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
 
     public function testFiltersNarrowTheRelaxList(): void
     {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, daysAgo: 2);
         $this->seedRelaxSolve(PlayerFixture::PLAYER_WITH_FAVORITES, self::PUZZLE, daysAgo: 5, firstAttempt: true);
 
@@ -148,7 +149,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertSame(2, substr_count($html, 'data-testid="relax-row"'));
         self::assertStringContainsString('Rita Guest', $html);
         // The viewer's own pair is highlighted, and newest first
-        self::assertMatchesRegularExpression('/class="lb-row lb-relax-row table-active-player"/', $html);
+        self::assertMatchesRegularExpression('/class="lb-row [^"]*is-own times-row-relax"/', $html);
         self::assertLessThan(strpos($html, self::ADMIN_NAME), strpos($html, 'Rita Guest'));
     }
 
@@ -206,8 +207,8 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         $html = $this->render('duo');
 
         self::assertSame(12, substr_count($html, 'data-testid="relax-row"'));
-        self::assertStringContainsString('id="relax-solves-more"', $html);
-        self::assertStringContainsString('Show all (12)', $html);
+        self::assertStringContainsString('data-show-rest-target="rows"', $html);
+        self::assertStringContainsString('Show 2 more', $html);
     }
 
     /**

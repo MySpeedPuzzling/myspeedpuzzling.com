@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\CompetitionChoices;
 use SpeedPuzzling\Web\Value\CompetitionPick;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
 use SpeedPuzzling\Web\Value\LazyJsonValue;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
@@ -139,12 +140,14 @@ final class PuzzleAddFormType extends AbstractType
             'label' => 'forms.pieces_count',
             'label_attr' => ['class' => 'required'],
             'required' => false,
+            'field_mark' => FieldMark::Needed,
         ]);
 
         $builder->add('puzzlePhoto', FileType::class, [
             'label' => 'forms.puzzle_box_photo',
             'required' => false,
             'label_attr' => ['class' => 'required'],
+            'field_mark' => FieldMark::Needed,
             'constraints' => [
                 PuzzleBoxPhoto::constraint(),
             ],
@@ -268,6 +271,8 @@ final class PuzzleAddFormType extends AbstractType
             'html5' => false,
             'input' => 'datetime_immutable',
             'input_format' => 'd.m.Y',
+            // Needed in Speed only: puzzle_add_form_controller.js changes the label's class with the mode
+            'field_mark' => FieldMark::Changes,
         ]);
 
         $builder->add('comment', TextareaType::class, [
@@ -309,6 +314,7 @@ final class PuzzleAddFormType extends AbstractType
             'label' => 'forms.add_puzzle_to_collection.collection',
             'help' => 'forms.add_puzzle_to_collection.collection_help',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
             'autocomplete' => true,
             'tom_select_options' => [
                 'create' => $allowCreateCollection,
@@ -428,7 +434,7 @@ final class PuzzleAddFormType extends AbstractType
             }
 
             if ($data->puzzlePiecesCount === null) {
-                $form->get('puzzlePiecesCount')->addError(new FormError($this->translator->trans('forms.required_field')));
+                $form->get('puzzlePiecesCount')->addError(new FormError($this->translator->trans('forms.pieces_required')));
             }
 
             // Collection: only puzzlePhoto required (no fallback to finishedPuzzlesPhoto)

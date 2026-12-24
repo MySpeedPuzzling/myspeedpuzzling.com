@@ -46,7 +46,14 @@ final class BringListingToEventController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/bring-to-event',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/vzit-na-akci',
+            'en' => '/en/sell-swap/{itemId}/bring-to-event',
+            'es' => '/es/vender-intercambiar/{itemId}/llevar-al-evento',
+            'ja' => '/ja/sell-swap/{itemId}/bring-to-event',
+            'fr' => '/fr/vendre-echanger/{itemId}/apporter-a-l-evenement',
+            'de' => '/de/verkaufen-tauschen/{itemId}/zum-event-mitbringen',
+        ],
         name: 'sell_swap_bring_to_event',
         methods: ['POST'],
     )]
@@ -105,6 +112,8 @@ final class BringListingToEventController extends AbstractController
                 $this->renderView('messaging/_conversation_bring_to_event_stream.html.twig', [
                     'message' => $message,
                     'item_id' => $item->id->toString(),
+                    'puzzle_name' => $item->puzzle->name,
+                    'puzzle_image' => $item->puzzle->image,
                     'reserved' => $item->reserved,
                     // Reserved by this action, or found reserved already (by another tab) - the actions show it either way
                     'reserved_now' => $reserveForPlayerId !== null && $item->reserved,

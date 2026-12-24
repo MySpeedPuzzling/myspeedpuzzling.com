@@ -1,0 +1,132 @@
+// Grey shapes where a part of a page comes later (templates/_loading.html.twig, DESIGN.md "The Loading Rule").
+//
+// The place counts as loading while it carries `busy` (Turbo sets it on a frame, also on a lazy one once it is near) or
+// `ls-on` (a script, a deferred Live component): only then the second and the ten seconds run. No script keeps the time.
+
+$loading-wait: 1s;
+$loading-slow: 10s;
+
+@keyframes ls-show {
+    to { visibility: visible; }
+}
+
+.ls {
+    position: relative;
+}
+
+.ls-shapes,
+.ls-slow {
+    visibility: hidden;
+}
+
+[busy],
+.ls-on {
+    .ls-shapes { animation: ls-show 0s $loading-wait forwards; }
+
+    .ls-slow { animation: ls-show 0s $loading-slow forwards; }
+
+    // Somebody asked again: the answer to the tap is there at once
+    &.ls-asked-again .ls-shapes { animation-delay: 0s; }
+}
+
+// A window somebody opened (the bell, a player's card): the shapes stand in it from the start
+.ls-now .ls-shapes {
+    visibility: visible;
+}
+
+.ls-bar,
+.ls-block,
+.ls-face {
+    display: block;
+    background: $shape-bar;
+}
+
+.ls-bar {
+    max-width: 100%;
+    height: .6875rem;
+    border-radius: 6px;
+}
+
+.ls-block {
+    border-radius: 8px;
+}
+
+.ls-face {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+}
+
+.ls-person {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .25rem;
+
+    & + & { border-top: 1px solid $border-color; }
+
+    > span { flex: 1; }
+
+    .ls-bar + .ls-bar { margin-top: .4375rem; }
+}
+
+// A list somebody filters or sorts (rows and their number): the old rows stay and fade once the answer takes a second.
+// The Live component carries aria-busy while it asks; "Show more" only adds rows, so then nothing fades.
+@keyframes ls-fade {
+    to { opacity: .5; }
+}
+
+[data-controller~="live"][aria-busy="true"]:not(:has([data-show-more-wheel]:not(.d-none))) .ls-list {
+    animation: ls-fade .2s $loading-wait forwards;
+}
+
+// Over the last of the shapes, so nothing moves when they come
+.ls-words {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 0 .5rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    background: $white;
+    color: $body-color;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.ls-slow {
+    position: absolute;
+    // Also over the shadow of a card
+    right: -.5rem;
+    bottom: -.5rem;
+    left: -.5rem;
+    // Two whole rows of people (px like theirs), so no edge of a shape looks out above the words
+    min-height: min(100px, 100% + .5rem);
+}
+
+// A long list that did not load keeps room, so the foot of the page does not jump up
+.ls-long > .ls-words {
+    min-height: 40vh;
+}
+
+.ls-again {
+    min-height: 44px;
+    padding: 0 .25rem;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    .platform-android & { min-height: 48px; }
+}
+
+// After "Try again" the focus waits here; it is no control, so no ring
+[data-loading-place-asked]:focus {
+    outline: 0;
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -54,7 +55,7 @@ final class ClaimVoucherControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/membership');
 
         $browser->followRedirect();
-        $this->assertSelectorTextContains('.alert-success', 'Voucher claimed! 1 free month has been added to your membership.');
+        $this->assertSelectorTextContains('[data-flash="stays"]', 'Voucher claimed! 1 free month has been added to your membership.');
 
         // The membership page spells out what the voucher covers and that nothing gets charged
         $this->assertSelectorTextContains('.card-body', 'Free months from your voucher');
@@ -106,7 +107,7 @@ final class ClaimVoucherControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/membership');
 
         $browser->followRedirect();
-        $this->assertSelectorTextContains('.alert-success', 'voucher ' . VoucherFixture::VOUCHER_USED_CODE . ' is already applied to your account');
+        $this->assertSelectorTextContains('[data-flash="stays"]', 'voucher ' . VoucherFixture::VOUCHER_USED_CODE . ' is already applied to your account');
     }
 
     public function testRejectedClaimRendersErrorWithUnprocessableStatus(): void
@@ -120,7 +121,21 @@ final class ClaimVoucherControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('form .alert-danger', 'This voucher has already been used on another account.');
+        $this->assertSelectorTextContains('#claim_voucher_form_code_error1.invalid-feedback', 'This voucher has already been used on another account.');
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['ABC'])]
+    public function testAShortCodeIsSaidAtItsField(string $typed): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $browser->request('GET', '/en/claim-voucher');
+        $crawler = $browser->submitForm('Claim voucher', ['claim_voucher_form[code]' => $typed]);
+
+        $this->assertResponseStatusCodeSame(422);
+        self::assertSame('A voucher code has at least 8 characters.', trim($crawler->filter('form[name="claim_voucher_form"] .invalid-feedback')->text()));
     }
 
     public function testClaimPageIsTranslated(): void

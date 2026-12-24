@@ -45,7 +45,7 @@ final class EventWizardCalendarTest extends WebTestCase
             static fn (Crawler $input): string => (string) $input->attr('value'),
         ));
         // Two steps on the rail: Basics, Review
-        self::assertSame('Step 1 of 2', trim($crawler->filter('[data-event-wizard-bar] span')->first()->text()));
+        self::assertSame('Step 1 of 2', $crawler->filter('[data-event-wizard-bar] [data-testid="wizard-steps-name"] span')->text());
     }
 
     public function testNoKindOfEventIsRefusedAndCreatesNothing(): void

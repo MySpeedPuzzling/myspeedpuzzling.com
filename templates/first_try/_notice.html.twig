@@ -40,89 +40,61 @@
     {% set moving = assessment.hasHolds and assessment.viewerCanMove and resolution == 'move' %}
     {% set blocking = assessment.hasHolds and not assessment.tolerated and not moving %}
 
+    {% set hold_list %}
+        <ul>
+            {% for line in assessment.holdLines %}
+                <li>{{ line.kind == 'own' ? _self.own_result(line) : 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
+            {% endfor %}
+        </ul>
+    {% endset %}
+
     <div class="first-try-notice mt-2 mb-3">
         {% if moving %}
             {# C - the player chose to move the tag here #}
-            <div class="alert alert-success small mb-2" role="status">
-                <p class="fw-semibold mb-1"><i class="bi bi-arrow-left-right me-1"></i>{{ 'first_try.moving.title'|trans }}</p>
-                <p class="mb-1">{{ 'first_try.moving.body'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in assessment.holdLines %}
-                        <li>{{ _self.own_result(line) }}</li>
-                    {% endfor %}
-                </ul>
+            {% set words %}
+                <p>{{ 'first_try.moving.body'|trans }}</p>
+                {{ hold_list }}
                 {% if not assessment.isOlderThanHolds %}
-                    <p class="mb-2">{{ 'first_try.moving.newer'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
+                    <p>{{ 'first_try.moving.newer'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
                 {% endif %}
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#undo">
-                    {{ 'first_try.action.undo'|trans }}
-                </button>
-            </div>
+            {% endset %}
+            {% set buttons %}<button type="button" class="notice-link" data-action="first-try-check#undo">{{ 'first_try.action.undo'|trans }}</button>{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'done', title: 'first_try.moving.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% elseif assessment.hasHolds and assessment.tolerated %}
             {# E - an old duplicate, edited without adding anybody: fine to save #}
-            <div class="alert alert-info small mb-2" role="status">
-                <p class="mb-1">{{ 'first_try.tolerated.body'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in assessment.holdLines %}
-                        <li>{{ line.kind == 'own' ? _self.own_result(line) : 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
-                    {% endfor %}
-                </ul>
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    {% if assessment.viewerCanMove %}
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="first-try-check#move">
-                            {{ 'first_try.action.move'|trans }}
-                        </button>
-                    {% endif %}
-                    <a href="{{ path('review_results') }}" class="small" data-turbo-frame="_top">{{ 'first_try.tolerated.review'|trans }}</a>
-                </div>
-            </div>
+            {% set words %}<p>{{ 'first_try.tolerated.body'|trans }}</p>{{ hold_list }}{% endset %}
+            {% set buttons %}
+                {% if assessment.viewerCanMove %}
+                    <button type="button" class="btn btn-outline-secondary" data-action="first-try-check#move">{{ 'first_try.action.move'|trans }}</button>
+                {% endif %}
+                <a href="{{ path('review_results') }}" class="notice-link" data-turbo-frame="_top">{{ 'first_try.tolerated.review'|trans }}</a>
+            {% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'info', words: words, buttons: buttons}, with_context = false) }}
         {% elseif blocking and assessment.viewerCanMove %}
             {# A - the player's own first try is elsewhere: move it here, or save without #}
-            <div class="alert alert-warning small mb-2" role="alert">
-                <p class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'first_try.own.title'|trans }}</p>
-                <p class="mb-1">{{ 'first_try.own.body'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in assessment.holdLines %}
-                        <li>{{ _self.own_result(line) }}</li>
-                    {% endfor %}
-                </ul>
+            {% set words %}
+                <p>{{ 'first_try.own.body'|trans }}</p>
+                {{ hold_list }}
                 {% if assessment.isOlderThanHolds %}
-                    <p class="mb-2">{{ 'first_try.own.older'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
+                    <p>{{ 'first_try.own.older'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
                 {% endif %}
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm btn-primary" data-action="first-try-check#move">
-                        {{ 'first_try.action.move'|trans }}
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#untick">
-                        {{ 'first_try.action.untick'|trans }}
-                    </button>
-                </div>
-            </div>
+            {% endset %}
+            {% set buttons %}
+                <button type="button" class="btn btn-outline-secondary" data-action="first-try-check#move">{{ 'first_try.action.move'|trans }}</button>
+                <button type="button" class="notice-link" data-action="first-try-check#untick">{{ 'first_try.action.untick'|trans }}</button>
+            {% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'waiting', icon: 'first', title: 'first_try.own.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% elseif blocking %}
             {# B - somebody else of the group has their first try already #}
-            <div class="alert alert-warning small mb-2" role="alert">
-                <p class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'first_try.group.title'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in assessment.holdLines %}
-                        {% if line.kind == 'own' %}
-                            <li>{{ _self.own_result(line) }}</li>
-                        {% else %}
-                            <li>{{ 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
-                        {% endif %}
-                    {% endfor %}
-                </ul>
-                <p class="mb-2">{{ 'first_try.group.body'|trans }}</p>
-                <button type="button" class="btn btn-sm btn-primary" data-action="first-try-check#untick">
-                    {{ 'first_try.action.untick'|trans }}
-                </button>
-            </div>
+            {% set words %}{{ hold_list }}<p>{{ 'first_try.group.body'|trans }}</p>{% endset %}
+            {% set buttons %}<button type="button" class="btn btn-outline-secondary" data-action="first-try-check#untick">{{ 'first_try.action.untick'|trans }}</button>{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'waiting', icon: 'first', title: 'first_try.group.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% endif %}
 
         {% if assessment.earlierLines is not empty and not blocking %}
             {# D - somebody solved it before, without the tag: only a heads-up #}
-            <div class="alert alert-secondary small mb-2" role="status">
-                <p class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>{{ 'first_try.earlier.title'|trans }}</p>
-                <ul class="mb-2 ps-3">
+            {% set words %}
+                <ul>
                     {% for line in assessment.earlierLines %}
                         {% if line.kind == 'own' %}
                             <li data-testid="first-try-own-earlier">{{ _self.own_earlier(line) }}</li>
@@ -131,11 +103,10 @@
                         {% endif %}
                     {% endfor %}
                 </ul>
-                <p class="mb-2">{{ 'first_try.earlier.body'|trans }}</p>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#untick">
-                    {{ 'first_try.action.untick'|trans }}
-                </button>
-            </div>
+                <p>{{ 'first_try.earlier.body'|trans }}</p>
+            {% endset %}
+            {% set buttons %}<button type="button" class="btn btn-outline-secondary" data-action="first-try-check#untick">{{ 'first_try.action.untick'|trans }}</button>{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'info', title: 'first_try.earlier.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% endif %}
     </div>
 {% endif %}

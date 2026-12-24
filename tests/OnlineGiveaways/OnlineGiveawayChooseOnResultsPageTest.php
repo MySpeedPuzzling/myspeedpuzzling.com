@@ -46,7 +46,7 @@ final class OnlineGiveawayChooseOnResultsPageTest extends WebTestCase
         self::assertSame(['label' => 'Puzzle mat', 'choice' => 'winner'], $this->chosen($database, $winnerId));
 
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Your prize: Puzzle mat');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Your prize: Puzzle mat');
         self::assertSelectorNotExists(self::FORM);
         self::assertSelectorTextContains('[data-online-giveaways]', 'Puzzle mat');
 
@@ -55,7 +55,7 @@ final class OnlineGiveawayChooseOnResultsPageTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         self::assertSame(['label' => 'Puzzle mat', 'choice' => 'winner'], $this->chosen($database, $winnerId));
         $browser->followRedirect();
-        self::assertSelectorExists('.alert-warning');
+        self::assertSelectorExists('[data-flash="warning"]');
     }
 
     public function testNobodyElseChoosesForTheWinner(): void
@@ -104,7 +104,7 @@ final class OnlineGiveawayChooseOnResultsPageTest extends WebTestCase
         self::assertResponseRedirects(OnlineGiveawaysScene::RESULTS_PAGE, 303);
         self::assertNull($this->chosen($database, $winnerId), "Somebody else's win stays unchosen");
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'That did not work');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'That did not work');
 
         // A return address of another site is never followed
         $browser->request('POST', '/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/giveaways/my-prize', ['_token' => $token, 'winner' => $winnerId, 'prize' => $prizeId, 'return' => 'https://example.com/']);

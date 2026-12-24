@@ -7,31 +7,25 @@
 
 {% block content %}
     <div class="pb-4">
-        <h1 class="h3 mb-2">{{ 'borrow_request.list.title'|trans }}</h1>
+        {{ include('_page_head.html.twig', {title: 'borrow_request.list.title'|trans}, with_context = false) }}
         <p class="text-muted fs-sm">{{ 'borrow_request.list.intro'|trans }}</p>
 
-        <ul class="nav nav-tabs mb-3" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link {{ tab == 'asked' ? 'active' }}" href="{{ path('borrow_requests') }}" {{ tab == 'asked' ? 'aria-current="page"' }}>{{ 'borrow_request.list.tab_asked'|trans }}</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {{ tab == 'received' ? 'active' }}" href="{{ path('borrow_requests', {tab: 'received'}) }}" {{ tab == 'received' ? 'aria-current="page"' }}>{{ 'borrow_request.list.tab_received'|trans }}</a>
-            </li>
-        </ul>
+        {{ include('_tabs.html.twig', {label: 'borrow_request.list.title'|trans, tabs: [
+            {label: 'borrow_request.list.tab_asked'|trans, url: path('borrow_requests'), active: tab == 'asked'},
+            {label: 'borrow_request.list.tab_received'|trans, url: path('borrow_requests', {tab: 'received'}), active: tab == 'received'},
+        ]}, with_context = false) }}
 
         {% if requests is empty %}
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-box-arrow-in-down fs-1"></i>
-                <p class="mt-2 mb-3">{{ (tab == 'received' ? 'borrow_request.list.empty_received' : 'borrow_request.list.empty_asked')|trans }}</p>
-                {% if tab == 'asked' %}
-                    <a class="btn btn-sm btn-outline-primary" href="{{ path('wish_list_detail', {playerId: logged_user.profile.playerId}) }}">{{ 'borrow_request.list.go_to_wishlist'|trans }}</a>
-                {% endif %}
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                rows: 'puzzles',
+                title: ('nothing_here.borrow_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
+                button: tab == 'asked' ? {url: path('wish_list_detail', {playerId: logged_user.profile.playerId}), label: 'borrow_request.list.go_to_wishlist'|trans, icon: 'wish'} : null,
+            }, with_context = false) }}
         {% else %}
             <div class="d-flex flex-column gap-2">
                 {% for request_overview in requests %}
                     <a href="{{ path('borrow_request_detail', {requestId: request_overview.requestId}) }}"
-                       class="card card-body shadow-sm p-3 text-decoration-none text-body">
+                       class="card card-body p-3 text-decoration-none text-body">
                         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
                             <strong>
                                 {{ (tab == 'received' ? 'borrow_request.list.from' : 'borrow_request.list.to')|trans({'%name%': request_overview.counterpartDisplayName}) }}

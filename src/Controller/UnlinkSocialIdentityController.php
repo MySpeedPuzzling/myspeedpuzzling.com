@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\CannotUnlinkLastSignInMethod;
 use SpeedPuzzling\Web\Exceptions\OauthIdentityNotFound;
 use SpeedPuzzling\Web\Message\UnlinkOauthIdentity;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +42,7 @@ final class UnlinkSocialIdentityController extends AbstractController
     #[Route(
         path: '/account/social/{provider}/disconnect',
         name: 'social_unlink',
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['POST'],
     )]
     public function __invoke(Request $request, #[CurrentUser] UserInterface $user, string $provider): Response

@@ -23,6 +23,260 @@ final class OwnIconMeaningsTest extends TestCase
     private const string MENU = 'the menus change as a whole in a part of their own';
     private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
 
+    /**
+     * The old icon font (`ci-…`) and the glyphs whose meaning our own set has everywhere: edit, search, information, a
+     * hidden or private thing. The hand lens, the pencil … of a new page come from own_icon(); a `ci-…` without a drawing
+     * of ours takes its Bootstrap Icons twin.
+     */
+    private const string OLD_GLYPH = '~(?<![\w.-])(?:ci-[a-z][\w-]*|bi-(?:pencil(?:-square)?|search|info-circle|incognito|lock)(?![\w-]))~';
+
+    /**
+     * An old glyph that stays where our set has no drawing of its meaning, with the reason: not counted below, so the
+     * count can reach zero. Only for a meaning somebody decided on, never to get a new page through.
+     */
+    private const array GLYPHS_THAT_STAY = [
+        'templates/added_tracking_recap.html.twig' => ['ci-add' => 'the plus of "add another": the plus is the drawing'],
+        'templates/pairs_and_teams/_team_card.html.twig' => ['ci-add' => 'the plus of "add a time": the plus is the drawing'],
+        'templates/result_photos/_form_row.html.twig' => ['ci-add' => 'the plus of "add photos": the plus is the drawing'],
+    ];
+
+    /**
+     * File => how many old glyphs it may have at most. Never raise a number and never add a line. Fewer than the number is
+     * fine and never fails; whoever moves the icons of a page lowers its number.
+     */
+    private const array OLD_GLYPHS_AT_MOST = [
+        'assets/controllers/clipboard_controller.js' => 1,
+        'assets/controllers/copuzzler_picker_controller.js' => 5,
+        'assets/controllers/file_drop_area_controller.js' => 2,
+        'assets/controllers/guest_link_picker_controller.js' => 1,
+        'assets/controllers/kept_photo_controller.js' => 1,
+        'assets/controllers/live_results_controller.js' => 3,
+        'assets/controllers/partner_co_members_controller.js' => 1,
+        'assets/controllers/results_desk_controller.js' => 1,
+        'assets/controllers/submit_prevention_controller.js' => 2,
+        'assets/controllers/time_form_autocomplete_controller.js' => 1,
+        'assets/displays/editor_panel.js' => 1,
+        'assets/notice.js' => 1,
+        'assets/participants_sheet/preview_dialog.js' => 1,
+        'assets/participants_sheet/sheet_grid.js' => 1,
+        'assets/participants_sheet/sheet_toasts.js' => 1,
+        'assets/participants_sheet/views/people_view.js' => 3,
+        'assets/participants_sheet/views/person_editor.js' => 1,
+        'assets/participants_sheet/views/round_cards_view.js' => 1,
+        'assets/participants_sheet/views/team_round_view.js' => 1,
+        'assets/photo_drop_area.js' => 1,
+        'src/FormType/CompetitionFormType.php' => 1,
+        'src/FormType/OrganizationFormType.php' => 1,
+        'templates/_admin_menu_items.html.twig' => 1,
+        'templates/_copuzzler_picker.html.twig' => 2,
+        'templates/_group_puzzler_input.html.twig' => 1,
+        'templates/_leaderboard_not_on_board.html.twig' => 1,
+        'templates/_player_avatar.html.twig' => 1,
+        'templates/_series_editions_table.html.twig' => 1,
+        'templates/_solving_time_form.html.twig' => 8,
+        'templates/added_time_recap/_achievements.html.twig' => 1,
+        'templates/added_time_recap/_level_row.html.twig' => 1,
+        'templates/added_tracking_recap.html.twig' => 1,
+        'templates/admin/_puzzle_change_request_outcome.html.twig' => 1,
+        'templates/admin/_puzzle_record_image.html.twig' => 1,
+        'templates/admin/apps.html.twig' => 1,
+        'templates/admin/box_text_mismatches.html.twig' => 1,
+        'templates/admin/competition_approvals.html.twig' => 1,
+        'templates/admin/puzzle_history.html.twig' => 3,
+        'templates/admin/referral_detail.html.twig' => 1,
+        'templates/admin/suspicious_times/_case_card.html.twig' => 1,
+        'templates/admin/suspicious_times/_case_status.html.twig' => 1,
+        'templates/admin/suspicious_times/_decision_log.html.twig' => 2,
+        'templates/admin/suspicious_times/_puzzle_card.html.twig' => 1,
+        'templates/base.html.twig' => 11,
+        'templates/collection_sharing/page.html.twig' => 1,
+        'templates/collections/_main_collection_only.html.twig' => 2,
+        'templates/collections/_selection_bar.html.twig' => 1,
+        'templates/collections/add.html.twig' => 1,
+        'templates/collections/arrived.html.twig' => 1,
+        'templates/collections/move.html.twig' => 1,
+        'templates/comparison/_filter_row.html.twig' => 1,
+        'templates/comparison/_filters_modal.html.twig' => 4,
+        'templates/comparison/_line_up.html.twig' => 1,
+        'templates/compete/_screens_round.html.twig' => 1,
+        'templates/competition/_start_time_hint.html.twig' => 1,
+        'templates/competition_toolkit/_card_participant_links.html.twig' => 1,
+        'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
+        'templates/competition_toolkit/advancement_steps.html.twig' => 1,
+        'templates/competition_toolkit/display_settings.html.twig' => 1,
+        'templates/competition_toolkit/standings.html.twig' => 2,
+        'templates/components/BorrowPuzzleForm.html.twig' => 2,
+        'templates/components/Comparison.html.twig' => 1,
+        'templates/components/CompetitionCheckIn.html.twig' => 1,
+        'templates/components/GlobalSearch.html.twig' => 2,
+        'templates/components/LendPuzzleForm.html.twig' => 2,
+        'templates/components/MarketplaceListing.html.twig' => 1,
+        'templates/components/PlayerHeader.html.twig' => 2,
+        'templates/components/PlayerRatingProfile.html.twig' => 1,
+        'templates/components/PlayerStatistics.html.twig' => 1,
+        'templates/components/Players/People.html.twig' => 1,
+        'templates/components/Players/Search.html.twig' => 1,
+        'templates/components/RoundTableManager.html.twig' => 1,
+        'templates/components/XpLaunchRevealModal.html.twig' => 1,
+        'templates/copy_photos/_photos.html.twig' => 1,
+        'templates/copy_photos/page.html.twig' => 1,
+        'templates/data_import/_answer_said_message.html.twig' => 1,
+        'templates/data_import/_chooser.html.twig' => 1,
+        'templates/data_import/_explain.html.twig' => 1,
+        'templates/data_import/_flow_footer.html.twig' => 1,
+        'templates/data_import/_parsed_row.html.twig' => 1,
+        'templates/data_import/_puzzle_card.html.twig' => 1,
+        'templates/data_import/add.html.twig' => 2,
+        'templates/data_import/add_list.html.twig' => 2,
+        'templates/data_import/detail.html.twig' => 1,
+        'templates/data_import/layouts.html.twig' => 1,
+        'templates/data_import/not_added_rows.html.twig' => 1,
+        'templates/data_import/puzzles.html.twig' => 1,
+        'templates/data_import/sheet.html.twig' => 1,
+        'templates/event_collection/_private_note.html.twig' => 1,
+        'templates/event_collection/add.html.twig' => 1,
+        'templates/event_collection/page.html.twig' => 1,
+        'templates/event_manage/_round_form.html.twig' => 1,
+        'templates/event_manage/_round_menu.html.twig' => 1,
+        'templates/event_manage/more.html.twig' => 1,
+        'templates/event_parts/_link_my_results.html.twig' => 1,
+        'templates/event_parts/_round_results_inline.html.twig' => 1,
+        'templates/event_photos/_upload.html.twig' => 1,
+        'templates/event_wizard/_date_field.html.twig' => 1,
+        'templates/event_wizard/_review_rounds.html.twig' => 1,
+        'templates/event_wizard/entry.html.twig' => 1,
+        'templates/event_wizard/online_evening.html.twig' => 1,
+        'templates/event_wizard/puzzle.html.twig' => 1,
+        'templates/event_wizard/puzzles.html.twig' => 1,
+        'templates/event_wizard/review.html.twig' => 1,
+        'templates/event_wizard/structure.html.twig' => 1,
+        'templates/events/_manage_items.html.twig' => 1,
+        'templates/feature_request/detail.html.twig' => 3,
+        'templates/first_try/_conflicts.html.twig' => 1,
+        'templates/gallery/_lock.html.twig' => 1,
+        'templates/gallery/manage.html.twig' => 2,
+        'templates/gallery_sharing/page.html.twig' => 1,
+        'templates/hidden_results/_add_form_field.html.twig' => 1,
+        'templates/hidden_results/_attempt_row.html.twig' => 1,
+        'templates/hidden_results/edit.html.twig' => 1,
+        'templates/homepage.html.twig' => 3,
+        'templates/insights/_empty.html.twig' => 1,
+        'templates/insights/_filters.html.twig' => 1,
+        'templates/insights/_findings.html.twig' => 1,
+        'templates/insights/_lock.html.twig' => 1,
+        'templates/insights/_questions.html.twig' => 1,
+        'templates/insights/frames/_partner_names.html.twig' => 1,
+        'templates/insights/frames/pairs.html.twig' => 1,
+        'templates/insights/frames/top.html.twig' => 2,
+        'templates/insights/line_up/_card_line_up.html.twig' => 1,
+        'templates/insights/line_up/_estimates_for_rows.html.twig' => 1,
+        'templates/karma/history.html.twig' => 1,
+        'templates/league/_tables.html.twig' => 1,
+        'templates/league_manage/_layout.html.twig' => 1,
+        'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
+        'templates/league_manage/puzzles.html.twig' => 1,
+        'templates/league_manage/teams.html.twig' => 1,
+        'templates/league_wizard/basics.html.twig' => 1,
+        'templates/league_wizard/teams.html.twig' => 1,
+        'templates/lend-borrow/borrow.html.twig' => 2,
+        'templates/lend-borrow/history.html.twig' => 1,
+        'templates/lend-borrow/lend.html.twig' => 2,
+        'templates/lend-borrow/pass.html.twig' => 2,
+        'templates/manage_page_sections.html.twig' => 1,
+        'templates/manage_round_puzzles.html.twig' => 1,
+        'templates/membership/_subscription_discount.html.twig' => 1,
+        'templates/membership/_subscription_plans.html.twig' => 1,
+        'templates/membership/native_store.html.twig' => 1,
+        'templates/messaging/_conversation_list_item.html.twig' => 1,
+        'templates/messaging/_ignored_card.html.twig' => 1,
+        'templates/messaging/_unread_badge.html.twig' => 1,
+        'templates/messaging/conversation_detail.html.twig' => 2,
+        'templates/messaging/start_conversation.html.twig' => 2,
+        'templates/messaging/start_conversation_modal.html.twig' => 2,
+        'templates/messaging/start_marketplace_conversation_modal.html.twig' => 2,
+        'templates/moderators/guide.html.twig' => 15,
+        'templates/msp_rating/card.html.twig' => 1,
+        'templates/my_activity.html.twig' => 5,
+        'templates/my_data/_puzzle_row_form.html.twig' => 2,
+        'templates/my_data/_result_row_form.html.twig' => 2,
+        'templates/my_data/_result_row_modal.html.twig' => 1,
+        'templates/my_data/_results.html.twig' => 2,
+        'templates/my_data/puzzle_row.html.twig' => 1,
+        'templates/my_data/result_row.html.twig' => 1,
+        'templates/my_fields/_manage.html.twig' => 1,
+        'templates/my_fields/_previously_owned_values.html.twig' => 1,
+        'templates/my_fields/_result_block.html.twig' => 2,
+        'templates/my_fields/_values_form.html.twig' => 1,
+        'templates/my_fields/_values_modal.html.twig' => 1,
+        'templates/native/_menu_items.html.twig' => 2,
+        'templates/native/more.html.twig' => 1,
+        'templates/native/you.html.twig' => 1,
+        'templates/notifications/_who.html.twig' => 1,
+        'templates/official_results/results_desk.html.twig' => 1,
+        'templates/onboarding/finish_profile.html.twig' => 1,
+        'templates/online_rounds/_setting_extra_time.html.twig' => 1,
+        'templates/online_rounds/_settings_form.html.twig' => 2,
+        'templates/online_rounds/links.html.twig' => 1,
+        'templates/online_venue/_solved_ahead.html.twig' => 1,
+        'templates/organizer/_edit_summary.html.twig' => 1,
+        'templates/pairs_and_teams/_guests.html.twig' => 1,
+        'templates/pairs_and_teams/_members.html.twig' => 1,
+        'templates/pairs_and_teams/_team_card.html.twig' => 1,
+        'templates/pairs_and_teams/guest_claims.html.twig' => 1,
+        'templates/pairs_and_teams/guest_link.html.twig' => 1,
+        'templates/pairs_and_teams/index.html.twig' => 1,
+        'templates/participants_sheet/_tools_menu.html.twig' => 1,
+        'templates/partner_finder/_filters.html.twig' => 1,
+        'templates/partner_finder/_listing_action.html.twig' => 1,
+        'templates/partner_finder/_listing_row.html.twig' => 1,
+        'templates/photo_stash/_photo_drop_area.html.twig' => 1,
+        'templates/player/_header_actions_menu.html.twig' => 2,
+        'templates/player_profile.html.twig' => 4,
+        'templates/player_statistics/_free_sections.html.twig' => 2,
+        'templates/players/_search.html.twig' => 1,
+        'templates/players/card.html.twig' => 1,
+        'templates/previously_owned/_entry.html.twig' => 1,
+        'templates/previously_owned/entry.html.twig' => 1,
+        'templates/puzzle-report/_tabs.html.twig' => 1,
+        'templates/puzzle-tracker-app.html.twig' => 1,
+        'templates/puzzle_library.html.twig' => 1,
+        'templates/puzzle_library/_collection_row.html.twig' => 1,
+        'templates/puzzle_library/_list_tile.html.twig' => 2,
+        'templates/puzzle_picker/_card.html.twig' => 1,
+        'templates/puzzle_picker/_presets.html.twig' => 1,
+        'templates/puzzle_result/_body.html.twig' => 1,
+        'templates/records/index.html.twig' => 1,
+        'templates/referees/competition_referees.html.twig' => 1,
+        'templates/result_comments/_comment.html.twig' => 1,
+        'templates/result_page/_next.html.twig' => 1,
+        'templates/result_photos/_form_row.html.twig' => 2,
+        'templates/result_picture/editor.html.twig' => 1,
+        'templates/result_social/_post_footer.html.twig' => 1,
+        'templates/result_social/_reactors.html.twig' => 1,
+        'templates/results_import/confirm.html.twig' => 1,
+        'templates/review_results/_suspicious_times.html.twig' => 1,
+        'templates/round_results.html.twig' => 1,
+        'templates/round_results/_official.html.twig' => 1,
+        'templates/round_results/_player_times.html.twig' => 1,
+        'templates/round_results/_unofficial.html.twig' => 1,
+        'templates/seating/round_seating.html.twig' => 1,
+        'templates/sell-swap/_dropdown_action.html.twig' => 1,
+        'templates/sell-swap/_own_offer_lines.html.twig' => 1,
+        'templates/sell-swap/add_item.html.twig' => 2,
+        'templates/sell-swap/detail.html.twig' => 1,
+        'templates/sell-swap/history.html.twig' => 1,
+        'templates/sell-swap/modal.html.twig' => 2,
+        'templates/shared_collection/add.html.twig' => 1,
+        'templates/site_search/_panel.html.twig' => 6,
+        'templates/site_search/_results.html.twig' => 5,
+        'templates/site_search/_show_all.html.twig' => 1,
+        'templates/stopwatch.html.twig' => 12,
+        'templates/unsolved_puzzles/detail.html.twig' => 1,
+        'templates/wishlist/detail.html.twig' => 1,
+        'templates/xp/_launch_reveal_tease.html.twig' => 1,
+        'templates/xp_leaderboard.html.twig' => 1,
+    ];
+
     /** @var null|array<string, string> file => contents */
     private static null|array $sources = null;
 
@@ -99,7 +353,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/notifications/_event.html.twig' => self::RATING,
                 'templates/my_fields/_inputs.html.twig' => self::RATING,
                 'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-                'templates/collections/_make_default_button.html.twig' => 'the default list: choices to be drawn',
+                'templates/collections/_make_default_button.html.twig' => 'the default list, not a favourite: the glyph stays',
                 'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
                 'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
             ],
@@ -310,6 +564,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/round_results/' => self::ORGANISER,
                 'templates/standing/' => self::ORGANISER,
                 'templates/competitor_page/' => self::ORGANISER,
+                'templates/insights/line_up/_card_line_up.html.twig' => 'one head for every empty place, not the kind of a result',
             ],
             'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
             'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',
@@ -374,7 +629,7 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-camera(?:-fill)?(?![-\w])~',
             'words' => null,
             'allowed' => [
-                'templates/result_photos/_form_row.html.twig' => 'the photo field changes with the form',
+                'templates/result_photos/_form_row.html.twig' => 'taking a photo in the photo field, a control: the glyph stays',
                 'templates/sell-swap/_listing_photos_badge.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/compete/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
@@ -603,6 +858,41 @@ final class OwnIconMeaningsTest extends TestCase
             'instead' => "own_icon('event')",
             'old' => '<a href="{{ path(\'events\') }}"><i class="ci-calendar"></i> {{ \'menu.events\'|trans }}</a>',
         ];
+    }
+
+    public function testNoPageGetsMoreOldGlyphs(): void
+    {
+        self::assertSame(2, self::oldGlyphs('page.html.twig', '<i class="ci-edit"></i> {# ci-trash #} <i class="bi bi-search"></i> <i class="bi bi-lock-fill"></i>'));
+
+        foreach (self::GLYPHS_THAT_STAY as $file => $reasons) {
+            foreach (array_keys($reasons) as $glyph) {
+                self::assertStringContainsString($glyph, self::sources()[$file] ?? '', $file . ' has no ' . $glyph . ' any more: take it out of GLYPHS_THAT_STAY');
+            }
+        }
+
+        $tooMany = [];
+
+        foreach (self::sources() as $file => $contents) {
+            $count = self::oldGlyphs($file, $contents);
+            $most = self::OLD_GLYPHS_AT_MOST[$file] ?? 0;
+
+            if ($count > $most) {
+                $tooMany[] = $file . ': ' . $count . ' old glyphs, at most ' . $most;
+            }
+        }
+
+        self::assertSame([], $tooMany, "Use own_icon('edit'), 'search', 'info', 'hidden', 'lock' …, for a `ci-…` without a drawing of ours its Bootstrap Icons twin - docs/design-system/icons.md");
+    }
+
+    private static function oldGlyphs(string $file, string $contents): int
+    {
+        if (str_ends_with($file, '.twig')) {
+            $contents = (string) preg_replace('~\{#.*?#\}~s', '', $contents);
+        }
+
+        preg_match_all(self::OLD_GLYPH, $contents, $glyphs);
+
+        return count(array_filter($glyphs[0], static fn (string $glyph): bool => isset(self::GLYPHS_THAT_STAY[$file][$glyph]) === false));
     }
 
     /**

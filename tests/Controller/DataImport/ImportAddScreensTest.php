@@ -332,6 +332,8 @@ final class ImportAddScreensTest extends WebTestCase
         $this->browser->request('POST', '/en/import/' . $importId . '/add', [...$fields, 'request_id' => '0193e7a0-0000-7000-8000-000000000001']);
         self::assertResponseRedirects($first);
         self::assertStringContainsString('still running - one at a time', $this->browser->followRedirect()->text());
+        // Meanwhile the review has no "Add": the way to the running one is its one coral button
+        self::assertSame(['import-add-follow'], $this->browser->request('GET', '/en/import/' . $importId . '/add')->filter('#main-content .btn-primary')->extract(['data-testid']));
         self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM data_import_batch WHERE import_id = :id', ['id' => $importId]));
 
         // A form without an id of its own starts nothing

@@ -4,6 +4,47 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Filters, fine-tuning (`docs/design-system/filters.md`, 2026-12-24)
+- [ ] On a computer the box of a filter stays where it opened, although its pill has moved to the front of the row
+- [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
+
+## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
+- [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
+- [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
+- [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
+- [ ] Quiet buttons nobody has seen in a browser yet: "Not now" on the phone notifications question (after a saved time, after a sent message), Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
+- [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
+- [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
+- [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
+- [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
+- [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
+- [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field
+
+## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
+- [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices
+
+## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
+- [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
+
+## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
+- [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
+
+## List of times (`docs/features/list-of-times.md`, 2026-12-24)
+- [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
+  no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
+- [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)
+- [ ] Pieces placed have two spellings: "702 of 6000 pieces" in official results, "960 / 2000 pcs" on the organiser's sheet and in times puzzlers logged
+- [ ] The division and puzzle buttons above a round's results: the chosen one is solid coral, it belongs to the one-of-a-few choice (`_divisions.html.twig`, `_challenge_nav.html.twig`)
+
+## Extra time - leftovers of the polish (`docs/features/online-competitions/extra-time.md` "As built: polish", 2026-12-24)
+- [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's
+  PPM there (and in "puzzlers' own times" under the official results) is still over the limit - needs a per-result
+  limit the round's limit change does not overwrite (`UnfinishedResultsFollowRoundLimit`)
+- [ ] The PPM / estimate tooltips say "within the time limit" on a kept-going row
+- [ ] Next sandbox walk: a finish in the extra time gets its place within a few seconds (the walk's missing place was
+  read as the board answered before the finish arrived, not reproduced); stop → pieces → the "go back" line, then
+  "Your result is saved." after 10 s; a pair/team kept going shows its pace over the time solved
+
 ## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
 - [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
 - [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
@@ -14,6 +55,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] PR 2: device pickers, the microphone meter, "You're muted", mirror (§3 "As built: choose camera and microphone")
 - [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
+
+## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
+- [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
+- [x] The Stage's results: the "Extra time" tag and the four groups' order
+- [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
+- [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting
+- [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
+- [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
+- [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
@@ -110,6 +160,30 @@ that would otherwise be forgotten. Newest section on top.
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
+- [x] The control room's camera tile brings people to the stage, "Stage" in its top bar (2026-12-24, §3 "As built: Bring to the stage")
+- [ ] Once the spectators' page (part B) replaces the studio page as what "Watch live" shows, and not before 28 Feb 2027:
+  remove `studio.html.twig` + `studio_texts`, `online_studio_controller.js`, `StudioInvites` / `console_studio.js` /
+  `studioRefusal()`, `OnlineStudioController`, `OnlineStudioInviteController` (409 `studio_retired`), `online_studio_end`,
+  `InviteToStudio`, the phone's studio code, `online_rounds.console.studio.*` + the tile's `in_studio` key (§3 "As built:
+  Bring to the stage")
+- [x] Stage foundation A0: a Stage and a Broadcast per day, the three switches, the stage meeting's keys (2026-12-24, venue-parts.md §3 "As built: A0")
+- [x] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brought them back on the Broadcast's director page `online_broadcast` (2026-12-24, §3 "As built: B")
+- [x] "Allow spectators" on the Online timing card does what it says: "Watch the stage" (2026-12-24, venue-parts.md §3 "As built: S")
+- [x] The Stage page's second tab says "Broadcast" and links `online_broadcast`, shown only while the switch is on; `online_studio` is a 302 to it (2026-12-24, §3 "As built: B" B2)
+- [ ] Cleanup after "Watch the stage" (§3 "As built: S"), not before 28 Feb 2027: remove the studio's old watch page
+  (`online_rounds/watch.html.twig`, `watch_texts`, `watch_unavailable`, `online_watch_controller.js`,
+  `OnlineWatchController::youtubeLink()`), `OnlineWatchTokenController` (404 `watch_moved`) and point the compete page's
+  "Watch live" straight at `online_stage_watch` (today through the 302)
+- [x] A guest's Thank you / Leave / round start: deleted from the public stage meeting by the server too (2026-12-24, `StageMeetingRemoval`, §3 "As built: S")
+- [ ] Two paired devices of one guest on the stage both publish with the same `p:` id into the stage meeting - decide which one does (§3 "As built: S")
+- [x] The phones' consent line sends `broadcast: true` - the program's Live wall shows who agreed with the line on the card (2026-12-24, §3 "As built: B" B2)
+- [ ] Jan: the privacy policy's new YouTube bullet and closing line of the online section (LEGAL_TEXTS_V2, `UPDATED_ON` 2026-12-24)
+- [x] "Watch the broadcast": YouTube's still + Play, the player only after a tap, only while the Broadcast is on with a link (2026-12-24, §3 "As built: B" B2)
+- [ ] "Watch the broadcast" inline playback in both apps (YouTube's player in Hotwire Native's WebView) - not walked yet
+- [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved
+- [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
+- [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
+- [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
 - [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
@@ -334,6 +408,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
 - [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
 
+## French "vous" in the apps (`.claude/rules/translations.md`, 2026-12-24)
+
+- [ ] With the next app release: 20 French lines of the apps still say "tu", the site and the other native texts say "vous".
+  iOS 10 (`MySpeedPuzzling/fr.lproj/Localizable.strings`: 3 `store_billing.error.*`; `MySpeedPuzzlingWidget/fr.lproj/Localizable.strings`:
+  7 `stats.*` / `following.*`), Android 10 (`values-fr/strings.xml`: 3 `store_billing_error_*`; `values-fr/widget_strings.xml`: 7)
+
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [ ] **Every build of both apps has the hat until Jan says otherwise** (2026-12-17; some release in January, no version picked).
@@ -377,7 +457,7 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
-- [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] French "tu" is on the recap and the estimates only; the rest of the site says "vous": Jan decides whether they follow.
 - [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with our range there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 
@@ -678,7 +758,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
 
-- [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)
+- [ ] Walk My data, the own profile's filters ("My fields" in their sheet) and the statistics "My fields" card in the iOS and Android apps
 - [x] Reply to Riley (F266) once deployed - drafted as MSP #630, Jan sends
 - [ ] Profile list: number / date ranges if anybody asks (today only the counted kinds, the rest via the link to My data)
 
@@ -867,9 +947,6 @@ every modal and sheet on the site and in the apps and unify:
 - [x] The post footer on the profile (Jan 2026-12-10: "on player profile i would add comments and applause here
   too"): the footer on the profile's Recent activity rows, counts only on Solved puzzles (phase doc "On the profile");
   the puzzle page and its leaderboards get nothing (Jan's call)
-- [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
-  applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
-  summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
 - [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan); the flag removed the same day
   (`feature_flags.md` "Retired") - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
@@ -932,8 +1009,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
   Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
   player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
-- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
-  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
@@ -1127,6 +1202,10 @@ every modal and sheet on the site and in the apps and unify:
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
 - [ ] Add-form picker (Tom Select): punctuation typed that the name lacks (`mr.` for "Mr Bean") finds nothing there -
       the `loose` field holds only names that have punctuation; the site search handles it (`PuzzleTextSearch` variants)
+
+## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
+- [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know
+  `hasResults`; it needs one count per past event in `GetEventOccurrences` and in the browser's index
 
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
@@ -3020,6 +3099,7 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 ## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
 
+- [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
       chosen one - clear the text when a currency is chosen, then one order everywhere.
@@ -3111,8 +3191,9 @@ Shipped: [`features/live-activity-feed.md`](features/live-activity-feed.md).
 
 - [ ] A week after deploy: compare `RecentActivity` re-renders in Tempo with the baseline in §1.2 (7,281 polls
       Thu 12–24 UTC, 91 % from tabs open 3+ hours)
-- [ ] Report upstream (symfony/ux): a re-render whose `fetch` rejects leaves `Component::backendRequest` set, so the
-      component ignores every later render on that page; drop the workaround in `live_refresh_controller.js` once fixed
+- [ ] Once Live Components end a request whose `fetch` rejected by themselves (symfony/ux#1986, open in 3.9.1): remove
+      `assets/live_lost_request.js` and the workarounds in `live_refresh_controller.js`, `recap_settle_controller.js` and
+      `loading_place_controller.js`; `LiveLostRequestScriptTest` fails when that day comes
 - [ ] `mercure_hub_controller.js` (unread counts, chat) has no recovery: on iOS 18 the stream can stay "open" but dead
       after resume, a non-200 answer closes it for good, and the open stream keeps signed-in pages out of Chrome's
       back/forward cache - close on `pagehide`, reopen on `pageshow` / visible, reconnect with backoff (§10 of the doc)
@@ -3909,3 +3990,13 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
+
+## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
+
+- [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
+- [ ] Android Chrome: Community, the country button, "Another country…": the list stands on the keyboard and shows the countries it finds.
+
+## Forms that are a window and a page (`tests/WindowStreamGuardTest.php`, 2026-12-24)
+
+- [ ] "Add to collection" from the page after a saved result, opened in a new tab: the page still gets the stream (context `recap`) and stays on its form.
+- [ ] Read the answers of OrganizationCollectionReturn, SendBorrowRequests, SetFieldOnSelectedPuzzles, AddSelectedPuzzlesToEvent, AbstractEventResultClaim, Feedback, LinkScannedBarcode and SendListingRequests: a stream only for the window, the page redirects.

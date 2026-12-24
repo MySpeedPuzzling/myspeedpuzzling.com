@@ -14,7 +14,9 @@ request moves its item from here to the version's lines below when it merges; a 
 
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
-  Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
+  Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
+  phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
+  installed versions keep the page's own list from the bottom)
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 
@@ -28,6 +30,12 @@ configuration, which already reaches every installed version.
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
+  on a computer; the server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
+- The bundled path configuration knows the Broadcast's program page for OBS (`/program/…`): its address carries a secret, so
+  no link menu. OBS opens it, not the apps; the server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
 - The bundled path configuration knows the address of a puzzler's pairs and teams on
   the personal link. The server's rules bring it to every installed version; no page looks different *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §9
@@ -50,6 +58,9 @@ configuration, which already reaches every installed version.
 - The bundled path configuration knows the form and the personal link of a registration
   without an account - no pull to refresh over what was typed. The server's rules bring it to every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "Without an account"
+- The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
+  English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
+  [private-profile-allow-list.md](../private-profile-allow-list.md)
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

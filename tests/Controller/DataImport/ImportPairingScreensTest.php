@@ -192,6 +192,7 @@ final class ImportPairingScreensTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/puzzles/probably?page=1');
         $card = $crawler->filter('[data-testid="import-puzzle-card"]');
         self::assertSame('undecided', $card->attr('data-choice'));
+        self::assertSame('Waits for your answer', self::spaced($card->filter('[data-testid="import-puzzle-state"]')->text()));
         self::assertSame('Same name and pieces - the brand differs or is missing.', self::spaced($card->filter('[data-testid="catalogue-puzzle-why"]')->text()));
         self::assertSame('Yes, this is it', self::spaced($card->filter('[data-testid="import-puzzle-tick"]')->text()));
         self::assertCount(0, $crawler->filter('input[type="checkbox"]'));
@@ -270,6 +271,7 @@ final class ImportPairingScreensTest extends WebTestCase
         // The card stays on its list, undecided, with its candidate
         $card = $crawler->filter('[data-testid="import-puzzle-card"]');
         self::assertSame('undecided', $card->attr('data-choice'));
+        self::assertSame('Waits for your answer', self::spaced($card->filter('[data-testid="import-puzzle-state"]')->text()));
         self::assertSame($scenario['found'], $card->filter('[data-testid="catalogue-puzzle"]')->attr('data-puzzle-id'));
 
         // The next run of the pairing still says "found" - and decides nothing
@@ -1157,7 +1159,7 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertStringContainsString('<turbo-stream action="replace" target="group-' . $piecesKey . '">', $leftOut);
         self::assertStringContainsString('Rows not imported: 1', $leftOut);
         self::assertStringContainsString('id="left-out-row-' . $row5 . '"', $leftOut);
-        self::assertStringContainsString('<span id="import-to-fix-left-out-title">Rows you chose not to import: 1</span>', $leftOut);
+        self::assertStringContainsString('<span class="fold-title" id="import-to-fix-left-out-title">Rows you chose not to import: 1</span>', $leftOut);
         self::assertStringContainsString('Nothing to do here.', $leftOut);
         self::assertSame('left_out', $this->database->fetchOne('SELECT state FROM data_import_row WHERE id = :id', ['id' => $row5]));
 

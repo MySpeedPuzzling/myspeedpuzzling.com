@@ -18,7 +18,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-undo-page" data-import-flow-screen="undo" data-state="{{ undo.running ? 'running' : 'finished' }}">
-    <h1 class="h3 mb-3">{{ (undo.running ? 'data_import.undo.running' : 'data_import.undo.done')|trans }}</h1>
+    <h1 class="page-title mb-3">{{ (undo.running ? 'data_import.undo.running' : 'data_import.undo.done')|trans }}</h1>
 
     {% if undo.running %}
         {{ include('data_import/_adding_live.html.twig', {
@@ -32,7 +32,7 @@
             refresh_url: path('data_import_undo_progress', {importId: import.importId, undoId: undo.id}),
         }) }}
     {% else %}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-undo-outcome"
+        <div class="card card-body mb-3" data-testid="import-undo-outcome"
              data-rows="{{ undo.rowsUndone }}" data-results="{{ undo.resultsDeleted }}" data-kept="{{ undo.resultsKeptEdited }}">
             <ul class="list-unstyled mb-0">
                 {# "Results removed 0" next to rows that were only kept just for the player would say nothing was removed #}
@@ -51,12 +51,12 @@
         {% set kept_edited = kept|filter(row => kept_matched[row.rowId] is not defined) %}
         {% set kept_moved = kept|filter(row => kept_matched[row.rowId] is defined) %}
         {% if kept_edited is not empty %}
-            <div class="card card-body shadow-sm mb-3" data-testid="import-undo-kept">
-                <h2 class="h6 mb-1">{{ 'data_import.undo.kept.title'|trans }}</h2>
+            <div class="card card-body mb-3" data-testid="import-undo-kept">
+                <h2 class="part-title mb-1">{{ 'data_import.undo.kept.title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-2">{{ 'data_import.undo.kept.hint'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_edited %}
-                        <div class="border rounded-3 p-2" data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
+                        <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 {% if row.solvingTimeId is not null %}
@@ -84,12 +84,12 @@
         {# Kept for another reason: kept just for the player and matched since. Nothing was edited and nothing here can
            remove it - the match's own Undo can (docs/features/data-import/unlisted-puzzles.md) #}
         {% if kept_moved is not empty %}
-            <div class="card card-body shadow-sm mb-3" data-testid="import-undo-kept-moved">
-                <h2 class="h6 mb-1">{{ 'data_import.undo.kept.matched_title'|trans }}</h2>
+            <div class="card card-body mb-3" data-testid="import-undo-kept-moved">
+                <h2 class="part-title mb-1">{{ 'data_import.undo.kept.matched_title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-2" data-testid="import-undo-kept-matched">{{ 'data_import.undo.kept.matched'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_moved %}
-                        <div class="border rounded-3 p-2" data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
+                        <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                             <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: kept_matched[row.rowId]}) }}" class="btn btn-outline-primary btn-sm text-wrap d-inline-flex align-items-center mt-2" style="min-height: 44px;" data-testid="import-undo-kept-matched-link">
                                 {{ 'data_import.undo.kept.matched_link'|trans }}
@@ -100,8 +100,8 @@
             </div>
         {% endif %}
 
-        <div class="card card-body shadow-sm mb-3 fs-sm" data-testid="import-undo-wrong-puzzle">
-            <h2 class="h6 mb-1">{{ 'data_import.undo.wrong_puzzle.title'|trans }}</h2>
+        <div class="card card-body mb-3 fs-sm" data-testid="import-undo-wrong-puzzle">
+            <h2 class="part-title mb-1">{{ 'data_import.undo.wrong_puzzle.title'|trans }}</h2>
             {% if row_pairing is not null and row_pairing.decided and row_id is not null %}
                 <p class="text-muted mb-2">{{ 'data_import.undo.wrong_puzzle.row_hint'|trans }}</p>
                 <form action="{{ path('data_import_forget_pairing', {importId: import.importId, rowId: row_id}) }}" method="post">

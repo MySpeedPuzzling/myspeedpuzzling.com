@@ -27,7 +27,7 @@ final class CollectionBarcodesHintTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $hint = $crawler->filter(self::HINT);
         self::assertCount(1, $hint);
-        self::assertStringContainsString('2 puzzles in your collection have no barcode yet.', $hint->text());
+        self::assertStringContainsString('2 puzzles in your collection have no barcode yet', $hint->text());
         self::assertStringContainsString('missing=ean', (string) $hint->filter('a')->attr('href'));
         self::assertStringContainsString('collection=1', (string) $hint->filter('a')->attr('href'));
 

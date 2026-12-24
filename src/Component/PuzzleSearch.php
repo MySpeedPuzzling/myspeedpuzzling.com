@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
@@ -223,7 +224,7 @@ final class PuzzleSearch
     }
 
     /**
-     * The × of one active-filter chip (getActiveFilters()) - `value` names the one difficulty tier of several
+     * The × of one chosen pill (getActiveFilters()) - `value` names the one difficulty tier of several
      */
     #[LiveAction]
     public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
@@ -498,11 +499,6 @@ final class PuzzleSearch
         $this->difficultyData = $this->getPuzzleDifficulty->forPuzzleList($puzzleIds);
     }
 
-    public function getRemainingCount(): int
-    {
-        return max(0, $this->totalCount - PuzzleSearchCriteria::PAGE_SIZE);
-    }
-
     public function hasMore(): bool
     {
         return $this->totalCount > PuzzleSearchCriteria::PAGE_SIZE;
@@ -540,9 +536,14 @@ final class PuzzleSearch
         return $this->popularEntries;
     }
 
+    public function getPopularCount(): int
+    {
+        return $this->popularView?->list?->count() ?? 0;
+    }
+
     public function getPopularRemainingCount(): int
     {
-        return max(0, ($this->popularView?->list?->count() ?? 0) - self::POPULAR_FIRST_PAGE);
+        return max(0, $this->getPopularCount() - self::POPULAR_FIRST_PAGE);
     }
 
     /**
@@ -741,75 +742,99 @@ final class PuzzleSearch
     }
 
     /**
-     * The filters narrowing the list now, one removable chip each (× = removeFilter) and the count on the "Filters"
-     * button - read from the normalised criteria, so a value the search dropped never shows. `label` is a translation
-     * key (with `parameters`) when `translate` is true, a name as it is stored otherwise.
+     * The row above the list (filters/_bar.html.twig): what is chosen, and a pill for every filter with nothing chosen yet.
+     * "My list" needs a player, the difficulty a membership - a visitor without one has it as a locked line in the sheet.
      *
-     * @return list<array{filter: string, value: null|string, label: string, translate: bool, parameters: array<string, string>, icon: null|string}>
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $pills = $this->getActiveFilters();
+        $chosen = array_map(static fn (FilterPill $pill): string => $pill->key, $pills);
+
+        $offered = [
+            FilterPill::opens(self::FILTER_PIECES, 'pieces', 'puzzle_search.filters.pieces'),
+            FilterPill::opens(self::FILTER_BRAND, 'brand', 'forms.brand'),
+            FilterPill::opens(self::FILTER_ARTIST, 'artist', 'artists.filter.label'),
+            FilterPill::opens(self::FILTER_EVENT, 'event', 'filters.event'),
+        ];
+
+        if ($profile !== null) {
+            $offered[] = FilterPill::opens(self::FILTER_LIST, 'list', 'puzzle_search.list.placeholder');
+        }
+
+        if ($profile !== null && $profile->activeMembership) {
+            $offered[] = FilterPill::opens(self::FILTER_DIFFICULTY, 'difficulty', 'puzzle_intelligence.difficulty.filter_label');
+        }
+
+        foreach ($offered as $pill) {
+            if (in_array($pill->key, $chosen, true) === false) {
+                $pills[] = $pill;
+            }
+        }
+
+        return $pills;
+    }
+
+    /**
+     * The filters narrowing the list now, one pill each (× = removeFilter) and the count on the "Filters" button - read
+     * from the normalised criteria, so a value the search dropped never shows.
+     *
+     * @return list<FilterPill>
      */
     public function getActiveFilters(): array
     {
-        /**
-         * @param array<string, string> $parameters
-         * @return array{filter: string, value: null|string, label: string, translate: bool, parameters: array<string, string>, icon: null|string}
-         */
-        $chip = static fn (string $filter, string $label, bool $translate, null|string $value = null, array $parameters = [], null|string $icon = null): array => [
-            'filter' => $filter,
-            'value' => $value,
-            'label' => $label,
-            'translate' => $translate,
-            'parameters' => $parameters,
-            'icon' => $icon,
-        ];
+        $pills = [];
+        $piecesRange = PiecesRange::parse($this->criteria->pieces);
 
-        $chips = [];
+        if ($piecesRange !== null && $piecesRange->isUnbounded() === false) {
+            $pills[] = FilterPill::chosen(self::FILTER_PIECES, 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => $piecesRange->label()]);
+        }
 
         if ($this->criteria->brandId !== null) {
-            // The picker's label counts the brand's puzzles ("Ravensburger (1234)") - the chip names the brand only
+            // The picker's label counts the brand's puzzles ("Ravensburger (1234)") - the pill names the brand only
             $label = $this->getSelectedBrandLabel();
-            $chips[] = $label !== null
-                ? $chip(self::FILTER_BRAND, (string) preg_replace('/ \(\d+\)$/', '', $label), false)
-                : $chip(self::FILTER_BRAND, 'forms.brand', true);
+            $pills[] = FilterPill::chosen(
+                self::FILTER_BRAND,
+                'brand',
+                $label !== null ? (string) preg_replace('/ \(\d+\)$/', '', $label) : 'forms.brand',
+                isName: $label !== null,
+            );
         }
 
         if ($this->criteria->artistId !== null) {
             $label = $this->getSelectedArtistLabel();
-            $chips[] = $label !== null ? $chip(self::FILTER_ARTIST, $label, false) : $chip(self::FILTER_ARTIST, 'artists.filter.label', true);
+            $pills[] = FilterPill::chosen(self::FILTER_ARTIST, 'artist', $label ?? 'artists.filter.label', isName: $label !== null);
         }
 
         if ($this->criteria->tagId !== null) {
             $label = $this->getSelectedTagLabel();
-            $chips[] = $label !== null ? $chip(self::FILTER_EVENT, $label, false) : $chip(self::FILTER_EVENT, 'forms.competition', true);
+            $pills[] = FilterPill::chosen(self::FILTER_EVENT, 'event', $label ?? 'filters.event', isName: $label !== null);
         }
 
         if ($this->criteria->list !== null) {
             $listValue = $this->criteria->list->value();
-            $listChip = $chip(self::FILTER_LIST, 'puzzle_search.list.placeholder', true);
+            $listPill = FilterPill::chosen(self::FILTER_LIST, 'list', 'puzzle_search.list.placeholder');
 
             foreach ($this->getListOptions() as $group) {
                 foreach ($group['options'] as $option) {
                     if ($option['value'] === $listValue) {
-                        $listChip = $chip(self::FILTER_LIST, $option['label'], $option['translate']);
+                        $listPill = FilterPill::chosen(self::FILTER_LIST, 'list', $option['label'], isName: $option['translate'] === false);
                     }
                 }
             }
 
-            $chips[] = $listChip;
-        }
-
-        $piecesRange = PiecesRange::parse($this->criteria->pieces);
-
-        if ($piecesRange !== null && $piecesRange->isUnbounded() === false) {
-            $chips[] = $chip(self::FILTER_PIECES, 'puzzle_search.chips.pieces', true, parameters: ['%pieces%' => $piecesRange->label()]);
+            $pills[] = $listPill;
         }
 
         foreach ($this->getDifficultyTierOptions() as $option) {
             if (in_array($option['value'], $this->criteria->difficultyTiers, true)) {
-                $chips[] = $chip(self::FILTER_DIFFICULTY, $option['label'], true, (string) $option['value'], icon: $option['icon']);
+                $pills[] = FilterPill::difficulty(DifficultyTier::tryFrom($option['value']));
             }
         }
 
-        return $chips;
+        return $pills;
     }
 
     /**

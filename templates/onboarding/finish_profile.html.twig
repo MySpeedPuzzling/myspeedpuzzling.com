@@ -7,29 +7,33 @@
 
 {% block content %}
     <div class="onboarding-welcome mx-auto pb-4">
-        <h1 class="h3 mb-1">{{ 'onboarding.finish_profile.title'|trans }}</h1>
-        <p class="text-muted">{{ 'onboarding.finish_profile.intro'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'onboarding.finish_profile.title'|trans }}</h1>
+        <p class="page-intro">{{ 'onboarding.finish_profile.intro'|trans }}</p>
 
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {'action': path('finish_profile')}) }}
+            {{ include('form/_fill_in.html.twig') }}
             {{ form_row(form.name) }}
             {{ include('_country_field.html.twig', {field: form.country}) }}
             {{ include('_timezone_field.html.twig', {field: form.timezone}) }}
 
+            <div class="field">
             {{ form_label(form.avatar) }}
-            {{ form_errors(form.avatar) }}
-            <div class="file-drop-area mb-3" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}">
+            <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}">
                 <div class="file-drop-icon">
                     {% if player.avatar is not null %}
                         <div class="file-drop-preview img-thumbnail rounded">
                             <img class="rounded-2" style="max-width: 200px;max-height: 200px;" alt="Avatar" src="{{ player.avatar|thumbnail('puzzle_medium') }}">
                         </div>
                     {% endif %}
-                    <i class="ci-cloud-upload"></i>
+                    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                 </div>
 
                 <span class="file-drop-message">{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
-                {{ form_widget(form.avatar, {'attr': {'class': 'file-drop-input'}}) }}
+                {{ form_widget(form.avatar, {attr: {class: 'file-drop-input'}|merge(form.avatar.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': form.avatar.vars.id ~ '_error1'} : {})}) }}
                 <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
+            </div>
+            {{ form_errors(form.avatar) }}
             </div>
 
             <details class="mb-3">
@@ -44,10 +48,7 @@
                 </div>
             </details>
 
-            <div class="d-grid gap-2">
-                <button type="submit" class="btn btn-primary btn-lg">{{ 'forms.save'|trans }}</button>
-                <a class="btn btn-link text-muted" href="{{ path('hub') }}">{{ 'onboarding.finish_profile.later'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: path('hub'), words: 'onboarding.finish_profile.later'|trans}, form: form}, with_context: false) }}
         {{ form_end(form) }}
 
         <p class="fs-sm text-muted mt-3 mb-0">

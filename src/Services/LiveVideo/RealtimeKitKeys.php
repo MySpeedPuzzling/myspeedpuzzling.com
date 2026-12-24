@@ -97,6 +97,7 @@ final readonly class RealtimeKitKeys
     /**
      * @param list<string> $voices
      * @param null|string $participantId whose number $identity is, with $day - null for a host
+     * @param null|DateTimeImmutable $expiresOn sooner than the round's own expiry (the program page's key) - null: expiryFor()
      *
      * @throws RealtimeKitRequestFailed
      */
@@ -108,8 +109,9 @@ final readonly class RealtimeKitKeys
         array $voices,
         null|string $participantId = null,
         null|string $day = null,
+        null|DateTimeImmutable $expiresOn = null,
     ): LiveVideoKey {
-        $expiresOn = $this->expiryFor($round);
+        $expiresOn ??= $this->expiryFor($round);
         $token = $this->inRoom(
             $round->competition,
             $scope,
@@ -126,13 +128,16 @@ final readonly class RealtimeKitKeys
     }
 
     /**
-     * A hidden viewer of the round's studio (the public watch page): a participant of its own every time
+     * A hidden viewer: a participant of its own every time - of the round's studio (the public watch page) unless another
+     * room is said (the day's public stage meeting for a spectator, the hall for the program page), hearing `$voices`
+     *
+     * @param list<string> $voices
      *
      * @throws RealtimeKitRequestFailed
      */
-    public function viewer(CompetitionRound $round): LiveVideoKey
+    public function viewer(CompetitionRound $round, null|LiveVideoScope $scope = null, array $voices = ['*']): LiveVideoKey
     {
-        $scope = LiveVideoScope::studio($round->id->toString());
+        $scope ??= LiveVideoScope::studio($round->id->toString());
         $expiresOn = $this->expiryFor($round);
         $identity = LiveVideoIdentity::viewer(bin2hex(random_bytes(8)));
         $token = $this->inRoom(
@@ -146,7 +151,7 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            voices: ['*'],
+            voices: $voices,
         );
     }
 

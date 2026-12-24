@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class GalleryFormData
 {
-    #[Assert\NotBlank(normalizer: 'trim')]
+    #[Assert\NotBlank(message: 'form_message.gallery_title', normalizer: 'trim')]
     #[Assert\Length(max: GalleryLimits::TITLE_MAX)]
     public null|string $title = null;
 

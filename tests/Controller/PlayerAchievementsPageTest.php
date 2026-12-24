@@ -35,7 +35,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::MEMBER_PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.player-tab.active', 'Achievements');
+        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
         // Types and tiers, counted from the catalogue the page already loaded
         self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::earnable() . ' achievements · 2 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertSelectorExists('.achievements-summary .ap-chip');
@@ -123,6 +123,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $steps->count());
         self::assertLessThanOrEqual(3, $steps->count());
         self::assertSelectorTextContains('.achievements-next-title', 'Closest next steps');
+        self::assertCount(1, $browser->getCrawler()->filter('h1'), 'The page has a name of its own');
         self::assertStringContainsString('&player=' . PlayerFixture::PLAYER_WITH_STRIPE, (string) $steps->first()->attr('href'));
         self::assertCount(1, $steps->first()->filter('img.badge-art-locked[width="40"]'));
         // Only these bars fill when seen; the shelf's are static
@@ -149,7 +150,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $streak = $crawler->filter('.achievement-cell a[href^="/en/achievements/streak/info"]');
         self::assertCount(1, $streak);
         self::assertStringContainsString('Bronze', $streak->text());
-        self::assertCount(0, $streak->filter('[role="progressbar"], .achievement-cell-numbers'));
+        self::assertCount(0, $streak->filter('.progress-line, .achievement-cell-numbers'));
         self::assertSame('On Fire, Bronze, tier 1 of 5, Solve puzzles 7 days in a row', $streak->attr('aria-label'));
     }
 
@@ -166,7 +167,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $label = (string) $crawler->filter('.achievement-cell a[href^="/en/achievements/puzzles_solved/info"]')->attr('aria-label');
         self::assertStringStartsWith('Puzzle Explorer, Silver, tier 2 of 5, Gold: Solve 500 distinct puzzles', $label);
         self::assertStringContainsString(' toward Gold', $label);
-        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf [role="progressbar"]')->count());
+        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf .progress-line')->count());
+        self::assertCount(0, $crawler->filter('.progress-line--you'), 'Not about the visitor: grey');
         self::assertSelectorNotExists('.achievements-filter');
 
         // The owner: the same, with their filter chips
@@ -174,6 +176,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::MEMBER_PAGE);
         $label = (string) $crawler->filter('.achievement-cell a[href^="/en/achievements/puzzles_solved/info"]')->attr('aria-label');
         self::assertStringStartsWith('Puzzle Explorer, Silver, tier 2 of 5, ', $label);
+        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf .progress-line--you')->count());
         self::assertStringContainsString(' toward Gold', $label);
     }
 
@@ -198,7 +201,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-achievements/' . PlayerFixture::PLAYER_REGULAR);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.player-tab.active', 'Achievements');
+        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertCount(0, $crawler->filter('.achievement-cell'));
     }
@@ -213,7 +216,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.player-tab[href^="/en/player-achievements/"]'));
+        self::assertCount(0, $crawler->filter('.page-tab[href^="/en/player-achievements/"]'));
     }
 
     public function testAPrivateMembersAchievementsAreForTheOwnerOnly(): void
@@ -238,7 +241,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.player-tab[href^="/en/player-achievements/"]'));
+        self::assertCount(0, $crawler->filter('.page-tab[href^="/en/player-achievements/"]'));
     }
 
     public function testTheShowcaseAndTheUserMenuLinkTheOwnPage(): void

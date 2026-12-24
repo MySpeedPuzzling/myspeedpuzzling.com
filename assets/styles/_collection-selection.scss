@@ -1,26 +1,45 @@
 // Selecting several puzzles on your own collection page (docs/features/collections/bulk-actions.md)
 
+// The forms' tick box (.field-choice) on the picture's top left corner: 44 px to touch, never as far as the picture's middle
+$select-check-touch: 44px;
+$select-check-size: 24px;
+
 .collection-select-check {
-    // Over the image's top left corner; the label is a 36 px tap target around the 1.25 rem box
+    // A picture higher than wide stands in the middle of its 84 px, so its corner is further in
+    --picture-in: calc(max(0, 1 - var(--picture-ratio, 1)) * 42px);
     position: absolute;
-    top: -10px;
-    left: -10px;
+    top: -14px;
+    left: calc(var(--picture-in) - 14px);
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: $select-check-touch;
+    height: $select-check-touch;
     margin: 0;
     cursor: pointer;
 
     .form-check-input {
-        width: 1.25rem;
-        height: 1.25rem;
+        width: $select-check-size;
+        height: $select-check-size;
         margin: 0;
+        border-width: 1.5px;
+        border-radius: 6px;
         cursor: pointer;
-        border: 2px solid $white;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+}
+
+// A phone's rows run edge to edge: the box stands whole on the picture, 6 px in from its corner
+@media (max-width: 575.98px) {
+    .collection-select-check {
+        top: -4px;
+        left: calc(var(--picture-in) - 4px);
+    }
+
+    // A box's own card (collections/_box_card) keeps its side room, so its corner is free as on a computer
+    .collection-box .collection-select-check {
+        top: -14px;
+        left: -14px;
     }
 }
 
@@ -112,7 +131,37 @@ body:has(.collection-selecting) .live-event-pill {
         animation-name: collection-selection-bar-in-phone;
 
         .collection-selection-actions {
+            min-width: 0;
             margin-left: auto;
+
+            // "Verschieben nach…" takes two lines before it pushes ⋯ off the screen
+            > .btn {
+                flex-shrink: 1;
+                line-height: 1.2;
+                white-space: normal !important;
+            }
+
+            > .dropup {
+                flex: none;
+            }
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        padding-inline: .5rem;
+
+        .collection-selection-bar-inner,
+        .collection-selection-actions {
+            gap: .25rem;
+        }
+
+        .collection-selection-actions > .btn {
+            --#{$prefix}btn-padding-x: .625rem;
+
+            > i,
+            > .own-icon {
+                display: none;
+            }
         }
     }
 }

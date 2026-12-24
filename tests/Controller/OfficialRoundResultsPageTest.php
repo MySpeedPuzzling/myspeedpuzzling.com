@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -25,6 +26,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class OfficialRoundResultsPageTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use QueryCountAssertions;
 
     private const string GROUP_A_URL = '/en/events/results-cup/results/group-a';
@@ -62,9 +65,10 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $rows->each(static fn (Crawler $row): string => $row->filter('.lb-name')->text()),
         );
         self::assertSame(
-            ['01:00:00', '01:10:00', '01:10:00', '850 of 1000 pieces · 150 missing'],
+            ['01:00:00', '01:10:00', '01:10:00', '850 of 1000 pieces'],
             $rows->each(static fn (Crawler $row): string => $row->filter('.lb-time-value')->text()),
         );
+        self::assertStringContainsString('150 missing', $rows->eq(3)->filter('.times-facts')->text());
 
         // The podium, the two qualified with the legend
         self::assertCount(3, $crawler->filter('[data-official-results] .lb-rank-podium'));
@@ -101,6 +105,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $details = $crawler->filter('details[data-round-player-times]');
         self::assertCount(1, $details);
+        self::assertFolds([''], $details);
         self::assertNull($details->attr('open'), 'The times puzzlers added are folded');
         self::assertSame('Times added by puzzlers (1)', $details->filter('summary')->text());
         self::assertCount(1, $details->filter('[data-round-result-status="finished"]'));
@@ -148,7 +153,8 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $rows->each(static fn (Crawler $row): string => trim($row->filter('[data-official-team-name]')->text())),
         );
         self::assertSame(['Anna Fast', 'Ben Steady'], $rows->eq(0)->filter('.lb-name')->each(static fn (Crawler $name): string => $name->text()));
-        self::assertSame('1700 of 2000 pieces · 300 missing', $rows->eq(2)->filter('.lb-time-value')->text());
+        self::assertSame('1700 of 2000 pieces', $rows->eq(2)->filter('.lb-time-value')->text());
+        self::assertStringContainsString('300 missing', $rows->eq(2)->filter('.times-facts')->text());
         $this->assertSelectorTextContains('[data-official-results] thead', 'Pair');
     }
 
@@ -175,7 +181,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $links->attr('href'),
         );
         self::assertSame(OfficialResultsFixture::ENTRY_A_ANNA, explode(':', (string) $links->closest('tr')?->attr('data-official-entry'))[1]);
-        self::assertStringContainsString('table-active-player', (string) $links->closest('tr')?->attr('class'));
+        self::assertStringContainsString('is-own', (string) $links->closest('tr')?->attr('class'));
 
         // The form it opens is this puzzle's entry: no cross to choose another one (add-form-change-puzzle.md)
         $form = $browser->request('GET', (string) $links->attr('href'));

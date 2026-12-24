@@ -591,7 +591,7 @@ SQL,
         self::assertResponseStatusCodeSame(303);
         $this->browser->followRedirect();
         // Sam plays for Sky Pieces (Competitive, substitute) and Tea and Tiles (Relaxed) - one link goes
-        self::assertSelectorTextContains('.alert-warning', 'Sam Stand-in');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'Sam Stand-in');
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
     }
 

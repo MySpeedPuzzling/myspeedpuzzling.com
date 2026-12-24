@@ -1,0 +1,29 @@
+{#
+    What stands in one line of a list behind ⋯ (DESIGN.md "The List Rule"): icon, words, small grey words under them or at the
+    end. Goes into the link or button with the class `dropdown-item`; one after which something is gone also has
+    `action-list-danger` and stands last, after a divider.
+
+    In a list where one thing is chosen (the order of a list) the chosen line has a tick in place of the icons and says
+    `aria-current="true"` itself; no line there has an icon.
+
+    Inputs:
+      - chosen (bool, optional): such a list - true on the line that is chosen, false on the others
+      - icon (without `chosen`): a name of _icon_named.html.twig; icon_look (optional): 'line' (default) | 'on' (filled, as grey as the others)
+      - label: the words
+      - note (null|string, optional): small and grey under the words
+      - members (bool, optional): for members only - a lock at the end
+      - end (null|string of HTML, optional): something else at the end (_label.html.twig)
+#}
+<span class="action-list-icon">
+    {%- if chosen is defined -%}
+        {%- if chosen %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% endif -%}
+    {%- else -%}
+        {{ include('_icon_named.html.twig', {name: icon, look: icon_look|default('line')}, with_context = false) }}
+    {%- endif -%}
+</span>
+<span class="action-list-words">
+    {{- label -}}
+    {%- if note|default(null) %}<small>{{ note }}</small>{% endif -%}
+</span>
+{%- if members|default(false) %}<span class="action-list-end">{{ own_icon('lock', 'line') }}<span class="visually-hidden">{{ 'membership.modal.title'|trans }}</span></span>{% endif -%}
+{%- if end|default(null) %}<span class="action-list-end">{{ end|raw }}</span>{% endif -%}

@@ -21,7 +21,6 @@
     {% set store_billed = membership and membership.billingSource.isStore %}
     {% set own_store_billed = store_billed and store_component and membership.billingSource.value == app_store.value %}
     {% set store_state = store_billed ? membership.storeSubscriptionState : null %}
-    {% set payment_problem = own_store_billed and store_state is not null and store_state.value in ['grace', 'billing_retry'] %}
 
     <div class="membership-page pb-5" data-testid="native-membership"
         {%- if store_component %}
@@ -47,9 +46,7 @@
         {%- endif %}>
         <h1 class="membership-title mb-3">{{ 'native_app.membership.title'|trans }}</h1>
 
-        {% if store_component %}
-            {{ include('membership/_store_notices.html.twig', {notices: notices|default([]), app_store: app_store}) }}
-        {% endif %}
+        {{ include('membership/_page_notice.html.twig', {notice: notice, in_app: true}, with_context = false) }}
 
         <div class="card membership-offer mb-4">
             <div class="card-body">
@@ -73,8 +70,8 @@
 
                 {% if store_component and membership and not membership.hasLifetimeGrant %}
                     {% if own_store_billed %}
-                        {% if payment_problem %}
-                            <div class="alert alert-warning mt-3 mb-0" data-testid="store-payment-problem">{{ 'native_app.membership.store_payment_problem'|trans({'%store%': app_store.brandName}) }}</div>
+                        {% if notice is not null and notice.kind.value == 'payment_problem' %}
+                            {# The notice above says it; the button below leads there #}
                         {% elseif store_state is not null and store_state.value == 'pending' %}
                             <p class="mt-3 mb-0">{{ 'native_app.membership.store_pending'|trans }}</p>
                         {% elseif is_active and membership.endsAt is null %}
@@ -89,7 +86,7 @@
                 {% endif %}
 
                 {% if store_component %}
-                    <div class="alert alert-warning mt-3 mb-0" role="status" hidden data-store-subscription-target="message"></div>
+                    {{ include('membership/_store_message.html.twig', with_context = false) }}
 
                     <div class="d-flex flex-column gap-2 mt-3">
                         {% if own_store_billed %}
@@ -99,11 +96,13 @@
                             </button>
                         {% endif %}
 
-                        <button type="button" class="btn btn-link btn-sm" data-testid="store-restore"
-                                data-store-subscription-target="restoreButton"
-                                data-action="store-subscription#restore">
-                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
-                        </button>
+                        <p class="small text-center my-2">
+                            <button type="button" class="link-button link-button--quiet" data-testid="store-restore"
+                                    data-store-subscription-target="restoreButton"
+                                    data-action="store-subscription#restore">
+                                <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
+                            </button>
+                        </p>
                     </div>
                 {% endif %}
             </div>

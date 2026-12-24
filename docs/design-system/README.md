@@ -13,7 +13,7 @@ Visual identity and style reference for MySpeedPuzzling.com.
 
 | Name | Hex | CSS Variable | Usage |
 |------|-----|-------------|-------|
-| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Links, buttons, badges, table headers, active navigation, CTA elements |
+| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Links, buttons, badges, active navigation, CTA elements |
 | **Accent (Indigo)** | `#4e54c8` | `$accent` | List markers, secondary interactive elements |
 | **Info (Sky blue)** | `#69b3fe` | `$info` | Informational badges, secondary accents |
 | **Success (Soft green)** | `#42d697` | `$success` | Success states, positive indicators |
@@ -109,16 +109,52 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 
 - One look everywhere: white, 14 px corners, the soft dark blue double shadow `$shadow-card`, no line around it
 - Bootstrap's `.card` is that card (`assets/styles/components/_card.scss`); the helpers `.shadow`, `.shadow-sm`, `.shadow-lg` on it
-  change nothing, so a new card is just `class="card"`. A box that cannot be a `.card` takes `@include white-card`
-- Where a card has to stand out (a big moment in the feed, "Today in the community" and the three feature cards on the guests'
+  change nothing, so a card is just `class="card"` (`CardFrameGuardTest`). A box that cannot be a `.card` takes `@include white-card`
+- Where a card has to stand out ("Today in the community" and the three feature cards on the guests'
   home): `@include white-card-big`, 16 px corners and `$shadow-card-big`. In a scroll area it needs ~40 px below
 - A scroll area around cards clips their shadow: leave ~14 px of padding and take it back with a negative margin
   (`.ev-rail`, `.hf-rail`)
 - Thin grey lines only between its own parts (`.card-header`, `.card-footer`, a list inside)
+- A list that stands on its own is one card with lines between its rows: `class="card list-group list-group-flush"`
+- Help inside a card or a form is a grey tile: `class="grey-tile"` (`$gray-200`, 10 px corners, flat)
+- No coloured frames and no tinted ground on a card; `CardFrameGuardTest` holds the exceptions with their reason
 - No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
 - A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
 - Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
+
+### A sheet from the bottom
+
+A Bootstrap window comes from the bottom on a phone by itself (`_window.scss`). A sheet of another kind (the filters, the list
+behind ⋯, a player's card, the scanner's sheets) says in its own file when it is open:
+
+```scss
+@include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
+```
+
+Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
+everything, so a sheet from the bottom is better no `<dialog>`.
+
+### Shadows, rings and bars
+
+All in `assets/styles/_variables.scss`. Take the name that says what the thing is, not the one that looks close; nothing fits:
+ask before typing a new value. Always our dark blue; black only under the dark message and round a flag.
+
+| What it is | Name |
+|---|---|
+| A white card; one that has to stand out | `$shadow-card`; `$shadow-card-big` |
+| A window, a sheet from the bottom, the list behind ⋯ | `$shadow-window`, `$shadow-sheet`, `$shadow-action-list` |
+| The floating message, dark | `$shadow-floating` |
+| A white pill that floats over the page; under the mouse | `$shadow-pill`; `$shadow-pill-hover` |
+| A puzzle's picture in a row; a round button on a picture | `$shadow-picture`; `$shadow-disc` |
+| The one big picture of a page: a result's, the picture editor's | `$shadow-picture-big` |
+| The dark cards of the month and of Puzzled | `$shadow-recap` |
+| The gap round a face or a picture that lies on another | `$ring-white` |
+| The thin edge of a flag | `$ring-flag` |
+| Chosen: the coral line inside; with the lift of a switch's plate | `$line-chosen`; `$shadow-chosen` |
+| A quiet grey edge inside a tile or a chip | `$line-inside` |
+| The bar at the side of a row: this is you, or next | `$bar-coral` |
 
 ### Buttons
 
@@ -133,6 +169,17 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
   buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden;
   `.btn-icon-md-until-xxl`: only between the two
+- **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" outside a form) beside or
+  under another button, and "Select all". In a form it is the `cancel` of `form/_end.html.twig`. What leads to another page
+  ("How the import works") is a link, never this
+- **A word that does something** (`.link-button`, on an `<a>` or a `<button>`): inside a sentence or a line, it looks like every
+  link. `.link-button--quiet`: dark and underlined, what can be done in a row but need not be ("Withdraw", "Not this person")
+- **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 px in the Android app) around what is
+  drawn smaller. The two classes above have it already
+- **A row of such buttons that can wrap** (`.btn-hit-row` around them): its lines stand just far enough apart (9 px, 13 px in the
+  Android app) that no two hit areas overlap
+- **Two parts in a button's words** (`.btn-facts` around two spans, "Continue to payment · €6.00 / month"): the style draws the dot
+  between them, and none when they stand on two lines
 - **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
 - **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
 - **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,
@@ -150,7 +197,8 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 - **Icon above the word** where it pictures the thing: `icon` for our own set (`one`, `pair`, `team`, `time`, `relax`, `list`);
   the stylesheet makes the chosen one solid red, `icon_look` is the look of the others (plain line, or `off` = soft filling);
   `glyph` for a Bootstrap icon our set has no drawing of. All parts are equally wide. Time periods have none.
-- An option with nothing in it is dimmed; its count stays readable as 0
+- An option with nothing in it is dimmed; its count stays readable as 0. `waiting` = how many wait for you behind it, white on
+  coral like in the tabs
 - On a phone it takes the whole line, `fit: true` keeps it as wide as its words. `wide: true` (the add and edit form)
   takes the whole line on a computer too. Words wrap when they must, they are never cut.
 - The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-checked`, `aria-selected`,
@@ -166,11 +214,19 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 
 ### Tables
 
-- **Header row**: Solid coral-salmon `#fe696a` background with white text
-- Clean rows with subtle alternating background (`#fdfdfd`)
-- Horizontal scrolling on mobile via `.table-responsive`
-- Ranking numbers in left column
-- Generous row padding for readability
+Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss`), in a `small-table-card` or inside a card:
+
+- A quiet grey line of column names (12 px), thin lines between the rows, the first column the strongest. No stripes, no
+  colour under the mouse, no coloured head (`SmallTableGuardTest`).
+- `small-table-numbers`: everything after the first column on the right, digits of one width.
+- `small-table-folds`: more columns than a phone has room for. In a narrow card the first two stay, the others follow under
+  them as "Middle 50% 2h 36min – 4h 14min", the name from the cell's `data-label` (empty: that cell is left out there). It
+  stays one table, so a screen reader hears every cell once: `role` on the table, its row groups, rows, heads and cells, because
+  the folded ones give up their table boxes. Four short columns still fit a 320 px phone without it.
+- `small-table-tight` for many short lines, `small-table-lit` on the row the page is about.
+- Nothing scrolls sideways. On a phone the card runs from edge to edge.
+
+Who solved it and how fast is the list of times (`docs/features/list-of-times.md`).
 
 ### Tabs
 
@@ -230,7 +286,7 @@ A **stopwatch merged with a jigsaw puzzle piece** - the two core concepts of spe
 1. **Light and airy** - White-dominant with coral accents, never dark or heavy
 2. **Rounded and friendly** - Rubik font, rounded corners, soft shadows, no sharp edges
 3. **Information-dense but not cluttered** - Good use of hierarchy, spacing, and progressive disclosure
-4. **Consistent coral accent** - The coral-salmon color ties everything together as the single brand color that appears in buttons, links, badges, table headers, and the logo
+4. **Consistent coral accent** - The coral-salmon color ties everything together as the single brand color that appears in buttons, links, badges, and the logo
 5. **Photography as content** - Puzzle box images are the main visual content; UI chrome stays minimal and lets the colorful puzzle images shine
 
 ### What the Design is NOT

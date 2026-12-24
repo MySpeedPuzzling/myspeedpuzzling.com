@@ -107,7 +107,6 @@ final class AchievementDetailController extends AbstractController
             'countries' => CountryFilterOptions::fromCodes($this->getAchievementHolders->countries($badgeType), $request->getLocale()),
             'selected_country' => $country,
             'more_step' => self::MORE_STEP,
-            'max_shown' => self::MAX_SHOWN,
         ]);
 
         // An expanded list is a state of the page, not a page of its own

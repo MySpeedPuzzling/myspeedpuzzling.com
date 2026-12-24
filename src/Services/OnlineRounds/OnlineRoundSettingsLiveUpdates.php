@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use Symfony\Component\Mercure\HubInterface;
@@ -37,6 +38,7 @@ final readonly class OnlineRoundSettingsLiveUpdates
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineAccessLight $onlineAccessLight,
         private LoggerInterface $logger,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -54,7 +56,7 @@ final readonly class OnlineRoundSettingsLiveUpdates
                 return null;
             }
 
-            $settingsHash = OnlineParticipantSettings::of($onlineRound)->hash();
+            $settingsHash = OnlineParticipantSettings::of($onlineRound, $this->onlineStageSettingsRepository->switchesOf($onlineRound->round->competition->id->toString())->spectatorsAllowed)->hash();
             $roundId = $onlineRound->round->id->toString();
 
             $this->hub->publish(new Update(

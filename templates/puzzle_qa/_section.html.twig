@@ -37,7 +37,7 @@
         <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
         <div class="qa-card">
             {% if section.isEmpty() %}
-                <p class="qa-empty">{{ 'puzzle_qa.empty'|trans }}</p>
+                {{ include('_status_line.html.twig', {icon: 'comment', text: 'puzzle_qa.empty'|trans, testid: 'puzzle-qa-empty'}, with_context = false) }}
             {% endif %}
             {% if section.tips is not empty %}
                 <ol class="qa-list list-unstyled mb-0" aria-label="{{ 'puzzle_qa.tips'|trans }}">

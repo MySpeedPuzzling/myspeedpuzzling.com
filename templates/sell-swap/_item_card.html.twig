@@ -7,7 +7,7 @@
 <div class="card offer-card offer-card--list{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
-        <label class="collection-select-check">
+        <label class="collection-select-check"{% if item.imageRatio is not null %} style="--picture-ratio: {{ item.imageRatio }}"{% endif %}>
             <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
                    aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
                    data-collection-selection-target="checkbox"
@@ -15,7 +15,7 @@
         </label>
     {% endif %}
     {% if buyer_selectable|default(false) %}
-        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.sellSwapListItemId, seller_id: seller_id, puzzle_name: item.puzzleName}) }}
+        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.sellSwapListItemId, seller_id: seller_id, puzzle_name: item.puzzleName, ratio: item.imageRatio}) }}
     {% endif %}
 
     <div class="offer-head">
@@ -42,7 +42,7 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ item.reserved ? ' offer-top--reserved' }}">
                     {% if item.reserved %}{{ offer_price }}{% endif %}
-                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
                     {% if not item.reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
@@ -75,57 +75,20 @@
 
         {% if isOwnProfile %}
             <div class="dropdown offer-menu" data-testid="listing-own-menu">
-                <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                        type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
-                    <i class="ci-menu" aria-hidden="true"></i>
+                <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
+                    <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                        <a class="dropdown-item"
-                           href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}?context=list"
-                           data-turbo="true"
-                           data-turbo-frame="modal-frame">
-                            <i class="bi bi-pencil me-1"></i> {{ 'edit_my_puzzle_offer'|trans }}
-                        </a>
-                    </li>
-                    {% if item.reserved %}
-                        <li>
-                            <form action="{{ path('sell_swap_remove_reservation', {itemId: item.sellSwapListItemId}) }}" method="post" data-turbo="true">
-                                <input type="hidden" name="context" value="list">
-                                <button type="submit" class="dropdown-item">
-                                    <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                    {% if item.reservedForPlayerName is not null %}
-                                        <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                    {% endif %}
-                                </button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li>
-                            <a class="dropdown-item text-warning"
-                               href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context=list"
-                               data-turbo="true"
-                               data-turbo-frame="modal-frame">
-                                <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                            </a>
-                        </li>
-                    {% endif %}
-                    <li>
-                        <a class="dropdown-item text-success"
-                           href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context=list"
-                           data-turbo="true"
-                           data-turbo-frame="modal-frame">
-                            <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                        </a>
-                    </li>
-                    <li>
-                        <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post" data-turbo="true">
-                            <input type="hidden" name="context" value="list">
-                            <button type="submit" class="dropdown-item text-danger">
-                                <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                            </button>
-                        </form>
-                    </li>
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
+                    {{ include('sell-swap/_own_offer_lines.html.twig', {
+                        item_id: item.sellSwapListItemId,
+                        puzzle_id: item.puzzleId,
+                        reserved: item.reserved,
+                        reserved_for: item.reservedForPlayerName,
+                        context: 'list',
+                        edit_url: path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) ~ '?context=list',
+                        edit_label: 'edit_my_puzzle_offer'|trans,
+                        edit_in_window: true,
+                    }, with_context = false) }}
                 </ul>
             </div>
         {% elseif logged_user.profile is not null %}

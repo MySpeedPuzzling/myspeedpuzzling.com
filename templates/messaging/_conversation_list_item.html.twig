@@ -27,7 +27,7 @@
         {% endif %}
 
         {% if conversation.lastMessageSystemType %}
-            <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}><i class="bi bi-info-circle me-1"></i>{{ ('messaging.system.preview.' ~ conversation.lastMessageSystemType)|trans }}</div>
+            <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}>{{ own_icon('info', 'line', 'bi me-1') }}{{ ('messaging.system.preview.' ~ conversation.lastMessageSystemType)|trans }}</div>
         {% elseif conversation.lastMessagePreview %}
             <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}>{% if conversation.lastMessageSentByMe %}<span class="text-muted fw-normal">{{ 'messaging.you_prefix'|trans }}</span> {% endif %}{{ conversation.lastMessagePreview }}</div>
         {% endif %}
@@ -58,7 +58,7 @@
                     </span>
                 {% elseif conv_rating.canRate %}
                     <a href="{{ path('rate_transaction', {soldSwappedItemId: conv_rating.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.conversationId})}) }}"
-                       class="btn btn-outline-warning btn-sm mt-1 position-relative" style="font-size: 0.65rem; z-index: 1;"
+                       class="btn btn-outline-primary btn-sm btn-hit mt-1" style="z-index: 1;"
                        data-turbo="true"
                        data-turbo-frame="modal-frame">
                         <i class="bi bi-star me-1"></i>{{ 'messaging.rate_pending'|trans }}

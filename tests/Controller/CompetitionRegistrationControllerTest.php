@@ -115,6 +115,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertSelectorTextContains('[data-registration-card]', '#1');
+        self::assertSelectorTextSame('[data-registration-card] .progress-line__number', 'Full');
     }
 
     public function testRegistrationClosedMeanwhileIsRefused(): void
@@ -132,7 +133,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects(self::NATIONALS_PAGE);
         self::assertSame(0, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, self::NATIONALS));
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'closed');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'closed');
     }
 
     public function testEventPageOfAManagedEventShowsTheRegistrationCard(): void
@@ -166,7 +167,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::JOIN);
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'The form expired');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'The form expired');
         self::assertSame(0, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, self::NATIONALS));
     }
 
@@ -184,13 +185,14 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::NATIONALS_PAGE);
         self::assertSelectorTextContains('[data-registration-leave="paid"]', 'the organiser keeps the record of your payment');
+        self::assertSelectorCount(2, '[data-registration-leave] .btn-delete');
 
         // A bare POST (no token) cancels nothing
         $browser->request('POST', '/en/leave-event/' . self::NATIONALS);
         self::assertResponseRedirects(self::NATIONALS_PAGE);
         self::assertSame('paid', $this->statusOf(PlayerFixture::PLAYER_ADMIN));
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'The form expired');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'The form expired');
 
         $browser->submit($crawler->filter('[data-registration-leave] form')->form());
 

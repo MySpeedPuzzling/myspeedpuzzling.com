@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -79,6 +80,7 @@ readonly final class OnlineRoundSetUp
      *
      * @throws OnlineDetectionModeLocked
      * @throws OnlineCameraModeLocked
+     * @throws OnlineExtraTimeLocked
      */
     public function changeSettings(OnlineRound $onlineRound, UpdateOnlineRoundSettings $settings, DateTimeImmutable $now): bool
     {
@@ -90,6 +92,13 @@ readonly final class OnlineRoundSetUp
         // The simple timer has no detection - its forced `off` is no change asked for
         if ($onlineRound->usesCamera() && $settings->detectionMode !== $onlineRound->detectionMode && $onlineRound->detectionModeLockedAt($now)) {
             throw new OnlineDetectionModeLocked();
+        }
+
+        // Extra time (extra-time.md): fixed from the start like the camera mode - the same value is no change
+        $extraMinutes = $settings->extraMinutes === 0 ? null : $settings->extraMinutes;
+
+        if ($settings->extraMinutes !== null && $extraMinutes !== $onlineRound->extraMinutes && $onlineRound->extraTimeLockedAt($now)) {
+            throw new OnlineExtraTimeLocked();
         }
 
         $switchedToAutomatic = $settings->confirmation === OnlineConfirmation::Automatic && $onlineRound->confirmsAutomatically() === false;
@@ -114,6 +123,10 @@ readonly final class OnlineRoundSetUp
 
         if ($settings->unofficialDays !== null) {
             $onlineRound->changeUnofficialDays($settings->unofficialDays);
+        }
+
+        if ($settings->extraMinutes !== null) {
+            $onlineRound->changeExtraTime($extraMinutes);
         }
 
         // Never locked: the step is informative, a page that never tapped it gets ready by itself (ready-step.md)

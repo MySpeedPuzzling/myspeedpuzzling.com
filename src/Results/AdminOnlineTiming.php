@@ -30,6 +30,8 @@ readonly final class AdminOnlineTiming
         // join-link.md §3.1, §3.2
         public string $cameraMode = 'required',
         public string $confirmation = 'review',
+        // Extra time after the limit (extra-time.md) - null = off
+        public null|int $extraMinutes = null,
     ) {
     }
 
@@ -46,6 +48,7 @@ readonly final class AdminOnlineTiming
             recordingEnabled: $onlineRound->recordingEnabled,
             cameraMode: $onlineRound->cameraMode->value,
             confirmation: $onlineRound->confirmation->value,
+            extraMinutes: $onlineRound->extraMinutes,
         );
     }
 
@@ -64,6 +67,7 @@ readonly final class AdminOnlineTiming
      *     online_recording_enabled?: null|bool,
      *     online_camera_mode?: null|string,
      *     online_confirmation?: null|string,
+     *     online_extra_minutes?: null|int,
      *     ...
      * } $row
      */
@@ -86,11 +90,12 @@ readonly final class AdminOnlineTiming
             recordingEnabled: ($row['online_recording_enabled'] ?? false) === true,
             cameraMode: (string) ($row['online_camera_mode'] ?? 'required'),
             confirmation: (string) ($row['online_confirmation'] ?? 'review'),
+            extraMinutes: $row['online_extra_minutes'] ?? null,
         );
     }
 
     /**
-     * @return array{enabledAt: string, detectionMode: string, unfinishedMeasure: string, missingPieceRule: string, videoEnabled: bool, participantsSeeEachOther: bool, studioEnabled: bool, recordingEnabled: bool, cameraMode: string, confirmation: string}
+     * @return array{enabledAt: string, detectionMode: string, unfinishedMeasure: string, missingPieceRule: string, videoEnabled: bool, participantsSeeEachOther: bool, studioEnabled: bool, recordingEnabled: bool, cameraMode: string, confirmation: string, extraMinutes: null|int}
      */
     public function toArray(): array
     {
@@ -105,6 +110,7 @@ readonly final class AdminOnlineTiming
             'recordingEnabled' => $this->recordingEnabled,
             'cameraMode' => $this->cameraMode,
             'confirmation' => $this->confirmation,
+            'extraMinutes' => $this->extraMinutes,
         ];
     }
 }

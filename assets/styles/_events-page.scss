@@ -86,8 +86,8 @@
     &:focus {
         outline: none;
         background: $white;
-        border-color: $primary;
-        box-shadow: 0 0 0 3px rgba($primary, .25);
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
     }
 }
 
@@ -249,7 +249,7 @@
 .ev-list-view > [data-ev-section="your"] { order: 0; }
 .ev-list-view > .ev-agenda { order: 1; }
 .ev-list-view > .ev-search-past,
-.ev-list-view > .ev-search-nothing { order: 2; }
+.ev-list-view > [data-events-page-target="searchNothing"] { order: 2; }
 .ev-list-view > .ev-series { order: 3; }
 .ev-list-view > .ev-archive { order: 4; }
 .ev-list-view > .ev-foot { order: 5; }
@@ -336,7 +336,6 @@
     color: $ev-muted;
 }
 
-.ev-series-lines,
 .ev-your-list,
 .ev-rail-list,
 .ev-sheet-group ul {
@@ -402,14 +401,12 @@
 
 .ev-your-name {
     @include ev-stretched-link;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
     color: $ev-ink;
     font-size: .875rem;
     font-weight: 500;
     line-height: 1.3;
+    @include ev-whole-name;
 
     &:hover {
         color: $ev-coral-ink;
@@ -417,23 +414,21 @@
 }
 
 .ev-your-edition,
+.ev-your-place,
 .ev-your-meta {
     display: block;
     font-size: .75rem;
     line-height: 1.35;
 }
 
-.ev-your-edition {
+.ev-your-edition,
+.ev-your-place {
     color: $ev-ink-2;
 }
 
 .ev-your-meta {
     margin-top: .125rem;
     color: $ev-muted;
-
-    .ev-when {
-        text-align: left;
-    }
 }
 
 // "6 looking for a partner" under one of the viewer's events - the way into its partner finder
@@ -442,7 +437,7 @@
     align-items: center;
     gap: .3125rem;
     margin-top: .25rem;
-    color: #d63c42;
+    color: $primary-ink;
     font-size: .75rem;
     font-weight: 500;
     text-decoration: none;
@@ -527,7 +522,7 @@
 // ---- series directory -----------------------------------------------------------------------------------------------
 
 .ev-subhead {
-    margin: .875rem 0 0;
+    margin: .875rem 0 .5rem;
     color: $ev-muted;
     font-size: .75rem;
     font-weight: 600;
@@ -540,26 +535,21 @@
     letter-spacing: 0;
 }
 
+// The list itself: .ev-rows (_event-parts.scss)
 .ev-series-lines {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-
     @include media-breakpoint-up(lg) {
+        display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        column-gap: 1.75rem;
     }
 }
 
 .ev-series-line {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: .5rem;
-    align-items: center;
-    min-height: 56px;
-    padding: .375rem 0;
-    border-bottom: 1px solid $ev-line;
-    font-size: .875rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: .5rem;
+    align-items: start;
+    padding: .625rem .75rem;
 
     &:hover .ev-series-name {
         color: $ev-coral-ink;
@@ -567,6 +557,11 @@
 
     .label-pill {
         margin-top: .125rem;
+    }
+
+    // The star's drawing stands beside the first line of the name, its 44px reach further
+    .ev-row-actions {
+        margin-top: -.6875rem;
     }
 }
 
@@ -576,21 +571,18 @@
 
 .ev-series-name {
     @include ev-stretched-link;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
     color: $ev-ink;
     font-weight: 500;
     line-height: 1.3;
+    @include ev-whole-name;
 }
 
 .ev-series-sub {
-    display: flex;
-    gap: .3em;
-    min-width: 0;
+    @include ev-flow(".ev-place, .ev-series-count, .ev-series-next");
+    margin-top: .125rem;
     color: $ev-muted;
-    font-size: .75rem;
+    font-size: .8125rem;
     white-space: nowrap;
 }
 
@@ -599,18 +591,15 @@
 }
 
 .ev-series-next {
-    color: $ev-muted;
-    font-size: .75rem;
-    text-align: right;
-    white-space: nowrap;
-}
-
-.ev-series-next-next,
-.ev-series-next-live {
-    color: $ev-sky-ink;
+    color: $ev-ink-2;
 }
 
 // ---- archive and past lines -----------------------------------------------------------------------------------------
+
+// Found past events: their dates with the year
+.ev-search-past {
+    --ev-line-date: 5.5rem;
+}
 
 .ev-years {
     display: flex;
@@ -727,6 +716,10 @@ html.ev-sheet-open {
     }
 }
 
+@include media-breakpoint-down(lg) {
+    @include sheet-behind-the-menu('.ev-sheet:is(.is-open, :target)');
+}
+
 .ev-sheet-panel {
     display: flex;
     flex-direction: column;
@@ -736,7 +729,7 @@ html.ev-sheet-open {
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: 18px 18px 0 0;
     background: $white;
-    box-shadow: 0 8px 24px rgba($black, .2);
+    box-shadow: $shadow-sheet;
 
     &:focus {
         outline: none;

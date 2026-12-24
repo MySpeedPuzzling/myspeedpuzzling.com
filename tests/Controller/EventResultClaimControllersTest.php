@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -85,6 +86,7 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertStringContainsString(self::TRACKERLESS_EVENT_NAME, $content);
         self::assertCount(1, $crawler->filter('[data-testid="event-result-claim-form"]'));
         self::assertCount(1, $crawler->filter('input[name="first_try"]'));
+        $this->assertTheFootSends($crawler, 'event-result-claim-form');
         self::assertCount(0, $crawler->filter('[data-testid="event-result-same-result"]'), 'No own result near the event day - no question');
     }
 
@@ -111,6 +113,11 @@ final class EventResultClaimControllersTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="refresh">', $content);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals));
+
+        // Theirs already: nothing to send, so no foot
+        $crawler = $this->browser->request('GET', '/en/event-result/' . $pals->id->toString() . '/claim', server: self::MODAL);
+        self::assertCount(1, $crawler->filter('.modal-body [data-testid="event-result-already-yours"]'));
+        self::assertCount(0, $crawler->filter('.modal-footer'));
         self::assertTrue($this->database()->fetchOne('SELECT first_attempt FROM puzzle_solving_time WHERE id = :id', ['id' => $pals->id->toString()]));
     }
 
@@ -177,6 +184,69 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testPairsAndTeamsCountsTheUnclaimedSpotsInTheTeamAndShowsNobodyWithoutAName(): void
+    {
+        [$pals] = $this->seed();
+        $timeId = $pals->id->toString();
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_REGULAR));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame('4 puzzlers', $this->membersOfPuzzlePals());
+
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ', +2', $this->membersOfPuzzlePals());
+
+        // A new time of a team that is not whole would be saved smaller: no "Add time" on the card or on the team's page,
+        // and an old address of it opens the form with nobody filled in - each of them is there for a whole team
+        $teamId = $this->database()->fetchOne('SELECT puzzling_team_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertIsString($teamId);
+        self::assertSame([false, false, 0], $this->newTimeOf($teamId));
+        // Renamed away, the heading says who is known and how many more
+        $this->database()->executeStatement('UPDATE puzzling_team SET name = NULL WHERE id = :id', ['id' => $teamId]);
+        self::assertStringEndsWith(', +2', trim($this->browser->request('GET', '/en/teams/' . $teamId)->filter('h1')->text()));
+
+        $this->database()->executeStatement("UPDATE puzzling_team_member SET guest_name = 'Guest ' || position, member_key = 'g:guest ' || position WHERE team_id = :id AND player_id IS NULL", ['id' => $teamId]);
+        self::assertSame([true, true, 3], $this->newTimeOf($teamId));
+        $this->database()->executeStatement("UPDATE puzzling_team_member SET guest_name = NULL, member_key = 'a:' || position WHERE team_id = :id AND player_id IS NULL", ['id' => $teamId]);
+
+        // Nobody to rename or link among those without an account
+        $guests = $this->browser->request('GET', '/en/pairs-and-teams?show=guests');
+        self::assertResponseIsSuccessful();
+        self::assertNotContains('', $guests->filter('[data-testid="guest-name"]')->each(static fn (Crawler $name): string => trim($name->text())));
+        self::assertCount(0, $guests->filter('[data-guest-key^="a:"]'));
+    }
+
+    /**
+     * The people nobody has claimed yet have no name and no code: the add form's picker offers none of them (it would put
+     * an empty place into its sentences and save a smaller team), while the result keeps their spots - no edit reaches it
+     */
+    public function testTheUnclaimedSpotsAreNobodyToPickAndTheResultKeepsThem(): void
+    {
+        [$pals] = $this->seed();
+        $timeId = $pals->id->toString();
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_REGULAR));
+        $snapshot = $this->database()->fetchOne('SELECT team::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', '/en/my-co-puzzlers.json');
+        self::assertResponseIsSuccessful();
+        /** @var array{teams: list<array{name: null|string, members: list<string>}>, people: list<array{key: string, label: string}>} $payload */
+        $payload = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertNotContains('', array_map(trim(...), array_column($payload['people'], 'label')));
+        // The picker sees by the three keys it knows nobody for that the team is not whole
+        $members = array_column($payload['teams'], 'members', 'name')['Puzzle Pals'] ?? [];
+        self::assertCount(3, $members);
+        self::assertSame([], array_intersect($members, array_column($payload['people'], 'key')));
+
+        // Saving is refused before anything is read from the form, the spots stay as they were
+        $this->browser->request('POST', '/en/edit-time/' . $timeId, ['group_players' => []]);
+        self::assertResponseRedirects();
+        self::assertStringContainsString($timeId, (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame($snapshot, $this->database()->fetchOne('SELECT team::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertSame(3, $this->anonymousCount($timeId));
+    }
+
     public function testEditAndDeleteOfAnImportedResultLeadToRemoveFromMyProfile(): void
     {
         [$pals] = $this->seed();
@@ -207,7 +277,7 @@ final class EventResultClaimControllersTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/event-result/' . $timeId . '/remove-from-profile', server: self::MODAL);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="event-result-release-form"]'));
+        $this->assertTheFootSends($crawler, 'event-result-release-form');
 
         $this->browser->request('POST', '/en/event-result/' . $timeId . '/remove-from-profile', ['_token' => 'csrf-token'], server: self::MODAL);
         self::assertResponseIsSuccessful();
@@ -338,6 +408,7 @@ final class EventResultClaimControllersTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, server: self::MODAL);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('textarea[name="reason"]'));
+        $this->assertTheFootSends($crawler, 'event-result-remove-form');
 
         $this->browser->request('POST', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, ['_token' => 'csrf-token', 'reason' => 'Not on the sheet'], server: self::MODAL);
         self::assertResponseIsSuccessful();
@@ -358,6 +429,47 @@ final class EventResultClaimControllersTest extends WebTestCase
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Puzzle Pals', 3600),
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Corner Crew', 3000),
         ];
+    }
+
+    private function membersOfPuzzlePals(): string
+    {
+        $crawler = $this->browser->request('GET', '/en/pairs-and-teams?show=teams');
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('.pairs-and-teams-card')->reduce(static fn (Crawler $card): bool => trim($card->filter('[data-testid="team-title"]')->text()) === 'Puzzle Pals');
+        self::assertCount(1, $card);
+
+        return trim($card->filter('[data-testid="team-members"]')->text());
+    }
+
+    /**
+     * @return array{bool, bool, int} "Add time" on the card, on the team's page, and how many people its address fills in
+     */
+    private function newTimeOf(string $teamId): array
+    {
+        $address = '/puzzle-add?team=' . $teamId;
+        $card = $this->browser->request('GET', '/en/pairs-and-teams?show=teams')->filter('.pairs-and-teams-card[data-team-id="' . $teamId . '"]');
+        self::assertCount(1, $card);
+        $page = $this->browser->request('GET', '/en/teams/' . $teamId);
+        self::assertResponseIsSuccessful();
+        $form = $this->browser->request('GET', '/en' . $address);
+        self::assertResponseIsSuccessful();
+
+        return [
+            $card->filter('a[href$="' . $address . '"]')->count() === 1,
+            $page->filter('a[href$="' . $address . '"]')->count() >= 1,
+            $form->filter('input[name="group_players[]"]')->count(),
+        ];
+    }
+
+    /** The window is as high as what is in it, and its button, outside the form, sends the form of its body */
+    private function assertTheFootSends(Crawler $crawler, string $form): void
+    {
+        self::assertCount(1, $crawler->filter('[data-modal-scrollable]:not([data-modal-sheet])'));
+        self::assertSame(
+            $crawler->filter('.modal-body [data-testid="' . $form . '"]')->attr('id'),
+            $crawler->filter('.modal-footer button[type="submit"]')->attr('form'),
+        );
+        self::assertCount(1, $crawler->filter('button[type="submit"]'), 'Not once more under the text');
     }
 
     private function trackerOf(PuzzleSolvingTime $time): null|string

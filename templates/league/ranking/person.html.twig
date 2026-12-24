@@ -9,7 +9,7 @@
 {% block content %}
     <p class="mb-2"><a href="{{ path('league_detail', {slug: head.slug}) }}" class="web-back"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ head.name }}</a></p>
     <div class="rk-page" data-ranking-person-page>
-        <h1 class="h3 mb-1 text-break">{{ person.name }}</h1>
+        <h1 class="page-title mb-1 text-break">{{ person.name }}</h1>
         <p class="rk-sub">
             {%- if person.row.place is not null -%}
                 {{ 'league_ranking.person.ranked'|trans({'%place%': person.row.place}) }}

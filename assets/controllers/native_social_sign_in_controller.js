@@ -21,7 +21,7 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 export default class extends BridgeComponent {
     static component = 'social-sign-in';
 
-    static targets = ['message', 'button'];
+    static targets = ['message', 'words', 'button'];
 
     static values = {
         beginUrl: String,
@@ -124,7 +124,7 @@ export default class extends BridgeComponent {
         this.setBusy(false);
 
         if (this.hasMessageTarget) {
-            this.messageTarget.textContent = message || this.failedMessageValue;
+            this.wordsTarget.textContent = message || this.failedMessageValue;
             this.messageTarget.hidden = false;
         }
     }

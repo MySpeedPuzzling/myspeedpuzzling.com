@@ -1,0 +1,256 @@
+// How far something is: one bar, its number beside it (templates/_progress.html.twig, docs/design-system/progress.md).
+// Coral is about you, grey is not.
+
+.progress-line {
+    display: block;
+}
+
+.progress-line__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    margin-bottom: .375rem;
+}
+
+// On one line as long as both fit; a long name takes the line for itself and the number stands under it
+.progress-line__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: $gray-900;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.progress-line__number {
+    color: $gray-700;
+    font-size: .9375em;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-line__track {
+    display: block;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: $progress-track;
+}
+
+.progress-line--small .progress-line__track {
+    height: 6px;
+}
+
+.progress-line__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $progress-fill;
+}
+
+.progress-line--you .progress-line__fill {
+    background: $primary;
+}
+
+.progress-line__note {
+    display: block;
+    margin-top: .375rem;
+    color: $text-soft;
+    font-size: .875rem;
+    line-height: 1.4;
+}
+
+// Over a small photo that is uploaded: on white, so it is seen on any picture
+.progress-line--photo {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    padding: 3px;
+    border-radius: 99px;
+    background: $white;
+    pointer-events: none;
+}
+
+// Something is on its way and nobody knows how far: the part runs along the bar, the words beside it say what happens.
+// With less motion asked for it stands still (_reduced-motion.scss)
+.progress-line--moving .progress-line__fill {
+    width: 30% !important;
+    animation: progress-line-move 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes progress-line-move {
+    from { transform: translateX(0); }
+    to { transform: translateX(233.3%); }
+}
+
+// ---- Steps (templates/_steps.html.twig) ----
+$step-hit: 44px;
+$step-mark: 34px;
+$step-inset: ($step-hit - $step-mark) * .5;
+
+// The first circle stands where the text under it starts
+.step-row {
+    display: flex;
+    margin: 0 (-$step-inset);
+    padding: 0;
+    list-style: none;
+}
+
+.step-row--waits {
+    padding-bottom: 1rem;
+}
+
+.step-row__step {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+
+    // With seven steps on the smallest phone the targets give way a little, never the circles
+    &:last-child {
+        flex: 0 1 auto;
+    }
+
+    // The way to the next step
+    &:not(:last-child)::after {
+        flex: 1;
+        height: 2px;
+        margin: 0 (-$step-inset);
+        background: $edge;
+        content: "";
+        pointer-events: none;
+    }
+
+    &.is-passed:not(:last-child)::after {
+        background: $primary;
+    }
+}
+
+.step-row__hit {
+    position: relative;
+    display: grid;
+    flex: 0 1 auto;
+    place-items: center;
+    width: $step-hit;
+    min-width: $step-mark;
+    height: $step-hit;
+    text-decoration: none;
+
+    &:focus-visible {
+        outline: 0;
+
+        .step-row__mark {
+            outline: 3px solid rgba($primary, .5);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.step-row__mark {
+    display: grid;
+    place-items: center;
+    width: $step-mark;
+    height: $step-mark;
+    border: 1.5px solid $field-edge;
+    border-radius: 50%;
+    background: $white;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1;
+
+    .bi {
+        font-size: 1.125rem;
+    }
+
+    .is-done & {
+        border-color: $gray-200;
+        background: $gray-200;
+    }
+
+    .is-open & {
+        border: 2px solid $primary;
+    }
+
+    .is-current & {
+        border-color: $primary;
+        background: $primary;
+        color: $white;
+    }
+
+    // Can not be opened yet
+    .is-closed & {
+        border-color: $edge;
+        color: $text-soft;
+    }
+}
+
+// Before a line of the list that explains the steps: no number, the line itself starts with it
+.step-row__mark--small {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+
+    .bi {
+        font-size: .875rem;
+    }
+}
+
+.step-row__waiting {
+    position: absolute;
+    top: calc(100% - .25rem);
+    left: 50%;
+    color: $primary-ink;
+    font-size: .8125rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: translateX(-50%);
+
+    .step-row__step:last-child & {
+        right: $step-inset;
+        left: auto;
+        transform: none;
+    }
+}
+
+.step-row__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    margin: .375rem 0 0;
+
+    strong {
+        color: $gray-900;
+        font-weight: 500;
+    }
+
+    span {
+        color: $gray-700;
+        font-size: .9375rem;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.step-row__waits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    font-size: .9375rem;
+
+    > * {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: $gray-900;
+        font-weight: 500;
+    }
+
+    a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}

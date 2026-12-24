@@ -1021,7 +1021,7 @@ export class SoloRoundView {
             .map(([url, key, icon]) => roundLinkHtml(this, url, key, icon));
         // The filter stays - with "Show all" - while it matches nobody (D-M2)
         const filter = waitlisted > 0 || this.filter === 'waitlist'
-            ? `<div class="sheet-round-filters" role="group" aria-label="${escapeHtml(this.t('filters_label'))}"><button type="button" class="btn btn-sm sheet-round-filter${this.filter === 'waitlist' ? ' active' : ''}" data-filter="waitlist" aria-pressed="${this.filter === 'waitlist' ? 'true' : 'false'}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> ${escapeHtml(this.tc('filter_waitlist', waitlisted))}</button>${this.filter !== null ? `<button type="button" class="btn btn-sm btn-link" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : ''}</div>`
+            ? `<div class="sheet-round-filters" role="group" aria-label="${escapeHtml(this.t('filters_label'))}"><button type="button" class="btn btn-sm sheet-round-filter${this.filter === 'waitlist' ? ' active' : ''}" data-filter="waitlist" aria-pressed="${this.filter === 'waitlist' ? 'true' : 'false'}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> ${escapeHtml(this.tc('filter_waitlist', waitlisted))}</button>${this.filter !== null ? `<button type="button" class="link-button link-button--quiet ms-2" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : ''}</div>`
             : '';
         const html = `<div class="sheet-round-summary">
                 <span class="sheet-round-swatch" style="background-color:${escapeHtml(safeColor(round.color))}" aria-hidden="true"></span>

@@ -98,7 +98,7 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.achievement-refs [title]'));
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertSelectorNotExists('.achievements-summary');
-        self::assertSelectorNotExists('.achievement-progress');
+        self::assertSelectorNotExists('.progress-line');
     }
 
     public function testCatalogueNeverTellsAFreePlayerWhichAchievementsTheyHold(): void
@@ -112,7 +112,7 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.achievements-summary');
         self::assertSelectorNotExists('.badge-art-locked');
-        self::assertSelectorNotExists('.achievement-progress');
+        self::assertSelectorNotExists('.progress-line');
         self::assertStringNotContainsString('Highest tier earned', $crawler->filter('.achievement-refs')->text());
     }
 
@@ -235,7 +235,7 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
 
         self::assertResponseIsSuccessful();
-        $pills = $crawler->filter('nav.leaderboards-nav a.player-tab');
+        $pills = $crawler->filter('nav.leaderboards-nav a.page-tab');
         self::assertSame(
             ['MSP Rating', 'Records', 'Level', 'Achievements', 'Karma'],
             $pills->each(static fn ($pill): string => trim($pill->text())),
@@ -297,13 +297,16 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level?favorites=1');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('table.lb-table');
+        self::assertSelectorExists('table.board-table');
         self::assertSelectorNotExists('.xp-level-chip');
         // "Me and the people I follow" - the viewer has no favorites, so the board is just them, at #1
-        $rows = $crawler->filter('table.lb-table tbody tr');
+        $rows = $crawler->filter('table.board-table tbody tr');
         self::assertCount(1, $rows);
-        self::assertSame('table-active-player', $rows->attr('class'));
+        self::assertStringContainsString('is-own', (string) $rows->attr('class'));
         self::assertStringContainsString('400 XP', $rows->text());
+        // The pill is a link: tapped again it takes the filter away
+        self::assertSame('true', $crawler->filter('a#filter-favorites')->attr('aria-current'));
+        self::assertSame('/en/ladder/level', $crawler->filter('a#filter-favorites')->attr('href'));
         $this->assertQueryCountAtMost($browser, 30, 'XP leaderboard');
     }
 
@@ -317,9 +320,26 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('table.lb-table tr.table-active-player'));
+        self::assertCount(0, $crawler->filter('table.board-table tr.is-own'));
         $options = $crawler->filter('#board-country option')->each(static fn ($node): string => $node->text());
         self::assertContains('Czechia', $options);
+        self::assertSame('Czechia', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertSame('/en/ladder/level', $crawler->filter('#filter-country-on a.filter-pill-remove')->attr('href'));
+    }
+
+    public function testTheFiltersAndTheSwitchOfABoardKeepEachOther(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/ladder/karma?kind=fixes&period=12m&country=cz&favorites=1');
+
+        self::assertResponseIsSuccessful();
+        $sheet = $crawler->filter('#board-filters form');
+        self::assertSame('/en/ladder/karma', $sheet->attr('action'));
+        self::assertSame(['kind' => 'fixes', 'period' => '12m', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
+        self::assertSame(['country' => 'cz', 'favorites' => '1', 'kind' => 'fixes', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
+        self::assertSame('/en/ladder/karma?kind=fixes&period=12m', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
     }
 
     public function testApTabAsksAGuestToSignInWithAReturnLink(): void

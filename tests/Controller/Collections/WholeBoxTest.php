@@ -315,7 +315,7 @@ final class WholeBoxTest extends WebTestCase
             'collection_id' => $openCollectionId,
             'box' => $boxId,
             'collection_puzzle_action_form' => ['collection' => $collectionId, 'collectionVisibility' => 'private'],
-        ], server: self::STREAM);
+        ], server: ['HTTP_TURBO_FRAME' => 'modal-frame'] + self::STREAM);
         self::assertResponseIsSuccessful();
 
         return html_entity_decode((string) $this->browser->getResponse()->getContent());

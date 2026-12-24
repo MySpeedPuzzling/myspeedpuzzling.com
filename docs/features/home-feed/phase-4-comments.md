@@ -240,7 +240,7 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
   indented by the avatar width plus the gap (~36 px), so at 320 px it keeps ≥ 230 px for text. Reply and ⋯ grow their
   hit area by padding and negative margins (visible line ~22 px), never by height. Muted text (time, "edited", "Comment
   deleted", "Hidden comment", the counter) is `$gray-700` (≥ 4.5:1 on white); colour only on icons.
-- **The ⋯ menu per surface (D-menu):** desktop (≥ 992 px) a Bootstrap dropdown with Popper `strategy: fixed` (never
+- **The ⋯ menu per surface (D-menu)** - since 2026-12-24 the site's list behind ⋯ instead (DESIGN.md "The List Rule"): desktop (≥ 992 px) a Bootstrap dropdown with Popper `strategy: fixed` (never
   clipped by `.pr-modal-body`'s `overflow: auto`); phone web and the apps a **web action sheet owned by the thread**
   (the `#hf-card-menu` pattern of Home, one instance per thread, copied in by `result_comments_controller.js`), closed
   by Escape and - **to build and walk on the emulator** - first by Android Back (whether Home's sheet already handles
@@ -1263,8 +1263,8 @@ Jan: "it would be great to have like '(icon) 5 (2 unread)' when i commented some
   against a scratch database; Doctrine's own `(player_id)` index stays, redundant beside the unique key but on a small
   table). Only ever forward (`ResultCommentRead::readUpTo()`).
 - **Query cost**: no new statement on any page. `GetResultComments::summariesFor()` - the feed's
-  `result_comment_feed_summaries()`, the detail's summaries, the profile's `result_comment_summaries()`, the counts
-  endpoint and every stream answer - for a signed-in viewer joins the mark by its unique key, reads the viewer's own
+  `result_comment_feed_summaries()`, the detail's summaries, the lists' `result_social_for()`, the
+  counts endpoint and every stream answer - for a signed-in viewer joins the mark by its unique key, reads the viewer's own
   newest comment on the result (`MAX … FILTER (WHERE player_id = viewer)` over the result's comments - a plain `WHERE`
   let Postgres walk all of the viewer's comments backwards by `result_comment_player_created`, one walk per result),
   and counts shown + unread in ONE LATERAL pass over the result's comments (`COUNT … FILTER`). A guest's statement is

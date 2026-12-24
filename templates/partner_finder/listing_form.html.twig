@@ -10,15 +10,12 @@
     <div class="pf-page pf-form-page">
         {{ include('event_parts/_crumbs.html.twig', {items: [{label: 'partner_finder.page.heading'|trans ~ ' · ' ~ event_name, url: finder_url}]}) }}
 
-        <h1 class="pf-title">{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }}</h1>
+        <h1 class="page-title mb-1">{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }}</h1>
         <p class="pf-lead">{{ event_name }}</p>
 
         {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}
             {{ include('partner_finder/_listing_form.html.twig') }}
-            <div class="pf-form-actions">
-                <button type="submit" class="btn btn-primary">{{ (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans }}</button>
-                <a class="btn btn-outline-secondary" href="{{ finder_url }}">{{ 'forms.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans, cancel: {href: finder_url}, form: form}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

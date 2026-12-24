@@ -337,7 +337,7 @@ final class SignInLinkTest extends WebTestCase
         $crawler = $browser->request('GET', '/login-link/sent');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('input[name="code"]'));
-        self::assertCount(0, $crawler->filter('.alert-success'));
+        self::assertCount(0, $crawler->filter('.notice.is-done'));
     }
 
     public function testDirectVisitToTheSentScreenGoesBackToTheForm(): void
@@ -360,7 +360,7 @@ final class SignInLinkTest extends WebTestCase
         self::assertCount(1, self::getMailerMessages());
 
         $crawler = $browser->followRedirect();
-        self::assertSame('We sent a new code. The old one no longer works here.', trim($crawler->filter('.alert-success[role="status"]')->text()));
+        self::assertSame('We sent a new code. The old one no longer works here.', trim($crawler->filter('[role="status"] > .notice.is-done')->text()));
     }
 
     public function testEmptyOrInvalidAddressIsAnsweredWith422AndAFieldError(): void

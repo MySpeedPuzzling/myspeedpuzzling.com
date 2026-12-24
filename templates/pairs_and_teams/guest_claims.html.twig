@@ -6,18 +6,18 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('pairs_and_teams'), fallbackTitle: 'pairs_and_teams.title'|trans} %}
 
-<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_claims.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_claims.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'pairs_and_teams.guest_claims.intro'|trans }}</p>
 
 {% if pending_claims is not empty %}
-    <h2 class="h5 mt-4">{{ 'pairs_and_teams.guest_claims.pending_title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.pending_title'|trans, class: 'mt-4'}, with_context = false) }}
     <div class="mb-4" data-testid="guest-claims-pending">
         {% for claim in pending_claims %}
-            <div class="card card-body shadow-sm mb-2">
+            <div class="card card-body mb-2">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div>
                         <strong>{{ 'pairs_and_teams.guest_claims.pending_line'|trans({'%player%': claim.partnerLabel, '%guest%': claim.guestName}) }}</strong><br>
-                        <span class="text-muted fs-sm">{{ 'pairs_and_teams.guest_claims.pending_since'|trans({'%date%': claim.requestedAt|date('j. n. Y')}) }} · {{ 'pairs_and_teams.guest_claims.pending_tip'|trans({'%player%': claim.partnerLabel}) }}</span>
+                        <span class="text-muted fs-sm">{{ 'pairs_and_teams.guest_claims.pending_since'|trans({'%date%': claim.requestedAt|format_date('long')}) }} · {{ 'pairs_and_teams.guest_claims.pending_tip'|trans({'%player%': claim.partnerLabel}) }}</span>
                     </div>
                     <a class="btn btn-sm btn-outline-primary" href="{{ path('start_conversation', {recipientId: claim.partnerId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
                         {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'pairs_and_teams.guest_claims.message'|trans({'%player%': claim.partnerLabel}) }}
@@ -28,21 +28,23 @@
     </div>
 {% endif %}
 
-<h2 class="h5 mt-4">{{ 'pairs_and_teams.guest_claims.found_title'|trans }}</h2>
+{{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.found_title'|trans, class: 'mt-4'}, with_context = false) }}
 {% if names.fullNames is not empty %}
     <p class="fs-sm text-muted mb-2">
         {{ 'pairs_and_teams.guest_claims.names_used'|trans }}
-        {% for name in names.fullNames %}<span class="badge bg-secondary text-body fw-normal me-1">{{ name }}</span>{% endfor %}
+        {% for name in names.fullNames %}{{ include('_label.html.twig', {label: name, class: 'me-1'}, with_context = false) }}{% endfor %}
     </p>
 {% endif %}
 
 {% if person_unknown %}
-    <div class="alert alert-warning fs-sm">{{ 'pairs_and_teams.guests.flash.link_unknown_code'|trans }}</div>
+    <div class="mb-3" role="alert">
+        {{ include('_notice.html.twig', {kind: 'problem', text: 'pairs_and_teams.guests.flash.link_unknown_code'|trans, testid: 'guest-claims-unknown-code'}, with_context = false) }}
+    </div>
 {% endif %}
 
 <div data-testid="guest-claims-candidates">
     {% for candidate in candidates %}
-        <div class="card card-body shadow-sm mb-2">
+        <div class="card card-body mb-2">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
                     {{ include('_player_avatar.html.twig', {player_id: candidate.partnerId, name: candidate.partnerLabel, avatar: candidate.partnerAvatar, country_code: null}) }}
@@ -50,7 +52,7 @@
                         <strong>{{ 'pairs_and_teams.guest_claims.candidate'|trans({'%player%': candidate.partnerLabel, '%guest%': candidate.guestName}) }}</strong><br>
                         <span class="text-muted fs-sm">
                             {{ 'pairs_and_teams.guest_claims.results_count'|trans({'%count%': candidate.resultsCount}) }}
-                            · {{ candidate.firstSolvedAt|date('n/Y') }}{% if candidate.firstSolvedAt|date('Y-m') != candidate.lastSolvedAt|date('Y-m') %} – {{ candidate.lastSolvedAt|date('n/Y') }}{% endif %}
+                            · {{ candidate.firstSolvedAt|events_date('yMMM') }}{% if candidate.firstSolvedAt|date('Y-m') != candidate.lastSolvedAt|date('Y-m') %} – {{ candidate.lastSolvedAt|events_date('yMMM') }}{% endif %}
                             {% if candidate.savedTooCount > 0 %}
                                 · <span class="text-success">{{ 'pairs_and_teams.guest_claims.saved_too'|trans({'%count%': candidate.savedTooCount}) }}</span>
                             {% endif %}
@@ -65,7 +67,12 @@
             </div>
         </div>
     {% else %}
-        <div class="alert alert-info fs-sm">{{ 'pairs_and_teams.guest_claims.none_found'|trans }}</div>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'people',
+            short: true,
+            title: 'pairs_and_teams.guest_claims.none_found'|trans,
+            text: 'pairs_and_teams.guest_claims.none_found_try'|trans,
+        }, with_context = false) }}
     {% endfor %}
 </div>
 
@@ -73,15 +80,15 @@
     <summary class="fw-medium">{{ 'pairs_and_teams.guest_claims.search_title'|trans }}</summary>
     <form method="get" action="{{ path('guest_claims') }}" class="row g-2 mt-2" data-turbo-action="replace">
         <div class="col-sm-6">
-            <label class="form-label fs-sm" for="guest-claims-name">{{ 'pairs_and_teams.guest_claims.search_name'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'pairs_and_teams.guest_claims.search_name'|trans, for: 'guest-claims-name'}, with_context: false) }}
             <input type="text" class="form-control" id="guest-claims-name" name="name" maxlength="160" value="{{ typed_names|join(', ') }}" placeholder="{{ 'pairs_and_teams.guest_claims.search_name_placeholder'|trans }}" autocomplete="off">
         </div>
         <div class="col-sm-6">
-            <label class="form-label fs-sm" for="guest-claims-person">{{ 'pairs_and_teams.guest_claims.search_person'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'pairs_and_teams.guest_claims.search_person'|trans, for: 'guest-claims-person'}, with_context: false) }}
             <input type="text" class="form-control" id="guest-claims-person" name="person" maxlength="50" value="{{ person_code }}" placeholder="#ABC123" autocapitalize="off" autocomplete="off">
         </div>
         <div class="col-12">
-            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>{{ 'pairs_and_teams.guest_claims.search_submit'|trans }}</button>
+            <button type="submit" class="btn btn-outline-primary">{{ own_icon('search', 'line', 'bi me-1') }}{{ 'pairs_and_teams.guest_claims.search_submit'|trans }}</button>
         </div>
     </form>
 </details>

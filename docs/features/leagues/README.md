@@ -349,7 +349,7 @@ list (rights must be seen to be taken away).
   season" (above). The page (design "Scoreboard", 2026-12):
   crumb, title + category, clamped description, season facts box (dates, "Every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
-  rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
+  the rules in one quiet line (`.lg-rules`, a `.facts-line`), a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
   "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed. A linked name opens the player card (`docs/features/players-page/README.md`), in the embed the profile (`with_card: false`).
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
@@ -505,8 +505,8 @@ Missed weeks are one line ("Missed: 10 rounds"), with their values when the rule
 points behind first place") and "View profile". The list is a CSS table, so marks and values stand in columns.
 
 **Who has no place.** While the season runs: rows with "–" and the key line "Not ranked yet: fewer than 6 weeks played so
-far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played (3
-players)", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
+far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played",
+"3 players", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
 left out of the tab's count. Never when nobody is ranked: then they stay the table. The number said is the one the rows bear
 out (`LeaguePublicTablesBuilder::missedTheMinimum()`), else "not enough rounds played"; divisions from the event say "… played
 in this division". The organiser overview keeps the rows, with the same words under the table.
@@ -538,7 +538,7 @@ opened. `LeaguePublicRenderer` drops the templates' indentation - half the weigh
 | Platform | What it shows |
 |---|---|
 | Web, 576 px up | the grid; tabs with "Jump to my row" beside them from 992 px, under them below |
-| Phones, web and both apps | the list; tabs and chips scroll sideways; no sheet, nothing native changes |
+| Phones, web and both apps | the list; tabs scroll sideways, the line of rules wraps; no sheet, nothing native changes |
 | Embed | as the page, light and dark, no "my row"; header and link in the page's deeper coral (4.5:1) |
 
 Guards: `LeagueTablePartTest` (a league in memory, `MadeUpLeague`), `LeagueGridScriptTest`, the league canaries.

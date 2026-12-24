@@ -69,6 +69,6 @@ final class NotFoundFlashTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
 
-        return $crawler->filter('main .alert-warning[role="alert"]')->each(static fn (Crawler $alert): string => trim($alert->text()));
+        return $crawler->filter('main > [data-flash="warning"][role="alert"]')->each(static fn (Crawler $alert): string => trim($alert->text()));
     }
 }

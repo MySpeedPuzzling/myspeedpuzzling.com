@@ -19,7 +19,12 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
 - **A page's name and its buttons = `_page_head.html.twig`, the name of a part = `_part_head.html.twig`** (`DESIGN.md` "The Page Title
   Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
-  buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time.
+  buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time. A line of facts with dots
+  between them = `.facts-line` with a `.facts-dot` at the start of every fact but the first: no dot is left alone where it wraps.
+- **A colour is typed once, in `_variables.scss`**, and used by its name (`$primary`, `$text-soft`, …): `HandTypedColourGuardTest`,
+  `docs/design-system/colour-unification.md`.
+- **Tabs to sister pages = `_tabs.html.twig`** (`DESIGN.md` "The Tabs Rule"), never Bootstrap's `nav-tabs`; in the apps a tab replaces the page.
+  An own `<h1>` look or own tabs need a reason in `PageTitleGuardTest`.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
@@ -38,7 +43,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - To disable Turbo on specific links or forms, use `data-turbo="false"`
 - Turbo Frames still work as before: `<a href="..." data-turbo-frame="modal-frame">`
 - **Forms inside the `modal-frame` MUST set an explicit `action:` on `form_start`.** Without it the browser posts to the hosting page URL (not the route that rendered the modal), and the hosting page's response usually includes an empty `<turbo-frame id="modal-frame">` from `base.html.twig` → Turbo swaps the empty frame in → modal silently closes, nothing saved, no error logged. See `.claude/symfony-ux-hotwire-architecture-guide.md` §Gotchas.
-- Gate stream responses on the `Turbo-Frame: modal-frame` header, not just `getPreferredFormat() === TurboBundle::STREAM_FORMAT` — Turbo 8 sends stream-accept on every form submission, including full-page ones, so a stream-only check returns the stream for full-page flows too and the redirect is skipped. See Gotchas §2.
+- Gate stream responses on the `Turbo-Frame: modal-frame` header, not just `getPreferredFormat() === TurboBundle::STREAM_FORMAT` — Turbo 8 sends stream-accept on every form submission, including full-page ones, so a stream-only check returns the stream for full-page flows too and the redirect is skipped. See Gotchas §2. Guard: `WindowStreamGuardTest` (a form replaced where it stands is listed there with its reason); both answers of each form: `PageOrWindowAnswerTest`.
 - **Full-page form POSTs must never answer 200.** Turbo Drive discards a 200 answer to a form submission (only a `console.error`) — no page, no flash, no field error; the visitor sees nothing happen. Redirect on success; re-render with 422. `render()` sets 422 only when handed the `FormInterface` itself (`'form' => $form`), never `$form->createView()`; a valid form re-rendered with a flash needs an explicit `new Response(status: 422)`. Frame submissions (`Turbo-Frame` header) are exempt. `TurboDriveFormResponseSubscriber` logs a warning (→ Sentry) for every such answer a real browser gets
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 
@@ -48,11 +53,39 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **The one floating message**: `templates/_floating_message.html.twig` + `assets/styles/_floating-message.scss` +
   `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
   `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
-  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action, longer while touched, hovered or focused.
+  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action or more than 60 characters, longer
+  while touched, hovered or focused.
+- **After a redirect: `addFlash()`**, `base.html.twig` decides (`flash_floats()`): `success` and `info` up to 120 characters on one
+  line float, everything else is the notice above the content (`_flash_notice.html.twig`, `data-flash="<type>"` on both).
+  `danger` / `warning` = it did not work, never something that is done. Short, but to be read: `stays` (money, the account,
+  something to do) or `waiting` (somebody else's turn). A page answered to a POST (422) floats nothing.
+  With a link: a named flash and a line of its own in `base.html.twig` (`AddComparisonSubjectController::ADDED_FLASH`).
 - One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
   a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
   nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
+
+## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
+- A Bootstrap window may open over the shared one: closing it (button, Escape, a tap outside) leaves the lower one open with
+  everything typed. A listener for `…bs.modal` on a window checks `event.target`, the events of an inner one bubble
+  (`WindowOverWindowScriptTest`).
+- One frame for every Bootstrap window, the shared `modal-frame` included: corners, shadow, title, × and "from the bottom" on
+  phones, for the web and the apps. Values: `$window-*`, `$shadow-window`, `$shadow-sheet`. It is imported before the pages' own
+  styles; only the iPhone app's keyboard rules live elsewhere (`_native-app.scss`). A page adds no corners, shadow or place.
+- A phone browser's keyboard lies over the window's end: `assets/window_keyboard.js` gives it that much room (`docs/features/mobile-apps/keyboard.md`).
+- `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
+
+## The list behind ⋯ (`templates/action_list/`, `assets/action_list.js`, DESIGN.md "The List Rule")
+- A Bootstrap dropdown whose `<ul>` has the class `action-list` and prints `action_list/_attributes.html.twig` (title, second line,
+  picture). Each `.dropdown-item` holds `action_list/_line.html.twig`; what deletes also has `action-list-danger` and stands last
+  after a divider. A shared button in a list: `in_list: true`.
+- On a phone the same `<ul>` is a `popover` while it is open: it stays in its row, form or Live Component and is painted above
+  everything. Never move it, never give it an id (a header and its compact bar print the same list).
+- Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
+- A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
+  `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
+- One of many is chosen (an order, a country): each line is `action_list/_choice.html.twig` (tick, `aria-current`), no icons.
+- A stream that draws a list again passes the same title, second line and picture as the page (`ActionListTest`).
 
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)
 - "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
@@ -63,6 +96,9 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
 - A script: `await ask(question, { yes, danger: true, opener })`.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
+- Only a question that needs a count from the server, a small choice, a third answer or a script's words is a Bootstrap window:
+  `_question_window.html.twig` in a `.modal-dialog.modal-question`; in `modal-frame` its wrapper and the button that opens it both
+  carry `data-modal-size="modal-question"` (the bar of ticked puzzles: `danger` or `asks` on the action).
 
 ## Notices (DESIGN.md "The One Notice Rule")
 
@@ -70,6 +106,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   `NoticeTest` holds the list of pages that still have one, and it only gets shorter. Always `with_context = false` / `only`.
 - In a card or a form `inside: true`. Rich words and forms go into the blocks `body` / `actions` of an embed. A tip gets × from
   its `hint` (a `HintType`), only for somebody signed in.
+- In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
+  under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
@@ -108,7 +146,37 @@ address to nobody. Two independent halves:
   the list's own name. Its test calls `OneThingPageAssertions`.
 - **A fold** (question and answer, a part that opens; DESIGN.md "The Fold Rule") is `_fold.html.twig` in a `.fold-list`, never
   Bootstrap's accordion or an own `<details>` with an own arrow. Its `id` is linked from elsewhere: never rename it;
-  `data-controller="fold"` on the list opens the one the address names. Pages not moved yet keep theirs until they are touched.
+  `data-controller="fold"` on the list opens the one the address names. "Tell me more" inside a text is `more: true`. Folded
+  on a phone only to save room and open on a computer = the mixin `details-open-from` (footer, membership
+  benefits). Pages not moved yet keep theirs until they are touched.
+- **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows (`puzzles`, `results`, `people`, `events`, `offers`, `photos`; by the width of its place, not the screen), a sentence,
+  a button; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
+  stream that empties a list renders the same partial as the page.
+  After a filter or a search: `_nothing_found.html.twig` ("Nobody fits all 3 filters", "Nothing found for …"), its "Clear all"
+  calls the same action as the bar above the list; a list filtered by a script hands it `in_browser` and `assets/nothing_found.js`.
+- **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
+  deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
+  rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own. In a window somebody opened the shapes stand from the start
+  (`ls-now` on the place: the bell, `players/_card_waiting.html.twig`, the line-up sheet).
+- **A list a Live component filters or sorts = `ls-list`** around its rows and their number, never around the filters: the old rows stay
+  and fade after 1 s (`_loading.scss` reads the component's `aria-busy`; nothing fades for "Show more"). No `data-loading="show"` wheel.
+- **A Live component's request that was cut off** ends by itself and is said once (`assets/live_lost_request.js`): a view "This did
+  not load.", an action "… Check if it worked." It is never sent again. A script with words of its own sets `displayError = false`
+  in `response:error`; one that asks again after an error (`MultiscanTray`) goes into `LEFT_ALONE`.
+- **Filters above a list** (`docs/design-system/filters.md`): `filters/_bar.html.twig` with `FilterPill`s, the search before it
+  (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
+  else. No spinner in the row. More than yes/no filters: every field once in `filters/_sheet` (`_part` each; phones and apps a
+  sheet, a computer a panel under the pill), the order beside the count = `filters/_sort`. Pages not moved yet keep theirs.
+- **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
+  action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
+  `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks
+  (`announce()` of `assets/live_region.js`, the page's one live region). Leaderboards still have `leaderboards/_show_more`.
+  A short list whose rest is folded away: `_show_rest.html.twig` as the `summary` of a `<details class="show-rest-list">` (its
+  comment shows how); a whole table or a second group is a `_fold` with `wide`, last in a card with the class `fold--ends-card`.
+  A list with all its rows in the page and filters in the browser (the library's five): `_rows_in_steps.html.twig` +
+  `assets/rows_in_steps.js`. A waiting row has the class `row-waits`; an inline `display: none` means "the filters hide it" - never mix them.
+- **Pages with addresses of their own = `_page_numbers.html.twig`** (DESIGN.md "The Page Numbers Rule"): hand it the route, its
+  parameters (filters) and the page; `jumps: true` only for the catalogue's indexed lists. Never `page-link` on a player's page.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write
 - **Never a second Back in the apps (`web-back`)**: every app screen has the native ‹ (a sheet its ✕), so a page's own link back to its parent ("‹ Back to sign in", the "Back to" chip, "← Messages", a bottom "Back to profile settings") carries the class `web-back` - the one rule in `_native-app.scss` hides it under `html.native-app`, the web is unchanged. Put it on the link; on the wrapper when that holds only the link (no gap stays); on the arrow alone when the link's words still say something (an event's name above a competitor). Prefer `_return_back_button.html.twig` / `_page_crumbs.html.twig`, which have it. A layout without `html.native-app` (the live entry page) uses `{% if is_web() %}`. **Keep** Back where the native one does something else: steps of a flow or wizard, a step inside a modal, leaving a filter or preview, "what next" buttons, print sheets. `NativeBackLinkTest` finds every link with a left arrow or an English text "Back" / "Back to …" and fails until it has the class or a reason in its list (polish.md R4-5)
 - **`:hover` only where something hovers**: the build's PostCSS step `assets/build/postcss-hover-only.js` wraps every `:hover` rule in `@media (hover: hover)` (a tap left hover stuck on touch - polish.md "Hover on touch"); write hover as usual, pressed feedback on touch is `:active`; a rule that must keep hover on touch says `--hover-on-touch: 1;`. Inline `<style>` is not processed
@@ -116,7 +184,7 @@ address to nobody. Two independent halves:
 - **Lazy puzzle pictures** (`lazy_puzzle_image()`): transparent over the grey box until `loaded` - the first four of a list rendered with it, the rest by their `onload`. A morph that keeps an `<img>` can take `loaded` away from a picture that never loads again (a re-sorted Live list moving a row out of the first four - grey boxes, 2026-12-12), so `assets/lazy_image_reveal.js` gives it back after every Live Component render and Turbo render/morph (`LazyImageRevealScriptTest`, the real library)
 - **iOS app, keyboard up**: `<html>` carries `native-keyboard-up` and every web modal is as high as what is left above the keyboard (`_native-app.scss`, `native_keyboard_fields_controller.js`) - iOS never shrinks the layout viewport, `vh`/`dvh`/`fixed` do not know the keyboard. Never scroll the page back when iOS pans it (`docs/features/mobile-apps/keyboard.md` "Sheets above the keyboard"). A fixed sheet or bar with fields that is no Bootstrap `.modal` gets neither: it needs its own rule under `native-keyboard-up` and, for a sheet, a place in `OWN_SCROLLER` (`native_keyboard_keep.js`) - the scanner's "not found" sheet was missed twice.
 - **A short form that ends its page** (field + button, nothing below) gets the class `keyboard-keep`, else the iOS app leaves both under the keyboard with no way to scroll (`native_keyboard_keep.js`, `docs/features/mobile-apps/keyboard.md`).
-- **Date and time fields: one picker** (Jan 2026-12-12): a text input with class `date-picker` + `data-datepicker-options` (`dateFormat` = what the server reads), never `type="date"` / `datetime-local` / `time` or a Symfony date type with html5 on (`DateFieldsUseThePickerTest`). `datepicker_controller.js` builds flatpickr: our calendar with a mouse; on a touch-first phone (`isTouchFirst()` + flatpickr's user-agent check - an iPad with a desktop user agent keeps the calendar) flatpickr's mobile mode = the device's own picker, the form field hidden and still posting `dateFormat`. A field loaded later (modal, frame, Live part) sits in its own `data-controller="datepicker"`; in a Live Component the box is `data-live-ignore` with an id carrying the values (a server change replaces it); in a modal `static: true`. Many days at once (`mode: multiple`) always get the calendar. Scripts set a day through `_flatpickr.setDate()`; the shown input is `mobileInput ?? altInput`. An optional field gets a × on the desktop (`addClearButton()`, label `forms.clear` from `<body data-datepicker-clear>`; a field with its own end icon - `pe-5` + `i.position-absolute.end-0` beside it - gets the × before the icon, never over it). The controller destroys its pickers on disconnect. One exception on purpose: My data's spreadsheet cell editor (`my_data_edit_controller.js`) keeps the browser's date input - typed from the keyboard, Enter saves. A value equal to its placeholder is kept (`keepGivenValue()` - flatpickr alone empties the field); a time field with `allowInput` reads "1800" / "6 pm" (`typed_clock_time.js`). Tests: `DatePickerScriptTest` (real flatpickr, phone + desktop)
+- **Date and time fields: one picker** (Jan 2026-12-12): a text input with class `date-picker` + `data-datepicker-options` (`dateFormat` = what the server reads), never `type="date"` / `datetime-local` / `time` or a Symfony date type with html5 on (`DateFieldsUseThePickerTest`). `datepicker_controller.js` builds flatpickr: our calendar with a mouse; on a touch-first phone (`isTouchFirst()` + flatpickr's user-agent check - an iPad with a desktop user agent keeps the calendar) flatpickr's mobile mode = the device's own picker, the form field hidden and still posting `dateFormat`. A field loaded later (modal, frame, Live part) sits in its own `data-controller="datepicker"`; in a Live Component the box is `data-live-ignore` with an id carrying the values (a server change replaces it); in a modal `static: true`, or the calendar over the window as on "Edit time" (`openOverWindow()`: it follows the window's scrolling, Escape closes only the calendar). Many days at once (`mode: multiple`) always get the calendar. Scripts set a day through `_flatpickr.setDate()`; the shown input is `mobileInput ?? altInput`. An optional field gets a × on the desktop (`addClearButton()`, label `forms.clear` from `<body data-datepicker-clear>`; a field with its own end icon - `pe-5` + `i.position-absolute.end-0` beside it - gets the × before the icon, never over it). The controller destroys its pickers on disconnect. One exception on purpose: My data's spreadsheet cell editor (`my_data_edit_controller.js`) keeps the browser's date input - typed from the keyboard, Enter saves. A value equal to its placeholder is kept (`keepGivenValue()` - flatpickr alone empties the field); a time field with `allowInput` reads "1800" / "6 pm" (`typed_clock_time.js`). Tests: `DatePickerScriptTest` (real flatpickr, phone + desktop)
 - **A page must let go of itself when Turbo replaces it** (`docs/features/mobile-apps/performance.md`): the apps keep one document per tab for the whole session, so anything left holding an element of the page that went (a Bootstrap instance, a listener on `window`/`document`, a library's own registry) keeps that whole `<body>`. A controller removes in `disconnect()` exactly the function it added (never a fresh `bind()`), disposes the Bootstrap instances it made (`disposeBootstrapInstance()`) and destroys what a library built; `assets/left_page_release.js` sweeps Bootstrap's leftovers (Modals before the render: `Modal.dispose()` takes every Modal resize handler off `window`), `native_page_cache.js` takes srcset / sizes / media off every Back copy that goes and points `src` at an empty picture (Chromium keeps a never-shown copy's responsive pictures; the plain `src` would be fetched, no `src` keeps it again). The live stream (`mercure_hub_controller.js`) lives in its module and survives visits. Background refreshes on "shown again" go through `assets/refresh_coalesce.js` (shown again + the morph's `msp:page-refreshed` arrive together - one ask). Pins: `LeftPageReleaseScriptTest`, `MercureHubScriptTest`, `NativePageCacheScriptTest`, `ShownAgainRefreshScriptTest`
 - **A file input that accepts by extension takes its `accept` from `PlatformDetector::acceptExtensions()`**, never a literal `.xlsx,.csv`: the Android app's picker (Hotwire Native) reads the first entry as a MIME type and opens nothing ("No apps can perform this action", 2026-12-19). MIME types (`image/*`) are fine (`SpreadsheetPickerAcceptTest`).
 - **A members-only lock = `members_only/_glass.html.twig`** (`docs/features/membership-page.md` "How a lock looks"), never a blur, a screenshot or a "Members exclusive" button of your own.

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Rating;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SoldSwappedItemFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class RateTransactionControllerTest extends WebTestCase
@@ -159,5 +160,23 @@ final class RateTransactionControllerTest extends WebTestCase
         $browser->submitForm('Submit Rating', ['stars' => '5']);
 
         self::assertResponseRedirects('/en/notifications');
+    }
+
+    #[TestWith([null], 'its page')]
+    #[TestWith(['modal-frame'], 'its window')]
+    public function testARatingWithoutStarsSaysSoAndKeepsTheWords(null|string $frame): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('POST', '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_RECENT, [
+            'review_text' => 'Quick and friendly',
+            'return' => '/en/notifications',
+        ], server: $frame === null ? [] : ['HTTP_TURBO_FRAME' => $frame]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Please select a rating between 1 and 5 stars.', $crawler->filter('#stars_error1')->text());
+        self::assertSame('Quick and friendly', $crawler->filter('textarea[name="review_text"]')->text());
+        self::assertSame('/en/notifications', $crawler->filter('input[name="return"]')->attr('value'));
     }
 }

@@ -149,7 +149,7 @@ final class SetFieldOnSelectedPuzzlesTest extends WebTestCase
 
         $crawler = $browser->request('POST', self::URL, $this->confirmed(self::PICKED, $box, '  ') + ['mode' => 'overwrite'], server: self::FRAME);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $crawler->filter('turbo-frame#modal-frame .alert-warning'));
+        self::assertCount(1, $crawler->filter('turbo-frame#modal-frame .notice.is-problem'));
         self::assertNull($crawler->filter('#set-field-mode-empty')->attr('checked'), 'The mode chosen stays chosen');
 
         foreach (self::PICKED as $puzzleId) {

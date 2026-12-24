@@ -33,7 +33,7 @@
         <div class="card">
             <div class="card-body">
                 {% if section.content.address|default('') %}
-                    <p class="mb-2"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>{{ section.content.address }}</p>
+                    <p class="mb-2">{{ own_icon('pin', 'line', 'bi me-2') }}{{ section.content.address }}</p>
                 {% endif %}
                 {% if section.content.directions|default('') %}
                     <p class="mb-2 text-muted">{{ section.content.directions|nl2br }}</p>
@@ -70,7 +70,7 @@
         <div class="card">
             <div class="card-body">
                 {% if section.content.email|default('') %}
-                    <p class="mb-2"><i class="bi bi-envelope me-2" aria-hidden="true"></i><a href="mailto:{{ section.content.email }}">{{ section.content.email }}</a></p>
+                    <p class="mb-2">{{ own_icon('mail', 'line', 'bi me-2') }}<a href="mailto:{{ section.content.email }}">{{ section.content.email }}</a></p>
                 {% endif %}
                 {% if section.content.phone|default('') %}
                     <p class="mb-2"><i class="bi bi-telephone me-2" aria-hidden="true"></i>{{ section.content.phone }}</p>

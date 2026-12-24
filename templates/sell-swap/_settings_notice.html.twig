@@ -1,0 +1,17 @@
+{#
+    The seller's currency or countries are missing (Value\MissingSellSwapSettings).
+
+    missing: MissingSellSwapSettings
+    edit_url: string
+    hint: string (optional) - a HintType value: on the marketplace it can be closed for good, on the own list it stays
+#}
+{% embed '_notice.html.twig' with {
+    kind: hint|default(null) is null ? 'waiting' : 'tip',
+    title: ('sell_swap_list.settings_alert.title.' ~ missing.value)|trans,
+    text: 'sell_swap_list.settings_alert.text'|trans,
+    hint: hint|default(null),
+    edit_url: edit_url,
+    testid: 'sell-swap-settings-missing',
+} only %}
+    {% block actions %}<a class="btn btn-outline-secondary" href="{{ edit_url }}" data-turbo="true" data-turbo-frame="modal-frame">{{ 'sell_swap_list.settings_alert.cta'|trans }}</a>{% endblock %}
+{% endembed %}

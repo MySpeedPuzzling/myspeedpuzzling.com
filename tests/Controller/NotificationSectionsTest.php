@@ -153,13 +153,13 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertSame([self::FINISH], $this->sections($this->dropdown())['New finishes *'] ?? null);
     }
 
-    public function testTheChipSaysThatMoreOfItIsNewThanThePageHolds(): void
+    public function testAboutYouSaysThatMoreOfItIsNewThanThePageHolds(): void
     {
         for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
             $this->add(self::NEWS, minutesAgo: $i);
         }
 
-        self::assertStringStartsWith(NotificationsController::PAGE_SIZE . '+', $this->page()->filter('.ntf-chip-count')->text());
+        self::assertStringStartsWith(NotificationsController::PAGE_SIZE . '+', $this->page()->filter('.ntf-filter .label-count--unread')->text());
     }
 
     public function testAboutYouLeavesTheFinishesUnread(): void
@@ -260,19 +260,18 @@ final class NotificationSectionsTest extends WebTestCase
         $this->add(self::NEWS, minutesAgo: 2);
 
         $all = $this->page();
-        self::assertSame(['All', 'About you'], $all->filter('.ntf-filter .hf-chip > span:first-of-type')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame(['All', 'About you 1 New'], $all->filter('nav.seg-switch.ntf-filter > a[data-turbo-action="replace"][rel="nofollow"]')->each(static fn (Crawler $option): string => $option->text()));
         self::assertSame('All', $all->filter('.ntf-filter [aria-current="page"]')->text());
-        $chip = $all->filter('.ntf-filter .hf-chip')->last();
-        self::assertSame('1', trim($chip->filter('.ntf-chip-count')->getNode(0)->firstChild->textContent ?? ''));
+        $aboutYou = $all->filter('.ntf-filter > a')->last();
 
-        $you = $this->browser->request('GET', (string) $chip->attr('href'));
+        $you = $this->browser->request('GET', (string) $aboutYou->attr('href'));
         self::assertSame(['New for you *' => [self::NEWS]], $this->sections($you), 'Still new: the same look');
         self::assertStringStartsWith('About you', $you->filter('.ntf-filter [aria-current="page"]')->text());
 
         $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader AND type = :news', ['reader' => self::READER, 'news' => self::NEWS]);
         $nothing = $this->page('?filter=you');
         self::assertCount(1, $nothing->filter('[data-testid="notifications-empty-filter"]'));
-        self::assertCount(2, $nothing->filter('.ntf-filter .hf-chip'), 'The way back');
+        self::assertCount(2, $nothing->filter('.ntf-filter > a'), 'The way back');
 
         $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader', ['reader' => self::READER]);
         self::assertCount(0, $this->page()->filter('.ntf-filter'), 'Nothing to filter');

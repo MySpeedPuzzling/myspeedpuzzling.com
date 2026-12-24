@@ -38,7 +38,7 @@ const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : 
 export default class extends Controller {
     // newPuzzleExtra: what belongs to a new puzzle outside its block - "+ name in another language" on the puzzle's
     // label line and the rows it adds
-    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'sameBox', 'sameBoxLabel', 'hideOptions', 'chosenCard', 'pickerCard'];
+    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'sameBox', 'sameBoxLabel', 'hideOptions', 'chosenCard', 'pickerCard', 'searchIcon'];
 
     static values = {
         eanSearchUrl: String,
@@ -616,18 +616,14 @@ export default class extends Controller {
         const fill = (text, placeholder, value) => text.split(placeholder).join(value);
 
         const box = document.createElement('div');
-        box.className = 'alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 px-3 mt-2 mb-0 js-brand-suggestion';
+        box.className = 'field-question js-brand-suggestion';
         box.dataset.testid = 'brand-suggestion';
-
-        const icon = document.createElement('i');
-        icon.className = 'bi bi-lightbulb';
-        icon.setAttribute('aria-hidden', 'true');
 
         const sentence = document.createElement('span');
         const [before, ...rest] = template.split('%brand%');
         const accept = document.createElement('button');
         accept.type = 'button';
-        accept.className = 'btn btn-sm btn-primary py-0 px-2 js-brand-suggestion-accept';
+        accept.className = 'field-question-yes js-brand-suggestion-accept';
         accept.textContent = brandName;
         accept.setAttribute('aria-label', fill(useTemplate, '%brand%', brandName));
         accept.addEventListener('click', () => this._acceptBrandSuggestion(typed, match));
@@ -635,11 +631,11 @@ export default class extends Controller {
 
         const keep = document.createElement('button');
         keep.type = 'button';
-        keep.className = 'btn btn-sm btn-link p-0 ms-auto js-brand-suggestion-keep';
+        keep.className = 'field-question-no js-brand-suggestion-keep';
         keep.textContent = fill(keepTemplate, '%typed%', typed);
         keep.addEventListener('click', () => this._removeBrandSuggestion());
 
-        box.append(icon, sentence, keep);
+        box.append(sentence, keep);
         region.replaceChildren(box);
     }
 
@@ -2036,10 +2032,14 @@ export default class extends Controller {
             panel.append(more);
         }
         // Its own look and an icon: a white box with a line read as one more puzzle
-        const icon = document.createElement('i');
-        icon.className = `bi ${this._sharedCode.naming ? 'bi-plus-lg' : 'bi-search'} me-1`;
-        icon.setAttribute('aria-hidden', 'true');
-        wayOut.prepend(icon);
+        if (this._sharedCode.naming) {
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-plus-lg me-1';
+            icon.setAttribute('aria-hidden', 'true');
+            wayOut.prepend(icon);
+        } else if (this.hasSearchIconTarget) {
+            wayOut.prepend(this.searchIconTarget.content.cloneNode(true));
+        }
         panel.append(wayOut);
         this._saySharedCode(title);
         panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
@@ -2229,8 +2229,9 @@ export default class extends Controller {
         puzzleTom.clear();
         this._sharedCode = { ean, puzzles, chosen: null };
         this._sharedCard(
-            // Right at the scan button, before the pickers: they are empty until one is tapped
-            this._sharedPanel(this.scannerMessageTarget, 'shared-code-several'),
+            // Right at the scan button, before the pickers: they are empty until one is tapped. After the whole notice the
+            // message stands in, never into it
+            this._sharedPanel(this.scannerMessageTarget.closest('.notice-by-script') ?? this.scannerMessageTarget, 'shared-code-several'),
             this._foundByCode?.boxes.length === 1 && this._foundByCode.boxes[0].puzzles.length + this._foundByCode.boxes[0].wholes.length === puzzles.length
                 ? this._sharedText('whichOfBox')
                 : this._sharedText('several', { count: puzzles.length }),
@@ -2490,7 +2491,7 @@ export default class extends Controller {
         }
     }
 
-    // The scanner's line above the form: "Looking up …" in grey with a spinner; every other message keeps the warning look
+    // The scanner's message above the form: "Looking up …" has a spinner. The notice around it follows whether it is shown
     _showScanStatus(text, busy = false) {
         if (!this.hasScannerMessageTarget) {
             return;
@@ -2503,8 +2504,6 @@ export default class extends Controller {
         } else {
             box.textContent = text;
         }
-        box.classList.toggle('alert-warning', !busy);
-        box.classList.toggle('alert-secondary', busy);
         box.classList.remove('d-none');
     }
 
@@ -2515,8 +2514,7 @@ export default class extends Controller {
 
         const box = this.scannerMessageTarget;
         box.textContent = '';
-        box.classList.add('d-none', 'alert-warning');
-        box.classList.remove('alert-secondary');
+        box.classList.add('d-none');
     }
 
     // No answer: the code stays in the message and one tap asks again - the camera is not needed for that
@@ -2529,7 +2527,7 @@ export default class extends Controller {
 
         const again = document.createElement('button');
         again.type = 'button';
-        again.className = 'btn btn-sm btn-outline-secondary d-block mt-2';
+        again.className = 'btn btn-outline-secondary d-block mt-2';
         again.dataset.testid = 'scan-lookup-try-again';
         again.textContent = this._text('tryAgain');
         again.addEventListener('click', () => this._searchPuzzleByEan(ean, typed), { once: true });

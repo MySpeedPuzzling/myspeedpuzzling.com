@@ -8,13 +8,13 @@
     K ≥ 2 also gets a ranking per shown puzzle (real events W4, `?challenge=`): the links after the source line
     (_challenge_nav.html.twig), the challenge's table instead of the round's (_challenge_table.html.twig).
 
+    The rows are the list of times (round_results/_official_row.html.twig, docs/features/list-of-times.md "Results of a round").
     Ranks are the official places (computed over every ranked entry, rows hidden from the viewer dropped without
     renumbering); the table number is the organiser's business and never shown here.
 
     A round that uses divisions (shared-puzzles-and-divisions.md D5): the division chips (round_results/_divisions.html.twig),
     each row's division and rank within it; filtered to one division the big number is the division rank, the overall
-    one small under it. All of it is appended to existing lines - a round without divisions renders byte for byte as before
-    (OfficialRoundResultsGoldenTest).
+    one a fact of the row.
 #}
 {% set official = page.officialResults %}
 {% for puzzle in round.puzzles %}
@@ -27,70 +27,24 @@
 
     {% if official.entries is empty %}
         <p class="text-muted">{{ 'round_results.official.nothing_to_show'|trans }}</p>
-    {% else %}{% if official.challenge is not null %}{{ include('round_results/_challenge_table.html.twig') }}{% else %}{% for ranking in official.rankingGroups %}{% set by_division = official.division is not null or ranking.division is not null %}{% if official.bySections %}{{ include('round_results/_division_heading.html.twig') }}{% endif %}
-        <div class="custom-table-wrapper lb-wrapper mb-2">
-            <table class="table custom-table lb-table official-results-table mb-0">
+    {% else %}{% if official.challenge is not null %}{{ include('round_results/_challenge_table.html.twig') }}{% else %}{# The two signs are explained once, above the first list with a gap #}{% set explained = false %}{% for ranking in official.rankingGroups %}{% set by_division = official.division is not null or ranking.division is not null %}{% if official.bySections %}{{ include('round_results/_division_heading.html.twig') }}{% endif %}
+        {% set own_entry = ranking.viewersEntry %}{% if own_entry is not null and ranking.rankOf(own_entry) > 10 %}
+            {{ include('times/_my_place.html.twig', {rank: ranking.rankOf(own_entry), total: ranking.rankedCount, row_id: 'entry-' ~ own_entry.ref.toString()|replace({':': '-'}), with_share: false}, with_context = false) }}
+        {% endif %}
+        {% set gaps = ranking.gaps %}
+        {% set explains = not explained and gaps|filter(gap => not gap.isNone) is not empty %}{% set explained = explained or explains %}
+        <div class="times-list times-list-event mb-2">
+            <table class="times-table" role="table" style="--times-digits: {{ ranking.rankedCount|plain_number|length }}">
                 <caption class="visually-hidden">{{ official.bySections ? 'round_results.division.caption'|trans({'%round%': round.name, '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
-                <thead>
-                <tr>
-                    <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
-                    <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>
-                    <th scope="col" class="text-end">{{ 'round_results.column_result'|trans }}</th>
-                </tr>
-                </thead>
-                <tbody>
+                {{ include('times/_head.html.twig', {explains: explains, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.column_result'|trans}, with_context = false) }}
+                <tbody role="rowgroup">
                 {% for entry in ranking.entries %}
-                    <tr class="{{ entry.isViewers ? 'table-active-player' }}" data-official-entry="{{ entry.ref.toString() }}" data-official-rank="{{ entry.rank }}"{% if entry.division is not null %} data-official-division="{{ entry.division.id }}" data-official-division-rank="{{ entry.divisionRank }}"{% endif %}>
-                        <td class="rank">
-                            <span class="lb-rank{{ (by_division ? entry.divisionRank : entry.rank) <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ (by_division ? entry.divisionRank : entry.rank) }}">{{ by_division ? entry.divisionRank : entry.rank }}</span>{{ official.division is null ? '' : include('round_results/_division_overall.html.twig') }}
-                        </td>
-
-                        <td class="lb-solver">
-                            {% for entrant in entry.entrants %}
-                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
-                            {% endfor %}
-
-                            {% if (entry.isTeam and entry.teamName is not null) or entry.qualified or (entry.division is not null and not by_division) %}
-                                <div class="lb-badges">
-                                    {%- if entry.isTeam and entry.teamName is not null -%}
-                                        <span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span>
-                                    {%- endif -%}
-                                    {%- if entry.qualified -%}
-                                        <span class="badge rounded-pill official-qualified-badge" title="{{ 'official_results.qualified'|trans }}" data-official-qualified><span aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span><span class="visually-hidden">{{ 'official_results.qualified'|trans }}</span></span>
-                                    {%- endif -%}
-                                    {%- if entry.division is not null and not by_division -%}
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="{{ entry.division.name }}" data-official-division-badge>{{ 'round_results.division.place'|trans({'%division%': entry.division.label(), '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}) }}</span>
-                                    {%- endif -%}
-                                </div>
-                            {% endif %}{% if entry.puzzleChips is not empty %}{{ include('round_results/_entry_puzzles.html.twig') }}{% endif %}
-
-                            {% if entry.profileState is not null %}
-                                <div class="official-profile-action">
-                                    {% if entry.profileState.value == 'offer' %}
-                                        <a class="btn btn-sm btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: official.profilePuzzleId, competition: event.id, official_entry: entry.ref.toString()}) }}" data-official-add-to-profile>
-                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.add_to_profile'|trans }}
-                                        </a>
-                                    {% elseif entry.profileState.value == 'link_to_round' and official.linkableTimeId(entry) is not null %}
-                                        {% set linkable_time_id = official.linkableTimeId(entry) %}
-                                        {# A time of theirs on this puzzle no round holds yet (a puzzle several rounds share) - linked, never added twice #}
-                                        <form method="post" action="{{ path('choose_solving_time_round', {timeId: linkable_time_id}) }}" class="d-inline" data-official-link-to-round>
-                                            <input type="hidden" name="round_id" value="{{ round.id }}">
-                                            <input type="hidden" name="back" value="{{ app.request.requestUri }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ linkable_time_id) }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round.name}) }}</button>
-                                        </form>
-                                    {% else %}
-                                        <span class="small text-success" data-official-on-profile><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.on_profile'|trans }}</span>
-                                    {% endif %}
-                                </div>
-                            {% endif %}
-                        </td>
-
-                        <td class="lb-time">
-                            <span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.puzzleChips is empty ? official.piecesCount : entry.ownPiecesCount(round.puzzlesToSolve)}) }}{% if entry.missingPieces is not null %}{# finished with pieces missing (toolkit T6) - a note, the order stays by time #}<span class="d-block small text-muted fw-normal text-nowrap" data-official-missing="{{ entry.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif %}</span>{% if entry.result.piecesPlaced is not null and entry.result.seconds is null and entry.puzzleChips is empty and round.minutesLimit is not null %}{# pieces placed within the round's limit - their PPM (UnfinishedPace) #}<span class="d-block small text-muted fw-normal text-nowrap">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: round.minutesLimit * 60}) }}</span>{% if official.piecesCount is not null %}<span class="d-block small text-muted fw-normal text-nowrap">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: round.minutesLimit * 60}) }}</span>{% endif %}{% endif %}
-
-                        </td>
-                    </tr>
+                    {{ include('round_results/_official_row.html.twig', {
+                        full: true,
+                        place: by_division ? entry.divisionRank : entry.rank,
+                        gap: gaps[entry.ref.toString()],
+                        pieces_count: entry.puzzleChips is empty ? official.piecesCount : entry.ownPiecesCount(round.puzzlesToSolve),
+                    }) }}
                 {% endfor %}
                 </tbody>
             </table>
@@ -109,7 +63,7 @@
 
         {% if official.hasQualified %}
             <p class="small text-muted mb-0" data-official-legend>
-                <span class="badge rounded-pill official-qualified-badge" aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span>
+                {{ include('_label.html.twig', {label: 'round_results.official.qualified_short'|trans, attributes: {'aria-hidden': 'true'}}, with_context = false) }}
                 {{ 'round_results.official.qualified_legend'|trans }}
             </p>
         {% endif %}
@@ -118,10 +72,10 @@
 
 {# What puzzlers added on their own is still here - folded, it is not the official ranking #}
 {% if page.resultsCount > 0 %}
-    <details class="round-player-times mb-4" data-round-player-times>
-        <summary class="fw-medium">{{ 'round_results.official.player_times'|trans({'%count%': page.resultsCount}) }}</summary>
-
-        <p class="small text-muted mt-2 mb-3">
+    <div class="fold-list mb-4">
+        {% embed '_fold.html.twig' with {fold: {title: 'round_results.official.player_times'|trans({'%count%': page.resultsCount}), heading: 2, wide: true, attr: {'data-round-player-times': ''}}} %}
+        {% block body %}
+        <p class="small text-muted mb-3">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'round_results.unofficial_note'|trans }}
         </p>
 
@@ -136,5 +90,7 @@
                 {{ include('round_results/_player_times.html.twig') }}
             {% endif %}
         {% endfor %}
-    </details>
+        {% endblock %}
+        {% endembed %}
+    </div>
 {% endif %}

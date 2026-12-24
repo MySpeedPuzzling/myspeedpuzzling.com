@@ -7,11 +7,7 @@ $fold-column: 720px;
 .fold-list {
   border-top: 1px solid $gray-300;
 
-  @include list-edge-to-edge('> .fold');
-
-  @media (max-width: 575.98px) {
-    --list-edge-room: #{$fold-side};
-  }
+  @include list-edge-to-edge('> .fold', $room: $fold-side);
 }
 
 .fold {
@@ -53,6 +49,19 @@ $fold-column: 720px;
   overflow-wrap: break-word;
 }
 
+// An icon before the title (block `lead`) stands in the middle of its first line
+.fold-line > .bi:first-child {
+  flex: none;
+  height: 1.5rem;
+  line-height: 1.5rem;
+}
+
+// `fold.less`: other words while it stands open
+details[open] > .fold-line .fold-when-closed,
+details:not([open]) > .fold-line .fold-when-open {
+  display: none;
+}
+
 .fold-arrow {
   flex: none;
   box-sizing: content-box;
@@ -60,13 +69,30 @@ $fold-column: 720px;
   color: $gray-700;
   transition: transform .2s ease;
 
-  .fold[open] > .fold-line > & {
+  details[open] > .fold-line > & {
     transform: rotate(180deg);
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+.fold-count {
+  flex: none;
+  color: $gray-700;
+  font-size: .875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7143; // sits on the line of the title
+}
+
+// Quiet words under the title, on a computer beside it (`fold.note`)
+.fold-note {
+  display: block;
+  color: $gray-700;
+  font-size: .875rem;
+  font-weight: 400;
 }
 
 // The answer ends where the title does, before the arrow
@@ -77,6 +103,17 @@ $fold-column: 720px;
 
   > :last-child {
     margin-bottom: 0;
+  }
+}
+
+// Rows and cards take the whole width
+.fold--wide > .fold-body {
+  padding-right: 0;
+
+  // The fold draws the line under the last one
+  > ol > :last-child,
+  > ul > :last-child {
+    border-bottom: 0;
   }
 }
 
@@ -92,20 +129,106 @@ $fold-column: 720px;
   margin-left: auto;
 }
 
-@include media-breakpoint-up(md) {
-  .fold {
-    padding: 0 .25rem;
+// The page's name is as narrow as its questions: its button stands below it, as on a phone, and the name keeps one line
+.fold-page .page-head-text,
+.fold-page .page-head-buttons {
+  flex: 1 1 100%;
+}
 
-    &:last-child {
-      border-bottom: 0;
+// "Tell me more" inside a text (`fold.more`): words as wide as they are, the arrow right behind them
+.fold-more {
+  > .fold-line {
+    display: inline-flex;
+    gap: .25rem;
+    align-items: center;
+    min-height: 44px;
+    padding: .375rem 0; // seen only when the words take two lines
+  }
+
+  > .fold-line > .fold-title {
+    flex: 0 1 auto;
+    font-size: .9375rem;
+  }
+
+  > .fold-line > .bi:first-child,
+  > .fold-line > .own-icon:first-child {
+    margin-right: .25rem;
+  }
+
+  > .fold-body {
+    padding: 0 0 .625rem;
+
+    // The site takes the bullets off every list
+    > ul:not([class]) {
+      padding-left: 1.125rem;
+      list-style: disc;
+
+      > li + li {
+        margin-top: .35rem;
+      }
+    }
+  }
+}
+
+// The last thing in a card (`fold.class`): a line above it, the card's edge ends it
+.fold--ends-card {
+  border-top: 1px solid $gray-300;
+  border-bottom: 0;
+}
+
+// A whole card that folds (`fold.card`): its first line opens it, from edge to edge of the card
+.fold--card {
+  @include white-card;
+  border-bottom: 0;
+
+  > .fold-line {
+    padding: .625rem 1rem;
+
+    &:focus-visible {
+      border-radius: $card-border-radius;
+      outline-offset: -2px;
     }
   }
 
-  .fold-line {
-    padding: 1rem 0;
+  > .fold-body {
+    padding: 0 1rem 1rem;
   }
 
-  .fold-title {
-    font-size: 1.0625rem;
+  // Seen while it is closed too (block `under`: a bar)
+  > .fold-line:has(> .fold-under) {
+    flex-wrap: wrap;
+    row-gap: .375rem;
+  }
+
+  .fold-under {
+    flex: 1 0 100%;
+  }
+}
+
+@include media-breakpoint-up(md) {
+  .fold:last-child {
+    border-bottom: 0;
+  }
+
+  .fold-note {
+    display: inline;
+    margin-left: .375rem;
+  }
+
+  // Questions are read one by one, a part of a page (`fold.wide`) stays as low as its rows
+  .fold--wide > .fold-line {
+    padding: .625rem 0;
+  }
+
+  .fold:not(.fold--wide, .fold--card) {
+    padding: 0 .25rem;
+
+    > .fold-line {
+      padding: 1rem 0;
+    }
+
+    > .fold-line > .fold-title {
+      font-size: 1.0625rem;
+    }
   }
 }

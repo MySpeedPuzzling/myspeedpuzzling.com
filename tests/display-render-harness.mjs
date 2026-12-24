@@ -305,6 +305,22 @@ check('leaderboard: rows diffed by key - nodes reused and moved, removed rows go
     equal(renderer.nextChangeMs(state([ROW('e', 1, 'E', { enteredAtMs: START - 2_000 })]), START), 8_005, 'next change at the highlight end');
 });
 
+// The extra time after the limit (docs/features/online-competitions/extra-time.md): the server ranks, the row says so
+check('leaderboard: a result in the extra time is tagged after the time or the pieces, the others as ever', () => {
+    const { document, root } = dom();
+    const elements = [element('lb000001', 'leaderboard', { source: 'live', columns: ['rank', 'name', 'result'], rows: 3 })];
+    const renderer = createRenderer({ document, root, design: { schema: 1, elements }, competitionId: COMPETITION, kind: 'screen' });
+    const state = baseState({ results: { published: false, finished: null, total: null, top: [
+        ROW('a', 1, 'A', { resultSeconds: 3540 }),
+        ROW('b', 2, 'B', { resultSeconds: 3720, inExtraTime: true }),
+        ROW('c', 3, 'C', { didNotFinish: true, piecesPlaced: 850, resultSeconds: null, inExtraTime: true }),
+    ], latest: [] } });
+    state.texts = { ...state.texts, extraTime: 'Extra time' };
+    renderer.render(state, START);
+    const cells = [...root.querySelectorAll('.msp-el__row .msp-el__cell--result')].map((cell) => cell.textContent);
+    equal(cells, ['59:00', '1:02:00 · Extra time', '850 pieces · Extra time'], 'tagged');
+});
+
 check('when results are in (has_rows): a panel box, its title and the list stay off until a row is in', () => {
     const { document, root } = dom();
     const elements = [

@@ -3,9 +3,9 @@
     each sheet for and how its rows fared - read only, folded. It lives in "How we read your file"; a finished
     import, whose sheets can not be opened any more, shows it at the bottom of its page. Variable: sheets.
 #}
-<details class="mb-3" data-testid="import-sheets">
-    <summary class="d-flex align-items-center fw-medium" style="min-height: 44px; cursor: pointer;">{{ 'data_import.sheets.title'|trans }}</summary>
-    <div class="card shadow-sm">
+<div class="fold-list mb-3">
+    {% embed '_fold.html.twig' with {fold: {title: 'data_import.sheets.title'|trans, wide: true, test_id: 'import-sheets'}} %}{% block body %}
+    <div class="card">
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead>
@@ -26,7 +26,7 @@
                                 {# What the import takes the sheet for and how its rows fared (docs/features/data-import/columns.md) - read only #}
                                 <div class="fs-sm text-muted" data-testid="import-sheet-state">
                                     {% if sheet.failed %}
-                                        <span class="badge bg-faded-danger text-danger" data-testid="import-sheet-failed"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'data_import.sheets.failed'|trans }}</span>
+                                        {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: 'data_import.sheets.failed'|trans, attributes: {'data-testid': 'import-sheet-failed'}}, with_context = false) }}
                                     {% elseif not sheet.mapped %}
                                         <span data-testid="import-sheet-recognising">{{ 'data_import.sheets.recognising'|trans }}</span>
                                     {% else %}
@@ -34,9 +34,9 @@
                                             <span class="fw-medium" data-testid="import-sheet-kind" data-kind="{{ sheet.kind.value }}">{{ ('data_import.sheets.kind.' ~ sheet.kind.value)|trans }}</span>
                                         {% endif %}
                                         {% if sheet.state == 'waiting' and sheet.heldForACheck %}
-                                            <span class="badge bg-faded-warning text-warning text-wrap text-start ms-1" data-testid="import-sheet-check-first"><i class="bi bi-eye me-1"></i>{{ 'data_import.sheets.waiting_for_check'|trans }}</span>
+                                            {{ include('_label.html.twig', {icon: 'bi-eye', label: 'data_import.sheets.waiting_for_check'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-check-first'}}, with_context = false) }}
                                         {% elseif sheet.state == 'waiting' %}
-                                            <span class="badge bg-faded-warning text-warning ms-1" data-testid="import-sheet-waiting"><i class="bi bi-question-circle me-1"></i>{{ 'data_import.sheets.waiting_for_answer'|trans }}</span>
+                                            {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-waiting'}}, with_context = false) }}
                                         {% elseif not sheet.parsed %}
                                             <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
                                         {% elseif sheet.kind is not null and sheet.kind.value not in ['not_puzzles', 'somebody_else'] %}
@@ -61,4 +61,5 @@
             </table>
         </div>
     </div>
-</details>
+    {% endblock %}{% endembed %}
+</div>

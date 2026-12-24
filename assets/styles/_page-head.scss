@@ -52,11 +52,8 @@
 }
 
 .page-head-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .125rem .375rem;
-    margin: .25rem 0 0;
+    margin-top: .25rem;
+    margin-bottom: 0;
     color: $text-soft;
     font-size: .8125rem;
     line-height: 1.4;
@@ -65,6 +62,29 @@
         color: inherit;
         text-decoration: underline;
         text-underline-offset: .15em;
+    }
+}
+
+// The dots of a .facts-line look the same, whatever colour or weight the fact beside them has. It is here, not in
+// _facts-line.scss: a table embedded in another site can be dark, there the dot takes the colour of its text
+.facts-dot,
+.facts-line--auto > *:not(:first-child)::before {
+    color: $text-soft;
+    font-weight: 400;
+}
+
+// ---- The sentence or two under it --------------------------------------------------------------------------------------
+
+// Words like the page's own, never bigger than its name (not Bootstrap's thin .lead)
+.page-intro {
+    margin: 0 0 1.5rem;
+    color: $gray-700;
+    font-size: 1rem;
+    text-wrap: pretty;
+
+    // About 65 characters in a line
+    @include media-breakpoint-up($title-wide-from) {
+        max-width: 30em;
     }
 }
 

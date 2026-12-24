@@ -65,7 +65,7 @@
         </div>
     {% endif %}
 
-    <div class="card shadow-sm mb-3">
+    <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
             <span class="fw-medium">
                 {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
@@ -233,7 +233,7 @@
     {% set scanned = this.scannedCount %}
     {% set nothing = this.nothingEligibleReason %}
     {% set system_id = constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
-    <div class="multiscan-action-bar card shadow-lg" data-native-keyboard-dock>
+    <div class="multiscan-action-bar card" data-native-keyboard-dock>
         <div class="card-body p-2">
             <div class="d-flex gap-2 align-items-stretch">
                 <button type="button"
@@ -389,11 +389,11 @@
 
             {% if this.needsMoveTarget %}
                 <div class="small text-muted mt-1 multiscan-move-target-required">
-                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.move_target_required'|trans }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'multiscan.bar.move_target_required'|trans }}
                 </div>
             {% elseif nothing and scanned > 0 %}
                 <div class="small text-muted mt-1 multiscan-nothing">
-                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
                 </div>
             {% endif %}
         </div>
@@ -401,7 +401,7 @@
 
     {# ---- action sheet: every action with how many scanned puzzles it fits; the radios carry the model ---- #}
     <div class="multiscan-sheet-backdrop {% if not this.actionSheetOpen %}d-none{% endif %}" data-action="click->live#action" data-live-action-param="toggleActionSheet"></div>
-    <div class="multiscan-sheet multiscan-action-sheet card shadow-lg {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
+    <div class="multiscan-sheet multiscan-action-sheet card {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
         <div class="card-header d-flex align-items-center justify-content-between gap-2 py-2 px-3">
             <div class="fw-medium" id="multiscan-action-sheet-title">
                 {% if scanned > 0 %}
@@ -450,7 +450,7 @@
     {% if this.confirmingSkips %}
         {% set blocked = this.blockedRows %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="cancelSkips"></div>
-        <div class="multiscan-sheet multiscan-confirm-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
+        <div class="multiscan-sheet multiscan-confirm-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
             <div class="card-header py-2 px-3">
                 <div class="fw-medium" id="multiscan-confirm-title">{{ 'multiscan.confirm.title'|trans({'%count%': eligibleCount, '%total%': scanned}) }}</div>
             </div>
@@ -477,7 +477,7 @@
     {% if this.resolvingEan %}
         {% set results = this.resolveResults %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="closeResolve"></div>
-        <div class="multiscan-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
+        <div class="multiscan-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
             <div class="card-header d-flex align-items-start justify-content-between gap-2 py-2 px-3">
                 <div>
                     {% set rejected_puzzles = this.rejectedIds is empty ? [] : this.rejectedPuzzles %}
@@ -493,7 +493,7 @@
             </div>
             <div class="card-body px-3 py-2 multiscan-sheet-body">
                 {% if this.likelyWrongBarcode %}
-                    <div class="alert alert-warning small py-2 mb-2">{{ own_icon('tip', 'line', 'bi me-1') }}{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
+                    <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'tip', text: 'multiscan.resolve.wrong_barcode_hint'|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 {% if rejected_puzzles is empty %}
@@ -503,7 +503,7 @@
                 {% endif %}
 
                 {% if this.resolveError %}
-                    <div class="alert alert-danger small py-2 mb-2">{{ this.resolveError|trans }}</div>
+                    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: this.resolveError|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 {% if not this.quickAddOpen %}
@@ -527,8 +527,8 @@
                         </div>
                     {% endif %}
 
-                    <label class="form-label small mb-1" for="multiscan-resolve-query">{{ 'multiscan.resolve.search_label'|trans }}</label>
-                    <input type="search" id="multiscan-resolve-query" class="form-control form-control-sm mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off" autofocus>
+                    {{ include('form/_label.html.twig', {words: 'multiscan.resolve.search_label'|trans, for: 'multiscan-resolve-query'}, with_context: false) }}
+                    <input type="search" id="multiscan-resolve-query" class="form-control mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off" autofocus>
 
                     {% if results|length > 0 %}
                         <div class="d-flex flex-column gap-1 mb-2">
@@ -559,19 +559,19 @@
                             <span class="fw-medium small">{{ 'multiscan.resolve.add_new'|trans }}</span>
                             <button type="button" class="btn btn-link btn-sm p-0" data-action="live#action" data-live-action-param="toggleQuickAdd">{{ 'multiscan.resolve.back_to_search'|trans }}</button>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label small mb-1" for="multiscan-new-name">{{ 'multiscan.resolve.field.name'|trans }}</label>
-                            <input type="text" id="multiscan-new-name" class="form-control form-control-sm" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.name'|trans, for: 'multiscan-new-name'}, with_context: false) }}
+                            <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">
                         </div>
                         {# One searchable brand field: every brand (most puzzles first, with logos) is fetched once by the
                            picker; a typed name that is no brand becomes a new one. Kept by data-live-ignore so Tom Select
                            survives re-renders - the id carries the code, so another box gets a fresh picker #}
                         {% set selected_brand = this.selectedBrand %}
-                        <div class="mb-2">
-                            <label class="form-label small mb-1" for="multiscan-new-brand-{{ this.resolvingEan }}">{{ 'multiscan.resolve.field.brand'|trans }}</label>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.brand'|trans, for: 'multiscan-new-brand-' ~ this.resolvingEan}, with_context: false) }}
                             <div data-live-ignore id="multiscan-new-brand-wrap-{{ this.resolvingEan }}">
                                 <select id="multiscan-new-brand-{{ this.resolvingEan }}"
-                                        class="form-select form-select-sm"
+                                        class="form-select"
                                         data-model="on(change)|newBrand"
                                         data-controller="multiscan-picker"
                                         data-multiscan-picker-mode-value="brand"
@@ -586,19 +586,19 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label small mb-1" for="multiscan-new-pieces">{{ 'multiscan.resolve.field.pieces'|trans }}</label>
-                            <input type="number" id="multiscan-new-pieces" class="form-control form-control-sm" style="max-width: 10rem;" data-model="on(change)|newPiecesCount" value="{{ this.newPiecesCount }}" inputmode="numeric" min="2" max="100000">
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.pieces'|trans, for: 'multiscan-new-pieces'}, with_context: false) }}
+                            <input type="number" id="multiscan-new-pieces" class="form-control" style="max-width: 10rem;" data-model="on(change)|newPiecesCount" value="{{ this.newPiecesCount }}" inputmode="numeric" min="2" max="100000">
                         </div>
                         {# Required, like on the add form. The multiscan controller keeps the (shrunk) photo
                            itself, so a failed upload or a re-render never loses it - hence data-live-ignore #}
-                        <div class="mb-2 multiscan-photo" data-live-ignore data-multiscan-photo-for="{{ this.resolvingEan }}">
-                            <span class="form-label small mb-1 d-block">{{ 'multiscan.resolve.field.photo'|trans }}</span>
+                        <div class="field multiscan-photo" data-live-ignore data-multiscan-photo-for="{{ this.resolvingEan }}">
+                            {{ include('form/_label.html.twig', {tag: 'span', words: 'multiscan.resolve.field.photo'|trans}, with_context: false) }}
                             <input type="file" id="multiscan-new-photo" class="visually-hidden" accept="image/*" capture="environment" data-action="change->multiscan#photoPicked">
                             <label for="multiscan-new-photo" class="btn btn-outline-primary w-100 multiscan-photo-empty">
                                 {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'multiscan.resolve.photo.take'|trans }}
                             </label>
-                            <div class="multiscan-photo-taken d-none align-items-center gap-2 border rounded p-2">
+                            <div class="multiscan-photo-taken d-none align-items-center gap-2">
                                 <img alt="" class="rounded multiscan-photo-preview flex-shrink-0" width="56" height="56" style="object-fit: cover;">
                                 <span class="small text-success flex-grow-1"><i class="bi-check-circle-fill me-1"></i>{{ 'multiscan.resolve.photo.ready'|trans }}</span>
                                 <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
@@ -612,15 +612,14 @@
                             {# The background upload's progress (multiscan_controller.js, docs/features/photo-uploads/README.md) #}
                             <div class="multiscan-photo-upload small text-muted mt-1" role="status" aria-live="polite"></div>
                         </div>
-                        <div class="d-flex gap-2 align-items-center">
-                            {# Disabled only while saving - by the multiscan controller: the Live Component's data-loading never re-enables after a failed request #}
-                            <button type="button" class="btn btn-primary btn-sm" data-action="multiscan#createPuzzle">
-                                <i class="bi-plus-lg me-1"></i>{{ 'multiscan.resolve.create'|trans }}
-                            </button>
-                            <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="btn btn-link btn-sm">
-                                {{ 'multiscan.resolve.full_form'|trans }} <i class="bi-box-arrow-up-right"></i>
-                            </a>
-                        </div>
+                        {# Disabled only while saving - by the multiscan controller: the Live Component's data-loading never re-enables after a failed request #}
+                        {{ include('form/_end.html.twig', {
+                            main: 'multiscan.resolve.create'|trans,
+                            main_attributes: {type: 'button', 'data-action': 'multiscan#createPuzzle'},
+                        }, with_context: false) }}
+                        <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="btn btn-link btn-sm d-block mt-1">
+                            {{ 'multiscan.resolve.full_form'|trans }} <i class="bi-box-arrow-up-right"></i>
+                        </a>
                         <p class="small text-muted mt-2 mb-0">{{ 'multiscan.resolve.create_help'|trans }}</p>
                         {% if rejected_puzzles is not empty %}
                             <p class="small text-muted mt-1 mb-0">{{ 'multiscan.resolve.wrong.create_help'|trans }}</p>

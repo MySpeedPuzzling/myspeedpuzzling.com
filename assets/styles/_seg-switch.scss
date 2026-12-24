@@ -3,7 +3,7 @@
 // The edge is an inset shadow ($shadow-chosen), so choosing moves nothing. No `overflow` on the track: it would cut that
 // shadow - words wrap when a phone is too narrow for them.
 
-$seg-switch-tint: #ffeded;
+$seg-switch-tint: $primary-tint;
 
 // What marks the chosen one: a controller's class, the attribute a screen reader is told, or the radio before the label
 $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])), .btn-check:checked + .seg-switch-option';
@@ -85,6 +85,12 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
         font-variant-numeric: tabular-nums;
     }
 
+    // The middle of the words, not of their small letters
+    .label-count--unread {
+        position: relative;
+        top: -1px;
+    }
+
     .seg-switch--fit & {
         padding: 0 .875rem;
     }
@@ -158,6 +164,11 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     .bi {
         font-size: 1.25rem;
         line-height: 1.5rem;
+    }
+
+    // Both in one switch: the drawing takes exactly the same 24 px line, so the words stay on one height
+    &:has(.bi) .own-icon > svg {
+        display: block;
     }
 
     &.seg-switch--fit .seg-switch-option {

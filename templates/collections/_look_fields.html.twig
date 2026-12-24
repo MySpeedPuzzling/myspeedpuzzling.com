@@ -3,8 +3,8 @@
     one. Parameters: form, look (Value\CollectionLook it shows now). A radio stands checked at the type's default until
     the member picks their own; what equals the default is stored as null (CollectionLook::stored()).
 #}
-<fieldset class="mb-4">
-    <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.icon'|trans }}</legend>
+<fieldset class="field">
+    {{ include('form/_label.html.twig', {tag: 'legend', words: 'collections.form.icon'|trans}, with_context: false) }}
     <div class="collection-icon-picker">
         {% for choice in form.icon %}
             <input type="radio" class="btn-check" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"
@@ -18,8 +18,8 @@
     </div>
 </fieldset>
 
-<fieldset class="mb-4">
-    <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.color'|trans }}</legend>
+<fieldset class="field">
+    {{ include('form/_label.html.twig', {tag: 'legend', words: 'collections.form.color'|trans}, with_context: false) }}
     <div class="collection-color-picker">
         {% for choice in form.color %}
             <input type="radio" class="btn-check" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"

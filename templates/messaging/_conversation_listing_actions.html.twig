@@ -2,30 +2,30 @@
     Listing action buttons for conversation detail page.
 
     Parameters:
-    - puzzle_context: Puzzle context array with itemId, reserved, etc.
+    - puzzle_context: Puzzle context array with itemId, name, image, reserved, etc.
     - other_player: The other player in the conversation
 #}
 {% if puzzle_context.reserved %}
     <form action="{{ path('sell_swap_remove_reservation', {itemId: puzzle_context.itemId}) }}" method="post" data-turbo="true">
         <input type="hidden" name="context" value="conversation">
         <input type="hidden" name="other_player_id" value="{{ other_player.id }}">
-        <button type="submit" class="btn btn-outline-secondary btn-sm">
+        <button type="submit" class="btn btn-outline-secondary btn-sm btn-hit">
             {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
         </button>
     </form>
 {% else %}
     <div class="dropdown">
-        <button class="btn btn-outline-warning btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <button class="btn btn-outline-primary btn-sm btn-hit dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'messaging.actions.reserved'|trans }}
         </button>
-        <ul class="dropdown-menu dropdown-menu-end">
+        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_context.name, note: 'messaging.actions.reserved'|trans, picture: puzzle_context.image}, with_context = false) }}>
             <li>
                 <form action="{{ path('sell_swap_mark_reserved', {itemId: puzzle_context.itemId}) }}" method="post" data-turbo="true">
                     <input type="hidden" name="reservedForPlayerId" value="{{ other_player.id }}">
                     <input type="hidden" name="context" value="conversation">
                     <input type="hidden" name="other_player_id" value="{{ other_player.id }}">
                     <button type="submit" class="dropdown-item">
-                        <i class="bi bi-person-check me-1"></i> {{ 'messaging.actions.to_this_puzzler'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-person-check', label: 'messaging.actions.to_this_puzzler'|trans}, with_context = false) }}
                     </button>
                 </form>
             </li>
@@ -34,7 +34,7 @@
                    href="{{ path('sell_swap_mark_reserved', {itemId: puzzle_context.itemId}) }}?context=conversation&other_player_id={{ other_player.id }}"
                    data-turbo="true"
                    data-turbo-frame="modal-frame">
-                    <i class="bi bi-people me-1"></i> {{ 'messaging.actions.to_someone_else'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-people', label: 'messaging.actions.to_someone_else'|trans}, with_context = false) }}
                 </a>
             </li>
         </ul>
@@ -42,14 +42,14 @@
 {% endif %}
 
 <div class="dropdown">
-    <button class="btn btn-outline-success btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+    <button class="btn btn-outline-primary btn-sm btn-hit dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-check-circle me-1"></i> {{ 'messaging.actions.sold_swapped'|trans }}
     </button>
-    <ul class="dropdown-menu dropdown-menu-end">
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_context.name, note: 'messaging.actions.sold_swapped'|trans, picture: puzzle_context.image}, with_context = false) }}>
         <li>
             <form action="{{ path('sellswap_mark_sold_to_player', {itemId: puzzle_context.itemId, buyerPlayerId: other_player.id}) }}" data-turbo-confirm="{{ 'messaging.actions.to_this_puzzler_confirm'|trans }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" method="post">
                 <button type="submit" class="dropdown-item">
-                    <i class="bi bi-person-check me-1"></i> {{ 'messaging.actions.to_this_puzzler'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-person-check', label: 'messaging.actions.to_this_puzzler'|trans}, with_context = false) }}
                 </button>
             </form>
         </li>
@@ -58,7 +58,7 @@
                href="{{ path('sellswap_mark_sold', {itemId: puzzle_context.itemId}) }}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-people me-1"></i> {{ 'messaging.actions.to_someone_else'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-people', label: 'messaging.actions.to_someone_else'|trans}, with_context = false) }}
             </a>
         </li>
     </ul>

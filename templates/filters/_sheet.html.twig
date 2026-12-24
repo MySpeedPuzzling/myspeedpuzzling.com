@@ -1,0 +1,56 @@
+{#
+    Every filter of a list, each once (docs/design-system/filters.md): a sheet from the bottom on phones and in the apps, the same
+    element a small panel under the pill on a computer. "Filters" opens all of it, a pill only its own part. Stands with the row
+    (_bar.html.twig) in one `<div data-controller="filter-sheet" class="filter-place">`; opened and closed by
+    filter_sheet_controller.js.
+
+    Inputs:
+      - id (string)
+      - parts (string): the filters, each an include of _part.html.twig
+      - show (string): the words of the button that closes it on a phone ("Show 128 puzzles")
+      - clear (string): the Live action of "Clear all"
+      - is_filtered (bool): something is on, "Clear all" can be used
+      - script (string): a list filtered in the browser (_list.html.twig): the Stimulus controller whose action `clear` is.
+        `show_words` (browser_translation) then for `show`, it changes with the count
+      - form ({action, hidden, at_once}): the filters are the page's address: a GET form that `show` sends, on a computer too - nothing
+        counts before that. `hidden`: name: value, null = left out. Then `clear_url` and `clear_words` instead of `clear`.
+        `at_once`: a choice in the panel of one pill sends it already, only the sheet with all of them waits for its button. A field
+        that needs more than one tap (own dates) stands in `data-filter-waits`
+#}
+{%- set in_app = is_native_app() -%}
+{%- set form = form|default(null) -%}
+<div class="{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom filter-sheet{{ form is not null ? ' filter-sheet--form' ~ (form.at_once|default(false) ? ' filter-sheet--at-once') }}{{ in_app ? ' filter-sheet--app' }}{{ is_android() ? ' filter-sheet--android' }}"
+     id="{{ id }}"
+     tabindex="-1"
+     aria-labelledby="{{ id }}-title"
+     data-filter-sheet-target="sheet"
+     {#- Android's shell starts no pull-to-refresh from a touch inside the sheet (scrolling it, pulling it down) #}
+     {{ in_app ? 'data-native-prevent-pull-to-refresh' }}>
+    <div class="filter-sheet-head" data-filter-sheet-target="handle">
+        {% if in_app %}<span class="filter-sheet-grab" aria-hidden="true"></span>{% endif %}
+        {# The script writes the one filter's name here; a re-render must not put "Filters" back #}
+        <h2 class="filter-sheet-title" id="{{ id }}-title" data-live-ignore data-filter-sheet-target="title">{{ 'filters.button'|trans }}</h2>
+        <button type="button" class="btn-close" data-action="filter-sheet#close" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+
+    {% if form is not null -%}
+    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top" data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent{{ form.at_once|default(false) ? ' change->filter-sheet#sendAlone' }}">
+        {% for name, value in form.hidden|filter(value => value is not null) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {%- endif %}
+    <div class="filter-sheet-body" data-filter-sheet-target="body">
+        {{ parts }}
+    </div>
+
+    <div class="filter-sheet-foot">
+        {% if form is not null %}
+            {% if is_filtered %}<a class="filter-clear" rel="nofollow" href="{{ clear_url }}">{{ clear_words }}</a>{% endif %}
+            <button type="submit" class="btn btn-primary rounded-pill filter-sheet-show" data-testid="filters-show">{{ show }}</button>
+        {% else %}
+            <button type="button" class="filter-clear" {% if script|default(null) is not null %}data-action="{{ script }}#{{ clear }}"{% else %}data-action="live#action" data-live-action-param="{{ clear }}"{% endif %}{{ is_filtered ? '' : ' disabled' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {#- No spinner: the count changes when the new one is there - a spinner popping in for a moment pushed the words
+                aside and showed as a thin line (tester report 2026-12-09, Android) -#}
+            <button type="button" class="btn btn-primary rounded-pill filter-sheet-show" data-action="filter-sheet#close" data-testid="filters-show"{% if show_words|default(null) is not null %} data-filter-words="{{ show_words|json_encode }}"{% endif %}>{{ show }}</button>
+        {% endif %}
+    </div>
+    {% if form is not null %}</form>{% endif %}
+</div>

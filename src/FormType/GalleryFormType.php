@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\GalleryFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\GalleryLimits;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 use Symfony\Component\Form\AbstractType;
@@ -44,6 +45,7 @@ final class GalleryFormType extends AbstractType
                 'class' => GalleryVisibility::class,
                 'choices' => GalleryVisibility::offeredForAlbums(),
                 'expanded' => true,
+                'field_mark' => FieldMark::None, // starts with an answer
                 'label' => 'gallery.form.visibility',
                 'choice_label' => static fn (GalleryVisibility $visibility): string => 'gallery.visibility.' . $visibility->value,
             ]);

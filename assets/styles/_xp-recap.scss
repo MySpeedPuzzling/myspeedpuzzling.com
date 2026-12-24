@@ -82,7 +82,7 @@
 
 .recap-icon-achievement {
   background: rgba($xp-coral, .16);
-  color: #c2413d;
+  color: $primary-ink;
 }
 
 .recap-row-body {
@@ -139,12 +139,13 @@
   white-space: nowrap;
 }
 
+// The one progress bar's look (_progress.scss), about you: this one runs from where the level was to where it is
 .recap-bar {
   display: block;
-  height: .5rem;
+  height: 10px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--xp-level-track, rgba($xp-navy, .1));
+  border-radius: 99px;
+  background: $progress-track;
 }
 
 .recap-bar-fill {
@@ -155,9 +156,8 @@
   width: calc(var(--to) * 100%);
   min-width: 2px;
   height: 100%;
-  border-radius: 999px;
-  // The level's colour band (.xp-level-band-N on .recap-bar), like the ring next to it
-  background: linear-gradient(90deg, var(--xp-level-ring, $xp-sky), var(--xp-level-ring-to, $xp-indigo));
+  border-radius: 99px;
+  background: $primary;
 }
 
 .recap-level.is-celebrating {
@@ -205,36 +205,6 @@
 .recap-receipt {
   padding: 0 1rem 0 4rem;
   font-size: $font-size-sm;
-
-  > summary {
-    display: flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 2.75rem;
-    color: $primary;
-    font-weight: $font-weight-medium;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &::after {
-      content: "";
-      width: .45rem;
-      height: .45rem;
-      margin-top: -.2rem;
-      border-right: 2px solid currentcolor;
-      border-bottom: 2px solid currentcolor;
-      transform: rotate(45deg);
-    }
-  }
-
-  &[open] > summary::after {
-    margin-top: .2rem;
-    transform: rotate(-135deg);
-  }
 }
 
 .recap-receipt-lines {
@@ -247,6 +217,13 @@
     justify-content: space-between;
     gap: .75rem;
     padding: .25rem 0;
+
+    // The narrow tile of the result page: a long German word breaks, the number stays inside the card
+    > span:first-child {
+      min-width: 0;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
   }
 
   .is-pending {
@@ -298,7 +275,7 @@
   padding: 1.5rem 1.25rem 1.25rem;
   border-radius: 1.25rem;
   background: radial-gradient(circle at 50% 0%, $xp-indigo, $xp-navy);
-  box-shadow: 0 -.5rem 2rem rgba($black, .25);
+  box-shadow: $shadow-sheet;
   color: $white;
   text-align: center;
   pointer-events: auto;

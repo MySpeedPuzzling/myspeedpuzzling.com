@@ -20,11 +20,12 @@ abstract class AbstractEventResultClaimController extends AbstractController
     public const string CSRF_TOKEN_ID = 'event_result_claim';
 
     /**
+     * @param 'claim'|'release'|'remove' $kind which text and which buttons: _<kind>_body.html.twig, _end.html.twig
      * @param array<string, mixed> $parameters
      */
-    protected function renderConfirmation(Request $request, string $title, string $bodyTemplate, array $parameters, int $status = Response::HTTP_OK): Response
+    protected function renderConfirmation(Request $request, string $title, string $kind, array $parameters, int $status = Response::HTTP_OK): Response
     {
-        $parameters = [...$parameters, 'title' => $title, 'body_template' => $bodyTemplate];
+        $parameters = [...$parameters, 'title' => $title, 'kind' => $kind];
 
         $response = $this->render(
             $this->isModalRequest($request) ? 'event_result_claim/modal.html.twig' : 'event_result_claim/page.html.twig',

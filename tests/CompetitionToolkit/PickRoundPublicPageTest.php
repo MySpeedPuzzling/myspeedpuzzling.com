@@ -97,7 +97,8 @@ final class PickRoundPublicPageTest extends WebTestCase
         $ivan = $crawler->filter('[data-official-entry="participant_round:' . OfficialResultsFixture::ENTRY_B_IVAN . '"]');
         self::assertSame('C Puzzle 17 400 pcs', self::chipText($ivan, 1));
         // Its own puzzles: 2000 + 5000 pieces
-        self::assertSame('2400 of 7000 pieces · 4600 missing', $ivan->filter('.lb-time-value')->text());
+        self::assertSame('2400 of 7000 pieces', $ivan->filter('.lb-time-value')->text());
+        self::assertStringContainsString('4600 missing', $ivan->filter('.times-facts')->text());
 
         // A hidden chosen puzzle keeps its piece count to itself
         $this->record(OfficialResultsFixture::ENTRY_B_IVAN, [self::done(self::SECRET, 3000), ['roundPuzzleId' => $this->big, 'done' => false, 'piecesPlaced' => 900]]);
@@ -215,7 +216,8 @@ final class PickRoundPublicPageTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::URL);
 
         $hugo = $crawler->filter('[data-official-entry="participant_round:' . OfficialResultsFixture::ENTRY_B_HUGO . '"]');
-        self::assertSame('1200 of 2000 pieces · 800 missing', $hugo->filter('.lb-time-value')->text());
+        self::assertSame('1200 of 2000 pieces', $hugo->filter('.lb-time-value')->text());
+        self::assertStringContainsString('800 missing', $hugo->filter('.times-facts')->text());
         $offer = $hugo->filter('[data-official-add-to-profile]');
         self::assertSame('Add Puzzle 14 to my profile', trim($offer->text()));
 

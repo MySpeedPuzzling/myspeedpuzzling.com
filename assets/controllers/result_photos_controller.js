@@ -4,6 +4,7 @@ import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata, rememberPhotoMetadata, photoMetadataOf } from '../photo_metadata.js';
 import { isEmptyPhoto } from '../photo_readability.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { progressLine } from '../progress_line.js';
 
 // PhotoUploadLimits::MIME_TYPES - what the form's own field takes
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
@@ -31,7 +32,7 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
-    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch'];
+    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch', 'photoIcon'];
 
     static values = {
         max: { type: Number, default: 5 },
@@ -221,8 +222,10 @@ export default class extends Controller {
         body.setAttribute('data-action', 'click->result-photos#tapped keydown->result-photos#keyed');
 
         const cover = document.createElement('span');
-        cover.className = 'result-photos-cover badge';
-        cover.textContent = this.textsValue.cover || '';
+        cover.className = 'label-pill result-photos-cover';
+        const coverWord = document.createElement('span');
+        coverWord.textContent = this.textsValue.cover || '';
+        cover.append(coverWord);
 
         const remove = document.createElement('button');
         remove.type = 'button';
@@ -233,11 +236,7 @@ export default class extends Controller {
         const state = document.createElement('span');
         state.className = 'result-photos-state';
 
-        const progress = document.createElement('span');
-        progress.className = 'result-photos-progress';
-        progress.setAttribute('aria-hidden', 'true');
-
-        element.append(body, cover, remove, state, progress);
+        element.append(body, cover, remove, state, progressLine('progress-line--photo result-photos-progress').element);
 
         if (this.editable) {
             const edit = document.createElement('button');
@@ -289,7 +288,7 @@ export default class extends Controller {
 
         image.addEventListener('error', () => {
             // A HEIC outside Safari has no preview - the photo is still there
-            image.replaceWith(Object.assign(document.createElement('i'), { className: 'bi bi-image' }));
+            image.replaceWith(...(this.hasPhotoIconTarget ? [this.photoIconTarget.content.cloneNode(true)] : []));
         }, { once: true });
 
         return image;
@@ -784,9 +783,9 @@ export default class extends Controller {
             stateElement.textContent = label;
         }
 
-        const progress = element.querySelector('.result-photos-progress');
+        const progress = element.querySelector('.result-photos-progress .progress-line__fill');
         if (progress) {
-            progress.style.width = state === 'uploading' ? upload.percent + '%' : (state === 'preparing' ? '0' : '');
+            progress.style.width = state === 'uploading' ? upload.percent + '%' : '0';
         }
 
         const body = element.querySelector('.result-photos-tile-body');

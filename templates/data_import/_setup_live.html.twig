@@ -13,7 +13,7 @@
     120"), `working` and `revision` include it, and `searching` is how many puzzles the search has not come to.
 #}
 {% set follows_pairing = pairing|default(false) %}
-<div class="card card-body shadow-sm mb-3 py-2" data-testid="import-setup-live"
+<div class="card card-body mb-3 py-2" data-testid="import-setup-live"
      data-controller="data-import-setup"
      data-data-import-setup-import-id-value="{{ import_id }}"
      data-data-import-setup-url-value="{{ path('data_import_progress', {importId: import_id}) }}"

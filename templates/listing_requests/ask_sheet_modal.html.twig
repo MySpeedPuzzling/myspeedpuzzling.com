@@ -4,20 +4,24 @@
     listing out (listing_ask_sheet_controller.js, nothing is sent before Send); a group left empty is hidden and sends
     nothing. A group with a swap among its listings may offer puzzles of the buyer's own sell/swap list.
 #}
+{% set asks = sheet.askedListingCount > 0 %}
 <turbo-frame id="modal-frame">
-    <div class="modal-header">
-        <h5 class="modal-title">{{ 'listing_request.sheet.title'|trans }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-    </div>
+    <div data-modal-size=""{{ asks ? ' data-modal-scrollable' }}>
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'listing_request.sheet.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
 
-    <div class="modal-body">
-        {% if sheet.askedListingCount == 0 %}
-            <div class="alert alert-info mb-3">{{ 'listing_request.sheet.nothing_to_ask'|trans }}</div>
-        {% else %}
+        {% if asks %}
             <form method="post" action="{{ path('listing_ask_send') }}" data-turbo-frame="modal-frame"
                   data-listing-selection-form
                   data-controller="listing-ask-sheet"
                   data-listing-ask-sheet-send-text-value="{{ browser_translation('listing_request.sheet.send')|json_encode }}">
+        {% endif %}
+        <div class="modal-body">
+            {% if not asks %}
+                {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'listing_request.sheet.nothing_to_ask'|trans}, with_context = false) }}
+            {% else %}
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 <input type="hidden" name="sendId" value="{{ send_id }}">
 
@@ -26,7 +30,7 @@
                 {% for seller_id, listings in sheet.listingsBySeller %}
                     {% set seller = sheet.seller(listings) %}
                     {% set ships = sheet.shipsToBuyer(listings) %}
-                    <div class="border rounded p-2 mb-3" data-listing-ask-sheet-target="group" data-seller-id="{{ seller_id }}">
+                    <div class="border-top pt-3 mb-3{{ loop.first ? '' : ' mt-4' }}" data-listing-ask-sheet-target="group" data-seller-id="{{ seller_id }}">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             {{ include('_player_avatar.html.twig', {
                                 player_id: seller.sellerId,
@@ -58,7 +62,7 @@
                                         <div class="fw-medium text-truncate">{{ listing.puzzleName }} <span class="text-muted fw-normal">· {{ listing.piecesCount }} {{ 'marketplace.pcs'|trans }}</span></div>
                                         {{ include('listing_requests/_listing_terms.html.twig', {listing_type: listing.listingType, price: listing.price, currency: listing.currency, condition: listing.condition}) }}
                                     </div>
-                                    <button type="button" class="btn btn-link btn-sm p-1 text-muted" data-action="listing-ask-sheet#remove"
+                                    <button type="button" class="btn btn-xs btn-icon btn-outline-secondary btn-hit" data-action="listing-ask-sheet#remove"
                                             title="{{ 'listing_request.sheet.leave_out'|trans }}" aria-label="{{ 'listing_request.sheet.leave_out'|trans }}">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
@@ -96,8 +100,8 @@
                             </details>
                         {% endif %}
 
-                        <label class="visually-hidden" for="listing-note-{{ seller_id }}">{{ 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}) }}</label>
-                        <textarea class="form-control form-control-sm" id="listing-note-{{ seller_id }}" name="notes[{{ seller_id }}]" rows="2"
+                        {{ include('form/_label.html.twig', {words: 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}), for: 'listing-note-' ~ seller_id, mark: 'optional'}, with_context: false) }}
+                        <textarea class="form-control" id="listing-note-{{ seller_id }}" name="notes[{{ seller_id }}]" rows="2"
                                   maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\ListingRequest::NOTE_MAX_LENGTH') }}"
                                   placeholder="{{ 'listing_request.sheet.note_placeholder'|trans }}"></textarea>
                     </div>
@@ -108,31 +112,30 @@
                 {% endif %}
 
                 <p class="fs-sm text-muted">{{ 'listing_request.sheet.what_happens'|trans }}</p>
+            {% endif %}
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary" data-listing-ask-sheet-target="submit" data-loading-text="{{ 'forms.saving'|trans }}">
-                        {{ 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}) }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            {% if sheet.notAskable is not empty or sheet.unavailableCount > 0 %}
+                <div class="mt-3 fs-sm">
+                    <p class="text-muted mb-1">{{ 'listing_request.sheet.not_askable'|trans }}</p>
+                    <ul class="mb-0 ps-3">
+                        {% for listing_id, skipped in sheet.notAskable %}
+                            <li>
+                                {{ skipped.listing.puzzleName }}
+                                <span class="text-muted">· {{ ('listing_request.skip.' ~ skipped.reason.value)|trans }}</span>
+                            </li>
+                        {% endfor %}
+                        {% if sheet.unavailableCount > 0 %}
+                            <li class="text-muted">{{ 'listing_request.sheet.unavailable_count'|trans({'%count%': sheet.unavailableCount}) }}</li>
+                        {% endif %}
+                    </ul>
                 </div>
-            </form>
-        {% endif %}
-
-        {% if sheet.notAskable is not empty or sheet.unavailableCount > 0 %}
-            <div class="mt-3 fs-sm">
-                <p class="text-muted mb-1">{{ 'listing_request.sheet.not_askable'|trans }}</p>
-                <ul class="mb-0 ps-3">
-                    {% for listing_id, skipped in sheet.notAskable %}
-                        <li>
-                            {{ skipped.listing.puzzleName }}
-                            <span class="text-muted">· {{ ('listing_request.skip.' ~ skipped.reason.value)|trans }}</span>
-                        </li>
-                    {% endfor %}
-                    {% if sheet.unavailableCount > 0 %}
-                        <li class="text-muted">{{ 'listing_request.sheet.unavailable_count'|trans({'%count%': sheet.unavailableCount}) }}</li>
-                    {% endif %}
-                </ul>
+            {% endif %}
+        </div>
+        {% if asks %}
+            <div class="modal-footer">
+                {{ include('form/_end.html.twig', {main: 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}), main_attributes: {'data-listing-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </div>
+            </form>
         {% endif %}
     </div>
 </turbo-frame>

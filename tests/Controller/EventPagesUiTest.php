@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -26,6 +27,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class EventPagesUiTest extends WebTestCase
 {
+    use FoldAssertions;
+
     private const string SEASON_ONE_URL = '/en/series/moonlight-sprint-league/season-one';
     private const string HILLTOP_URL = '/en/events/hilltop-puzzle-weekend';
 
@@ -49,13 +52,15 @@ final class EventPagesUiTest extends WebTestCase
         self::assertCount(4, $crawler->filter('h4.ev-round-title'));
 
         // Sprint 1 (past) behind "Show 1 earlier round"; Sprint 2, the latest past one, stays in sight
-        $earlier = $crawler->filter('details.ev-rounds-earlier');
+        $earlier = $crawler->filter('details[data-testid="earlier-rounds"]');
         self::assertCount(1, $earlier);
-        self::assertSame('Show 1 earlier round', trim($earlier->filter('.ev-rounds-earlier-show')->text()));
+        self::assertFolds([''], $earlier);
+        self::assertSame('Hide earlier rounds', $earlier->filter('.fold-when-open')->text());
+        self::assertSame('Show 1 earlier round', trim($earlier->filter('.fold-when-closed')->text()));
         self::assertCount(1, $earlier->filter('#round-' . EventsPageFixture::ROUND_SPRINT_1));
         self::assertCount(0, $earlier->filter('#round-' . EventsPageFixture::ROUND_SPRINT_2));
         // The controller that opens it for a #round-<id> link is there only because something is folded
-        self::assertSame('event-rounds', $crawler->filter('[data-event-rounds]')->attr('data-controller'));
+        self::assertSame('fold', $crawler->filter('[data-event-rounds]')->attr('data-controller'));
 
         // Sprint 3 is the next round: highlighted, announced, counted down, its secret puzzle not announced
         $next = $crawler->filter('#round-' . EventsPageFixture::ROUND_SPRINT_3);
@@ -192,9 +197,10 @@ final class EventPagesUiTest extends WebTestCase
         self::assertCount(3, $crawler->filter('h3.ev-round-title'));
         self::assertCount(3, $rounds->filter('.ev-leaf'));
         self::assertCount(0, $crawler->filter('.ev-round-same-day'));
-        self::assertCount(3, $rounds->filter('.ev-leaf-in_person'));
+        // In person or online is the whole event's: its head says it, the rounds do not repeat it
+        self::assertStringNotContainsString('In person', $rounds->text());
         // Nothing folded before the event; the Friday round is the next one
-        self::assertCount(0, $crawler->filter('details.ev-rounds-earlier'));
+        self::assertCount(0, $crawler->filter('details[data-testid="earlier-rounds"]'));
         self::assertNull($crawler->filter('[data-event-rounds]')->attr('data-controller'));
         self::assertSame('next', $crawler->filter('#round-' . EventDetailFixture::ROUND_HILLTOP_FRI)->attr('data-round-status'));
         self::assertSame(
@@ -504,6 +510,6 @@ final class EventPagesUiTest extends WebTestCase
         $crawler = $browser->request('GET', self::HILLTOP_URL);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('main .btn-outline-secondary .ci-arrow-left'));
+        self::assertCount(0, $crawler->filter('main .btn-outline-secondary .bi-chevron-left'));
     }
 }

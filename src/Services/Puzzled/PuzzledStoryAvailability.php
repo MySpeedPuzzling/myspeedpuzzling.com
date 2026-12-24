@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Services\Puzzled;
 
 use SpeedPuzzling\Web\Controller\Puzzled\PuzzledStoryController;
 use SpeedPuzzling\Web\Query\HasYearInPuzzles;
+use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Value\HintType;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -25,12 +27,31 @@ final class PuzzledStoryAvailability implements ResetInterface
     public function __construct(
         readonly private PuzzledFeature $puzzledFeature,
         readonly private HasYearInPuzzles $hasYearInPuzzles,
+        readonly private IsHintDismissed $isHintDismissed,
     ) {
     }
 
     public function isStoryFor(null|PlayerProfile $viewer): bool
     {
         return $viewer !== null && $this->puzzledFeature->isVisibleTo($viewer);
+    }
+
+    /**
+     * The account menu's row: the story is theirs and the site still leads there
+     */
+    public function isMenuRowShownTo(null|PlayerProfile $viewer): bool
+    {
+        return $this->isStoryFor($viewer) && $this->puzzledFeature->areEntriesInSeason($viewer);
+    }
+
+    /**
+     * The entry card: in season like the menu row, and they have not hidden it
+     */
+    public function isEntryShownTo(null|PlayerProfile $viewer): bool
+    {
+        return $viewer !== null
+            && $this->isMenuRowShownTo($viewer)
+            && ($this->isHintDismissed)($viewer->playerId, HintType::Puzzled2026Entry) === false;
     }
 
     /**

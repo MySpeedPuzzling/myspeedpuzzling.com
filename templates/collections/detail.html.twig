@@ -2,7 +2,7 @@
 
 {# An organization's collection names the organization, never who holds it (docs/features/collections/organization-collections.md O13) #}
 
-{% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_name(player) }}{% endif %}{% endblock %}
+{% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
 {% set organization = organization|default(null) %}
@@ -61,8 +61,9 @@
         {% endif %}
     {% endif %}
     {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
-        {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
-        {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>{% endset %}
+        {# The type in words, never by colour alone - an organization's collection says whose it is instead. "My puzzles" is
+           the owner's word: everybody else reads whose they are from the name beside it #}
+        {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ (collection.type.value == 'owned' and not own_collection_page ? '.name_other' : '.name'))|trans }}</span>{% endset %}
         {% set facts = facts|merge([fact]) %}
     {% endif %}
     {% set fact %}{{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
@@ -95,13 +96,22 @@
         {% endif %}
     {% endif %}
     {% if own_collection_page %}
+        {# Favorites could lend some of these wishes: the first button. Beside Share there is no room for Edit then #}
+        {% set asks = wishlist_availability is not null and wishlist_availability.canAskSomebody %}
+        {% set edit_in_menu = asks and collection.visibility.value == 'public' %}
+        {% if asks %}
+            {% set ask_to_borrow %}{{ include('wishlist/_ask_to_borrow_button.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endset %}
+            {% set buttons = buttons|merge([{html: ask_to_borrow}]) %}
+        {% endif %}
         {% set buttons = buttons|merge([{label: 'collections.add_puzzle_here.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection&collection=' ~ (collection.collectionId ?? system_collection_id)}]) %}
         {% if collection.visibility.value == 'public' %}
             {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
             {% set buttons = buttons|merge([{html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'}]) %}
         {% endif %}
-        {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
-        {% set more %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
+        {% if not edit_in_menu %}
+            {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
+        {% endif %}
+        {% set more %}{% if asks %}{{ include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) }}{% endif %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
     {% endif %}
 
     {{ include('_page_head.html.twig', {
@@ -130,47 +140,18 @@
     {% endif %}
 
     {% if wishlist_availability is not null %}
-        {{ include('wishlist/_availability_banner.html.twig', {marketplace_text: 'wishlist_availability.banner.marketplace_list'}) }}
+        {{ include('wishlist/_offers_notice.html.twig', {offers_text: 'wishlist_availability.banner.marketplace_list'}) }}
     {% endif %}
 
     {% if items|length > 3 %}
-        <div class="filters mb-3">
-            <div class="row gx-2 align-items-center">
-                <div class="col-12 col-sm-6 col-lg-3 mb-2">
-                    <div class="position-relative">
-                        <input class="form-control" type="text"
-                               data-collection-filter-target="search"
-                               data-action="input->collection-filter#filter"
-                               placeholder="{{ 'filters.text_search_placeholder'|trans }}">
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-lg-2 mb-2">
-                    <select class="form-select" data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter">
-                        <option value="">{{ 'filters.manufacturer_placeholder'|trans }}</option>
-                    </select>
-                </div>
-
-                {{ include('_artist_filter_client.html.twig') }}
-
-                <div class="col-12 col-lg-7 mb-2">
-                    {{ include('_pieces_filter_client.html.twig') }}
-                </div>
-
-                {% if wishlist_availability is not null %}
-                    {{ include('wishlist/_availability_filter_chips.html.twig') }}
-                {% endif %}
-                {{ include('_difficulty_filter_chips.html.twig') }}
-                {{ include('collections/_filter_tools.html.twig') }}
-            </div>
-        </div>
+        {{ include('collections/_filters.html.twig') }}
     {% endif %}
 
-    {# How many are shown, and how the rows look: the viewer's own times next to every puzzle #}
-    {% if items|length > 3 or logged_user.profile is not null %}
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            {% if items|length > 3 %}
-                <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
+    {# What the owner does with the list, and how the rows look: the viewer's own times next to every puzzle #}
+    {% if items is not empty and logged_user.profile is not null %}
+        <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3 mb-2">
+            {% if items|length > 3 and own_collection_page %}
+                {{ include('collections/_list_links.html.twig') }}
             {% endif %}
             {% if logged_user.profile is not null %}
                 <div class="ms-auto">{{ include('collections/_display_mode.html.twig', {display_mode: display_mode, return_path: own_path}) }}</div>
@@ -184,14 +165,14 @@
 
     <div id="collection-list-container">
     {% if items is empty %}
-        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
+        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
         {% set box_of = {} %}
         {% for box in full_boxes %}
             {% for id in box.puzzleIds %}{% set box_of = box_of|merge({(id): box}) %}{% endfor %}
         {% endfor %}
         {% set boxes_shown = [] %}
-        <div class="row puzzle-rows mb-3">
+        <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {% set box = box_of[item.puzzleId] ?? null %}
                 {% if box is not null and box.boxId not in boxes_shown %}
@@ -228,16 +209,13 @@
                 }) }}
             {% endfor %}
         </div>
+        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
         {% if can_tick %}
             {{ include('collections/_selection_bar.html.twig') }}
         {% endif %}
 
-        <div class="hidden" data-collection-filter-target="noResults">
-            <div class="alert alert-warning mb-0">
-                {{ 'filters.no_puzzle_matches_filters'|trans }}
-            </div>
-        </div>
+        {{ include('filters/_list_nothing_found.html.twig', {rows: 'puzzles', fits: 'puzzles'}, with_context = false) }}
     {% endif %}
     </div>
 

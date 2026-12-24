@@ -27,21 +27,6 @@
 }
 
 // The box's own page (templates/puzzle_box.html.twig)
-.puzzle-box-progress {
-  height: .5rem;
-  margin-top: .5rem;
-  overflow: hidden;
-  border-radius: .25rem;
-  background: $gray-200;
-
-  > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: shade-color($success, 15%);
-  }
-}
-
 .puzzle-box-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
@@ -57,20 +42,19 @@
 }
 
 .puzzle-box-card {
+  @include white-card;
+
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba($gray-900, .13), 0 6px 18px -6px rgba($gray-900, .22);
   color: $gray-800;
   text-decoration: none;
 
   &:hover {
     color: $gray-900;
-    box-shadow: 0 1px 3px rgba($gray-900, .16), 0 10px 22px -6px rgba($gray-900, .3);
+    box-shadow: $shadow-card-big;
   }
 
   img,
@@ -111,22 +95,6 @@
   display: flex;
   align-items: flex-start;
   gap: 1rem;
-
-  // On a phone the name gets the whole width beside the photo, Share comes under it
-  &.has-photo {
-    @include media-breakpoint-down(md) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      justify-items: start;
-      gap: .625rem 1rem;
-    }
-  }
-}
-
-.puzzle-box-page-head-photo {
-  flex: none;
-  grid-row: 1 / 3;
 }
 
 .puzzle-box-photo {
@@ -226,7 +194,7 @@
 .puzzle-box-numbers .puzzle-box-tile {
   height: 2.75rem;
   border: 1px solid $gray-300;
-  background-color: #fff;
+  background-color: $white;
 
   // A small bare tick in the corner beside the green: colour alone does not reach everybody
   &.is-solved {
@@ -252,7 +220,7 @@
   height: 1.125rem;
   border-radius: 50%;
   background: shade-color($success, 25%);
-  color: #fff;
+  color: $white;
   font-size: .875rem;
   line-height: 1;
 
@@ -277,7 +245,7 @@
   text-decoration: none;
 
   &[aria-current] {
-    box-shadow: inset 0 0 0 2px $primary;
+    box-shadow: $line-chosen;
   }
 
   .puzzle-box-solved {
@@ -613,7 +581,7 @@
   height: 1.5rem;
   border-radius: 50%;
   background: $primary;
-  color: #fff;
+  color: $white;
   font-size: 1rem;
   line-height: 1;
   opacity: 0;

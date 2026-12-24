@@ -38,6 +38,8 @@ window.bootstrap = { Modal, Dropdown, Collapse, Tab };
 import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
+import { installWindowKeyboard } from './window_keyboard.js';
+import { installActionLists } from './action_list.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 
@@ -62,6 +64,7 @@ import { installLeftPageRelease } from './left_page_release.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
+import { installLiveLostRequest } from './live_lost_request.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
@@ -85,6 +88,10 @@ Turbo.config.drive.progressBarDelay = 0;
 
 // "Delete this comment?" in our own window instead of the browser's box - web only (question.js)
 installQuestion(Turbo);
+// The end of a window above a phone browser's keyboard
+installWindowKeyboard();
+// The lists behind ⋯: from the bottom on a phone (action_list.js)
+installActionLists(Dropdown);
 
 // Force native browser navigation for back/forward (restoration visits)
 // This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.
@@ -108,6 +115,9 @@ installLazyImageReveal(document);
 document.addEventListener('turbo:render', revealCachedLazyImages);
 document.addEventListener('turbo:morph', revealCachedLazyImages);
 document.addEventListener('turbo:frame-render', revealCachedLazyImages);
+
+// A Live component whose request was cut off answers again and says so (live_lost_request.js)
+installLiveLostRequest(document);
 // A Turbo Stream that morphs a part of the page (`method="morph"`) takes "loaded" off the pictures it keeps too
 document.addEventListener('turbo:morph-element', function (event) {
     var img = event.target;

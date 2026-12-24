@@ -58,7 +58,7 @@
     <li class="pstats-bar">
         <span class="pstats-bar__name">
             {{- brand.name -}}
-            {%- if brand.isNew %} <span class="pstats-new">{{ 'new_badge'|trans }}</span>{% endif -%}
+            {%- if brand.isNew %} {{ include('_label.html.twig', {kind: 'new', class: 'ms-1'}, with_context = false) }}{% endif -%}
         </span>
         <span class="pstats-bar__count">{{ brand.solves|locale_number }}</span>
         <span class="pstats-bar__track" aria-hidden="true"><span class="pstats-bar__fill" style="width: {{ max > 0 ? (brand.solves / max * 100)|round(1) : 0 }}%"></span></span>

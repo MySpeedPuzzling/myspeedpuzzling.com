@@ -7,7 +7,7 @@
       - form: the listing form (AddToSellSwapListFormType) - has `eventIds` only when the seller goes to an event
       - marketplace_events: list<MarketplaceEvent> the field was built from
 #}
-<div class="mb-4 marketplace-events-form">
+<div class="field marketplace-events-form">
     {% if form.eventIds is defined %}
         {% set events_by_id = {} %}
         {% for marketplace_event in marketplace_events|default([]) %}
@@ -15,7 +15,7 @@
         {% endfor %}
 
         <fieldset>
-            <legend class="form-label mb-2">{{ 'marketplace_events.form.field_label'|trans }}</legend>
+            {{ include('form/_label.html.twig', {tag: 'legend', words: 'marketplace_events.form.field_label'|trans}, with_context: false) }}
             {% for choice in form.eventIds %}
                 {% set marketplace_event = events_by_id[choice.vars.value] ?? null %}
                 <div class="marketplace-events-form-check form-check">

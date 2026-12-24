@@ -8,10 +8,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class GettingStartedControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     /**
      * Anchors are linked from the Hub card and from empty states - renaming one breaks those links
      */
@@ -57,6 +61,14 @@ final class GettingStartedControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // The regular fixture player has solving times
         self::assertCount(1, $crawler->filter('#track .guide-step-marker.is-done'));
+
+        // One solid button among the steps: the first one still to do
+        $solid = $crawler->filter('.guide-steps-grid .btn-primary');
+        self::assertCount(1, $solid);
+        $step = $solid->closest('.guide-step');
+        self::assertNotNull($step);
+        self::assertNotSame('track', $step->attr('id'));
+        self::assertCount(0, $step->filter('.guide-step-marker.is-done'));
     }
 
     public function testStepsThatLeaveNoTraceAreTickedOnceOpenedFromTheGuide(): void
@@ -109,5 +121,17 @@ final class GettingStartedControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/faq');
 
         self::assertGreaterThan(0, $crawler->filter('footer a[href="/en/getting-started"]')->count());
+    }
+
+    public function testTellMeMoreSaysLessWhileItIsOpenAndAQuestionKeepsItsWords(): void
+    {
+        $crawler = self::createClient()->request('GET', '/en/getting-started');
+
+        self::assertResponseIsSuccessful();
+        $folds = $crawler->filter('details.fold-more');
+        self::assertFolds(['', '', '', ''], $folds);
+        self::assertSame(['More', 'Less'], $crawler->filter('#track summary .fold-title > span')->each(static fn (Crawler $words): string => $words->text()));
+        self::assertSame('What else can I change?', $crawler->filter('#profile summary')->text());
+        self::assertCount(0, $crawler->filter('#profile summary .fold-when-open'));
     }
 }

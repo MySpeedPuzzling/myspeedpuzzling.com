@@ -1,0 +1,9 @@
+{#-
+    Where the viewer stands in a list of times, above it, with the way to their row. Only when the row is far down.
+    Inputs: rank (int), total (int), row_id (string), with_share (bool, optional): false = without "top 12 %"
+-#}
+{%- set share = with_share ?? true ? rank_share(rank, total) : null -%}
+<div class="times-my-place" data-nosnippet data-testid="times-my-place">
+    <span><b>{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</b>{% if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif %}</span>
+    <a href="#{{ row_id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'times_list.my_row'|trans }}</a>
+</div>

@@ -4,8 +4,9 @@
 
     `kind`    problem | waiting | info | done | tip
     `title`, `text`   plain words, one of them is enough; rich words go into the block `body` of an embed
-    `icon`    one of our own icons instead of the kind's (own_icon())
-    `button`, `link`   {url, label}; a form goes into the block `actions` of an embed
+    `icon`    one of our own icons instead of the kind's (own_icon()); 'bi-…' while its meaning has no drawing
+    `button`, `link`   {url, label, attributes?: {name: value}, primary?: true} (`data-turbo-frame: '_top'` in a window); a form goes into the
+              block `actions` of an embed
     `hint`    a HintType value: only a tip can be closed, and only by somebody signed in
     `inside`  true in a card or a form: light grey, no card in a card
     `testid`
@@ -21,7 +22,9 @@
 {% set actions %}{% block actions %}{% endblock %}{% endset %}
 <div class="notice {{ look }}{{ inside|default(false) ? ' is-inside' }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}{% if closable %} {{ stimulus_controller('dismiss-hint', {url: path('dismiss_hint'), type: hint}) }}{% endif %}>
     <span class="notice-icon" aria-hidden="true">
-        {%- if icon|default -%}
+        {%- if icon|default starts with 'bi-' -%}
+            <i class="bi {{ icon }}"></i>
+        {%- elseif icon|default -%}
             {{ own_icon(icon, 'line') }}
         {%- elseif kind == 'info' or kind == 'tip' -%}
             {{ own_icon(kind == 'tip' ? 'tip' : 'info', 'line') }}
@@ -36,10 +39,10 @@
             {{ body }}
         </div>
         {% if button or link or actions|trim %}
-            <div class="notice-actions{{ not button and not actions|trim ? ' is-link-only' }}">
+            <div class="notice-actions{{ not button and (not actions|trim or ('notice-link' in actions and 'btn' not in actions)) ? ' is-link-only' }}">
                 {{ actions }}
-                {% if button %}<a class="btn btn-outline-secondary" href="{{ button.url }}">{{ button.label }}</a>{% endif %}
-                {% if link %}<a class="notice-link" href="{{ link.url }}">{{ link.label }}</a>{% endif %}
+                {% if button %}<a class="btn {{ button.primary|default(false) ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ button.url }}"{% for name, value in button.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ button.label }}</a>{% endif %}
+                {% if link %}<a class="notice-link" href="{{ link.url }}"{% for name, value in link.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ link.label }}</a>{% endif %}
             </div>
         {% endif %}
     </div>

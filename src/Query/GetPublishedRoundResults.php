@@ -51,6 +51,7 @@ use Doctrine\DBAL\Connection;
  * One statement for the entries (OfficialEntrantsView; it also tells whether the viewer is linked to any entry of the
  * round, and their name), one more for the viewer's own times in the round - only when a row could offer "Add to my
  * profile" (with a viewer's time no round holds yet on the round's puzzle: "This is my time - link it" instead). A pick round's puzzles ride on the rounds statement the page runs anyway (GetEditionRounds).
+ * Two more only when an entry kept going into the extra time without finishing (GetKeptGoingSolvedSeconds - its pace).
  */
 readonly final class GetPublishedRoundResults
 {
@@ -60,6 +61,7 @@ readonly final class GetPublishedRoundResults
     public function __construct(
         private Connection $database,
         private OfficialEntrantsView $officialEntrantsView,
+        private GetKeptGoingSolvedSeconds $getKeptGoingSolvedSeconds,
     ) {
     }
 
@@ -171,6 +173,13 @@ SQL;
             }
         }
 
+        // Kept going into the extra time and did not finish (extra-time.md, group 4): their pace is over the time they
+        // solved, not the limit - one statement more, only when such an entry is shown
+        $keptGoing = array_values(array_map(
+            static fn (PublishedRoundEntry $entry): RoundEntryRef => $entry->ref,
+            array_filter($entries, static fn (PublishedRoundEntry $entry): bool => $entry->result->isUnfinished() && $entry->result->inExtraTime),
+        ));
+
         return new PublishedRoundResults(
             entries: $entries,
             piecesCount: $onlyPuzzle?->piecesCount,
@@ -189,7 +198,8 @@ SQL;
             divisions: $view->divisions,
             division: $chosenDivision,
             allTogether: $allTogether,
-            rankedDivisionIds: array_keys(array_filter($view->rankedCountByDivision, static fn (int $count): bool => $count > 0)),
+            rankedCountByDivision: $view->rankedCountByDivision,
+            keptGoingSeconds: $this->getKeptGoingSolvedSeconds->forRound($round->id, $keptGoing),
         );
     }
 

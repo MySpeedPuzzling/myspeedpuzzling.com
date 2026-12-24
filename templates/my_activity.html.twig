@@ -19,7 +19,7 @@
         {# Back to ?return= or the own profile (design-spec §3) #}
         {{ include('_page_crumbs.html.twig', {levels: [], back: {name: player_display_name(logged_user.profile.playerName, logged_user.profile.code), url: path('player_profile', {playerId: logged_user.profile.playerId})}}) }}
         <header class="mb-3">
-            <h1 class="h3 mb-1">
+            <h1 class="page-title mb-1">
                 {{ ('my_activity.title.' ~ length)|trans }}
                 {% if in_progress %}{{ include('_label.html.twig', {kind: 'waiting', label: 'my_activity.so_far'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
             </h1>
@@ -28,7 +28,7 @@
             <nav class="d-flex align-items-center gap-2 flex-wrap" aria-label="{{ 'my_activity.navigation'|trans }}">
                 {% if previous_period %}
                     <a class="btn btn-icon btn-outline-secondary" href="{{ path('my_activity', {period: previous_period.key}) }}" rel="prev" data-testid="my-activity-previous">
-                        <i class="ci-arrow-left" aria-hidden="true"></i><span class="visually-hidden">{{ ('my_activity.previous.' ~ length)|trans }}</span>
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">{{ ('my_activity.previous.' ~ length)|trans }}</span>
                     </a>
                 {% endif %}
 
@@ -49,7 +49,7 @@
 
                 {% if next_period %}
                     <a class="btn btn-icon btn-outline-secondary" href="{{ path('my_activity', {period: next_period.key}) }}" rel="next" data-testid="my-activity-next">
-                        <span class="visually-hidden">{{ ('my_activity.next.' ~ length)|trans }}</span><i class="ci-arrow-right" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ ('my_activity.next.' ~ length)|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
                     </a>
                 {% endif %}
             </nav>
@@ -95,24 +95,25 @@
                 <a class="d-flex align-items-center gap-3 text-decoration-none text-reset my-activity-link" href="{{ path('xp_history') }}">
                     <span class="xp-level-chip">{{ 'xp.level_chip'|trans({'%level%': activity.levelAfter}) }}</span>
                     <span class="flex-grow-1">
-                        <span class="d-block fw-semibold">
-                            {% if activity.levelledUp() %}
-                                {{ 'my_activity.level_up'|trans({'%from%': activity.levelBefore, '%to%': activity.levelAfter}) }}
-                            {% else %}
-                                {{ 'my_activity.level'|trans({'%level%': activity.levelAfter}) }}
-                            {% endif %}
-                            <span class="text-success ms-1">+{{ activity.xpGained|plain_number }} XP</span>
-                        </span>
+                        {% set level_name %}
+                            {{- activity.levelledUp()
+                                ? 'my_activity.level_up'|trans({'%from%': activity.levelBefore, '%to%': activity.levelAfter})
+                                : 'my_activity.level'|trans({'%level%': activity.levelAfter}) }} <span class="text-success ms-1">+{{ activity.xpGained|plain_number }} XP</span>
+                        {%- endset %}
                         {% if activity.levelProgress is not null %}
-                            <span class="progress mt-1" style="height: 6px;" role="progressbar"
-                                  aria-label="{{ 'my_activity.level_progress'|trans }}"
-                                  aria-valuenow="{{ (activity.levelProgress * 100)|round }}" aria-valuemin="0" aria-valuemax="100">
-                                <span class="progress-bar" style="width: {{ (activity.levelProgress * 100)|round }}%"></span>
-                            </span>
+                            {{ include('_progress.html.twig', {
+                                name: level_name,
+                                number: 'my_activity.level_xp'|trans({'%current%': activity.xpIntoLevel()|plain_number, '%needed%': activity.xpOfLevel()|plain_number}),
+                                note: 'xp.progress_label'|trans({'%xp%': activity.xpToNextLevel|plain_number, '%level%': activity.levelAfter + 1}),
+                                percent: activity.levelProgress * 100,
+                                you: true,
+                            }, with_context = false) }}
+                        {% else %}
+                            <span class="d-block fw-semibold">{{ level_name }}</span>
                         {% endif %}
                         <span class="d-block fs-sm text-body-secondary mt-1">{{ 'my_activity.xp_history_link'|trans }}</span>
                     </span>
-                    <i class="ci-arrow-right text-body-secondary" aria-hidden="true"></i>
+                    <i class="bi bi-chevron-right text-body-secondary" aria-hidden="true"></i>
                 </a>
             </section>
         {% endif %}
@@ -120,7 +121,7 @@
         {% if activity.achievementsEarned is not empty %}
             <section id="achievements" class="card card-body mb-3">
                 {% if activity.isMember %}
-                    <h2 class="h6 mb-2">
+                    <h2 class="part-title mb-2">
                         {{ 'my_activity.achievements_title'|trans({'%count%': activity.achievementsEarned|length}) }}
                         <span class="text-success ms-1">+{{ activity.achievementPointsGained }} AP</span>
                     </h2>
@@ -135,7 +136,7 @@
                                             {% if badge.tier is not null %}{{ badge.tier.translationKey()|trans }} · {% endif %}+{{ badge.tier ? badge.tier.points() : constant('SpeedPuzzling\\Web\\Value\\BadgeTier::SINGLE_TIER_POINTS') }} AP
                                         </span>
                                     </span>
-                                    <i class="ci-arrow-right text-body-secondary" aria-hidden="true"></i>
+                                    <i class="bi bi-chevron-right text-body-secondary" aria-hidden="true"></i>
                                 </a>
                             </li>
                         {% endfor %}
@@ -156,7 +157,7 @@
         {% if drop is not null or activity.unrevealedAchievements > 0 %}
             <section id="achievement-news" class="card card-body mb-3">
                 {% if drop is not null %}
-                    <h2 class="h6 mb-2">{{ 'badges.drop.title'|trans({'%count%': drop.types|length}) }}</h2>
+                    <h2 class="part-title mb-2">{{ 'badges.drop.title'|trans({'%count%': drop.types|length}) }}</h2>
                     <ul class="list-unstyled d-flex flex-wrap gap-2 mb-2">
                         {% for type in drop.types %}
                             <li><a href="{{ path('badges_overview') }}#{{ type.value }}">{{ badge_art(type, 1, 48) }}</a></li>
@@ -188,7 +189,7 @@
                                 <span class="text-body-secondary ms-1">{{ 'my_activity.rating_down'|trans({'%count%': -activity.rating.placesGained}) }}</span>
                             {% endif %}
                         </span>
-                        <i class="ci-arrow-right text-body-secondary" aria-hidden="true"></i>
+                        <i class="bi bi-chevron-right text-body-secondary" aria-hidden="true"></i>
                     </a>
                 {% endif %}
                 {% for pieces, change in activity.rating.skillTierChanges %}
@@ -211,7 +212,7 @@
         {# The times logged #}
         {% if activity.results is not empty %}
             <section id="results" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.results_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.results_title'|trans }}</h2>
                 <ul class="list-unstyled mb-0 my-activity-results">
                     {% for result in activity.results %}
                         <li class="d-flex gap-3 py-2 border-bottom" data-testid="my-activity-result">
@@ -250,7 +251,7 @@
 
         {% if activity.favoritesActivity is not empty %}
             <section id="favorites" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.favorites_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.favorites_title'|trans }}</h2>
                 <ul class="list-unstyled mb-0">
                     {% for favorite in activity.favoritesActivity %}
                         <li>
@@ -266,7 +267,7 @@
 
         {% if activity.mostSolved is not null %}
             <section id="community" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.community_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.community_title'|trans }}</h2>
                 <a class="d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
                     {{ 'my_activity.most_solved'|trans({'%puzzle%': activity.mostSolved.name, '%count%': activity.mostSolved.solvers}) }}
                 </a>
@@ -275,21 +276,26 @@
 
         {# What next #}
         <section id="next" class="mb-4">
-            <h2 class="h5 mb-2">{{ 'my_activity.next_title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'my_activity.next_title'|trans }}</h2>
             {% for candidate in activity.nextAchievements %}
+                {% set candidate_numbers %}{{ include('_achievement_progress_numbers.html.twig', {progress: candidate.progress}, with_context = false) }}{% endset %}
                 <a class="d-flex align-items-center gap-3 py-2 border-bottom text-decoration-none text-reset my-activity-link" href="{{ path('achievement_detail', {type: candidate.type.value}) }}">
                     {{ badge_art(candidate.type, candidate.progress.nextTier, 40) }}
                     <span class="flex-grow-1">
-                        <span class="d-block fw-semibold">{{ candidate.type.translationKey()|trans }} · {{ candidate.progress.nextTier.translationKey()|trans }}</span>
-                        <span class="progress mt-1" style="height: 6px;" role="progressbar" aria-label="{{ candidate.type.translationKey()|trans }}"
-                              aria-valuenow="{{ candidate.progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                            <span class="progress-bar" style="width: {{ candidate.progress.percent }}%"></span>
-                        </span>
+                        {{ include('_progress.html.twig', {
+                            name: candidate.type.translationKey()|trans ~ ' · ' ~ candidate.progress.nextTier.translationKey()|trans,
+                            number: candidate_numbers,
+                            percent: candidate.progress.percent,
+                            you: true,
+                        }, with_context = false) }}
                     </span>
-                    <span class="fs-sm text-body-secondary text-nowrap">{{ candidate.progress.percent }} %</span>
                 </a>
             {% endfor %}
-            <a class="btn btn-outline-primary mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
+            {# An empty period has it above. The solid one, unless the page already has one: "Become a member" #}
+            {% if activity.results is not empty %}
+                {% set has_main_button = activity.achievementsEarned is not empty and not activity.isMember and sells_membership() %}
+                <a class="btn {{ has_main_button ? 'btn-outline-primary' : 'btn-primary' }} mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
+            {% endif %}
         </section>
 
         {% if activity.hadActivity() and not profile.isPrivateProfile %}

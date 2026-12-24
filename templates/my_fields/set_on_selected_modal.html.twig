@@ -15,10 +15,10 @@
     </div>
 
     <div class="modal-body">
-        <p class="text-muted small mb-3">{{ 'collection_selection.move_from'|trans({'%collection%': selection.collectionName}) }}</p>
+        {% if count > 0 %}<p class="text-muted small mb-3">{{ 'collection_selection.move_from'|trans({'%collection%': selection.collectionName}) }}</p>{% endif %}
 
         {% if count == 0 %}
-            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
         {% elseif fields is empty %}
             <div class="text-center py-2" data-testid="set-field-no-fields">
                 <p class="mb-3">{{ 'collection_tools.set_field.no_fields'|trans }}</p>
@@ -47,11 +47,11 @@
 
                 {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'set-field'}) }}
                 {% if empty %}
-                    <div class="alert alert-warning py-2 small" role="alert">{{ 'collection_tools.set_field.empty'|trans }}</div>
+                    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: 'collection_tools.set_field.empty'|trans}, with_context = false) }}</div>
                 {% endif %}
 
-                <fieldset class="mb-3">
-                    <legend class="form-label fs-base mb-1">{{ 'collection_tools.set_field.mode_label'|trans }}</legend>
+                <fieldset class="field">
+                    {{ include('form/_label.html.twig', {tag: 'legend', words: 'collection_tools.set_field.mode_label'|trans}, with_context: false) }}
                     <div class="form-check d-flex align-items-center gap-2" style="min-height: 44px;">
                         <input class="form-check-input mt-0" type="radio" name="mode" id="set-field-mode-empty" value="{{ constant('SpeedPuzzling\\Web\\Controller\\Collections\\SetFieldOnSelectedPuzzlesController::ONLY_WHERE_EMPTY') }}"{{ only_where_empty ? ' checked' }}>
                         <label class="form-check-label" for="set-field-mode-empty">{{ 'collection_tools.set_field.mode_empty'|trans }}</label>
@@ -62,17 +62,12 @@
                     </div>
                 </fieldset>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary" style="min-height: 44px;" data-loading-text="{{ 'forms.saving'|trans }}" data-testid="set-field-submit">
-                        {{ 'collection_tools.set_field.submit'|trans({'%count%': count}) }}
-                    </button>
-                    {% if fields|length > 1 %}
-                        {# Back to the fields: the same post without a field and without confirm #}
-                        <button type="submit" class="btn btn-outline-secondary" style="min-height: 44px;" form="set-field-back">
-                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'collection_tools.set_field.other_field'|trans }}
-                        </button>
-                    {% endif %}
-                </div>
+                {# The second button goes back to the fields: the same post without a field and without confirm #}
+                {{ include('form/_end.html.twig', {
+                    main: 'collection_tools.set_field.submit'|trans({'%count%': count}),
+                    main_attributes: {'data-loading-text': 'forms.saving'|trans, 'data-testid': 'set-field-submit'},
+                    second: fields|length > 1 ? {words: 'collection_tools.set_field.other_field'|trans, attributes: {form: 'set-field-back'}} : null,
+                }, with_context: false) }}
             </form>
             {% if fields|length > 1 %}
                 <form method="post" action="{{ action }}" id="set-field-back" data-turbo-frame="modal-frame" hidden>

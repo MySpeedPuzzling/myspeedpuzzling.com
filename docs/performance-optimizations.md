@@ -58,20 +58,19 @@ Instead of `@import 'bootstrap/scss/bootstrap'`, we import individual Bootstrap 
 - `carousel` (~7.5KB)
 - `popover` (~6.3KB)
 - `tooltip` (~5.3KB)
-
-Keep `accordion` (used on FAQ page).
+- `accordion` - what opens on a tap is our own fold (`_fold.scss`)
 
 ### JS (`app.js`)
 Instead of `import 'bootstrap'`, we import only used JS components:
 - `modal`, `dropdown`, `collapse`, `tab`, `toast`
 - Exposed on `window.bootstrap` for controllers that use `bootstrap.Modal` etc.
 - Excluded: tooltip, popover, offcanvas, carousel, scrollspy, alert, button plugins (`Offcanvas` is imported by
-  `puzzle_filters_controller.js` only - the filter sheet of `/puzzle`)
+  `filter_sheet_controller.js` only - the filter sheet of `/puzzle`)
 
 ## CLS Fixes
 
 ### Live Component Skeletons
-- All placeholder macros in `MostSolvedPuzzles`, `RecentActivity`, and `LadderTable` use `height: 80px` for image placeholders, matching the real `lazy-img-wrapper lazy-img-80` wrapper size.
+- All placeholder macros in `MostSolvedPuzzles` and `LadderTable` use `height: 80px` for image placeholders, matching the real `lazy-img-wrapper lazy-img-80` wrapper size.
 
 ### Hub Page First RecentActivity
 - The first `<twig:RecentActivity>` on the hub page does NOT use `loading="lazy"` since it's above-the-fold. This eliminates the deferred AJAX round-trip and skeleton-to-content shift.

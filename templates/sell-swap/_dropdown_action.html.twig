@@ -10,7 +10,7 @@
                href="{{ path('edit_sell_swap_list_item', {itemId: item_id}) }}?context={{ context }}{% if currentCollectionId is defined and currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-pencil me-1"></i> {{ 'edit_my_puzzle_offer'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit_my_puzzle_offer'|trans}, with_context = false) }}
             </a>
         </li>
         {% if puzzle_id in puzzle_statuses.sellSwapReserved %}
@@ -19,48 +19,32 @@
                     <input type="hidden" name="context" value="{{ context }}">
                     {% if currentCollectionId is defined and currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
                     <button type="submit" class="dropdown-item">
-                        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                        {% if puzzle_statuses.sellSwapReservedNames[puzzle_id] is defined %}
-                            <small class="text-muted">({{ puzzle_statuses.sellSwapReservedNames[puzzle_id] }})</small>
-                        {% endif %}
+                        {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.remove_reservation.button'|trans, note: puzzle_statuses.sellSwapReservedNames[puzzle_id] ?? null}, with_context = false) }}
                     </button>
                 </form>
             </li>
         {% else %}
             <li>
-                <a class="dropdown-item text-warning"
+                <a class="dropdown-item"
                    href="{{ path('sell_swap_mark_reserved', {itemId: item_id}) }}?context={{ context }}{% if currentCollectionId is defined and currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                    data-turbo="true"
                    data-turbo-frame="modal-frame">
-                    {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'sell_swap_list.mark_reserved.button'|trans}, with_context = false) }}
                 </a>
             </li>
         {% endif %}
         <li>
-            <a class="dropdown-item text-success"
+            <a class="dropdown-item"
                href="{{ path('sellswap_mark_sold', {itemId: item_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-check-circle', label: 'sell_swap_list.mark_sold.button'|trans}, with_context = false) }}
             </a>
-        </li>
-        <li>
-            <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
-                  method="post"
-                  class="d-inline"
-                  data-turbo="true">
-                <input type="hidden" name="context" value="{{ context }}">
-                <input type="hidden" name="collection_id" value="{{ collection_id }}">
-                <button type="submit" class="dropdown-item text-danger">
-                    {{ own_icon('offer', 'line', 'bi text-danger me-1') }} {{ 'sell_swap_list.remove.button'|trans }}
-                </button>
-            </form>
         </li>
     {% else %}
         <li>
             <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
-                <small class="d-block text-muted"><i class="ci-locked me-1"></i>{{ 'membership.modal.title'|trans }}</small>
+                {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'sell_swap_list.add.button'|trans, members: true}, with_context = false) }}
             </a>
         </li>
     {% endif %}
@@ -70,8 +54,7 @@
     {# No membership - show membership promotion (priority over "not in collection") #}
     <li>
         <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
-            <small class="d-block text-muted"><i class="ci-locked me-1"></i>{{ 'membership.modal.title'|trans }}</small>
+            {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'sell_swap_list.add.button'|trans, members: true}, with_context = false) }}
         </a>
     </li>
 {% elseif puzzle_id in puzzle_statuses.collection %}
@@ -82,15 +65,14 @@
            href="{{ path('sellswap_add', {puzzleId: puzzle_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
+            {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'sell_swap_list.add.button'|trans}, with_context = false) }}
         </a>
     </li>
 {% else %}
     {# Has membership but puzzle not in collection - show disabled state #}
     <li>
-        <span class="dropdown-item disabled text-muted">
-            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
-            <small class="d-block text-muted">{{ 'sell_swap_list.not_in_collection'|trans }}</small>
+        <span class="dropdown-item disabled">
+            {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'sell_swap_list.add.button'|trans, note: 'sell_swap_list.not_in_collection'|trans}, with_context = false) }}
         </span>
     </li>
 {% endif %}

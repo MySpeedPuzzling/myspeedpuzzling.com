@@ -6,14 +6,23 @@
 
 $pstats-ink: $gray-900;
 $pstats-ink-2: $gray-700;
-$pstats-muted: #6b7488;
-$pstats-line: #e3e9ef;
-$pstats-track: #f1f4f8;
-$pstats-soft: #fff0f0;
+$pstats-muted: $text-soft;
+$pstats-line: $gray-300;
+$pstats-track: $gray-200;
+$pstats-soft: $primary-tint;
 
 .pstats {
     margin-top: .75rem;
     color: $pstats-ink-2;
+}
+
+// The period, the scope and the filters: one place (docs/design-system/filters.md), its gap is between them
+.filter-place.pstats-place {
+    margin-bottom: 1rem;
+
+    > * {
+        margin-bottom: 0;
+    }
 }
 
 // --- Period -------------------------------------------------------------------------------------------------------
@@ -117,7 +126,7 @@ $pstats-soft: #fff0f0;
     font-size: .875rem;
 
     &.is-active {
-        box-shadow: inset 0 0 0 2px $primary;
+        box-shadow: $line-chosen;
     }
 }
 
@@ -180,9 +189,9 @@ $pstats-soft: #fff0f0;
     border-top: 1px solid $pstats-line;
 }
 
-// --- Scope chips and filters --------------------------------------------------------------------------------------
+// --- Scope chips --------------------------------------------------------------------------------------------------
 
-// One row: the scope chips scroll sideways (a fade at the edge says there is more), Filters stays at its end
+// One row that scrolls sideways (a fade at the edge says there is more)
 .pstats-scope {
     display: flex;
     flex-wrap: nowrap;
@@ -227,7 +236,6 @@ $pstats-soft: #fff0f0;
         white-space: nowrap;
     }
 
-    input:checked + span,
     &[aria-pressed="true"] > span {
         border-color: $primary;
         background: $pstats-soft;
@@ -235,7 +243,6 @@ $pstats-soft: #fff0f0;
         font-weight: $font-weight-medium;
     }
 
-    input:focus-visible + span,
     &:focus-visible > span {
         outline: 2px solid $primary;
         outline-offset: 2px;
@@ -253,64 +260,10 @@ button.pstats-chip {
     }
 }
 
-.pstats-chip.is-empty {
-    cursor: default;
-
-    > span {
-        opacity: .45;
-    }
-}
-
 .pstats-chip__count {
     color: $pstats-muted;
     font-weight: $font-weight-normal;
     font-variant-numeric: tabular-nums;
-}
-
-.pstats-filters-button {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: .375rem;
-    min-height: 32px;
-    margin-left: auto;
-    padding: 0 .75rem;
-    border: 1px solid $pstats-line;
-    border-radius: 999px;
-    background: $white;
-    color: $pstats-ink;
-    font-size: .8125rem;
-    font-weight: $font-weight-medium;
-
-    &.is-on {
-        border-color: $primary;
-        background: $pstats-soft;
-    }
-
-    &.is-locked {
-        color: $pstats-muted;
-    }
-
-    .bi-sliders,
-    .ci-locked {
-        color: $primary;
-    }
-}
-
-.pstats-active-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .375rem;
-    margin: -.25rem 0 .75rem;
-}
-
-.pstats-pill {
-    padding: .125rem .5rem;
-    border-radius: 999px;
-    background: $pstats-soft;
-    color: $pstats-ink;
-    font-size: .75rem;
 }
 
 // --- The four numbers ---------------------------------------------------------------------------------------------
@@ -380,12 +333,9 @@ button.pstats-chip {
 .pstats-card__title {
     margin: 0;
     color: $pstats-ink;
-    font-size: 1rem;
-    font-weight: $font-weight-semibold;
-
-    .ci-locked {
-        color: $primary;
-    }
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 }
 
 .pstats-card__period {
@@ -417,25 +367,6 @@ button.pstats-chip {
     margin: .5rem 0 0;
     color: $pstats-muted;
     font-size: .75rem;
-}
-
-.pstats-more {
-    > summary {
-        margin-top: .5rem;
-        color: $primary;
-        font-size: .8125rem;
-        font-weight: $font-weight-medium;
-        cursor: pointer;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] > summary {
-        display: none;
-    }
 }
 
 // --- Activity -----------------------------------------------------------------------------------------------------
@@ -486,12 +417,12 @@ button.pstats-chip {
     border-top: 1px solid $pstats-line;
     font-size: .875rem;
 
-    &:first-of-type,
-    .pstats-more > & {
+    &:first-of-type {
         border-top: 0;
     }
 
-    .pstats-more > & {
+    // The rest of the list goes on under the rows above
+    [role="rowgroup"] > & {
         border-top: 1px solid $pstats-line;
     }
 
@@ -592,6 +523,12 @@ button.pstats-chip {
         grid-row: 2;
         margin-left: 6.5rem;
     }
+
+    // No room beside the best time ("Durchschnitt 1:05:29"): under it
+    @media (max-width: 389.98px) {
+        grid-row: 3;
+        margin-left: 0;
+    }
 }
 
 .pstats-size__best {
@@ -675,20 +612,6 @@ button.pstats-chip {
     grid-area: track;
 }
 
-.pstats-new {
-    display: inline-block;
-    margin-left: .25rem;
-    padding: 0 .375rem;
-    border-radius: 999px;
-    background: $pstats-soft;
-    color: $pstats-ink;
-    font-size: .625rem;
-    font-weight: $font-weight-semibold;
-    letter-spacing: .02em;
-    text-transform: uppercase;
-    vertical-align: .125em;
-}
-
 // --- Personal bests -----------------------------------------------------------------------------------------------
 
 .pstats-bests {
@@ -753,11 +676,6 @@ button.pstats-chip {
     color: $pstats-ink;
     font-weight: $font-weight-semibold;
     font-variant-numeric: tabular-nums;
-}
-
-.pstats-bests__firsts > summary {
-    color: $pstats-ink-2;
-    font-weight: $font-weight-normal;
 }
 
 // --- How the period was puzzled -----------------------------------------------------------------------------------
@@ -911,7 +829,7 @@ button.pstats-chip {
     font-size: .8125rem;
     text-align: left;
 
-    .ci-locked {
+    .own-icon {
         color: $primary;
     }
 }
@@ -943,37 +861,6 @@ button.pstats-chip {
         color: $pstats-ink;
         font-weight: $font-weight-medium;
     }
-}
-
-// --- Filters sheet ------------------------------------------------------------------------------------------------
-
-.pstats-sheet__group {
-    margin-bottom: 1.25rem;
-}
-
-.pstats-sheet__title {
-    margin-bottom: .5rem;
-    color: $pstats-ink;
-    font-size: .875rem;
-    font-weight: $font-weight-semibold;
-}
-
-.pstats-sheet__options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-}
-
-.pstats-sheet__dates {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .5rem;
-}
-
-.pstats-sheet__help {
-    margin: .375rem 0 0;
-    color: $pstats-muted;
-    font-size: .75rem;
 }
 
 // --- Empty and the Insights link ----------------------------------------------------------------------------------

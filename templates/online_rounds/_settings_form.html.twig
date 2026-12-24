@@ -53,6 +53,8 @@
                 {% block panel %}{{ unfinished_options }}{% endblock %}
             {% endembed %}
 
+            {% if form.givesExtraTime is defined %}{{ include('online_rounds/_setting_extra_time.html.twig') }}{% endif %}
+
             {% set missing_options %}{{ include(options, {field: form.missingPieceRule, key: key ~ 'missing_pieces', help: (key ~ 'missing_pieces.help')|trans}, with_context: false) }}{% endset %}
             {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-missing-pieces', locked: false, title: form.missingPieceRule.vars.label|trans, value: _self.words(form.missingPieceRule, key ~ 'missing_pieces'), open: refused and not form.missingPieceRule.vars.valid} %}
                 {% block panel %}{{ missing_options }}{% endblock %}

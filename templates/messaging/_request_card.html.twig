@@ -1,5 +1,5 @@
 <div class="col-12" id="request-{{ conversation.conversationId }}">
-    <div class="card shadow-custom">
+    <div class="card">
         <div class="card-body">
             <div class="d-flex align-items-start">
                 <div class="me-3 flex-shrink-0 d-none d-sm-block">
@@ -22,7 +22,7 @@
                     </div>
 
                     {% if conversation.puzzleName %}
-                        <div class="d-flex align-items-center mb-2 p-2 bg-light rounded">
+                        <div class="d-flex align-items-center mb-2">
                             <span class="text-primary me-2" style="font-size: 0.8rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
                             {% if conversation.puzzleImage %}
                                 <img src="{{ conversation.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(conversation.puzzleImageRatio, 50) }} style="max-width: 50px; max-height: 50px; object-fit: contain;">
@@ -41,18 +41,18 @@
                         </div>
                     {% endif %}
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="btn-hit-row">
                         <form action="{{ path('accept_conversation', {conversationId: conversation.conversationId}) }}" method="post">
-                            <button type="submit" class="btn btn-sm btn-success">
+                            <button type="submit" class="btn btn-sm btn-outline-primary btn-hit">
                                 <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                             </button>
                         </form>
                         <form action="{{ path('ignore_conversation', {conversationId: conversation.conversationId}) }}" method="post">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
                                 {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
                             </button>
                         </form>
-                        <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="btn btn-sm btn-outline-secondary">
+                        <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="btn btn-sm btn-outline-secondary btn-hit">
                             <i class="bi bi-eye me-1"></i> {{ 'messaging.view'|trans }}
                         </a>
                     </div>

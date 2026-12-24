@@ -23,10 +23,10 @@
 
     <div class="modal-body" data-testid="who-solved-modal">
         {% if count == 0 %}
-            <div class="alert alert-warning mb-0">{{ 'my_data.who_solved.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'my_data.who_solved.nothing_selected'|trans}, with_context = false) }}
         {% else %}
             {% if problem is not null %}
-                <div class="alert alert-danger py-2 small" role="alert" data-testid="who-solved-problem">{{ ('my_data.who_solved.problem.' ~ problem)|trans }}</div>
+                <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: ('my_data.who_solved.problem.' ~ problem)|trans, testid: 'who-solved-problem'}, with_context = false) }}</div>
             {% endif %}
 
             <form method="post" action="{{ action }}" data-turbo-frame="modal-frame" data-result-selection-form data-testid="who-solved-form">
@@ -36,14 +36,11 @@
                 <p class="small text-muted mb-2">{{ 'my_data.who_solved.kept'|trans }}</p>
                 <p class="small text-muted mb-3">{{ 'my_data.who_solved.not_changed'|trans }}</p>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary my-data-tap" style="min-height: 44px;" data-loading-text="{{ 'forms.saving'|trans }}" data-testid="who-solved-submit">
-                        {{ 'my_data.who_solved.submit'|trans({'%count%': count}) }}
-                    </button>
-                    <button type="submit" class="btn btn-outline-secondary" style="min-height: 44px;" form="who-solved-alone" data-testid="who-solved-alone">
-                        {{ 'my_data.who_solved.alone'|trans }}
-                    </button>
-                </div>
+                {{ include('form/_end.html.twig', {
+                    main: 'my_data.who_solved.submit'|trans({'%count%': count}),
+                    main_attributes: {'data-loading-text': 'forms.saving'|trans, 'data-testid': 'who-solved-submit'},
+                    second: {words: 'my_data.who_solved.alone'|trans, attributes: {form: 'who-solved-alone', 'data-testid': 'who-solved-alone'}},
+                }, with_context: false) }}
             </form>
             <form method="post" action="{{ action }}" id="who-solved-alone" data-turbo-frame="modal-frame" data-result-selection-form hidden>
                 {{ carried }}

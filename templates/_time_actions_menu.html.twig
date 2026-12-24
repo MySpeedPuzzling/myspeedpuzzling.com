@@ -1,12 +1,13 @@
 {#
-    ☰ menu on the corner of a result's puzzle image: share, edit, delete (delete only for whoever tracked the time).
+    The list of a result, behind a grey ⋯ at the end of its row (_result-row.scss): share, edit, delete (delete only for whoever tracked the time).
     Used by the recent activity and the player profile results.
 
     Inputs:
       - time_id (string) - only for whoever may edit (or release) the result: its share sheet is theirs (the square card's
         `?e=`, the cover whether shown to others or not - docs/features/result-photos.md §4)
-      - puzzle_name (string): in the quiet button's name for screen readers
-      - quiet (bool, optional): the button is a grey ⋯ at the end of the row (_result-row.scss)
+      - puzzle_name (string): in the button's name for screen readers
+      - note, picture (null|string, optional): the second line (time and day) and the puzzle's catalogue picture on top of the
+        list on a phone
       - relay (bool, optional): a relay team's result - no Share (no result page, no time of its own)
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
       - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
@@ -14,13 +15,12 @@
       - imported (bool, optional): an imported event result - the event's, so no edit and no delete, only "Remove from my
         profile" (docs/features/event-results-import/README.md "Gates")
 #}
-{%- set quiet = quiet|default(false) -%}
 <div class="dropdown position-absolute ps-actions">
-    <button class="btn btn-outline-primary btn-xs dropdown-toggle{{ quiet and is_android() ? ' is-android' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ quiet ? 'accessibility.actions_menu'|trans ~ ': ' ~ puzzle_name : 'edit'|trans }}">
-        {%- if quiet %}<i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>{% else %}<i class="ci-menu"></i>{% endif %}
+    <button class="btn btn-outline-primary btn-xs dropdown-toggle{{ is_android() ? ' is-android' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle_name }}">
+        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
     </button>
 
-    <ul class="dropdown-menu">
+    <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: note|default(null), picture: picture|default(null)}, with_context = false) }}>
         {#- The result's share sheet (Square · Story, Share, Copy image, Save image, Copy link - phase-3-reactions-share.md
             "The share sheet"); none for a relay team's result: no time of its own, no result page (solo-and-relays.md §2) -#}
         {% if not relay|default(false) %}
@@ -29,29 +29,31 @@
             </li>
         {% endif %}
         {% if imported|default(false) %}
+            <li><hr class="dropdown-divider"></li>
             <li>
-                <a class="dropdown-item text-danger" href="{{ path('event_result_release', {timeId: time_id}) }}" data-turbo-frame="modal-frame" data-testid="event-result-release-link">
-                    <i class="ci-trash me-2"></i> {{ 'event_result_claim.release.button'|trans }}
+                <a class="dropdown-item action-list-danger" href="{{ path('event_result_release', {timeId: time_id}) }}" data-turbo-frame="modal-frame" data-testid="event-result-release-link">
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'event_result_claim.release.button'|trans}, with_context = false) }}
                 </a>
             </li>
         {% else %}
         <li>
-            {% if edit_context is defined %}
+            {% if edit_context|default(null) is not null %}
                 <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id, context: edit_context}) }}" data-turbo-frame="modal-frame">
-                    <i class="ci-edit me-2"></i> {{ 'edit'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                 </a>
             {% else %}
                 <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id}) }}">
-                    <i class="ci-edit me-2"></i> {{ 'edit'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                 </a>
             {% endif %}
         </li>
         {% if can_delete %}
+            <li><hr class="dropdown-divider"></li>
             <li>
                 {# A POST that asks first - one stray tap in the menu must never delete a result #}
                 <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
-                    <button type="submit" class="dropdown-item text-danger" data-testid="time-actions-delete">
-                        <i class="ci-trash me-2"></i> {{ 'delete'|trans }}
+                    <button type="submit" class="dropdown-item action-list-danger" data-testid="time-actions-delete">
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
                     </button>
                 </form>
             </li>

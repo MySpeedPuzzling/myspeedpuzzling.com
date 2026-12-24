@@ -14,7 +14,7 @@
     <turbo-stream action="update" target="conversation-listing-actions-{{ item_id }}">
         <template>
             {{ include('messaging/_conversation_listing_actions.html.twig', {
-                puzzle_context: {itemId: item_id, reserved: true},
+                puzzle_context: {itemId: item_id, name: puzzle_name, image: puzzle_image, reserved: true},
                 other_player: {id: buyer_id},
             }) }}
         </template>

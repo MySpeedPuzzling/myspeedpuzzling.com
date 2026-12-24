@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\OnlineEntryDevice;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Exceptions\OnlineEntryEventNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
@@ -142,6 +143,8 @@ readonly final class RecordOnlineEntryEventsHandler
         $entries = [];
         /** @var array<string, null|int> $latestTimeUpMs online entry id => the latest time-up report's moment */
         $latestTimeUpMs = [];
+        /** @var array<string, list<array{int, int}>> $voidedPieces online entry id => [from, to] moments of stops taken back in this batch */
+        $voidedPieces = [];
         /** @var array<string, int> $eventCounts online entry id => its events, stored before and now */
         $eventCounts = [];
         $activeDeviceChanged = false;
@@ -301,7 +304,9 @@ readonly final class RecordOnlineEntryEventsHandler
                 $unpaired[$entryId] = true;
             }
 
-            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
+            // The entry's other devices fetch their state: a Done, its undo, "Keep puzzling" - and "I have not finished" with its
+            // undo (extra-time.md), so every device of the entry asks for the pieces while one stands
+            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued, OnlineEventType::TimeUpStopped, OnlineEventType::TimeUpStoppedUndone], true)) {
                 $signalled[$entryId] = $onlineEntry;
             }
 
@@ -331,7 +336,11 @@ readonly final class RecordOnlineEntryEventsHandler
                 }
             }
 
-            if ($input->type === OnlineEventType::TimeUpPieces && $this->isInCurrentRun($onlineEntry, $input->clientMs)) {
+            if (
+                $input->type === OnlineEventType::TimeUpPieces
+                && $this->isInCurrentRun($onlineEntry, $input->clientMs)
+                && self::isVoided($voidedPieces[$entryId] ?? [], $input->clientMs) === false
+            ) {
                 if (array_key_exists($entryId, $latestTimeUpMs) === false) {
                     $latestTimeUpMs[$entryId] = $this->getLatestOnlineEntryEventMoment->of($entryId, OnlineEventType::TimeUpPieces);
                 }
@@ -339,6 +348,27 @@ readonly final class RecordOnlineEntryEventsHandler
                 if ($latestTimeUpMs[$entryId] === null || $input->clientMs >= $latestTimeUpMs[$entryId]) {
                     $latestTimeUpMs[$entryId] = $input->clientMs;
                     $this->applyTimeUp($onlineEntry, $input);
+                }
+            }
+
+            // "I have not finished" taken back (extra-time.md): the pieces reported from that stop on go with it - neither
+            // the automatic confirmation nor the ranking may count them, and a later Finished is the puzzler's word
+            if ($input->type === OnlineEventType::TimeUpStoppedUndone && $this->isInCurrentRun($onlineEntry, $input->clientMs)) {
+                $stopMs = $this->stopMomentOf($onlineEntry, $input->data['eventId'] ?? null);
+
+                if ($stopMs !== null) {
+                    $voidedPieces[$entryId][] = [$stopMs, $input->clientMs];
+
+                    if (array_key_exists($entryId, $latestTimeUpMs) === false) {
+                        $latestTimeUpMs[$entryId] = $this->getLatestOnlineEntryEventMoment->of($entryId, OnlineEventType::TimeUpPieces);
+                    }
+
+                    if ($onlineEntry->reportedPieces !== null && $latestTimeUpMs[$entryId] !== null && $latestTimeUpMs[$entryId] >= $stopMs) {
+                        $onlineEntry->reportedPieces = null;
+                        $onlineEntry->reportedMeasure = null;
+                        $boardRounds[$input->roundId] = true;
+                        $signalled[$entryId] = $onlineEntry;
+                    }
                 }
             }
 
@@ -591,6 +621,33 @@ readonly final class RecordOnlineEntryEventsHandler
         $startedAtMs = RoundClock::fromRound($onlineEntry->entry->round, $this->clock->now())->startedAtMs;
 
         return $startedAtMs !== null && $momentMs >= $startedAtMs;
+    }
+
+    /**
+     * The moment of the entry's `timeup.stopped` $eventId names - of this batch too (persisted, found by its id) - null:
+     * no such stop of this entry
+     */
+    private function stopMomentOf(OnlineEntry $onlineEntry, mixed $eventId): null|int
+    {
+        if (is_string($eventId) === false) {
+            return null;
+        }
+
+        try {
+            $stop = $this->onlineEntryEventRepository->get($eventId);
+        } catch (OnlineEntryEventNotFound) {
+            return null;
+        }
+
+        return $stop->type === OnlineEventType::TimeUpStopped && $stop->onlineEntry->id->equals($onlineEntry->id) ? $stop->clientMs : null;
+    }
+
+    /**
+     * @param list<array{int, int}> $windows from a stop to its undo
+     */
+    private static function isVoided(array $windows, int $momentMs): bool
+    {
+        return array_any($windows, static fn (array $window): bool => $momentMs >= $window[0] && $momentMs <= $window[1]);
     }
 
     private function applyTimeUp(OnlineEntry $onlineEntry, OnlineEventInput $input): void

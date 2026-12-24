@@ -55,8 +55,8 @@
                             </div>
 
                             <div class="d-flex align-items-center gap-2 mt-3">
-                                <label for="gift-quantity" class="form-label mb-0">{{ 'gift_voucher.quantity'|trans }}</label>
-                                <select id="gift-quantity" name="quantity" class="form-select form-select-sm w-auto">
+                                {{ include('form/_label.html.twig', {words: 'gift_voucher.quantity'|trans, for: 'gift-quantity', class: 'mb-0'}, with_context: false) }}
+                                <select id="gift-quantity" name="quantity" class="form-select w-auto">
                                     {% for count in 1..max_quantity %}
                                         <option value="{{ count }}">{{ count }}</option>
                                     {% endfor %}
@@ -66,9 +66,9 @@
 
                             {% if logged_user.profile is not null %}
                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\BuyGiftVoucherController::CSRF_TOKEN_ID')) }}">
-                                <button type="submit" class="btn btn-primary btn-shadow w-100 mt-3">{{ 'gift_voucher.buy_button'|trans }}</button>
+                                <button type="submit" class="btn btn-primary w-100 mt-3">{{ 'gift_voucher.buy_button'|trans }}</button>
                             {% else %}
-                                <a href="{{ path('login', {return: path('gift_membership')}) }}" class="btn btn-primary btn-shadow w-100 mt-3" data-testid="gift-sign-in">{{ 'gift_voucher.sign_in_to_buy'|trans }}</a>
+                                <a href="{{ path('login', {return: path('gift_membership')}) }}" class="btn btn-primary w-100 mt-3" data-testid="gift-sign-in">{{ 'gift_voucher.sign_in_to_buy'|trans }}</a>
                                 <p class="small text-muted text-center mt-2 mb-0">{{ 'gift_voucher.sign_in_why'|trans }}</p>
                             {% endif %}
 

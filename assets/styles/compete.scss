@@ -138,6 +138,8 @@ html:has(.compete) body {
         // The fields' ring and red edge (components/_field.scss) on a dark ground
         --field-ink: var(--compete-text);
         --field-error: var(--compete-bad);
+        // Green words and ticks (.text-success, components/_type.scss)
+        --success-ink: var(--compete-ok);
 
         a:not(.btn) {
             color: #ff8a8b;
@@ -1256,6 +1258,43 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     color: var(--compete-muted);
 }
 
+// ---- the extra time after the limit (docs/features/online-competitions/extra-time.md): a small, calm shift - the clock
+// goes on in the warning colour as the total time, "Time is up · up to 12:48 more" under it on the same one line, and
+// "I have not finished" under Finished; nothing above Finished moves
+
+.compete-time-up {
+    color: var(--compete-warn);
+    font-weight: 700;
+}
+
+.compete[data-extra='on'] .compete-clock--running {
+    color: var(--compete-warn);
+}
+
+.compete[data-extra='on'] .compete-screen--running .compete-clock-caption {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .compete-clock--running {
+        transition: color 0.6s ease;
+    }
+}
+
+.compete-not-finished {
+    width: 100%;
+    max-width: 34rem;
+    margin-top: 0.25rem;
+}
+
+.compete-still-going {
+    width: 100%;
+    max-width: 24rem;
+}
+
 // ---- time's up and after
 
 .compete-timeup-title {
@@ -2257,16 +2296,27 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         font-variant-numeric: tabular-nums;
     }
 
+    // The name keeps one line (an ellipsis when long); its tags ("You", "just now…", "Extra time") wrap onto the next
+    // line rather than being cut - a tag is never hidden behind another
     &__who {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.375rem;
         flex: 1 1 auto;
         min-width: 0;
+    }
+
+    &__name {
+        min-width: 0;
+        max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     &__tag {
-        margin-inline-start: 0.375rem;
+        white-space: nowrap;
         color: var(--compete-muted);
         font-size: 0.75rem;
         font-weight: 400;

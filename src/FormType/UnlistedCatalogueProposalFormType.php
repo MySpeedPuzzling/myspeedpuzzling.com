@@ -42,8 +42,7 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        // 16 px inputs: iOS does not zoom the page on focus
-        $input = ['style' => 'font-size: 16px; min-height: 44px;', 'autocomplete' => 'off'];
+        $input = ['autocomplete' => 'off'];
 
         $builder->add('name', TextType::class, [
             'label' => 'unlisted_puzzles.catalogue.form.name',
@@ -71,7 +70,7 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
             // The add form's rule for a box photo (which kinds of picture), with a smaller size: nothing shrinks the
             // photo in the browser here, and what is sent is one plain request
             'constraints' => [new Image(maxSize: self::MAX_PHOTO_BYTES, mimeTypes: PhotoUploadLimits::MIME_TYPES, mimeTypesMessage: PuzzleBoxPhoto::constraint()->mimeTypesMessage)],
-            'attr' => ['accept' => 'image/*', 'style' => 'min-height: 44px;'],
+            'attr' => ['accept' => 'image/*'],
         ]);
 
         $builder->add('ean', TextType::class, [
@@ -94,19 +93,17 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
                 return;
             }
 
-            $required = $this->translator->trans('forms.required_field');
-
             if ($data->name === null || trim($data->name) === '') {
-                $form->get('name')->addError(new FormError($required));
+                $form->get('name')->addError(new FormError($this->translator->trans('form_message.puzzle_name', domain: 'validators')));
             }
 
             // A brand is typed here as a name: an id would be read as "that brand" - nobody types one
             if ($data->brand === null || trim($data->brand) === '' || Uuid::isValid(trim($data->brand))) {
-                $form->get('brand')->addError(new FormError($required));
+                $form->get('brand')->addError(new FormError($this->translator->trans('form_message.puzzle_brand', domain: 'validators')));
             }
 
             if ($data->piecesCount === null) {
-                $form->get('piecesCount')->addError(new FormError($required));
+                $form->get('piecesCount')->addError(new FormError($this->translator->trans('organizer_form.pieces_required', domain: 'validators')));
             }
 
             // The rule of every place a new puzzle is made: never without a photo of its box

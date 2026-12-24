@@ -27,7 +27,7 @@
                     {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
                     <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with"><i class="bi bi-people" aria-hidden="true"></i> {{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
                 {% elseif isOwnProfile %}
-                    <i class="bi bi-{{ collection.isPublic ? 'eye' : 'lock' }}" aria-hidden="true"></i> {{ ((collection.belongsToOrganization ? 'organization_collection.visibility.' : 'collections.visibility.') ~ (collection.isPublic ? 'public' : 'private'))|trans }}
+                    {% if collection.isPublic %}<i class="bi bi-eye" aria-hidden="true"></i>{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %} {{ ((collection.belongsToOrganization ? 'organization_collection.visibility.' : 'collections.visibility.') ~ (collection.isPublic ? 'public' : 'private'))|trans }}
                 {% elseif is_shared %}
                     {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
                     <span class="text-primary" data-testid="library-shared-with-you"><i class="bi bi-people" aria-hidden="true"></i> {{ 'collection_sharing.shared_with_you'|trans }}</span>
@@ -47,38 +47,40 @@
             {% block items %}
                 <li>
                     <a class="dropdown-item" href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId}|merge(return_params)) : path('edit_system_collection', {playerId: player.playerId}|merge(return_params)) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                        <i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'collections.edit.button'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'collections.edit.button'|trans}, with_context = false) }}
                     </a>
                 </li>
                 {% if is_shared %}
                     <li>
                         <a class="dropdown-item" href="{{ path('collection_sharing', {collectionId: id}) }}">
-                            <i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collections.form.who_sees'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-people', label: 'collections.form.who_sees'|trans}, with_context = false) }}
                         </a>
                     </li>
                 {% endif %}
                 {% if default_collection_id is not null and not is_default and (collection.collectionId is null or collection.type.countsAsOwned) %}
-                    <li>{{ include('collections/_make_default_button.html.twig', {icon_class: 'me-2', collection_id: pickable_id, return_path: path('puzzle_library', {playerId: player.playerId})}) }}</li>
+                    <li>{{ include('collections/_make_default_button.html.twig', {collection_id: pickable_id, return_path: path('puzzle_library', {playerId: player.playerId})}) }}</li>
                 {% endif %}
                 {% if movable %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <button type="button" class="dropdown-item" data-move="up" data-action="library-order#up"{{ first ? ' disabled' }}>
-                            <i class="bi bi-arrow-up me-2" aria-hidden="true"></i>{{ 'collections.library.move_up'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-arrow-up', label: 'collections.library.move_up'|trans}, with_context = false) }}
                         </button>
                     </li>
                     <li>
                         <button type="button" class="dropdown-item" data-move="down" data-action="library-order#down"{{ last ? ' disabled' }}>
-                            <i class="bi bi-arrow-down me-2" aria-hidden="true"></i>{{ 'collections.library.move_down'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-arrow-down', label: 'collections.library.move_down'|trans}, with_context = false) }}
                         </button>
                     </li>
                 {% endif %}
                 {% if collection.collectionId %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ collection.collectionId }}">
-                            <i class="bi bi-trash me-2" aria-hidden="true"></i>{{ 'collections.delete.button'|trans }}
-                        </button>
+                        <form method="post" action="{{ path('delete_collection', {collectionId: collection.collectionId}) }}" data-turbo-confirm="{{ 'collections.delete.confirm.message'|trans({'%name%': collection.name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                            <button type="submit" class="dropdown-item action-list-danger">
+                                {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'collections.delete.button'|trans}, with_context = false) }}
+                            </button>
+                        </form>
                     </li>
                 {% endif %}
             {% endblock %}

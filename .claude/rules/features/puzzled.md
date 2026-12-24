@@ -113,11 +113,13 @@ the doc and this file when behaviour changes.
   link - a universal link / App Link of tab `home` (`NativeAppLinks::ROUTES`, the Android manifest's `android:path`).
 - **The guest's card** `templates/puzzled/_community_card.html.twig` behind `puzzled_community_card_shown()`: the web
   homepage and the apps' guest Home (`native/welcome.html.twig`), no ×, the same for every guest (shared cache).
+- **The cards and the menu row leave after 15 January 2027** (`PuzzledFeature::ENTRIES_LAST_DAY`, `areEntriesInSeason()`): by
+  the player's own day, a guest's by Prague's. The story, its address and shared links stay. Not the freeze's moment (UTC).
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
   asks `puzzled_entry_shown()` (the gate AND not hidden): × hides it for good per player (`HintType::Puzzled2026Entry`,
-  dismiss-hint); the menu row (icon `bi-calendar-heart`, never sparkles) always stays.
+  dismiss-hint); the menu row (icon `bi-calendar-heart`, never sparkles) stays when the card is hidden.
 
 ## Data
 

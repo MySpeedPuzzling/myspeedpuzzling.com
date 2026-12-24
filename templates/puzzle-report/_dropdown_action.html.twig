@@ -5,14 +5,11 @@
     Required variables: puzzle_id
 #}
 <li>
-    <a class="dropdown-item d-flex justify-content-between align-items-center"
+    <a class="dropdown-item"
        href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id}) }}"
        rel="nofollow"
        data-turbo="true"
        data-turbo-frame="modal-frame">
-        <span>
-            <i class="bi bi-pencil-square me-1"></i> {{ 'puzzle_report.dropdown.suggest_change'|trans }}
-            <small class="d-block text-muted">{{ 'puzzle_report.dropdown.suggest_change_description'|trans }}</small>
-        </span>
+        {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'puzzle_report.dropdown.suggest_change'|trans, note: 'puzzle_report.dropdown.suggest_change_description'|trans}, with_context = false) }}
     </a>
 </li>

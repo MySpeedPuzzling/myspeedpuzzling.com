@@ -31,15 +31,29 @@
 //
 // `$gap`: cards that have lines of their own inside (offers) stand apart by a grey gap, a line between two of them would read
 // like one more of those. The cards draw it themselves, so one that a filter hides leaves none.
+//
+// `$room`: the side room of rows that stand further in. Never set --list-edge-room itself, it loses the scrollbar's share.
 
 $list-edge-room: 10px;
 $list-edge-gap: .5rem;
 
-@mixin list-edge-to-edge($rows, $gap: false) {
+@mixin list-edge-room($room) {
+  @media (max-width: 575.98px) {
+    --list-edge-room: #{$room};
+  }
+
+  // A narrowed window on a computer: half of the scrollbar lies over each side
+  @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
+    --list-edge-room: calc(#{$room} + 8px);
+  }
+}
+
+@mixin list-edge-to-edge($rows, $gap: false, $room: $list-edge-room) {
+  @include list-edge-room($room);
+
   @media (max-width: 575.98px) {
     @include edge-to-edge;
     --#{$prefix}gutter-x: 0;
-    --list-edge-room: #{$list-edge-room};
 
     #{$rows} {
       padding-right: max(var(--list-edge-room), env(safe-area-inset-right));
@@ -55,10 +69,23 @@ $list-edge-gap: .5rem;
       --#{$prefix}gutter-y: #{$list-edge-gap};
     }
   }
+}
 
-  // A narrowed window on a computer: half of the scrollbar lies over each side
-  @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
-    --list-edge-room: #{$list-edge-room + 8px};
+
+// A <details> that folds on a phone to save room and stands open from `$from` up, without a script. A browser without
+// ::details-content keeps the fold, still usable - so what a computer shows instead of the line goes into the block:
+//
+//   .footer-popular-group { @include details-open-from(md) { > summary { pointer-events: none; } } }
+
+@mixin details-open-from($from) {
+  @include media-breakpoint-up($from) {
+    @supports selector(::details-content) {
+      &::details-content {
+        content-visibility: visible;
+      }
+
+      @content;
+    }
   }
 }
 
@@ -73,11 +100,18 @@ $list-edge-gap: .5rem;
   box-shadow: $shadow-card;
 }
 
-// The same card where it has to stand out: a big moment in the feed, the guests' home
+// The same card where it has to stand out, like on the guests' home
 @mixin white-card-big {
   @include white-card;
   border-radius: $card-border-radius-big;
   box-shadow: $shadow-card-big;
+}
+
+// A quiet part inside a card or a form: light grey, flat, no card in a card
+@mixin grey-tile {
+  border-radius: 10px;
+  background: $gray-200;
+  box-shadow: none;
 }
 
 
@@ -88,4 +122,30 @@ $list-edge-gap: .5rem;
     border-color: rgba($color, .3);
     color: $color;
   }
+}
+
+// The light of a picture (DESIGN.md "The Lift Rule"): the picture itself once more, blurred behind it, over a faint shadow so
+// that a white box stands out too. The light is gone before the words below: the box it is drawn in ends where they start
+// and fades out over $gap, the room between the picture and the words
+
+@mixin picture-light($blur: 12px, $saturate: 1.2, $opacity: .8) {
+  filter: blur($blur) saturate($saturate);
+  opacity: $opacity;
+}
+
+@mixin picture-light-ends($gap) {
+  mask-image: linear-gradient(to top, transparent 1px, #000 $gap);
+}
+
+// The same with words beside the picture: gone on the right and below, over $top also above
+@mixin picture-light-inside($fade, $top: 0) {
+  $mask: linear-gradient(to left, transparent 1px, #000 $fade), linear-gradient(transparent, #000 $top, #000 calc(100% - #{$fade}), transparent calc(100% - 1px));
+  -webkit-mask-image: $mask;
+  mask-image: $mask;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+@mixin picture-light-shadow {
+  box-shadow: 0 2px 10px rgba($gray-900, .2);
 }

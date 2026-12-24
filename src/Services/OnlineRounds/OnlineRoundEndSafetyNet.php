@@ -31,6 +31,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * organiser switching a started round to automatic queues one too (UpdateOnlineRoundSettingsHandler): the taps made
  * before the switch had no message of their own.
  *
+ * A round with extra time (docs/features/online-competitions/extra-time.md) gets a second AutoConfirmOnlineRound at the
+ * end of the extra time, and its publishing and time-lapses count from there; the release of solves in advance stays at
+ * the limit.
+ *
  * The same end plans the round's publishing by itself (planPublishing(), venue-parts.md §2 "Publishing"): the first
  * PublishOnlineRoundWhenDone, with the end it is for - a later Start, End or Reset plans a chain of its own and the old
  * one stops at its next ask.
@@ -57,18 +61,20 @@ readonly final class OnlineRoundEndSafetyNet
         }
 
         $round = $onlineRound->round;
-        $clock = RoundClock::fromRound($round, $now);
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
 
         if ($clock->endsAtMs === null) {
             return;
         }
 
-        $delayMs = max(0, $clock->endsAtMs - RoundClock::milliseconds($now)) + OnlineAutoConfirmTiming::DELAY_MS;
-
-        $this->messageBus->dispatch(
-            new AutoConfirmOnlineRound($round->competition->id->toString(), $round->id->toString()),
-            [new DelayStamp($delayMs), new DispatchAfterCurrentBusStamp()],
-        );
+        // At the limit (or the stop) as ever, and in a round with extra time once more at its end
+        // (docs/features/online-competitions/extra-time.md): nobody has to keep a page open for it
+        foreach (array_unique([$clock->endsAtMs, $clock->finalEndsAtMs() ?? $clock->endsAtMs]) as $endMs) {
+            $this->messageBus->dispatch(
+                new AutoConfirmOnlineRound($round->competition->id->toString(), $round->id->toString()),
+                [new DelayStamp(max(0, $endMs - RoundClock::milliseconds($now)) + OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
+            );
+        }
 
         $this->planPublishing($onlineRound, $now);
     }
@@ -103,13 +109,15 @@ readonly final class OnlineRoundEndSafetyNet
             return;
         }
 
-        $clock = RoundClock::fromRound($onlineRound->round, $now);
+        // After the extra time too, if the round has one (extra-time.md)
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
+        $endMs = $clock->finalEndsAtMs();
 
-        if ($clock->endsAtMs === null || $clock->startedAtMs === null) {
+        if ($endMs === null || $clock->startedAtMs === null) {
             return;
         }
 
-        $delayMs = max(0, $clock->endsAtMs - RoundClock::milliseconds($now)) + PlanOnlineTimelapseRenderHandler::AFTER_DONE_MS;
+        $delayMs = max(0, $endMs - RoundClock::milliseconds($now)) + PlanOnlineTimelapseRenderHandler::AFTER_DONE_MS;
 
         $this->messageBus->dispatch(
             new PlanOnlineTimelapsesOfRound($onlineRound->round->id->toString(), $clock->startedAtMs),
@@ -130,17 +138,18 @@ readonly final class OnlineRoundEndSafetyNet
             return;
         }
 
-        $clock = RoundClock::fromRound($round, $now);
+        // The end of the extra time in a round with it (extra-time.md) - else the limit or the stop, as ever
+        $endMs = RoundClock::ofOnlineRound($onlineRound, $now)->finalEndsAtMs();
 
-        if ($clock->endsAtMs === null) {
+        if ($endMs === null) {
             return;
         }
 
         // The first ask once the time-up questions had their time - nothing is published before (venue-parts.md §2)
-        $delayMs = max(0, $clock->endsAtMs + PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS - RoundClock::milliseconds($now));
+        $delayMs = max(0, $endMs + PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS - RoundClock::milliseconds($now));
 
         $this->messageBus->dispatch(
-            new PublishOnlineRoundWhenDone($round->competition->id->toString(), $round->id->toString(), $clock->endsAtMs),
+            new PublishOnlineRoundWhenDone($round->competition->id->toString(), $round->id->toString(), $endMs),
             [new DelayStamp($delayMs), new DispatchAfterCurrentBusStamp()],
         );
     }

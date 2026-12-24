@@ -28,3 +28,15 @@
   border-color: var(--#{$prefix}card-border-color);
   box-shadow: none;
 }
+
+// A list that is the card: its rows with a line between them
+.card.list-group {
+  border-radius: var(--#{$prefix}card-border-radius);
+}
+
+// Help and notes inside a card or a form (the photo tips)
+.grey-tile {
+  @include grey-tile;
+
+  padding: .75rem 1rem;
+}

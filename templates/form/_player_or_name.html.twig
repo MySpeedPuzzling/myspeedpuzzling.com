@@ -1,0 +1,43 @@
+{#
+    "A player code or a name": the box, below it the player's favourites who fill it (favorite_player_select_controller.js)
+    and the people of their conversations where the page knows them - each a line of its own, a phone shows the whole name.
+    Lending, borrowing, passing on, reserving, selling.
+
+    Inputs:
+      - field: the form's text field
+      - favorite_players: list<PlayerIdentification>, none = only the box
+      - conversation_partners: the same, a list of its own
+      - help (translated): the field's own help when it is left out
+#}
+{%- set person_help = help ?? (field.vars.help ? field.vars.help|trans : null) -%}
+{%- set person_wrong = field.vars.errors|length > 0 -%}
+{%- set person_described = person_wrong ? field.vars.id ~ '_error1' : (person_help ? field.vars.id ~ '_help' : null) -%}
+<div class="field" data-controller="favorite-player-select">
+    {{ form_label(field) }}
+    <div class="d-grid gap-2">
+        {{ form_widget(field, {attr: {'data-favorite-player-select-target': 'input'}|merge(person_described ? {'aria-describedby': person_described} : {})|merge(person_wrong ? {'aria-invalid': 'true'} : {})}) }}
+        {% if favorite_players|default([]) is not empty %}
+            {{ _self.people('forms.choose_from_favorites'|trans, favorite_players) }}
+        {% endif %}
+        {% if conversation_partners|default([]) is not empty %}
+            {{ _self.people('messaging.conversation_partners'|trans, conversation_partners) }}
+        {% endif %}
+    </div>
+    {% if person_help and not person_wrong %}
+        {{ include('form/_help.html.twig', {words: person_help, id: field.vars.id ~ '_help'}, with_context: false) }}
+    {% endif %}
+    {{ form_errors(field) }}
+</div>
+
+{% macro people(words, players) %}
+    <select class="form-select" aria-label="{{ words }}"
+            data-favorite-player-select-target="select"
+            data-action="change->favorite-player-select#selectChanged">
+        <option value="">{{ words }}</option>
+        {% for player in players %}
+            <option value="{{ player.playerCode }}">
+                {{ player_display_name(player.playerName, player.playerCode) }}{% if (player.playerName ?? '')|trim is not empty %} ({{ player.playerCode|upper }}){% endif %}
+            </option>
+        {% endfor %}
+    </select>
+{% endmacro %}

@@ -2,8 +2,7 @@
    noted after the page was opened is asked about first. Variable: choice (RoundChoice). #}
 {% if choice.hasPaid %}
     {% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
-    <div class="rr-bar-question form-check" data-round-choice-target="paid" data-release-paid="unticked">
-        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid">
-        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid'|trans }}</label>
+    <div class="rr-bar-question" data-round-choice-target="paid" data-release-paid="unticked">
+        {{ include('form/_choice.html.twig', {id: 'rr-release-paid', name: 'release_paid', words: 'round_registration.page.release_paid'|trans}, with_context: false) }}
     </div>
 {% endif %}

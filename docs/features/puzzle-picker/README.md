@@ -139,12 +139,13 @@ rendered (Twig + Turbo Drive); the only JS is the filter sheet, chips and a tiny
   Presentation only (`puzzle-picker-draw` Stimulus controller; the card is in the HTML from the
   start), plays once per draw URL (sessionStorage — back/forward/reload go straight to the card),
   never with `prefers-reduced-motion`, tap anywhere or "Skip" (outline-primary button) to skip.
-- **Filter sheet**: a Bootstrap modal (`modal-fullscreen-sm-down`; offcanvas is excluded from the
-  SCSS build) containing a plain `<form method="get">` — Apply = submit, the URL *is* the state
-  (bookmarkable, back button works, no Live Component state to reason about). The `<form>` is itself
-  a flex column so `.modal-dialog-scrollable` really scrolls, and `.modal-body` has
-  `overscroll-behavior: contain` (PWA pull-to-refresh). Order (user feedback 2026-08-19): where to
-  pick from → pieces → brand → my history → community → time budget → insights. Every value-based
+- **Filters** (2026-12-24, before that a window): the shared row and sheet of `docs/design-system/filters.md` - every filter a
+  pill (`PuzzlePickerFilterPills`), "Filters" opens all of them (`puzzle_picker/_filters.html.twig`), a pill only its own. In
+  the sheet stands a plain `<form method="get">`: **Pick a puzzle** sends it, on a computer too, and the URL *is* the state
+  (bookmarkable, back button works, no Live Component state to reason about). A pill's × and "Reset filters" are links. The
+  short filters lie open: where to pick from, pieces, my history, difficulty; the others are lines. Guests cannot use the shelf
+  and the history (switched off under a sign-in note). Without a membership the collections are one locked line, and
+  difficulty together with everything that compares with a prediction another one. Every value-based
   filter (custom pieces range, solve-count range, not solved for a while, my time, time budget,
   "by at least N min") sits behind an explicit **switch** (`filter-toggle` Stimulus controller) that
   reveals its inputs and disables them while off — an unused filter never looks or acts like a set
@@ -185,8 +186,7 @@ rendered (Twig + Turbo Drive); the only JS is the filter sheet, chips and a tiny
   detail pages (deep-links with that collection preselected) and a **footer link with a NEW badge**.
   Later: hub mini card.
 - **Presets vs. filters**: presets are dark-outline pills (filled when active) with a ⚡ label and a
-  thin separator; active filters are grey removable chips; "Reset filters" is an outline pill
-  button with a ↺ icon.
+  thin separator; the filters below them are the pills of every list.
 
 ## 5. Predictions in collections (and other new places)
 

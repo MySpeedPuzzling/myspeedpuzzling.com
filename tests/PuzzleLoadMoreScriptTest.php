@@ -55,11 +55,11 @@ final class PuzzleLoadMoreScriptTest extends TestCase
     public function testACopyTakenMidLoadShowsTheButtonReady(): void
     {
         $result = $this->harness(['hold' => 1, 'midLoad' => true]);
-        self::assertSame(['disabled' => false, 'spinner' => false, 'label' => true, 'busy' => null], $result['buttonAtConnect']);
+        self::assertSame(['disabled' => false, 'wheel' => false, 'busy' => null], $result['buttonAtConnect']);
 
         $loading = $this->harness(['busyWhileLoading' => true]);
-        self::assertSame(['disabled' => true, 'spinner' => true, 'label' => false, 'busy' => 'true'], $loading['whileLoading']);
-        self::assertSame(['disabled' => false, 'spinner' => false, 'label' => true, 'busy' => null], $loading['afterLoading']);
+        self::assertSame(['disabled' => true, 'wheel' => true, 'busy' => 'true'], $loading['whileLoading']);
+        self::assertSame(['disabled' => false, 'wheel' => false, 'busy' => null], $loading['afterLoading']);
     }
 
     /**
@@ -74,6 +74,35 @@ final class PuzzleLoadMoreScriptTest extends TestCase
             self::assertSame([], $result['fetchedWhileQuiet'], $render);
             self::assertSame(['fetched' => ['/en/puzzle-search-items?page=2'], 'items' => 4, 'hold' => '1'], $result['afterQuiet'], $render);
         }
+    }
+
+    /**
+     * What stands under the list follows it: the next step, how many are shown, "Show all" from where the list is now
+     */
+    public function testTheEndOfTheListSaysWhatIsLeft(): void
+    {
+        /** @var array{label: string, count: string, allUrl: string} $afterLoad */
+        $afterLoad = $this->harness(['app' => false, 'thenLoad' => true])['afterLoad'];
+
+        self::assertSame(
+            ['Show 1 more', '4 of 40', '/en/puzzle-search-items?page=3&all=1'],
+            [$afterLoad['label'], $afterLoad['count'], $afterLoad['allUrl']],
+        );
+    }
+
+    /**
+     * "Show all" brings the rest at once and nothing stands under the list any more; in the apps Back finds it whole again
+     */
+    public function testShowAllBringsTheRestAndBackFindsItAgain(): void
+    {
+        /** @var array{items: int, footer: string, kept: string} $afterLoad */
+        $afterLoad = $this->harness(['thenAll' => true])['afterLoad'];
+
+        self::assertSame([12, ''], [$afterLoad['items'], $afterLoad['footer']]);
+        self::assertStringContainsString('"pages":1,"all":true', $afterLoad['kept']);
+
+        $back = $this->harness(['remembered' => 2, 'rememberedAll' => true]);
+        self::assertSame(['/en/puzzle-search-items?page=2', '/en/puzzle-search-items?page=3&all=1'], $back['fetchedAtConnect']);
     }
 
     public function testTheWebNeverMarksTheGrid(): void

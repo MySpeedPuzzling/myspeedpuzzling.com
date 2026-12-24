@@ -18,6 +18,8 @@ use Symfony\Component\DomCrawler\Crawler;
 
 final class PuzzlePickerControllerTest extends WebTestCase
 {
+    private const string INSIGHTS_FIELDS = '#puzzlePickerFilters [name="difficulty[]"], #puzzlePickerFilters [name="gap"], #puzzlePickerFilters [name="order"]';
+
     public function testGuestGetsTheIndexableLandingPageWithADemoCard(): void
     {
         $browser = self::createClient();
@@ -104,12 +106,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         // Chips: pieces + brand, each removing itself, brand chip labelled by name
-        $chips = $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]');
-        self::assertCount(2, $chips);
-        self::assertStringContainsString('500 pieces', $chips->eq(0)->text());
-        self::assertStringContainsString('Trefl', $chips->eq(1)->text());
-        self::assertStringNotContainsString('pieces', (string) $chips->eq(0)->attr('href'));
-        self::assertStringContainsString('brand', (string) $chips->eq(0)->attr('href'));
+        self::assertSame(['500 pieces', 'Trefl'], self::chipLabels($crawler));
+        self::assertStringNotContainsString('pieces', self::hrefWithout($crawler, '500 pieces'));
+        self::assertStringContainsString('brand', self::hrefWithout($crawler, '500 pieces'));
 
         $crawler->filter('.puzzle-picker-filter-bar a, a:contains("Pick another")')->each(static function (Crawler $link): void {
             self::assertSame('nofollow', $link->attr('rel'), 'Every filter/spin link is nofollow');
@@ -121,7 +120,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('pieces', (string) $spin->attr('href'), 'Spinning keeps the filters');
 
         // Reset goes to the bare canonical URL
-        self::assertCount(1, $crawler->filter('.puzzle-picker-filter-bar a[href="/en/what-to-solve-next"]'));
+        self::assertCount(1, $crawler->filter('.filter-bar a[href="/en/what-to-solve-next"]'));
     }
 
     public function testSignedInPlayerGetsTheToolWithTheirOwnData(): void
@@ -150,10 +149,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('In Collection', $content);
 
         // Default shelf chip with a widening ×
-        $chips = $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]');
-        self::assertCount(1, $chips);
-        self::assertStringContainsString('My collection', $chips->text());
-        self::assertStringContainsString('source=any', (string) $chips->attr('href'));
+        self::assertSame(['My collection'], self::chipLabels($crawler));
+        self::assertStringContainsString('source=any', self::hrefWithout($crawler, 'My collection'));
 
         // Personal filter groups are enabled
         self::assertCount(0, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="personal"][disabled]'));
@@ -176,6 +173,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('Nothing matches these filters', $content);
         // Reset is the bare URL; "all puzzles" keeps the mood and only widens the pool
         self::assertCount(1, $crawler->filter('.card a[href="/en/what-to-solve-next"]:contains("Reset filters")'));
+        self::assertCount(0, $crawler->filter('.filter-bar .filter-clear'), 'Never two of them in view');
         $widen = $crawler->filter('.card a:contains("Pick from all puzzles")');
         self::assertCount(1, $widen);
         self::assertStringContainsString('solved=never', (string) $widen->attr('href'));
@@ -210,7 +208,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertGreaterThan(1, $crawler->filter('.puzzle-picker-card')->count(), 'A guest still gets the demo from all puzzles');
-        self::assertCount(0, $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]'), 'No personal chips for guests');
+        self::assertSame([], self::chipLabels($crawler), 'No personal chips for guests');
+        self::assertCount(0, $crawler->filter('.filter-bar [data-filter-opens="source"], .filter-bar [data-filter-opens="solved"]'));
     }
 
     public function testEntryPointsLinkToThePicker(): void
@@ -284,10 +283,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-locked'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));
 
-        // Filters modal: insights group unlocked, prediction controls enabled, personal budget engine
-        self::assertCount(0, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="insights"][disabled]'));
-        self::assertCount(0, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="predictions"][disabled]'));
-        self::assertCount(0, $crawler->filter('.puzzle-picker-insights-filters [data-bs-target="#membersExclusiveModal"]'));
+        // Every filter there, nothing locked, the personal budget engine
+        self::assertCount(0, $crawler->filter('#puzzlePickerFilters [data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(6, $crawler->filter('#puzzlePickerFilters input[name="difficulty[]"]'));
         self::assertCount(3, $crawler->filter('#puzzlePickerFilters input[name="gap"]'));
         self::assertCount(3, $crawler->filter('#puzzlePickerFilters input[name="order"]'));
@@ -320,7 +317,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
 
         self::assertContains('Solved before', $labels);
         self::assertContains('Up to 90 min', $labels);
-        self::assertContains('Difficulty: Average', $labels);
+        self::assertContains('Average', $labels);
         self::assertContains('Faster than predicted by 2+ min', $labels);
         self::assertContains('Order: largest gap (I\'m faster)', $labels);
 
@@ -341,8 +338,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // The preset chip is highlighted when its filters are active - and only that one
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=before&gap=slower&order=gap_slower');
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="beat_my_record"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('a.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('a.puzzle-picker-preset[data-preset="beat_my_record"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('a.puzzle-picker-preset[aria-current="true"]'));
     }
 
     public function testNonMemberGetsOneLockedPredictionRowPerCardAndALockedInsightsGroup(): void
@@ -360,7 +357,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
 
         self::assertCount(6, $crawler->filter('.puzzle-picker-card'));
         self::assertStringContainsString('of 7 matching puzzles', $content);
-        self::assertCount(1, $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]'), 'Only the default shelf chip - no insights chips');
+        self::assertSame(['My collection'], self::chipLabels($crawler), 'Only the default shelf chip - no insights chips');
 
         // Exactly one lock per card, no difficulty, no prediction numbers
         self::assertCount(6, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-locked [data-bs-target="#membersExclusiveModal"]'));
@@ -371,11 +368,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));
         self::assertStringNotContainsString('Your prediction:', $content);
 
-        // Filters modal: the whole insights group is one locked block, budget on the community engine
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters .puzzle-picker-insights-locked'));
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="insights"][disabled]'));
-        self::assertCount(2, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="predictions"][disabled]'));
-        self::assertCount(1, $crawler->filter('.puzzle-picker-insights-filters button[data-bs-target="#membersExclusiveModal"]'));
+        // One lock for difficulty and everything compared with a prediction, no field behind it; budget on the community engine
+        self::assertCount(1, $crawler->filter('#puzzlePickerFilters [data-testid="filter-locked-insights"][data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(0, $crawler->filter(self::INSIGHTS_FIELDS));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="predicted_max"]:not([disabled])'), 'The time budget stays free');
         self::assertStringContainsString('community average', $crawler->filter('.puzzle-picker-budget-engine')->text());
 
@@ -399,15 +394,13 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction, .puzzle-picker-prediction-locked, .puzzle-picker-prediction-unavailable, .puzzle-picker-prediction-opted-out, .puzzle-picker-difficulty'));
         self::assertStringNotContainsString('members only', $content);
 
-        // Insights group disabled, but no members-modal button for somebody who is not even signed in; no presets
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="insights"][disabled]'));
-        self::assertCount(0, $crawler->filter('.puzzle-picker-insights-filters [data-bs-target="#membersExclusiveModal"]'));
+        // The same lock as on the puzzle database, no field behind it; no presets
+        self::assertCount(1, $crawler->filter('#puzzlePickerFilters [data-testid="filter-locked-insights"]'));
+        self::assertCount(0, $crawler->filter(self::INSIGHTS_FIELDS));
         self::assertCount(0, $crawler->filter('.puzzle-picker-preset'));
 
         // The community budget is the only insights-adjacent filter a guest keeps
-        $chips = $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]');
-        self::assertCount(1, $chips);
-        self::assertStringContainsString('Up to 60 min', $chips->text());
+        self::assertSame(['Up to 60 min'], self::chipLabels($crawler));
     }
 
     public function testMemberWhoOptedOutOfPredictionsKeepsDifficultyButGetsNoPrediction(): void
@@ -431,7 +424,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Difficulty filter applied (2 scored 500-piece puzzles on her shelf), gap/order stripped
         self::assertCount(2, $crawler->filter('.puzzle-picker-card'));
         self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'));
-        self::assertEqualsCanonicalizing(['My collection', '500 pieces', 'Difficulty: Average'], self::chipLabels($crawler));
+        self::assertEqualsCanonicalizing(['My collection', '500 pieces', 'Average'], self::chipLabels($crawler));
 
         // Opt-out notice instead of the prediction, on every card
         self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-opted-out'));
@@ -440,9 +433,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('You have opted out of time predictions', $content);
         self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-prediction-opted-out a[href$="/settings/features#feature-time-predictions"]')->count(), 'Link to the settings');
 
-        // Filters modal: difficulty on, prediction controls off with the notice, community budget engine
-        self::assertCount(0, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="insights"][disabled]'));
-        self::assertCount(2, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="predictions"][disabled]'));
+        // Difficulty on, nothing compared with a prediction but the notice, community budget engine
+        self::assertCount(6, $crawler->filter('#puzzlePickerFilters input[name="difficulty[]"]'));
+        self::assertCount(0, $crawler->filter('#puzzlePickerFilters [name="gap"], #puzzlePickerFilters [name="order"]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters .puzzle-picker-insights-opted-out'));
         self::assertStringContainsString('community average', $crawler->filter('.puzzle-picker-budget-engine')->text());
 
@@ -473,15 +466,11 @@ final class PuzzlePickerControllerTest extends WebTestCase
         );
 
         // Every chip removes exactly itself
-        $chips = $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]');
-        $chips->each(static function (Crawler $chip): void {
-            self::assertSame('nofollow', $chip->attr('rel'));
-        });
-        $withoutSince = $chips->reduce(static fn (Crawler $chip): bool => str_contains($chip->text(), 'last 6 months'))->attr('href');
-        self::assertStringNotContainsString('since', (string) $withoutSince);
-        self::assertStringContainsString('my_time=fastest', (string) $withoutSince);
-        self::assertStringContainsString('solved_min=2', (string) $withoutSince);
-        self::assertStringContainsString('community=few', (string) $withoutSince);
+        $withoutSince = self::hrefWithout($crawler, 'Solved, but not in the last 6 months');
+        self::assertStringNotContainsString('since', $withoutSince);
+        self::assertStringContainsString('my_time=fastest', $withoutSince);
+        self::assertStringContainsString('solved_min=2', $withoutSince);
+        self::assertStringContainsString('community=few', $withoutSince);
 
         // The form shows the state back
         self::assertSame('2', $crawler->filter('#puzzlePickerFilters input[name="solved_min"]')->attr('value'));
@@ -528,8 +517,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         });
 
         // The bare default *is* "Surprise me"
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="surprise_me"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('a.puzzle-picker-preset[data-preset="surprise_me"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
 
         self::assertStringContainsString('predicted_max=60', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="quick_one"]')->attr('href'));
         self::assertStringContainsString('since=6', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="dust_off"]')->attr('href'));
@@ -539,16 +528,16 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Following a preset highlights it (and only it)
         $crawler = $browser->click($crawler->filter('a.puzzle-picker-preset[data-preset="dust_off"]')->link());
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('.puzzle-picker-preset[data-preset="dust_off"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('.puzzle-picker-preset[data-preset="dust_off"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
         self::assertContains('Solved, but not in the last 6 months', self::chipLabels($crawler));
 
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=never&pieces[]=500&community=rated&seed=abcd1234');
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('.puzzle-picker-preset[data-preset="rating_grind"]')->attr('class'));
+        self::assertSame('true', $crawler->filter('.puzzle-picker-preset[data-preset="rating_grind"]')->attr('aria-current'));
 
         // A tweak on top of a preset switches the highlight off
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=never&pieces[]=500&pieces[]=1000&community=rated');
-        self::assertCount(0, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
     }
 
     public function testTheSeededUrlReproducesTheSameDraw(): void
@@ -577,13 +566,13 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // No puzzle yet: presets, the filter button and one primary "Surprise me" CTA; nothing is remembered
         self::assertCount(1, $crawler->filter('.puzzle-picker-intro'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-card'));
-        self::assertCount(0, $crawler->filter('.puzzle-picker-reset'));
+        self::assertCount(0, $crawler->filter('.filter-clear'));
         $browser->request('GET', '/en/what-to-solve-next?pieces[]=500&solved=before');
         $crawler = $browser->request('GET', '/en/what-to-solve-next');
         self::assertSame(['My collection'], self::chipLabels($crawler), 'A bare visit never carries previous filters');
         self::assertCount(1, $crawler->filter('.puzzle-picker-intro'));
         self::assertCount(1, $crawler->filter('.puzzle-picker-presets'));
-        self::assertCount(1, $crawler->filter('button[data-bs-target="#puzzlePickerFilters"]'));
+        self::assertCount(1, $crawler->filter('button[data-testid="filters-button"][aria-controls="puzzlePickerFilters"]'));
         $cta = $crawler->filter('a.puzzle-picker-intro-surprise');
         self::assertCount(1, $cta);
         self::assertMatchesRegularExpression('#^/en/what-to-solve-next\\?source=mine&seed=[a-z0-9]{8}$#', (string) $cta->attr('href'));
@@ -593,7 +582,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('.puzzle-picker-intro'));
         self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-card')->count());
-        self::assertCount(1, $crawler->filter('.puzzle-picker-presets .puzzle-picker-preset.btn-dark[data-preset="surprise_me"]'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-presets .puzzle-picker-preset[aria-current="true"][data-preset="surprise_me"]'));
     }
 
     public function testSignedInDrawWithoutSeedRedirectsToTheSeededUrl(): void
@@ -627,7 +616,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/what-to-solve-next?pieces[]=500&solved=never&seed=abcd1234');
         $this->assertResponseIsSuccessful();
 
-        $links = $crawler->filter('a.puzzle-picker-preset, .puzzle-picker-filter-bar a[title="Remove this filter"]');
+        $links = $crawler->filter('a.puzzle-picker-preset, .puzzle-picker-filter-bar .filter-pill-remove');
         self::assertGreaterThan(5, $links->count());
         $links->each(static function (Crawler $link): void {
             $href = (string) $link->attr('href');
@@ -658,7 +647,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         }
 
         $crawler = $browser->request('GET', '/en/what-to-solve-next?pieces[]=500');
-        self::assertCount(1, $crawler->filter('.puzzle-picker-filter-bar a.puzzle-picker-reset[href="/en/what-to-solve-next"]'), 'Reset link is the bare URL');
+        self::assertCount(1, $crawler->filter('.filter-bar a.filter-clear[href="/en/what-to-solve-next"]'), 'Reset link is the bare URL');
     }
 
     public function testMemberPicksFromSpecificCollections(): void
@@ -678,20 +667,20 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertEqualsCanonicalizing(['Puzzle Collection', 'My Trefl Collection'], self::chipLabels($crawler), 'Collection chips replace the shelf chip');
 
         // Chips remove one collection at a time
-        $treflChip = $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]')->reduce(static fn (Crawler $chip): bool => str_contains($chip->text(), 'Trefl'));
-        self::assertStringContainsString(rawurlencode(Collection::SYSTEM_ID), (string) $treflChip->attr('href'));
-        self::assertStringNotContainsString(CollectionFixture::COLLECTION_STRIPE_TREFL, (string) $treflChip->attr('href'));
+        $withoutTrefl = self::hrefWithout($crawler, 'My Trefl Collection');
+        self::assertStringContainsString(rawurlencode(Collection::SYSTEM_ID), $withoutTrefl);
+        self::assertStringNotContainsString(CollectionFixture::COLLECTION_STRIPE_TREFL, $withoutTrefl);
 
-        // Filters modal: checkbox list, system first, the two picked ones checked
+        // The sheet: checkbox list, system first, the two picked ones checked
         $checkboxes = $crawler->filter('#puzzlePickerFilters input[name="collections[]"]');
         self::assertCount(3, $checkboxes);
         self::assertSame(Collection::SYSTEM_ID, $checkboxes->first()->attr('value'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="collections[]"][value="' . Collection::SYSTEM_ID . '"][checked]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="collections[]"][value="' . CollectionFixture::COLLECTION_STRIPE_TREFL . '"][checked]'));
         self::assertCount(0, $crawler->filter('#puzzlePickerFilters input[name="collections[]"][value="' . CollectionFixture::COLLECTION_PUBLIC . '"][checked]'));
-        self::assertStringContainsString('Puzzle Collection', $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections')->text());
-        self::assertStringContainsString('My Ravensburger Collection', $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections')->text());
-        self::assertCount(0, $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections-locked'));
+        self::assertStringContainsString('Puzzle Collection', $crawler->filter('#filter-part-collections')->text());
+        self::assertStringContainsString('My Ravensburger Collection', $crawler->filter('#filter-part-collections')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="filter-locked-collections"]'));
 
         // The empty state's "all puzzles" keeps the mood but drops the collections (they imply the shelf)
         $crawler = $browser->request('GET', '/en/what-to-solve-next?collections[]=' . CollectionFixture::COLLECTION_STRIPE_TREFL . '&pieces[]=9000');
@@ -715,8 +704,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('of 7 matching puzzles', (string) $browser->getResponse()->getContent());
         self::assertEqualsCanonicalizing(['My collection'], self::chipLabels($crawler));
         self::assertCount(0, $crawler->filter('#puzzlePickerFilters input[name="collections[]"]'));
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections-locked'));
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections button[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="filter-locked-collections"][data-bs-target="#membersExclusiveModal"]'));
 
         self::ensureKernelShutdown();
         $browser = self::createClient();
@@ -724,20 +712,29 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/what-to-solve-next?collections[]=' . Collection::SYSTEM_ID);
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#puzzlePickerFilters input[name="collections[]"]'));
-        self::assertCount(1, $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections-locked'));
-        self::assertCount(0, $crawler->filter('#puzzlePickerFilters .puzzle-picker-collections button[data-bs-target="#membersExclusiveModal"]'), 'No members button for somebody who is not even signed in');
+        self::assertCount(0, $crawler->filter('[data-testid="filter-locked-collections"]'), 'A guest has no collections to choose from');
     }
 
     /**
-     * Visible labels of the active-filter chips (without the visually-hidden "remove" suffix).
-     *
-     * @return list<string>
+     * @return list<string> the chosen filters' pills
      */
     private static function chipLabels(Crawler $crawler): array
     {
-        return $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]')->each(
-            static fn (Crawler $chip): string => trim(preg_replace('/\s*–\s*Remove this filter\s*$/u', '', $chip->text()) ?? ''),
-        );
+        return $crawler->filter('.puzzle-picker-filter-bar .filter-pill--chosen .filter-pill-words')->each(static fn (Crawler $words): string => $words->text());
+    }
+
+    /**
+     * Where a chosen filter's × leads
+     */
+    private static function hrefWithout(Crawler $crawler, string $label): string
+    {
+        $remove = $crawler->filter('.puzzle-picker-filter-bar .filter-pill--chosen')
+            ->reduce(static fn (Crawler $pill): bool => $pill->filter('.filter-pill-words')->text() === $label)
+            ->filter('a.filter-pill-remove');
+        self::assertCount(1, $remove, $label);
+        self::assertSame('nofollow', $remove->attr('rel'));
+
+        return (string) $remove->attr('href');
     }
 
     /**

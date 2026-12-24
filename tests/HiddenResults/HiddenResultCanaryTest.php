@@ -16,8 +16,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * A hidden result is nowhere before its moment (docs/features/hidden-results.md): a guest, another player and a player
@@ -30,6 +32,7 @@ final class HiddenResultCanaryTest extends WebTestCase
 {
     use ComparisonSeeding;
     use HiddenResultScenario;
+    use TrackerlessTimeSeeding;
 
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_04;
@@ -43,6 +46,33 @@ final class HiddenResultCanaryTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
+    }
+
+    /**
+     * The organiser's results of a round say how far behind the others somebody is (list-of-times.md "Results of a round"):
+     * a waiting result of the same round, faster than all of them, moves no gap and no place.
+     */
+    public function testAWaitingResultMovesNoGapOnTheRoundPage(): void
+    {
+        $round = $this->seedTrackerlessEvent(self::PUZZLE);
+        $this->seedTrackerlessTime($round, self::PUZZLE, 'Corner Crew', 1200);
+        $this->seedTrackerlessTime($round, self::PUZZLE, 'Night Owls', 1300);
+        $id = $this->saveHidden($this->inDays(1), playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: [
+            'time' => '00:13:57',
+            'finishedAt' => TestClock::now(),
+            'competitionId' => $round->competition->id->toString(),
+            'roundId' => $round->id->toString(),
+        ]);
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $this->viewAs($viewer);
+            $content = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG);
+            self::assertStringNotContainsString(self::MARKER, $content);
+            self::assertStringNotContainsString($id, $content);
+            $crawler = $this->browser->getCrawler();
+            self::assertSame(['1', '2'], $crawler->filter('[data-round-result-rank]')->each(static fn (Crawler $rank): string => $rank->text()));
+            self::assertSame(['', '', '1:40', '1:40'], $crawler->filter('tbody .times-gap')->each(static fn (Crawler $gap): string => $gap->text()));
+        }
     }
 
     public function testNowhereWhileWaitingEverywhereAfterTheRelease(): void

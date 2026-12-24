@@ -4,11 +4,11 @@
 {% if organizations is not empty %}
     <li><span class="dropdown-header">{{ (organizations|length == 1 ? 'events_page.my_organization' : 'events_page.my_organizations')|trans }}</span></li>
     {% for organization in organizations %}
-        <li><a class="dropdown-item" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-events-my-organization><i class="bi bi-building me-2" aria-hidden="true"></i>{{ organization.name }}</a></li>
+        <li><a class="dropdown-item" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-events-my-organization>{{ include('action_list/_line.html.twig', {icon: 'bi-building', label: organization.name}, with_context = false) }}</a></li>
     {% endfor %}
     <li><hr class="dropdown-divider"></li>
 {% endif %}
 {% if leagues %}
-    <li><a class="dropdown-item" href="{{ path('league_list') }}" data-events-my-leagues>{{ own_icon('event', 'line', 'bi me-2') }}{{ 'league_manage.list.title'|trans }}</a></li>
+    <li><a class="dropdown-item" href="{{ path('league_list') }}" data-events-my-leagues>{{ include('action_list/_line.html.twig', {icon: 'event', label: 'league_manage.list.title'|trans}, with_context = false) }}</a></li>
 {% endif %}
-<li><a class="dropdown-item" href="{{ guide.url }}">{{ own_icon('book', 'line', 'bi me-2') }}{{ guide.label }}</a></li>
+<li><a class="dropdown-item" href="{{ guide.url }}">{{ include('action_list/_line.html.twig', {icon: 'book', label: guide.label}, with_context = false) }}</a></li>

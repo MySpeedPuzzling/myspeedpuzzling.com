@@ -1,40 +1,42 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
+import { RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
 /**
- * Collection Filter Controller
+ * A list that is all in the page, filtered, searched and sorted in the browser: collections, wishlist, solved and unsolved
+ * puzzles, sell/swap lists (templates/filters/_list.html.twig, docs/design-system/filters.md "A list filtered in the browser").
  *
- * A unified filter for collection/library items across all pages.
- * Features: text search, manufacturer dropdown, piece-count chips + custom from-to,
- * difficulty tier chips + difficulty sort (members), listing type filter, price range filter,
- * and on a collection page (docs/features/collections/home-collection/README.md "Owner tools") the viewer's
- * Solved / Not solved and the owner's At home / Lent out chips plus the sorts of collections/_filter_tools.html.twig,
- * the chosen sort remembered per collection (sortKey value) in localStorage. On somebody else's collection a viewer who
- * may know the owner's solves also gets "Solved by <owner>" chips; a link's `?owner_solved=1|0` checks the chip group
- * marked data-url-param="owner_solved" on connect (the owner's solves - nobody else has such a group, so it is ignored).
+ * The fields in the filters' sheet hold what is chosen, the pills show it (list_filter_pills.js). The address keeps it too, so
+ * Back brings the list as it was left and a fresh visit starts empty: a value this page does not offer is ignored. A shared
+ * collection's `?owner_solved=1|0` is the owner's solves - a viewer who may not know them has no such filter and sees the
+ * collection unfiltered.
  *
- * All targets are optional - the controller gracefully handles missing elements. An item without the attribute a
- * filter reads (re-rendered by a turbo stream) is never hidden by that filter.
+ * All targets are optional. An item without the attribute a filter reads (re-rendered by a turbo stream) is never hidden by
+ * that filter.
  *
  * Up to 1,754 cards: a filter decides every card first and writes the changed styles after; a sort reads each card's
  * key once, sorts plain values and moves the cards in one go (and not at all when the order stays).
+ *
+ * From 51 puzzles on only the first 50 rows show (rows_in_steps.js, "Show 50 more"): the search, the filters and the sorts work
+ * on all of them, and another filter or sort starts at 50 again.
  */
 // Cards moved per idle slice while the DOM catches up with a sort's CSS order
 const RECONCILE_CHUNK = 60;
 
 export default class extends Controller {
     static targets = [
+        "place",             // The search, the pills, the count and the sheet (filters/_list.html.twig)
         "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes)
         "search",            // Text search input
         "manufacturer",      // Manufacturer select dropdown
         "artist",            // Artist select - options from the items' data-artists ([{id, name}], docs/features/artists)
-        "artistWrapper",     // The artist select's column - shown once an item names an artist
         "piecesChip",        // Piece-count chips - data-min / data-max (empty = unbounded) fill the inputs below
         "piecesMin",         // Custom piece-count "from" input - what the filter actually reads
         "piecesMax",         // Custom piece-count "to" input
         "difficultyTier",    // Difficulty tier checkboxes (members) - items carry data-difficulty-tier
-        "sortSelect",        // The sort - "" = the page's own order (a collection: recently added first); oldest, name,
+        "sortChoice",        // One order each, data-sort, the chosen one with aria-current - "" = the page's own order (a collection: recently added first); oldest, name,
                              // pieces_asc, pieces_desc, brand, ean (collection cards' data-name / data-brand / data-ean);
                              // easiest / hardest (members) by data-difficulty-score, empty = not rated yet
         "solvedChip",        // Collection page: "" all, "1" solved, "0" not solved - items carry data-solved (the viewer's own)
@@ -43,11 +45,12 @@ export default class extends Controller {
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
         "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
                              // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
-        "listingTypeSelect", // Listing type select dropdown (sell-swap)
+        "listingType",       // Listing type: "" any, "swap", "sell", "free" (sell-swap)
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
         "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
                              // hides - data-box-puzzles holds their ids, data-name (docs/features/multi-box/README.md)
     ];
@@ -55,7 +58,7 @@ export default class extends Controller {
     static classes = ["hidden"];
 
     static values = {
-        // Where the chosen sort is remembered (a collection page: one key per collection); empty = not remembered
+        // Where the chosen sort is remembered (a collection page: one key per collection); empty = only in the address
         sortKey: String,
     };
 
@@ -63,23 +66,101 @@ export default class extends Controller {
         // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
 
+        this.steps = null;
+        this.pills = this.hasPlaceTarget ? new ListFilterPills(this.placeTarget) : null;
         this.initializeFilters();
-        this.updateVisibleCount();
-        this.applyUrlChips();
+        this.readAddress();
+        this.filter();
 
-        if (this.hasSortSelectTarget) {
-            // The sort chosen last time on this collection - only one this page still offers
-            const remembered = this.rememberedSort();
-
-            if (remembered !== null && [...this.sortSelectTarget.options].some((option) => option.value === remembered)) {
-                this.sortSelectTarget.value = remembered;
-            }
-
-            // ... or a browser restoring form values on reload (Firefox) keeps the chosen sort - apply it
-            if (this.sortSelectTarget.value !== '') {
-                this.sort();
-            }
+        if (this.sortBy !== '') {
+            this.arrange();
         }
+
+        if (this.hasEndTarget) {
+            this.steps = new RowsInSteps(this.endTarget);
+            this.laidFor = this.criteria();
+            this.layRows();
+        }
+
+        this.ready = true;
+    }
+
+    showMore(event) {
+        this.steps?.more(event);
+    }
+
+    showAll(event) {
+        this.steps?.all(event);
+    }
+
+    // What the person chose: something else is a new list, the same again (a loan, an opened box) keeps the rows shown
+    criteria() {
+        return JSON.stringify([
+            this.hasSearchTarget ? this.searchTarget.value.trim() : '',
+            this.hasManufacturerTarget ? this.manufacturerTarget.value : '',
+            this.hasArtistTarget ? this.artistTarget.value : '',
+            this.getSelectedPiecesRange(),
+            [...this.getSelectedDifficultyTiers()],
+            this.getSelectedListingType(),
+            this.getPriceRange(),
+            this.availabilityTargets.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
+            this.checkedChip(this.solvedChipTargets),
+            this.checkedChip(this.ownerSolvedChipTargets),
+            this.checkedChip(this.lentChipTargets),
+            this.sortBy,
+        ]);
+    }
+
+    // Which rows show and which wait, in the order seen. A closed or opened box is one row with its puzzles
+    layRows() {
+        const items = this.itemTargets;
+
+        if (!this.steps || items.length === 0) return;
+
+        const criteria = this.criteria();
+
+        if (criteria !== this.laidFor) {
+            this.laidFor = criteria;
+            this.steps.startAgain();
+        }
+
+        const container = items[0].parentElement;
+        const puzzles = new Set(items);
+        const boxes = new Set(this.boxTargets);
+        const cards = [...container.children].filter((card) => puzzles.has(card) || boxes.has(card));
+
+        if (cards.some((card) => card.style.order !== '')) {
+            // A sort is painted, the DOM still follows
+            cards.sort((a, b) => Number(a.style.order) - Number(b.style.order));
+        }
+
+        // Apart, a box is hidden and its puzzles stand alone
+        const rowOf = new Map();
+        (this.boxesApart() ? [] : boxes).forEach((box) => {
+            const row = { cards: [box], puzzles: 0 };
+            rowOf.set(box, row);
+            this.puzzlesOf(box).forEach((id) => rowOf.set(id, row));
+        });
+
+        const rows = [];
+        const others = [];
+
+        cards.forEach((card) => {
+            if (rowOf.has(card)) {
+                rows.push(rowOf.get(card));
+            } else if (rowOf.has(card.dataset.puzzleId)) {
+                const row = rowOf.get(card.dataset.puzzleId);
+                row.cards.push(card);
+                row.puzzles++;
+            } else if (card.style.display === 'none' || boxes.has(card)) {
+                others.push(card);
+            } else {
+                rows.push({ cards: [card], puzzles: 1 });
+            }
+        });
+
+        this.steps.lay(rows, others);
+        container.classList.remove('rows-in-steps');
     }
 
     itemTargetConnected() {
@@ -103,6 +184,8 @@ export default class extends Controller {
         queueMicrotask(() => {
             this.boxesQueued = false;
             this.syncBoxes();
+            this.layRows();
+            if (this.ready) this.showChosen();
         });
     }
 
@@ -168,39 +251,227 @@ export default class extends Controller {
 
     // A filter answers about single puzzles, and a box has no difficulty of its own
     boxesApart() {
-        return this.filtersActive === true || (this.hasSortSelectTarget && ['easiest', 'hardest'].includes(this.sortSelectTarget.value));
+        return this.filtersActive === true || ['easiest', 'hardest'].includes(this.sortBy);
     }
 
-    // A shared link's chips (`?owner_solved=1`): checks the chip of that value in the group marked with the parameter's
-    // name. No such group on this page (a viewer who may not know the owner's solves, fewer than 4 puzzles) or another
-    // value: nothing happens - the collection shows unfiltered.
-    applyUrlChips() {
-        let params;
+    // ---- The address ----
 
-        try {
-            params = new URLSearchParams(window.location.search);
-        } catch (e) {
-            return;
-        }
+    // One group of radios each, by the name it has in the address (data-url-param)
+    get radioGroups() {
+        const groups = new Map();
 
-        let applied = false;
-
-        [...this.solvedChipTargets, ...this.ownerSolvedChipTargets].forEach((chip) => {
+        [...this.solvedChipTargets, ...this.ownerSolvedChipTargets, ...this.lentChipTargets, ...this.listingTypeTargets].forEach((chip) => {
             const name = chip.dataset.urlParam;
 
-            if (!name || !params.has(name)) return;
-
-            const wanted = params.get(name);
-
-            if ((wanted === '1' || wanted === '0') && chip.value === wanted) {
-                chip.checked = true;
-                applied = true;
+            if (name) {
+                groups.set(name, [...(groups.get(name) ?? []), chip]);
             }
         });
 
-        if (applied) {
-            this.filter();
+        return groups;
+    }
+
+    // Puts what the address says into the fields. What this page does not have or does not know stays out
+    readAddress() {
+        const params = new URLSearchParams(window.location.search);
+        const number = (value) => (value !== null && /^\d+(\.\d+)?$/.test(value) ? value : '');
+
+        if (this.hasSearchTarget && params.has('q')) this.searchTarget.value = params.get('q');
+
+        [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
+            if (select && params.has(name) && Object.hasOwn(select.options, params.get(name))) {
+                select.setValue(params.get(name), true);
+            }
+        });
+
+        const pieces = /^(\d{0,6})(-?)(\d{0,6})$/.exec(params.get('pieces') ?? '');
+
+        if (pieces !== null && this.hasPiecesMinTarget && this.hasPiecesMaxTarget) {
+            this.piecesMinTarget.value = this.parsePieces(pieces[1]) ?? '';
+            this.piecesMaxTarget.value = this.parsePieces(pieces[2] === '' ? pieces[1] : pieces[3]) ?? '';
+            this.syncActiveChip();
         }
+
+        const levels = (params.get('difficulty') ?? '').split(',');
+        this.difficultyTierTargets.forEach((checkbox) => { checkbox.checked = levels.includes(checkbox.value); });
+
+        this.availabilityTargets.forEach((checkbox) => { checkbox.checked = params.get(checkbox.dataset.filterOf) === '1'; });
+
+        this.radioGroups.forEach((chips, name) => {
+            const chosen = chips.find((chip) => chip.value === (params.get(name) ?? ''));
+
+            if (chosen !== undefined) chosen.checked = true;
+        });
+
+        if (this.hasPriceMinTarget) this.priceMinTarget.value = number(params.get('price_min'));
+        if (this.hasPriceMaxTarget) this.priceMaxTarget.value = number(params.get('price_max'));
+
+        this.markSort(this.rememberedSort() ?? (this.sortKeyValue ? '' : params.get('sort')) ?? '');
+    }
+
+    // Only what the person chose, and only the names this page has: a return link in the address stays as it is
+    writeAddress() {
+        const url = new URL(window.location.href);
+        const range = this.getSelectedPiecesRange();
+        const price = this.getPriceRange();
+        const written = new Map();
+
+        if (this.hasSearchTarget) written.set('q', this.searchTarget.value.trim());
+        if (this.hasManufacturerTarget) written.set('brand', this.manufacturerTarget.value);
+        if (this.hasArtistTarget) written.set('artist', this.artistTarget.value);
+        if (this.hasPiecesMinTarget) written.set('pieces', range.min !== null && range.min === range.max ? String(range.min) : (range.min === null && range.max === null ? '' : `${range.min ?? ''}-${range.max ?? ''}`));
+        if (this.hasDifficultyTierTarget) written.set('difficulty', [...this.getSelectedDifficultyTiers()].join(','));
+        this.availabilityTargets.forEach((checkbox) => written.set(checkbox.dataset.filterOf, checkbox.checked ? '1' : ''));
+        this.radioGroups.forEach((chips, name) => written.set(name, this.checkedChip(chips)));
+        if (this.hasPriceMinTarget) written.set('price_min', price.min === null ? '' : String(price.min));
+        if (this.hasPriceMaxTarget) written.set('price_max', price.max === null ? '' : String(price.max));
+        if (this.hasSortChoiceTarget && !this.sortKeyValue) written.set('sort', this.sortBy);
+
+        written.forEach((value, name) => {
+            if (value === '') {
+                url.searchParams.delete(name);
+            } else {
+                url.searchParams.set(name, value);
+            }
+        });
+
+        if (url.href === window.location.href) return;
+
+        try {
+            // Turbo's own state stays: with it Back knows the page
+            window.history.replaceState(window.history.state, '', url.href);
+        } catch (e) {
+            // Safari allows only so many in half a minute: the list is right, only the address is behind
+        }
+    }
+
+    // ---- The pills ----
+
+    // What is chosen, one entry per pill
+    chosen() {
+        const on = [];
+        const range = this.getSelectedPiecesRange();
+        const price = this.getPriceRange();
+
+        if (range.min !== null || range.max !== null) {
+            on.push({ key: 'pieces', value: 'on', fill: { '%filter%': this.piecesWords(range) } });
+        }
+
+        if (this.hasManufacturerTarget && this.manufacturerTarget.value !== '') {
+            on.push({ key: 'brand', value: 'on', fill: { '%filter%': this.manufacturerTarget.value } });
+        }
+
+        if (this.hasArtistTarget && this.artistTarget.value !== '') {
+            on.push({ key: 'artist', value: 'on', fill: { '%filter%': this.artistNames.get(this.artistTarget.value) ?? '' } });
+        }
+
+        if (price.min !== null || price.max !== null) {
+            const value = price.min === null ? 'to' : (price.max === null ? 'from' : 'between');
+            on.push({ key: 'price', value, fill: { '%min%': String(price.min), '%max%': String(price.max) } });
+        }
+
+        this.getSelectedDifficultyTiers().forEach((value) => on.push({ key: 'difficulty', value }));
+        this.availabilityTargets.filter((checkbox) => checkbox.checked).forEach((checkbox) => on.push({ key: checkbox.dataset.filterOf, value: 'on' }));
+        this.radioGroups.forEach((chips) => {
+            const value = this.checkedChip(chips);
+
+            if (value !== '') on.push({ key: chips[0].dataset.filterOf, value });
+        });
+
+        return on;
+    }
+
+    // As the chip says it, or PiecesRange::label() for an own range
+    piecesWords(range) {
+        const chip = this.piecesChipTargets.find((candidate) => {
+            const { min, max } = this.chipRange(candidate);
+
+            return min === range.min && max === range.max;
+        });
+
+        if (chip !== undefined) return chip.labels[0].textContent.trim();
+        if (range.max === null) return `${range.min}+`;
+        if (range.min === null) return `≤ ${range.max}`;
+
+        return range.min === range.max ? String(range.min) : `${range.min}–${range.max}`;
+    }
+
+    // A yes or no pill
+    toggleFilter(event) {
+        this.availabilityTargets.filter((checkbox) => checkbox.dataset.filterOf === event.params.filter).forEach((checkbox) => {
+            checkbox.checked = !checkbox.checked;
+        });
+        this.filter();
+    }
+
+    // The × of a pill
+    removeFilter(event) {
+        this.empty(event.params.filter, event.params.value === undefined ? null : String(event.params.value));
+        this.filter();
+    }
+
+    // Every filter, never what was typed and never the order
+    clearFilters() {
+        new Set(this.chosen().map(({ key }) => key)).forEach((key) => this.empty(key, null));
+        this.filter();
+    }
+
+    empty(key, value) {
+        if (key === 'brand') {
+            this.tomSelect?.clear(true);
+        } else if (key === 'artist') {
+            this.artistTomSelect?.clear(true);
+        } else if (key === 'pieces') {
+            this.piecesMinTarget.value = '';
+            this.piecesMaxTarget.value = '';
+            this.syncActiveChip();
+        } else if (key === 'price') {
+            this.priceMinTarget.value = '';
+            this.priceMaxTarget.value = '';
+        } else if (key === 'difficulty') {
+            this.difficultyTierTargets.filter((checkbox) => value === null || checkbox.value === value).forEach((checkbox) => { checkbox.checked = false; });
+        } else {
+            this.availabilityTargets.filter((checkbox) => checkbox.dataset.filterOf === key).forEach((checkbox) => { checkbox.checked = false; });
+            this.radioGroups.forEach((chips) => chips.filter((chip) => chip.dataset.filterOf === key).forEach((chip) => { chip.checked = chip.value === ''; }));
+        }
+    }
+
+    // Lending or returning one changes what "Lent out" can take away
+    offerWhatNarrows() {
+        [[this.solvedChipTargets, 'solved'], [this.ownerSolvedChipTargets, 'ownerSolved'], [this.lentChipTargets, 'lent']].forEach(([chips, name]) => {
+            if (chips.length === 0) return;
+
+            const answers = new Set(this.itemTargets.map((item) => item.dataset[name]).filter((answer) => answer !== undefined));
+            this.pills.offer(chips[0].dataset.filterOf, answers.size > 1);
+        });
+    }
+
+    // ---- The order ----
+
+    get sortBy() {
+        return this.sortChoiceTargets.find((choice) => choice.getAttribute('aria-current') === 'true')?.dataset.sort ?? '';
+    }
+
+    // Only one this page offers: a lapsed member's "Easiest" is not
+    markSort(value) {
+        const chosen = this.sortChoiceTargets.find((choice) => choice.dataset.sort === value);
+
+        if (chosen === undefined || value === this.sortBy) return;
+
+        const tick = this.sortChoiceTargets.map((choice) => choice.querySelector('.action-list-icon > *')).find((icon) => icon !== null);
+
+        this.sortChoiceTargets.forEach((choice) => {
+            if (choice === chosen) {
+                choice.setAttribute('aria-current', 'true');
+            } else {
+                choice.removeAttribute('aria-current');
+            }
+        });
+
+        if (tick) chosen.querySelector('.action-list-icon').append(tick);
+
+        const words = chosen.closest('.filter-sort')?.querySelector('.filter-sort-words');
+        if (words) words.textContent = chosen.textContent.trim();
     }
 
     rememberedSort() {
@@ -247,6 +518,7 @@ export default class extends Controller {
             });
         });
 
+        this.artistNames = new Map();
         this.populateArtists(artists);
 
         // Populate manufacturer dropdown with counts and Tom Select
@@ -318,9 +590,7 @@ export default class extends Controller {
             this.artistTarget.appendChild(option);
         });
 
-        if (this.hasArtistWrapperTarget) {
-            this.artistWrapperTarget.hidden = false;
-        }
+        this.artistNames = new Map(sorted.map(([id, { name }]) => [id, name]));
 
         const emptyOption = this.artistTarget.querySelector('option[value=""]');
         const placeholder = emptyOption ? emptyOption.textContent.trim() : '';
@@ -340,7 +610,12 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.ready = false;
+        window.clearTimeout(this.typing);
         this.cancelReconcile();
+        // The rows leave with the page and the brand select loses its value below: nobody chose another list, what the apps
+        // keep for Back stays
+        this.steps = null;
 
         if (this.tomSelect) {
             this.tomSelect.destroy();
@@ -403,7 +678,23 @@ export default class extends Controller {
         return Number.isInteger(count) && count >= 1 ? count : null;
     }
 
+    // Typed: the list follows at once, the address once the typing stops
+    typed() {
+        window.clearTimeout(this.typing);
+        this.typing = window.setTimeout(() => this.writeAddress(), 300);
+        this.apply();
+    }
+
     filter() {
+        if (this.ready) {
+            window.clearTimeout(this.typing);
+            this.writeAddress();
+        }
+
+        this.apply();
+    }
+
+    apply() {
         const matchesSearch = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
         const manufacturer = this.hasManufacturerTarget ? this.manufacturerTarget.value : '';
         this.artist = this.hasArtistTarget ? this.artistTarget.value : '';
@@ -419,25 +710,24 @@ export default class extends Controller {
         // Decide every item first, write afterwards - and only the styles that change
         const items = this.itemTargets;
         const visible = items.map(item => this.itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange));
-        let visibleCount = 0;
 
         items.forEach((item, index) => {
             const display = visible[index] ? '' : 'none';
             if (item.style.display !== display) item.style.display = display;
-            if (visible[index]) visibleCount++;
         });
-
-        this.updateVisibleCount(visibleCount);
-        this.updateNoResultsMessage(visibleCount === 0);
 
         this.filtersActive = [this.hasSearchTarget ? this.searchTarget.value.trim() : '', manufacturer, this.artist, this.solved, this.ownerSolved, this.lent].some((value) => value !== '')
             || [piecesRange.min, piecesRange.max, priceRange.min, priceRange.max].some((bound) => bound !== null)
-            || difficultyTiers.size > 0 || this.availability.length > 0 || !['', 'all'].includes(listingType);
+            || difficultyTiers.size > 0 || this.availability.length > 0 || listingType !== '';
+
+        this.showChosen();
 
         // The boxes come apart or together: their puzzles go to their own places or back behind the box
         if (this.hasBoxTarget && this.element.classList.contains('collection-boxes-apart') !== this.boxesApart()) {
-            this.sort();
+            this.arrange();
         }
+
+        this.layRows();
     }
 
     itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange) {
@@ -493,7 +783,7 @@ export default class extends Controller {
         }
 
         // Listing type filter (sell-swap)
-        if (listingType && listingType !== 'all') {
+        if (listingType) {
             const itemListingType = item.dataset.listingType;
             // 'both' matches swap and sell filters (but not 'free')
             if (itemListingType !== listingType && !(itemListingType === 'both' && (listingType === 'swap' || listingType === 'sell'))) {
@@ -537,8 +827,7 @@ export default class extends Controller {
     }
 
     getSelectedListingType() {
-        if (!this.hasListingTypeSelectTarget) return '';
-        return this.listingTypeSelectTarget.value || '';
+        return this.checkedChip(this.listingTypeTargets);
     }
 
     getPriceRange() {
@@ -552,19 +841,23 @@ export default class extends Controller {
         return (range.min === null || count >= range.min) && (range.max === null || count <= range.max);
     }
 
-    updateVisibleCount(count) {
-        if (!this.hasVisibleCountTarget) return;
+    // How many are left, what is chosen, and why nothing is left
+    showChosen() {
+        const on = this.pills === null ? [] : this.chosen();
+        const found = this.itemTargets.filter((item) => item.style.display !== 'none').length;
 
-        if (count === undefined) {
-            count = this.itemTargets.filter(item => item.style.display !== 'none').length;
+        if (this.hasVisibleCountTarget) writeCount(this.visibleCountTarget, found);
+
+        if (this.pills !== null) {
+            this.offerWhatNarrows();
+            this.pills.show(on, { found });
         }
 
-        this.visibleCountTarget.textContent = count;
-    }
-
-    updateNoResultsMessage(show) {
-        if (!this.hasNoResultsTarget) return;
-        this.noResultsTarget.classList.toggle('hidden', !show);
+        if (this.hasNoResultsTarget) {
+            const nothing = found === 0 && this.hasItemTarget;
+            this.noResultsTarget.classList.toggle('hidden', !nothing);
+            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query: this.hasSearchTarget ? this.searchTarget.value.trim() : '' });
+        }
     }
 
     // Reorders the items, independent of the filters (they only hide). An item without the sort's value (not rated
@@ -572,13 +865,19 @@ export default class extends Controller {
     // page's own order (by name first for pieces, brand and EAN). Each card's key is read once, the comparator sees
     // plain values, the cards move in one go - and not at all when the order stays.
     sort(event) {
-        const direction = this.hasSortSelectTarget ? this.sortSelectTarget.value : '';
-
-        // Chosen by the person (not restored on connect): remembered for this collection
+        // Chosen by the person: remembered for this collection
         if (event) {
-            this.rememberSort(direction);
+            this.markSort(event.currentTarget.dataset.sort);
+            this.rememberSort(this.sortBy);
+            this.writeAddress();
         }
 
+        this.arrange();
+        this.layRows();
+    }
+
+    arrange() {
+        const direction = this.sortBy;
         const items = this.itemTargets;
         if (items.length < 2) return;
 
@@ -774,61 +1073,5 @@ export default class extends Controller {
         if (this.reconcileHandle.idle !== undefined) window.cancelIdleCallback(this.reconcileHandle.idle);
         if (this.reconcileHandle.timeout !== undefined) window.clearTimeout(this.reconcileHandle.timeout);
         this.reconcileHandle = null;
-    }
-
-    reset() {
-        // Reset search
-        if (this.hasSearchTarget) {
-            this.searchTarget.value = '';
-        }
-
-        // Reset manufacturer
-        if (this.hasManufacturerTarget && this.tomSelect) {
-            this.tomSelect.setValue('', true);
-        }
-
-        if (this.artistTomSelect) {
-            this.artistTomSelect.setValue('', true);
-        }
-
-        // Reset pieces to "All"
-        if (this.hasPiecesMinTarget) this.piecesMinTarget.value = '';
-        if (this.hasPiecesMaxTarget) this.piecesMaxTarget.value = '';
-        this.syncActiveChip();
-
-        this.difficultyTierTargets.forEach(checkbox => {
-            checkbox.checked = false;
-        });
-
-        this.availabilityTargets.forEach(checkbox => {
-            checkbox.checked = false;
-        });
-
-        // Solved / solved by the owner / lent chips back to "All"
-        [...this.solvedChipTargets, ...this.ownerSolvedChipTargets, ...this.lentChipTargets].forEach(chip => {
-            chip.checked = chip.value === '';
-        });
-
-        // Reset listing type to "all"
-        if (this.hasListingTypeSelectTarget) {
-            this.listingTypeSelectTarget.value = 'all';
-        }
-
-        // Reset price range
-        if (this.hasPriceMinTarget) {
-            this.priceMinTarget.value = '';
-        }
-        if (this.hasPriceMaxTarget) {
-            this.priceMaxTarget.value = '';
-        }
-
-        // The page's own order again - and nothing remembered any more
-        if (this.hasSortSelectTarget) {
-            this.sortSelectTarget.value = '';
-            this.rememberSort('');
-            this.sort();
-        }
-
-        this.filter();
     }
 }

@@ -32,6 +32,8 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeRemoval;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
@@ -75,6 +77,8 @@ final class OnlineModerationActController extends AbstractController
         private readonly StageSignal $stageSignal,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly StageMeetingRemoval $stageMeetingRemoval,
+        private readonly RemovedGuestsLeave $removedGuestsLeave,
     ) {
     }
 
@@ -113,6 +117,12 @@ final class OnlineModerationActController extends AbstractController
                 case in_array($action, self::SWITCHES, true):
                     $this->dispatch(new ChangeOnlineLounge($competitionId, $day->scope, OnlineModerationActionType::from($action), $host));
                     $this->signal->venueChanged($day);
+
+                    // Every voice muted or the lounge closed: the Stage's guests stand on (StageGuests - their invitation,
+                    // never the voice); the reconcile changes nothing for them (StageMeetingRemoval)
+                    if ($action === 'mute_everyone' || $action === 'close_lounge') {
+                        $this->stageMeetingRemoval->tidy($day->firstRound());
+                    }
                     break;
 
                 case $action === 'let_speak':
@@ -145,7 +155,11 @@ final class OnlineModerationActController extends AbstractController
                 case $action === 'mute':
                     $identity = $this->liveVideoKeys->identityOf($day->firstRound(), $participantId) ?? '';
                     $this->dispatch(new StopLiveVideoVoice($day->scope, $identity, $competitionId, $host, $participantId));
+                    // A host's Mute takes a guest off the stage too (their own Microphone off does not - StageGuests)
+                    $this->removedGuestsLeave->leave($competitionId, $participantId, $host, stageOnly: true);
                     $this->signal->venueChanged($day);
+                    // Off the Stage by that (StageGuestActs::thank() tidies already): out of the public stage meeting too
+                    $this->stageMeetingRemoval->tidy($day->firstRound());
                     break;
 
                 case $action === 'stop_camera':
@@ -286,8 +300,11 @@ final class OnlineModerationActController extends AbstractController
         ));
 
         $isOut = $this->removal->takeOut($day, is_array($ids) ? array_values(array_filter($ids, 'is_string')) : []);
+        // Off the stage as a guest either way - they are out of the hall's video (standing is the invitation, StageGuests)
+        $this->removedGuestsLeave->leave($competitionId, $participantId, $host, stageOnly: true);
+
         // Banned for the rest of the event: their stage goes too (StageAccess `taken_out`) - the pages read it again now,
-        // not at their next poll. Taken out for now only leaves the lounge; the stage stays theirs
+        // not at their next poll. Taken out for now only leaves the lounge; watching the stage stays theirs
         if ($forRestOfEvent) {
             $this->stageSignal->changed($day);
         }

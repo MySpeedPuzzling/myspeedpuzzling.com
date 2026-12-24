@@ -1,0 +1,22 @@
+{#
+    One of a few choices, open in its part of the sheet (_part.html.twig): the first takes the filter away. Or several of them.
+
+    Inputs:
+      - id_prefix (string), model (string): the Live property it writes, or `attributes` (array<string, null|string>) of each field
+        where a script reads them
+      - current (string): '' = any
+      - choices (array<string, string>): value: words, translated
+      - any (bool): false where one of the choices always holds: no "Any" then
+      - multiple (bool): several can be chosen: `current` is the list of them, the Live property an array
+      - counts (array<string, int>): value: how many the choice has, printed small beside its words
+#}
+{%- set multiple = multiple|default(false) -%}
+<div class="d-flex flex-wrap align-items-center">
+    {% for value, words in (any ?? true) and not multiple ? {'': 'filters.any'|trans} + choices : choices %}
+        {% set id = id_prefix ~ '-' ~ (value is same as('') ? 'any' : value|replace({' ': '_'})) %}
+        <div class="form-check form-option form-check-inline mb-0">
+            <input type="{{ multiple ? 'checkbox' : 'radio' }}" class="form-check-input" id="{{ id }}" name="{{ id_prefix }}" value="{{ value }}"{% if attributes is defined %}{% for name, attribute in attributes|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}{{ multiple ? '[]' }}"{% endif %}{{ (multiple ? value in current : current == value) ? ' checked' }}>
+            <label class="form-option-label gap-1" for="{{ id }}">{{ words }}{% if counts[value] is defined %} <span class="text-muted small">{{ counts[value]|locale_number }}</span>{% endif %}</label>
+        </div>
+    {% endfor %}
+</div>

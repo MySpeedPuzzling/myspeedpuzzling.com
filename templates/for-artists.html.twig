@@ -18,7 +18,7 @@
                     <h1 class="display-5 fw-bold mb-3">{{ 'artists.for_artists.hero.title'|trans }}</h1>
                     <p class="lead text-muted mb-4">{{ 'artists.for_artists.hero.lead'|trans }}</p>
                     <div class="d-flex flex-wrap gap-3 mb-4">
-                        <a href="{{ path('artists') }}" class="btn btn-primary btn-shadow px-3 py-2 px-md-4 py-md-3">
+                        <a href="{{ path('artists') }}" class="btn btn-primary px-3 py-2 px-md-4 py-md-3">
                             {{ 'artists.for_artists.hero.cta_browse'|trans }}
                         </a>
                         <a href="#your-page" class="btn btn-outline-primary px-3 py-2 px-md-4 py-md-3">
@@ -45,12 +45,12 @@
             </div>
             <div class="row g-4">
                 {% for item in [
-                    {icon: 'bi-grid-3x3-gap', key: 'puzzles'},
+                    {icon: 'puzzle', key: 'puzzles'},
                     {icon: 'time', key: 'times'},
                     {icon: 'bi-person-badge', key: 'profile'},
                 ] %}
                     <div class="col-md-4">
-                        <div class="card border-0 shadow-sm h-100">
+                        <div class="card border-0 h-100">
                             <div class="card-body p-4 text-center">
                                 {{ include('_icon_named.html.twig', {name: item.icon, class: 'fs-1 text-primary mb-3 d-block'}, with_context = false) }}
                                 <h3 class="h5">{{ ('artists.for_artists.page.' ~ item.key ~ '.title')|trans }}</h3>
@@ -72,7 +72,7 @@
             <div class="row g-4">
                 {% for step in 1..3 %}
                     <div class="col-md-4">
-                        <div class="card border-0 shadow-sm h-100 text-center">
+                        <div class="card border-0 h-100 text-center">
                             <div class="card-body p-4">
                                 <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 48px; height: 48px; font-size: 1.25rem; font-weight: bold;">{{ step }}</div>
                                 <h3 class="h5">{{ ('artists.for_artists.how.step' ~ step ~ '.title')|trans }}</h3>
@@ -92,8 +92,8 @@
                 <h2 class="mb-3">{{ 'artists.for_artists.yours.title'|trans }}</h2>
                 <p class="lead text-muted mb-4">{{ 'artists.for_artists.yours.description'|trans }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-3">
-                    <a href="{{ path('artists') }}" class="btn btn-primary btn-lg btn-shadow" data-for-artists-find>
-                        <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.find'|trans }}
+                    <a href="{{ path('artists') }}" class="btn btn-primary btn-lg" data-for-artists-find>
+                        {{ own_icon('search', 'line', 'bi me-1') }}{{ 'artists.for_artists.yours.find'|trans }}
                     </a>
                     <a href="{{ path('artist_page_request') }}" class="btn btn-outline-primary btn-lg" rel="nofollow" data-for-artists-request>
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.request'|trans }}
@@ -108,7 +108,7 @@
             {% set open_claims = my_claims|filter(claim => claim.status.value != 'approved') %}
             {% if my_pages is not empty or open_claims is not empty %}
                 <div class="col-lg-8 mx-auto mt-4">
-                    <div class="card shadow-sm">
+                    <div class="card">
                         <div class="card-body">
                             {% if my_pages is not empty %}
                                 <h3 class="h6">{{ 'artists.for_artists.mine.pages_title'|trans }}</h3>

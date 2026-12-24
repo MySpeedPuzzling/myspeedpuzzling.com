@@ -51,3 +51,7 @@ The **add-result form** is changed only on purpose, in a PR of its own, tested i
 | Marketplace | orange words on orange; filled badges and a dark strip in every card; Filters alone in a card |
 | Insights, Membership | small capital labels above headings |
 | Compare pill | covers times at the end of a list |
+| Event page, once it is over | "Add my time" and "Final standings" are both solid |
+| Event page, a competitor | "Your competitor page" is solid, and can be there twice |
+| Event page, online timing | "Open my competition page" is solid beside the header's button |
+| Event page, a draft | "Publish" is solid; not looked at beside the header's button |

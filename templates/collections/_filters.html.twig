@@ -1,0 +1,82 @@
+{#
+    A collection's filters and orders (filters/_list.html.twig, docs/features/collections/home-collection/README.md "Owner
+    tools"), read by collection_filter_controller.js from the cards' data attributes - no statement.
+
+    - "Solved / Not solved": the VIEWER's own solves - the owner's on their own page, a signed-in visitor's on somebody
+      else's; a guest has none to filter by.
+    - "Solved by Rodica / Not solved by Rodica": the OWNER's solves on somebody else's page, only for a viewer who may
+      know them (owner_solved from CollectionOwnerSolves, else null - then nothing of it is rendered). A guest gets
+      only these.
+    - `?owner_solved=1|0` (the owner's "Share the solved ones" link) is the owner's solves: "Solved by Rodica" for a visitor, the
+      owner's own "Solved" on their page; never a visitor's "Solved by me". Nobody else has such a filter, so the link opens
+      unfiltered.
+    - "At home / Lent out": the owner's page of a collection of their own puzzles only (CollectionType).
+    - "Free now / Lent out": everybody signed in on an organization's collection - its loans, never who has a puzzle.
+    - The order, for everybody (Easiest / Hardest only where the cards carry a difficulty - members), remembered per
+      collection in this browser.
+
+    Expects: collection (CollectionOverview), player (the owner's PlayerProfile), logged_user, items, puzzle_statuses,
+    viewer_puzzle_statuses, owner_solved, puzzle_insights, insights_with_difficulty, wishlist_availability, club_loans
+#}
+{# An organization's collection is nobody's own page: its holder is one of the team there (organization-collections.md O3) #}
+{% set club_page = organization|default(null) is not null %}
+{% set own_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and not club_page %}
+{% set solved_statuses = own_page ? puzzle_statuses : viewer_puzzle_statuses|default(null) %}
+{% set filters = [] %}
+{% if solved_statuses is not null %}
+    {% set solved = items|filter(item => solved_statuses.isSolved(item.puzzleId))|length %}
+    {% set filters = filters|merge([{
+        key: 'solved',
+        icon: 'solved',
+        label: 'collection_tools.filter.solved_label'|trans,
+        target: 'solvedChip',
+        param: own_page ? 'owner_solved' : 'solved',
+        offered: solved > 0 and solved < items|length,
+        words: {'1': (own_page ? 'collection_tools.filter.solved' : 'collection_tools.filter.solved_by_me')|trans, '0': (own_page ? 'collection_tools.filter.not_solved' : 'collection_tools.filter.not_solved_by_me')|trans},
+    }]) %}
+{% endif %}
+{% if not own_page and owner_solved|default(null) is not null %}
+    {% set owner_name = player_display_name(player.playerName, player.code) %}
+    {% set solved = items|filter(item => owner_solved[item.puzzleId] is defined)|length %}
+    {% set filters = filters|merge([{
+        key: 'owner_solved',
+        icon: 'one',
+        label: 'collection_tools.owner_solved.label'|trans({'%name%': owner_name}),
+        target: 'ownerSolvedChip',
+        param: 'owner_solved',
+        offered: solved > 0 and solved < items|length,
+        words: {'1': 'collection_tools.owner_solved.solved'|trans({'%name%': owner_name}), '0': 'collection_tools.owner_solved.not_solved'|trans({'%name%': owner_name})},
+    }]) %}
+{% endif %}
+{% if (own_page and collection.countsAsOwned) or (club_page and logged_user.profile is not null) %}
+    {% set lent = items|filter(item => club_page ? (looks_after ? club_loans[item.puzzleId] is defined : item.puzzleId in club_lent|default([])) : puzzle_statuses.isLent(item.puzzleId))|length %}
+    {% set filters = filters|merge([{
+        key: 'lent',
+        icon: 'box',
+        label: (club_page ? 'organization_collection.filter.label' : 'collection_tools.filter.lent_label')|trans,
+        target: 'lentChip',
+        param: 'lent',
+        offered: lent > 0 and lent < items|length,
+        words: {'0': (club_page ? 'organization_collection.filter.free' : 'collection_tools.filter.at_home')|trans, '1': 'collection_tools.filter.lent_out'|trans},
+    }]) %}
+{% endif %}
+{% set sorts = {
+    '': 'collection_tools.sort.recent'|trans,
+    oldest: 'collection_tools.sort.oldest'|trans,
+    name: 'collection_tools.sort.name'|trans,
+    pieces_asc: 'collection_tools.sort.pieces_asc'|trans,
+    pieces_desc: 'collection_tools.sort.pieces_desc'|trans,
+    brand: 'collection_tools.sort.brand'|trans,
+    ean: 'collection_tools.sort.ean'|trans,
+} %}
+{% if insights_with_difficulty|default(false) %}
+    {% set sorts = sorts|merge({easiest: 'sorting.easiest'|trans, hardest: 'sorting.hardest'|trans}) %}
+{% endif %}
+{{ include('filters/_list.html.twig', {
+    items: items,
+    insights: puzzle_insights,
+    with_difficulty: insights_with_difficulty,
+    choices: filters,
+    wishlist: wishlist_availability|default(null),
+    sorts: sorts,
+}, with_context = false) }}

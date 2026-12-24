@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessLightContext;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -90,6 +91,7 @@ final readonly class OnlineAccessLight
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
         private OnlineRoundPuzzle $onlineRoundPuzzle,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -390,7 +392,8 @@ final readonly class OnlineAccessLight
             // reveal still keeps back: the same hash as the participant state's (OnlineRoundPuzzleNow::stateHash(), one
             // statement), so it turns over at the reveal and every phone fetches its state (join-link.md §3.5)
             'stateHash' => $onlineRound === null ? $clockHash : $this->onlineRoundPuzzle->forRound($round->id->toString(), $now)->stateHash($clockHash),
-            'settingsHash' => $onlineRound === null ? null : OnlineParticipantSettings::of($onlineRound)->hash(),
+            // `studio` = the event's "Allow spectators" - one statement more per round and window (venue-parts.md §3 "As built: S")
+            'settingsHash' => $onlineRound === null ? null : OnlineParticipantSettings::of($onlineRound, $this->onlineStageSettingsRepository->switchesOf($round->competition->id->toString())->spectatorsAllowed)->hash(),
             // What the stopwatch push carries, for the phone the push did not reach: a late phone counts down at once
             'clock' => [
                 'roundId' => strtolower($round->id->toString()),

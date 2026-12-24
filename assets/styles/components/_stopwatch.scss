@@ -97,7 +97,6 @@
 .stopwatch-pick-compact {
     font-size: .8125rem;
     line-height: 1.25rem;
-    text-decoration: none;
 }
 
 // After Stop, no puzzle yet: an accent line under the title
@@ -117,9 +116,15 @@
         display: none !important;
     }
 
-    .ci-arrow-right {
+    .bi-chevron-right {
         font-size: .75rem;
     }
+}
+
+// The glyph's triangle fills only the middle of its box: on Start and Continue it is drawn as large as the other icons,
+// the button stays as it is
+.stopwatch-page .bi-play::before {
+    transform: scale(1.7);
 }
 
 .stopwatch-puzzle-thumb {
@@ -163,15 +168,6 @@
 
 .stopwatch-milestones {
     max-width: 500px;
-
-    .progress {
-        border-radius: 0.5rem;
-    }
-
-    .progress-bar {
-        transition: none;
-        border-radius: 0.5rem;
-    }
 }
 
 .stopwatch-milestone-avatar {
@@ -227,7 +223,6 @@
 
     .stopwatch-reset-link {
         align-self: center;
-        text-decoration: none;
     }
 }
 
@@ -257,8 +252,9 @@
 }
 
 .stopwatch-rank {
+    color: $headings-color;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
-    font-size: 0.85rem;
 }
 
 .stopwatch-rank-locked {
@@ -369,16 +365,6 @@
     font-size: 1.25rem;
 }
 
-.stopwatch-shelf-older summary {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0 .25rem;
-    cursor: pointer;
-    font-size: .9375rem;
-    color: $gray-700;
-}
-
 // "Which puzzle is this?": the results flow in the dialog under the field, never hanging out of it
 .stopwatch-puzzle-picker .ts-wrapper {
     flex-direction: column;
@@ -400,19 +386,16 @@
 // _dynamic-modal.scss) - the field at the top, so the first results fit above the keyboard
 @media (max-width: 575.98px) {
     .stopwatch-puzzle-picker .modal-dialog.stopwatch-sheet-sm-down {
-        width: 100%;
-        max-width: none;
         height: calc(100% - 12px);
         height: calc(100dvh - 12px);
         min-height: 0;
         margin: 12px 0 0;
+        padding-top: 0;
         align-items: stretch;
 
         .modal-content {
             height: 100%;
             max-height: 100%;
-            border: 0;
-            border-radius: 16px 16px 0 0;
         }
 
         .modal-body {

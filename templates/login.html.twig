@@ -19,28 +19,19 @@
         <a href="{{ path('register', return_params) }}">{{ 'auth.register.title'|trans }}</a>
     </p>
 
-    {% if app.request.query.get('social') == 'expired' %}
-        <div class="alert alert-warning" role="alert">
-            {{ 'auth.social.attempt_expired'|trans }}
-        </div>
-    {% endif %}
-
+    {# One notice at most. The failed sign-in first: it says what to do now #}
     {% if failure_kind in ['credentials', 'throttled'] %}
         {# UX funnel §4: the same helper for every reason a password sign-in
            fails - wrong password, unknown address - so it never signals whether
            an account exists #}
         {{ include('_login_failure_helper.html.twig', {throttled: failure_kind == 'throttled', return_params: return_params}) }}
     {% elseif failure_kind == 'check' %}
-        <div class="alert alert-warning" role="alert">
-            {{ 'auth.login.check_needed'|trans }}
-        </div>
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: 'auth.login.check_needed'|trans}, with_context = false) }}</div>
     {% elseif error and failure_kind != 'incomplete' %}
-        <div class="alert alert-danger" role="alert">
-            {{ error.messageKey|trans(error.messageData, 'security') }}
-        </div>
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error.messageKey|trans(error.messageData, 'security')}, with_context = false) }}</div>
+    {% elseif app.request.query.get('social') == 'expired' %}
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: 'auth.social.attempt_expired'|trans}, with_context = false) }}</div>
     {% endif %}
-
-    {{ include('_in_app_browser_notice.html.twig') }}
 
     {# novalidate: an empty field is answered by the server, translated, under the field
        (LoginFormIncomplete) - not by the browser's own bubble #}
@@ -60,9 +51,9 @@
             <input type="hidden" name="return" value="{{ return_path }}">
         {% endif %}
 
-        <div class="mb-3">
+        <div class="field">
             <div class="auth-label-row">
-                <label class="form-label" for="login-email">{{ 'auth.login.email'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'auth.login.email'|trans, for: 'login-email'}, with_context: false) }}
                 <span class="auth-last-used" data-last-sign-in-target="badge" data-last-sign-in-method="password" hidden>{{ 'auth.social.last_used'|trans }}</span>
             </div>
             {# No autofocus: on arrival it would pop the keyboard over the page
@@ -82,17 +73,18 @@
                 {% if email_missing %}aria-invalid="true" aria-describedby="login-email-error" autofocus{% endif %}
             >
             {% if email_missing %}
-                <div class="invalid-feedback d-block" id="login-email-error">{{ 'auth.login.email_required'|trans }}</div>
+                {{ include('form/_error.html.twig', {words: 'auth.login.email_required'|trans, id: 'login-email-error'}, with_context: false) }}
             {% endif %}
         </div>
 
-        <div class="mb-3">
+        <div class="field">
             {# "Forgot password?" sits on the label row: seen before anything fails,
                and in DOM order before the field it belongs to #}
-            <div class="auth-label-row">
-                <label class="form-label" for="login-password">{{ 'auth.login.password'|trans }}</label>
-                <a class="auth-inline-link" href="{{ path('request_password_reset') }}">{{ 'auth.password_reset.link'|trans }}</a>
-            </div>
+            {{ include('form/_label.html.twig', {
+                words: 'auth.login.password'|trans,
+                for: 'login-password',
+                aside: {words: 'auth.password_reset.link'|trans, href: path('request_password_reset')},
+            }, with_context: false) }}
             <div class="password-field">
                 <input
                     class="form-control{{ password_missing ? ' is-invalid' : '' }}"
@@ -110,7 +102,7 @@
                 {{ include('_password_toggle.html.twig', {input_id: 'login-password'}) }}
             </div>
             {% if password_missing %}
-                <div class="invalid-feedback d-block" id="login-password-error">{{ 'auth.login.password_required'|trans }}</div>
+                {{ include('form/_error.html.twig', {words: 'auth.login.password_required'|trans, id: 'login-password-error'}, with_context: false) }}
             {% endif %}
         </div>
 

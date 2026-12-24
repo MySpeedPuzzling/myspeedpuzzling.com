@@ -12,30 +12,24 @@
     {% if not this.signedIn %}
         <p class="text-muted">{{ 'comparison.signed_out'|trans }}</p>
     {% else %}
-        <div class="cmp-head">
-            <h1 class="h3 mb-0">{{ 'comparison.title'|trans }}</h1>
+        {% set share %}
+            <button type="button" class="btn btn-outline-secondary"
+                data-testid="comparison-share"
+                {{ stimulus_controller('share-link', {
+                    url: this.shareUrl,
+                    title: 'comparison.share.title'|trans,
+                    copiedLabel: 'comparison.share.copied'|trans,
+                }) }}
+                {{ stimulus_action('share-link', 'share') }}
+            >
+                <i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+                <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ 'comparison.share.label'|trans }}</span>
+            </button>
+        {% endset %}
+        {{ include('_page_head.html.twig', {title: 'comparison.title'|trans, buttons: [compared_count >= 2 ? {html: share} : null]}, with_context = false) }}
 
-            <span class="text-primary cmp-head__loading" style="display: none;" data-loading="show" role="status">
-                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span class="visually-hidden">{{ 'comparison.loading'|trans }}</span>
-            </span>
-
-            {% if compared_count >= 2 %}
-                <button type="button" class="btn btn-outline-secondary cmp-icon-button ms-auto"
-                    title="{{ 'comparison.share.label'|trans }}"
-                    data-testid="comparison-share"
-                    {{ stimulus_controller('share-link', {
-                        url: this.shareUrl,
-                        title: 'comparison.share.title'|trans,
-                        copiedLabel: 'comparison.share.copied'|trans,
-                    }) }}
-                    {{ stimulus_action('share-link', 'share') }}
-                >
-                    <i class="bi bi-box-arrow-up" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-                    <span class="visually-hidden" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ 'comparison.share.label'|trans }}</span>
-                </button>
-            {% endif %}
-        </div>
+        {# What a screen reader hears while the results fade (ls-list) #}
+        <span class="visually-hidden" role="status"><span style="display: none;" data-loading="show">{{ 'comparison.loading'|trans }}</span></span>
 
         {% if this.isPreview %}
             {{ include('comparison/_preview_banner.html.twig') }}
@@ -46,8 +40,12 @@
         {{ include('comparison/_line_up.html.twig') }}
 
         {% if this.notice %}
-            <div class="alert alert-info cmp-notice" role="status" data-testid="comparison-notice">
-                {{ this.notice|trans(this.noticeParameters) }}
+            <div class="mt-2 mb-3" role="status">
+                {{ include('_notice.html.twig', {
+                    kind: {'comparison.notice.preview_added': 'done', 'comparison.notice.preview_added_full': 'done', 'comparison.notice.clear_failed': 'problem'}[this.notice]|default('info'),
+                    text: this.notice|trans(this.noticeParameters),
+                    testid: 'comparison-notice',
+                }, with_context = false) }}
             </div>
         {% endif %}
 
@@ -56,7 +54,7 @@
         {% else %}
             <div class="row g-3 g-lg-4 cmp-body">
                 <div class="col-lg-5 col-xl-4">
-                    <div class="cmp-aside">
+                    <div class="cmp-aside ls-list">
                         {% if compared_count == 2 %}
                             {{ include('comparison/_head_to_head.html.twig') }}
                         {% else %}
@@ -79,7 +77,7 @@
                                 data-testid="comparison-tab-{{ tab }}"
                             >
                                 <i class="bi {{ icon }}" aria-hidden="true"></i>{{ ('comparison.tabs.' ~ tab)|trans }}
-                                {%- if tab == 'charts' and not this.isMember %} <i class="ci-locked cmp-tab__lock" aria-hidden="true"></i>{% endif %}
+                                {%- if tab == 'charts' and not this.isMember %} {{ own_icon('lock', 'line', 'bi cmp-tab__lock') }}{% endif %}
                             </button>
                         {% endfor %}
                     </div>
@@ -100,7 +98,7 @@
 
                         {% if this.isCharts %}
                             {% if this.isMember %}
-                                <twig:ComparisonCharts :result="this.result" :subjects="this.compared" />
+                                <div class="ls-list"><twig:ComparisonCharts :result="this.result" :subjects="this.compared" /></div>
                             {% else %}
                                 {# Charts are members-only (D4) #}
                                 <div class="mt-3">

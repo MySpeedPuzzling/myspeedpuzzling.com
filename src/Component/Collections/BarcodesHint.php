@@ -35,7 +35,7 @@ final class BarcodesHint
 
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($profile === null) {
+        if ($profile === null || $profile->emailNeedsAttention()) {
             return $this->count = 0;
         }
 

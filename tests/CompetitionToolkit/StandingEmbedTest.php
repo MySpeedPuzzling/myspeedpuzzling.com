@@ -182,6 +182,56 @@ final class StandingEmbedTest extends WebTestCase
     }
 
     /**
+     * Other sites show the embed, so a change of the site's colours must not reach it by itself: a variable of the two
+     * shared style files that takes a site colour is `!default`, and standing_embed.scss sets each of them before the import.
+     */
+    public function testTheEmbedKeepsItsOwnColours(): void
+    {
+        $colours = [
+            'leaderboard' => [
+                'lb-event-icon' => '#d63c42',
+                'lb-avatar-ground' => '#eceef2',
+                'lb-stripe' => '#f9fafb',
+                'lb-silver' => '#e2e5ea',
+                'lb-line-colour' => '#dee2e6',
+                'lb-guest-ink' => '#6c727f',
+                'lb-secondary' => '#5b616d',
+            ],
+            'league' => [
+                'lg-line' => '#dee2e6',
+                'lg-soft' => '#f6f7f9',
+                'lg-coral' => '#c9393f',
+                'lg-coral-ink' => '#c9393f',
+                'lg-coral-soft' => '#fff0f0',
+                'lg-total-soft' => '#f6f7f9',
+                'lg-total-head' => '#b02f35',
+                'lg-stripe' => '#fafbfc',
+                'lg-hover' => '#f1f4f8',
+                'lg-pill' => '#eef0f4',
+                'lg-pill-ink' => '#4b5160',
+                'lg-muted' => '#5b616d',
+                'lg-total-hover' => '#e9edf3',
+            ],
+        ];
+        $styles = dirname(__DIR__, 2) . '/assets/styles/';
+        $embed = (string) file_get_contents($styles . 'standing_embed.scss');
+
+        foreach ($colours as $file => $expected) {
+            $shared = (string) file_get_contents($styles . '_' . $file . '.scss');
+            preg_match_all('/^\$([\w-]+):[^;\n]* !default;/m', $shared, $settable);
+            self::assertEqualsCanonicalizing(array_keys($expected), $settable[1], sprintf('_%s.scss: the embed sets every "!default" variable, with its colour listed here.', $file));
+            self::assertDoesNotMatchRegularExpression('/^\$[\w-]+: \$(?!lb-|lg-)(?![^;\n]*!default)[^;\n]*;/m', $shared, sprintf('_%s.scss: a variable with a site colour is "!default", so that the embed can keep its own.', $file));
+
+            $beforeImport = strstr($embed, "@import '" . $file . "';", true);
+            self::assertIsString($beforeImport);
+
+            foreach ($expected as $variable => $colour) {
+                self::assertStringContainsString("\n\$" . $variable . ': ' . $colour . ";\n", $beforeImport);
+            }
+        }
+    }
+
+    /**
      * @param list<string> $roundIds
      */
     private function overallSolo(array $roundIds = [OfficialResultsFixture::ROUND_GROUP_A]): string

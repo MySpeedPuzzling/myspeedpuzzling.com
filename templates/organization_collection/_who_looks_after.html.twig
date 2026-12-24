@@ -7,9 +7,9 @@
         <a href="{{ path('organization_collection', {collectionId: collection_id}) }}#librarians" class="text-muted text-decoration-underline">{{ (librarian_count > 0 ? 'organization_collection.librarians.change' : 'organization_collection.librarians.choose')|trans }}</a>
     </p>
 {% else %}
-    <form method="post" action="{{ path('collection_librarian_stop', {collectionId: collection_id}) }}" class="text-muted small d-flex flex-wrap align-items-center gap-1" data-turbo-confirm="{{ 'organization_collection.librarians.stop_confirm'|trans }}" data-native-confirm-button="{{ 'organization_collection.librarians.stop'|trans }}" data-testid="organization-collection-librarian">
+    <form method="post" action="{{ path('collection_librarian_stop', {collectionId: collection_id}) }}" class="text-muted small d-flex flex-wrap align-items-center gap-1 mb-3 mb-md-0" data-turbo-confirm="{{ 'organization_collection.librarians.stop_confirm'|trans }}" data-native-confirm-button="{{ 'organization_collection.librarians.stop'|trans }}" data-testid="organization-collection-librarian">
         <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
         <span>{{ 'organization_collection.librarians.you'|trans }} ·</span>
-        <button type="submit" class="btn btn-link btn-sm px-0 fw-normal text-muted text-decoration-underline org-librarian-stop">{{ 'organization_collection.librarians.stop'|trans }}</button>
+        <button type="submit" class="link-button link-button--quiet">{{ 'organization_collection.librarians.stop'|trans }}</button>
     </form>
 {% endif %}

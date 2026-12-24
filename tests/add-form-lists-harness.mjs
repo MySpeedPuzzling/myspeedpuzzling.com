@@ -262,7 +262,7 @@ const TYPED_ROW = `<div id="entry" tabindex="-1" data-controller="typed-barcode"
 function scannerParts(shared, typed) {
     return {
         values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}${typed ? TYPED_VALUES : ''}`,
-        markup: `${typed ? TYPED_ROW : ''}<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
+        markup: `${typed ? TYPED_ROW : ''}<div id="notice" class="notice-by-script"><div class="notice"><div id="message" class="d-none" data-time-form-autocomplete-target="scannerMessage"></div></div></div>
             <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
             <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button><button type="button" id="type-instead" data-action="click->time-form-autocomplete#typeInstead"></button></div>`,
         ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput" data-action="input->time-form-autocomplete#offerSameBox"><div id="same" class="d-none" data-time-form-autocomplete-target="sameBox"><input type="checkbox" name="same_box" value="1" disabled><label data-time-form-autocomplete-target="sameBoxLabel"></label></div>',
@@ -375,7 +375,6 @@ async function scanScenario(item, form, application) {
     const snapshot = () => ({
         sheetOpen: sheet.classList.contains('show'),
         message: message.classList.contains('d-none') ? null : message.textContent.trim(),
-        messageLook: message.classList.contains('alert-warning') ? 'warning' : (message.classList.contains('alert-secondary') ? 'quiet' : null),
         spinner: message.querySelector('[data-testid="scan-lookup-looking-up"]') !== null,
         tryAgain: message.querySelector('[data-testid="scan-lookup-try-again"]') !== null,
         ean: form.querySelector('#ean').value,
@@ -492,6 +491,7 @@ async function sharedCodeScenario(item, form, application) {
             ...formValues(form),
             ean: form.querySelector('#ean').value,
             panel: panel?.dataset.testid ?? null,
+            panelInMessage: panel !== null && form.querySelector('#notice')?.contains(panel) === true,
             panels: form.querySelectorAll('[data-shared-code]').length,
             panelText: panel?.textContent ?? null,
             rows: panel?.querySelectorAll('[data-puzzle-id]').length ?? 0,

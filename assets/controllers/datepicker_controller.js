@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { addClearButton, fitDeviceInput, isTouchFirst, keepGivenValue, labelShownInput, pickerOptions } from '../datepicker_locale.js';
+import { addClearButton, fitDeviceInput, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions } from '../datepicker_locale.js';
 
 // The page language's month and weekday names, loaded only on a page that needs them (English is flatpickr's own)
 const L10N = {
@@ -12,7 +12,7 @@ const L10N = {
 
 /*
  * Every `.date-picker` input inside the controller's element (on <body> the whole page; a modal or a Live Component's
- * part carries its own) gets a flatpickr with its `data-datepicker-options`. The first day of the week is the
+ * part carries its own, `openOverWindow()`) gets a flatpickr with its `data-datepicker-options`. The first day of the week is the
  * visitor's and a field with `altInput` shows the day with its weekday ("Mon, 5 Oct 2026") - assets/datepicker_locale.js.
  * On a touch-first device flatpickr shows the device's own picker instead (a native input next to the hidden original,
  * written back in the form's format): the field's label opens it and it keeps the field's min and max.
@@ -63,6 +63,7 @@ export default class extends Controller {
             } else {
                 // The label points at the hidden original - the visible input gets its name
                 labelShownInput(picker, instance.altInput);
+                openOverWindow(instance);
                 addClearButton(instance, document.body.dataset.datepickerClear);
             }
         }

@@ -49,7 +49,7 @@ final class AcceptFairUsePolicyController extends AbstractController
             new AcceptFairUsePolicy(playerId: $player->playerId),
         );
 
-        $this->addFlash('success', $this->translator->trans('flashes.fair_use_policy_accepted'));
+        $this->addFlash('stays', $this->translator->trans('flashes.fair_use_policy_accepted'));
 
         return $this->redirectToRoute('settings_developers');
     }

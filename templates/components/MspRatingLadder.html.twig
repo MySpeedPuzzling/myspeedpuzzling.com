@@ -1,58 +1,53 @@
 <div {{ attributes }}>
-    {# Filters #}
+    {# The search, then the filters as pills (docs/design-system/filters.md) #}
     {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 lb-rating-filters">
-        <div style="flex: 1 1 9rem; max-width: 200px;">
-            <input
-                type="text"
-                data-model="debounce(300)|search"
-                class="form-control"
-                value="{{ this.search }}"
-                placeholder="{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}"
-            >
+    {% set rating_country = this.activeCountry %}
+    <div class="filter-place mb-3" data-controller="filter-sheet">
+        {{ include('filters/_search.html.twig', {
+            id: 'rating-search',
+            model: 'search',
+            value: this.search,
+            placeholder: 'puzzle_intelligence.elo.search_placeholder'|trans,
+        }, with_context = false) }}
+
+        <div class="filter-row">
+            {{ include('filters/_bar.html.twig', {
+                pills: this.filterPills,
+                sheet: 'rating-filters',
+                action: 'toggleFilter',
+                remove: 'removeFilter',
+                clear: 'clearFilters',
+                locked: not isMember,
+            }, with_context = false) }}
         </div>
+
         {% if isMember %}
-            <div class="country-select-wrapper" style="flex: 1 1 11rem; max-width: 220px;" data-live-ignore>
-                <select
-                    data-model="on(change)|country"
-                    data-controller="country-select"
-                    class="form-select"
-                >
-                    <option value="">{{ 'puzzle_intelligence.elo.all_countries'|trans }}</option>
-                    {% for c in this.countries %}
-                        <option value="{{ c.code }}" data-icon="fi fi-{{ c.code }}" {{ this.country == c.code ? 'selected' }}>
-                            {{ c.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-            {# The same switch as on the Level / AP / Karma boards (one control, one name on every board) #}
-            <div class="form-check form-switch fs-sm mb-0 d-flex align-items-center gap-2" style="min-height: 44px;">
-                <input
-                    type="checkbox"
-                    data-model="on(change)|onlyFavorites"
-                    class="form-check-input mt-0"
-                    id="rating-only-favorites"
-                    {{ this.onlyFavorites ? 'checked' }}
-                >
-                <label class="form-check-label text-nowrap py-2" for="rating-only-favorites">{{ 'xp.leaderboard.favorites_only'|trans }}</label>
-            </div>
-        {% else %}
-            <button
-                class="btn btn-outline-primary position-relative pe-4"
-                data-bs-toggle="modal"
-                data-bs-target="#membersExclusiveModal"
-            >
-                <i class="bi-filter"></i>
-                {{ 'filters.button'|trans }}
-                <i class="ci-locked position-absolute fs-sm" style="right: 4px;top: 7px;"></i>
-            </button>
+            {% set rating_country_field %}
+                <div data-live-ignore>
+                    <select id="rating-country" class="form-select" data-model="on(change)|country" data-controller="country-select" aria-label="{{ 'ladder.country'|trans }}">
+                        <option value="">{{ 'puzzle_intelligence.elo.all_countries'|trans }}</option>
+                        {% for c in this.countries %}
+                            <option value="{{ c.code }}" data-icon="fi fi-{{ c.code }}"{{ this.country == c.code ? ' selected' }}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endset %}
+            {% set rating_parts %}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: rating_country is not null ? rating_country.name|upper|country_name : null, field: rating_country_field}, with_context = false) }}
+                {# The same switch as on the Level / AP / Karma boards (one filter, one name on every board) #}
+                {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'rating-only-favorites', model: 'on(change)|onlyFavorites', on: this.onlyFavorites}}, with_context = false) }}
+            {% endset %}
+            {{ include('filters/_sheet.html.twig', {
+                id: 'rating-filters',
+                parts: rating_parts,
+                show: 'filters.show_players'|trans({'%count%': this.totalCount}),
+                clear: 'clearFilters',
+                is_filtered: this.country != '' or this.onlyFavorites,
+            }, with_context = false) }}
         {% endif %}
-        <div class="text-primary" style="display: none;" data-loading="show">
-            <span class="spinner-border spinner-border-sm" role="status"></span>
-        </div>
     </div>
 
+    <div class="ls-list">
     {# Where am I: the viewer's place in the list on screen (its filters), the next milestone and a jump to their row #}
     {% set viewer_position = this.viewerPosition %}
     {% if viewer_position is not null %}
@@ -75,17 +70,11 @@
     {% if entries|length > 0 %}
         {% set gaps_before = this.gapsBefore %}
         {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-        {# Same row as the puzzle leaderboards (_leaderboard_player.html.twig, _leaderboard.scss): never scrolls sideways #}
-        <div class="custom-table-wrapper lb-wrapper">
-            <table class="table custom-table table-hover lb-table mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col" class="lb-rank-head">#</th>
-                        <th scope="col">{{ 'puzzle_intelligence.elo.player'|trans }}</th>
-                        <th scope="col" class="text-end">{{ 'puzzle_intelligence.elo.rating'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
+        {# The calm list of times' row with a place and a number (docs/features/list-of-times.md "Boards of players") #}
+        <div class="times-list times-list-board mb-3">
+            <table class="times-table board-table board-table-moves" role="table" style="--times-digits: {{ this.totalCount|plain_number|length }}">
+                {{ include('leaderboards/_board_head.html.twig', {name: 'puzzle_intelligence.elo.player'|trans, value: 'puzzle_intelligence.elo.rating'|trans}, with_context = false) }}
+                <tbody role="rowgroup">
                     {% for entry in entries %}
                         {% if gaps_before[loop.index0] is defined %}
                             {{ include('leaderboards/_gap_row.html.twig', {count: gaps_before[loop.index0], reveal: this.gapReveal, reveal_above: this.gapRevealAbove, total: this.totalCount, colspan: 3, live_action: 'revealGap', live_action_above: 'revealGapAbove'}) }}
@@ -93,23 +82,25 @@
                         {% set is_current_player = logged_user.profile is not null and entry.playerId == logged_user.profile.playerId %}
                         {# A tap anywhere on the row, the name too, opens the rating card (player_card()) - Ctrl/Cmd-click
                            and no JavaScript follow the name to the profile #}
-                        <tr id="{{ this.rowId(entry) }}" class="lb-row-card{{ is_current_player ? ' table-active-player' }}" tabindex="-1"{{ player_card(entry.playerId, hidden: false, rating: true) }}>
-                            <td class="rank"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank|plain_number }}</span>{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'places'}) }}</td>
-                            <td class="lb-solver">
-                                {# The Skill tier is the icon next to the name, like on the other boards (members; a lock for others) #}
+                        <tr id="{{ this.rowId(entry) }}" class="times-row board-row lb-row-card{{ is_current_player ? ' is-own' }}" role="row" tabindex="-1"{{ player_card(entry.playerId, hidden: false, rating: true) }}>
+                            <td class="board-place" role="cell"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank|plain_number }}</span>{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'places'}) }}</td>
+                            <td class="board-who" role="cell">
+                                {# The Skill tier is the icon after the name, like on the other boards (members; a lock for others) #}
                                 {{ include('_leaderboard_player.html.twig', {
                                     player: entry,
                                     highlight_query: this.search|trim,
                                     with_card: false,
+                                    says_you: true,
                                     profile_params: {return: app.request.uri, return_title: 'puzzle_intelligence.elo.title'|trans},
                                 }) }}
                             </td>
-                            <td class="lb-time">
+                            <td class="board-value" role="cell">
+                                {% set points_move %}{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'points'}) }}{% endset %}
                                 {{ include('leaderboards/_value.html.twig', {
                                     value: entry.displayRating|plain_number,
-                                    value_prefix: include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'points'}),
+                                    secondary: points_move,
                                     family: 'competition',
-                                }) }}
+                                }, with_context = false) }}
                             </td>
                         </tr>
                     {% endfor %}
@@ -140,4 +131,5 @@
             {% endif %}
         </div>
     {% endif %}
+    </div>
 </div>

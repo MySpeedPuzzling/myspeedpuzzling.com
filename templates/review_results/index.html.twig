@@ -6,19 +6,17 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('my_profile'), fallbackTitle: 'menu.my_profile'|trans} %}
 
-<h1 class="h3 mb-2"><i class="bi bi-clipboard-check me-2"></i>{{ 'review_results.page.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'review_results.page.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'review_results.page.intro'|trans }}</p>
 
 {% if suspicious_times is empty and answered_suspicious_times is empty and duplicates is empty and auto_removals is empty and conflicts is empty and late_first_tries is empty %}
-    <div class="alert alert-success fs-sm" data-testid="review-results-empty">
-        <i class="bi bi-check-circle me-1"></i>{{ 'review_results.page.empty'|trans }}
-    </div>
+    {{ include('_notice.html.twig', {kind: 'done', text: 'review_results.page.empty'|trans, testid: 'review-results-empty'}, with_context = false) }}
 {% endif %}
 
 {{ include('review_results/_suspicious_times.html.twig', {suspicious_times: suspicious_times, answered_suspicious_times: answered_suspicious_times, player_id: player_id}) }}
 
 {% if duplicates is not empty %}
-    <h2 class="h5 mt-4 mb-2" id="saved-twice"><i class="bi bi-files me-2"></i>{{ 'review_results.duplicates.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'review_results.duplicates.title'|trans, id: 'saved-twice', class: 'mt-4'}, with_context = false) }}
     <p class="text-muted fs-sm">{{ 'review_results.duplicates.intro'|trans }}</p>
 
     {% for set in duplicates %}
@@ -27,11 +25,11 @@
 {% endif %}
 
 {% if settled_by_others is not empty %}
-    <h2 class="h5 mt-4 mb-2" id="settled-by-others"><i class="bi bi-check2-all me-2"></i>{{ 'review_results.settled.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'review_results.settled.title'|trans, id: 'settled-by-others', class: 'mt-4'}, with_context = false) }}
     <p class="text-muted fs-sm">{{ 'review_results.settled.intro'|trans }}</p>
 
     {% for settled in settled_by_others %}
-        <div class="card card-body shadow-sm mb-2 py-2 fs-sm" data-testid="review-results-settled">
+        <div class="card card-body mb-2 py-2 fs-sm" data-testid="review-results-settled">
             <span>
                 <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="fw-medium">{{ settled.puzzleName }}</a>
                 {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}
@@ -46,7 +44,7 @@
 {% if auto_removals is not empty %}
     {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ReviewResults\\ReviewResultsController::CSRF_TOKEN_ID')) %}
 
-    <h2 class="h5 mt-4 mb-2" id="removed-automatically"><i class="bi bi-magic me-2"></i>{{ 'review_results.removed.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'review_results.removed.title'|trans, id: 'removed-automatically', class: 'mt-4'}, with_context = false) }}
     <p class="text-muted fs-sm">{{ 'review_results.removed.intro'|trans }}</p>
 
     {% for removal in auto_removals %}

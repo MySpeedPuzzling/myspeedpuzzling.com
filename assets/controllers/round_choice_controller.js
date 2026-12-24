@@ -75,7 +75,7 @@ export default class extends Controller {
         this.endsTarget.querySelector('input').checked = ends;
         this.submitTarget.textContent = ends ? this.textsValue.ends.button : this.save;
         this.submitTarget.classList.toggle('btn-primary', !ends);
-        this.submitTarget.classList.toggle('btn-danger', ends);
+        this.submitTarget.classList.toggle('btn-delete', ends);
         this.submitTarget.parentElement.classList.toggle('rr-bar--ends', ends);
 
         if (ends) {

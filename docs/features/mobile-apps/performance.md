@@ -82,7 +82,8 @@ Retainers found with heap snapshots (shortest paths from the GC roots to old `<b
    function), so every page's controller stayed on the document and showed each toast once more into a container no
    longer on screen. One bound function now.
 5. **`tabs_controller.js`** (the profile's tabs): a `hashchange` listener on `window` and a start timer never removed;
-   now removed in `disconnect()`, `Tab.getOrCreateInstance()` instead of a new instance per show.
+   now removed in `disconnect()`, `Tab.getOrCreateInstance()` instead of a new instance per show. (The controller is gone
+   since: the profile's switch uses Bootstrap's own `data-bs-toggle`.)
 6. **`datepicker_controller.js`** (on `<body>`): flatpickr's `resize` (window), `focus` and `touchstart` (document)
    listeners stay until `destroy()`, which was never called. Fixed by #809 (landed on main while this was measured):
    each controller builds only the fields inside its element and destroys them in `disconnect()`. The harness pins it

@@ -832,8 +832,9 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
 
         // Most convenient let the new name in above, as it says; watching adds nobody
         $people = $this->people();
-        $this->browser->request('GET', '/en/online-rounds/' . OnlineVenueScene::SOLO . '/watch');
-        self::assertResponseIsSuccessful();
+        // ("Watch the stage", venue-parts.md §3 "As built: S" - closed here, spectators are not allowed: 404)
+        $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/stage/watch');
+        self::assertResponseStatusCodeSame(404);
         self::assertSame($people, $this->people());
     }
 

@@ -29,7 +29,6 @@
 @import 'bootstrap/scss/nav';
 @import 'bootstrap/scss/navbar';
 @import 'bootstrap/scss/card';
-@import 'bootstrap/scss/accordion';
 @import 'bootstrap/scss/breadcrumb';
 @import 'bootstrap/scss/pagination';
 @import 'bootstrap/scss/badge';
@@ -47,15 +46,20 @@
 // Layout & components
 @import 'reboot';
 @import 'components';
+@import 'window'; // before every page's own, so a window can still say otherwise
+@import 'action-list';
 
 // Our own icon set (docs/design-system/icons.md)
 @import 'own-icons';
 // The one floating message of the site
 @import 'floating-message';
 @import "notice";
+@import "status-line";
 
 // The name of a page with its buttons, and the name of a part of it
+@import 'facts-line';
 @import 'page-head';
+@import 'tabs';
 
 // User custom styles
 @import 'user';
@@ -68,6 +72,7 @@
 // Members-only locks (docs/features/membership-page.md "How a lock looks")
 @import 'members-only';
 @import 'gift-voucher';
+@import 'christmas-window';
 @import 'app-page';
 @import 'profile-completion';
 @import 'auth';
@@ -75,6 +80,7 @@
 @import 'result-pills';
 @import 'labels';
 @import 'numbers';
+@import 'progress';
 @import 'leaderboard';
 @import 'comparison';
 @import 'compact-bar';
@@ -90,11 +96,14 @@
 // "Your event is live" - the comparison launcher's twin on the bottom left (docs/features/live-event-shortcut.md)
 @import 'live-event-pill';
 @import 'site-search';
-// The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
+// The puzzle database: what stands in while its search loads
 @import 'puzzle-search';
 // A puzzle in a list: the picture with its discs, the name, the facts
 @import 'puzzle-row';
 @import 'result-row';
+@import 'times';
+// A small table of facts and numbers: quiet head, lines, no stripes
+@import 'small-table';
 @import 'search-field';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
@@ -124,6 +133,10 @@
 
 // A page that says one thing: a private list, a link that no longer works (templates/_one_thing.html.twig)
 @import 'one-thing';
+@import 'nothing-here';
+@import 'show-more';
+@import 'page-numbers';
+@import 'loading';
 
 // Organiser-written sections of event pages (docs/features/competitions-management/public-page.md)
 @import 'page-sections';
@@ -141,6 +154,7 @@
 @import "optional-rows";
 @import "shared-code";
 @import "barcode-entry";
+@import "result-form";
 @import "puzzle-box";
 
 // Official results: the organiser's results desk (docs/features/competitions-management/results-desk.md)
@@ -168,6 +182,8 @@
 
 // One of a few (templates/_seg_switch.html.twig) - before the pages that place it
 @import "seg-switch";
+// The filters above a list, each a pill (templates/filters/_bar.html.twig)
+@import "filters";
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
@@ -390,7 +406,7 @@ main {
 }
 
 .badge.bg-dark.badge-shadow.rounded-pill {
-    background: #aaa !important;
+    background: $gray-600 !important;
 }
 
 .gallery-item.gallery-item-inline-block {
@@ -440,18 +456,18 @@ main {
     }
 
     .table {
-        border: 1px solid #ddd;
+        border: 1px solid $gray-300;
 
         thead {
             tr {
                 th {
-                    background: #fe696a;
-                    color: #fff !important;
+                    background: $primary;
+                    color: $white !important;
 
                     border-bottom: 0;
 
                     a {
-                        color: #fff;
+                        color: $white;
                         text-decoration: underline;
                     }
                 }
@@ -459,7 +475,7 @@ main {
         }
 
         a {
-            color: #777;
+            color: $text-soft;
         }
 
         .puzzle-title {
@@ -507,20 +523,16 @@ main {
     }
 }
 
-.table-striped > tbody > tr:nth-of-type(odd) > * {
-    background-color: #fdfdfd;
-}
-
 .table-active-player {
-    --cz-table-color: #000;
+    --cz-table-color: #{$black};
     --cz-table-bg: #f0ecfb;
     --cz-table-border-color: #d4e2dd;
     --cz-table-striped-bg: #f8ecfb;
-    --cz-table-striped-color: #000;
+    --cz-table-striped-color: #{$black};
     --cz-table-active-bg: #f6e5fc;
-    --cz-table-active-color: #000;
+    --cz-table-active-color: #{$black};
     --cz-table-hover-bg: #f6e5fc;
-    --cz-table-hover-color: #000;
+    --cz-table-hover-color: #{$black};
     color: var(--cz-table-color);
     border-color: var(--cz-table-border-color);
 }
@@ -575,7 +587,7 @@ td.rank {
 }
 
 .file-drop-area:has(.is-invalid) {
-    border-color: #f34770 !important;
+    border-color: $danger !important;
 }
 
 .file-drop-area {
@@ -595,32 +607,6 @@ td.rank {
     }
 }
 
-.media-tab-media {
-    letter-spacing: -1px;
-
-    i {
-        font-size: 1.5rem;
-    }
-}
-
-.media-tab-media-duo {
-    i {
-        font-size: 1.05rem;
-    }
-}
-
-.media-tab-media-team {
-    padding-top: 10px;
-    i {
-        font-size: 0.95rem;
-        line-height: 20px;
-    }
-
-    div {
-        margin-top: -6px;
-    }
-}
-
 .table-times-overview {
     max-width: 340px;
     width: 100%;
@@ -631,25 +617,13 @@ td.rank {
     }
 }
 
-.nav-fill .media-tab-media {
-    margin: 0 auto;
-}
-
-.nav.nav-fill.nav-tabs.nav-player-results {
-    > .nav-item {
-        > a {
-            padding: 12px 4px;
-        }
-    }
-}
-
 .navbar-light .nav-item {
     background: transparent !important;
     margin-bottom: 0;
 }
 
 .navbar {
-    background: rgba(255, 255, 255, .66);
+    background: rgba($white, .66);
 
     .active.nav-link > i {
         color: $primary !important;
@@ -690,7 +664,7 @@ td.rank {
     display: block;
     font-size: $font-size-xs;
     line-height: 1.3;
-    color: #5a6370;
+    color: $text-soft;
     // A long word without a break opportunity (German compounds, a name typed without spaces) wraps anywhere
     overflow-wrap: anywhere;
 
@@ -788,7 +762,7 @@ td.rank {
     }
 
     &.bg-secondary {
-        background: #e2e6ea !important;
+        background: $gray-300 !important;
     }
 
     // Only new finishes of puzzlers the reader follows: a dot, no number (docs/features/notifications.md "The bell's count")
@@ -917,7 +891,7 @@ td.rank {
 }
 
 .dropdown-toggle.navbar-tool::after {
-    color: #4b566b !important;
+    color: $gray-700 !important;
     margin-left: -7px;
 
     @media (min-width: 992px) {
@@ -931,7 +905,7 @@ td.rank {
     height: 60px;
     text-align: center;
     line-height: 60px;
-    background: #e2e6ea;
+    background: $gray-300;
     color: #333;
     font-size: 24px;
 }
@@ -943,7 +917,7 @@ td.rank {
 // way and sits exactly on the video (inside the 5 px padding), so the aiming band and the read outline line up; the
 // controller decodes only what is on screen (_visibleRect)
 .barcode-scanner-viewfinder {
-    background: #fff;
+    background: $white;
     padding: 5px;
     border-radius: 8px;
     min-height: 160px;
@@ -1007,8 +981,8 @@ td.rank {
     margin: 0;
     padding: 2px 10px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
+    background: rgba($black, 0.55);
+    color: $white;
     font-size: 0.75rem;
     line-height: 1.4;
     text-align: center;
@@ -1020,7 +994,7 @@ td.rank {
     gap: 6px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: #fff;
+    background: $white;
     box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
     pointer-events: auto;
 
@@ -1036,9 +1010,9 @@ td.rank {
     }
 
     .btn.active {
-        background: #fe696a;
-        border-color: #fe696a;
-        color: #fff;
+        background: $primary;
+        border-color: $primary;
+        color: $white;
     }
 }
 
@@ -1079,7 +1053,7 @@ td.rank {
     top: var(--header-height);
     padding: 10px 15px;
     margin: 0 -15px;
-    background: #fff;
+    background: $white;
     z-index: 3;
 
     input {
@@ -1145,67 +1119,12 @@ button[data-submit-prevention-target] {
 }
 
 .topbar {
-    background: rgba(240, 244, 246, 0.7);
-}
-
-.topbar-link .badge {
-    float: right;
-    margin-top: -1px;
-    margin-left: 3px !important;
-}
-
-.dropdown-menu.filters {
-    width: 100%;
-    min-width: 300px;
-    max-width: 320px;
+    background: rgba($gray-100, 0.7);
 }
 
 // As high as the fields beside it
 .ts-control {
     min-height: $input-height;
-}
-
-.filters {
-    .form-select {
-        padding: 4px 25px 4px 6px;
-        font-size: 12px;
-        min-height: 32px;
-        height: auto;
-        background-position: right 5px center;
-    }
-
-    button {
-        font-size: 12px;
-        height: 32px;
-        padding: 0 10px;
-        line-height: 32px;
-    }
-
-    .form-control {
-        padding: 4px 25px 4px 6px;
-        font-size: 12px;
-        height: 32px;
-        background-position: right 5px center;
-    }
-
-    .ts-control {
-        padding: 4px 20px 4px 4px !important;
-        min-height: auto;
-
-        .clear-button {
-            right: 25px !important;
-            box-shadow: 0 0 2px rgba(0, 0, 0, 0.26);
-        }
-
-        input[type="text"] {
-            min-width: 1px !important;
-        }
-
-        .item {
-            max-width: 99% !important;
-            display: inline-block !important;
-        }
-    }
 }
 
 .brand-filter-wrapper {
@@ -1268,7 +1187,8 @@ button[data-submit-prevention-target] {
     position: absolute;
     top: 0;
     right: 0;
-    background: #fff;
+    background: $white;
+    box-shadow: $shadow-disc; // it floats over the chart
 }
 
 canvas {
@@ -1369,7 +1289,7 @@ canvas {
     padding: .5rem;
     border: 1px solid $border-color;
     border-radius: .5rem;
-    background: #f6f6f7;
+    background: $gray-200;
     transition: border-color .15s;
 }
 
@@ -1465,33 +1385,13 @@ canvas {
 }
 
 .puzzle-summary-times {
-    width: 100%;
-    margin: 0;
-    border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
-
-    th,
-    td {
-        padding: .5rem 0 .5rem 1rem;
-        text-align: right;
-        font-weight: 400;
-        white-space: nowrap;
-        border-bottom: 1px solid $border-color;
-    }
-
-    th:first-child,
-    td:first-child {
-        padding-left: 0;
-        text-align: left;
+    tbody th {
+        color: inherit;
+        font-weight: $font-weight-normal;
     }
 
     thead th {
         padding-top: 0;
-        font-size: .75rem;
-        color: $lb-secondary;
-        // The times stay on one line, a long label takes two (es on a 320 px phone)
-        white-space: normal;
-        vertical-align: bottom;
 
         // The icons of the leaderboard strip above
         .bi,
@@ -1499,10 +1399,6 @@ canvas {
             font-size: .6875rem;
             vertical-align: -.1em;
         }
-    }
-
-    tbody tr:last-child > * {
-        border-bottom: 0;
     }
 }
 
@@ -1536,7 +1432,7 @@ canvas {
     display: block;
     width: 100%;
     height: 2px;
-    background-color: #4b566b;
+    background-color: $gray-700;
     border-radius: 2px;
     transition: all 0.3s ease-in-out;
 }
@@ -1565,6 +1461,7 @@ canvas {
 
 // The "Back to <title>" button (_return_back_button.html.twig): a long event name wraps inside it instead of running
 // off a phone's screen (St. Paul Winter Carnival walk 2026-11-24)
+.btn-back,
 .btn:has(> .ci-arrow-left) {
     max-width: 100%;
     white-space: normal;
@@ -1582,7 +1479,7 @@ canvas {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: rgba($black, 0.6);
     // Over everything fixed on the page - the compact bar ($zindex-sticky - 10) included - under the site header
     // (.sticky-top, $zindex-sticky) and its menus, which stay usable while searching
     z-index: $zindex-sticky - 6;
@@ -1654,7 +1551,7 @@ html.native-app .global-search-shown .global-search-overlay {
 
 // The camera refused or not started (barcode_scanner_controller.js _showCameraProblem) - where the picture would be
 .barcode-scanner-problem {
-    background: #fff;
+    background: $white;
     padding: 1rem;
     border-radius: 8px;
 }
@@ -1690,7 +1587,7 @@ html.native-app .global-search-shown .global-search-overlay {
     height: 180px;
     margin: 0.5rem auto 0.75rem;
     border-radius: 1rem;
-    background: #f3f5f9;
+    background: $gray-200;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1732,7 +1629,7 @@ html.native-app .global-search-shown .global-search-overlay {
 }
 
 .puzzle-picker-draw.is-done .puzzle-picker-draw-caption {
-    color: #fe696a;
+    color: $primary;
     animation: puzzle-picker-fade-up 0.35s ease-out;
 }
 
@@ -1774,7 +1671,7 @@ html.native-app .global-search-shown .global-search-overlay {
     z-index: 20;
     width: 100%;
     margin: 15px 0 0;
-    background: #fff;
+    background: $white;
     padding: 15px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
     border-radius: 8px;
@@ -1784,7 +1681,7 @@ html.native-app .global-search-shown .global-search-overlay {
 }
 
 .search-highlight {
-    background: rgba(254, 64, 66, .1);
+    background: rgba($primary, .1);
     border-radius: 2px;
 }
 
@@ -1840,6 +1737,13 @@ header.sticky-top {
 
     .topbar .topbar-link > .ci-user-circle {
         display: none;
+    }
+}
+
+// The trial label beside "Membership" would push the language menu out of a 390 px phone (de, es, fr, ja)
+@media (max-width: 480px) {
+    .topbar:has(.topbar-link .label-pill) .topbar-feedback-label {
+        @include visually-hidden;
     }
 }
 
@@ -1904,8 +1808,8 @@ $live-dot-red: #e0262d;
 }
 
 .live-dot-light {
-    --live-dot-color: #fff;
-    --live-dot-ring: #{rgba(#fff, .7)};
+    --live-dot-color: #{$white};
+    --live-dot-ring: #{rgba($white, .7)};
 }
 
 @keyframes live-dot-pulse {
@@ -1919,10 +1823,6 @@ $live-dot-red: #e0262d;
     70%, 100% { opacity: 0; transform: scale(2.5); }
 }
 
-.shadow-primary {
-    box-shadow: 0 0 75px -10px rgba(254, 105, 106, .5) !important;
-}
-
 .conversation-unread {
     background-color: rgba($primary, 0.07) !important;
     border-left: 3px solid $primary !important;
@@ -1933,13 +1833,6 @@ $live-dot-red: #e0262d;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
-}
-
-@include media-breakpoint-down(md) {
-    .small-tabs .nav-link {
-        padding: 0.35rem 0.5rem;
-        font-size: 0.85rem;
-    }
 }
 
 // Turbo Drive's loading bar is a 3px strip fixed to the very top of the viewport,

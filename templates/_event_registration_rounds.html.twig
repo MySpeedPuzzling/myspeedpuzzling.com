@@ -7,6 +7,8 @@
 {% if registration.isRegistered %}
     {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: registration.isPaidAhead}, with_context: false) }}
 
+    {# gap-1 and the buttons' own margins: 8px #}
+    <div class="d-flex flex-wrap align-items-start gap-1">
     {% if choice.canChange(registration.isOpen) %}
         <a href="{{ path('choose_registration_rounds', {competitionId: competition_id}) }}" class="btn btn-sm {{ choice.mine is empty ? 'btn-primary' : 'btn-outline-primary' }} me-1 mb-1" data-registration-action>{{ (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans }}</a>
     {% endif %}
@@ -15,16 +17,17 @@
     {% endif %}
     {% set leave_kind = not registration.playerSelfJoined ? 'listed' : (registration.isPaid ? 'paid' : (registration.isWaitlisted ? 'waitlisted' : 'reserved')) %}
     <details class="d-inline-block align-top" data-registration-leave="{{ leave_kind }}">
-        <summary class="btn btn-sm btn-outline-danger mb-1">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : (leave_kind == 'listed' ? 'competition.join.leave' : 'competition_registration.card.cancel'))|trans }}</summary>
+        <summary class="btn btn-sm btn-delete mb-1">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : (leave_kind == 'listed' ? 'competition.join.leave' : 'competition_registration.card.cancel'))|trans }}</summary>
         <div class="border border-danger-subtle rounded p-2 mt-2 small">
             <p class="mb-2">{{ ('round_registration.card.leave.' ~ (leave_kind == 'listed' and registration.isPaid ? 'listed_paid' : leave_kind))|trans }}</p>
             <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
                 {% if registration.playerSelfJoined %}{% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}{% endif %}
-                <button type="submit" class="btn btn-sm btn-danger">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
+                <button type="submit" class="btn btn-sm btn-delete">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
             </form>
         </div>
     </details>
+    </div>
 {% elseif registration.isOpen %}
     {% if choice.offeredCount > 0 %}
         <p class="small mb-2">{{ 'round_registration.card.on_offer'|trans({'%count%': choice.offeredCount}) }}{% if not registration.isFull and choice.openCount < choice.offeredCount %} {{ 'round_registration.card.with_places'|trans({'%count%': choice.openCount}) }}{% endif %}</p>

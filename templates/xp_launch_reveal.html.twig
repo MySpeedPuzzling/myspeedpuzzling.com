@@ -45,11 +45,11 @@
 
                 {% if level_revealed %}
                     {# The level was the modal's moment - this is the achievements' chapter #}
-                    <h1 class="h3 mb-2">{{ 'xp.reveal.achievements_title'|trans }}</h1>
+                    <h1 class="page-title mb-2">{{ 'xp.reveal.achievements_title'|trans }}</h1>
                     <p class="text-body-secondary">{{ 'xp.reveal.achievements_intro'|trans }}</p>
                     <p class="xpl-waiting">{{ 'xp.reveal.achievements_waiting'|trans({'%count%': badges_count}) }}</p>
                 {% else %}
-                    <h1 class="h3 mb-2">{{ 'xp.reveal.title'|trans }}</h1>
+                    <h1 class="page-title mb-2">{{ 'xp.reveal.title'|trans }}</h1>
                     <p class="text-body-secondary">{{ 'xp.reveal.intro'|trans }}</p>
                     <p class="xpl-waiting">{{ 'xp.reveal.waiting'|trans({'%count%': badges_count}) }}</p>
                 {% endif %}
@@ -77,7 +77,7 @@
                     </span>
                     <span class="xpl-progress" data-xp-launch-reveal-target="progress"></span>
                     <span class="xpl-bar-end">
-                        <button type="button" class="btn btn-sm btn-link xpl-skip" data-action="xp-launch-reveal#skip">
+                        <button type="button" class="btn btn-quiet btn-sm xpl-skip" data-action="xp-launch-reveal#skip">
                             {{ 'xp.reveal.skip'|trans }}
                         </button>
                     </span>
@@ -138,7 +138,7 @@
             </section>
 
             <section class="xpl-summary" hidden data-xp-launch-reveal-target="summary">
-                <h2 class="h4 mb-3" tabindex="-1" data-xp-launch-reveal-target="summaryHeading">{{ 'xp.reveal.summary_title'|trans }}</h2>
+                <h2 class="part-title mb-3" tabindex="-1" data-xp-launch-reveal-target="summaryHeading">{{ 'xp.reveal.summary_title'|trans }}</h2>
 
                 <svg class="xpl-medallion" viewBox="0 0 300 300" role="img" aria-label="{{ 'xp.reveal.stage_done'|trans({'%level%': level}) }}">
                     {{ reveal.level_medallion(xp_profile, 'xpl-arc-summary') }}
@@ -185,7 +185,7 @@
                stands, what makes it grow, and what is next #}
             <section class="xpl-summary">
                 {{ include('_page_crumbs.html.twig', crumbs) }}
-                <h1 class="h3 mb-2">{{ 'xp.reveal.level_title'|trans({'%level%': level}) }}</h1>
+                <h1 class="page-title mb-2">{{ 'xp.reveal.level_title'|trans({'%level%': level}) }}</h1>
                 <p class="text-body-secondary">{{ 'xp.reveal.level_intro'|trans }}</p>
 
                 <svg class="xpl-medallion xpl-medallion-lg" viewBox="0 0 300 300" role="img" aria-label="{{ 'xp.reveal.stage_done'|trans({'%level%': level}) }}">

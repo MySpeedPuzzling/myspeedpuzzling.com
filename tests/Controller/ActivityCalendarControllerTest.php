@@ -8,9 +8,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 final class ActivityCalendarControllerTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
+
     public function testAnonymousUserCanAccessPublicPlayerCalendar(): void
     {
         $browser = self::createClient();
@@ -76,5 +79,18 @@ final class ActivityCalendarControllerTest extends WebTestCase
         $browser->request('GET', '/en/activity-calendar/' . PlayerFixture::PLAYER_PRIVATE);
 
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The same words on everybody's calendar and for every reason (nothing solved, a result without its day, one that waits) -
+     * they speak about the calendar and never hint at something hidden
+     */
+    public function testADayWithoutAPuzzleSaysSo(): void
+    {
+        $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'year' => 2016, 'month' => 2], self::createClient());
+        $calendar->call('selectDay', ['date' => '2016-02-10']);
+
+        self::assertSame('No puzzles in the calendar on this day.', $calendar->render()->crawler()->filter('[data-testid="calendar-day-empty"]')->text());
+        self::assertSame('No puzzles in the calendar this month.', $calendar->render()->crawler()->filter('[data-testid="calendar-month-empty"]')->text());
     }
 }

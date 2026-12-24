@@ -37,39 +37,40 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 2}) }}
 
 <div class="mx-auto" style="max-width: 560px;" data-testid="import-row-page" data-import-flow-screen="row" data-state="{{ detail.state }}">
-    <h1 class="h4 mb-1">{{ 'data_import.row.title'|trans({'%number%': detail.row.rowNumber|format_number}) }}</h1>
+    <h1 class="page-title mb-1">{{ 'data_import.row.title'|trans({'%number%': detail.row.rowNumber|format_number}) }}</h1>
     <p class="text-muted fs-sm text-break">{{ sheet_name }}</p>
 
     {% if detail.state == 'left_out' %}
-        <p class="alert alert-info fs-sm" data-testid="import-row-left-out">{{ 'data_import.row.left_out_note'|trans }}</p>
+        {{ include('_notice.html.twig', {kind: 'info', text: 'data_import.row.left_out_note'|trans, testid: 'import-row-left-out'}, with_context = false) }}
     {% elseif detail.row.kind != 'not_a_puzzle' %}
         {{ include('data_import/_parsed_row.html.twig', {row: detail.row}, with_context = false) }}
     {% endif %}
 
     {% if held_row %}
         {# A row of a sheet whose columns were guessed: nothing to fix here - the sheet is checked first #}
-        <div class="alert alert-warning fs-sm" data-testid="import-row-columns-open">
-            <p class="mb-2">{{ 'data_import.row.columns_open'|trans }}</p>
-            <a href="{{ path('data_import_sheet', {importId: import.importId, sheetId: detail.sheetId}) }}" class="btn btn-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-row-check-columns">
-                <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'data_import.flow.primary.check_first'|trans }}
-            </a>
-        </div>
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            icon: 'bi-eye',
+            text: 'data_import.row.columns_open'|trans,
+            button: {url: path('data_import_sheet', {importId: import.importId, sheetId: detail.sheetId}), label: 'data_import.flow.primary.check_first'|trans, attributes: {'data-testid': 'import-row-check-columns'}},
+            testid: 'import-row-columns-open',
+        }, with_context = false) }}
     {% elseif not detail.canBeAnswered %}
-        <p class="alert alert-warning fs-sm" data-testid="import-row-not-answerable">{{ 'data_import.row.not_answerable'|trans }}</p>
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'data_import.row.not_answerable'|trans, testid: 'import-row-not-answerable'}, with_context = false) }}
     {% else %}
         {% if form_error is not null %}
-            <p class="alert alert-danger fs-sm" role="alert" data-testid="import-row-form-error">{{ 'data_import.to_fix.error.refused'|trans }}</p>
+            <div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: 'data_import.to_fix.error.refused'|trans, testid: 'import-row-form-error'}, with_context = false) }}</div>
         {% endif %}
 
         {% if detail.state != 'left_out' and fields is not empty %}
-            <form action="{{ save_url }}" method="post" class="card card-body shadow-sm my-3" data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock" data-testid="import-row-form">
+            <form action="{{ save_url }}" method="post" class="card card-body my-3" data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock" data-testid="import-row-form">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 <input type="hidden" name="stamp" value="{{ detail.stamp }}">
                 {% if origin is not null %}<input type="hidden" name="return" value="{{ origin.url }}">{% endif %}
 
                 {% for field in fields %}
                     <div class="{{ loop.last ? 'mb-3' : 'mb-3 pb-3 border-bottom' }}" data-testid="import-row-field" data-field="{{ field.field }}"{% if field.canBeUntimed %} data-controller="data-import-no-time"{% endif %}>
-                        <label for="row-field-{{ field.field }}" class="form-label fw-medium mb-1">{{ ('data_import.columns.field.' ~ field.field)|trans }}</label>
+                        {{ include('form/_label.html.twig', {words: ('data_import.columns.field.' ~ field.field)|trans, for: 'row-field-' ~ field.field}, with_context: false) }}
                         <div class="fs-sm text-muted text-break mb-1" id="row-field-help-{{ field.field }}">
                             {{ 'data_import.row.in_file'|trans }}
                             {% if field.original != '' %}<mark class="px-1 rounded" data-testid="import-row-original">{{ field.original }}</mark>{% else %}<span data-testid="import-row-original">{{ 'data_import.row.empty_cell'|trans }}</span>{% endif %}
@@ -95,17 +96,20 @@
                             described_by: 'row-field-help-' ~ field.field,
                         }, with_context = false) }}
                         {% if field.error is not null %}
-                            <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-row-error">{{ ('data_import.to_fix.error.' ~ field.error)|trans }}</div>
+                            {{ include('form/_error.html.twig', {words: ('data_import.to_fix.error.' ~ field.error)|trans, attributes: {role: 'alert', 'data-testid': 'import-row-error'}}, with_context: false) }}
                         {% endif %}
                         {% set hint = ('data_import.to_fix.hint.' ~ field.input)|trans %}
                         {% if hint != 'data_import.to_fix.hint.' ~ field.input %}<div class="form-text">{{ hint }}</div>{% endif %}
                         {% if field.canBeUntimed %}
                             {# Offered only where it can not make a row of a shelf a result by itself (ImportRowSheet). Ticked: the time's input is switched off (data_import_no_time_controller.js) and the row is a result without a time; without a script the tick still wins over what is typed #}
-                            <label class="d-flex align-items-center gap-2 mt-2 mb-0" style="min-height: 44px; cursor: pointer;" for="row-no-time" data-testid="import-row-no-time-label">
-                                <input type="checkbox" class="form-check-input m-0 flex-shrink-0" style="width: 22px; height: 22px;" id="row-no-time" name="no_time" value="1"{{ field.noTime ? ' checked' : '' }}
-                                       data-data-import-no-time-target="toggle" data-action="data-import-no-time#toggle" data-testid="import-row-no-time">
-                                <span>{{ 'data_import.row.no_time'|trans }}</span>
-                            </label>
+                            {{ include('form/_choice.html.twig', {
+                                id: 'row-no-time',
+                                name: 'no_time',
+                                words: 'data_import.row.no_time'|trans,
+                                checked: field.noTime,
+                                input_attributes: {'data-data-import-no-time-target': 'toggle', 'data-action': 'data-import-no-time#toggle', 'data-testid': 'import-row-no-time'},
+                                label_attributes: {'data-testid': 'import-row-no-time-label'},
+                            }, with_context: false) }}
                         {% endif %}
                     </div>
                 {% endfor %}
@@ -133,7 +137,7 @@
                     </button>
                 {% endif %}
             {% else %}
-                <button type="submit" name="action" value="leave_out" class="btn btn-link px-0 text-wrap" style="min-height: 44px;" data-testid="import-row-leave-out">
+                <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-row-leave-out">
                     <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.row.leave_out'|trans }}
                 </button>
             {% endif %}

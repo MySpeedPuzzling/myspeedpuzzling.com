@@ -341,6 +341,14 @@ readonly final class PlayerProfile
     /**
      * Fraction (0.0–1.0) toward the next level, 1.0 at the top level - the XP ring's arc.
      */
+    /**
+     * The account's e-mail notice stands above the page (_account_notices.html.twig): the page's tips and offers wait
+     */
+    public function emailNeedsAttention(): bool
+    {
+        return $this->emailUndeliverable !== null || $this->emailVerificationReminder;
+    }
+
     public function mainCollectionLook(): CollectionLook
     {
         return CollectionLook::ofMainCollection($this->collectionIcon, $this->collectionColor);

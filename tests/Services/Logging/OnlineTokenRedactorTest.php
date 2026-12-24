@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class OnlineTokenRedactorTest extends TestCase
 {
     private const string TOKEN = '2ConnectedTestCupToken';
+    private const string PROGRAM_TOKEN = 'aB3_-aB3_-aB3_-aB3_-aB3_-aB3_-aB3_-aB3_-xyz';
 
     /**
      * @return iterable<string, array{string, string}>
@@ -63,6 +64,19 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the venue QR address URL-encoded' => ['/login?return=%2Fen%2Fplay%2Friverbend%3Fk%3D' . self::TOKEN, '/login?return=%2Fen%2Fplay%2Friverbend%3Fk%3D[redacted]'];
         yield 'the venue QR address encoded twice' => ['/login?return=%2Fx%3Freturn%3D%252Fplay%252Friverbend%253Fk%253D' . self::TOKEN, '/login?return=%2Fx%3Freturn%3D%252Fplay%252Friverbend%253Fk%253D[redacted]'];
         yield 'another parameter ending in k' => ['/en/puzzle?pack=' . self::TOKEN, '/en/puzzle?pack=' . self::TOKEN];
+        // The Broadcast's program link for OBS (BroadcastLinkToken: 43 characters of base64url, `-` and `_` too)
+        yield 'the program page' => ['https://myspeedpuzzling.com/program/' . self::PROGRAM_TOKEN . '?lang=cs', 'https://myspeedpuzzling.com/program/[redacted]?lang=cs'];
+        yield 'its state' => ['GET /program/' . self::PROGRAM_TOKEN . '/state?page=x', 'GET /program/[redacted]/state?page=x'];
+        yield 'the program page JSON-escaped' => ['{"programUrl":"https:\/\/x\/program\/' . self::PROGRAM_TOKEN . '"}', '{"programUrl":"https:\/\/x\/program\/[redacted]"}'];
+        yield 'the program page URL-encoded' => ['/login?return=%2Fprogram%2F' . self::PROGRAM_TOKEN, '/login?return=%2Fprogram%2F[redacted]'];
+        yield 'another program path' => ['/en/program-of-events/' . self::PROGRAM_TOKEN, '/en/program-of-events/' . self::PROGRAM_TOKEN];
+        // The personal page of a registration without an account (GuestRegistrationLinks)
+        yield 'the registration link' => ['https://myspeedpuzzling.com/en/registration/' . self::TOKEN . '?x', 'https://myspeedpuzzling.com/en/registration/[redacted]?x'];
+        yield 'the registration link in Czech, URL-encoded' => ['/login?return=%2Fregistrace%2F' . self::TOKEN, '/login?return=%2Fregistrace%2F[redacted]'];
+        yield 'every kind of link in one text' => [
+            '/ja/registration/' . self::TOKEN . ' /play/riverbend?k=' . self::TOKEN . ' /program/' . self::PROGRAM_TOKEN . ' /g/' . self::TOKEN . ' /delete-account/' . self::TOKEN,
+            '/ja/registration/[redacted] /play/riverbend?k=[redacted] /program/[redacted] /g/[redacted] /delete-account/[redacted]',
+        ];
     }
 
     #[DataProvider('texts')]
@@ -223,6 +237,25 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame([self::TOKEN, 'AnonymousTestCupToken2'], $known);
         self::assertSame('param [redacted]', $redactor->redact('param ' . self::TOKEN, $known));
+    }
+
+    /**
+     * On the program page's own requests (`online_program*`) its token is redacted wherever it stands; the token's
+     * shape is needed (a 404 for a made-up `short` redacts nothing)
+     */
+    public function testTheCurrentProgramLinksTokenIsRedactedAnywhere(): void
+    {
+        foreach ([self::PROGRAM_TOKEN => '[redacted]', 'short' => 'short'] as $token => $redacted) {
+            $requestStack = new RequestStack();
+            $request = Request::create('/program/' . $token . '/state');
+            $request->attributes->set('_route', 'online_program_state');
+            $request->attributes->set('token', $token);
+            $requestStack->push($request);
+
+            self::assertSame('link ' . $redacted, (new OnlineTokenRedactor($requestStack))->redact('link ' . $token), $token);
+        }
+
+        self::assertSame([self::PROGRAM_TOKEN], (new OnlineTokenRedactor(new RequestStack()))->tokensIn(['url' => '/program/' . self::PROGRAM_TOKEN . '/key']));
     }
 
     public function testAnExceptionsMessagesTellTheirTokens(): void

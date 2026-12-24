@@ -91,7 +91,7 @@ Add the missing `ja` disallow block; remove Yandex-only `Clean-param`; add `Disa
 - Unify brand string to **"MySpeedPuzzling"** in og:title suffix + og:site_name.
 - Fix raw `&nbsp;` piped through `|raw` into puzzle-detail `<title>`/og:title (use a plain space).
 - `avatar_small` imgproxy preset doesn't exist → supporter avatars 404 in production. Use `avatar` preset or add `avatar_small=rs:fit:100:100`.
-- Noindex thin fragment fallbacks: `rating/player_ratings.html.twig` full-page fallback → redirect to profile (pattern in `PuzzleQrCodeModalController`); pending-proposals fallback → noindex; error pages should emit `noindex` robots meta.
+- Noindex thin fragment fallbacks: pending-proposals fallback → noindex; error pages should emit `noindex` robots meta.
 - `puzzle_detail_qr` duplicate URL set → make it redirect (301) to `puzzle_detail`, or canonical to it.
 
 ---

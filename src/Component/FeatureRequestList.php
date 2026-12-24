@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\FeatureRequestOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeatureRequestStatus;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -63,5 +64,21 @@ final class FeatureRequestList
         $this->cachedItems = $this->getFeatureRequests->findAll($statusEnum, $authorId, $sort);
 
         return $this->cachedItems;
+    }
+
+    /**
+     * What narrows the list; the order is no filter. "My requests" does nothing for a guest.
+     */
+    public function getActiveFiltersCount(): int
+    {
+        return (FeatureRequestStatus::tryFrom($this->status) !== null ? 1 : 0)
+            + ($this->my && $this->retrieveLoggedUserProfile->getProfile() !== null ? 1 : 0);
+    }
+
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->status = '';
+        $this->my = false;
     }
 }

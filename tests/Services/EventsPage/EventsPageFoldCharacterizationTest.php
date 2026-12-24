@@ -26,7 +26,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  * names of every row, organization names): whatever remembers those folds, the page must come out byte for byte the
  * same - the shipped search index (`x`), the places (a city left out when it holds the country's name, localised or
  * English) and the order of everything sorted by folded name. The expected output is a snapshot of the page as it was
- * built before the folds were remembered (events-page-fold-snapshot.txt).
+ * built before the folds were remembered (events-page-fold-snapshot.txt); its page hashes were renewed once, when the date
+ * tile lost its colour (`DateLeaf::$tone`, 2026-12-24) - nothing else in the pages differed.
  */
 final class EventsPageFoldCharacterizationTest extends TestCase
 {

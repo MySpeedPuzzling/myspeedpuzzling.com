@@ -39,6 +39,6 @@ final class PuzzleDetailLeaderboardTest extends WebTestCase
         // ...but still counted and reachable, through buttons only
         self::assertStringContainsString('Solo 101', $crawler->filter('.puzzle-category-types')->text());
         self::assertSame('Show 1 more', trim($crawler->filter('button[data-live-action-param="showMore"]')->text()));
-        self::assertSame('Show all (101)', trim($crawler->filter('button[data-live-action-param="showAll"]')->text()));
+        self::assertSame('100 of 101', trim($crawler->filter('.show-more [data-show-more-count]')->text()));
     }
 }

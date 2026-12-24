@@ -14,7 +14,7 @@
 #}
 {% set managed = registration is not null %}
 {% set register_csrf_id = constant('SpeedPuzzling\\Web\\Controller\\JoinCompetitionController::REGISTER_CSRF_PREFIX') ~ competition_id %}
-<div class="card border-primary shadow-sm mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
+<div class="card shadow-sm mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
     <div class="card-body p-3">
         <h3 class="h6 mb-2">{{ 'participant_linking.find.card_title'|trans }}</h3>
         <p class="mb-0 fw-semibold" data-participant-claim-name>
@@ -29,17 +29,15 @@
                 {% if registration.isRegistered and registration.playerSelfJoined %}
                     {# The viewer's own registration (the waitlist) is let go of - said first, a paid one only on a yes #}
                     {% if registration.isPaid %}
-                        <div class="alert alert-warning small py-2" role="alert" data-registration-release="paid">
-                            <p class="mb-2">{{ 'competition_registration.join.releases_paid'|trans }}</p>
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="claim-release-paid" required>
-                                <label class="form-check-label" for="claim-release-paid">{{ 'competition_registration.join.releases_paid_confirm'|trans }}</label>
-                            </div>
+                        <div class="mb-3" role="alert" data-registration-release="paid">
+                            {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'competition_registration.join.releases_paid'|trans, words: 'competition_registration.join.releases_paid_confirm'|trans} only %}
+                                {% block body %}
+                                    {{ include('form/_choice.html.twig', {id: 'claim-release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
+                                {% endblock %}
+                            {% endembed %}
                         </div>
                     {% else %}
-                        <div class="alert alert-info small py-2" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">
-                            {{ (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans }}
-                        </div>
+                        <div class="mb-3" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans}, with_context = false) }}</div>
                     {% endif %}
                 {% endif %}
             {% endif %}

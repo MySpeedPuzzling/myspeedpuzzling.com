@@ -11,14 +11,21 @@
 
 {% block content %}
     <div class="container py-3 rc-mine">
-        <h1 class="h3 mb-2">{{ 'result_comments.mine.title'|trans }}</h1>
-        <p class="text-muted fs-sm">{{ 'result_comments.mine.intro'|trans }}</p>
-        {% if comments is empty %}
-            <p class="text-muted">{{ 'result_comments.mine.empty'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'result_comments.mine.title'|trans }}</h1>
+        <p class="page-intro">{{ 'result_comments.mine.intro'|trans }}</p>
+        {% if comments is empty and page > 1 %}
+            {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
+        {% elseif comments is empty %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'people',
+                title: 'nothing_here.comments.title'|trans,
+                text: 'nothing_here.comments.text'|trans,
+                button: {url: path('recent_activity'), label: 'nothing_here.comments.button'|trans},
+            }, with_context = false) }}
         {% else %}
             <ul class="list-unstyled rc-mine-list">
                 {% for comment in comments %}
-                    <li class="rc-mine-item card card-body shadow-sm mb-2" id="my-comment-{{ comment.id }}">
+                    <li class="rc-mine-item card card-body mb-2" id="my-comment-{{ comment.id }}">
                         <p class="fs-sm text-muted mb-1">
                             {%- if comment.puzzleName is not null -%}
                                 {#- The date never breaks inside itself (a no-break space between its parts) -#}
@@ -49,9 +56,11 @@
                     </li>
                 {% endfor %}
             </ul>
-            {% if has_more %}
-                <a class="btn btn-outline-primary btn-sm" href="{{ path('result_comments_mine', {offset: next_offset}) }}">{{ 'result_comments.mine.more'|trans }}</a>
-            {% endif %}
         {% endif %}
+        {{ include('_page_numbers.html.twig', {
+            page: page,
+            previous: page > 1 ? path('result_comments_mine', {offset: previous_offset ?: null}) : null,
+            next: has_more ? path('result_comments_mine', {offset: next_offset}) : null,
+        }, with_context = false) }}
     </div>
 {% endblock %}

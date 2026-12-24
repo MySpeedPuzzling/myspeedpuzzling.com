@@ -43,7 +43,7 @@ final class MarketplaceAtEventsTest extends WebTestCase
         self::assertMatchesRegularExpression('/^Puzzle Swap Fair — .+ · Olomouc — 2 coming · 10 to ask$/u', $options->eq(2)->text());
 
         self::assertCount(0, $crawler->filter('[data-testid="marketplace-event-context"]'));
-        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="marketplace-seller-country"]')->attr('class'));
+        self::assertCount(1, $crawler->filter('[data-filter-part="country"]'));
     }
 
     public function testTheSelectIsHiddenWhenNoSellerGoesAnywhere(): void
@@ -76,8 +76,8 @@ final class MarketplaceAtEventsTest extends WebTestCase
         self::assertSame(self::FAIR, $crawler->filter('#marketplaceEventFilter option[selected]')->attr('value'));
 
         // Shipping filters are off
-        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="marketplace-ship-to-my-country"]')->attr('class'));
-        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="marketplace-seller-country"]')->attr('class'));
+        self::assertCount(0, $crawler->filter('[data-filter-part="ship"], [data-filter-part="country"], .filter-part-note'));
+        self::assertCount(0, $crawler->filter('[data-filter-opens="country"]'));
 
         // One list: the 2 they are bringing, the divider, the 10 to ask for
         $cards = $crawler->filter('[id^="marketplace-listing-"]');

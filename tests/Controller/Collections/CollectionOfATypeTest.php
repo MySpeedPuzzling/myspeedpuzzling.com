@@ -260,7 +260,7 @@ final class CollectionOfATypeTest extends WebTestCase
         $browser = $this->owner('practice');
         $add = '/en/collections/' . PuzzleFixture::PUZZLE_9000 . '/add';
         $form = ['collection_puzzle_action_form' => ['collection' => self::LIST, 'collectionVisibility' => 'private']];
-        $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html'];
+        $stream = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html'];
 
         // From the wishlist: the wish stays. After a result: the offer to add it to the own ones stays
         foreach (['list' => 'library-wishlist-' . PuzzleFixture::PUZZLE_9000, 'recap' => 'In your collection'] as $context => $gone) {

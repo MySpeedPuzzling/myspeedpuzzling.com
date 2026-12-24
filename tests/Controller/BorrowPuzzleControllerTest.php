@@ -33,6 +33,7 @@ final class BorrowPuzzleControllerTest extends WebTestCase
         $form['borrow_puzzle_form[ownerCode]'] = '#player1';
 
         $browser->submit($form, [], [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
         ]);
 
@@ -56,6 +57,7 @@ final class BorrowPuzzleControllerTest extends WebTestCase
         $form['borrow_puzzle_form[ownerCode]'] = '#player1';
 
         $browser->submit($form, [], [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
         ]);
 

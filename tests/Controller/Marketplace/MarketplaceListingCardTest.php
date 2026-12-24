@@ -207,7 +207,7 @@ final class MarketplaceListingCardTest extends WebTestCase
             ->selectButton('Confirm Reservation')
             ->form(['mark_as_reserved_form[reservedForInput]' => '#player1']);
 
-        $browser->submit($form, serverParameters: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        $browser->submit($form, serverParameters: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
         self::assertResponseIsSuccessful();
 
         // The streams hand over the listing alone: the card stands without difficulty, estimate, event or return address

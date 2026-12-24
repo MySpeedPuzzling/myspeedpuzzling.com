@@ -239,8 +239,7 @@ final class AddPuzzleToCollectionController extends AbstractController
                 return $this->notAdded($request, $puzzleId, $this->translator->trans('collections.flash.collection_unavailable'));
             }
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            if (self::answersWithStream($request)) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
@@ -285,7 +284,7 @@ final class AddPuzzleToCollectionController extends AbstractController
                 return $this->render('collections/_stream.html.twig', $templateParams);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $message);
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
@@ -336,12 +335,23 @@ final class AddPuzzleToCollectionController extends AbstractController
     }
 
     /**
+     * The window, and the one-tap button of the page after a saved result (components/AddToCollectionCta.html.twig), which
+     * is replaced where it stands. Turbo asks for a stream on every form, and the full page answered with one stays on its
+     * filled-in form (.claude/rules/frontend.md) - it is redirected.
+     */
+    private static function answersWithStream(Request $request): bool
+    {
+        return TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()
+            && ($request->headers->get('Turbo-Frame') === 'modal-frame' || $request->request->getString('context') === 'recap');
+    }
+
+    /**
      * Nothing was added: say so where the visitor is. A redirect answered into the modal frame
-     * would only close the modal silently, so Turbo requests get a warning toast instead.
+     * would only close the modal silently, so the window gets a warning toast instead.
      */
     private function notAdded(Request $request, string $puzzleId, string $message): Response
     {
-        if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        if (self::answersWithStream($request)) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('collections/_not_added_stream.html.twig', [

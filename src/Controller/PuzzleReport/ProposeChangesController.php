@@ -215,7 +215,8 @@ final class ProposeChangesController extends AbstractController
         if (!$hasChanges) {
             $warningMessage = $this->translator->trans('puzzle_report.flash.no_changes');
 
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 return $this->render('puzzle-report/_stream.html.twig', [
@@ -252,7 +253,8 @@ final class ProposeChangesController extends AbstractController
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);
 
-        if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('puzzle-report/_stream.html.twig', [

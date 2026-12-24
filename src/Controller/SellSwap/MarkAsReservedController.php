@@ -140,8 +140,9 @@ final class MarkAsReservedController extends AbstractController
                 return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
             }
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
+            // filled-in form (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
@@ -235,7 +236,7 @@ final class MarkAsReservedController extends AbstractController
                 return $this->render('sell-swap/_stream.html.twig', $templateParams);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $this->translator->trans('sell_swap_list.reserved.success'));
 
             return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);

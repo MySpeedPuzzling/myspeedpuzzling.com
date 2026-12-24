@@ -77,7 +77,7 @@ final class SellSwapListCardTest extends WebTestCase
         $form = $browser->request('GET', self::OFFER . '/reserve?context=list', server: ['HTTP_TURBO_FRAME' => 'modal-frame'])
             ->selectButton('Confirm Reservation')
             ->form(['mark_as_reserved_form[reservedForInput]' => '#player1']);
-        $browser->submit($form, serverParameters: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        $browser->submit($form, serverParameters: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
         self::assertResponseIsSuccessful();
 
         $card = $this->streamedCard($browser);

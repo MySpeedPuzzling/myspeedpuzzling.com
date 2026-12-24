@@ -2942,6 +2942,12 @@ const scenarios = {
         one.page.plan(following);
         one.page.tick();
         assert.deepEqual([one.applied.at(-1).hall, one.applied.at(-1).publish, one.applied.at(-1).hostVideo], ['screen', false, false]);
+        // "Participants see each other" on: still the stage alone - never the participants' strip (review of #1398)
+        const seeing = state({ seeEachOther: true, startedAtMs: START, stoppedAtMs: START + MINUTE });
+        const followingSeeing = { ...following, state: { ...seeing, team: { id: 'team-1' } }, view: deriveView(seeing, at) };
+        one.page.plan(followingSeeing);
+        one.page.tick();
+        assert.deepEqual([one.applied.at(-1).hall, one.applied.at(-1).strip], ['screen', false], 'no strip on a phone watching the stage only');
         one.page.watchStage(false);
         one.page.plan(following);
         one.page.tick();

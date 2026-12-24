@@ -208,6 +208,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
     let joinedInvite = null;
     let answering = false;
+    // The invitation's window is being closed by this page (its `close` event is then no "Not now")
+    let closingPrompt = false;
 
     const make = (tag, className = '') => {
         const node = element.ownerDocument.createElement(tag);
@@ -305,14 +307,27 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const promptTruth = make('p', 'compete-stage-prompt__truth');
         const promptActions = make('div', 'compete-stage-prompt__actions');
         prompt.append(promptTitle, promptTruth, promptActions);
-        // Closed by the person (Escape, Android's Back): "Not now" for this page - the invitation lapses by itself
-        prompt.addEventListener('cancel', (event) => {
-            event.preventDefault();
+        // Closed by the person - Escape (`cancel`), Android's Back (native_overlay_controller.js calls close()): "Not now",
+        // which frees the place. Never left closed with the invitation still held and no way to Join
+        const declineOnClose = () => {
             const inviteId = parts?.promptInvite ?? null;
 
             if (inviteId !== null && !answering) {
                 answer(inviteId, 'decline');
             }
+        };
+        prompt.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            declineOnClose();
+        });
+        prompt.addEventListener('close', () => {
+            if (closingPrompt) {
+                closingPrompt = false;
+
+                return;
+            }
+
+            declineOnClose();
         });
         element.replaceChildren(card, guest, prompt);
 
@@ -460,6 +475,14 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             return;
         }
 
+        // The last open window of the page, so Android's Back (the last `dialog[open]`) answers it first - inside `.compete`,
+        // whose colours it takes
+        const root = element?.closest?.('.compete') ?? null;
+
+        if (root !== null && root.lastElementChild !== prompt) {
+            root.append(prompt);
+        }
+
         try {
             prompt.show();
         } catch (e) {
@@ -474,9 +497,14 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             return;
         }
 
+        // Our own close (answered, gone, unmounted) is no "Not now": the `close` event comes after, as a task of its own -
+        // its listener takes the mark back
+        closingPrompt = true;
+
         try {
             prompt.close();
         } catch (e) {
+            closingPrompt = false;
             prompt.removeAttribute('open');
         }
     };
@@ -564,13 +592,15 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const puzzles = filmingOnly() ? [] : layout.puzzles.map((tile) => tile.video);
 
         // The page's video receives what the layout shows - and whose voices are heard, even when nothing shows; standing on
-        // the stage, this device goes out for it (as of the read that said so)
-        const standing = !filmingOnly() && guestPlace(lastRead, context?.participantId ?? null)?.kind === 'on';
+        // the stage, this device goes out for it (as of the read that said so). Two paired devices: the filming one shows no
+        // stage and receives none of it, but it holds the camera role - it is the one that publishes camera and microphone
+        // for the stage (the runtime's standsNow()); the other one shows the guest line
+        const standing = guestPlace(lastRead, context?.participantId ?? null)?.kind === 'on';
 
         try {
             page?.stage?.({
-                cameras: layout.videos.cameras,
-                screen: layout.videos.screen,
+                cameras: filmingOnly() ? [] : layout.videos.cameras,
+                screen: filmingOnly() ? null : layout.videos.screen,
                 live: stage?.live === true,
                 container: parts.videoBox,
                 puzzles,
@@ -977,8 +1007,10 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 // Gone already
             }
 
-            // The invitation's window goes with the panel (never left open over the next screen)
+            // The invitation's window goes with the panel (never left open over the next screen) - also from the end of
+            // `.compete`, where it stands while open
             closePrompt();
+            parts?.prompt?.remove?.();
             element?.replaceChildren();
             element = null;
             parts = null;

@@ -1373,6 +1373,45 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    // Review of #1398: Android's Back calls close() on the last open window (native_overlay_controller.js) - never a
+    // closed prompt with the place still held and no Join anywhere
+    'Android\'s Back on the invitation (its `close`) is "Not now": the place is freed; the page\'s own close is not': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 3 } };
+        const setup = setUpPanel({ answers: [invited, { stage: { status: 'declined' } }] });
+        setup.context.participantId = 'abc';
+        setup.element.ownerDocument.querySelector = () => null;
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt.getAttribute('open') !== null, 'shown');
+        const before = setup.log.urls.filter((url) => url.endsWith('/stage/answer')).length;
+        prompt.fire('close');
+        await setup.timers.advance(0);
+        assert.equal(setup.log.urls.filter((url) => url.endsWith('/stage/answer')).length, before + 1, 'Back answered "Not now"');
+        setup.panel.unmount();
+    },
+
+    // Review of #1398: two paired devices - the filming one shows no stage, but it is the one with the camera role
+    'a guest with two devices: the filming one goes out for the stage (standing, nothing received), the other one shows the line': async () => {
+        const standing = { stage: stage({ layout: 'call', guests: ['abc'], spotlight: [{ kind: 'participant', id: 'abc', video: 'p:own' }] }), me: { invite: null, audience: 2 } };
+        const camera = setUpPanel({ answers: [standing], look: 'camera' });
+        camera.context.participantId = 'abc';
+        camera.panel.mount(camera.element, camera.context);
+        await camera.timers.advance(0);
+        assert.equal(camera.panel.isShown(), false, 'no stage on the filming device');
+        assert.deepEqual([camera.video.last().standing, camera.video.last().cameras, camera.video.last().screen], [true, [], null], 'it publishes for the stage, receives none of it');
+        camera.panel.unmount();
+
+        const controls = setUpPanel({ answers: [standing], look: 'controls' });
+        controls.context.participantId = 'abc';
+        controls.context.tc = (key, count) => `${key}:${count}`;
+        controls.panel.mount(controls.element, controls.context);
+        await controls.timers.advance(0);
+        const line = controls.element.find(byClass('compete-live-stage__guest'));
+        assert.equal(line.hidden, false, 'the other device says they are on the stage');
+        controls.panel.unmount();
+    },
+
     'nobody else watches yet: the truth without "0 watching", and the guest line without a count': async () => {
         const invited = { stage: stage(), me: { invite: 'inv-1', audience: 0 } };
         const setup = setUpPanel({ answers: [invited, invited] });

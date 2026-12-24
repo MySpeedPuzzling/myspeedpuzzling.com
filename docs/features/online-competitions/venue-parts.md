@@ -1698,7 +1698,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 - **Standing there**: the stage panel hands the runtime `standing` + `standingAsOfMs` (the read that said so started
   after the hall's join - `standsNow()`, the same rule as the lounge's camera and microphone); the camera device then
   publishes camera and microphone for the stage, and `compete_video_page.js` keeps the camera running
-  (`stageHoldsCamera`).
+  (`stageHoldsCamera`). Two paired devices: the filming one shows no stage and receives none of it, but gets `standing`
+  - it holds the camera role, so it is the one on air; the other device shows the guest line.
 - **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
   every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
   standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
@@ -1707,7 +1708,9 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   A presence error counts 0, logged at info.
 - **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
   above the result's window (z-index 1075 over 1070): "The hosts ask you to the stage." + "Everyone watching sees and
-  hears you · 23 watching", Join / Not now; Escape and Android's Back = Not now. iPhone app: a bottom sheet; Android:
+  hears you · 23 watching", Join / Not now; Escape (`cancel`) and Android's Back (`close()` by
+  native_overlay_controller.js, the last `dialog[open]` - the prompt moves to the end of `.compete` while open) = Not
+  now, which frees the place; the page's own close is not. iPhone app: a bottom sheet; Android:
   a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
 - **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
   Stage and no slide or shared screen = everybody as equal tiles - on a guest's own phones the others only
@@ -1722,7 +1725,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   one turned on by itself when the host joined with sound); joining never turns it on. People on the Stage are always
   heard (`setStageVoices()`), and the switch's line counts the Lounge only.
 - **"Watch the stage here"** (a pair's partner phone, which has no part in the video): one tap joins the hall as a
-  screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos), never by itself; it leaves
+  screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos, never the participants' strip
+  even with "Participants see each other" on - `stageOnly`), never by itself; it leaves
   when the stage panel goes.
 - Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
   order (§12.6) is a follow-up of the control room.

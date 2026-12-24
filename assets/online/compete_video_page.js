@@ -193,8 +193,9 @@ export class CompeteVideoPage {
 
         const hall = this.hall;
         const inStudio = studioHoldsPhone(this.studio);
-        // In the lounge (F2) its tiles show the cameras, by the server's lists - never the strip beside them
-        const strip = this.loungeOwnsCameras
+        // In the lounge (F2) its tiles show the cameras, by the server's lists - never the strip beside them. A phone
+        // watching the stage only ("Watch the stage here") never gets the participants' strip either
+        const strip = this.loungeOwnsCameras || hall.stageOnly === true
             ? { shown: false, tiles: false }
             : stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
 

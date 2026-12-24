@@ -20,7 +20,7 @@ final class OneWayBackTest extends TestCase
         'online_venue/attendance.html.twig' => 'docs/TODO.md "Online venue", not before March 2027',
         'online_venue/event_door.html.twig' => 'docs/TODO.md "Online venue", not before March 2027',
         'online_venue/settings.html.twig' => 'docs/TODO.md "Online venue", not before March 2027',
-        'puzzle_detail.html.twig' => 'a phone has no trail there, and Back is there only with a return address',
+        'puzzle_detail.html.twig' => 'Back in words on a phone, where the trail is not shown; the round arrow from 576 px up',
     ];
 
     public function testNoPageSaysBackInWordsBesideATrail(): void

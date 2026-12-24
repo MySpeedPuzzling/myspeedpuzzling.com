@@ -282,6 +282,10 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('div.more-menu ul.dropdown-menu'));
         self::assertCount(2, $crawler->filter('div.more-menu[data-nosnippet] ul.dropdown-menu'));
         self::assertCount(1, $crawler->filter('div[data-nosnippet] a.btn[href="/en/puzzle"]'));
+        // One way back at every width: in words on a phone, the round arrow in front of the trail from 576 px up
+        self::assertCount(1, $crawler->filter('.d-sm-none a.btn[href="/en/puzzle"]'));
+        $arrow = $crawler->filter('.page-crumbs.d-none.d-sm-flex:has(nav.puzzle-breadcrumb) > a.web-back');
+        self::assertSame(['/en/puzzle', 'Back to Database', 'Back to Database'], [$arrow->attr('href'), $arrow->attr('aria-label'), $arrow->attr('title')]);
 
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_UNAPPROVED);
 

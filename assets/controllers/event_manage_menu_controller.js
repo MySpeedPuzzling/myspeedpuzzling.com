@@ -5,7 +5,7 @@ import { Controller } from '@hotwired/stimulus';
  * The ⋯ menus of the events page (docs/features/events-page/README.md, "The ⋯ menu"). Sits on the page's menu host
  * (templates/event_parts/_manage_menu_host.html.twig); a tap on a ⋯ link (templates/event_parts/_manage_button.html.twig,
  * [data-ev-manage-menu]) opens that row's menu instead of following the link to the menu's own page:
- *   - from 992 px up a popover under the button, right-aligned to it and kept inside the viewport,
+ *   - from 576 px up a popover under the button, right-aligned to it and kept inside the viewport,
  *   - below that a full-width bottom sheet over a scrim.
  * One menu at a time, loaded on demand into <turbo-frame id="event-manage-menu"> (EventManageMenuController), so the
  * page carries no forms or CSRF tokens for rows nobody opens. Closes on ×, Escape, the scrim or a tap outside; focus
@@ -16,7 +16,7 @@ import { Controller } from '@hotwired/stimulus';
  * page on a Turbo visit. Motion is CSS only, off under prefers-reduced-motion (assets/styles/_events-organizer.scss).
  */
 const FRAME_ID = 'event-manage-menu';
-const POPOVER_MEDIA = '(min-width: 992px)';
+const POPOVER_MEDIA = '(min-width: 576px)';
 const GAP = 4;
 const EDGE = 12;
 // A menu squeezed between the button and the viewport's edge still shows a few actions (and scrolls)

@@ -4013,3 +4013,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] Display editor: leave without saving (`display_editor_controller.js`).
 - [ ] Live results entry (`live_results_controller.js`, three places).
 - [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+
+## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
+
+- [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`).

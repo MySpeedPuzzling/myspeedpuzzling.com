@@ -53,7 +53,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_option.html.twig` in `mng-options` | a choice of a few as cards with a title and one line (`more` = its own fields) |
 | `mng-ticks` > `mng-tick` | several of a few (divisions) |
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
-| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
+| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. The look of the shared list (DESIGN.md "The List Rule"), what deletes after a line; beside its button on a phone too. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
 | `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height (on a phone the words stand above the buttons where a language does not fit beside them: 20 px more); on a phone its words are short - "Not saved", "Save"; `on_change` = it comes when a panel's own Save is not enough |
 | `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |

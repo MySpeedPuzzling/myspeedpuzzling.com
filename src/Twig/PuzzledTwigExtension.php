@@ -16,7 +16,8 @@ use Twig\TwigFunction;
  * `puzzled_has_year()`: the viewer's year has a solve - the entry card's words differ without one.
  * `puzzled_community_card_shown()`: a guest's card on the guest Home (web homepage, the apps' welcome page) - the
  * community's story at the same URL (PuzzledFeature::isCommunityStoryFor()); a signed-in viewer has their own card. The controllers ask PuzzledFeature directly. `puzzled_entry_shown()`: the entry card on the Hub and the own profile - visible, and not hidden by the
- * player with its × (HintType::Puzzled2026Entry); the menu row keeps `puzzled_visible()`.
+ * player with its × (HintType::Puzzled2026Entry); the menu row keeps `puzzled_visible()`. The cards and the
+ * row all leave after PuzzledFeature::ENTRIES_LAST_DAY.
  *
  * `puzzled_emblem(key)`: the public path of a personality's emblem, null when it ships without one (an emblem that
  * failed the image gate is cut, never shown broken - the slide draws a plain accent disc instead).
@@ -47,7 +48,7 @@ final class PuzzledTwigExtension extends AbstractExtension
 
     public function isVisible(): bool
     {
-        return $this->puzzledStoryAvailability->isStoryFor($this->retrieveLoggedUserProfile->getProfile());
+        return $this->puzzledStoryAvailability->isMenuRowShownTo($this->retrieveLoggedUserProfile->getProfile());
     }
 
     public function isEntryShown(): bool
@@ -64,7 +65,9 @@ final class PuzzledTwigExtension extends AbstractExtension
 
     public function isCommunityCardShown(): bool
     {
-        return $this->puzzledFeature->isCommunityStoryFor($this->retrieveLoggedUserProfile->getProfile());
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $this->puzzledFeature->isCommunityStoryFor($viewer) && $this->puzzledFeature->areEntriesInSeason($viewer);
     }
 
     public function emblem(string $personality): null|string

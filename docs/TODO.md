@@ -961,8 +961,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
   Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
   player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
-- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
-  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",

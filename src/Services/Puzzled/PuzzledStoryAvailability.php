@@ -37,12 +37,20 @@ final class PuzzledStoryAvailability implements ResetInterface
     }
 
     /**
-     * The entry card: the story is theirs and they have not hidden the card
+     * The account menu's row: the story is theirs and the site still leads there
+     */
+    public function isMenuRowShownTo(null|PlayerProfile $viewer): bool
+    {
+        return $this->isStoryFor($viewer) && $this->puzzledFeature->areEntriesInSeason($viewer);
+    }
+
+    /**
+     * The entry card: in season like the menu row, and they have not hidden it
      */
     public function isEntryShownTo(null|PlayerProfile $viewer): bool
     {
         return $viewer !== null
-            && $this->isStoryFor($viewer)
+            && $this->isMenuRowShownTo($viewer)
             && ($this->isHintDismissed)($viewer->playerId, HintType::Puzzled2026Entry) === false;
     }
 

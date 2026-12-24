@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Puzzled;
 
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledPublicPage;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\SecurityBundle\Security;
+use Throwable;
 
 /**
  * Who gets Puzzled 2026, the year-in-review story (live for everybody since 2026-12-11, the flag PUZZLED_2026 retired -
@@ -18,11 +21,22 @@ use Symfony\Bundle\SecurityBundle\Security;
  * every controller, menu row, banner and share link asks here (Twig: puzzled_visible()), nothing else decides.
  * A card image needs no session: its signed URL (PuzzledCardSignature) is the card's gate; the community's card is
  * nobody's and served to anybody (isCommunityCardServed()).
+ * The site stops leading there after ENTRIES_LAST_DAY (areEntriesInSeason()); the story and its address stay.
  */
 readonly final class PuzzledFeature
 {
+    /**
+     * The last day of the ways in: the cards on Home, the own profile, the public homepage and the apps' welcome page, and the
+     * account menu's row. The viewer's own day, so not the moment the facts freeze (RecapFreshness::freezesAt(), one for all)
+     */
+    public const string ENTRIES_LAST_DAY = '2027-01-15';
+
+    /** The site's home zone: a guest's, and a player's who has not said theirs */
+    private const string HOME_TIMEZONE = 'Europe/Prague';
+
     public function __construct(
         private Security $security,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -41,6 +55,14 @@ readonly final class PuzzledFeature
     public function isCommunityStoryFor(null|PlayerProfile $viewer): bool
     {
         return $viewer === null && $this->isAdmin() === false;
+    }
+
+    /**
+     * Whether the site still leads to the story: through ENTRIES_LAST_DAY by the viewer's own calendar, a guest's in Prague
+     */
+    public function areEntriesInSeason(null|PlayerProfile $viewer): bool
+    {
+        return $this->clock->now()->setTimezone(self::zone($viewer?->timezone))->format('Y-m-d') <= self::ENTRIES_LAST_DAY;
     }
 
     /**
@@ -80,5 +102,14 @@ readonly final class PuzzledFeature
     public function isAdmin(): bool
     {
         return $this->security->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+    }
+
+    private static function zone(null|string $timezone): DateTimeZone
+    {
+        try {
+            return new DateTimeZone($timezone ?? self::HOME_TIMEZONE);
+        } catch (Throwable) {
+            return new DateTimeZone(self::HOME_TIMEZONE);
+        }
     }
 }

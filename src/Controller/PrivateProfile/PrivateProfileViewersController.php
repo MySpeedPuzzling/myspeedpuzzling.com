@@ -40,8 +40,9 @@ final class PrivateProfileViewersController extends AbstractController
     }
 
     #[Route(
-        path: '/en/who-can-see-my-profile',
+        path: '/{_locale}/who-can-see-my-profile',
         name: 'private_profile_viewers',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['GET', 'POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

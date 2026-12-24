@@ -116,8 +116,8 @@ Update via event handler when `TransactionRated` event fires.
 ## Controllers
 
 ```
-src/Controller/Rating/RateTransactionController.php     # GET+POST /en/rate-transaction/{soldSwappedItemId}
-src/Controller/Rating/PlayerRatingsController.php       # GET /en/player/{playerId}/ratings
+src/Controller/Rating/RateTransactionController.php     # GET+POST /en/rate-transaction/{soldSwappedItemId} (an address per language)
+src/Controller/Rating/PlayerRatingsController.php       # GET /en/player/{playerId}/ratings (an address per language)
 ```
 
 ## UI

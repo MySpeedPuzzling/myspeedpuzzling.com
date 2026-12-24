@@ -28,6 +28,28 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /**
+     * The page had an English address only: whoever opened it from a German page went on in English
+     */
+    public function testTheLinkAndTheFormsStayInTheLanguageOfTheOwner(): void
+    {
+        $browser = self::createClient();
+        $this->makeMember($browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_PRIVATE);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $profile = $browser->request('GET', '/de/spieler-profil/' . PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $browser->click($profile->filter('a.player-head-private')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('de', $crawler->filter('html')->attr('lang'));
+        self::assertSame('/de/who-can-see-my-profile', $browser->getRequest()->getPathInfo());
+
+        $form = $crawler->filter('form[name="allow_private_profile_viewers_form"]')->form();
+        $form['allow_private_profile_viewers_form[players]'] = PlayerFixture::PLAYER_WITH_STRIPE;
+        $browser->submit($form);
+        self::assertResponseRedirects('/de/who-can-see-my-profile');
+    }
+
     public function testOwnerAllowsAPlayerWhoThenSeesThemAndRemovesThemAgain(): void
     {
         $browser = self::createClient();

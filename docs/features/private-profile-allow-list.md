@@ -51,7 +51,7 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
 - **Share image** `/result-image/{timeId}` is public and cached in storage: it follows the player's
   *own* setting, never the viewer (separate `-hidden.png` path so a copy rendered while public is
   not served).
-- **UI**: edit profile -> Visibility -> "Choose who can see me" -> `/en/who-can-see-my-profile`
+- **UI**: edit profile -> Visibility -> "Choose who can see me" -> `/{_locale}/who-can-see-my-profile`
   (`Controller/PrivateProfile/*`): player picker, one-click suggestions from players the owner
   follows, list with Remove. Adding is members-only like the private profile itself; removing never is: after a
   membership has ended the page still opens (and Privacy still links it) with the list and Remove, without the picker.

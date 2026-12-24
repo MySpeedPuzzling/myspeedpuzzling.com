@@ -27,8 +27,9 @@ final class RevokePrivateProfileViewerController extends AbstractController
     }
 
     #[Route(
-        path: '/en/who-can-see-my-profile/{playerId}/remove',
+        path: '/{_locale}/who-can-see-my-profile/{playerId}/remove',
         name: 'private_profile_viewer_revoke',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

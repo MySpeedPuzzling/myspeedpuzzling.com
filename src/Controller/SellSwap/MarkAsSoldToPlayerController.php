@@ -29,7 +29,14 @@ final class MarkAsSoldToPlayerController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/mark-sold-to-player/{buyerPlayerId}',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/prodano-hraci/{buyerPlayerId}',
+            'en' => '/en/sell-swap/{itemId}/mark-sold-to-player/{buyerPlayerId}',
+            'es' => '/es/vender-intercambiar/{itemId}/vendido-a/{buyerPlayerId}',
+            'ja' => '/ja/sell-swap/{itemId}/mark-sold-to-player/{buyerPlayerId}',
+            'fr' => '/fr/vendre-echanger/{itemId}/vendu-a/{buyerPlayerId}',
+            'de' => '/de/verkaufen-tauschen/{itemId}/verkauft-an/{buyerPlayerId}',
+        ],
         name: 'sellswap_mark_sold_to_player',
         methods: ['POST'],
     )]

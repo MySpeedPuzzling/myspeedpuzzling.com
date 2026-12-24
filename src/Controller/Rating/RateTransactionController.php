@@ -34,7 +34,14 @@ final class RateTransactionController extends AbstractController
     }
 
     #[Route(
-        path: '/en/rate-transaction/{soldSwappedItemId}',
+        path: [
+            'cs' => '/ohodnotit-transakci/{soldSwappedItemId}',
+            'en' => '/en/rate-transaction/{soldSwappedItemId}',
+            'es' => '/es/calificar-transaccion/{soldSwappedItemId}',
+            'ja' => '/ja/rate-transaction/{soldSwappedItemId}',
+            'fr' => '/fr/evaluer-transaction/{soldSwappedItemId}',
+            'de' => '/de/transaktion-bewerten/{soldSwappedItemId}',
+        ],
         name: 'rate_transaction',
         methods: ['GET', 'POST'],
     )]

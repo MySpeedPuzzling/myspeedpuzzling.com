@@ -58,7 +58,7 @@ public function removeReservation(): void
 ## Controllers
 
 ```
-src/Controller/SellSwap/MarkAsReservedController.php      # POST /en/sell-swap/{itemId}/reserve
+src/Controller/SellSwap/MarkAsReservedController.php      # POST /en/sell-swap/{itemId}/reserve (an address per language, both)
 src/Controller/SellSwap/RemoveReservationController.php    # POST /en/sell-swap/{itemId}/unreserve
 ```
 

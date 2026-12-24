@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Rating;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class PlayerRatingsControllerTest extends WebTestCase
 {
@@ -26,6 +27,34 @@ final class PlayerRatingsControllerTest extends WebTestCase
         self::assertGreaterThan(0, $puzzleLinks->count());
         $targets = $puzzleLinks->each(static fn (Crawler $link): null|string => $link->attr('data-turbo-frame'));
         self::assertSame(['_top'], array_values(array_unique($targets)));
+    }
+
+    /**
+     * Its only address was the English one, so the window was in English for everybody
+     */
+    public function testTheWindowSpeaksTheLanguageOfThePageThatOpensIt(): void
+    {
+        $browser = self::createClient();
+        $urls = self::getContainer()->get(UrlGeneratorInterface::class);
+
+        $titles = [];
+
+        foreach (['cs', 'en', 'es', 'ja', 'fr', 'de'] as $locale) {
+            $url = $urls->generate('player_ratings', ['playerId' => PlayerFixture::PLAYER_REGULAR, '_locale' => $locale]);
+            $crawler = $browser->request('GET', $url, [], [], ['HTTP_TURBO_FRAME' => 'modal-frame']);
+
+            $this->assertResponseIsSuccessful($url);
+            $titles[$locale] = $crawler->filter('.modal-title')->text();
+        }
+
+        self::assertSame([
+            'cs' => 'Hodnocení pro John Doe',
+            'en' => 'Ratings for John Doe',
+            'es' => 'Calificaciones para John Doe',
+            'ja' => 'John Doeの評価',
+            'fr' => 'Évaluations pour John Doe',
+            'de' => 'Bewertungen für John Doe',
+        ], $titles);
     }
 
     public function testModalFrameRequestLoadsForPlayerWithNoRatings(): void

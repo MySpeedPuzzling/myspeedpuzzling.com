@@ -46,7 +46,14 @@ final class MarkAsReservedController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/reserve',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/rezervovat',
+            'en' => '/en/sell-swap/{itemId}/reserve',
+            'es' => '/es/vender-intercambiar/{itemId}/reservar',
+            'ja' => '/ja/sell-swap/{itemId}/reserve',
+            'fr' => '/fr/vendre-echanger/{itemId}/reserver',
+            'de' => '/de/verkaufen-tauschen/{itemId}/reservieren',
+        ],
         name: 'sell_swap_mark_reserved',
         methods: ['GET', 'POST'],
     )]

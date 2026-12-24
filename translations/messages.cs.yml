@@ -16064,7 +16064,7 @@ data_import:
 
         with_you: "{1}%player% přidal(a) z tabulky výsledek s tebou.|[2,4]%player% přidal(a) z tabulky %count% výsledky s tebou.|[0,Inf[%player% přidal(a) z tabulky %count% výsledků s tebou."
         with_you_open: "Dvojice a týmy"
-        leave: "Tyto výsledky nejsou moje - odeber mě z nich"
+        leave: "Tyto výsledky nejsou moje - odebrat mě z nich"
         leave_confirm: "Odebrat tě ze všech výsledků, kde tě uvádí %player%? Importy tohoto hráče tě už nepřidají."
         leave_button: "Odebrat mě"
         left: "{0}Na žádném z těch výsledků už nejsi. Importy tohoto hráče tě už nepřidají.|{1}Už nejsi na 1 výsledku. Importy tohoto hráče tě už nepřidají.|[2,4]Už nejsi na %count% výsledcích. Importy tohoto hráče tě už nepřidají.|[0,Inf[Už nejsi na %count% výsledcích. Importy tohoto hráče tě už nepřidají."
@@ -16335,7 +16335,7 @@ import_guide:
         a2: "Ano - jeden řádek, několik řádků, jedno přidání, nebo všechno, co import přidal. Nejdřív uvidíš, co zmizí. Výsledek s pozdější úpravou zůstane, pokud neřekneš jinak."
         q3: "Kdo vidí můj soubor?"
         a3: "Jen ty. Uchováme ho 30 dní, pak ho odstraníme; to, co se přidalo, zůstane na tvém profilu."
-        q4: "Co s puzzle, která nemáš?"
+        q4: "Co s puzzle, která ještě nejsou v databázi?"
         a4: "Zůstanou i s výsledky na stránce, kterou vidíš jen ty. Do statistik ani žebříčků se nepočítají, dokud se nepřiřadí k puzzle v naší databázi - dáme ti vědět, až se takové objeví."
         q5: "Můj parťák je na MySpeedPuzzling - dostane výsledek taky?"
         a5: "Pokud je ve tvém souboru jeho kód hráče, ano. Samotné jméno je host, dokud neřekneš, kdo to je; pak se to dozví jednou a výsledek je i na jeho profilu."

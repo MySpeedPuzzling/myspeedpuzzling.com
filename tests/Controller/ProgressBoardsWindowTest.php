@@ -52,7 +52,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         // A gap longer than one tap opens from both ends: down from the top rows, up from the viewer's rows
         self::assertStringContainsString('⋯ 104 more of 151', $gap->text());
         self::assertSame(['Show ranks 26–75', 'Show ranks 80–129'], $gap->filter('button')->each(static fn (Crawler $button): string => trim($button->text())));
-        self::assertSame('table-active-player', $crawler->filter('#board-row-' . self::VIEWER)->attr('class'));
+        self::assertStringContainsString('is-own', (string) $crawler->filter('#board-row-' . self::VIEWER)->attr('class'));
         self::assertStringContainsString('1739 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
         self::assertStringContainsString('Lv ', $crawler->filter('#board-row-' . self::VIEWER)->text());
 
@@ -180,7 +180,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
         self::assertResponseIsSuccessful();
         self::assertSame('1', $this->ranks($crawler)[0]);
-        self::assertSame('67', trim($crawler->filter('#board-row-' . self::VIEWER . ' td.rank')->text()));
+        self::assertSame('67', trim($crawler->filter('#board-row-' . self::VIEWER . ' .board-place')->text()));
         self::assertStringContainsString('#67 of 76 in Czechia', $crawler->filter('[data-testid="lb-position"]')->text());
     }
 
@@ -361,7 +361,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
 
         // The Achievement Points board stays behind a sign-in
         $crawler = $browser->request('GET', '/en/ladder/achievement-points');
-        self::assertCount(0, $crawler->filter('table.lb-table'));
+        self::assertCount(0, $crawler->filter('table.board-table'));
         self::assertCount(1, $crawler->filter('.xp-teaser a[href*="return="]'));
     }
 
@@ -467,7 +467,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
      */
     private function rowIds(Crawler $crawler): array
     {
-        return $crawler->filter('table.lb-table tbody tr[id^="board-row-"]')->each(
+        return $crawler->filter('table.board-table tbody tr[id^="board-row-"]')->each(
             static fn (Crawler $row): string => substr((string) $row->attr('id'), strlen('board-row-')),
         );
     }
@@ -477,7 +477,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
      */
     private function ranks(Crawler $crawler): array
     {
-        return $crawler->filter('table.lb-table tbody tr[id^="board-row-"] td.rank')->each(
+        return $crawler->filter('table.board-table tbody tr[id^="board-row-"] .board-place')->each(
             static fn (Crawler $cell): string => trim($cell->text()),
         );
     }

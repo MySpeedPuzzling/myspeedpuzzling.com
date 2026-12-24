@@ -673,9 +673,17 @@ $times-picture: 52px;
     justify-content: space-between;
     gap: .5rem;
     min-height: 44px;
-    margin-top: .5rem;
+    margin-block: .5rem;
     color: $text-soft;
     font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
+    // A small phone: long words would break beside "Jump to me"
+    @media (max-width: 345px) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+    }
 
     b {
         color: $gray-900;
@@ -1091,19 +1099,12 @@ $times-picture: 52px;
     }
 }
 
-// --- A list of many puzzles (Records): which one it was stands in the row, times/_puzzle.html.twig
-.times-list-puzzles {
+// --- The leaderboards: under their tabs, with the medals' ground and "Show ranks 26–75"
+.times-list-puzzles,
+.times-list-board {
     container-name: times;
-    // The leaderboards' tabs stay under the menu, the names of the columns under them
+    // The tabs stay under the menu, the names of the columns under them
     --times-tabs: 49px;
-
-    .times-table {
-        --times-place: max(1.375rem, calc(var(--times-digits, 2) * .43rem));
-    }
-
-    .times-place {
-        text-align: center;
-    }
 
     .times-row {
         scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + var(--times-tabs) + .5rem);
@@ -1115,10 +1116,6 @@ $times-picture: 52px;
         &:focus {
             outline: 2px solid $primary-ink;
             outline-offset: -2px;
-        }
-
-        > .times-place {
-            font-size: .8125rem;
         }
     }
 
@@ -1150,6 +1147,21 @@ $times-picture: 52px;
 
     .lb-gap-row + .times-row {
         background-image: none;
+    }
+}
+
+// --- A list of many puzzles (Records): which one it was stands in the row, times/_puzzle.html.twig
+.times-list-puzzles {
+    .times-table {
+        --times-place: max(1.375rem, calc(var(--times-digits, 2) * .43rem));
+    }
+
+    .times-place {
+        text-align: center;
+    }
+
+    .times-row > .times-place {
+        font-size: .8125rem;
     }
 }
 
@@ -1558,5 +1570,158 @@ $times-picture: 52px;
     .lb-relax-heading,
     .lb-relax-note {
         margin-inline: $list-edge-room;
+    }
+}
+
+// --- A board of players (MSP Rating, Level, Achievement Points, Karma): the same row with a place, a name and a number
+.board-table-moves {
+    // The sign under the place: "▲ 128", "New"
+    --times-place: max(calc(var(--times-digits, 2) * .56rem + .1rem), 2.35rem);
+
+    &:lang(fr) {
+        --times-place: 3rem;
+    }
+}
+
+.board-head {
+    @include visually-hidden;
+}
+
+.times-row.board-row {
+    display: grid;
+    grid-template-columns: var(--times-place) minmax(0, 1fr) auto;
+    column-gap: .5rem;
+    align-items: center;
+    min-height: 48px;
+    padding: .25rem var(--times-side);
+
+    .lb-avatar {
+        align-self: center;
+        margin: 0 2px 0 0;
+    }
+
+    // A lost place, a rating going down: grey, never red
+    .lb-move-down {
+        color: $text-soft;
+    }
+}
+
+.board-place {
+    color: $gray-900;
+    font-size: .9375rem;
+
+    .lb-rank {
+        display: block;
+    }
+
+    .lb-rank-podium {
+        margin-left: -3px;
+    }
+
+    .lb-move {
+        margin: 0;
+        line-height: 14px;
+    }
+}
+
+.board-who {
+    min-width: 0;
+}
+
+.lb-value {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lb-value-number {
+    font-size: 1.0625rem;
+    font-weight: $font-weight-medium;
+    line-height: $times-name;
+}
+
+.lb-value-secondary {
+    color: $text-soft;
+    font-size: .75rem;
+    line-height: 15px;
+}
+
+@container times (min-width: #{$times-wide}) {
+    .board-table {
+        // A sign has its own place beside the number
+        --board-sign: 0rem;
+        --times-side: 1.25rem;
+    }
+
+    .board-table-moves {
+        --board-sign: 3.6rem;
+        --times-place: calc(max(var(--times-digits, 2), 2) * .56rem + .1rem);
+    }
+
+    .board-head,
+    .times-row.board-row {
+        display: grid;
+        grid-template-columns: calc(var(--times-place) + var(--board-sign)) minmax(0, 1fr) auto;
+        column-gap: .75rem;
+        align-items: center;
+        min-height: 44px;
+        padding: .25rem var(--times-side);
+    }
+
+    .board-head {
+        @include times-seen-again;
+        min-height: 0;
+        padding: .5rem var(--times-side) !important;
+        border-bottom: 1px solid $border-color !important;
+        color: $gray-700;
+        font-size: .75rem;
+        line-height: 1.25;
+
+        > .board-place {
+            color: inherit;
+            font-size: inherit;
+        }
+
+        > .board-value {
+            text-align: right;
+        }
+    }
+
+    .board-table-moves .board-place {
+        display: flex;
+        align-items: center;
+
+        .lb-rank {
+            flex: none;
+            width: calc(var(--times-place) + .5rem);
+        }
+
+        .lb-rank-podium {
+            width: $times-name;
+            margin-right: calc(var(--times-place) + .5rem + 3px - #{$times-name});
+        }
+    }
+
+    .lb-value {
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .lb-value-number {
+        min-width: 5.5rem;
+        text-align: right;
+    }
+
+    .lb-value-secondary,
+    .lb-value-secondary .lb-move-points {
+        font-size: .875rem;
+    }
+
+    // The head of the column says it
+    .lb-value-unit {
+        @include visually-hidden;
     }
 }

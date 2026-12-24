@@ -297,12 +297,12 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level?favorites=1');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('table.lb-table');
+        self::assertSelectorExists('table.board-table');
         self::assertSelectorNotExists('.xp-level-chip');
         // "Me and the people I follow" - the viewer has no favorites, so the board is just them, at #1
-        $rows = $crawler->filter('table.lb-table tbody tr');
+        $rows = $crawler->filter('table.board-table tbody tr');
         self::assertCount(1, $rows);
-        self::assertSame('table-active-player', $rows->attr('class'));
+        self::assertStringContainsString('is-own', (string) $rows->attr('class'));
         self::assertStringContainsString('400 XP', $rows->text());
         // The pill is a link: tapped again it takes the filter away
         self::assertSame('true', $crawler->filter('a#filter-favorites')->attr('aria-current'));
@@ -320,7 +320,7 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('table.lb-table tr.table-active-player'));
+        self::assertCount(0, $crawler->filter('table.board-table tr.is-own'));
         $options = $crawler->filter('#board-country option')->each(static fn ($node): string => $node->text());
         self::assertContains('Czechia', $options);
         self::assertSame('Czechia', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));

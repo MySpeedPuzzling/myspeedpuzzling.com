@@ -94,7 +94,9 @@ and language apps keep monthly or weekly boards next to the totals).
 
 ## Progress boards: Level, Achievements, Karma (2026-12-11)
 
-The three boards share one template (`templates/xp_leaderboard.html.twig`) and now look like the MSP Rating page:
+The three boards share one template (`templates/xp_leaderboard.html.twig`) and look like the MSP Rating page; the rows of all four:
+`list-of-times.md` "Boards of players".
+
 
 - **Their own heading** (`xp.leaderboard.board.<board>.heading`: Level, Achievement Points, Karma) with the one-line
   subtitle and "How progress works" / "How karma works" under it (`.lb-board-head`). The page said "Leaderboards"

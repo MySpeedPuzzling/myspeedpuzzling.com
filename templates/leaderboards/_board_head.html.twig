@@ -1,0 +1,14 @@
+{#-
+    The column names of a board of players (MSP Rating, Level, Achievement Points, Karma). A narrow list keeps them for screen
+    readers: the tab and the page's title say what is counted, every number carries its unit.
+
+    Inputs:
+      - name (string), value (string): the words over the names and over the numbers
+-#}
+<thead role="rowgroup">
+    <tr class="board-head" role="row">
+        <th class="board-place" scope="col" role="columnheader">#</th>
+        <th class="board-who" scope="col" role="columnheader">{{ name }}</th>
+        <th class="board-value" scope="col" role="columnheader">{{ value }}</th>
+    </tr>
+</thead>

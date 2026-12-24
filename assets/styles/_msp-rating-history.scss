@@ -40,28 +40,6 @@ $msp-teal: #1d6f6b;
 // A ladder row opens the rating card
 .lb-row-card {
     cursor: pointer;
-
-    // The place's movement as a small mark on the rank cell's corner next to the photo - no second line in the row: a
-    // gain at the top corner, a loss (and "New") at the bottom one
-    td.rank {
-        position: relative;
-        padding-right: .875rem;
-    }
-
-    .lb-move {
-        position: absolute;
-        right: -.375rem;
-        bottom: .25rem;
-        z-index: 1;
-        margin: 0;
-        font-size: .625rem;
-        line-height: 1;
-    }
-
-    .lb-move.lb-move-up {
-        bottom: auto;
-        top: .5rem;
-    }
 }
 
 // The season sneak peek under the ladder's title

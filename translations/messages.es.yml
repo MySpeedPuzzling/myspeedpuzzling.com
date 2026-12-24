@@ -1742,7 +1742,6 @@ competition_referees:
   "timed_count": "%count% con tiempo"
   "relax_count": "%count% relax"
   "change_in_settings": "Cambiar en los ajustes"
-  "no_results": "Sabemos que amas resolver rompecabezas — básicamente eres un susurrador de rompecabezas. Pero para el período de tiempo seleccionado… nada. Cero. Zilch. Nada.<br> \nO no resolviste ninguno, o te olvidaste de añadirlos a la plataforma (lo cual es aún más desconcertante, honestamente).<br>\n¡Es hora de tomar un rompecabezas y arreglar este giro trágico de la trama! Tus estadísticas están llorando en la esquina — ve a mostrarles algo de amor.\n"
   "page":
     "period": "Periodo"
     "period_month": "Mes"
@@ -1790,7 +1789,6 @@ competition_referees:
       "up": "Más"
       "down": "Menos"
       "same": "Igual"
-    "empty_filtered": "Nada coincide con estos filtros en este periodo."
     "tiles":
       "solves": "Puzzles resueltos"
       "pieces": "Piezas"
@@ -26645,6 +26643,9 @@ nothing_here:
         text: "Añade a las personas que deberían verlo."
     others:
         puzzles: "Aquí todavía no hay puzzles."
+    period:
+        title: "No hay puzzles en este periodo"
+        text: "¿Falta alguno? Añádelo con su fecha."
     offers:
         of_puzzle: "Ahora mismo nadie ofrece este puzzle"
         none: "Ahora mismo no hay ofertas aquí"

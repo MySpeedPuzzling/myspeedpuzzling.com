@@ -171,6 +171,8 @@
     {% set counts = report.scopeCounts %}
     {% set present = report.typesInPeriod %}
     {% set nothing = totals.solves == 0 and totals.pieces == 0 %}
+    {# The period has puzzles, only the filters or the chosen kind leave none of them #}
+    {% set left_out = nothing and present is not empty and (pills_on is not empty or report.scope.value != 'all') %}
     {% if present|length > 1 or report.scope.value != 'all' %}
         <div class="pstats-scope">
             <div class="pstats-chips" role="group" aria-label="{{ 'statistics.page.scope'|trans }}">
@@ -186,9 +188,9 @@
         </div>
     {% endif %}
 
-    {# "Nothing in this period" has its own way to clear, so the row's goes: never two in view. No count here, the first number
+    {# The empty place has its own way to clear, so the row's goes: never two in view. No count here, the first number
        below is it - so on a phone "Clear all" stands in the sheet only #}
-    {% set clear = nothing ? null : 'clearFilters' %}
+    {% set clear = left_out ? null : 'clearFilters' %}
     <div class="filter-row" data-testid="statistics-filters">
         {{ include('filters/_bar.html.twig', is_member
             ? {pills: pills, sheet: 'statistics-filters', action: 'filterBy', remove: 'removeFilter', clear: clear}
@@ -200,24 +202,29 @@
     </div>
 
     {% if nothing %}
-        {# --- Nothing in this period --------------------------------------------------------------------------- #}
-        <div class="pstats-empty">
-            {% if pills_on is not empty or report.scope.value != 'all' %}
-                <p class="mb-0">{{ 'statistics.page.empty_filtered'|trans }}</p>
-                {% if pills_on is not empty %}
-                    <button type="button" class="btn btn-outline-primary btn-sm mt-3" data-action="live#action" data-live-action-param="clearFilters" data-testid="statistics-empty-clear">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-                {% endif %}
+        {# --- Nothing in this period: because of the filters or the kind, nothing solved then, nothing solved ever ------ #}
+        <div data-testid="statistics-empty">
+            {% if left_out %}
+                {{ include('_nothing_found.html.twig', {
+                    rows: 'results',
+                    filters: pills_on|length ?: 1,
+                    clear: {attributes: pills_on is not empty
+                        ? {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}
+                        : {'data-action': 'live#action', 'data-live-action-param': 'selectScope', 'data-live-scope-param': 'all'}},
+                }, with_context = false) }}
+            {% elseif this.firstResultDate is null %}
+                {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}
             {% else %}
-                <div class="mb-3" role="alert">{{ 'statistics.no_results'|trans|raw }}</div>
-
-                {# The owner's own empty statistics are a starting line, not a dead end #}
-                {% if this.isOwner %}
-                    <div class="d-grid d-sm-block mb-3">
-                        <a class="btn btn-primary" href="{{ path('puzzle_add') }}">{{ own_icon('time', 'line', 'bi me-1') }}{{ (this.firstResultDate is not null ? 'my_activity.add_time' : 'onboarding.checklist.step.log_puzzle')|trans }}</a>
-                        <a class="btn btn-link" href="{{ path('getting_started') }}#track">{{ 'onboarding.checklist.guide_link'|trans }}</a>
-                    </div>
-                    <p class="fs-sm mb-0" data-testid="empty-results-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
-                {% endif %}
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'results',
+                    title: 'nothing_here.period.title'|trans,
+                    text: this.isOwner ? 'nothing_here.period.text'|trans : null,
+                    button: this.isOwner ? {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'} : null,
+                    quiet: this.isOwner and period.kind != 'all' ? {
+                        label: 'statistics.page.period_all'|trans,
+                        attributes: {'data-action': 'live#action', 'data-live-action-param': 'showPeriod', 'data-live-kind-param': 'all'},
+                    } : null,
+                }, with_context = false) }}
             {% endif %}
         </div>
     {% else %}

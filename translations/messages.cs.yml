@@ -1797,7 +1797,6 @@ competition_referees:
   "timed_count": "%count% na čas"
   "relax_count": "%count% relax"
   "change_in_settings": "Změnit v nastavení"
-  "no_results": "Víme, že miluješ skládání puzzlí — jsi v podstatě zašeptávač puzzlí. Ale za vybrané časové období… nic. Nula. Prázdno. Nicota.<br>\nBuď jsi žádné puzzle neskládal, nebo jsi ho zapomněl přidat na platformu (což je možná ještě větší záhada).<br>\nJe čas vzít nějaké puzzle a napravit tenhle tragický dějový zvrat! Tvoje statistiky pláčou v rohu — dopřej jim trochu lásky.\n"
   "page":
     "period": "Období"
     "period_month": "Měsíc"
@@ -1845,7 +1844,6 @@ competition_referees:
       "up": "Více"
       "down": "Méně"
       "same": "Stejně"
-    "empty_filtered": "V tomto období nic neodpovídá filtrům."
     "tiles":
       "solves": "Složených puzzlí"
       "pieces": "Dílků"
@@ -26642,6 +26640,9 @@ nothing_here:
         text: "Přidej lidi, kteří to mají vidět."
     others:
         puzzles: "Zatím tu nejsou žádná puzzle."
+    period:
+        title: "V tomhle období tu není žádné puzzle"
+        text: "Nějaké chybí? Přidej ho s datem."
     offers:
         of_puzzle: "Tohle puzzle teď nikdo nenabízí"
         none: "Teď tu nejsou žádné nabídky"

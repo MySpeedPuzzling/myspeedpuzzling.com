@@ -1738,7 +1738,6 @@ competition_referees:
   "all_brands": "Alle Marken"
   "timed_count": "%count% mit Zeit"
   "relax_count": "%count% Relax"
-  "no_results": "Wir wissen, dass du es liebst, Puzzles zu lösen - du bist im Grunde ein Puzzle-Flüsterer. Aber für den ausgewählten Zeitraum... nichts. Null. Nada.<br> \nEntweder hast du keine gelöst, oder du hast vergessen, sie hier einzutragen (was noch rätselhafter ist, ehrlich gesagt).<br>\nZeit, ein Puzzle zu schnappen und diese tragische Wendung zu korrigieren! Deine Statistiken weinen in der Ecke - geh und zeig ihnen etwas Liebe.\n"
   "change_in_settings": "In den Einstellungen ändern"
   "page":
     "period": "Zeitraum"
@@ -1787,7 +1786,6 @@ competition_referees:
       "up": "Mehr"
       "down": "Weniger"
       "same": "Gleich"
-    "empty_filtered": "In diesem Zeitraum passt nichts zu diesen Filtern."
     "tiles":
       "solves": "Gelöste Puzzles"
       "pieces": "Teile"
@@ -26642,6 +26640,9 @@ nothing_here:
         text: "Füge die Personen hinzu, die es sehen sollen."
     others:
         puzzles: "Hier sind noch keine Puzzles."
+    period:
+        title: "Keine Puzzles in diesem Zeitraum"
+        text: "Fehlt eins? Trag es mit Datum ein."
     offers:
         of_puzzle: "Dieses Puzzle bietet gerade niemand an"
         none: "Hier gibt es gerade keine Angebote"

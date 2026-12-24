@@ -222,9 +222,48 @@ final class PlayerStatisticsTest extends WebTestCase
         $component->set('brands', ['No such brand']);
         $html = $component->render()->toString();
 
-        self::assertStringContainsString('Nothing matches these filters in this period.', $html);
-        self::assertStringContainsString('data-testid="statistics-empty-clear"', $html);
+        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'clearFilters'], $this->emptyPlace($component));
         self::assertSame($chipsBefore, substr_count($html, 'data-testid="scope-'));
+        self::assertCount(0, $component->render()->crawler()->filter('[data-testid="statistics-filters"] [data-live-action-param="clearFilters"]'), 'never two in view');
+    }
+
+    public function testAPeriodWithoutPuzzlesSaysSoWhateverIsChosen(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::PUZZLE_500_01, '2015-03-10 12:00:00');
+
+        // One puzzle solved alone in March, none in a team: the kind leaves nothing, "Clear all" takes the kind back
+        $component = $this->statistics($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $component->call('selectMonth', ['year' => 2015, 'month' => 3])->call('selectScope', ['scope' => 'team']);
+        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'selectScope'], $this->emptyPlace($component));
+        $component->call('selectScope', ['scope' => 'all']);
+        self::assertSame(1, $this->solvesTile($component->render()->toString()));
+
+        // Nothing at all in April: no filter is to blame for it
+        $component->call('selectMonth', ['year' => 2015, 'month' => 4])->set('firstTries', '1');
+        self::assertSame(['No puzzles in this period', 'Add a time' => '/en/puzzle-add', 'All time' => 'showPeriod'], $this->emptyPlace($component));
+
+        // Somebody else's: the sentence only
+        $theirs = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+        $theirs->call('selectMonth', ['year' => 2015, 'month' => 4]);
+        self::assertSame(['No puzzles in this period'], $this->emptyPlace($theirs));
+    }
+
+    /**
+     * @return array<int|string, string> what the empty place says, and where each of its ways leads: an address or a live action
+     */
+    private function emptyPlace(TestLiveComponent $component): array
+    {
+        $place = $component->render()->crawler()->filter('[data-testid="statistics-empty"]');
+        $says = [$place->filter('.nothing-here-title')->text()];
+
+        foreach ($place->filter('a, button') as $way) {
+            self::assertInstanceOf(\DOMElement::class, $way);
+            $says[trim($way->textContent)] = $way->getAttribute('href') ?: $way->getAttribute('data-live-action-param');
+        }
+
+        return $says;
     }
 
     private function clock(): ClockInterface

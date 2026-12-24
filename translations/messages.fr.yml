@@ -1786,7 +1786,6 @@ competition_referees:
   "timed_count": "%count% chronométré|%count% chronométrés"
   "relax_count": "%count% relax"
   "change_in_settings": "Modifier dans les réglages"
-  "no_results": "Nous savons que vous adorez résoudre des puzzles — vous êtes pratiquement un chuchotteur de puzzles. Mais pour la période sélectionnée… rien. Zéro. Zilch. Nada.<br> \nSoit vous n'en avez résolu aucun, soit vous avez oublié de les ajouter à la plateforme (ce qui est encore plus déconcertant, honnêtement).<br>\nIl est temps de prendre un puzzle et de corriger ce retournement de situation tragique ! Vos statistiques pleurent dans le coin — allez leur montrer un peu d'amour.\n"
   "page":
     "period": "Période"
     "period_month": "Mois"
@@ -1834,7 +1833,6 @@ competition_referees:
       "up": "Plus"
       "down": "Moins"
       "same": "Pareil"
-    "empty_filtered": "Rien ne correspond à ces filtres sur cette période."
     "tiles":
       "solves": "Puzzles résolus"
       "pieces": "Pièces"
@@ -26638,6 +26636,9 @@ nothing_here:
         text: "Ajoutez les personnes qui doivent le voir."
     others:
         puzzles: "Pas encore de puzzles ici."
+    period:
+        title: "Aucun puzzle sur cette période"
+        text: "Il en manque un ? Ajoutez-le avec sa date."
     offers:
         of_puzzle: "Personne ne propose ce puzzle pour le moment"
         none: "Aucune offre ici pour le moment"

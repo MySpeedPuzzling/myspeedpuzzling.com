@@ -1,0 +1,24 @@
+{#-
+    The end of a long list whose rows are all in the page (assets/rows_in_steps.js, collection_filter_controller.js): 50 are
+    shown, the rest waits. Stands right after the rows' own box, which has the class `rows-in-steps`. Sent hidden: the script
+    shows it once it has counted (a full box is one row), without JavaScript every row shows and this does not. "Show all" is offered at any length: nothing has to be loaded.
+
+    total: int - the puzzles of the list; nothing stands here up to 50
+-#}
+{% set step = constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') %}
+{% if total > step %}
+    <div hidden data-collection-filter-target="end"
+         data-step="{{ browser_translation('show_more_end.step')|json_encode }}"
+         data-count="{{ 'show_more_end.count'|trans }}"
+         data-all-came="{{ 'show_more_end.all_came'|trans }}">
+        {{ include('_show_more.html.twig', {
+            list: null,
+            button: {'data-action': 'collection-filter#showMore'},
+            step: min(step, total - step),
+            shown: step,
+            total: total,
+            show_all: {'data-action': 'collection-filter#showAll'},
+            any_length: true,
+        }, with_context = false) }}
+    </div>
+{% endif %}

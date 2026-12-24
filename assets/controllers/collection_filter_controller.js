@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
 /**
@@ -19,6 +20,9 @@ import { searchKeyMatcher } from '../search_fold.js';
  *
  * Up to 1,754 cards: a filter decides every card first and writes the changed styles after; a sort reads each card's
  * key once, sorts plain values and moves the cards in one go (and not at all when the order stays).
+ *
+ * From 51 puzzles on only the first 50 rows show (rows_in_steps.js, "Show 50 more"): the search, the filters and the sorts work
+ * on all of them, and another filter or sort starts at 50 again.
  */
 // Cards moved per idle slice while the DOM catches up with a sort's CSS order
 const RECONCILE_CHUNK = 60;
@@ -48,6 +52,7 @@ export default class extends Controller {
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
         "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
                              // hides - data-box-puzzles holds their ids, data-name (docs/features/multi-box/README.md)
     ];
@@ -63,6 +68,7 @@ export default class extends Controller {
         // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
 
+        this.steps = null;
         this.initializeFilters();
         this.updateVisibleCount();
         this.applyUrlChips();
@@ -80,6 +86,90 @@ export default class extends Controller {
                 this.sort();
             }
         }
+
+        if (this.hasEndTarget) {
+            this.steps = new RowsInSteps(this.endTarget);
+            this.laidFor = this.criteria();
+            this.layRows();
+        }
+    }
+
+    showMore(event) {
+        this.steps?.more(event);
+    }
+
+    showAll(event) {
+        this.steps?.all(event);
+    }
+
+    // What the person chose: something else is a new list, the same again (a loan, an opened box) keeps the rows shown
+    criteria() {
+        return JSON.stringify([
+            this.hasSearchTarget ? this.searchTarget.value.trim() : '',
+            this.hasManufacturerTarget ? this.manufacturerTarget.value : '',
+            this.hasArtistTarget ? this.artistTarget.value : '',
+            this.getSelectedPiecesRange(),
+            [...this.getSelectedDifficultyTiers()],
+            this.getSelectedListingType(),
+            this.getPriceRange(),
+            this.availabilityTargets.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
+            this.checkedChip(this.solvedChipTargets),
+            this.checkedChip(this.ownerSolvedChipTargets),
+            this.checkedChip(this.lentChipTargets),
+            this.hasSortSelectTarget ? this.sortSelectTarget.value : '',
+        ]);
+    }
+
+    // Which rows show and which wait, in the order seen. A closed or opened box is one row with its puzzles
+    layRows() {
+        const items = this.itemTargets;
+
+        if (!this.steps || items.length === 0) return;
+
+        const criteria = this.criteria();
+
+        if (criteria !== this.laidFor) {
+            this.laidFor = criteria;
+            this.steps.startAgain();
+        }
+
+        const container = items[0].parentElement;
+        const puzzles = new Set(items);
+        const boxes = new Set(this.boxTargets);
+        const cards = [...container.children].filter((card) => puzzles.has(card) || boxes.has(card));
+
+        if (cards.some((card) => card.style.order !== '')) {
+            // A sort is painted, the DOM still follows
+            cards.sort((a, b) => Number(a.style.order) - Number(b.style.order));
+        }
+
+        // Apart, a box is hidden and its puzzles stand alone
+        const rowOf = new Map();
+        (this.boxesApart() ? [] : boxes).forEach((box) => {
+            const row = { cards: [box], puzzles: 0 };
+            rowOf.set(box, row);
+            this.puzzlesOf(box).forEach((id) => rowOf.set(id, row));
+        });
+
+        const rows = [];
+        const others = [];
+
+        cards.forEach((card) => {
+            if (rowOf.has(card)) {
+                rows.push(rowOf.get(card));
+            } else if (rowOf.has(card.dataset.puzzleId)) {
+                const row = rowOf.get(card.dataset.puzzleId);
+                row.cards.push(card);
+                row.puzzles++;
+            } else if (card.style.display === 'none' || boxes.has(card)) {
+                others.push(card);
+            } else {
+                rows.push({ cards: [card], puzzles: 1 });
+            }
+        });
+
+        this.steps.lay(rows, others);
+        container.classList.remove('rows-in-steps');
     }
 
     itemTargetConnected() {
@@ -103,6 +193,7 @@ export default class extends Controller {
         queueMicrotask(() => {
             this.boxesQueued = false;
             this.syncBoxes();
+            this.layRows();
         });
     }
 
@@ -341,6 +432,9 @@ export default class extends Controller {
 
     disconnect() {
         this.cancelReconcile();
+        // The rows leave with the page and the brand select loses its value below: nobody chose another list, what the apps
+        // keep for Back stays
+        this.steps = null;
 
         if (this.tomSelect) {
             this.tomSelect.destroy();
@@ -436,8 +530,10 @@ export default class extends Controller {
 
         // The boxes come apart or together: their puzzles go to their own places or back behind the box
         if (this.hasBoxTarget && this.element.classList.contains('collection-boxes-apart') !== this.boxesApart()) {
-            this.sort();
+            this.arrange();
         }
+
+        this.layRows();
     }
 
     itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange) {
@@ -579,6 +675,12 @@ export default class extends Controller {
             this.rememberSort(direction);
         }
 
+        this.arrange();
+        this.layRows();
+    }
+
+    arrange() {
+        const direction = this.hasSortSelectTarget ? this.sortSelectTarget.value : '';
         const items = this.itemTargets;
         if (items.length < 2) return;
 

@@ -16,12 +16,18 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const turboStub = 'data:text/javascript,export const session = { restorationIdentifier: "visit-1" };';
 const tomSelectStub = 'data:text/javascript,export default class TomSelect { constructor() { throw new Error("not in these scenarios"); } }';
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (specifier === '@hotwired/stimulus') {
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        // Only the identifier of the history entry is read
+        if (specifier === '@hotwired/turbo') {
+            return { url: turboStub, format: 'module', shortCircuit: true };
         }
 
         if (specifier === 'tom-select') {
@@ -35,7 +41,7 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/collection/1', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'localStorage']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'localStorage', 'sessionStorage', 'location']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
@@ -89,7 +95,7 @@ const chips = (target, name, urlParam = null) => ['', '1', '0'].map((value) => `
 
 // `page`: 'visitor' = "Solved by me" + "Solved by the owner" (marked for ?owner_solved), 'owner' = the owner's own
 // "Solved" marked for it, 'stranger' = "Solved by me" only (may not know the owner's solves)
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, query = '', sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
     await settle();
@@ -100,12 +106,18 @@ async function mount(cards, { sortKey = 'collection-sort:abc', selection = false
             ${chips('lentChip', 'lent')}
             <select data-collection-filter-target="sortSelect" data-action="change->collection-filter#sort">${sortOptions.map((value) => `<option value="${value}">${value}</option>`).join('')}</select>
             <span data-collection-filter-target="visibleCount"></span>
-            <div class="row" id="list"${flex ? ' style="display: flex"' : ''}>${cards.map((c) => card(c, selection)).join('')}</div>
+            <div class="row${steps ? ' rows-in-steps' : ''}" id="list"${flex ? ' style="display: flex"' : ''}>${cards.map((c) => card(c, selection)).join('')}</div>
+            ${steps ? end() : ''}
             ${selection ? '<form data-collection-selection-target="bar" hidden><span data-collection-selection-target="count"></span><div data-collection-selection-target="inputs"></div></form>' : ''}
             <div class="hidden" data-collection-filter-target="noResults"></div>
         </div>`;
     await settle();
 }
+
+// The end of a long list as templates/_rows_in_steps.html.twig renders it
+const end = () => `<div hidden data-collection-filter-target="end" data-step='${JSON.stringify({ message: 'Show 1 more|Show %count% more', locale: 'en' })}' data-count="%shown% of %total%" data-all-came="Everything is shown">
+    <button type="button" data-action="collection-filter#showMore"><span data-show-more-label></span></button>
+    <p><span data-show-more-count></span><span data-show-more-all><button type="button" data-action="collection-filter#showAll">Show all</button></span></p></div>`;
 
 const shown = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].filter((item) => item.style.display !== 'none').map((item) => item.dataset.puzzleId);
 // The order a person sees: the cards' CSS `order` (the sort), the page's own order where none is set
@@ -159,7 +171,7 @@ function putBox(name, ids) {
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
-const isHidden = (item) => item.style.display === 'none' || (root().classList.contains('collection-boxes-apart') ? item.classList.contains('collection-box') : item.matches('.collection-in-box:not(.is-open)'));
+const isHidden = (item) => item.style.display === 'none' || item.classList.contains('row-waits') || (root().classList.contains('collection-boxes-apart') ? item.classList.contains('collection-box') : item.matches('.collection-in-box:not(.is-open)'));
 // What a person sees, in the order they see it: a box by its name, a puzzle by its id
 const seen = () => [...document.querySelectorAll('#list > *')]
     .map((item, index) => ({ item, order: item.style.order === '' ? index : Number(item.style.order) }))
@@ -561,6 +573,115 @@ const scenarios = {
         };
 
         return { cards: cardCount, movesAtOnce, sortedRight, domAtOnce, domMatches, left, stillSelected, recountsWhileMoving, movesSameOrder, secondSortWins, backToPage, visibleSolved, afterRemoval };
+    },
+
+    // From 51 puzzles on: 50 rows, "Show 50 more", "Show all" (rows_in_steps.js)
+    async steps() {
+        window.localStorage.clear();
+        const names = Array.from({ length: 120 }, (_, index) => ({
+            id: `n${index + 1}`, name: `puzzle ${String(120 - index).padStart(3, '0')}`, brand: '', pieces: 500, solved: index % 2 === 0 ? '1' : '0', lent: '0',
+            added: null, ean: '', score: '',
+        }));
+        const tap = (action) => document.querySelector(`[data-action="collection-filter#${action}"]`).click();
+        const facts = () => {
+            const rows = seen();
+            const more = document.querySelector('[data-collection-filter-target="end"]');
+
+            return {
+                rows: rows.length,
+                first: rows[0] ?? null,
+                last: rows.at(-1) ?? null,
+                button: more.hidden ? null : more.querySelector('[data-show-more-label]').textContent,
+                count: more.hidden ? null : more.querySelector('[data-show-more-count]').textContent,
+                all: !more.hidden && !more.querySelector('[data-show-more-all]').hidden,
+                found: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+            };
+        };
+        const focus = () => document.activeElement?.dataset?.puzzleId ?? document.activeElement?.dataset?.name ?? null;
+        const picked = () => document.querySelectorAll('[data-collection-selection-target="inputs"] input').length;
+        const result = {};
+
+        await mount(names, { selection: true, steps: true });
+        result.page = facts();
+        result.handedOver = !document.getElementById('list').classList.contains('rows-in-steps');
+        tap('showMore');
+        result.more = { ...facts(), focus: focus() };
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        result.said = document.querySelector('[role="status"]').textContent;
+
+        // The same choice again (what a loan does) keeps the rows, another one starts at 50
+        controller().filter();
+        result.sameAgain = facts().rows;
+        pick('solved', '1');
+        result.filtered = facts();
+        // jsdom has no layout: what is hidden has no boxes
+        const rects = window.Element.prototype.getClientRects;
+        window.Element.prototype.getClientRects = function () {
+            const card = this.closest('#list > *');
+            return card !== null && isHidden(card) ? [] : [{}];
+        };
+        application.getControllerForElementAndIdentifier(root(), 'collection-selection').selectAll();
+        result.pickedOfFiltered = picked();
+        window.Element.prototype.getClientRects = rects;
+        application.getControllerForElementAndIdentifier(root(), 'collection-selection').clear();
+        pick('solved', '');
+        result.unfiltered = facts();
+
+        // The order seen counts, not the one of the DOM: the last ones by date are the first ones by name
+        sortBy('name');
+        result.sorted = facts();
+        tap('showAll');
+        result.everything = { ...facts(), focus: focus() };
+        document.activeElement.blur();
+        await reconciled();
+        result.stillEverything = facts().rows;
+        sortBy('');
+        await reconciled();
+        result.pageOrder = facts();
+
+        // A row leaves: the next one comes up
+        document.querySelector('[data-puzzle-id="n1"]').remove();
+        document.querySelector('[data-puzzle-id="n2"]').remove();
+        await settle();
+        result.removed = facts();
+
+        // A closed box is one row, the words count its puzzles
+        await mount(names, { selection: true, steps: true });
+        putBox('happy days', ['n1', 'n2', 'n3', 'n60']);
+        await settle();
+        result.box = facts();
+        document.querySelector('.collection-box button').click();
+        await settle();
+        result.boxOpened = facts();
+        pick('solved', '0');
+        result.boxApart = facts();
+
+        // 51 puzzles: one more, no "Show all" beside it; 50: nothing at all
+        await mount(names.slice(0, 51), { steps: true });
+        result.fiftyOne = facts();
+        document.querySelector('[data-puzzle-id="n3"]').remove();
+        await settle();
+        result.fifty = facts();
+
+        // The apps on Back: as many rows as were shown on that history entry
+        window.isNativeApp = true;
+        window.sessionStorage.clear();
+        await mount(names, { steps: true });
+        tap('showMore');
+        // Tom Select gives the brand select back with its first brand while the page leaves
+        const leaving = controller();
+        leaving.tomSelect = { destroy: () => { leaving.sortSelectTarget.value = 'name'; } };
+        const list = document.querySelector('[data-controller~="collection-filter"]');
+        list.remove();
+        await settle();
+        await mount(names, { steps: true });
+        result.backInTheApps = facts().rows;
+        pick('solved', '1');
+        await mount(names, { steps: true });
+        result.backAfterAFilter = facts().rows;
+        window.isNativeApp = undefined;
+
+        return result;
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

@@ -158,7 +158,7 @@
     {% if items is empty %}
         {{ include('sell-swap/_empty_state.html.twig') }}
     {% else %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid mb-3">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {{ include('sell-swap/_item.html.twig', {
                     item: item,
@@ -171,6 +171,7 @@
                 }) }}
             {% endfor %}
         </div>
+        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
         <div class="hidden" data-collection-filter-target="noResults">
             {{ include('_nothing_here.html.twig', {rows: 'offers', title: 'filters.no_puzzle_matches_filters'|trans}, with_context = false) }}

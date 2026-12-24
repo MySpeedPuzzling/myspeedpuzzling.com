@@ -92,7 +92,7 @@
     {% if items is empty %}
         {{ include('wishlist/_empty_state.html.twig', {isOwnProfile: isOwnProfile, player: player}) }}
     {% else %}
-        <div class="row puzzle-rows mb-3">
+        <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {{ include('_puzzle_library_item.html.twig', {
                     item: item,
@@ -105,6 +105,7 @@
                 }) }}
             {% endfor %}
         </div>
+        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
         <div class="hidden" data-collection-filter-target="noResults">
             {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'filters.no_puzzle_matches_filters'|trans}, with_context = false) }}

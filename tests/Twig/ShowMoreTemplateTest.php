@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Twig;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Value\ShowAll;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -38,6 +39,34 @@ final class ShowMoreTemplateTest extends KernelTestCase
         yield 'the last tap shows all anyway' => [['step' => 1, 'shown' => 50, 'total' => 51], 'Show 1 more 50 of 51'];
         yield 'a list that cannot show all' => [['step' => 50, 'shown' => 50, 'total' => 400, 'show_all' => null], 'Show 50 more 50 of 400'];
         yield 'how many is not known' => [[], 'Show more'];
+    }
+
+    /**
+     * A list with every row in the page (templates/_rows_in_steps.html.twig): "Show all" at any length, and its own script
+     * looks after the focus
+     */
+    public function testTheEndOfAListWithAllItsRowsInThePage(): void
+    {
+        $render = static fn (int $total): string => self::getContainer()->get(Environment::class)->render('_rows_in_steps.html.twig', ['total' => $total]);
+        $words = static fn (string $html): string => trim((string) preg_replace('/\s+/', ' ', strip_tags($html)));
+
+        self::assertSame('', trim($render(50)));
+        self::assertSame('Show 1 more 50 of 51', $words($render(51)));
+        self::assertSame('Show 50 more 50 of 920. Show all', $words($render(920)));
+        self::assertStringNotContainsString('data-controller', $render(920));
+        // Without the script every row shows: the button would do nothing
+        self::assertStringStartsWith('<div hidden ', trim($render(920)));
+    }
+
+    /**
+     * The first answer hides what the script then lets wait: one number in PHP, script and styles
+     */
+    public function testTheStepIsTheSameEverywhere(): void
+    {
+        $root = dirname(__DIR__, 2);
+
+        self::assertStringContainsString('ROWS_IN_A_STEP = ' . ShowAll::ROWS_IN_THE_PAGE . ';', (string) file_get_contents($root . '/assets/rows_in_steps.js'));
+        self::assertStringContainsString('.rows-in-steps > :nth-child(n + ' . (ShowAll::ROWS_IN_THE_PAGE + 1) . ' of ', (string) file_get_contents($root . '/assets/styles/_show-more.scss'));
     }
 
     public function testAnAddressMakesItALink(): void

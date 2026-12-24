@@ -11,4 +11,10 @@ namespace SpeedPuzzling\Web\Value;
 final class ShowAll
 {
     public const int UP_TO = 500;
+
+    /**
+     * A list whose rows are all in the page shows so many at first (templates/_rows_in_steps.html.twig; the same number stands
+     * in assets/rows_in_steps.js and _show-more.scss). Nothing is loaded, so "Show all" has no limit there
+     */
+    public const int ROWS_IN_THE_PAGE = 50;
 }

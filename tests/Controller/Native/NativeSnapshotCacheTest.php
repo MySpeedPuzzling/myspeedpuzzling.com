@@ -66,6 +66,8 @@ final class NativeSnapshotCacheTest extends WebTestCase
         'sandbox/gate.html.twig' => 'the sandbox\'s entry gate before the site, no Turbo; the apps open production',
         'online_program/page.html.twig' => 'the Broadcast\'s program page for an OBS browser source, no Turbo; never opened in the apps',
         'online_program/gone.html.twig' => 'the program page\'s 404 for OBS, no Turbo; never opened in the apps',
+        'online_broadcast_seat/page.html.twig' => 'a commentator seat\'s page, standalone, no Turbo; the apps open it in the system browser',
+        'online_broadcast_seat/gone.html.twig' => 'a commentator seat\'s 404, standalone, no Turbo; never opened in the apps',
     ];
 
     public function testEveryLayoutTheAppsVisitCarriesTheCacheControlMeta(): void

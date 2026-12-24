@@ -10,6 +10,7 @@ import { patchSlideList, shareScreen } from '../online/stage_host_draw.js';
 import { goLiveAct, offAirAct, renderScenes, sceneAct, suggestedSceneAct } from '../online/stage_scenes_host.js';
 import { ProgramPicture, speakerName } from '../online/broadcast_program.js';
 import { clockText, inExtraTime, OverlayLayer, overlaysOn, stripRows } from '../online/broadcast_overlays.js';
+import { withSeatNames } from '../online/seat_names.js';
 
 /**
  * The Broadcast's director page (templates/online_broadcast/page.html.twig, venue-parts.md §3 "As built: B"): the program
@@ -48,7 +49,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras', 'youtubeInput', 'youtubeStatus', 'youtubeLinks', 'youtubeWatch'];
+    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras', 'youtubeInput', 'youtubeStatus', 'youtubeLinks', 'youtubeWatch', 'seats', 'seatsEmpty', 'mySeat', 'seatAdd', 'seatHostForm', 'seatHost', 'seatLabel', 'seatsFull', 'seatLinkBox', 'seatLink', 'seatCopy'];
 
     static values = {
         urls: Object,
@@ -67,7 +68,8 @@ export default class extends Controller {
         this.tabId = uuidv7();
         this.device = pageDevice();
         this.serverOffsetMs = 0;
-        this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
+        // The commentator seats (`k:`) are nobody of the event's people: named by their labels (state.seats.list)
+        this.people = withSeatNames(new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }));
         this.picture = new ProgramPicture({
             box: this.previewTarget,
             t: (key) => this.t(key),
@@ -190,6 +192,7 @@ export default class extends Controller {
 
     took(state) {
         this.state = state;
+        this.people.setSeats(state?.seats?.list);
 
         if (Number.isFinite(state?.serverNowMs)) {
             this.serverOffsetMs = state.serverNowMs - Date.now();
@@ -435,6 +438,7 @@ export default class extends Controller {
         this.renderSlides(state);
         this.renderProgram(state);
         this.renderYoutube(state.youtube ?? null);
+        this.renderSeats(state.seats ?? null);
         this.picture.draw(state);
         this.previewLineTarget.textContent = this.picture.layout?.show === true ? this.picture.line : this.t(state.live ? 'preview_empty' : 'preview_off_air');
     }
@@ -644,5 +648,178 @@ export default class extends Controller {
             rows: on.includes('results') ? stripRows(this.picture.resultRows()) : [],
             logo: state.stage?.logo ?? null,
         });
+    }
+
+    /** The Commentators card (B3): the day's seats, the hosts who may get one, the day's limit */
+    renderSeats(seats) {
+        const list = Array.isArray(seats?.list) ? seats.list : [];
+        const hosts = Array.isArray(seats?.hosts) ? seats.hosts : [];
+        const full = list.length >= (Number.isFinite(seats?.max) ? seats.max : 4);
+        this.seatsEmptyTarget.hidden = list.length > 0;
+        this.seatAddTarget.hidden = full;
+        this.seatsFullTarget.hidden = !full;
+        this.seatsFullTarget.textContent = full ? this.t('seat_full') : '';
+        this.seatHostFormTarget.hidden = hosts.length === 0;
+        this.mySeatTarget.hidden = typeof seats?.mySeatUrl !== 'string';
+
+        if (typeof seats?.mySeatUrl === 'string') {
+            this.mySeatTarget.href = seats.mySeatUrl;
+        }
+
+        const hostsKey = JSON.stringify(hosts.map((host) => [host.id, host.name, host.isPrivate]));
+
+        if (this.seatHostTarget.dataset.key !== hostsKey) {
+            this.seatHostTarget.dataset.key = hostsKey;
+            this.seatHostTarget.replaceChildren(...hosts.map((host) => {
+                const option = document.createElement('option');
+                option.value = host.id;
+                option.textContent = host.isPrivate === true ? `${host.name} (${this.t('seat_private')})` : host.name;
+
+                return option;
+            }));
+        }
+
+        const key = JSON.stringify(list.map((seat) => [seat.id, seat.label, seat.kind, seat.onAir]));
+
+        if (this.seatsTarget.dataset.key === key) {
+            return;
+        }
+
+        this.seatsTarget.dataset.key = key;
+        this.seatsTarget.replaceChildren(...list.map((seat) => {
+            const item = document.createElement('li');
+            item.className = 'online-broadcast-person';
+            const words = document.createElement('div');
+            const name = document.createElement('span');
+            name.className = 'fw-semibold';
+            name.textContent = seat.label;
+            const what = document.createElement('span');
+            what.className = 'small text-body-secondary d-block';
+            what.textContent = [this.t(seat.kind === 'host' ? 'seat_kind_host' : 'seat_kind_link'), this.t(seat.onAir ? 'seat_on_air' : 'seat_off_air')].join(' · ');
+            words.append(name, what);
+            const buttons = document.createElement('div');
+            buttons.className = 'd-flex gap-1 flex-wrap justify-content-end';
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = seat.onAir ? 'btn btn-sm btn-outline-secondary' : 'btn btn-sm btn-primary';
+            toggle.dataset.seatAct = seat.onAir ? 'seat_off' : 'seat_on';
+            toggle.dataset.seatId = seat.id;
+            toggle.textContent = this.t(seat.onAir ? 'seat_take_off' : 'seat_put_on');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-sm btn-link text-danger';
+            remove.dataset.seatAct = 'remove';
+            remove.dataset.seatId = seat.id;
+            remove.textContent = this.t('seat_remove');
+            buttons.append(toggle, remove);
+            item.append(words, buttons);
+
+            return item;
+        }));
+    }
+
+    async seatClicked(event) {
+        const button = event.target.closest('[data-seat-act]');
+
+        if (button === null) {
+            return;
+        }
+
+        const seatId = button.dataset.seatId;
+
+        if (button.dataset.seatAct === 'remove') {
+            if (!(await ask(this.t('seat_confirm_remove'), { yes: this.t('seat_remove'), danger: true, opener: button }))) {
+                return;
+            }
+
+            await this.seatRequest(this.urlsValue.seatRemove, { seatId }, false);
+
+            return;
+        }
+
+        button.disabled = true;
+        await this.act(button.dataset.seatAct, { seatId });
+        button.disabled = false;
+    }
+
+    addHostSeat(event) {
+        event.preventDefault();
+
+        if (this.seatHostTarget.value === '') {
+            return;
+        }
+
+        // The name on the broadcast, when typed (a private profile's host needs one): the same field as a link seat's
+        const label = this.seatLabelTarget.value.trim();
+        this.seatRequest(this.urlsValue.seatAdd, { host: this.seatHostTarget.value, ...(label !== '' ? { label } : {}) }, true).then((ok) => {
+            if (ok) {
+                this.seatLabelTarget.value = '';
+            }
+        });
+    }
+
+    async addLinkSeat(event) {
+        event.preventDefault();
+        const label = this.seatLabelTarget.value.trim();
+
+        if (label === '') {
+            this.seatLabelTarget.focus();
+
+            return;
+        }
+
+        if (await this.seatRequest(this.urlsValue.seatAdd, { label, lang: document.documentElement.lang }, true)) {
+            this.seatLabelTarget.value = '';
+        }
+    }
+
+    /** Add (its answer: {state, seatUrl}) or remove (the state) - a link's address shown once, here */
+    async seatRequest(url, body, adding) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify({ day: this.dayValue, ...body }),
+            });
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'));
+
+                return false;
+            }
+
+            this.showError(null);
+            const state = adding ? data?.state : data;
+
+            if (state !== null && typeof state === 'object' && 'stage' in state) {
+                this.took(state);
+            }
+
+            if (adding && typeof data?.seatUrl === 'string') {
+                this.seatLinkTarget.value = data.seatUrl;
+                this.seatLinkBoxTarget.hidden = false;
+                this.seatCopyTarget.textContent = this.t('program_copy');
+            } else if (adding) {
+                this.seatLinkBoxTarget.hidden = true;
+            }
+
+            return true;
+        } catch (e) {
+            this.showError('error_failed');
+
+            return false;
+        }
+    }
+
+    async copySeatLink() {
+        try {
+            await navigator.clipboard.writeText(this.seatLinkTarget.value);
+            this.seatCopyTarget.textContent = this.t('program_copied');
+        } catch (e) {
+            this.seatLinkTarget.select();
+        }
     }
 }

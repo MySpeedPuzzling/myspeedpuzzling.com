@@ -66,6 +66,8 @@
                      people: path('online_live_people', {roundId: day.firstRound.id.toString}),
                      programLink: path('online_broadcast_program_link', {competitionId: competition_id}),
                      youtube: path('online_broadcast_youtube', {competitionId: competition_id}),
+                     seatAdd: path('online_broadcast_seat_add', {competitionId: competition_id}),
+                     seatRemove: path('online_broadcast_seat_remove', {competitionId: competition_id}),
                  }|json_encode|e('html_attr') }}"
                  data-online-broadcast-day-value="{{ day.scope }}"
                  data-online-broadcast-video-value="{{ video ? 'true' : 'false' }}"
@@ -136,6 +138,8 @@
                             <p class="small mb-1" data-online-broadcast-target="programConnected"></p>
                             <p class="small mb-0" data-online-broadcast-target="programCameras"></p>
                         </section>
+
+                        {{ include('online_broadcast/_seats.html.twig') }}
 
                         {#- The organiser's YouTube stream (a watch link, never a stream key): it makes "Watch the broadcast" exist #}
                         <section class="mb-3" aria-labelledby="online-broadcast-youtube-title">

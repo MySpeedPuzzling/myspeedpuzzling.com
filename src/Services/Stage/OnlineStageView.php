@@ -242,6 +242,13 @@ final readonly class OnlineStageView
                     ARRAY_FILTER_USE_KEY,
                 ),
             ) + $present);
+        // A broadcast with commentators alone (no host of the Stage on air): the Host scene shows the seats, never the
+        // break it falls back to without a host (B3)
+        if ($kind === StageKind::Broadcast && $onAir->live && $onAir->speaker === null && $seats !== [] && $onAir->scene === StageScene::Break && $stage->scene !== StageScene::Break) {
+            // (the seats join the cameras below, the first one speaks)
+            $onAir = new StageOnAir(StageScene::Host, $seats[0], [], null, false, true);
+        }
+
         $live = $onAir->live;
         $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $spotlight = array_values(array_filter(

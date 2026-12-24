@@ -77,6 +77,9 @@ final class OnlineProgramEndpointsTest extends WebTestCase
             self::assertStringContainsString($value, (string) $browser->getResponse()->headers->get($header), $header);
         }
         self::assertSame('cs', $crawler->filter('html')->attr('lang'));
+        $words = json_decode((string) $crawler->filter('#msp-program')->attr('data-texts'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($words);
+        self::assertSame('Hned jsme zpátky', $words['break'] ?? null, 'the picture\'s words in the link\'s language');
         self::assertCount(1, $crawler->filter('#msp-program [data-program-picture]'));
         self::assertCount(0, $crawler->filter('.navbar, footer, script[src*="googletagmanager"]'), 'nothing of the site');
         self::assertSame([], $browser->getResponse()->headers->getCookies(), 'no session, no cookie');
@@ -89,7 +92,7 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         self::assertStringNotContainsString('_guestPlayers', $raw);
         self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, $raw);
         $state = $this->json($browser);
-        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock', 'offAir'], array_keys($state));
+        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock', 'offAir', 'seats'], array_keys($state));
         self::assertSame([], $state['voices']);
 
         // The director sees the page connected, never the link

@@ -75,6 +75,7 @@ final class LabelGuardTest extends TestCase
         'mng-pill' => 'the pages where organisers manage',
         'mpe-badge' => '"Reserved for you" is not decided yet',
         'offer-badge' => 'its words are labels, the class only places them',
+        'online-stage-badge' => 'a commentator seat\'s on-air state, changed by the live page (as on the Stage and the Broadcast)',
         'page-head-badge' => 'its words are labels, the class only places them',
         'pf-members-badge' => 'the filter by a membership',
         'pill' => 'the organisers\' pages',

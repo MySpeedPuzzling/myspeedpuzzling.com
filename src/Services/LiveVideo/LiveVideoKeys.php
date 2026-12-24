@@ -9,12 +9,14 @@ use LogicException;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineBroadcastSeat;
+use SpeedPuzzling\Web\Exceptions\CommentatorSeatClosed;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
 use SpeedPuzzling\Web\Exceptions\NotStandingOnStage;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
@@ -51,6 +53,7 @@ final readonly class LiveVideoKeys
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private StageMeetingRemoval $stageMeetingRemoval,
+        private OnlineBroadcastSeatRepository $seatRepository,
     ) {
     }
 
@@ -325,6 +328,7 @@ final readonly class LiveVideoKeys
      *
      * @param list<string> $voices the Stage's list and the other seats on air - exact ids, a `*` is dropped as for the program
      *
+     * @throws CommentatorSeatClosed removed or "Broadcast" off once the participant was made (deleted there again)
      * @throws RealtimeKitRequestFailed
      */
     public function commentator(OnlineBroadcastSeat $seat, CompetitionRound $round, array $voices): LiveVideoKey
@@ -333,14 +337,31 @@ final readonly class LiveVideoKeys
             throw new LogicException('A removed commentator seat gets no key');
         }
 
-        return $this->realtimeKitKeys->key(
+        $scope = LiveVideoScope::hall($round);
+        $identity = LiveVideoIdentity::commentator($seat->publicId);
+        $key = $this->realtimeKitKeys->key(
             $round,
-            LiveVideoScope::hall($round),
-            LiveVideoIdentity::commentator($seat->publicId),
+            $scope,
+            $identity,
             $seat->host !== null ? LiveVideoRole::Host : LiveVideoRole::Puzzler,
             self::exactVoices($voices),
             day: $seat->day->format('Y-m-d'),
         );
+
+        // Asked again once the participant exists in the hall: a Remove or "Broadcast" off while the key was being made
+        // found nobody to delete - deleted here, and nobody gets the key
+        if ($this->seatRepository->isOpenNow($seat->id->toString()) === false) {
+            $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $seat->competition->id->toString(),
+                participantIds: [],
+                scope: $scope->value,
+                hostIdentities: [$identity],
+            ));
+
+            throw new CommentatorSeatClosed();
+        }
+
+        return $key;
     }
 
     /**

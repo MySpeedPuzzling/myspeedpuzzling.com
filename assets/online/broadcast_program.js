@@ -68,9 +68,12 @@ export class ProgramPicture {
      * @param {function(): void} [options.onDrawn]   after every drawing (the overlays follow)
      * @param {boolean} [options.onAir]        the program page itself (what goes to the stream): a slide shows only once
      *                                         loaded, with an empty alt - never a broken picture or its words
+     * @param {function(string, string): (MediaStreamTrack|null)} [options.ownTrack]  this page's own camera by its id in
+     *                                         the hall (a commentator seat's page, B3) - the room never sends it back
      */
-    constructor({ box, t, people, onDrawn = () => {}, onAir = false }) {
+    constructor({ box, t, people, onDrawn = () => {}, onAir = false, ownTrack = () => null }) {
         this.previewTarget = box;
+        this.ownTrack = ownTrack;
         this.onAir = onAir;
         this.t = t;
         this.people = people;
@@ -128,6 +131,10 @@ export class ProgramPicture {
         this.layout = layout;
         this.line = !layout.show ? '' : (stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down') : ''));
 
+        if (!layout.show || layout.main.kind === 'live') {
+            this.markTiles(false);
+        }
+
         if (!layout.show) {
             this.previewTarget.replaceChildren();
             this.releasePuzzles([]);
@@ -174,8 +181,14 @@ export class ProgramPicture {
 
         patchChildren(this.tilesBox, layout.tiles.map((tile) => this.hostTile(tile.video)));
         patchChildren(this.previewTarget, [this.mainBox, this.tilesBox]);
+        this.markTiles(layout.tiles.length > 0);
         this.drawHostTiles();
         this.onDrawn(layout);
+    }
+
+    /** The frame knows a row of tiles is under the picture: the program's overlays stand above it (online_program.scss) */
+    markTiles(has) {
+        this.previewTarget.parentElement?.classList.toggle('has-tiles', has);
     }
 
     buildMain(main, kind, results, personName) {
@@ -328,7 +341,23 @@ export class ProgramPicture {
             this.videos.set(key, tile);
         }
 
-        if (this.session !== null) {
+        const own = this.ownTrack(identity, kind);
+
+        if (own !== null && own !== undefined) {
+            if (tile.video.srcObject?.getVideoTracks?.()[0] !== own) {
+                tile.detach?.();
+                tile.detach = null;
+                tile.publication = null;
+                tile.video.srcObject = new MediaStream([own]);
+                tile.own = true;
+            }
+        } else if (tile.own === true) {
+            // Its own camera turned off: no frozen picture of it
+            tile.video.srcObject = null;
+            tile.own = false;
+        }
+
+        if ((own === null || own === undefined) && this.session !== null) {
             const entry = this.list.find((one) => one.identity === identity);
             const publication = kind === 'screen' ? entry?.screen : entry?.camera;
 

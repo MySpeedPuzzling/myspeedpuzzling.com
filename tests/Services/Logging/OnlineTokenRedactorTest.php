@@ -70,6 +70,10 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the program page JSON-escaped' => ['{"programUrl":"https:\/\/x\/program\/' . self::PROGRAM_TOKEN . '"}', '{"programUrl":"https:\/\/x\/program\/[redacted]"}'];
         yield 'the program page URL-encoded' => ['/login?return=%2Fprogram%2F' . self::PROGRAM_TOKEN, '/login?return=%2Fprogram%2F[redacted]'];
         yield 'another program path' => ['/en/program-of-events/' . self::PROGRAM_TOKEN, '/en/program-of-events/' . self::PROGRAM_TOKEN];
+        // A commentator seat's link (B3): the same kind of token
+        yield 'a commentator seat' => ['https://myspeedpuzzling.com/broadcast-seat/' . self::PROGRAM_TOKEN . '?lang=cs', 'https://myspeedpuzzling.com/broadcast-seat/[redacted]?lang=cs'];
+        yield 'its key' => ['POST /broadcast-seat/' . self::PROGRAM_TOKEN . '/key', 'POST /broadcast-seat/[redacted]/key'];
+        yield 'a seat link JSON-escaped' => ['{"seatUrl":"https:\/\/x\/broadcast-seat\/' . self::PROGRAM_TOKEN . '"}', '{"seatUrl":"https:\/\/x\/broadcast-seat\/[redacted]"}'];
         // The personal page of a registration without an account (GuestRegistrationLinks)
         yield 'the registration link' => ['https://myspeedpuzzling.com/en/registration/' . self::TOKEN . '?x', 'https://myspeedpuzzling.com/en/registration/[redacted]?x'];
         yield 'the registration link in Czech, URL-encoded' => ['/login?return=%2Fregistrace%2F' . self::TOKEN, '/login?return=%2Fregistrace%2F[redacted]'];
@@ -256,6 +260,15 @@ final class OnlineTokenRedactorTest extends TestCase
         }
 
         self::assertSame([self::PROGRAM_TOKEN], (new OnlineTokenRedactor(new RequestStack()))->tokensIn(['url' => '/program/' . self::PROGRAM_TOKEN . '/key']));
+
+        // A commentator seat's link (B3): the same on its own routes
+        $requestStack = new RequestStack();
+        $request = Request::create('/broadcast-seat/' . self::PROGRAM_TOKEN . '/state');
+        $request->attributes->set('_route', 'online_broadcast_seat_state');
+        $request->attributes->set('token', self::PROGRAM_TOKEN);
+        $requestStack->push($request);
+        self::assertSame('link [redacted]', (new OnlineTokenRedactor($requestStack))->redact('link ' . self::PROGRAM_TOKEN));
+        self::assertSame([self::PROGRAM_TOKEN], (new OnlineTokenRedactor(new RequestStack()))->tokensIn(['url' => '/broadcast-seat/' . self::PROGRAM_TOKEN . '/key']));
     }
 
     public function testAnExceptionsMessagesTellTheirTokens(): void

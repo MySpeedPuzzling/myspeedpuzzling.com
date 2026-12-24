@@ -4553,4 +4553,63 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
         }
     }
+
+    /**
+     * A commentator seat of a private host (venue-parts.md §3 "As built: B" B3): never named by her own name on a stream -
+     * the seat needs a name the director types, the program and the seat's page carry only that one
+     */
+    public function testAPrivateHostsCommentatorSeatCarriesOnlyTheNameTheDirectorGave(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $competition = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $day = 'hall:' . $competition . ':2026-10-14';
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competition]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->insert('live_video_host', ['id' => \Ramsey\Uuid\Uuid::uuid7()->toString(), 'public_id' => '0f1e2d3c4b5a6978', 'created_at' => TestClock::now()->format('Y-m-d H:i:s'), 'competition_id' => $competition, 'player_id' => self::OWNER]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget($competition);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ChangeOnlineStageSettings($competition, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageSwitch::Broadcast, true));
+        $link = \SpeedPuzzling\Web\Value\BroadcastLinkToken::generate();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\RegenerateProgramToken($competition, PlayerFixture::PLAYER_ADMIN, $link->hash));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $post = function (string $path, string $body) use ($browser, $competition): array {
+            $browser->request('POST', '/en/online-competitions/' . $competition . '/broadcast/' . $path, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/', 'HTTP_X_CSRF_TOKEN' => 'csrf-token'], content: $body);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+
+            return $answer;
+        };
+
+        // Her own name is never taken for the stream: no seat without a name typed
+        self::assertSame('seat_label_missing', $post('add-seat', '{"day":"' . $day . '","host":"' . self::OWNER . '"}')['error'] ?? null);
+        $added = $post('add-seat', '{"day":"' . $day . '","host":"' . self::OWNER . '","label":"Guest commentator"}');
+        self::assertResponseIsSuccessful();
+        $state = $added['state'] ?? null;
+        self::assertIsArray($state);
+        $seats = is_array($state['seats'] ?? null) ? ($state['seats']['list'] ?? null) : null;
+        self::assertIsArray($seats);
+        self::assertIsArray($seats[0] ?? null);
+        $seatId = $seats[0]['id'] ?? null;
+        self::assertIsString($seatId);
+        $live = $post('act', '{"act":"go_live","version":' . (is_int($state['version'] ?? null) ? $state['version'] : 0) . ',"day":"' . $day . '"}');
+        $post('act', '{"act":"seat_on","version":' . (is_int($live['version'] ?? null) ? $live['version'] : 0) . ',"day":"' . $day . '","seatId":"' . $seatId . '"}');
+        self::assertResponseIsSuccessful();
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $browser->getCookieJar()->clear();
+
+        $browser->request('GET', '/program/' . $link->token . '/state');
+        self::assertResponseIsSuccessful();
+        $program = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Guest commentator', $program, 'The seat is not on the program - no canary.');
+        $browser->request('GET', '/program/' . $link->token . '/people');
+        $people = (string) $browser->getResponse()->getContent();
+
+        foreach (['program' => $program, 'people' => $people] as $surface => $content) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
+        }
+    }
 }

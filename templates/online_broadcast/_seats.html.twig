@@ -1,0 +1,36 @@
+{#- The Commentators card of the director page (venue-parts.md §3 "As built: B" B3): the day's seats, each On air / Off air
+    and Remove; "Add a host" (one of the event's hosts, their own seat) or "Add by link" (a label, the link shown once).
+    Filled by assets/controllers/online_broadcast_controller.js renderSeats() - labels as text, never as HTML #}
+<section class="mb-3" aria-labelledby="online-broadcast-seats-title" data-testid="online-broadcast-seats">
+    <h2 class="h6" id="online-broadcast-seats-title">{{ 'online_broadcast.seats.title'|trans }}</h2>
+    <p class="small mb-2">{{ 'online_broadcast.seats.director_help'|trans }}</p>
+    <ul class="online-broadcast-people list-unstyled mb-2" data-online-broadcast-target="seats" data-action="click->online-broadcast#seatClicked"></ul>
+    <p class="small text-body-secondary mb-2" data-online-broadcast-target="seatsEmpty">{{ 'online_broadcast.seats.empty'|trans }}</p>
+    <a class="btn btn-sm btn-outline-primary mb-2" href="#" target="_blank" rel="noopener" data-online-broadcast-target="mySeat" hidden>{{ 'online_broadcast.seats.open_mine'|trans }}</a>
+
+    <div data-online-broadcast-target="seatAdd">
+        <form class="mb-2" data-action="submit->online-broadcast#addHostSeat" novalidate data-online-broadcast-target="seatHostForm">
+            <label class="form-label small mb-1" for="online-broadcast-seat-host">{{ 'online_broadcast.seats.add_host_label'|trans }}</label>
+            <div class="input-group input-group-sm">
+                <select class="form-select" id="online-broadcast-seat-host" data-online-broadcast-target="seatHost"></select>
+                <button type="submit" class="btn btn-outline-secondary">{{ 'online_broadcast.seats.add'|trans }}</button>
+            </div>
+        </form>
+        <form class="mb-2" data-action="submit->online-broadcast#addLinkSeat" novalidate>
+            <label class="form-label small mb-1" for="online-broadcast-seat-label">{{ 'online_broadcast.seats.add_link_label'|trans }}</label>
+            <div class="input-group input-group-sm">
+                <input type="text" class="form-control" id="online-broadcast-seat-label" maxlength="60" autocomplete="off" placeholder="{{ 'online_broadcast.seats.label_placeholder'|trans }}" data-online-broadcast-target="seatLabel">
+                <button type="submit" class="btn btn-outline-secondary">{{ 'online_broadcast.seats.add_link'|trans }}</button>
+            </div>
+        </form>
+    </div>
+    <p class="small text-body-secondary mb-2" data-online-broadcast-target="seatsFull" hidden></p>
+
+    <div data-online-broadcast-target="seatLinkBox" hidden>
+        <div class="input-group input-group-sm mb-1">
+            <input type="text" class="form-control" readonly aria-label="{{ 'online_broadcast.seats.link_label'|trans }}" data-online-broadcast-target="seatLink">
+            <button type="button" class="btn btn-outline-secondary" data-online-broadcast-target="seatCopy" data-action="online-broadcast#copySeatLink">{{ 'online_broadcast.program.copy'|trans }}</button>
+        </div>
+        <p class="small mb-0">{{ 'online_broadcast.seats.shown_once'|trans }}</p>
+    </div>
+</section>

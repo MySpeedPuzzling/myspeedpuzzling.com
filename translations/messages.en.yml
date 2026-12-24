@@ -16844,7 +16844,7 @@ previously_owned:
         my_fields: "My fields"
         owned_since: "In your collection since"
         photos: "Photos"
-        private: "Only you see these photos."
+        private: "Only you see this."
         title: "Previously owned"
     sold:
         kept: "Marked as sold/swapped. The puzzle stays in your collection."

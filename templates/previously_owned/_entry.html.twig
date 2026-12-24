@@ -52,10 +52,11 @@
                     </figure>
                 {% endfor %}
             </div>
-            <p class="fs-xs text-muted mt-2 mb-0">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'previously_owned.sheet.private'|trans }}</p>
         </section>
     {% elseif row.photoCount > 0 %}
         {# The flag is off: the photos are kept, not shown #}
         <p class="fs-sm text-muted">{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</p>
     {% endif %}
+
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'previously_owned.sheet.private'|trans}, with_context = false) }}
 </div>

@@ -55,7 +55,7 @@
 
     <div class="rk-rules">
         <ul class="lg-rules facts-line facts-line--auto" data-ranking-short>{% for text in short %}<li>{{ text|trans|u.trimEnd('.。') }}</li>{% endfor %}</ul>
-        {% embed '_fold.html.twig' with {fold: {title: 'league_ranking.how.title'|trans, more: true, attr: {'data-ranking-how': ''}}} %}
+        {% embed '_fold.html.twig' with {fold: {title: 'league_ranking.how.title'|trans, more: true, class: 'fs-sm', attr: {'data-ranking-how': ''}}} %}
             {% block body %}<ul>{% for sentence in how %}<li>{{ sentence|trans }}</li>{% endfor %}</ul>{% endblock %}
         {% endembed %}
         {% if changed_at %}<p class="rk-sub mb-0" data-ranking-changed>{{ 'league_ranking.changed_at'|trans({'%date%': changed_at|format_date('long', timezone: 'UTC')}) }}</p>{% endif %}

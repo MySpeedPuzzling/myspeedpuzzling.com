@@ -66,7 +66,7 @@
     of the same kind. The difficulty bonus only for members (difficulty is theirs everywhere); a secret puzzle counts
     but is not listed (GetRatingWhatCounts) -#}
 {% if what_counts is defined and what_counts is not null and what_counts.entries is not empty %}
-    {% embed '_fold.html.twig' with {fold: {title: 'msp_rating.what_counts.title'|trans, count: 'msp_rating.what_counts.count'|trans({'%count%': what_counts.totalCounting}), more: true, class: 'msp-what-counts', test_id: 'msp-what-counts'}} %}
+    {% embed '_fold.html.twig' with {fold: {title: 'msp_rating.what_counts.title'|trans, count: 'msp_rating.what_counts.count'|trans({'%count%': what_counts.totalCounting}), more: true, class: 'msp-what-counts fs-sm', test_id: 'msp-what-counts'}} %}
         {% block body %}{{ include('msp_rating/_what_counts_list.html.twig') }}{% endblock %}
     {% endembed %}
 {% endif %}

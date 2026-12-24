@@ -10,7 +10,7 @@
         <em class="collection-comment-text text-muted fs-sm" data-expandable-text-target="text">{{ comment }}</em>
         {# The fold has no text of its own: open, it lets the comment above show whole (app.scss) #}
         <div data-expandable-text-target="toggle">
-            {{ include('_fold.html.twig', {fold: {title: 'show_more'|trans, less: 'show_less'|trans, more: true}}, with_context = false) }}
+            {{ include('_fold.html.twig', {fold: {title: 'show_more'|trans, less: 'show_less'|trans, more: true, class: 'fs-sm'}}, with_context = false) }}
         </div>
     </div>
 {% else %}

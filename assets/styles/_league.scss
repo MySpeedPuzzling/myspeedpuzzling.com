@@ -1238,11 +1238,7 @@ summary.lg-row-line {
 // Folded under a table: who never played in this division, who has no place in a final one
 .lg-folds {
     margin-bottom: 1rem;
-
-    .fold-more > .fold-line > .fold-title,
-    .fold-body {
-        font-size: .875rem;
-    }
+    font-size: .875rem;
 
     .fold-body {
         color: $lg-muted;

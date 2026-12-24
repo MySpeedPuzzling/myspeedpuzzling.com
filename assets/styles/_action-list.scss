@@ -16,6 +16,8 @@
 
     width: max-content;
     max-width: 280px;
+    max-height: 60vh; // ten people can bring the same puzzle
+    overflow: hidden auto;
     box-shadow: $shadow-action-list;
     outline: 0;
 

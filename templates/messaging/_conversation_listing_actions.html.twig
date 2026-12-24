@@ -18,7 +18,7 @@
         <button class="btn btn-outline-warning btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'messaging.actions.reserved'|trans }}
         </button>
-        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'messaging.actions.reserved'|trans, note: puzzle_context.name, picture: puzzle_context.image}, with_context = false) }}>
+        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_context.name, note: 'messaging.actions.reserved'|trans, picture: puzzle_context.image}, with_context = false) }}>
             <li>
                 <form action="{{ path('sell_swap_mark_reserved', {itemId: puzzle_context.itemId}) }}" method="post" data-turbo="true">
                     <input type="hidden" name="reservedForPlayerId" value="{{ other_player.id }}">
@@ -45,7 +45,7 @@
     <button class="btn btn-outline-success btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-check-circle me-1"></i> {{ 'messaging.actions.sold_swapped'|trans }}
     </button>
-    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'messaging.actions.sold_swapped'|trans, note: puzzle_context.name, picture: puzzle_context.image}, with_context = false) }}>
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_context.name, note: 'messaging.actions.sold_swapped'|trans, picture: puzzle_context.image}, with_context = false) }}>
         <li>
             <form action="{{ path('sellswap_mark_sold_to_player', {itemId: puzzle_context.itemId, buyerPlayerId: other_player.id}) }}" data-turbo-confirm="{{ 'messaging.actions.to_this_puzzler_confirm'|trans }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" method="post">
                 <button type="submit" class="dropdown-item">

@@ -16,7 +16,7 @@
     <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-bag me-1" aria-hidden="true"></i> {{ 'marketplace_events.chat.bring_to_event'|trans }}
     </button>
-    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'marketplace_events.chat.bring_to_event'|trans, note: puzzle_name, picture: puzzle_image}, with_context = false) }}>
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: 'marketplace_events.chat.bring_to_event'|trans, picture: puzzle_image}, with_context = false) }}>
         {% for listing_event in events %}
             {% set marketplace_event = listing_event.event %}
             {% if not loop.first %}

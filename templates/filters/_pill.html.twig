@@ -1,7 +1,8 @@
 {#
     One filter of the row (_bar.html.twig):
       - yes or no: the whole pill is the switch, so its × is a drawing, not a second button. A link where the filters are the
-        page's address: aria-current says it is on, a link is no button and does not listen to the space bar
+        page's address: aria-current says it is on, a link is no button and does not listen to the space bar. In the apps it
+        replaces the screen, so Back leaves the list ("One screen for one list", native-chrome.md)
       - one that opens its part of the sheet: a button while nothing is chosen; then the words open it again and the × beside
         them takes the choice away - two buttons side by side in one frame, never one inside the other
 
@@ -16,8 +17,8 @@
 {%- endset -%}
 {%- set words = (pill.named is not null ? pill.named|trans ~ ': ') ~ (pill.isName ? pill.label : pill.label|trans(pill.parameters)) -%}
 {%- if pill.toggleUrl is not null -%}
-<a id="{{ ids }}-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}>
-    {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
+<a id="{{ ids }}-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}{{ is_native_app() ? ' data-turbo-action="replace"' }}>
+    {% if pill.icon starts with 'bi-' %}<i class="bi {{ pill.icon }} own-icon" aria-hidden="true"></i>{% else %}{{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}{% endif %}
     <span>{{ words }}</span>
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </a>
@@ -59,7 +60,7 @@
         <span class="filter-pill-words">{{ words }}</span>
     </button>
     {% if pill.removeUrl is not null %}
-        <a class="filter-pill-remove" rel="nofollow" href="{{ pill.removeUrl }}" aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
+        <a class="filter-pill-remove" rel="nofollow" href="{{ pill.removeUrl }}"{{ is_native_app() ? ' data-turbo-action="replace"' }} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
             <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
         </a>
     {% else %}

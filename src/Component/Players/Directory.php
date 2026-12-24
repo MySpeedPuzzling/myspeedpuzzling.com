@@ -11,23 +11,25 @@ use SpeedPuzzling\Web\Results\PlayersDirectoryPage;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\CommunityPeriod;
 use SpeedPuzzling\Web\Value\CommunityScope;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\MostActiveKind;
 use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use SpeedPuzzling\Web\Value\PlayersDirectorySort;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
  * The directory of puzzlers (docs/features/players-page/README.md, stream S5): filters, sorts, cards, Show more.
- * Used by "Browse all puzzlers" (any scope, "Where" in the filter bar) and the country pages (`scopeFixed`: the
- * country is in the path). A plain GET form: every list is a URL, "Show more" asks for a longer page.
+ * Used by "Browse all puzzlers" (any scope, the country is a filter) and the country pages (`scopeFixed`: the country is
+ * in the path). Every list is a URL: the filters are links and a GET form, "Show more" asks for a longer page.
  */
 #[AsTwigComponent]
 final class Directory
 {
     public PlayersDirectoryCriteria $criteria;
 
-    // On a country page the country is in the path - no "Where", and every link stays on that page
+    // On a country page the country is in the path - no country among the filters, and every link stays on that page
     public bool $scopeFixed = false;
 
     public function __construct(
@@ -35,6 +37,7 @@ final class Directory
         readonly private GetCommunityScopeStats $getCommunityScopeStats,
         readonly private UrlGeneratorInterface $urlGenerator,
         readonly private ClockInterface $clock,
+        readonly private TranslatorInterface $translator,
     ) {
         $this->criteria = new PlayersDirectoryCriteria(CommunityScope::world());
     }
@@ -45,7 +48,7 @@ final class Directory
     }
 
     /**
-     * The "Where" choices: every country with registered puzzlers, most puzzlers first (the country typeahead's order,
+     * The countries to filter by: every country with registered puzzlers, most puzzlers first (the country typeahead's order,
      * World above them in the template), plus the current one if it has none. Not needed (and not read) on a country
      * page.
      *
@@ -70,25 +73,43 @@ final class Directory
     }
 
     /**
-     * @return list<PlayersDirectorySort>
+     * @return array<string, string> PlayersDirectorySort value => URL
      */
-    public function getSorts(): array
+    public function getSortUrls(): array
     {
-        return PlayersDirectorySort::cases();
+        $urls = [];
+
+        foreach (PlayersDirectorySort::cases() as $sort) {
+            $urls[$sort->value] = $this->changed('sort', $sort->isDefault() ? null : $sort->value);
+        }
+
+        return $urls;
     }
 
     /**
-     * Where the filter form submits: this page without any parameter - the form brings them all.
+     * @return list<FilterPill>
      */
-    public function getFormAction(): string
+    public function getFilterPills(): array
     {
-        if ($this->scopeFixed && $this->criteria->scope->country !== null) {
-            return $this->urlGenerator->generate('players_per_country', [
-                'countryCode' => $this->criteria->scope->country->name,
-            ]);
+        $country = $this->criteria->scope->country;
+        $pills = [];
+
+        if ($this->scopeFixed === false) {
+            $pills[] = $country === null
+                ? FilterPill::opens('country', 'country', 'ladder.country')
+                : FilterPill::chosen('country', 'country', $country->localizedName($this->translator->getLocale()), isName: true, flag: $country->name, removeUrl: $this->changed('scope', null));
         }
 
-        return $this->urlGenerator->generate('players_directory');
+        foreach ([
+            ['active', 'period', $this->criteria->activeThisMonth],
+            ['events', 'event', $this->criteria->competesInEvents],
+            ['swaps', 'offer', $this->criteria->swapsPuzzles],
+            ['instagram', 'bi-instagram', $this->criteria->onInstagram],
+        ] as [$name, $icon, $isOn]) {
+            $pills[] = FilterPill::link($name, $icon, 'players.directory.filter.' . $name, $isOn, $this->changed($name, $isOn ? null : 1));
+        }
+
+        return $pills;
     }
 
     /**
@@ -130,14 +151,7 @@ final class Directory
         $urls = [];
 
         foreach (CommunityPeriod::cases() as $period) {
-            $parameters = $this->criteria->queryParameters();
-            unset($parameters['period'], $parameters['limit']);
-
-            if ($period->isDefault() === false) {
-                $parameters['period'] = $period->value;
-            }
-
-            $urls[$period->value] = $this->url($parameters) . '#players-directory';
+            $urls[$period->value] = $this->changed('period', $period->isDefault() ? null : $period->value);
         }
 
         return $urls;
@@ -153,14 +167,7 @@ final class Directory
         $urls = [];
 
         foreach (MostActiveKind::cases() as $kind) {
-            $parameters = $this->criteria->queryParameters();
-            unset($parameters['kind'], $parameters['limit']);
-
-            if ($kind->isDefault() === false) {
-                $parameters['kind'] = $kind->value;
-            }
-
-            $urls[$kind->value] = $this->url($parameters) . '#players-directory';
+            $urls[$kind->value] = $this->changed('kind', $kind->isDefault() ? null : $kind->value);
         }
 
         return $urls;
@@ -175,19 +182,34 @@ final class Directory
     }
 
     /**
-     * The same scope and order without any filter.
+     * The same order, period and kind without any filter.
      */
     public function getClearFiltersUrl(): string
     {
-        $parameters = $this->criteria->sort->isDefault() ? [] : ['sort' => $this->criteria->sort->value];
+        $parameters = array_intersect_key($this->criteria->queryParameters(), ['sort' => true, 'period' => true, 'kind' => true]);
 
-        return $this->url($parameters) . '#players-directory';
+        return $this->url($parameters, withScope: false) . '#players-directory';
+    }
+
+    /**
+     * This list with one thing changed (null = without it), from its first card.
+     */
+    private function changed(string $name, null|string|int $value): string
+    {
+        $parameters = $this->criteria->queryParameters();
+        unset($parameters['limit'], $parameters[$name]);
+
+        if ($value !== null) {
+            $parameters[$name] = $value;
+        }
+
+        return $this->url($parameters, withScope: $name !== 'scope') . '#players-directory';
     }
 
     /**
      * @param array<string, string|int> $parameters
      */
-    private function url(array $parameters): string
+    private function url(array $parameters, bool $withScope = true): string
     {
         if ($this->scopeFixed && $this->criteria->scope->country !== null) {
             return $this->urlGenerator->generate('players_per_country', [
@@ -195,7 +217,7 @@ final class Directory
             ] + $parameters);
         }
 
-        $scope = $this->criteria->scope->queryValue();
+        $scope = $withScope ? $this->criteria->scope->queryValue() : null;
 
         return $this->urlGenerator->generate('players_directory', ($scope === null ? [] : ['scope' => $scope]) + $parameters);
     }

@@ -229,6 +229,11 @@ export default class extends Controller {
      * A choice under one pill needs no second tap: it sends the form. With every filter open it waits for the button
      */
     sendAlone(event) {
+        // The search box of a picker is no field of the form
+        if (!event.target.name) {
+            return;
+        }
+
         if (this.sheet.classList.contains('is-one-part') && event.target.closest('[data-filter-waits]') === null) {
             event.currentTarget.requestSubmit();
         }

@@ -55,16 +55,6 @@ readonly final class PlayersDirectoryCriteria
         );
     }
 
-    public function hasFilters(): bool
-    {
-        return $this->filtersCount() > 0;
-    }
-
-    public function filtersCount(): int
-    {
-        return count(array_filter([$this->activeThisMonth, $this->competesInEvents, $this->swapsPuzzles, $this->onInstagram]));
-    }
-
     /**
      * The limit "Show more" asks for, or null once the page shows the most it ever will.
      */

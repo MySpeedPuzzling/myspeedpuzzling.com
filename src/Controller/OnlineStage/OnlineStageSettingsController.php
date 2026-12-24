@@ -7,12 +7,11 @@ namespace SpeedPuzzling\Web\Controller\OnlineStage;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
-use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
-use SpeedPuzzling\Web\Value\StageSwitches;
+use SpeedPuzzling\Web\Value\StageSwitch;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,7 +39,6 @@ final class OnlineStageSettingsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly StageDays $stageDays,
         private readonly StageSignal $stageSignal,
-        private readonly OnlineStageSettingsRepository $settingsRepository,
     ) {
     }
 
@@ -71,20 +69,14 @@ final class OnlineStageSettingsController extends AbstractController
             return $this->redirect($backUrl, Response::HTTP_SEE_OTHER);
         }
 
-        $now = $this->settingsRepository->switchesOf($competitionId);
-        $on = $request->request->getBoolean('on');
-        $switches = match ($request->request->getString('switch')) {
-            'spectators' => new StageSwitches($on, $now->broadcastEnabled, $now->stageScreenShare),
-            'broadcast' => new StageSwitches($now->spectatorsAllowed, $on, $now->stageScreenShare),
-            'screen_share' => new StageSwitches($now->spectatorsAllowed, $now->broadcastEnabled, $on),
-            default => null,
-        };
+        // Only the switch the host turned: the handler merges it into the stored ones under the lock
+        $switch = StageSwitch::tryFrom($request->request->getString('switch'));
 
-        if ($switches === null) {
+        if ($switch === null) {
             return $this->redirect($backUrl, Response::HTTP_SEE_OTHER);
         }
 
-        $this->messageBus->dispatch(new ChangeOnlineStageSettings($competitionId, $playerId, $switches));
+        $this->messageBus->dispatch(new ChangeOnlineStageSettings($competitionId, $playerId, $switch, $request->request->getBoolean('on')));
 
         foreach ($this->stageDays->allOf($competitionId) as $day) {
             $this->stageSignal->changed($day);

@@ -26257,7 +26257,8 @@ online_stage:
         next: "Next"
         slide_off: "Back to the call"
     me:
-        start: "Start camera and microphone"
+        start: "Join the stage"
+        public_line: "Everyone on the stage and in the Lounge sees and hears you once you join."
         join_co_host: "Join as co-host"
         join_hosts: "Join the hosts"
         co_host_line: "Another host is on the stage - you join them there, side by side."

@@ -1640,7 +1640,8 @@ The seams the three tracks build on; nobody edits the shared files below after A
   (+ `broadcast_enabled_at`, the Live wall's consent rule), `stage_screen_share`, the program link's hash
   (`BroadcastLinkToken`: 32 random bytes, kept as sha256), `youtube_url`. `online_broadcast_seat` (B3 makes them, no
   handler yet): a commentator's seat per day, host or link (hash), **`public_id`** - its `k:` id in the hall (a column the
-  design's table did not have: the id must not be the row's). Messages `ChangeOnlineStageSettings` (Screen share off takes
+  design's table did not have: the id must not be the row's). Messages `ChangeOnlineStageSettings` (one `StageSwitch` + on/off, merged into the stored switches under the lock -
+  two hosts at once keep both changes; Screen share off takes
   a shared screen off the Stage at once; Broadcast on/off sends `SignalOnlineEventPeopleChanged`; off drops the program
   link), `RegenerateProgramToken` (refused `broadcast_off`) - both under `StageLock`. Duplicating an event copies the
   switches only. Migration `Version20261224004529` (generated).
@@ -1661,15 +1662,16 @@ The seams the three tracks build on; nobody edits the shared files below after A
 - **Video.** `LiveVideoScope::stage()` = `stage:{event}:{day}`, read back by `fromValue()`; `LiveVideoRoomKind::Stage`
   is never asked for by a page (`askable()` in both token controllers). `LiveVideoKeys`: `stageWatcher()` (hidden viewer),
   `stageHost()`, `stageGuest()` (the ban checks as in the hall), `program()` (hidden viewer of the hall, no `*`),
-  `commentator()` (`k:` + the seat's `public_id`, host role for a host's seat). Prune: stage rooms go with the event.
+  `commentator()` (`k:` + the seat's `public_id`, host role for a host's seat, no `*` in its voices - as `program()`). Prune: stage rooms go with the event.
   In `RealtimeKitRequestsCarryNothingOfOursTest`.
-- **Card** "Stage and spectators" on Online timing (`_stage_card.html.twig`, `OnlineStageSettingsController`: one switch
-  per POST, the others kept, 303 to `#online-stage-card`). The switches do nothing visible yet but Screen share: S reads
+- **Card** "Stage and spectators" on Online timing (`_stage_card.html.twig`, `OnlineStageSettingsController`: sends the
+  turned switch only, 303 to `#online-stage-card`). The switches do nothing visible yet but Screen share: S reads
   Allow spectators, B reads Broadcast.
 - **Pages.** `stage_layout.js` returns `layout` and `empty` (a call nobody is in) beside the old fields. The scene
   buttons are `online_stage/_scenes.html.twig` and their code `assets/online/stage_scenes_host.js` (scenes, suggestion,
   Go live / Off air, the Live preview and wall - B's); the Stage page prints neither, so its one solid button after the
-  camera is none. Instead it has "Back to the call" while a slide is on (`slide_off`, `slideOffShown()`), and Share
+  camera is none. Its start button is "Join the stage" with "Everyone on the stage and in the Lounge sees and hears you
+  once you join." under it until the host is in (joining is going on air, design §4.1). It also has "Back to the call" while a slide is on (`slide_off`, `slideOffShown()`), and Share
   only while "Screen share on the stage" is on (`StageHostView` `screenShare`, `shareShown()`; a screen already shared
   stays stoppable; an answer without the field = as before). `assets/online/stage_public_room.js` is empty, called once a page is in the hall (hosts' page,
   `compete_video_runtime.js`) - S's.

@@ -146,8 +146,9 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         );
         $seat = self::getContainer()->get(OnlineBroadcastSeatRepository::class)->activeOfCompetition(self::COMPETITION, $seatId);
         self::assertNotNull($seat);
-        $commentator = $keys->commentator($seat, $round, ['*']);
+        $commentator = $keys->commentator($seat, $round, ['*', 'h:abc']);
         self::assertSame($hall, $commentator->room, 'a commentator sits in the hall');
+        self::assertNotContains('*', $commentator->voices, 'a commentator hears only whom it is told, as the program');
         self::assertStringStartsWith('k:', $commentator->identity);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 

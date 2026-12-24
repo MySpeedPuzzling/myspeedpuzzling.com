@@ -25993,7 +25993,8 @@ online_stage:
         next: "Weiter"
         slide_off: "Zurück zum Gespräch"
     me:
-        start: "Kamera und Mikrofon starten"
+        start: "Auf die Bühne"
+        public_line: "Sobald Sie beitreten, sehen und hören Sie alle auf der Bühne und in der Lounge."
         join_co_host: "Als zweiter Gastgeber beitreten"
         join_hosts: "Zu den Gastgebern"
         co_host_line: "Ein anderer Gastgeber ist schon auf der Bühne - Sie kommen dazu, nebeneinander."

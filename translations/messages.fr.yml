@@ -25989,7 +25989,8 @@ online_stage:
         next: "Suivant"
         slide_off: "Retour à l'appel"
     me:
-        start: "Démarrer caméra et micro"
+        start: "Monter sur scène"
+        public_line: "Dès que vous rejoignez la scène, tout le monde sur scène et dans le salon vous voit et vous entend."
         join_co_host: "Rejoindre en co-animateur"
         join_hosts: "Rejoindre les animateurs"
         co_host_line: "Un autre animateur est déjà sur scène : vous le rejoignez, côte à côte."

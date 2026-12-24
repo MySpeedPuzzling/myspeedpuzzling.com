@@ -106,7 +106,7 @@ export function shareShown(canShare, sharing, state) {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'slideOff', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'slideOff', 'publicLine', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
 
     static values = {
         urls: Object,
@@ -1072,6 +1072,10 @@ export default class extends Controller {
         this.startLineTarget.textContent = line === null ? '' : this.t(line);
         this.leftBoxTarget.hidden = !this.leftStage;
         this.barTarget.hidden = !started;
+        // The Stage: "Everyone … sees and hears you once you join" only until the host is in
+        if (this.hasPublicLineTarget) {
+            this.publicLineTarget.hidden = started;
+        }
         this.drawBarButton(this.muteTarget, { off: micOff, label: micOff ? 'unmute' : 'mute', tip: micOff ? 'tip_unmute' : 'tip_mute', key: 'D' });
         this.drawBarButton(this.cameraTarget, { off: cameraOff, label: cameraOff ? 'camera_on' : 'camera_off', tip: cameraOff ? 'tip_camera_on' : 'tip_camera_off', key: 'E' });
         // Hide me / Show me; before the host was ever on the stage it is "Join the stage"

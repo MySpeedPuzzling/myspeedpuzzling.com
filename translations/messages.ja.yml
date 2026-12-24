@@ -25957,7 +25957,8 @@ online_stage:
         next: "次へ"
         slide_off: "通話に戻る"
     me:
-        start: "カメラとマイクを開始"
+        start: "ステージに上がる"
+        public_line: "参加すると、ステージとラウンジにいる全員にあなたの姿と声が届きます。"
         join_co_host: "2人目の主催者として参加"
         join_hosts: "主催者たちに加わる"
         co_host_line: "別の主催者がすでにステージにいます。その隣に並んで参加します。"

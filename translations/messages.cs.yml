@@ -25993,7 +25993,8 @@ online_stage:
         next: "Další"
         slide_off: "Zpět do hovoru"
     me:
-        start: "Zapnout kameru a mikrofon"
+        start: "Jít na scénu"
+        public_line: "Jakmile se připojíš, uvidí a uslyší tě všichni na scéně i v salonku."
         join_co_host: "Přidat se jako druhý pořadatel"
         join_hosts: "Přidat se k pořadatelům"
         co_host_line: "Na scéně už je jiný pořadatel - přidáš se k němu a budete vedle sebe."

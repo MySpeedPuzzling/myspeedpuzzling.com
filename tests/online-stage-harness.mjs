@@ -725,6 +725,13 @@ const scenarios = {
         controller.act = (act) => acts.push(act);
         controller.slideOff();
         assert.deepEqual(acts, ['slide_off']);
+
+        // Joining is going on air: the Stage page says so under "Join the stage" until the host is in
+        const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
+        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="publicLine"'));
+        assert.match(page, /data-online-stage-target="publicLine">\{\{ 'online_stage\.me\.public_line'\|trans \}\}/);
+        const source = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
+        assert.match(source, /this\.publicLineTarget\.hidden = started;/);
     },
 
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {

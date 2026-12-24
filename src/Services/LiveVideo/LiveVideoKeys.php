@@ -273,10 +273,7 @@ final readonly class LiveVideoKeys
      */
     public function program(CompetitionRound $round, array $voices): LiveVideoKey
     {
-        return $this->realtimeKitKeys->viewer($round, LiveVideoScope::hall($round), array_values(array_filter(
-            $voices,
-            static fn (string $voice): bool => $voice !== LiveVideoVoices::EVERYBODY && $voice !== LiveVideoVoices::EVERY_HOST,
-        )));
+        return $this->realtimeKitKeys->viewer($round, LiveVideoScope::hall($round), self::exactVoices($voices));
     }
 
     /**
@@ -284,7 +281,7 @@ final readonly class LiveVideoKeys
      * `puzzler` role (camera and microphone, no screen - the host preset may turn others off, so never by link). Refused
      * for a removed seat
      *
-     * @param list<string> $voices the Stage's list and the other seats on air
+     * @param list<string> $voices the Stage's list and the other seats on air - exact ids, a `*` is dropped as for the program
      *
      * @throws RealtimeKitRequestFailed
      */
@@ -299,8 +296,22 @@ final readonly class LiveVideoKeys
             LiveVideoScope::hall($round),
             LiveVideoIdentity::commentator($seat->publicId),
             $seat->host !== null ? LiveVideoRole::Host : LiveVideoRole::Puzzler,
-            $voices,
+            self::exactVoices($voices),
             day: $seat->day->format('Y-m-d'),
         );
+    }
+
+    /**
+     * A key that hears only whom it is told (the program, a commentator seat): never everybody or every host
+     *
+     * @param list<string> $voices
+     * @return list<string>
+     */
+    private static function exactVoices(array $voices): array
+    {
+        return array_values(array_filter(
+            $voices,
+            static fn (string $voice): bool => $voice !== LiveVideoVoices::EVERYBODY && $voice !== LiveVideoVoices::EVERY_HOST,
+        ));
     }
 }

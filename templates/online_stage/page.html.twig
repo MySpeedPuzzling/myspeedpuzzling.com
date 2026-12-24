@@ -110,6 +110,10 @@
                         </div>
 
                         {% if video %}
+                            {%- if stage_kind|default('stage') != 'broadcast' %}
+                            {#- Joining the Stage is going on air (venue-parts.md §3 "As built: A0") - said before the tap, gone once started #}
+                            <p class="small text-muted mb-2" data-online-stage-target="publicLine">{{ 'online_stage.me.public_line'|trans }}</p>
+                            {%- endif %}
                             <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
 
                             {#- On the stage without a headset by its name (call_devices.js echoHintWanted()) - until dismissed here #}

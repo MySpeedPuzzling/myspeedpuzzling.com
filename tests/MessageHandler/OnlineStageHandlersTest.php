@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageRefusal;
+use SpeedPuzzling\Web\Value\StageSwitch;
 use SpeedPuzzling\Web\Value\StageSwitches;
 use SpeedPuzzling\Web\Value\StageScene;
 use Psr\Clock\ClockInterface;
@@ -176,6 +177,14 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertNull($this->connection->fetchOne('SELECT screen FROM online_stage'), 'Screen share off: the screen leaves the Stage');
         self::assertSame(StageRefusal::ScreenShareOff, $this->refusal(StageAct::Share, 1));
         self::assertSame(1, $this->int('SELECT COUNT(*) FROM online_stage_settings'), 'one row per event');
+
+        // Two hosts, two switches, pages opened before either change: each change names its own switch only - both stay
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::HOST, StageSwitch::Spectators, true));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::CO_HOST, StageSwitch::ScreenShare, true));
+        $both = $this->connection->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share FROM online_stage_settings');
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => false, 'stage_screen_share' => true], $both);
     }
 
     public function testJoiningPutsTheHostFirstAndLeavingTakesThemOff(): void
@@ -446,10 +455,21 @@ final class OnlineStageHandlersTest extends KernelTestCase
         return $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, $player, $act, $version, $scene, $slideId, $replace, kind: $kind));
     }
 
+    /**
+     * The card turns one switch per POST: the three of them one after another
+     */
     private function switches(StageSwitches $switches): void
     {
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::HOST, $switches));
+        foreach (
+            [
+            [StageSwitch::Spectators, $switches->spectatorsAllowed],
+            [StageSwitch::Broadcast, $switches->broadcastEnabled],
+            [StageSwitch::ScreenShare, $switches->stageScreenShare],
+            ] as [$switch, $on]
+        ) {
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::HOST, $switch, $on));
+        }
     }
 
     /**

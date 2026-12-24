@@ -25996,7 +25996,8 @@ online_stage:
         next: "Siguiente"
         slide_off: "Volver a la llamada"
     me:
-        start: "Encender cámara y micrófono"
+        start: "Subir al escenario"
+        public_line: "En cuanto te unas, todos en el escenario y en la sala te verán y te oirán."
         join_co_host: "Unirte como coanfitrión"
         join_hosts: "Unirte a los anfitriones"
         co_host_line: "Otro anfitrión ya está en el escenario: te unes a él, uno al lado del otro."

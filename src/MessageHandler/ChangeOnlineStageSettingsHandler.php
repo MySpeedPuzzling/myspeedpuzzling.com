@@ -20,7 +20,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
- * The event's Stage and Broadcast switches (venue-parts.md §3 "As built: A0"), under the event's StageLock:
+ * One of the event's Stage and Broadcast switches (venue-parts.md §3 "As built: A0"), merged under the event's StageLock:
  * - the row is made on the first change (none = all off);
  * - Broadcast on records since when (`broadcastEnabledAt`, the Live wall's consent rule), off drops the program link;
  * - "Screen share on the stage" off takes a screen shared on a day's Stage off at once (a new number: the pages read again);
@@ -52,11 +52,13 @@ readonly final class ChangeOnlineStageSettingsHandler
             $this->settingsRepository->save($settings);
         }
 
+        // Read here, under the lock: the other two switches are what is stored now, never what the host's page showed
         $before = $settings->switches();
+        $after = $message->switch->appliedTo($before, $message->on);
         $player = $this->playerRepository->get($message->playerId);
-        $settings->change($message->switches, $player, $now);
+        $settings->change($after, $player, $now);
 
-        if ($message->switches->stageScreenShare === false) {
+        if ($after->stageScreenShare === false) {
             foreach ($this->onlineStageRepository->ofCompetition($message->competitionId) as $stage) {
                 if ($stage->kind === StageKind::Stage && $stage->screen() !== null) {
                     $stage->shareScreen(null);
@@ -65,7 +67,7 @@ readonly final class ChangeOnlineStageSettingsHandler
             }
         }
 
-        if ($before->broadcastEnabled !== $message->switches->broadcastEnabled) {
+        if ($before->broadcastEnabled !== $after->broadcastEnabled) {
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId), [new DispatchAfterCurrentBusStamp()]);
         }
     }

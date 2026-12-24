@@ -7,7 +7,7 @@ $pf-soft: #f3f5f9;
 $pf-muted: #7d879c;
 $pf-ink: #373f50;
 $pf-coral-soft: mix($primary, $white, 10%);
-$pf-coral-ink: #d63c42;
+$pf-coral-ink: $primary-ink;
 $pf-team-soft: #eef1fd;
 $pf-team-ink: #4459b8;
 $pf-group-soft: #e9f6ef;
@@ -592,7 +592,7 @@ a.pf-listing-name {
     padding: 1.25rem 1rem;
     border: 1px solid $pf-border;
     border-radius: .75rem;
-    background: linear-gradient(135deg, #fff3f2 0%, #fffafa 45%, #fdfcff 100%);
+    background: linear-gradient(135deg, mix($primary, $white, 8%) 0%, mix($primary, $white, 3%) 45%, #fdfcff 100%);
     text-align: center;
 }
 

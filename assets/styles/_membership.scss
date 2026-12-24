@@ -1,6 +1,6 @@
 // Membership page (templates/membership.html.twig, docs/features/membership-page.md) - mobile first
 
-$membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e-mails
+$membership-coral-ink: $primary-ink; // 5.2:1 on white
 
 .membership-page {
   padding-top: .5rem;
@@ -120,7 +120,7 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 
   &--ok { background: rgba($success, .15); color: darken($success, 22%); }
   &--warn { background: rgba($warning, .18); color: darken($warning, 30%); }
-  &--danger { background: rgba($danger, .12); color: $membership-coral-ink; }
+  &--danger { background: rgba($danger, .12); color: #d63c42; }
   &--wait { background: $gray-200; color: $gray-600; }
 }
 

@@ -12,6 +12,12 @@ $lb-avatar: 28px;
 $lb-avatar-sm: 22px;
 // Under the tier icon: avatar + its 2 px margin + the 3 px gap of .lb-player
 $lb-indent: $lb-avatar + 5px;
+// The embed sets its own (standing_embed.scss)
+$lb-event-icon: $primary-ink !default;
+$lb-avatar-ground: $shape-bar !default;
+$lb-stripe: $gray-100 !default;
+$lb-silver: $progress-track !default;
+$lb-line-colour: $gray-300 !default;
 // Three sizes in a row - 14 px what you read (names, times, puzzle names, rank), 12 px what supports it (dates, pieces ·
 // brand, gaps, PPM), 11 px pills - and two colours: #111 and this grey (user feedback: too many sizes and greys)
 $lb-secondary: #5b616d;
@@ -162,12 +168,12 @@ $lb-tints: (
 }
 
 .lb-avatar-private {
-    background: $shape-bar;
+    background: $lb-avatar-ground;
     color: #8a909c;
 }
 
 .lb-tint-guest {
-    background: $shape-bar;
+    background: $lb-avatar-ground;
     color: #6c727f;
 }
 
@@ -289,7 +295,7 @@ a.lb-name,
     .bi {
         flex-shrink: 0;
         font-size: .6875rem;
-        color: #d63c42;
+        color: $lb-event-icon;
     }
 }
 
@@ -539,7 +545,7 @@ a.lb-event-link:focus-visible {
 .lb-table,
 .ps-table {
     > tbody > tr:nth-of-type(even):not(.table-active-player) > * {
-        background-color: $gray-100;
+        background-color: $lb-stripe;
     }
 }
 
@@ -871,7 +877,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 }
 
 .lb-rank-podium-2 {
-    background: $progress-track;
+    background: $lb-silver;
     color: #383d45;
 }
 
@@ -913,7 +919,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     column-gap: 4px;
     max-width: 100%;
     padding: 1px 8px;
-    border: 1px solid var(--#{$prefix}border-color, $gray-300);
+    border: 1px solid var(--#{$prefix}border-color, $lb-line-colour);
     // Not a full pill: on a phone a chip may take two lines
     border-radius: .75rem;
     background: var(--#{$prefix}body-bg, #fff);

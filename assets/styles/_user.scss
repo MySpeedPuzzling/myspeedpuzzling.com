@@ -427,13 +427,13 @@ $confidence-high: #42d697;   // green
         }
 
         &--selected {
-            background-color: rgba(254, 64, 66, 0.08);
+            background-color: rgba($primary, 0.08);
             border-color: $primary;
             box-shadow: 0 0 0 2px rgba(254, 64, 66, 0.2);
         }
 
         &--streak {
-            background: linear-gradient(180deg, rgba(254, 64, 66, 0.06), rgba(254, 64, 66, 0.02));
+            background: linear-gradient(180deg, rgba($primary, 0.06), rgba($primary, 0.02));
         }
 
         &--empty-day {

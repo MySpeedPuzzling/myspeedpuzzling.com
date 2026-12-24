@@ -8,9 +8,9 @@
 
 .guide-hero {
     padding: 1.25rem 0 2.5rem;
-    background-color: #fff2f1;
+    background-color: $primary-tint;
     background-image: radial-gradient(ellipse 120% 85% at 50% -10%, #fff 40%, rgba(#fff, 0) 100%),
-        linear-gradient(180deg, #fff 0%, #ffeceb 100%);
+        linear-gradient(180deg, #fff 0%, $primary-tint 100%);
 
     @include media-breakpoint-up(md) {
         padding: 2rem 0 3.25rem;

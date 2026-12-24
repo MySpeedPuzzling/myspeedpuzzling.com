@@ -10,8 +10,8 @@ $progress-indigo-soft: #ecedfb;
 $progress-indigo-text: #3a3fa8;
 $progress-amber-soft: #fbf1df;
 $progress-amber-text: #8a5a12;
-$progress-coral-soft: #ffeaea;
-$progress-coral-text: #b8323a;
+$progress-coral-soft: $primary-tint;
+$progress-coral-text: $primary-ink;
 $progress-teal-soft: #e1f3ed;
 $progress-teal-text: #0f6e56;
 $progress-gold-deep: #f0a500;
@@ -221,7 +221,7 @@ a.xp-avatar-ring:focus-visible {
 }
 
 .player-head-member {
-    color: #b23b3d;
+    color: $primary-ink;
 
     .bi {
         font-size: .75rem;

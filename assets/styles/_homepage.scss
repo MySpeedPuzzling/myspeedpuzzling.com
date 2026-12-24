@@ -101,7 +101,7 @@ $home-subline: #1f2430;
 
 // No covers yet (a young catalogue, dev): the blush ground the hero always had
 .home-hero--plain {
-    background-image: linear-gradient(180deg, $white 0%, #ffeceb 100%);
+    background-image: linear-gradient(180deg, $white 0%, $primary-tint 100%);
 }
 
 // Today in the community: lifted onto the hero's fade

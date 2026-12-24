@@ -82,7 +82,7 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
 
     &:hover,
     &:focus-visible {
-        color: #a52f31;
+        color: darken($primary-ink, 10%);
         text-decoration: underline !important;
     }
 }

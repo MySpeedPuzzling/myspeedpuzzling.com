@@ -16,8 +16,8 @@ $ins-muted: #6b7488;
 $ins-line: #e3e9ef;
 $ins-grid: $gray-300;
 $ins-surface-2: #f3f5f9;
-$ins-primary-soft: #fff0f0;
-$ins-primary-ink: #d63c42;
+$ins-primary-soft: $primary-tint;
+$ins-primary-ink: $primary-ink;
 
 .ins {
     font-variant-numeric: tabular-nums;

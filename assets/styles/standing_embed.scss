@@ -24,6 +24,12 @@
 
 @import 'result-pills';
 @import 'labels';
+// Shown on other sites: an embedded table keeps the colours it had
+$lb-event-icon: #d63c42;
+$lb-avatar-ground: #eceef2;
+$lb-stripe: #f9fafb;
+$lb-silver: #e2e5ea;
+$lb-line-colour: #dee2e6;
 @import 'leaderboard';
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
@@ -35,6 +41,13 @@ $lg-coral: #c9393f;
 $lg-coral-ink: #c9393f;
 $lg-coral-soft: #fff0f0;
 $lg-total-head: #b02f35;
+$lg-line: #dee2e6;
+$lg-soft: #f6f7f9;
+$lg-total-soft: #f6f7f9;
+$lg-total-hover: #e9edf3;
+$lg-stripe: #fafbfc;
+$lg-hover: #f1f4f8;
+$lg-pill: #eef0f4;
 @import 'league';
 @import 'league-ranking';
 

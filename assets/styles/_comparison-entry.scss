@@ -9,7 +9,7 @@ $comparison-launcher-height-sm: 48px;
 $comparison-launcher-offset: 12px;
 $comparison-launcher-offset-sm: 16px;
 // The badge: the e-mails' link coral - white on it is 4.6:1, the brighter $primary would be 2.9:1
-$comparison-launcher-count-bg: #d63c42;
+$comparison-launcher-count-bg: $primary-ink;
 $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 
 .comparison-launcher {

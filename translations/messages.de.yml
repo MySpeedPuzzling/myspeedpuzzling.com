@@ -776,23 +776,14 @@ loading_place:
     "puzzles": "Puzzles"
     "charts": "Diagramme"
   "filters":
-    "button": "Filter"
-    "title": "Filter"
-    "first_tries": "Erstversuche"
-    "first_tries_locked": "Nur Erstversuche – für Mitglieder"
     "period": "Gelöst im Zeitraum"
-    "sort": "Sortieren nach"
     "show": "Angezeigte Puzzles"
-    "times": "Zeiten"
     "from": "Von"
     "to": "Bis"
-    "brand": "Marke"
     "brand_placeholder": "Marke hinzufügen…"
-    "lead_hint": "Vorsprung und Rückstand: %a% im Vergleich zu %b%."
     "reset": "Zurücksetzen"
     "apply": "{0}Ergebnisse anzeigen|{1}1 Puzzle anzeigen|]1,Inf[%count% Puzzles anzeigen"
   "times":
-    "best": "Bestzeit"
     "first": "Nur Erstversuche"
   "show":
     "everyone": "Von allen gelöst"

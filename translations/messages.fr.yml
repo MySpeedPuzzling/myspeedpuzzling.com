@@ -823,23 +823,14 @@ loading_place:
     "puzzles": "Puzzles"
     "charts": "Graphiques"
   "filters":
-    "button": "Filtres"
-    "title": "Filtres"
-    "first_tries": "1ères tentatives"
-    "first_tries_locked": "1ères tentatives seulement – membres"
     "period": "Période"
-    "sort": "Trier par"
     "show": "Puzzles à afficher"
-    "times": "Temps"
     "from": "Du"
     "to": "Au"
-    "brand": "Marque"
     "brand_placeholder": "Ajouter une marque…"
-    "lead_hint": "Avance et retard : %a% par rapport à %b%."
     "reset": "Réinitialiser"
     "apply": "{0}Afficher les résultats|{1}Afficher 1 puzzle|]1,Inf[Afficher %count% puzzles"
   "times":
-    "best": "Meilleur temps"
     "first": "1ères tentatives seulement"
   "show":
     "everyone": "Résolus par tous"

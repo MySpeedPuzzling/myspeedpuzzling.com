@@ -108,7 +108,7 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="comparison-league"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-members-line"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-first-tries-locked"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="filter-locked-times"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-similar-locked"]'));
         // Exactly two subjects: always side-by-side rows, no view switch
         self::assertCount(1, $crawler->filter('[data-testid="comparison-duel-rows"]'));
@@ -139,7 +139,7 @@ final class ComparisonControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/compare?kind=solo&times=first');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('true', $crawler->filter('[data-testid="comparison-first-tries"]')->attr('aria-pressed'));
+        self::assertSame('true', $crawler->filter('#filter-times')->attr('aria-pressed'));
         self::assertStringContainsString('First tries', $crawler->filter('[data-testid="comparison-league"]')->text());
         self::assertStringContainsString('times=first', (string) $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
     }

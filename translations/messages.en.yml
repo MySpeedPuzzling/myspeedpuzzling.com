@@ -839,23 +839,14 @@ comparison:
         puzzles: "Puzzles"
         charts: "Charts"
     filters:
-        button: "Filters"
-        title: "Filters"
-        first_tries: "First tries"
-        first_tries_locked: "First tries only – members"
         period: "Solved in"
-        sort: "Sort by"
         show: "Puzzles to show"
-        times: "Times"
         from: "From"
         to: "To"
-        brand: "Brand"
         brand_placeholder: "Add brand…"
-        lead_hint: "Lead and lag: %a% compared with %b%."
         reset: "Reset"
         apply: "{0}Show results|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles"
     times:
-        best: "Best time"
         first: "First tries only"
     show:
         everyone: "Solved by everyone"

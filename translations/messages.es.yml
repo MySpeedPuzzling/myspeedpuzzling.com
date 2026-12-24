@@ -778,23 +778,14 @@ loading_place:
     "puzzles": "Puzzles"
     "charts": "Gráficos"
   "filters":
-    "button": "Filtros"
-    "title": "Filtros"
-    "first_tries": "Primeros intentos"
-    "first_tries_locked": "Solo primeros intentos – miembros"
     "period": "Resueltos en"
-    "sort": "Ordenar por"
     "show": "Puzzles a mostrar"
-    "times": "Tiempos"
     "from": "Desde"
     "to": "Hasta"
-    "brand": "Marca"
     "brand_placeholder": "Añadir marca…"
-    "lead_hint": "Ventaja y desventaja: %a% vs. %b%."
     "reset": "Restablecer"
     "apply": "{0}Mostrar resultados|{1}Mostrar 1 puzzle|]1,Inf[Mostrar %count% puzzles"
   "times":
-    "best": "Mejor tiempo"
     "first": "Solo primeros intentos"
   "show":
     "everyone": "Resueltos por todos"

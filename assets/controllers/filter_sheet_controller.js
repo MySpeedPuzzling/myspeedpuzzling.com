@@ -690,6 +690,14 @@ export default class extends Controller {
         this.sheet.querySelectorAll('select.tomselected').forEach((select) => {
             const tomSelect = select.tomselect;
 
+            if (tomSelect && select.multiple) {
+                // One of several was taken away
+                const chosen = [...select.selectedOptions].map((option) => option.value);
+                tomSelect.items.filter((item) => !chosen.includes(item)).forEach((item) => tomSelect.removeItem(item, true));
+
+                return;
+            }
+
             if (tomSelect && select.value === '' && tomSelect.getValue() !== '') {
                 // Not clear(): a picker with a row of its own for "any" shows that row
                 tomSelect.setValue('', true);

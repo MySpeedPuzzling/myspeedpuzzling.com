@@ -1460,23 +1460,14 @@ competition_referees:
     "puzzles": "パズル"
     "charts": "グラフ"
   "filters":
-    "button": "フィルター"
-    "title": "フィルター"
-    "first_tries": "初回のみ"
-    "first_tries_locked": "初回のみ – メンバー限定"
     "period": "解いた時期"
-    "sort": "並び順"
     "show": "表示するパズル"
-    "times": "タイム"
     "from": "開始日"
     "to": "終了日"
-    "brand": "ブランド"
     "brand_placeholder": "ブランドを追加…"
-    "lead_hint": "リード／ビハインド：%a%と%b%の比較です。"
     "reset": "リセット"
     "apply": "{0}結果を表示|]0,Inf[%count%個のパズルを表示"
   "times":
-    "best": "ベストタイム"
     "first": "初回のみ"
   "show":
     "everyone": "全員が解いた"

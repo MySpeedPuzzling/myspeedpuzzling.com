@@ -4,7 +4,7 @@ Jan's pick of 2026-12-23. The same row on every page: the search first, on its o
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
 and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
 and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times, the library's lists, a
-profile's results and a player's statistics.
+profile's results, a player's statistics, the insights and the comparison.
 
 ## The rule
 
@@ -29,7 +29,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first. A panel that would end
   below the screen moves the page up.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
-- One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away.
+- One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away. Where
+  one always holds (the comparison's "Puzzles to show"), there is no "Any" and the usual one has the empty value.
 - A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form
   `{id, name, on}`), the same one that is a whole pill in the row.
 - **Filters that are the page's address without a Live component** ("What should I solve next?"): the sheet is a GET form
@@ -41,7 +42,7 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   are `_own_fields.html.twig`.
 - Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind
   "Show 9 more brands".
-- **The period of a page of numbers (Insights) is no filter:** a select (`.filter-period`) before the pills, its own days
+- **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills, its own days
   under the row (`.filter-period-dates`). "Clear all" leaves it.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
   script presses it when the part opens.

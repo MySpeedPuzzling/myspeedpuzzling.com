@@ -62,7 +62,6 @@ final class LabelGuardTest extends TestCase
         'activity-calendar-pill' => 'a day of the calendar',
         'barcode-scanner-pill' => 'a message over the camera',
         'beta-pill' => 'the organisers\' guide',
-        'cmp-pill' => 'a filter that is chosen',
         'collection-list-badge' => 'its words are labels, the class only places them',
         'filter-pill' => 'a filter above a list (docs/design-system/filters.md)',
         'gallery-count-badge' => 'a number on a photo',

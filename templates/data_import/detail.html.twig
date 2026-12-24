@@ -140,11 +140,10 @@
                     {% set url = flow_step.number == 1 ? null : (flow_step.route is not null ? path(flow_step.route, flow_step.parameters) : null) %}
                     <li class="border-top{{ loop.last ? ' border-bottom' : '' }}" data-testid="import-flow-line" data-step="{{ flow_step.key }}" data-state="{{ flow_step.state }}" data-waiting="{{ flow_step.waiting }}">
                         {% set line %}
-                            <span class="flex-shrink-0 pt-1" style="width: 24px;" aria-hidden="true">
-                                {%- if flow_step.state == 'done' -%}<i class="bi bi-check-circle-fill text-success"></i>
-                                {%- elseif flow_step.state == 'open' -%}<i class="bi bi-record-circle-fill text-primary"></i>
-                                {%- elseif flow_step.state == 'working' -%}<span class="spinner-border spinner-border-sm text-primary"></span>
-                                {%- else -%}<i class="bi bi-circle text-muted"></i>
+                            {# The same marks as the circles above, without their numbers: the name beside it starts with it #}
+                            <span class="flex-shrink-0{{ {done: ' is-done', open: ' is-open', working: ''}[flow_step.state] ?? ' is-closed' }}" style="width: 24px;" aria-hidden="true">
+                                {%- if flow_step.state == 'working' -%}<span class="spinner-border spinner-border-sm text-primary mt-1"></span>
+                                {%- else -%}<span class="step-row__mark step-row__mark--small">{% if flow_step.state == 'done' %}<i class="bi bi-check-lg"></i>{% endif %}</span>
                                 {%- endif -%}
                             </span>
                             <span class="flex-grow-1" style="min-width: 0;">

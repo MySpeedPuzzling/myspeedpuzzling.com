@@ -1,5 +1,16 @@
 {% extends 'base.html.twig' %}
 
+{# How much a result of some age still counts: {upTo | months, percent} #}
+{% macro weight(item) %}
+    {{ include('_progress.html.twig', {
+        name: item.upTo is defined ? 'puzzle_intelligence.methodology.age_up_to'|trans({'%count%': item.upTo}) : 'puzzle_intelligence.methodology.age'|trans({'%count%': item.months}),
+        number: 'puzzle_intelligence.methodology.age_weight'|trans({'%percent%': item.percent}),
+        percent: item.percent,
+        small: true,
+        class: 'my-2',
+    }, with_context = false) }}
+{% endmacro %}
+
 {% block title %}{{ 'puzzle_intelligence.methodology.title'|trans }}{% endblock %}
 {# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
 {% block native_title %}{{ 'native_app.titles.methodology'|trans }}{% endblock %}
@@ -64,22 +75,14 @@
                             <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.baseline_decay_title'|trans }}</p>
                             <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.baseline_decay_desc'|trans }}</p>
                             {% set baseline_decay = [
-                                {label: '0 – 3 months', pct: 100, weight: '100%'},
-                                {label: '6 months', pct: 80, weight: '80%'},
-                                {label: '12 months', pct: 51, weight: '51%'},
-                                {label: '18 months', pct: 33, weight: '33%'},
-                                {label: '24 months', pct: 21, weight: '21%'},
+                                {upTo: 3, percent: 100},
+                                {months: 6, percent: 80},
+                                {months: 12, percent: 51},
+                                {months: 18, percent: 33},
+                                {months: 24, percent: 21},
                             ] %}
                             {% for item in baseline_decay %}
-                                <div class="d-flex justify-content-between py-1">
-                                    <span>{{ item.label }}</span>
-                                    <div>
-                                        <div class="progress" style="width: 120px; height: 6px;">
-                                            <div class="progress-bar bg-primary" style="width: {{ item.pct }}%;"></div>
-                                        </div>
-                                        <small class="text-muted">{{ item.weight }} weight</small>
-                                    </div>
-                                </div>
+                                {{ _self.weight(item) }}
                             {% endfor %}
                         </div>
                         <div class="col-md-6">
@@ -206,22 +209,14 @@ Minimum: 5 indices from different players</code></pre>
                     <div class="row">
                         <div class="col-md-6">
                             {% set skill_decay = [
-                                {label: '0 – 6 months', pct: 100, weight: '100%'},
-                                {label: '12 months', pct: 78, weight: '78%'},
-                                {label: '18 months', pct: 61, weight: '61%'},
-                                {label: '24 months', pct: 47, weight: '47%'},
-                                {label: '36 months', pct: 29, weight: '29%'},
+                                {upTo: 6, percent: 100},
+                                {months: 12, percent: 78},
+                                {months: 18, percent: 61},
+                                {months: 24, percent: 47},
+                                {months: 36, percent: 29},
                             ] %}
                             {% for item in skill_decay %}
-                                <div class="d-flex justify-content-between py-1">
-                                    <span>{{ item.label }}</span>
-                                    <div>
-                                        <div class="progress" style="width: 120px; height: 6px;">
-                                            <div class="progress-bar bg-warning" style="width: {{ item.pct }}%;"></div>
-                                        </div>
-                                        <small class="text-muted">{{ item.weight }} weight</small>
-                                    </div>
-                                </div>
+                                {{ _self.weight(item) }}
                             {% endfor %}
                         </div>
                         <div class="col-md-6">
@@ -316,22 +311,14 @@ Tier = based on percentile rank among all players</code></pre>
                     <div class="row">
                         <div class="col-md-6">
                             {% set rating_decay = [
-                                {label: '0 – 3 months', pct: 100, weight: '100%'},
-                                {label: '6 months', pct: 90, weight: '90%'},
-                                {label: '12 months', pct: 74, weight: '74%'},
-                                {label: '18 months', pct: 61, weight: '61%'},
-                                {label: '24 months', pct: 50, weight: '50%'},
+                                {upTo: 3, percent: 100},
+                                {months: 6, percent: 90},
+                                {months: 12, percent: 74},
+                                {months: 18, percent: 61},
+                                {months: 24, percent: 50},
                             ] %}
                             {% for item in rating_decay %}
-                                <div class="d-flex justify-content-between py-1">
-                                    <span>{{ item.label }}</span>
-                                    <div>
-                                        <div class="progress" style="width: 120px; height: 6px;">
-                                            <div class="progress-bar bg-danger" style="width: {{ item.pct }}%;"></div>
-                                        </div>
-                                        <small class="text-muted">{{ item.weight }} weight</small>
-                                    </div>
-                                </div>
+                                {{ _self.weight(item) }}
                             {% endfor %}
                         </div>
                         <div class="col-md-6">

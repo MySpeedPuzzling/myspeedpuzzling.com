@@ -14,9 +14,9 @@
     margin-bottom: .375rem;
 }
 
-// A long name breaks beside its number; the number takes a line of its own only where the name would get too narrow
+// On one line as long as both fit; a long name takes the line for itself and the number stands under it
 .progress-line__name {
-    flex: 1 1 8rem;
+    flex: 1 1 auto;
     min-width: 0;
     color: $gray-900;
     font-weight: 500;
@@ -180,6 +180,17 @@ $step-inset: ($step-hit - $step-mark) * .5;
     .is-closed & {
         border-color: $edge;
         color: $text-soft;
+    }
+}
+
+// Before a line of the list that explains the steps: no number, the line itself starts with it
+.step-row__mark--small {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+
+    .bi {
+        font-size: .875rem;
     }
 }
 

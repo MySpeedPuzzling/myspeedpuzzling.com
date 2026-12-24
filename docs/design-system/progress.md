@@ -7,6 +7,7 @@ beside it.
 ## The rule
 
 - The name on the left, the number on the right, the bar under them, at most one small line below ("180 XP to level 15").
+- Name and number share one line as long as both fit; a long name takes the line for itself and the number stands under it.
 - **The number is always there as text.** A bar alone is only a guess.
 - **Coral is about you, grey is not.** Another player's profile or medal, how many puzzlers a puzzle has: grey.
 - Never green, orange, red or blue. "Full" and "done" are words; a bar that is reached is simply full.
@@ -43,6 +44,9 @@ of the step and "Step 3 of 5":
 
 When several steps wait, or more than 999 answers, the words stand in one line below as links ("Check: 2 waiting"): under the
 circles they would run into each other. The step you are on never says how much waits, its page does.
+
+A list that explains the same steps in words ("Where you are" of an import) has the same marks small and without the number
+(`step-row__mark--small`): grey with a tick, coral edge where something waits, light edge for later.
 
 ## A script that moves the bar
 

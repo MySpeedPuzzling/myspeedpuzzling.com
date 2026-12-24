@@ -89,12 +89,12 @@
 
                 {% elseif puzzle_difficulty is not null and puzzle_difficulty.sampleSize > 0 %}
                     <small class="text-muted">
-                        <i class="bi bi-hourglass-split me-1"></i>
+                        {{ own_icon('wait', 'line', 'bi me-1') }}
                         {{ 'puzzle_intelligence.difficulty.need_more_solvers'|trans({'%count%': (5 - puzzle_difficulty.sampleSize)}) }}
                     </small>
                 {% else %}
                     <small class="text-muted">
-                        <i class="bi bi-hourglass-split me-1"></i>
+                        {{ own_icon('wait', 'line', 'bi me-1') }}
                         {{ 'puzzle_intelligence.insights.no_data'|trans }}
                     </small>
                 {% endif %}

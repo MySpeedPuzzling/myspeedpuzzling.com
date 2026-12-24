@@ -630,7 +630,7 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-camera(?:-fill)?(?![-\w])~',
             'words' => null,
             'allowed' => [
-                'templates/result_photos/_form_row.html.twig' => 'the photo field changes with the form',
+                'templates/result_photos/_form_row.html.twig' => 'taking a photo in the photo field, a control: the glyph stays',
                 'templates/sell-swap/_listing_photos_badge.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/compete/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,

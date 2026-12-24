@@ -61,12 +61,13 @@ export default class extends Controller {
 
     failed() {
         this.keepShapes();
-        // The first place says it aloud, the others of the same frame only show it
+        // The first place says it aloud, the others of the same frame only show it. The role comes with the message: words
+        // that only wait in the page's markup are no alert
         this.shapesTargets.forEach((shapes, index) => {
             const words = shapes.querySelector('template').content.firstElementChild.cloneNode(true);
 
-            if (index > 0) {
-                words.removeAttribute('role');
+            if (index === 0) {
+                words.setAttribute('role', 'alert');
             }
 
             // A screen reader may keep quiet about whatever is still busy

@@ -20,7 +20,7 @@ registerHooks({
     },
 });
 
-const shapes = '<div class="ls" data-loading-place-target="shapes"><div class="ls-shapes">shapes</div><template><p class="ls-words" role="alert">This did not load. <button class="ls-again" data-action="loading-place#retry">Try again</button></p></template></div>';
+const shapes = '<div class="ls" data-loading-place-target="shapes"><div class="ls-shapes">shapes</div><template><p class="ls-words">This did not load. <button class="ls-again" data-action="loading-place#retry">Try again</button></p></template></div>';
 const dom = new JSDOM(`<!doctype html><html><body>
     <turbo-frame id="frame" src="/part" data-controller="loading-place"><section aria-busy="true"><h2>One</h2> ${shapes}</section> <h2>Two</h2> ${shapes}</turbo-frame>
     <turbo-frame id="filled" src="/filled" data-controller="loading-place"><p>Content</p></turbo-frame>

@@ -428,6 +428,7 @@ a.ev-round-puzzle-name {
         margin: 0 0 .5rem;
         color: $ev-ink-2;
         font-size: .875rem;
+        overflow-wrap: anywhere;
     }
 
     // A round with divisions: each division's top 3 under its name (round-results.md "Divisions")

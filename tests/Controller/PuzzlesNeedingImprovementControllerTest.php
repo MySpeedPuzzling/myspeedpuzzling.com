@@ -124,6 +124,11 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertStringContainsString('0 puzzles', $crawler->filter('.filter-place')->text());
         self::assertStringContainsString('Trefl', $crawler->filter('.filter-pill--chosen')->last()->text());
         self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_TREFL . '"][selected]'));
+        self::assertCount(0, $crawler->filter('.nothing-here a[data-turbo-action]'));
+
+        // In the apps the same list replaces the screen, so Back leaves it
+        $app = $browser->request('GET', (string) $browser->getRequest()->getRequestUri(), server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.3.1; Hotwire Native iOS']);
+        self::assertCount(1, $app->filter('.nothing-here a[data-turbo-action="replace"]'));
     }
 
     public function testASuggestionWaitingForReviewIsShownToSignedInPlayersOnly(): void

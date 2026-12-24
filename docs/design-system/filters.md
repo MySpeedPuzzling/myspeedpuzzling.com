@@ -10,7 +10,7 @@ and My data.
 ## The rule
 
 - A filter that is on is pale coral with its icon solid and a ×, and stands before the others. The word stays the same.
-- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Where the filters are the page's address it is a link with `aria-current="true"` while on - no `role="button"`, a link does not react to the space bar. Never a button in a button.
+- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Where the filters are the page's address it is a link with `aria-current="true"` while on - no `role="button"`, a link does not react to the space bar. Never a button in a button. Up to four yes/no filters and nothing else need no "Filters" pill: they are all in sight (a country's puzzlers).
 - A phone shows one line that slides sideways, a computer wraps it. 36 px high, 44 px to the finger; in the Android app
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen

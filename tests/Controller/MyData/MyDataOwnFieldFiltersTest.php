@@ -126,6 +126,14 @@ final class MyDataOwnFieldFiltersTest extends WebTestCase
         self::assertSame([$third], $this->rowIds($this->browser->submit($form)), 'the sheet sends it again');
         self::assertSame(['Bought 2', 'Traded 1'], array_slice($traded->filter('[data-testid="my-data-own-filter-field"][data-field="' . $acquired . '"] label')->each(static fn (Crawler $label): string => trim($label->text())), 0, 2));
 
+        // Two fields: two pills, either opens "My fields" and its × takes only its own field away
+        $both = $this->follow($traded, $fun, '5 ★');
+        self::assertSame([$third], $this->rowIds($both));
+        self::assertEqualsCanonicalizing(['filter-own-' . $acquired, 'filter-own-' . $fun], $both->filter('.filter-pill--chosen')->each(static fn (Crawler $pill): string => (string) $pill->attr('id')));
+        self::assertCount(2, $both->filter('.filter-pill--chosen .filter-pill-open[data-filter-opens="own"]'));
+        self::assertCount(1, $both->filter('.filter-sheet [data-filter-part="own"]'));
+        self::assertEqualsCanonicalizing([$first, $third], $this->rowIds($this->browser->click($both->filter('#filter-own-' . $acquired . ' .filter-pill-remove')->link())));
+
         // Tapping the chosen chip again takes the filter away
         $back = $this->follow($traded, $acquired, 'Traded');
         self::assertGreaterThan(3, $this->total($back));

@@ -10,7 +10,8 @@
     query: null|string - what was typed; '%query%' where the script fills it in
     note: null|string - while nothing was typed: what else the list was cut to, like the period of a statistics page
     hint: null|string - after a search; without it "Try one word of the name."
-    clear: null|{url} or {attributes} - "Clear all": the filters only, as in the bar above the list; what was typed stays
+    clear: null|{url} or {attributes} - "Clear all": the filters only, as in the bar above the list; what was typed stays.
+        An address shows the same list again: in the apps it replaces the screen ("One screen for one list", native-chrome.md)
     clear_search: null|{url, label} or {attributes, label} - the way out of a search
     more: null|{url, label} or {attributes, label} - one more way after a search, underlined
     test_id: null|string
@@ -22,6 +23,11 @@
 {%- set filtered = filters > 0 or (in_browser ?? 0) > 0 -%}
 {%- set clear = filtered and clear|default(null) ? {label: 'puzzle_search.filters.clear_all'|trans}|merge(clear) : null -%}
 {%- set clear_search = searched ? clear_search|default(null) : null -%}
+{%- if is_native_app() -%}
+    {%- set same_list = {'data-turbo-action': 'replace'} -%}
+    {%- set clear = clear.url|default(null) is null ? clear : clear|merge({attributes: clear.attributes|default({})|merge(same_list)}) -%}
+    {%- set clear_search = clear_search.url|default(null) is null ? clear_search : clear_search|merge({attributes: clear_search.attributes|default({})|merge(same_list)}) -%}
+{%- endif -%}
 {%- set sentences = [] -%}
 {%- for count in 1..max(1, in_browser ?? 1) -%}
     {%- set sentences = sentences|merge([searched

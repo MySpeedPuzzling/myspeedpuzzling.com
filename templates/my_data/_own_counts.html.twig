@@ -9,11 +9,11 @@
     Variables: own_counts (list of OwnFieldCountLine - the signed-in player's own), criteria.
 #}
 {% if own_counts is not empty %}
-    <div class="my-data-own-counts mb-2" data-testid="my-data-own-counts">
+    <div class="my-data-own-counts{{ is_android() ? ' filter-pills--android' }} mb-2" data-testid="my-data-own-counts">
         {% for line in own_counts %}
             <div class="my-data-own-count" data-testid="my-data-own-count" data-field="{{ line.field.id }}">
                 <span class="my-data-own-count-label fs-sm text-muted">{{ line.field.label }}</span>
-                <div class="my-data-own-count-chips{{ is_android() ? ' filter-pills--android' }}">
+                <div class="my-data-own-count-chips">
                     {% for chip in line.chips %}
                         <a class="filter-pill" rel="nofollow"{{ is_native_app() ? ' data-turbo-action="replace"' }}
                            {% if chip.active %}aria-current="true"{% endif %} data-testid="my-data-own-chip" data-count="{{ chip.count }}"

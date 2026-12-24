@@ -162,7 +162,11 @@
 .my-data-own-counts {
     display: flex;
     flex-direction: column;
-    gap: .375rem;
+    gap: .625rem;
+
+    &.filter-pills--android {
+        gap: 14px;
+    }
 }
 
 .my-data-own-count {
@@ -182,8 +186,11 @@
 
 .my-data-own-count-chips {
     display: flex;
-    gap: .25rem;
+    gap: .4rem;
     min-width: 0;
+    // Room for the touch area and the focus ring: a sliding row cuts what stands out
+    margin-block: -5px;
+    padding-block: 5px;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -194,7 +201,14 @@
 
     @media (min-width: 992px) {
         flex-wrap: wrap;
+        row-gap: .625rem;
         overflow-x: visible;
+    }
+
+    .filter-pills--android & {
+        margin-block: -7px;
+        padding-block: 7px;
+        row-gap: 14px;
     }
 }
 

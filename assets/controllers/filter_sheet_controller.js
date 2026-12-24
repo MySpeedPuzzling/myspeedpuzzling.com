@@ -183,7 +183,9 @@ export default class extends Controller {
         this.lastInput = event.detail === 0 ? 'keyboard' : 'pointer';
 
         const key = event.currentTarget.dataset.filterOpens ?? '';
-        this.openerPill = event.currentTarget.closest('.filter-pill')?.id ?? null;
+        const before = this.openerPill === null ? null : document.getElementById(this.openerPill);
+        const pill = event.currentTarget.closest('.filter-pill');
+        this.openerPill = pill?.id ?? null;
 
         if (this.isSheet()) {
             this.opener = key;
@@ -193,7 +195,8 @@ export default class extends Controller {
             return;
         }
 
-        if (this.opener === key) {
+        // Two own fields that filter are two pills of one part: from one to the other the panel moves
+        if (this.opener === key && (before === null || before === pill)) {
             this.closePanel();
 
             return;

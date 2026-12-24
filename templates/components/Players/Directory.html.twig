@@ -204,7 +204,7 @@
                 rows: 'people',
                 fits: 'people',
                 filters: pills_on|length,
-                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}|merge(in_app)},
+                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}},
             }, with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {

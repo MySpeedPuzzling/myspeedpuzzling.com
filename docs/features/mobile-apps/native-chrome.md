@@ -1737,6 +1737,8 @@ change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin
 
 Since 2026-12-24 the shared filters do it wherever they are the page's address (`filters/_pill`, `_bar`, `_sheet`): All puzzlers,
 Records, Level, "What should I solve next?", puzzles needing improvement and My data. An order's links pass it themselves.
+None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
+replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
 
 ## Navigation timing (2026-12-05)
 

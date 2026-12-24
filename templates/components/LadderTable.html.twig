@@ -94,7 +94,7 @@
                 rows: 'results',
                 short: true,
                 title: 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|upper|country_name}),
-                button: {url: this.clearFiltersUrl, label: 'puzzle_search.filters.clear_all'|trans, attributes: {rel: 'nofollow'}},
+                button: {url: this.clearFiltersUrl, label: 'puzzle_search.filters.clear_all'|trans, attributes: {rel: 'nofollow'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})},
             }, with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {

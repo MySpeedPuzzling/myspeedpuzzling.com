@@ -7,24 +7,15 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * "Type it" on the add form's page (docs/features/barcode-scanner/typed-barcode.md): what the script needs is there, the
- * field can never be sent with the form, and the kill switch brings the scan button back alone.
+ * "Type it" on the add form's page (docs/features/barcode-scanner/typed-barcode.md): what the script needs is there and
+ * the field can never be sent with the form.
  */
 final class AddFormTypedBarcodeTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-        parent::tearDown();
-    }
-
     public function testTheFormOffersTypingInEveryLanguage(): void
     {
         $browser = self::createClient();
@@ -59,21 +50,6 @@ final class AddFormTypedBarcodeTest extends WebTestCase
                 $seen[] = $text;
             }
         }
-    }
-
-    public function testTheSwitchBringsTheScanButtonBackAlone(): void
-    {
-        $browser = self::createClient();
-        $this->overrideFeatureFlagEnv('TYPED_BARCODE', false);
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $browser->request('GET', '/en/puzzle-add');
-        self::assertResponseIsSuccessful();
-
-        self::assertCount(0, $crawler->filter('[data-controller="typed-barcode"], [data-testid="type-instead"]'));
-        $form = $crawler->filter('[data-controller="time-form-autocomplete"]');
-        self::assertNull($form->attr('data-time-form-autocomplete-missed-code-texts-value'));
-        self::assertStringContainsString('not found', (string) $form->attr('data-time-form-autocomplete-not-found-message-value'));
-        self::assertSame('Scan barcode', $crawler->filter('button[data-action="click->time-form-autocomplete#openScanner"]')->first()->text());
     }
 
     public function testAFormForOnePuzzleHasItBehindTheCrossAndTheEditFormNot(): void

@@ -1,6 +1,7 @@
 # Typing a barcode in the add form
 
-**Status: built 2026-12-22** (Jan's decisions of that day). Kill switch `TYPED_BARCODE` (`docs/features/feature_flags.md`).
+**Status: built 2026-12-22** (Jan's decisions of that day). For everybody since then; its
+switch `TYPED_BARCODE` was removed 2026-12-24.
 
 A player's library puts stickers over the bars while the number under them stays readable. The form could only scan.
 
@@ -43,5 +44,5 @@ And: no card in a card in a card. The question about a shared barcode is a plain
   refused after that leaves the proposal with the moderators, as with every link of this form.
 
 Tests: `AddFormTypedBarcodeScriptTest`, `TypedBarcodeCheckTest`, `ScanSuggestionsControllerTest`,
-`LinkEanToPuzzleHandlerTest`, `AddFormTypedBarcodeTest` (the page, the switch, six languages),
+`LinkEanToPuzzleHandlerTest`, `AddFormTypedBarcodeTest` (the page, six languages),
 `RecordScannedBarcodeControllerTest`.

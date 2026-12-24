@@ -13,7 +13,6 @@
        (docs/features/add-form-change-puzzle.md) #}
     {% set puzzle_replace = active_puzzle is not null and not puzzle_change and can_replace_puzzle|default(false) %}
     {% set any_puzzle = active_puzzle is null or puzzle_replace %}
-    {% set typed_barcode = any_puzzle and typed_barcode_enabled() %}
     {% set puzzle_picker_open = puzzle_change and solving_time_form.puzzle.vars.errors|length > 0 %}
     {# A puzzle that can still change is read from the puzzle field by first-try-check #}
     {# first-try-check judges a typed time against the player's own times (pace) - not one a stopwatch measured #}
@@ -136,8 +135,8 @@
              {% if chosen_puzzle_option|default(null) is not null %}data-time-form-autocomplete-chosen-puzzle-value="{{ chosen_puzzle_option|json_encode }}"{% endif %}
              data-time-form-autocomplete-ean-search-url-value="{{ path('puzzle_by_ean_search', {ean: '__EAN__', surface: 'time_form'}) }}"
              {# Typing a barcode + an unknown code kept for the puzzle picked by name (docs/features/barcode-scanner/typed-barcode.md) #}
-             data-time-form-autocomplete-not-found-message-value="{{ (typed_barcode ? 'scan.typed.not_found' : 'scan.puzzle_form.not_found')|trans }}"
-             {% if typed_barcode %}data-time-form-autocomplete-missed-code-texts-value="{{ {
+             data-time-form-autocomplete-not-found-message-value="{{ 'scan.typed.not_found'|trans }}"
+             {% if any_puzzle %}data-time-form-autocomplete-missed-code-texts-value="{{ {
                  proposed: 'scan.typed.proposed'|trans,
                  decline: 'scan.typed.decline'|trans,
                  changeNumber: 'scan.typed.change_number'|trans,
@@ -241,7 +240,7 @@
                         <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
                         {% if any_puzzle %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
 
-                        {% if typed_barcode %}
+                        {% if any_puzzle %}
                             {# The number field belongs to no form (form=""): never sent, and Enter in it never saves #}
                             <div class="barcode-entry mb-3" tabindex="-1"
                                  data-controller="typed-barcode"
@@ -283,11 +282,6 @@
                                     <div class="form-text barcode-entry__hint" id="typed-barcode-hint" role="status" data-typed-barcode-target="hint"></div>
                                 </div>
                             </div>
-                        {% elseif any_puzzle %}
-                            <button type="button" class="btn btn-outline-primary btn-sm shadow w-100 mb-3"
-                                    data-action="click->time-form-autocomplete#openScanner">
-                                <i class="bi-upc-scan me-2"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
-                            </button>
                         {% endif %}
 
                         {{ form_row(solving_time_form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
@@ -724,14 +718,12 @@
                             </div>
                             <div class="modal-body p-0">
                                 {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}) }}
-                                {% if typed_barcode %}
-                                    <div class="barcode-type-instead">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="type-instead"
-                                                data-action="click->time-form-autocomplete#typeInstead">
-                                            <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_instead'|trans }}
-                                        </button>
-                                    </div>
-                                {% endif %}
+                                <div class="barcode-type-instead">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="type-instead"
+                                            data-action="click->time-form-autocomplete#typeInstead">
+                                        <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_instead'|trans }}
+                                    </button>
+                                </div>
                             </div>
                             <div class="modal-footer justify-content-center d-none">
                                 <button type="button"

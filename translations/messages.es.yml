@@ -2540,7 +2540,6 @@ badges:
     "try_again": "Reintentar"
     "type_instead": "Escribir el código"
   "puzzle_form":
-    "not_found": "Puzzle con EAN %ean% no encontrado. Intente buscar por nombre o añádalo como nuevo puzzle."
     "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
     "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, seleccione uno de la lista."
     "looking_up": "Buscando %ean% …"

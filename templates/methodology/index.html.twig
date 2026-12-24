@@ -439,7 +439,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '6. ' ~ 'puzzle_intelligence.methodology.section_personality_title'|trans}, with_context = false) }}
 
-            <div class="row g-3">
+            <div class="row gx-3 gy-4">
                 {% set metrics = [
                     {icon: 'bi-arrow-repeat', name: 'puzzle_intelligence.personality.memorability', desc: 'puzzle_intelligence.personality.memorability_desc', detail: 'puzzle_intelligence.methodology.personality_memorability_detail', formula: 'learning_rate = (attempt_1 - attempt_3) / attempt_1\nmemorability = puzzle_learning_rate / global_learning_rate'},
                     {icon: 'bi-speedometer2', name: 'puzzle_intelligence.personality.skill_sensitivity', desc: 'puzzle_intelligence.personality.skill_sensitivity_desc', detail: 'puzzle_intelligence.methodology.personality_skill_sensitivity_detail', formula: 'skill_sensitivity = P75(indices) / P25(indices)'},

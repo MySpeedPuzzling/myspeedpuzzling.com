@@ -1418,7 +1418,6 @@ competition_referees:
     "all_countries": "Alle Länder"
   "search":
     "submit": "Suchen"
-    "label": "Puzzler suchen"
     "placeholder": "Nach Name oder #Code suchen"
     "too_short": "Gib mindestens zwei Buchstaben des Namens oder den #Code ein."
     "no_match_hint": "Versuche es mit einem Teil des Namens oder dem #Code."
@@ -11125,7 +11124,6 @@ organization_page:
     byline:
         not_public: "Nicht öffentlich"
     directory:
-        filter_label: "Organisationen filtern"
         filter_placeholder: "Nach Name oder Ort filtern"
         filter_none: "Keine Organisation passt."
         meta_title: "Puzzle-Organisationen – Verbände, Clubs, Geschäfte und Veranstaltungsorte"

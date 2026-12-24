@@ -58,6 +58,11 @@
     color: $gray-600;
     font-size: .875rem;
 
+    // It needs the script
+    @media (scripting: none) {
+        display: none;
+    }
+
     &:hover {
         color: $gray-900;
     }

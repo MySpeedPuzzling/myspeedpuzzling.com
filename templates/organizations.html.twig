@@ -37,14 +37,18 @@
             <p class="ev-org-empty-text" data-org-directory-empty>{{ 'organization_page.directory.empty'|trans }}</p>
         {% else %}
             <div data-controller="organizations-filter">
-            <div class="ev-org-dir-filter" data-organizations-filter-target="box" hidden>
-                <label class="visually-hidden" for="ev-org-dir-filter-input">{{ 'organization_page.directory.filter_label'|trans }}</label>
+            <div class="filter-place mb-2" data-organizations-filter-target="box" hidden>
                 {#- ?q= (the site search's "Show all N organizers") starts the box with that text - the browser filters at once -#}
-                <input id="ev-org-dir-filter-input" class="form-control" type="search" autocomplete="off" maxlength="100"
-                       value="{{ filter|default('') }}"
-                       placeholder="{{ 'organization_page.directory.filter_placeholder'|trans }}"
-                       data-organizations-filter-target="input"
-                       data-action="input->organizations-filter#filter keydown.esc->organizations-filter#clear">
+                {{ include('filters/_search.html.twig', {
+                    id: 'ev-org-dir-filter-input',
+                    value: filter|default(''),
+                    placeholder: 'organization_page.directory.filter_placeholder'|trans,
+                    attributes: {
+                        maxlength: '100',
+                        'data-organizations-filter-target': 'input',
+                        'data-action': 'input->organizations-filter#filter keydown.esc->organizations-filter#clear',
+                    },
+                }, with_context = false) }}
             </div>
             <ul class="ev-org-dir-list">
                 {% for item in directory.items %}

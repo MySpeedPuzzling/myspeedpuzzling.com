@@ -1797,7 +1797,6 @@ competition_referees:
     "all_countries": "すべての国"
   "search":
     "submit": "検索"
-    "label": "パズラーを検索"
     "placeholder": "名前または#コードで検索"
     "too_short": "名前を2文字以上、または#コードを入力してください。"
     "no_match_hint": "名前の一部か#コードで試してみてください。"
@@ -11116,7 +11115,6 @@ organization_page:
     byline:
         not_public: "非公開"
     directory:
-        filter_label: "団体を絞り込む"
         filter_placeholder: "名前や場所で絞り込む"
         filter_none: "一致する団体はありません。"
         meta_title: "パズル団体 - 協会、クラブ、ショップ、会場"

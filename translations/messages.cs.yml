@@ -1476,7 +1476,6 @@ competition_referees:
     "all_countries": "Všechny země"
   "search":
     "submit": "Hledat"
-    "label": "Hledat puzzlery"
     "placeholder": "Hledej podle jména nebo #kódu"
     "too_short": "Napiš aspoň dvě písmena jména, nebo #kód."
     "no_match_hint": "Zkus část jména nebo #kód."
@@ -11216,7 +11215,6 @@ organization_page:
     byline:
         not_public: "Neveřejné"
     directory:
-        filter_label: "Filtrovat organizace"
         filter_placeholder: "Filtrovat podle názvu nebo místa"
         filter_none: "Žádná organizace neodpovídá."
         meta_title: "Puzzle organizace – asociace, kluby, obchody a místa konání"

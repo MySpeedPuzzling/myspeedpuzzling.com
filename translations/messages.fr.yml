@@ -1465,7 +1465,6 @@ competition_referees:
     "all_countries": "Tous les pays"
   "search":
     "submit": "Rechercher"
-    "label": "Rechercher des puzzleurs"
     "placeholder": "Rechercher par nom ou #code"
     "too_short": "Saisissez au moins deux lettres du nom, ou le #code."
     "no_match_hint": "Essayez une partie du nom ou le #code."
@@ -11212,7 +11211,6 @@ organization_page:
     byline:
         not_public: "Non public"
     directory:
-        filter_label: "Filtrer les organisations"
         filter_placeholder: "Filtrer par nom ou lieu"
         filter_none: "Aucune organisation ne correspond."
         meta_title: "Organisations de puzzle – associations, clubs, boutiques et lieux"

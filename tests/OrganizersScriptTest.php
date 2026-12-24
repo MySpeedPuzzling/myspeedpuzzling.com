@@ -94,6 +94,11 @@ final class OrganizersScriptTest extends WebTestCase
         self::assertSame([OrganizationFixture::ORGANIZATION_RIVERBEND], $results[3]['items'], 'the country in English');
         self::assertSame([], $results[4]['items']);
         self::assertTrue($results[4]['none']);
+
+        foreach (array_slice($results, 1) as $result) {
+            self::assertSame(['value' => '', 'items' => $both, 'inField' => true], $result['cross'], 'the × after "' . $result['query'] . '"');
+            self::assertSame(['taken' => true, 'takenEmpty' => false, 'value' => '', 'items' => $both, 'inField' => true], $result['escape'], 'Escape after "' . $result['query'] . '"');
+        }
     }
 
     private function pageHtml(KernelBrowser $browser, string $url, string $selector): string
@@ -107,7 +112,7 @@ final class OrganizersScriptTest extends WebTestCase
     /**
      * @param array<string, mixed> $input
      *
-     * @return array{events: list<list<array{query: string, cards: list<string>, section: bool, first: null|string, nothing: bool, searching: bool}>>, directory: list<list<array{query: string, box: bool, items: list<string>, none: bool}>>}
+     * @return array{events: list<list<array{query: string, cards: list<string>, section: bool, first: null|string, nothing: bool, searching: bool}>>, directory: list<list<array{query: string, box: bool, items: list<string>, none: bool, cross: array{value: string, items: list<string>, inField: bool}, escape: array{taken: bool, takenEmpty: bool, value: string, items: list<string>, inField: bool}}>>}
      */
     private function runInNode(array $input): array
     {
@@ -119,7 +124,7 @@ final class OrganizersScriptTest extends WebTestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        /** @var array{events: list<list<array{query: string, cards: list<string>, section: bool, first: null|string, nothing: bool, searching: bool}>>, directory: list<list<array{query: string, box: bool, items: list<string>, none: bool}>>} $results */
+        /** @var array{events: list<list<array{query: string, cards: list<string>, section: bool, first: null|string, nothing: bool, searching: bool}>>, directory: list<list<array{query: string, box: bool, items: list<string>, none: bool, cross: array{value: string, items: list<string>, inField: bool}, escape: array{taken: bool, takenEmpty: bool, value: string, items: list<string>, inField: bool}}>>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

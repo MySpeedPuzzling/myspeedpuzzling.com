@@ -22,9 +22,9 @@
         <span class="lu-empty__icon" aria-hidden="true">{% for i in 1..(kind == 'pair' ? 2 : 3) %}<i class="bi bi-person"></i>{% endfor %}</span>
         <p class="lu-empty__text mb-1">{{ ('insights.line_up.empty.' ~ kind)|trans }}</p>
         {%- if is_web() -%}
-            <button type="button" class="btn btn-link btn-sm p-0 lu-empty__action" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
+            <button type="button" class="link-button link-button--quiet lu-empty__action" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
         {%- else -%}
-            <a class="btn btn-link btn-sm p-0 lu-empty__action" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
+            <a class="link-button link-button--quiet lu-empty__action" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
         {%- endif -%}
     </div>
 {%- else -%}

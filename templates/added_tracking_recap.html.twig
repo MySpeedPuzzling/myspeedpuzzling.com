@@ -11,8 +11,8 @@
 
     <div class="recap-actions my-4">
         <div class="btn-group btn-group">
-            <a rel="nofollow" href="{{ path('puzzle_add') }}" class="btn btn-accent pe-2"><i class="ci-add"></i> {{ 'added_tracking_recap.add_another'|trans }}</a>
-            <button type="button" class="btn btn-accent dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+            <a rel="nofollow" href="{{ path('puzzle_add') }}" class="btn btn-primary pe-2"><i class="ci-add"></i> {{ 'added_tracking_recap.add_another'|trans }}</a>
+            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="visually-hidden">{{ 'forms.toggle_dropdown'|trans }}</span>
             </button>
             <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: tracked_puzzle.puzzleName, note: 'added_tracking_recap.add_another'|trans}, with_context = false) }}>
@@ -20,9 +20,9 @@
             </ul>
         </div>
 
-        <a href="{{ puzzle_path_from_result(tracked_puzzle.puzzleId, tracked_puzzle.players is null ? 1 : tracked_puzzle.players|length) }}" class="btn btn-accent btn">{{ 'added_tracking_recap.puzzle_detail'|trans }}</a>
+        <a href="{{ puzzle_path_from_result(tracked_puzzle.puzzleId, tracked_puzzle.players is null ? 1 : tracked_puzzle.players|length) }}" class="btn btn-outline-secondary">{{ 'added_tracking_recap.puzzle_detail'|trans }}</a>
 
-        <twig:AddToCollectionCta puzzleId="{{ tracked_puzzle.puzzleId }}" buttonClass="btn btn-outline-accent" />
+        <twig:AddToCollectionCta puzzleId="{{ tracked_puzzle.puzzleId }}" buttonClass="btn btn-outline-secondary" />
     </div>
 
     {# The same order as added_time_recap: actions, then the progress card (xp-system: launch ready or admin) #}

@@ -1074,27 +1074,10 @@ td.rank {
     align-items: center;
     gap: .5rem;
 
-    // Three actions have to share one line on a 360px phone; the full-size row
-    // needs ~440px, so every phone-width viewport gets the compact sizing
-    @include media-breakpoint-down(sm) {
-        gap: .25rem;
-
-        .btn {
-            --#{$prefix}btn-padding-x: .625rem;
-            --#{$prefix}btn-padding-y: .375rem;
-            --#{$prefix}btn-font-size: .75rem;
-        }
-
-        // The theme pads the split toggle directly, not through the button variables
-        .btn + .dropdown-toggle-split {
-            padding-right: .625rem;
-            padding-left: .5rem;
-        }
-
-        // Decorative only - the bookmark icon stays, it is what identifies the collection action
-        .ci-add {
-            display: none;
-        }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .375rem;
     }
 }
 

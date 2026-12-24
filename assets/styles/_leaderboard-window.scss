@@ -52,14 +52,19 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
 }
 
 .lb-gap-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 48px;
+    padding: 0 .5rem;
     color: $lb-window-link;
+    font-size: .875rem;
     font-variant-numeric: tabular-nums;
 
     &:hover,
     &:focus-visible {
         color: darken($primary-ink, 10%);
-        text-decoration: underline !important;
+        text-decoration: underline;
     }
 }
 

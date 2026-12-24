@@ -24,7 +24,7 @@
                 {{- include('leaderboards/_reveal_button.html.twig', {
                     label: 'leaderboards.gap.reveal_range'|trans({'%from%': reveal.from|plain_number, '%to%': reveal.to|plain_number}),
                     icon: 'bi-chevron-down',
-                    class: 'btn btn-link btn-sm lb-gap-button text-decoration-none',
+                    class: 'link-button lb-gap-button',
                     live_action: live_action|default(null),
                     form: form|default(null),
                 }) -}}
@@ -32,7 +32,7 @@
                 {{- include('leaderboards/_reveal_button.html.twig', {
                     label: 'leaderboards.gap.reveal_range'|trans({'%from%': reveal_above.from|plain_number, '%to%': reveal_above.to|plain_number}),
                     icon: 'bi-chevron-up',
-                    class: 'btn btn-link btn-sm lb-gap-button text-decoration-none',
+                    class: 'link-button lb-gap-button',
                     live_action: live_action_above|default(null),
                     form: form_above|default(null),
                 }) -}}
@@ -42,7 +42,7 @@
                 <span class="lb-gap-count">{{ 'leaderboards.gap.hidden'|trans({'%count%': count, '%number%': count|plain_number}) }}</span>
                 {{- include('leaderboards/_reveal_button.html.twig', {
                     label: 'leaderboards.gap.reveal'|trans({'%from%': reveal.from|plain_number, '%to%': reveal.to|plain_number, '%total%': total|plain_number}),
-                    class: 'btn btn-link btn-sm lb-gap-button text-decoration-none',
+                    class: 'link-button lb-gap-button',
                     live_action: live_action|default(null),
                     form: form|default(null),
                 }) -}}
@@ -51,7 +51,7 @@
             {{- include('leaderboards/_reveal_button.html.twig', {
                 label: '⋯ ' ~ 'puzzle_times.leaderboard.hidden_rows'|trans({'%count%': count}),
                 title: 'puzzle_times.leaderboard.show_more'|trans({'%count%': count}),
-                class: 'btn btn-link btn-sm w-100 lb-gap-button text-decoration-none',
+                class: 'link-button w-100 lb-gap-button',
                 live_action: live_action|default(null),
                 form: form|default(null),
             }) -}}

@@ -268,7 +268,10 @@ not fit on a phone is a round button with only its icon. The label says what hap
 - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
   never squeeze it. The second button stays white while its list is open.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
-  window whose own answer it is ("Remove from Wish List").
+  window whose own answer it is ("Remove from Wish List"). Also for leaving, removing and taking out, when one more press does not
+  bring it back.
+- The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are
+  left, their numbers only fall.
 - On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 

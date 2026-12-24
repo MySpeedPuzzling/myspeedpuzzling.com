@@ -1801,7 +1801,7 @@ export default class extends Controller {
         if (result.kind !== 'forbidden' && !this.gone) {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'btn btn-sm btn-outline-danger py-0';
+            button.className = 'link-button link-button--quiet';
             button.textContent = this.t('statusRetry');
             button.addEventListener('click', () => {
                 this.setStatus(null);

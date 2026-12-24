@@ -149,7 +149,7 @@
 
     {# What the owner does with the list, and how the rows look: the viewer's own times next to every puzzle #}
     {% if items is not empty and logged_user.profile is not null %}
-        <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3 mb-2">
+        <div class="collection-links-row d-flex flex-wrap align-items-center mb-2">
             {% if items|length > 3 and own_collection_page %}
                 {{ include('collections/_list_links.html.twig') }}
             {% endif %}

@@ -10,7 +10,7 @@
                                                     rows only, LadderRowsController)
     Params: label (text), title (optional), class (button classes), icon (optional Bootstrap icon class before the label).
 -#}
-{%- set button_class = class|default('btn btn-link btn-sm w-100 py-2 text-decoration-none') -%}
+{%- set button_class = class|default('link-button w-100 lb-gap-button') -%}
 {%- set icon_html = icon|default(null) ? '<i class="' ~ icon|e('html_attr') ~ ' lb-reveal-icon" aria-hidden="true"></i>' : '' -%}
 {%- if live_action|default(null) is not null -%}
     <button

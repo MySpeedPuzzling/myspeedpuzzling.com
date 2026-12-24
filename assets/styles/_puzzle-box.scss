@@ -299,9 +299,11 @@
 }
 
 .collection-box-toggle {
+  display: inline-flex;
   flex: none;
-  padding: .375rem .25rem;
-  font-weight: 400;
+  align-items: center;
+  gap: .25rem;
+  font-size: $font-size-sm;
 
   .bi {
     display: inline-block;

@@ -44,6 +44,29 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame(0, $this->changeRequestCount());
     }
 
+    public function testWhatIsNeededHasAStarAndSaysSoAtItsField(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04 . '/suggest-change');
+        $form = $crawler->filter('form[name="propose_puzzle_changes_form"]');
+        $needed = $form->filter('.field-label.required')->each(static fn (Crawler $label): string => $label->filter('.field-label-text')->text());
+        self::assertSame(['Main title*', 'Pieces Count*'], $needed);
+        self::assertSelectorTextContains('.field-legend', 'Please fill in');
+
+        $crawler = $browser->submit($form->form(), [
+            'propose_puzzle_changes_form[names][name]' => ' ',
+            'propose_puzzle_changes_form[piecesCount]' => '3',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('The puzzle needs a main title.', $crawler->filter('#propose_puzzle_changes_form_names_name_error1')->text());
+        self::assertSame('propose_puzzle_changes_form_names_name_error1', $crawler->filter('#propose_puzzle_changes_form_names_name[aria-invalid="true"]')->attr('aria-describedby'));
+        self::assertSame('Enter a number from 10 to 99999.', $crawler->filter('#propose_puzzle_changes_form_piecesCount_error1')->text());
+        self::assertSame(0, $this->changeRequestCount());
+    }
+
     public function testInvalidCodeThePuzzleAlreadyCarriesDoesNotBlockOtherChanges(): void
     {
         $browser = self::createClient();

@@ -13,6 +13,11 @@
     margin-bottom: .5rem;
   }
 
+  // Beside a name with a mark the link may need a line of its own - at its end too
+  .field-label + .label-row__link {
+    margin-left: auto;
+  }
+
   &__link {
     padding: 0;
     margin-bottom: .5rem;

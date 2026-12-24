@@ -18,7 +18,7 @@
     <h2 class="h6 mb-1">{{ (boxes is empty ? 'puzzle_box.same_box.question' : 'puzzle_box.same_box.missing')|trans }}</h2>
     <p class="small text-muted mb-3">{{ (candidates is empty ? 'puzzle_box.same_box.find' : 'puzzle_box.same_box.same_barcode')|trans }}</p>
 
-    {% if error %}<div class="alert alert-danger small" role="alert">{{ error|trans({'%name%': error_box}) }}</div>{% endif %}
+    {% if error %}<div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error|trans({'%name%': error_box})}, with_context = false) }}</div>{% endif %}
 
     <ul class="same-box-tiles" data-same-box-target="list">
         {% for candidate in candidates %}
@@ -28,7 +28,8 @@
 
     {{ include('puzzle-report/_same_box_search.html.twig') }}
 
-    <button type="submit" class="btn btn-primary w-100 mt-3" data-same-box-target="submit">
-        {{- moderator ? 'Continue to the box' : 'puzzle_box.same_box.submit'|trans -}}
-    </button>
+    {{ include('form/_end.html.twig', {
+        main: moderator ? 'Continue to the box' : 'puzzle_box.same_box.submit'|trans,
+        main_attributes: {'data-same-box-target': 'submit'},
+    }, with_context = false) }}
 </form>

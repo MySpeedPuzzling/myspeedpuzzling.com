@@ -123,3 +123,7 @@ form_message:
     listing_type: "Elige cómo ofreces el puzzle."
     puzzle_condition: "Elige el estado del puzzle."
     price: "El precio no puede ser menor que 0."
+    puzzle_name: "Escribe el nombre del puzzle."
+    puzzle_brand: "Escribe la marca del puzzle."
+    artist_name: "Escribe el nombre del artista."
+    artist_note: "Cuéntanos en pocas palabras quién eres."

@@ -111,7 +111,8 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         // A name, a brand and the pieces are needed; a barcode must be one
         $crawler = $this->browser->request('POST', $address, [...$fields, 'catalogue' => ['name' => ' ', 'brand' => '', 'piecesCount' => '5', 'ean' => 'not-a-code', 'brandCode' => '']], ['catalogue' => ['photo' => self::photo()]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertGreaterThanOrEqual(4, $crawler->filter('[data-testid="catalogue-form"] .invalid-feedback')->count());
+        self::assertGreaterThanOrEqual(4, $crawler->filter('[data-testid="catalogue-form"] .field > .invalid-feedback')->count());
+        self::assertSame('Write the name of the puzzle.', $crawler->filter('#catalogue_name_error1')->text());
 
         // Not a file that is no picture
         $this->browser->request('POST', $address, $fields, ['catalogue' => ['photo' => self::notAPhoto()]]);

@@ -19,6 +19,9 @@ final class FormFieldMarkupTest extends TestCase
         '/<(?:div|fieldset)[^>]*class="[^"]*\brequired\b/' => 'a wrapper that prints a second star',
     ];
 
+    // Parts of a form that also stand on pages without our fields (organisers, moderators): the page says which name it wants
+    private const array SHARED = ['puzzle/_code_inputs.html.twig', 'puzzle/_names_editor.html.twig'];
+
     public function testAPageWithOurFieldsHasNoneByHand(): void
     {
         $problems = [];
@@ -26,7 +29,7 @@ final class FormFieldMarkupTest extends TestCase
         foreach ((new Finder())->files()->in(__DIR__ . '/../templates')->name('*.twig')->notPath('#^form/#') as $file) {
             $content = $file->getContents();
 
-            if (preg_match('#form/(?:fields|_label|_choice)\.html\.twig#', $content) !== 1) {
+            if (preg_match('#form/(?:fields|_label|_choice)\.html\.twig#', $content) !== 1 || in_array($file->getRelativePathname(), self::SHARED, true)) {
                 continue;
             }
 

@@ -36,7 +36,7 @@ final class ProposePuzzleChangesFormData
 
     #[NotBlank]
     #[Positive]
-    #[Range(min: 10, max: 99999)]
+    #[Range(notInRangeMessage: 'organizer_form.number_range', min: 10, max: 99999)]
     public int $piecesCount = 0;
 
     #[Image(

@@ -78,12 +78,15 @@
 {% endif %}
 
 {% if not limit_instead_of_form %}
+{% form_theme form 'form/fields.html.twig' %}
 {{ form_start(form, {action: add_url, attr: {'data-turbo-frame': is_modal ? 'modal-frame' : '_top', 'data-testid': 'catalogue-form'}}) }}
     <input type="hidden" name="_token" value="{{ csrf }}">
     <input type="hidden" name="new_puzzle_id" value="{{ new_puzzle_id }}">
     <input type="hidden" name="request_id" value="{{ request_id }}">
 
     {{ form_errors(form) }}
+
+    {{ include('form/_fill_in.html.twig') }}
 
     {{ form_row(form.name) }}
     {{ form_row(form.brand, {help: 'unlisted_puzzles.catalogue.form.brand_help'}) }}
@@ -105,16 +108,12 @@
         </p>
     {% endif %}
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary text-wrap flex-fill" style="min-height: 44px;" data-testid="catalogue-submit">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.button'|trans }}
-        </button>
-        {% if is_modal %}
-            <button type="button" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-bs-dismiss="modal">{{ 'unlisted_puzzles.catalogue.cancel'|trans }}</button>
-        {% else %}
-            <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-secondary text-wrap d-inline-flex align-items-center" style="min-height: 44px;">{{ 'unlisted_puzzles.catalogue.cancel'|trans }}</a>
-        {% endif %}
-    </div>
+    {{ include('form/_end.html.twig', {
+        main: 'unlisted_puzzles.catalogue.button'|trans,
+        main_attributes: {'data-testid': 'catalogue-submit'},
+        cancel: is_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
+        form: form,
+    }, with_context: false) }}
     <p class="fs-sm text-muted mt-2 mb-0">{{ 'unlisted_puzzles.catalogue.limit'|trans({'%limit%': limit}) }}</p>
 {{ form_end(form) }}
 {% endif %}

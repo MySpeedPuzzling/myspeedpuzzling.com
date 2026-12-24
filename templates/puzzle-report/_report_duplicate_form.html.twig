@@ -1,6 +1,7 @@
 {# Report duplicate puzzle form - used in both modal and full page #}
 {% set in_modal = in_modal|default(false) %}
 
+{% form_theme report_form 'form/fields.html.twig' %}
 {{ form_start(report_form, {
     'action': path('puzzle_report_duplicate', {puzzleId: puzzle_id}),
     'attr': {
@@ -42,10 +43,7 @@
 
     {# Why the report was refused - the form keeps everything chosen; field errors stand at their fields #}
     {% for error in report_form.vars.errors %}
-        <div class="alert alert-danger small">
-            <i class="bi bi-exclamation-triangle me-1"></i>
-            {{ error.message }}
-        </div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error.message}, with_context: false) }}</div>
     {% endfor %}
 
     {# Current puzzle info #}
@@ -80,6 +78,9 @@
 
     <div data-report-duplicate-form-target="scanMessage" class="alert alert-warning d-none small mb-3" role="status"></div>
 
+    {# Two ways to say the same: one of them is needed, so none has a mark #}
+    <p class="field-legend">{{ 'puzzle_report.form.one_is_enough'|trans }}</p>
+
     {{ form_row(report_form.selectedManufacturerId) }}
 
     {# The puzzle chosen before a refused submit: its option comes along, the picker's list is loaded by script #}
@@ -100,7 +101,7 @@
     {% set languages_id = report_form.vars.id ~ '_name_languages' %}
     {% set languages_given = report_form.sourceNameLanguage.vars.value is not empty or report_form.duplicateNameLanguage.vars.value is not empty %}
     <button type="button"
-            class="btn btn-link btn-sm p-0 mb-2"
+            class="btn btn-link btn-sm p-0 mb-2 text-wrap text-start"
             data-bs-toggle="collapse"
             data-bs-target="#{{ languages_id }}"
             aria-expanded="{{ languages_given ? 'true' : 'false' }}"
@@ -110,29 +111,20 @@
     <div class="collapse {{ languages_given ? 'show' }}" id="{{ languages_id }}">
         <div class="row g-2">
             <div class="col-sm-6">
-                {{ form_row(report_form.sourceNameLanguage, {label_attr: {class: 'small'}, attr: {class: 'form-select-sm', 'data-controller': 'language-select'}}) }}
+                {{ form_row(report_form.sourceNameLanguage, {attr: {'data-controller': 'language-select'}}) }}
             </div>
             <div class="col-sm-6">
-                {{ form_row(report_form.duplicateNameLanguage, {label_attr: {class: 'small'}, attr: {class: 'form-select-sm', 'data-controller': 'language-select'}}) }}
+                {{ form_row(report_form.duplicateNameLanguage, {attr: {'data-controller': 'language-select'}}) }}
             </div>
         </div>
     </div>
 
-    <div class="d-flex gap-2 mt-4">
-        <button type="submit" class="btn btn-warning" data-loading-text="{{ 'forms.saving'|trans }}">
-            {{ 'puzzle_report.form.submit_duplicate'|trans }}
-        </button>
-
-        {% if in_modal %}
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                {{ 'forms.cancel'|trans }}
-            </button>
-        {% else %}
-            <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
-                {{ 'forms.cancel'|trans }}
-            </a>
-        {% endif %}
-    </div>
+    {{ include('form/_end.html.twig', {
+        main: 'puzzle_report.form.submit_duplicate'|trans,
+        main_attributes: {'data-loading-text': 'forms.saving'|trans},
+        cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})},
+        form: report_form,
+    }, with_context: false) }}
     </div>
 
 {{ form_end(report_form) }}

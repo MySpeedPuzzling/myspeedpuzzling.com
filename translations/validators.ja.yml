@@ -123,3 +123,7 @@ form_message:
     listing_type: "パズルの出し方を選んでください。"
     puzzle_condition: "パズルの状態を選んでください。"
     price: "価格は0以上にしてください。"
+    puzzle_name: "パズルの名前を入力してください。"
+    puzzle_brand: "パズルのブランドを入力してください。"
+    artist_name: "アーティスト名を入力してください。"
+    artist_note: "あなたについて簡単に教えてください。"

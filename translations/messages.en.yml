@@ -4916,7 +4916,8 @@ puzzle_report:
         identification_number_help: "The brand's product code (e.g., 19432 for Ravensburger puzzles)."
         identification_number_placeholder: "e.g., 19432"
         artists: "Artists"
-        artists_help: "Optional. Who made the picture, in order - pick a known artist, or type the whole name of a new one. A moderator checks it."
+        artists_help: "Who made the picture, in order - pick a known artist, or type the whole name of a new one. A moderator checks it."
+        one_is_enough: "Find the other puzzle below, or paste its address. One of the two is enough."
         artists_invalid: "One of the artists is no longer here (perhaps merged into another), or a name is too long. Pick the artists again."
         photo: "New Photo"
         photo_help_toggle: "Tips for a good photo"
@@ -19544,7 +19545,7 @@ artists:
             note: "Who are you?"
             note_help: "A few words for our team – for example where your pictures are published and how we can tell it is you."
             proof_url: "A link that shows it is you"
-            proof_url_help: "Optional – your website, a social profile or a shop page, starting with https://"
+            proof_url_help: "Your website, a social profile or a shop page, starting with https://"
             submit: "Send the claim"
             cancel: "Cancel"
         flash:

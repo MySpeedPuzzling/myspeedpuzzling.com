@@ -6,7 +6,8 @@
 
     Required: names - the PuzzleNamesType child of the form (e.g. form.names)
     Optional: max_names - how many other names "+ Add another name" allows (default PuzzleNames::FORM_MAX_NAMES; a puzzle that
-              has more after a merge keeps them, the button is just hidden and the cap is said instead)
+              has more after a merge keeps them, the button is just hidden and the cap is said instead),
+              mark - the main title's name with this mark (form/_label.html.twig), in a form that uses form/fields.html.twig
 #}
 {% import _self as names_editor %}
 
@@ -47,17 +48,22 @@
      data-names-editor-collection-id-value="{{ names.alternativeNames.vars.id }}">
 
     <div class="names-editor__main">
-        <label class="form-label fw-semibold mb-0" for="{{ names.name.vars.id }}">{{ 'puzzle_names.main_title'|trans }}</label>
+        {% if mark is defined %}
+            {{ include('form/_label.html.twig', {words: 'puzzle_names.main_title'|trans, for: names.name.vars.id, mark: mark, class: 'mb-0'}, with_context: false) }}
+        {% else %}
+            <label class="form-label fw-semibold mb-0" for="{{ names.name.vars.id }}">{{ 'puzzle_names.main_title'|trans }}</label>
+        {% endif %}
 
+        {% set main_title_wrong = mark is defined and names.name.vars.errors|length > 0 %}
         {{ form_widget(names.name, {attr: {
             class: 'names-editor__main-input',
-            'aria-describedby': names.name.vars.id ~ '_hint',
+            'aria-describedby': names.name.vars.id ~ (main_title_wrong ? '_error1' : '_hint'),
             'data-names-editor-target': 'main',
-        }}) }}
+        }|merge(main_title_wrong ? {'aria-invalid': 'true'} : {})}) }}
         {{ form_errors(names.name) }}
 
         <div class="names-editor__main-footer">
-            <span class="names-editor__hint" id="{{ names.name.vars.id }}_hint">{{ 'puzzle_names.main_title_hint'|trans }}</span>
+            {% if not main_title_wrong %}<span class="names-editor__hint" id="{{ names.name.vars.id }}_hint">{{ 'puzzle_names.main_title_hint'|trans }}</span>{% endif %}
             <button type="button"
                     class="btn btn-link names-editor__quiet-link"
                     data-names-editor-target="mainLanguageToggle"

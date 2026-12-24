@@ -830,7 +830,7 @@ final class PuzzleSearch
 
         foreach ($this->getDifficultyTierOptions() as $option) {
             if (in_array($option['value'], $this->criteria->difficultyTiers, true)) {
-                $pills[] = FilterPill::chosen(self::FILTER_DIFFICULTY, 'difficulty', $option['label'], value: (string) $option['value'], level: $option['icon']);
+                $pills[] = FilterPill::difficulty(DifficultyTier::tryFrom($option['value']));
             }
         }
 

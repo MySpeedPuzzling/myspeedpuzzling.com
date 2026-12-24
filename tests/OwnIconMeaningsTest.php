@@ -113,7 +113,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/components/MarketplaceListing.html.twig' => 1,
         'templates/components/PlayerHeader.html.twig' => 2,
         'templates/components/PlayerRatingProfile.html.twig' => 1,
-        'templates/components/PlayerSolvedPuzzles.html.twig' => 1,
         'templates/components/PlayerStatistics.html.twig' => 1,
         'templates/components/Players/People.html.twig' => 1,
         'templates/components/Players/Search.html.twig' => 1,

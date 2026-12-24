@@ -326,12 +326,15 @@ loading_place:
   "date_range": "期間"
   "date_from": "開始日"
   "date_to": "終了日"
-  "time_filter": "タイムフィルター"
+  "time_filter": "タイムまたはPPM"
+  "pair_or_team": "ペア・チーム"
+  "speed_faster": "%value%より速い"
+  "speed_slower": "%value%より遅い"
+  "date_since": "%date%以降"
+  "date_until": "%date%まで"
   "faster_than": "より速い"
   "slower_than": "より遅い"
   "minutes": "分"
-  "reset": "フィルターをリセット"
-  "all_manufacturers": "すべてのメーカー"
   "all_pairs_and_teams": "すべてのペアとチーム"
   "all_pieces": "すべてのピース数"
   "collection":
@@ -345,7 +348,6 @@ loading_place:
     top10_percent: "上位10%"
     top25_percent: "上位25%"
     bottom_half: "下位半分"
-    any: "すべての順位"
     solo_only: "各パズルのランキングでの順位（ソロの結果のみ）"
 "sorting":
   "sort_by": "並び順"
@@ -19142,7 +19144,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "アーティスト"
-        any: "すべてのアーティスト"
     global_search:
         title: "アーティスト"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".

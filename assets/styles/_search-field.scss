@@ -110,15 +110,3 @@
     color: $text-soft;
     font-size: 11px;
 }
-
-// The line above a list: search, Filters, at the end the order. On phones the search has a row of its own
-.list-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .75rem .5rem;
-}
-
-.list-tools-sort {
-    margin-left: auto;
-}

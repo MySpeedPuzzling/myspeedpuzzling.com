@@ -345,12 +345,15 @@ live_refresh:
   "date_range": "Období"
   "date_from": "Od"
   "date_to": "Do"
-  "time_filter": "Filtr času"
+  "time_filter": "Čas nebo PPM"
+  "pair_or_team": "Dvojice nebo tým"
+  "speed_faster": "Rychlejší než %value%"
+  "speed_slower": "Pomalejší než %value%"
+  "date_since": "Od %date%"
+  "date_until": "Do %date%"
   "faster_than": "Rychlejší než"
   "slower_than": "Pomalejší než"
   "minutes": "min"
-  "reset": "Resetovat filtry"
-  "all_manufacturers": "Všichni výrobci"
   "all_pairs_and_teams": "Všechny dvojice a týmy"
   "all_pieces": "Všechny dílky"
   "collection":
@@ -364,7 +367,6 @@ live_refresh:
     top10_percent: "Top 10 %"
     top25_percent: "Top 25 %"
     bottom_half: "Spodní polovina"
-    any: "Jakékoli umístění"
     solo_only: "Pořadí v žebříčku každého puzzle – jen sólo výsledky"
 "sorting":
   "sort_by": "Řadit podle"
@@ -19177,7 +19179,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "Autor obrázku"
-        any: "Všichni autoři"
     global_search:
         title: "Autoři obrázků"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".

@@ -58,7 +58,7 @@ final class OwnFieldFiltersOnProfileAndStatisticsTest extends WebTestCase
         self::assertStringContainsString($bought, $filtered, 'The row of the bought result is the one left');
         self::assertStringNotContainsString('Bought', $this->propsOf($filtered), 'The props carry a code, never the value');
         self::assertStringContainsString($acquired, $this->propsOf($filtered));
-        self::assertCount(1, (new Crawler($filtered))->filter('#filtersDropdown sup'));
+        self::assertCount(1, (new Crawler($filtered))->filter('.filter-pill-count'));
 
         $list->call('resetFilters');
         self::assertSame($rowsBefore, $this->rowsOf($list->render()->toString()));

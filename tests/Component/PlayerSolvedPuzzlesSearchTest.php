@@ -60,8 +60,8 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         $field = $crawler->filter('input[type="search"][data-model="debounce(300)|searchQuery"]');
         self::assertCount(1, $field);
         self::assertSame('no such puzzle', $field->attr('value'));
-        self::assertCount(0, $crawler->filter('.dropdown-menu.filters [data-model$="searchQuery"]'));
-        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text(), 'The brand alone');
+        self::assertCount(0, $crawler->filter('.filter-sheet [data-model$="searchQuery"]'));
+        self::assertSame('1', $crawler->filter('.filter-pill-count')->text(), 'The brand alone');
         self::assertCount(0, $crawler->filter('.result-table'));
         $empty = $crawler->filter('.result-rows-empty');
         self::assertSame('Nothing found for “no such puzzle” with this filter', $empty->filter('.nothing-here-title')->text());
@@ -72,7 +72,7 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         $component->call('resetFilters');
         $crawler = $component->render()->crawler();
         self::assertSame('no such puzzle', $crawler->filter('input[type="search"]')->attr('value'));
-        self::assertCount(0, $crawler->filter('#filtersDropdown sup'));
+        self::assertCount(0, $crawler->filter('.filter-pill-count'));
         self::assertSame('Nothing found for “no such puzzle”', $crawler->filter('.nothing-here-title')->text());
         self::assertSame(['search-field#clear'], $crawler->filter('.result-rows-empty button')->extract(['data-action']));
 
@@ -84,7 +84,7 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
     {
         $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
         $component->setRouteLocale('en');
-        $component->set('manufacturer', 'No such brand');
+        $component->set('piecesCountRange', '99-100');
         $empty = $component->render()->crawler()->filter('.result-rows-empty');
 
         self::assertSame('No puzzle fits this filter', $empty->filter('.nothing-here-title')->text());

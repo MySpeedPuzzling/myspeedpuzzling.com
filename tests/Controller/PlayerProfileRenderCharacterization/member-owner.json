@@ -25,10 +25,10 @@
         ],
         "brands": [],
         "filters": [
-            "filter-all",
-            "filter-pieces",
-            "filter-first",
-            "filter-period"
+            "average-time-filter-all",
+            "average-time-filter-pieces",
+            "average-time-filter-first",
+            "average-time-filter-period"
         ],
         "locked": 0,
         "canvas": 1
@@ -40,7 +40,7 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (8)",
             "Trefl (2)"
         ],
@@ -67,7 +67,7 @@
             "Team 0 [disabled]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (8)",
             "Trefl (2)"
         ],
@@ -85,7 +85,7 @@
             "Team 0 [disabled] [active]"
         ],
         "brands": [
-            "All manufacturers",
+            "Search by name...",
             "Ravensburger (8)",
             "Trefl (2)"
         ],

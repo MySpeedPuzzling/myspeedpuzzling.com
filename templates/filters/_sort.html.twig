@@ -3,7 +3,8 @@
 
     Inputs:
       - chosen (string): the order's name, translated
-      - choices (list<{label: string, chosen: bool, attributes: array}>), translated
+      - choices (list<{label: string, chosen: bool, attributes: array, locked: bool, line_above: bool}>), translated. `locked`: for
+        members and the viewer is none - opens the members-only window. `line_above`: the first of another group
       - id (string)
 #}
 <div class="dropdown filter-sort">
@@ -14,7 +15,14 @@
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'sorting.sort_by'|trans}, with_context = false) }}>
         {% for choice in choices %}
-            {{ include('action_list/_choice.html.twig', choice, with_context = false) }}
+            {% if choice.line_above|default(false) %}<li><hr class="dropdown-divider"></li>{% endif %}
+            {% if choice.locked|default(false) %}
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                    {{- include('action_list/_line.html.twig', {chosen: false, label: choice.label, members: true}, with_context = false) -}}
+                </button></li>
+            {% else %}
+                {{ include('action_list/_choice.html.twig', choice, with_context = false) }}
+            {% endif %}
         {% endfor %}
     </ul>
 </div>

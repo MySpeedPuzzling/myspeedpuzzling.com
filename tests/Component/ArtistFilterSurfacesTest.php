@@ -171,7 +171,7 @@ final class ArtistFilterSurfacesTest extends WebTestCase
 
         // Not an artist id = no filter
         $results = $this->solvedPuzzles($client, ['artist' => 'nonsense']);
-        self::assertNull($results->artist);
+        self::assertSame('', $results->artist);
         self::assertSame(0, $results->getActiveFiltersCount());
     }
 

@@ -1122,58 +1122,9 @@ button[data-submit-prevention-target] {
     background: rgba($gray-100, 0.7);
 }
 
-.dropdown-menu.filters {
-    width: 100%;
-    min-width: 300px;
-    max-width: 320px;
-}
-
 // As high as the fields beside it
 .ts-control {
     min-height: $input-height;
-}
-
-.filters {
-    .form-select {
-        padding: 4px 25px 4px 6px;
-        font-size: 12px;
-        min-height: 32px;
-        height: auto;
-        background-position: right 5px center;
-    }
-
-    button {
-        font-size: 12px;
-        height: 32px;
-        padding: 0 10px;
-        line-height: 32px;
-    }
-
-    .form-control {
-        padding: 4px 25px 4px 6px;
-        font-size: 12px;
-        height: 32px;
-        background-position: right 5px center;
-    }
-
-    .ts-control {
-        padding: 4px 20px 4px 4px !important;
-        min-height: auto;
-
-        .clear-button {
-            right: 25px !important;
-            box-shadow: 0 0 2px rgba(0, 0, 0, 0.26);
-        }
-
-        input[type="text"] {
-            min-width: 1px !important;
-        }
-
-        .item {
-            max-width: 99% !important;
-            display: inline-block !important;
-        }
-    }
 }
 
 .brand-filter-wrapper {

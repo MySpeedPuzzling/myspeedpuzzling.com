@@ -58,7 +58,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'styles/online_rounds.scss' => 'the glass bar of the iOS app',
         'styles/components/_gallery.scss' => 'the photo viewer\'s buttons in the iOS app',
         'templates/base.html.twig' => 'the site header in the critical CSS',
-        'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
         'styles/players/_card.scss' => 'the player card\'s months: the made-up shape of members_only/_preview.html.twig',
     ];
 
@@ -80,7 +79,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'comparison/_swap_modal.html.twig',
         'components/BorrowPuzzleForm.html.twig',
         'components/LendPuzzleForm.html.twig',
-        'components/PlayerSolvedPuzzles.html.twig',
         'lend-borrow/borrow.html.twig',
         'lend-borrow/lend.html.twig',
         'lend-borrow/pass.html.twig',

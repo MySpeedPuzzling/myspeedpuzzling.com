@@ -55,7 +55,7 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
 
         self::assertGreaterThan(0, $this->rows($crawler)->count());
         self::assertSame([$rated[0]], array_values(array_unique($this->cornerNames($crawler))));
-        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text());
+        self::assertSame('1', $crawler->filter('.filter-pill-count')->text());
         self::assertCount(1, $crawler->filter('input[data-model="difficulty[]"][value="' . $tier->value . '"][checked]'));
 
         // "0" = not rated yet
@@ -66,7 +66,7 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
         $component->call('resetFilters');
         $crawler = $component->render()->crawler();
         self::assertCount($allRows, $this->rows($crawler));
-        self::assertCount(0, $crawler->filter('#filtersDropdown sup'));
+        self::assertCount(0, $crawler->filter('.filter-pill-count'));
         self::assertSame([], $this->component($component)->difficulty);
     }
 
@@ -107,12 +107,13 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
 
             self::assertGreaterThan(0, $allRows);
             self::assertCount(0, $crawler->filter('[data-testid="difficulty-corner"]'));
-            self::assertCount(7, $crawler->filter('input[data-model="difficulty[]"][disabled]'));
+            self::assertCount(0, $crawler->filter('input[data-model="difficulty[]"]'));
+            self::assertCount(1, $crawler->filter('[data-testid="filter-locked-difficulty"][data-bs-target="#membersExclusiveModal"]'));
 
             $component->set('difficulty', ['6']);
             $crawler = $component->render()->crawler();
             self::assertCount($allRows, $this->rows($crawler));
-            self::assertCount(0, $crawler->filter('#filtersDropdown sup'));
+            self::assertCount(0, $crawler->filter('.filter-pill-count'));
 
             self::ensureKernelShutdown();
         }

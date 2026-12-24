@@ -57,9 +57,9 @@ is made a flex box, its line box would push the disc below the corner). "Unknown
 LiveProp, `data-model="difficulty[]"`, strings, `"0"` = not rated yet as on the puzzle search). Non-members see the
 chips disabled, and a value they send is ignored.
 
-- **Profile results**: in the members' part of the filter dropdown (under the "Members exclusive" overlay for
-  others); offers only the tiers the player has a result in plus the selected ones (like the piece-count chips);
-  filters in PHP like the other profile filters, cleared by "Reset", counted in the badge.
+- **Profile results**: in the filters' sheet and as a pill (a line with the padlock for others, none of the
+  chips in the page); offers only the tiers the player has a result in plus the selected ones (like the piece-count chips);
+  filters in PHP like the other profile filters, kept in the address, cleared by "Clear all".
 - **Marketplace**: `difficulty[]` in the URL like every marketplace filter (`?difficulty[]=5`), all seven chips in
   the filters' sheet; for non-members a line with the padlock opening `#membersExclusiveModal`, none of the chips in the page. SQL in `GetMarketplaceListings::difficultyFilter()`
   (search + count, same meaning as `SearchPuzzle::difficultyFilter()`); dev copy (1,482 listings): a wide choice

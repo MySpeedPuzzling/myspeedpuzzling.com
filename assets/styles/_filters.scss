@@ -826,13 +826,14 @@
     margin: 0;
 }
 
-// Two fields of a range that has no choices of its own (a price)
+// The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)
 .filter-range {
     display: flex;
     align-items: center;
     gap: .5rem;
 
-    > .form-control {
+    > .form-control,
+    > .form-select {
         flex: 1 1 0;
         width: 0;
         min-width: 0;
@@ -840,6 +841,38 @@
         padding-inline: .75rem;
         border-radius: 12px;
         font-size: 1rem;
+    }
+}
+
+// "Faster than" has a line of its own, "Langsamer als" is long
+.filter-range--speed {
+    flex-wrap: wrap;
+
+    > .form-select:first-child {
+        flex-basis: 100%;
+    }
+}
+
+// From and to, two days: beside each other on a phone, in the small panel "Mon, 30 Nov 2026" needs the whole line
+.filter-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+
+    > label {
+        flex: 1 1 10.5rem;
+        min-width: 0;
+    }
+}
+
+// One of the viewer's own fields: its name, its values
+.filter-own-field {
+    margin: 0 0 .75rem;
+
+    > legend {
+        margin-bottom: .35rem;
+        color: $text-soft;
+        font-size: .875rem;
     }
 }
 

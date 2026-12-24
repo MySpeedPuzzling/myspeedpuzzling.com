@@ -33,7 +33,8 @@ puzzles it holds; "Not in any collection" only while there is such a puzzle.
   puzzle ids (`array_agg`), the main one placed by `CollectionOrder::withMain()`. Run only for the signed-in owner:
   the owner's profile pays one statement more (`PlayerProfileQueryBudgetTest`), nobody else any.
 - The filter itself runs in memory over the already loaded results (`applyFilters()`), like the other free filters;
-  it counts in the Filters badge, is reset by "Reset filters" and pages back to the first rows when it changes.
+  it is a pill like the others (docs/design-system/filters.md), goes with "Clear all" and pages back to the first rows when
+  it changes. Unlike them it is not in the page's address: it is private, so Back on the web shows the list without it.
 - Tests: `PlayerSolvedPuzzlesCollectionFilterTest` (each value, "none", a visitor, an owner without membership),
   `CollectionOrderOnPagesTest` ("Solved puzzles"), `CollectionItemReadersAreClassifiedTest` (finished items on purpose).
 - Membership benefits: the "Your own collections" text says the solved puzzles filter by them.

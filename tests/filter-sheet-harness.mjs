@@ -124,6 +124,20 @@ const scenarios = {
         assert.deepEqual(moves.slice(1), [60]);
     },
 
+    async 'a part that asks the server for its choices asks when it opens, not before and not for another one'() {
+        await mount();
+        let asked = 0;
+        const button = document.createElement('button');
+        button.setAttribute('data-filter-loads', '');
+        button.addEventListener('click', () => asked++);
+        document.querySelector('[data-filter-part="country"]').append(button);
+        tap($('#filter-pieces'));
+        assert.equal(asked, 0);
+        tap($('#filter-country'));
+        assert.equal(asked, 1);
+        assert.equal(isOpen(), true);
+    },
+
     async 'a tap inside the panel leaves it open'() {
         await mount();
         tap($('#filter-country'));

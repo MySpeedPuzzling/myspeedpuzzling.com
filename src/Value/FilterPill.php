@@ -24,6 +24,8 @@ readonly final class FilterPill
      * @param null|string $flag a chosen country's code: its flag instead of the icon
      * @param null|string $removeUrl where the filters are the page's address: the address without this choice, its × is a link
      * @param null|string $toggleUrl there a yes/no pill is a link too: the address with it switched
+     * @param null|string $named the filter's name (a translation key) in front of a choice that says nothing by itself:
+     *                           "Difficulty: Unknown"
      */
     public function __construct(
         public string $key,
@@ -38,6 +40,7 @@ readonly final class FilterPill
         public null|string $flag = null,
         public null|string $removeUrl = null,
         public null|string $toggleUrl = null,
+        public null|string $named = null,
     ) {
     }
 
@@ -66,5 +69,22 @@ readonly final class FilterPill
         null|string $removeUrl = null,
     ): self {
         return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level, $flag, $removeUrl);
+    }
+
+    /**
+     * A chosen difficulty level, null = the puzzles without one
+     */
+    public static function difficulty(null|DifficultyTier $tier): self
+    {
+        return new self(
+            'difficulty',
+            'difficulty',
+            $tier?->translationKey() ?? 'puzzle_intelligence.difficulty.tiers.unknown',
+            isOn: true,
+            opens: true,
+            value: (string) ($tier->value ?? 0),
+            level: $tier?->icon() ?? 'diff-unknown',
+            named: $tier === null ? 'puzzle_intelligence.difficulty.filter_label' : null,
+        );
     }
 }

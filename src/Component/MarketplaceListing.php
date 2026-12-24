@@ -451,17 +451,7 @@ final class MarketplaceListing
             ],
             'event' => $this->getChosenEvent() === null ? [] : $chosen($this->getChosenEvent()->shortName, true),
             'difficulty' => array_map(
-                static function (string $value) use ($pill): FilterPill {
-                    $tier = DifficultyTier::tryFrom((int) $value);
-
-                    return FilterPill::chosen(
-                        $pill->key,
-                        $pill->icon,
-                        $tier?->translationKey() ?? 'puzzle_intelligence.difficulty.tiers.unknown',
-                        value: $value,
-                        level: $tier?->icon() ?? 'diff-unknown',
-                    );
-                },
+                static fn (string $value): FilterPill => FilterPill::difficulty(DifficultyTier::tryFrom((int) $value)),
                 $this->difficulty,
             ),
             default => [],

@@ -16,7 +16,7 @@
             {% set average_parts %}
                 {% for pill in average_pills %}
                     {% if pill.key == 'first' %}
-                        {{ include('filters/_part.html.twig', {key: 'first', icon: 'first', label: 'only_first_tries_filter'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
+                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'first', icon: 'first', label: 'only_first_tries_filter'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
                     {% elseif pill.key == 'brand' %}
                         {% set average_brand %}
                             <select id="average-time-brand" class="form-select" data-model="on(change)|brand" aria-label="{{ 'forms.brand'|trans }}">
@@ -26,19 +26,19 @@
                                 {% endfor %}
                             </select>
                         {% endset %}
-                        {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: average_chosen.brand|default(null), field: average_brand}, with_context = false) }}
+                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: average_chosen.brand|default(null), field: average_brand}, with_context = false) }}
                     {% elseif pill.key == 'pieces' %}
                         {% set average_pieces = {} %}
                         {% for pieces_count in this.availablePieces %}{% set average_pieces = average_pieces + {(pieces_count): pieces_count} %}{% endfor %}
-                        {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-pieces', model: 'on(change)|pieces', current: this.pieces, choices: average_pieces, any: false}, with_context = false)}, with_context = false) }}
+                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-pieces', model: 'on(change)|pieces', current: this.pieces, choices: average_pieces, any: false}, with_context = false)}, with_context = false) }}
                     {% else %}
-                        {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'records.filters.period'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-period', model: 'on(change)|interval', current: this.interval, choices: {month: 'average_time_chart.per_month'|trans, week: 'average_time_chart.per_week'|trans}, any: false}, with_context = false)}, with_context = false) }}
+                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'period', icon: 'period', label: 'records.filters.period'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-period', model: 'on(change)|interval', current: this.interval, choices: {month: 'average_time_chart.per_month'|trans, week: 'average_time_chart.per_week'|trans}, any: false}, with_context = false)}, with_context = false) }}
                     {% endif %}
                 {% endfor %}
             {% endset %}
             <div class="filter-place filter-place--card mb-2" data-controller="filter-sheet">
                 <div class="filter-row">
-                    {{ include('filters/_bar.html.twig', {pills: average_pills, sheet: 'average-time-filters', action: 'toggleFilter', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
+                    {{ include('filters/_bar.html.twig', {ids: 'average-time-filter', pills: average_pills, sheet: 'average-time-filters', action: 'toggleFilter', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
                 </div>
                 {{ include('filters/_sheet.html.twig', {id: 'average-time-filters', parts: average_parts, show: 'records.show'|trans, clear: 'clearFilters', is_filtered: average_filtered}, with_context = false) }}
             </div>

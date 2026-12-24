@@ -52,12 +52,12 @@
             {%- endif -%}
         </p>
 
-        <div class="ins-totals">
-            <div><b>{{ o.firstAttemptEntries|length }}</b>{{ 'insights.rating.totals.first_tries'|trans }}</div>
-            <div><b>{{ o.bestTimeEntries|length }}</b>{{ 'insights.rating.totals.best_times'|trans }}</div>
-            <div><b>{{ o.entriesLeavingWithin60Days }}</b>{{ 'insights.rating.totals.leaving'|trans }}</div>
-            <div><b>{{ o.firstAttemptAverage|round }} / {{ o.bestTimeAverage|round }}</b>{{ 'insights.rating.totals.averages'|trans }}</div>
-        </div>
+        {{ include('_numbers.html.twig', {items: [
+            {label: 'insights.rating.totals.first_tries'|trans, value: o.firstAttemptEntries|length},
+            {label: 'insights.rating.totals.best_times'|trans, value: o.bestTimeEntries|length},
+            {label: 'insights.rating.totals.leaving'|trans, value: o.entriesLeavingWithin60Days},
+            {label: 'insights.rating.totals.averages'|trans, value: (o.firstAttemptAverage|round) ~ ' / ' ~ (o.bestTimeAverage|round)},
+        ], bare: true, class: 'my-3'}, with_context = false) }}
 
         {% if o.ladderPath is not null %}
             {% set path_to = o.ladderPath %}
@@ -85,14 +85,13 @@
                     <p class="ins-row ins-row--empty">{{ 'insights.rating.moves.none'|trans }}</p>
                 {% else %}
                     <div class="ins-moves" data-testid="insights-rating-moves">
-                        <input type="radio" class="ins-moves__radio" name="insights-moves-sort" id="insights-moves-points" checked>
-                        <input type="radio" class="ins-moves__radio" name="insights-moves-sort" id="insights-moves-hour">
                         <div class="ins-moves__head">
                             <p class="ins-listh">{{ 'insights.rating.moves.title'|trans }}</p>
-                            <div class="ins-seg">
-                                <label for="insights-moves-points" class="ins-seg__points">{{ 'insights.rating.moves.sort_points'|trans }}</label>
-                                <label for="insights-moves-hour" class="ins-seg__hour">{{ 'insights.rating.moves.sort_hour'|trans }}</label>
-                            </div>
+                            {# Two radio buttons and the stylesheet: both lists are here, no script needed #}
+                            {{ include('_seg_switch.html.twig', {label: 'insights.rating.moves.title'|trans, fit: true, options: [
+                                {label: 'insights.rating.moves.sort_points'|trans, selected: true, input: {name: 'insights-moves-sort', id: 'insights-moves-points', value: 'points'}},
+                                {label: 'insights.rating.moves.sort_hour'|trans, selected: false, input: {name: 'insights-moves-sort', id: 'insights-moves-hour', value: 'hour'}},
+                            ]}, with_context = false) }}
                         </div>
                         {% for list in [{key: 'points', moves: o.moves}, {key: 'hour', moves: o.movesByGainPerHour}] %}
                             {% set shown = list.moves|slice(0, 8) %}

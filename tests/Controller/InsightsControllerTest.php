@@ -76,7 +76,7 @@ final class InsightsControllerTest extends WebTestCase
         $this->assertEverySection($page);
         self::assertCount(2, $page->filter('a.page-tab.active[href="' . self::URL . '"]'), 'the own profile tab, in the header and its compact bar');
         self::assertCount(1, $page->filter('[data-testid="insights-findings"]'));
-        self::assertCount(1, $page->filter('[data-testid="insights-tiles"]'));
+        self::assertCount(4, $page->filter('[data-testid="insights-tiles"] dt'));
 
         // One lock per members-only part, each with the free trial or the membership in reach
         foreach (['skills', 'expected', 'outliers', 'learning', 'habits'] as $lock) {
@@ -292,7 +292,8 @@ final class InsightsControllerTest extends WebTestCase
         $page = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
 
-        self::assertCount(1, $page->filter('[data-testid="insights-empty"]'));
+        self::assertSame('Insights start at 10 results', $page->filter('[data-testid="insights-empty"] .nothing-here-title')->text());
+        self::assertSame('Add a time', $page->filter('[data-testid="insights-empty"] a.nothing-here-button')->text());
         self::assertCount(0, $page->filter('[data-testid="insights-section-profile"]'));
         self::assertCount(1, $page->filter('[data-testid="insights-nudge-more_results"]'));
     }

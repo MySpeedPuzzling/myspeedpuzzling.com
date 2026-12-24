@@ -13717,10 +13717,10 @@ insights:
         first_place: "la première place"
         meta: "#%rank% · meilleur %best% · %brand%"
         totals:
-            first: "premières places"
-            podium: "places sur le podium"
-            top_ten: "places dans le top 10"
-            puzzles: "puzzles dans cette sélection"
+            first: "Premières places"
+            podium: "Places sur le podium"
+            top_ten: "Places dans le top 10"
+            puzzles: "Puzzles dans cette sélection"
         note: "Établi à partir des classements publics des puzzles, uniquement des places. Les autres puzzleurs déplacent les objectifs, qui peuvent donc changer à tout moment."
     learning:
         question: "Que m'apporte le fait de refaire un puzzle ?"
@@ -13861,10 +13861,10 @@ insights:
             moves_place: "Les 5 meilleurs coups ci-dessous ajouteraient environ <b>+%five%</b>, les 10 meilleurs environ <b>+%ten%</b> : #%place% au classement d'aujourd'hui."
             first_tries: "Les premiers essais pèsent trois fois plus que les meilleurs temps : un nouveau puzzle de votre étagère rapporte donc souvent plus qu'un puzzle refait."
         totals:
-            first_tries: "entrées de premier essai"
-            best_times: "entrées de meilleur temps"
-            leaving: "sortent dans 2 mois"
-            averages: "moyenne premier essai / meilleur temps"
+            first_tries: "Entrées de premier essai"
+            best_times: "Entrées de meilleur temps"
+            leaving: "Sortent dans 2 mois"
+            averages: "Moyenne premier essai / meilleur temps"
         path:
             title: "En route vers le classement"
             first_tries: "Premiers essais : %have% sur %needed%"

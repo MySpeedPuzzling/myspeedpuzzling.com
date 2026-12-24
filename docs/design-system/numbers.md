@@ -7,6 +7,7 @@
 ## The rule
 
 - One white card with the soft shadow, thin lines between the numbers. Never a box per number, never a grey tile.
+- Inside a white card (a section of Insights) `bare: true`: the thin lines only, no card in a card.
 - A number has its label with an icon above it and at most two lines under it: a note and the change.
 - **Your own number comes first**, pale coral with a coral edge: on a line of its own over the others on a phone and in a side
   card, first in the row where there is room for all (up to three others). It may lead to its place in the list below: a tap
@@ -20,6 +21,9 @@
 Green `#1d7a4a` for more, red `#a8393b` for less (Jan, 2026-12-23), grey for the same. Never by the colour alone: an arrow
 stands before it, a screen reader hears "Up" or "Down", and the words say what it is compared with. Only on amounts (puzzles,
 pieces, hours, days). A solving time gets no colour: more is not better there.
+
+A number that is a change itself ("↑ 5 %", Insights' form against a year ago) has the same green or red on the number:
+`direction: 'up'` for better, `'down'` for worse. Its arrow and the words "faster" / "slower" stay.
 
 Where the change is for members only, a page leaves `change` out for everybody else - it never sends the number to hide it.
 

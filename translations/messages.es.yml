@@ -13722,10 +13722,10 @@ insights:
         first_place: "el primer puesto"
         meta: "#%rank% · mejor %best% · %brand%"
         totals:
-            first: "primeros puestos"
-            podium: "puestos de podio"
-            top_ten: "puestos en el top 10"
-            puzzles: "puzzles en esta selección"
+            first: "Primeros puestos"
+            podium: "Puestos de podio"
+            top_ten: "Puestos en el top 10"
+            puzzles: "Puzzles en esta selección"
         note: "Hecho a partir de las clasificaciones públicas de cada puzzle, solo puestos. Otros puzzlers mueven los objetivos, así que pueden cambiar en cualquier momento."
     learning:
         question: "¿Cuánto gano repitiendo un puzzle?"
@@ -13866,10 +13866,10 @@ insights:
             moves_place: "Las 5 mejores jugadas de abajo sumarían unos <b>+%five%</b>, las 10 mejores unos <b>+%ten%</b>: puesto #%place% en la escalera de hoy."
             first_tries: "Los primeros intentos pesan tres veces más que los mejores tiempos, así que un puzzle nuevo de tu estantería suele rendir más que repetir uno."
         totals:
-            first_tries: "entradas de primer intento"
-            best_times: "entradas de mejor tiempo"
-            leaving: "salen en 2 meses"
-            averages: "media de primer intento / mejor tiempo"
+            first_tries: "Entradas de primer intento"
+            best_times: "Entradas de mejor tiempo"
+            leaving: "Salen en 2 meses"
+            averages: "Media de primer intento / mejor tiempo"
         path:
             title: "Camino a la escalera"
             first_tries: "Primeros intentos: %have% de %needed%"

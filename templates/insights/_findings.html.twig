@@ -57,66 +57,57 @@
     </div>
 {% endif %}
 
-<div class="ins-tiles" data-testid="insights-tiles">
-    <div class="ins-tile">
-        <p class="ins-tile__label">{{ 'insights.tiles.speed.label'|trans }}</p>
-        {% if summary.speedRatio is not null %}
-            {% set change = 1 - summary.speedRatio %}
-            <p class="ins-tile__value">{{ 'insights.percent'|trans({'%value%': (change|abs * 100)|round}) }}</p>
-            <p class="ins-tile__sub">{{ (change >= 0 ? 'insights.tiles.speed.faster' : 'insights.tiles.speed.slower')|trans({'%count%': summary.ratioCount}) }}</p>
-        {% else %}
-            <p class="ins-tile__value">–</p>
-            <p class="ins-tile__sub">{{ 'insights.tiles.not_enough'|trans }}</p>
-        {% endif %}
-    </div>
+{# Four numbers. What is for members only is the small tag in the number's place - the value itself is not on the page #}
+{% set nothing_yet = '–' %}
+{% set members_tag %}{{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}{% endset %}
 
-    <div class="ins-tile">
-        <p class="ins-tile__label">{{ 'insights.tiles.form.label'|trans }}</p>
-        {% if summary.trendChange is not null %}
-            {% set faster = summary.trendChange < 0 %}
-            <p class="ins-tile__value {{ faster ? 'is-faster' : 'is-slower' }}">{{ faster ? '↑' : '↓' }} {{ 'insights.percent'|trans({'%value%': (summary.trendChange|abs * 100)|round}) }}</p>
-            <p class="ins-tile__sub">{{ (faster ? 'insights.tiles.form.faster' : 'insights.tiles.form.slower')|trans }}</p>
-        {% else %}
-            <p class="ins-tile__value">–</p>
-            <p class="ins-tile__sub">{{ 'insights.tiles.form.needs_year'|trans }}</p>
-        {% endif %}
-    </div>
+{% set speed = {value: nothing_yet, sub: 'insights.tiles.not_enough'|trans} %}
+{% if summary.speedRatio is not null %}
+    {% set change = 1 - summary.speedRatio %}
+    {% set speed = {
+        value: 'insights.percent'|trans({'%value%': (change|abs * 100)|round}),
+        sub: (change >= 0 ? 'insights.tiles.speed.faster' : 'insights.tiles.speed.slower')|trans({'%count%': summary.ratioCount}),
+    } %}
+{% endif %}
 
-    <div class="ins-tile">
-        <p class="ins-tile__label">{{ 'insights.tiles.consistency.label'|trans }}</p>
-        {% if not this.isMember %}
-            <p class="ins-tile__value">{{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}</p>
-        {% elseif report.consistency.plusMinus is not null %}
-            <p class="ins-tile__value">{{ 'insights.percent'|trans({'%value%': '±' ~ (report.consistency.plusMinus * 100)|round}) }}</p>
-            <p class="ins-tile__sub">
-                {{ 'insights.tiles.consistency.sub'|trans }}
-                {%- if report.consistency.percentile is not null %} · {{ 'insights.tiles.consistency.percentile'|trans({'%percent%': report.consistency.percentile|round}) }}{% endif %}
-            </p>
-        {% else %}
-            <p class="ins-tile__value">–</p>
-            <p class="ins-tile__sub">{{ 'insights.tiles.consistency.not_enough'|trans({'%count%': constant('SpeedPuzzling\\Web\\Results\\Insights\\InsightsConsistencySection::MIN_RESULTS')}) }}</p>
-        {% endif %}
-    </div>
+{% set form = {value: nothing_yet, sub: 'insights.tiles.form.needs_year'|trans} %}
+{% if summary.trendChange is not null %}
+    {% set faster = summary.trendChange < 0 %}
+    {% set form = {
+        value: (faster ? '↑ ' : '↓ ') ~ 'insights.percent'|trans({'%value%': (summary.trendChange|abs * 100)|round}),
+        sub: (faster ? 'insights.tiles.form.faster' : 'insights.tiles.form.slower')|trans,
+        direction: faster ? 'up' : 'down',
+    } %}
+{% endif %}
 
-    {# The stored 500-piece MSP rating and its place on today's ladder - both ride on the context statement (no model) #}
-    <div class="ins-tile" data-testid="insights-tile-rating">
-        <p class="ins-tile__label">{{ 'insights.rating_tile.label'|trans }}</p>
-        {% if not this.isMember %}
-            <p class="ins-tile__value">{{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}</p>
-        {% elseif report.rating500 is not null and not this.profile.isPrivateProfile %}
-            <p class="ins-tile__value">{{ (report.rating500 * 1000)|round }}</p>
-            <p class="ins-tile__sub">
-                {%- if report.ratingPlace500 is not null -%}
-                    {{ 'insights.rating_tile.place'|trans({'%place%': report.ratingPlace500}) }}
-                {%- elseif this.profile.rankingOptedOut -%}
-                    {{ 'insights.rating_tile.opted_out'|trans }}
-                {%- else -%}
-                    {{ 'insights.rating_tile.no_place'|trans }}
-                {%- endif -%}
-            </p>
-        {% else %}
-            <p class="ins-tile__value">–</p>
-            <p class="ins-tile__sub">{{ (this.profile.isPrivateProfile ? 'insights.rating_tile.private' : 'insights.rating_tile.none')|trans }}</p>
-        {% endif %}
-    </div>
-</div>
+{% if not this.isMember %}
+    {% set consistency = {value: members_tag} %}
+{% elseif report.consistency.plusMinus is not null %}
+    {% set consistency = {
+        value: 'insights.percent'|trans({'%value%': '±' ~ (report.consistency.plusMinus * 100)|round}),
+        sub: 'insights.tiles.consistency.sub'|trans ~ (report.consistency.percentile is not null ? ' · ' ~ 'insights.tiles.consistency.percentile'|trans({'%percent%': report.consistency.percentile|round}) : ''),
+    } %}
+{% else %}
+    {% set consistency = {value: nothing_yet, sub: 'insights.tiles.consistency.not_enough'|trans({'%count%': constant('SpeedPuzzling\\Web\\Results\\Insights\\InsightsConsistencySection::MIN_RESULTS')})} %}
+{% endif %}
+
+{# The stored 500-piece MSP rating and its place on today's ladder - both ride on the context statement (no model) #}
+{% if not this.isMember %}
+    {% set rating = {value: members_tag} %}
+{% elseif report.rating500 is not null and not this.profile.isPrivateProfile %}
+    {% set rating = {
+        value: (report.rating500 * 1000)|round,
+        sub: report.ratingPlace500 is not null
+            ? 'insights.rating_tile.place'|trans({'%place%': report.ratingPlace500})
+            : (this.profile.rankingOptedOut ? 'insights.rating_tile.opted_out' : 'insights.rating_tile.no_place')|trans,
+    } %}
+{% else %}
+    {% set rating = {value: nothing_yet, sub: (this.profile.isPrivateProfile ? 'insights.rating_tile.private' : 'insights.rating_tile.none')|trans} %}
+{% endif %}
+
+{{ include('_numbers.html.twig', {items: [
+    speed|merge({label: 'insights.tiles.speed.label'|trans}),
+    form|merge({label: 'insights.tiles.form.label'|trans}),
+    consistency|merge({label: 'insights.tiles.consistency.label'|trans}),
+    rating|merge({label: 'insights.rating_tile.label'|trans, testid: 'insights-tile-rating'}),
+], big: true, class: 'mt-3', attributes: {'data-testid': 'insights-tiles'}}, with_context = false) }}

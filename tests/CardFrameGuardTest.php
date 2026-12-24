@@ -52,7 +52,6 @@ final class CardFrameGuardTest extends TestCase
         'first_try/_conflicts.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,
         'organization_collection/manage.html.twig' => 3,
-        'sell-swap/history.html.twig' => 1,
     ];
 
     public function testAPlayersPageHasNoColouredCard(): void

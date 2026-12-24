@@ -20,6 +20,15 @@ that would otherwise be forgotten. Newest section on top.
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
+## Extra time - leftovers of the polish (`docs/features/online-competitions/extra-time.md` "As built: polish", 2026-12-24)
+- [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's
+  PPM there (and in "puzzlers' own times" under the official results) is still over the limit - needs a per-result
+  limit the round's limit change does not overwrite (`UnfinishedResultsFollowRoundLimit`)
+- [ ] The PPM / estimate tooltips say "within the time limit" on a kept-going row
+- [ ] Next sandbox walk: a finish in the extra time gets its place within a few seconds (the walk's missing place was
+  read as the board answered before the finish arrived, not reproduced); stop → pieces → the "go back" line, then
+  "Your result is saved." after 10 s; a pair/team kept going shows its pace over the time solved
+
 ## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
 - [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
 - [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it

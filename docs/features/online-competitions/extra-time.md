@@ -217,9 +217,11 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
   "Saved. Changed your mind? You can go back for a few seconds." (`online_devices.saved.pieces_back`); once it closes,
   "Your result is saved." - one rule for both, `compete_controller.js stillGoingAfterShown()`.
 - **The place on the finish window.** A finish in the extra time gets its place from the live board like any other; the
-  walk's missing place was the board's answer read before the finish reached the server (it came with the next read,
-  a few seconds later). During the extra time the place says "so far" (`ownPlace()`: the board's `counts.stillGoing`,
-  only while the extra time runs) - the clock's status is `ended` from the limit, which made it read as final.
+  walk's missing place reads as a board answer from before the finish reached the server (its window's board had no own
+  row and the counts had not moved; not reproduced - the next sandbox walk confirms, `docs/TODO.md`). During the extra
+  time the place says "so far" (`ownPlace()`: the board's `counts.stillGoing`, only while the extra time runs) - the
+  clock's status is `ended` from the limit, which made it read as final. So a finish within the limit reads "Place 1 so
+  far" under "Final" until the extra time ends too, as a confirmed result does while a round runs.
 
 ## Left for later PRs
 

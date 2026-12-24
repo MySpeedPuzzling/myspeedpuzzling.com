@@ -128,7 +128,6 @@ loading_place:
 "puzzle.relax_solvings_count": "%count%x resuelto en modo relax"
 "never_solved_puzzles": "Nadie ha resuelto estos puzzles aún, ¡sé el primero!"
 "show_more_solving_times": "Más (%count%x)"
-"be_first_to_solve": "Nadie ha resuelto estos puzzles aún. ¡Sé el primero!"
 "be_first_to_group_solve": "Estos puzzles aún no han sido resueltos en grupo. ¡Sé el primero!"
 "email": "Email"
 "facebook": "Facebook"
@@ -411,7 +410,6 @@ loading_place:
     "show_all_results": "Todos mis resultados (%count%)"
   "leaderboard":
     "show_more": "Mostrar %count% más"
-    "show_all": "Mostrar todos (%count%)"
     "hidden_rows": "%count% más"
     "gap_to_fastest": "Por detrás del tiempo más rápido"
     "gap_to_faster": "Por detrás del siguiente tiempo más rápido"
@@ -26668,6 +26666,15 @@ result_row:
         date: "Fecha"
         time: "Tiempo"
         actions: "Acciones"
+
+times_list:
+    behind: "Diferencia:"
+    fastest: "con el 1.º"
+    above: "con el anterior"
+    behind_fastest: "Diferencia con el 1.º"
+    behind_above: "Diferencia con el anterior"
+    my_row: "Mi fila"
+    nobody_yet: "Nadie tiene un tiempo todavía. Puedes ser la primera persona."
 
 extra_time:
   tag: "Tiempo extra"

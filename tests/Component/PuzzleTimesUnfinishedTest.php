@@ -63,7 +63,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertStringContainsString('812 / 1', $bottom);
         self::assertStringContainsString('479 / 1', $bottom);
         self::assertStringContainsString('finished in 01:48:12', $bottom);
-        self::assertSame(2, substr_count($bottom, '>–</span>'));
+        self::assertSame(2, substr_count($bottom, '>–</td>'));
 
         // PLAYER_REGULAR has a time: no bottom row for his unfinished result
         self::assertStringNotContainsString('900 / 1', $html);
@@ -112,7 +112,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertStringContainsString('Your result', $html);
         self::assertStringNotContainsString('All my times', $html);
         self::assertStringNotContainsString('My time:', $html);
-        self::assertMatchesRegularExpression('/class="lb-row lb-unfinished-row table-active-player"/', $html);
+        self::assertMatchesRegularExpression('/class="lb-row [^"]*is-own times-row-unfinished"/', $html);
     }
 
     public function testATabWithOnlyUnfinishedResultsListsThemAndKeepsTheClaimButton(): void

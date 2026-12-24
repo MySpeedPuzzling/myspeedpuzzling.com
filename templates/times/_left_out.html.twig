@@ -1,0 +1,12 @@
+{#-
+    The row between two rows of a list of times that are not next to each other: "139 more", a tap shows exactly those.
+    Inputs: count (int), action (string): the Live action
+-#}
+<tr class="times-left-out" role="row">
+    <td role="cell">
+        <button type="button" data-action="live#action" data-live-action-param="{{ action }}" data-loading="addAttribute(disabled)" title="{{ 'puzzle_times.leaderboard.show_more'|trans({'%count%': count}) }}">
+            <span aria-hidden="true">⋯</span> {{ 'puzzle_times.leaderboard.hidden_rows'|trans({'%count%': count}) }}
+            <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-show-more-wheel data-loading="action({{ action }})|removeClass(d-none)"></span>
+        </button>
+    </td>
+</tr>

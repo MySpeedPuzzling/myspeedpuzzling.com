@@ -1,0 +1,20 @@
+{#-
+    The facts of a row in a list of times (times/_row.html.twig), the most telling first: a narrow line leaves out the last ones.
+    1st try and Unboxed are the row's `pills` (they change how a time is read), everything here is an icon with a word.
+
+    Inputs:
+      - time: PuzzleSolver, PuzzleSolversGroup, UnfinishedPuzzleResult ... (teamId, teamName, the event's fields)
+      - attempts (int), photos (int)
+      - is_pair (bool), team_page_label (null|string): the link to the pair's or team's page, its name when it has one
+      - more (markup): what only this list knows; social (markup): applause and comments, always the last
+-#}
+{%- if attempts|default(1) > 1 -%}
+    {{ include('_result_pill.html.twig', {kind: 'attempts', label: attempts ~ '×', title: 'puzzle_times.leaderboard.attempts'|trans({'%count%': attempts})}, with_context = false) }}
+{%- endif -%}
+{%- if team_page_label|default(null) is not null and (time.teamId ?? null) is not null -%}
+    {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, pair: is_pair|default(false), href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}, with_context = false) }}
+{%- endif -%}
+{%- if photos|default(0) > 0 -%}{{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}, with_context = false) }}{%- endif -%}
+{{- more|default('') -}}
+{{- include('_competition_badge.html.twig', {time: time}, with_context = false) -}}
+{{- social|default('') -}}

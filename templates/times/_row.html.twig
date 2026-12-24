@@ -1,0 +1,64 @@
+{#-
+    One row of a list of times (docs/features/list-of-times.md): who, how fast, how far behind. One markup, the list's own
+    width decides the look (_times.scss):
+      - from 780 px every fact in its column, one line per person
+      - from 560 px the facts stand under the name, the numbers keep their columns
+      - below it two lines: name and time, then facts and gaps. What does not fit the second line is left out whole, the date
+        first - a tap on the row opens the result with everything
+    The cells give up their table boxes, so the roles stand in the markup: a screen reader reads a table in every look.
+
+    Inputs:
+      - row_id (string), testid (null|string), class (null|string)
+      - place (string|markup), place_title (null|string)
+      - own (bool): one of the viewer's own
+      - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot)
+      - team_name (null|string), claim (null|map: time_id, competition_id): _anonymous_puzzlers, "This was my team"
+      - pills (markup): 1st try, Unboxed - never left out; facts (markup): times/_facts.html.twig
+      - when (null|object with finishedAt, datePrecision): the day in its own column
+      - behind_fastest, behind_above (null|int): seconds; left out = a list or a row without places
+      - value (string|markup), href, label: the result the row opens
+-#}
+{%- set named = people|filter(person => (person.anonymousSlot ?? null) is null) -%}
+{%- set nameless = named|length < people|length -%}
+{%- set claim_button = nameless and claim|default(null) is not null ? include('event_result_claim/_claim_button.html.twig', {time_id: claim.time_id, players: people, competition_id: claim.competition_id}, with_context = false) : '' -%}
+{%- set team = named|length > 2 -%}
+{#- One line for one person or an unclaimed team, else a line for each of them, of a team for two whose names fit whole -#}
+{%- set lines = named|length + (nameless ? 1 : 0) > 1 or claim_button|trim is not empty -%}
+{#- Right behind the fastest: one number, where there is no column for each -#}
+{%- set same_gap = behind_fastest|default(null) is not null and behind_fastest is same as behind_above|default(null) -%}
+<tr id="{{ row_id }}" class="lb-row times-row{{ lines ? ' times-row-lines' }}{{ team ? ' times-row-team' }}{{ named is empty ? ' times-row-faceless' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
+    <td class="times-place" role="cell"{% if place_title|default(null) %} title="{{ place_title }}"{% endif %}>{{ place }}</td>
+    <td class="times-people" role="cell">
+        {%- for line in team ? named|batch(2) : named|map(person => [person]) -%}
+            <span class="times-line">
+                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines, says_you: true}, with_context = false) }}{% endfor -%}
+            </span>
+        {%- endfor -%}
+        {%- if nameless -%}
+            <span class="times-line">{{ include('_anonymous_puzzlers.html.twig', {players: people, team_name: team_name|default(null)}, with_context = false) }}</span>
+        {%- endif -%}
+        {%- if claim_button|trim is not empty -%}<span class="times-line times-claim">{{ claim_button }}</span>{%- endif -%}
+    </td>
+    <td class="times-more" role="none">
+        <span class="times-under" role="none"><span class="times-facts" role="cell">
+            {%- if pills|default('')|trim is not empty %}<span class="times-pills">{{ pills }}</span>{% endif -%}
+            {%- if facts|default('')|trim is not empty %}<span class="times-rest">{{ facts }}</span>{% endif -%}
+        </span>
+        <span class="times-date" role="cell">
+            {%- if when|default(null) is not null and when.finishedAt is not null -%}
+                <time datetime="{{ result_date_machine(when.finishedAt, when.datePrecision) }}">{{ result_date(when.finishedAt, when.datePrecision, 'compact') }}</time>
+            {%- endif -%}
+        </span></span>
+        {%- if behind_above is defined %}
+        <span class="times-gaps" role="none">
+            {%- for gap, seconds in {fastest: behind_fastest|default(null), above: behind_above|default(null)} -%}
+                <span class="times-gap{{ gap == 'fastest' and same_gap ? ' is-same' }}" role="cell">{% if seconds is not null %}{{ include('times/_gap_sign.html.twig', {gap: gap}, with_context = false) }}{{ seconds|plainTime }}{% endif %}</span>
+            {%- endfor -%}
+        </span>
+        {%- endif %}
+    </td>
+    <td class="times-time" role="cell">
+        {#- The row's real link - keyboard and screen readers use it, a tap anywhere on the row clicks it -#}
+        <a class="lb-detail-link" href="{{ href }}" data-row-link-target="link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ label }}">{{ value }}</a>
+    </td>
+</tr>

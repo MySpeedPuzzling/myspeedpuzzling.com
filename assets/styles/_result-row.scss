@@ -31,6 +31,28 @@ $result-row-ppm: 1200px;
     font-size: .875rem;
 }
 
+.result-row,
+.times-row {
+    // The pieces placed stand where the time would, in its look
+    .unfinished-result-badge {
+        padding: 0;
+        border: 0 !important;
+        background: none !important;
+        color: inherit !important;
+        font: inherit;
+
+        .bi {
+            display: none;
+        }
+    }
+
+    .unfinished-result-unit {
+        color: $text-soft;
+        font-size: .875rem;
+        font-weight: $font-weight-normal;
+    }
+}
+
 .result-row {
     a.ps-puzzle-name,
     a.ps-time-value {
@@ -57,25 +79,6 @@ $result-row-ppm: 1200px;
             font-weight: $font-weight-normal;
             white-space: normal;
         }
-    }
-
-    // The pieces placed stand where the time would, in its look
-    .unfinished-result-badge {
-        padding: 0;
-        border: 0 !important;
-        background: none !important;
-        color: inherit !important;
-        font: inherit;
-
-        .bi {
-            display: none;
-        }
-    }
-
-    .unfinished-result-unit {
-        color: $text-soft;
-        font-size: .875rem;
-        font-weight: $font-weight-normal;
     }
 
     .unfinished-result-badge ~ br {

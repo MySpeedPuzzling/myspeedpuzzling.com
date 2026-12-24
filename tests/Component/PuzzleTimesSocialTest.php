@@ -70,14 +70,14 @@ final class PuzzleTimesSocialTest extends WebTestCase
 
     private function assertEveryRowCarriesItsOwnControl(Crawler $crawler, string $viewerId): void
     {
-        $rows = $crawler->filter('tr.lb-row:not(.lb-relax-row)');
+        $rows = $crawler->filter('tr.lb-row:not(.times-row-relax)');
         self::assertGreaterThan(0, $rows->count(), 'No rows - no test.');
 
         $rows->each(static function (Crawler $row) use ($viewerId): void {
             $timeId = self::linkedTimeOf($row);
             $controls = $row->filter('.social-compact');
 
-            if (str_contains((string) $row->attr('class'), 'table-active-player') || str_contains($row->html(), $viewerId)) {
+            if (str_contains((string) $row->attr('class'), 'is-own') || str_contains($row->html(), $viewerId)) {
                 // The viewer's own row: counts only, nothing at 0
                 self::assertCount(0, $row->filter('button.rx-clap'));
 

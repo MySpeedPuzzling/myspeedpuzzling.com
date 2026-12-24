@@ -128,7 +128,6 @@ loading_place:
 "puzzle.relax_solvings_count": "%count%x résolu en mode relax"
 "never_solved_puzzles": "Personne n'a encore résolu ces puzzles, soyez le premier !"
 "show_more_solving_times": "Plus (%count%x)"
-"be_first_to_solve": "Personne n'a encore résolu ces puzzles. Soyez le premier !"
 "be_first_to_group_solve": "Ces puzzles n'ont pas encore été résolus en groupe. Soyez les premiers !"
 "email": "Email"
 "facebook": "Facebook"
@@ -442,7 +441,6 @@ loading_place:
     "show_all_results": "Tous mes résultats (%count%)"
   "leaderboard":
     "show_more": "Afficher %count% de plus"
-    "show_all": "Tout afficher (%count%)"
     "hidden_rows": "%count% de plus"
     "gap_to_fastest": "Écart avec le temps le plus rapide"
     "gap_to_faster": "Écart avec le temps plus rapide suivant"
@@ -26661,6 +26659,15 @@ result_row:
         date: "Date"
         time: "Temps"
         actions: "Actions"
+
+times_list:
+    behind: "Écart :"
+    fastest: "avec le 1er"
+    above: "avec le précédent"
+    behind_fastest: "Écart avec le 1er"
+    behind_above: "Écart avec le précédent"
+    my_row: "Ma ligne"
+    nobody_yet: "Personne n’a encore de temps. Soyez la première personne."
 
 extra_time:
   tag: "Temps additionnel"

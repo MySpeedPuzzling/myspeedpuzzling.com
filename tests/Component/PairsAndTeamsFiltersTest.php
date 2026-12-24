@@ -48,7 +48,37 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         $crawler = $component->render()->crawler();
         $links = $crawler->filter('[data-testid="team-link"]');
         self::assertCount(1, $links);
-        self::assertStringContainsString('Admin User', $crawler->filter('tr.table-active-player')->text());
+        self::assertStringContainsString('Admin User', $crawler->filter('tr.is-own')->text());
+    }
+
+    /**
+     * A filter that leaves nothing says so and offers the way back - "Nobody has a time yet" would not be true
+     */
+    public function testAFilterThatLeavesNoPairSaysSoAndIsClearedAtOnce(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->addPairTime('auth0|fav004', ['#admin'], PuzzleFixture::PUZZLE_1000_01);
+
+        $component = $this->createLiveComponent('PuzzleTimes', [
+            'puzzleId' => PuzzleFixture::PUZZLE_1000_01,
+            'piecesCount' => 1000,
+            'category' => 'duo',
+        ], $client);
+        $component->setRouteLocale('en');
+        $pairs = $component->render()->crawler()->filter('tr.times-row')->count();
+        self::assertGreaterThan(0, $pairs);
+
+        $component->set('onlyMyTeams', true);
+        $crawler = $component->render()->crawler();
+
+        self::assertCount(0, $crawler->filter('tr.times-row'));
+        self::assertCount(0, $crawler->filter('[data-testid="be-first-to-solve"]'));
+        self::assertSame('Nobody fits this filter', $crawler->filter('[data-testid="nothing-found"] .nothing-here-title')->text());
+        self::assertSame('resetFilters', $crawler->filter('[data-testid="nothing-found"] button.btn-primary')->attr('data-live-action-param'));
+
+        $component->call('resetFilters');
+        self::assertCount($pairs, $component->render()->crawler()->filter('tr.times-row'));
     }
 
     public function testGuestIsNotOfferedTheSwitch(): void

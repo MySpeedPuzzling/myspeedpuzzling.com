@@ -1,0 +1,3 @@
+{#- The sign before a gap between two times, the same everywhere: 'fastest' = the crown, behind the fastest; 'above' = the arrow
+    up, behind the one above. Decoration: the words stand beside it or in the head of the column. Input: gap -#}
+{%- if gap == 'fastest' -%}{{ own_icon('crown', 'line', 'bi') }}{%- else -%}<i class="bi bi-arrow-up" aria-hidden="true"></i>{%- endif -%}

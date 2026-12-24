@@ -283,6 +283,12 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 
+// The white button of a coral ground and of the camera's picture: a dark ring in a white one is seen on both
+.btn-light:not(#{$btn-kept}):focus-visible {
+  box-shadow: 0 0 0 .125rem $gray-900, 0 0 0 .25rem $white;
+}
+
+
 // Icon inside button
 
 .btn > i {

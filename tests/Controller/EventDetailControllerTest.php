@@ -95,6 +95,24 @@ final class EventDetailControllerTest extends WebTestCase
         $this->assertSelectorExists(sprintf('form[action="/en/leave-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
     }
 
+    public function testAfterTheEventWhoWasGoingReadsOnlyThatTheyWereOnTheList(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition SET date_from = '2024-09-18', date_to = '2024-09-22' WHERE id = :id",
+            ['id' => CompetitionFixture::COMPETITION_WJPC_2024],
+        );
+
+        $browser->request('GET', '/en/events/wjpc-2024');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextSame('[data-testid="you-were-on-the-list"]', 'You were on the list.');
+        $this->assertSelectorNotExists('[data-testid="you-are-going"]');
+        $this->assertSelectorNotExists(sprintf('form[action="/en/leave-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
+        $this->assertSelectorTextContains(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024), 'Change');
+    }
+
     public function testPlayerNotGoingIsOfferedImGoing(): void
     {
         $browser = self::createClient();

@@ -1563,7 +1563,7 @@ competition_referees:
     "title": "タイムを編集"
   "title": "タイムを編集"
   "delete_button": "削除 — なかったことに！"
-  "delete_modal_confirm": "本当に削除しますか？"
+  "delete_modal_confirm": "この記録を削除しますか？"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
 "error":
   "generic":
@@ -3749,7 +3749,7 @@ badges:
   "delete":
     "button": "削除"
     "confirm":
-      "message": "コレクション%name%を本当に削除しますか？この操作は元に戻せず、このコレクション内のすべてのパズルも削除されます。"
+      "message": "%name%を削除しますか？中のパズルはこのコレクションから外れます。元に戻すことはできません。"
   "edit":
     "button": "編集"
     "meta":
@@ -4840,7 +4840,7 @@ feature_requests:
     edited_successfully: "機能リクエストが更新されました。"
     delete_button: "削除"
     deleted_successfully: "機能リクエストが削除されました。"
-    delete_confirm_message: "この機能リクエストを削除してもよろしいですか？この操作は取り消せません。"
+    delete_confirm_message: "この機能リクエストを削除しますか？元に戻すことはできません。"
     cannot_edit: "このリクエストは他のメンバーから投票を受けたため、編集できなくなりました。"
     cannot_edit_has_votes: "他のメンバーからの投票があるリクエストは編集・削除できません。"
     report_button: "報告"
@@ -5850,6 +5850,7 @@ qr_code:
     "join_as": "%name% %country%として参加"
     "no_list_description": "このイベントに参加して、他の参加者と自分を比較しましょう。"
     "you_are_going": "参加予定です！"
+    "you_were_on_the_list": "参加者リストに入っていました。"
     "change": "変更"
     "leave": "退出"
     "im_going": "参加します！"
@@ -22593,7 +22594,7 @@ home_feed:
             milestones: "50個目、100個目…のパズルとピース数"
             wishlist: "ほしいものリストのパズルの販売・交換"
             events: "イベントのラウンド結果"
-            beat_your_time: "誰かがあなたのベストタイムより速く完成したとき"
+            beat_your_time: "誰かがあなたのベストタイムより速く完成したとき。"
             beat_your_time_notification: "通知でもお知らせします。"
             questions: "完成させたパズルについての質問（週に2件まで）。通知としても届きます。"
         pieces: "ピース数"

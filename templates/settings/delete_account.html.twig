@@ -24,7 +24,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RequestAccountDeletionController::CSRF_TOKEN_ID')) }}">
                 <h2 class="settings-text-title">{{ 'settings.delete.confirm_title'|trans }}</h2>
                 <p class="text-break">{{ 'settings.delete.confirm_text'|trans({'%email%': account_email}) }}</p>
-                <button type="submit" class="btn btn-outline-danger ns-btn">{{ own_icon('mail', 'line', 'bi me-2') }}{{ 'settings.delete.confirm_button'|trans }}</button>
+                <button type="submit" class="btn btn-delete ns-btn">{{ own_icon('mail', 'line', 'bi me-2') }}{{ 'settings.delete.confirm_button'|trans }}</button>
             </form>
         </div>
     </section>

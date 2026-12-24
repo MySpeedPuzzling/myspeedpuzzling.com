@@ -72,6 +72,7 @@ Replaces both the old "Connect my profile" flow (`CompetitionConnectionControlle
 | Logged in, not joined/connected | "I'm going" |
 | Logged in, already joined/connected (self-joined) | "You're going ✓" + "Change" link + "Leave" option (soft deletes) |
 | Logged in, already connected (to imported/manual participant) | "You're going ✓" + "Change" link + "Disconnect" option (unlinks, keeps participant record) |
+| Either of them, once the event is over | "You were on the list." + "Change" link, no "Leave" |
 
 Standalone events (`event_detail`) and series editions (`edition_detail`) render the same partial `templates/_event_attendance.html.twig` in the "Taking part" section (`#taking-part`, after the rounds timeline and the puzzles; the header's "I'm going!" / "✓ You're going!" links down to it, or "Registration" to the registration card `#registration` on a managed event - [../events-page/detail-pages.md](../events-page/detail-pages.md)), its state from `GetEventAttendance` (one statement for a signed-in player, none for a visitor). Joining, leaving and the picker's links back go to the competition's own page via `CompetitionDetailUrl` — for an edition always `edition_detail`, never `event_detail` with its slug (an edition slug is only unique within its series).
 

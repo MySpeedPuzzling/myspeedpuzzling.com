@@ -27,8 +27,12 @@ use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\Stage\StageGuestRules;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
@@ -53,6 +57,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 final class StageGuestHandlersTest extends KernelTestCase
 {
+    use LiveVideoTesting;
+
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
@@ -324,6 +330,31 @@ final class StageGuestHandlersTest extends KernelTestCase
     }
 
     /**
+     * A device that can go on air must be here (StageGuestRules `camera_not_ready`): never "I'm ready" on a device
+     * (Arthur's entry has no online entry, a lounge visitor is in no round), or the phone that got ready went silent -
+     * nobody would see or hear them. Asked once it beats again; the Join asks the same.
+     */
+    public function testNobodyWhoseCameraCannotGoOnAirIsAskedOrJoins(): void
+    {
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->ask(self::ARTHUR, cameraHere: false), 'never ready on any device');
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->ask($this->participant('Lounge Visitor'), cameraHere: false), 'in no round of the day');
+
+        $clock = $this->clock;
+        assert($clock instanceof MockClock);
+        // Olivia's phone got ready (the fixture) and beat - then went quiet for longer than a gone device
+        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds($clock->now()));
+        $invite = $this->ask(self::OLIVIA, cameraHere: false);
+        $clock->sleep((OnlinePresence::GONE_AFTER_MS + 1_000) / 1000);
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join), 'the phone went silent: the Join is refused too');
+        self::assertSame([], $this->shown());
+
+        // It beats again: the Join goes through
+        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds($clock->now()));
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+        self::assertSame([self::OLIVIA], $this->shown());
+    }
+
+    /**
      * A stage invitation lives in the studio's table: none of the studio's readers may take it for theirs - no studio
      * key (latestOf), no "joined the studio" (isJoinedNow), no row on the host's studio list
      */
@@ -403,8 +434,13 @@ final class StageGuestHandlersTest extends KernelTestCase
         return self::getContainer()->get(OnlineLoungeCameraRepository::class)->of($this->day->scope, $participantId)?->isShown() === true;
     }
 
-    private function ask(string $participantId, null|string $identity = 'default'): StudioInvite
+    private function ask(string $participantId, null|string $identity = 'default', bool $cameraHere = true): StudioInvite
     {
+        // Their phone got ready and beats: a device that can go on air is here (StageGuestRules `camera_not_ready`)
+        if ($cameraHere) {
+            self::cameraDeviceHere(self::getContainer(), $participantId, self::ROUND);
+        }
+
         $invite = $this->dispatch(new AskToStage(
             inviteId: Uuid::uuid7()->toString(),
             competitionId: self::COMPETITION,

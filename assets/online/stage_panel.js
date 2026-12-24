@@ -245,6 +245,24 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
     };
 
+    /**
+     * Whether standing on the stage from this page would put them on air: the page's video gives this device the camera
+     * role (compete_video_page.js canStand() = hallPlan()'s plan, synchronous - no flash while the hall joins), or this is
+     * the Done device of a pair whose filming device goes out for it. Unknown (no video page yet) counts as yes: the
+     * server refuses a join that nobody could see (StageGuestRules `camera_not_ready`).
+     */
+    const canGoOnAirHere = () => {
+        try {
+            if (context?.device?.()?.look === 'controls') {
+                return true;
+            }
+
+            return context?.video?.()?.canStand?.() !== false;
+        } catch (e) {
+            return true;
+        }
+    };
+
     const filmingOnly = () => {
         try {
             return context?.device?.()?.look === 'camera';
@@ -423,7 +441,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         const audience = Number.isFinite(lastRead?.me?.audience) ? Math.max(0, Math.round(lastRead.me.audience)) : null;
-        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience]);
+        const onAir = canGoOnAirHere();
+        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience, onAir]);
 
         if (key === parts.guestKey) {
             return;
@@ -437,13 +456,21 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         if (place?.kind === 'asked') {
             parts.promptInvite = place.inviteId;
             parts.promptTitle.textContent = t('stage_invited');
-            parts.promptTruth.textContent = truth;
-            parts.promptTruth.hidden = truth === '';
-            const join = button(t('stage_join'), 'btn-primary', () => answer(place.inviteId, 'join'));
+            // This device can't go on air (never "I'm ready" here - compete_video.js hallPlan()): never "everyone sees
+            // you", no Join - the line says why, "Not now" frees the place (the server refuses the join too,
+            // StageGuestRules `camera_not_ready`)
+            parts.promptTruth.textContent = onAir ? truth : t('stage_camera_not_ready');
+            parts.promptTruth.hidden = parts.promptTruth.textContent === '';
             const later = button(t('stage_not_now'), 'btn-outline-secondary', () => answer(place.inviteId, 'decline'));
-            join.disabled = answering;
             later.disabled = answering;
-            parts.promptActions.replaceChildren(join, later);
+
+            if (onAir) {
+                const join = button(t('stage_join'), 'btn-primary', () => answer(place.inviteId, 'join'));
+                join.disabled = answering;
+                parts.promptActions.replaceChildren(join, later);
+            } else {
+                parts.promptActions.replaceChildren(later);
+            }
             openPrompt();
         } else {
             parts.promptInvite = null;
@@ -635,7 +662,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const results = layout.main?.kind === 'results' ? stageResults(board, (id) => people?.personById?.(id) ?? null) : null;
         // Never "the hosts are speaking" for a guest standing there alone (their picture can't be shown here)
         const guestsOnly = (stage?.speaker ?? null) === null && (stage?.spotlight ?? []).some((ref) => ref?.kind === 'participant');
-        const mainKey = JSON.stringify([guestsOnly, layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? layout.main?.hosts?.map((host) => host.video) ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
+        // ...and never "Someone" for the reader: their own page leaves their tile out, so standing there alone it says so
+        const onlyMe = guestsOnly && ownId !== '' && (stage?.spotlight ?? []).filter((ref) => ref?.kind === 'participant').every((ref) => String(ref.id).toLowerCase() === ownId);
+        const mainKey = JSON.stringify([guestsOnly, onlyMe, layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? layout.main?.hosts?.map((host) => host.video) ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
@@ -693,7 +722,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 }
 
                 const words = make('p', 'compete-live-stage__words');
-                words.textContent = kind === 'break' ? t('stage_break') : (kind === 'empty' ? t('stage_empty') : (guestsOnly ? t('stage_people_on') : t('stage_on_air')));
+                words.textContent = kind === 'break' ? t('stage_break') : (kind === 'empty' ? t('stage_empty') : (onlyMe ? t('stage_only_you') : (guestsOnly ? t('stage_people_on') : t('stage_on_air'))));
                 box.append(words);
                 parts.main.replaceChildren(box);
             }

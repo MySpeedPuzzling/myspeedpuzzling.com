@@ -1114,7 +1114,10 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   nested voice messages run under the lounge lock already held.
 - **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
   (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
-  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`), no device of theirs that can go on
+  air here (`camera_not_ready`: the device holding an entry of theirs on the day - its "I'm ready",
+  `OnlineEntry::$activeDeviceId` - must beat now, `OnlinePresence`; never ready, a pair's partner whose camera is the
+  captain's phone, a lounge visitor in no round, the phone gone). At most `StageGuests::MAX` = 4
   people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
   invitation runs out after 2 minutes, as the studio's does.
 - **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
@@ -1712,6 +1715,14 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   native_overlay_controller.js, the last `dialog[open]` - the prompt moves to the end of `.compete` while open) = Not
   now, which frees the place; the page's own close is not. iPhone app: a bottom sheet; Android:
   a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
+  **A device that can't go on air** (the video page's `canStand()` = `hallPlan()` gives it no camera role - never
+  "I'm ready" there; a pair's Done device keeps Join, its filming device goes out): the prompt says "Your camera isn't
+  set up on this phone." instead of the truth and offers only Not now; unknown (no plan yet) = Join, the server
+  refuses what nobody could see (`camera_not_ready`, the hosts read its words on the tile).
+- **Never "Someone" for yourself**: a guest alone on the stage reads "You're the only one on the stage." on their own
+  page (`stage_only_you`). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
+  (`compete_video_page.js` `loungeCameras()`; the runtime keeps their camera for the stage's tile, one voice per
+  identity - the hosts' `LoungeSound` plays the stage's voices and leaves them out of the Lounge's).
 - **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
   Stage and no slide or shared screen = everybody as equal tiles - on a guest's own phones the others only
   (`callView(…, {without})`, keyed by the person; alone there: the results and their line) (hosts first, then guests; one column for one person,

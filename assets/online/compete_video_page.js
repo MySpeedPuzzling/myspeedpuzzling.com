@@ -96,6 +96,8 @@ export class CompeteVideoPage {
         this.loungeHoldsCamera = false;
         // ... and the stage's, while this person stands on it (stage())
         this.stageHoldsCamera = false;
+        // The cameras the stage shows on this page (stage())
+        this.stageCameras = [];
         // "Watch the stage here" was tapped on this page (watchStage())
         this.stageWatch = false;
 
@@ -337,6 +339,8 @@ export class CompeteVideoPage {
     stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null } = {}) {
         // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
         this.stageHoldsCamera = standing === true && container !== null;
+        // Who the stage shows here (the lounge's tiles leave them out, loungeCameras())
+        this.stageCameras = container === null || !Array.isArray(cameras) ? [] : cameras.filter((identity) => typeof identity === 'string');
         this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer, voices, standing, standingAsOfMs });
         this.requestRender();
     }
@@ -352,6 +356,15 @@ export class CompeteVideoPage {
 
         this.stageWatch = on === true;
         this.requestRender();
+    }
+
+    /**
+     * Whether this device would go on air standing on the stage: the hall gives it the camera role (hallPlan() - "I'm ready"
+     * tapped here, not taken over, a screen that publishes). Read from the plan, never from the hall's join, so the stage
+     * panel's prompt does not change while the video connects. Null before the first plan.
+     */
+    canStand() {
+        return this.input === null ? null : this.hall.room === 'camera';
     }
 
     /** Whether "Watch the stage here" is on (the stage panel asks) */
@@ -419,9 +432,14 @@ export class CompeteVideoPage {
         this.requestRender();
     }
 
-    /** The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras() */
+    /**
+     * The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras(). Somebody the stage shows on this
+     * page is left out: they are above, never twice (the runtime keeps their camera for the stage's tile, isOnStage())
+     */
     loungeCameras() {
-        return this.video.loungeCameras?.() ?? [];
+        const cameras = this.video.loungeCameras?.() ?? [];
+
+        return this.stageCameras.length === 0 ? cameras : cameras.filter((camera) => !this.stageCameras.includes(camera?.identity));
     }
 
     /** As what this page's camera is in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */

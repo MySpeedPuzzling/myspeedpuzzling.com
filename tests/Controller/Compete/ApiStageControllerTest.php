@@ -102,6 +102,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest02');
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         $invite = self::at($this->read(), 'me', 'invite');
         self::assertIsString($invite);
@@ -396,6 +397,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
 
@@ -456,6 +458,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
         $invite = self::at($this->read(), 'me', 'invite');
@@ -491,6 +494,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
         $invite = self::at($this->read(), 'me', 'invite');

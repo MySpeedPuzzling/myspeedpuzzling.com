@@ -2962,6 +2962,33 @@ const scenarios = {
         assert.equal(none.page.stageWatchOffered(), false);
     },
 
+    // Coordinator after the walk of #1398: the stage panel asks whether this device would go on air (the plan, never the join)
+    'the page: canStand() = the hall gives this device the camera role - null before a plan, false without "I\'m ready" here'() {
+        const page = videoPage();
+        assert.equal(page.page.canStand(), null, 'no plan yet');
+        page.page.plan(pageInput());
+        assert.equal(page.page.canStand(), true, 'ready here: the camera role');
+        page.page.plan({ ...pageInput(), ready: false });
+        assert.equal(page.page.canStand(), false, 'never "I\'m ready" on this device');
+        page.page.plan({ ...pageInput(), secondScreen: true });
+        assert.equal(page.page.canStand(), false, 'a screen only');
+    },
+
+    // Coordinator: somebody the stage shows is above - never a Lounge tile too (their camera stays for the stage's tile)
+    'the page: the lounge\'s cameras leave out whoever the stage shows on this page, and take them back when it no longer does'() {
+        const page = videoPage();
+        page.loungeCameras = [{ identity: 'p:olivia', kind: 'participant', id: 'o' }, { identity: 'p:arthur', kind: 'participant', id: 'a' }];
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur']);
+        const box = {};
+        page.page.stage({ cameras: ['p:olivia', 'h:anna'], live: true, container: box });
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:arthur'], 'on the stage: not in the lounge');
+        assert.deepEqual(page.stagePlan.cameras, ['p:olivia', 'h:anna'], 'the stage still asks for her camera');
+        page.page.stage({ cameras: ['p:olivia'], live: true, container: null });
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur'], 'no stage drawn here: back in the lounge');
+        page.page.stage();
+        assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur']);
+    },
+
     'the page: "speaking" only while the hall is there, "tap to hear the host" never next to "Tap here once"'() {
         const page = videoPage();
         page.snapshot.speaking = ['Hannah Host'];
@@ -3066,6 +3093,8 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
             return {
                 apply: (plan) => result.applied.push(plan),
                 lounge: (plan) => { result.lounge = plan; },
+                loungeCameras: () => result.loungeCameras ?? [],
+                stage: (plan) => { result.stagePlan = plan; },
                 snapshot: () => snapshot,
                 startStudioMuted: (muted) => result.startsMuted.push(muted),
                 toggleMicrophone: () => {

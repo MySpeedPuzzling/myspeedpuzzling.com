@@ -443,6 +443,60 @@ const scenarios = {
         assert.ok(away.element.find((node) => node.textContent === 'stage_people_on'));
         assert.equal(away.element.find((node) => node.textContent === 'stage_on_air' || node.textContent === 'stage_break'), null);
         away.panel.unmount();
+
+        // Never "Someone" for the reader: standing there alone, their own page says it is them
+        const alone = setUpPanel({
+            video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } }),
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], guests: ['abc'], spotlight: [{ kind: 'participant', id: 'ABC', video: 'p:own' }] }), me: { invite: null, audience: 1 } }],
+        });
+        alone.context.participantId = 'abc';
+        alone.context.tc = (key, count) => `${key}:${count}`;
+        alone.panel.mount(alone.element, alone.context);
+        await alone.timers.advance(0);
+        assert.ok(alone.element.find((node) => node.textContent === 'stage_only_you'), 'their own page: "You\'re the only one on the stage"');
+        assert.equal(alone.element.find((node) => node.textContent === 'stage_people_on'), null, 'never "Someone" for themselves');
+        alone.panel.unmount();
+    },
+
+    // Coordinator after the walk of #1398: a device that never got ready can't go on air - never "everyone sees you" there
+    'a device that can\'t go on air (never "I\'m ready" here): the prompt says why, no Join, "Not now" frees the place; a pair\'s Done device keeps Join': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 3 } };
+        const notReady = fakeVideo();
+        notReady.canStand = () => false;
+        const setup = setUpPanel({ answers: [invited, { stage: { status: 'declined' } }], video: notReady });
+        setup.context.participantId = 'abc';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        const buttons = () => prompt.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent);
+        assert.equal(prompt.find((node) => node.className === 'compete-stage-prompt__truth').textContent, 'stage_camera_not_ready', 'the line, never the truth');
+        assert.deepEqual(buttons(), ['stage_not_now'], 'no Join');
+        prompt.find((node) => node.className === 'compete-stage-prompt__actions').children[0].fire('click');
+        await setup.timers.advance(0);
+        assert.ok(setup.log.urls.some((url) => url.endsWith('/stage/answer')), '"Not now" answers');
+        setup.panel.unmount();
+
+        // Not known yet (no plan): Join - the server refuses what nobody could see
+        const unknown = fakeVideo();
+        unknown.canStand = () => null;
+        const early = setUpPanel({ answers: [invited], video: unknown });
+        early.context.participantId = 'abc';
+        early.panel.mount(early.element, early.context);
+        await early.timers.advance(0);
+        assert.deepEqual(early.element.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent), ['stage_join', 'stage_not_now']);
+        early.panel.unmount();
+
+        // A pair's Done device has no camera role, its filming device goes out for it: Join stays
+        const controlsVideo = fakeVideo();
+        controlsVideo.canStand = () => false;
+        const controls = setUpPanel({ answers: [invited], video: controlsVideo, look: 'controls' });
+        controls.context.participantId = 'abc';
+        controls.panel.mount(controls.element, controls.context);
+        await controls.timers.advance(0);
+        const controlsPrompt = controls.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.deepEqual(controlsPrompt.find((node) => node.className === 'compete-stage-prompt__actions').children.map((node) => node.textContent), ['stage_join', 'stage_not_now']);
+        assert.match(controlsPrompt.find((node) => node.className === 'compete-stage-prompt__truth').textContent, /^stage_truth/);
+        controls.panel.unmount();
     },
 
     'a pair\'s phone without a part in the video: "Watch the stage here" by one tap, never by itself; it ends with the panel': async () => {

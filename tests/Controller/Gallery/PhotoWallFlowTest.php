@@ -277,7 +277,7 @@ final class PhotoWallFlowTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::MEMBER);
 
         $page = $this->page($browser, '/en/settings/privacy');
-        self::assertStringContainsString('1 gallery link you share stops working until you confirm it.', $page->filter('.settings-ask')->text(), 'The question before turning private');
+        self::assertStringContainsString('1 gallery link you share stops working until you confirm it.', $page->filter('[data-testid="settings-ask"]')->text(), 'The question before turning private');
 
         // Once it is private, the row leads to the links that wait
         $notice = $page->filter('[data-testid="settings-gallery-links"]');

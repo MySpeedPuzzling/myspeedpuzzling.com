@@ -236,28 +236,23 @@
 
     {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}
     {% if owner.isPrivateProfile %}
-        <div class="modal fade" id="gallery-private-warning" tabindex="-1" aria-labelledby="gallery-private-warning-title" aria-hidden="true" data-testid="my-gallery-private-warning">
-            <div class="modal-dialog modal-dialog-centered">
+        <div class="modal fade" id="gallery-private-warning" tabindex="-1" role="alertdialog" aria-labelledby="gallery-private-warning-title" aria-describedby="gallery-private-warning-text" aria-hidden="true" data-testid="my-gallery-private-warning">
+            <div class="modal-dialog modal-question">
                 <div class="modal-content">
-                    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery.galleryId}) }}">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="gallery-private-warning-title">{{ 'gallery.private_warning.title'|trans }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p class="mb-0">{{ 'gallery.private_warning.text'|trans({'%count%': shown_photos}) }}</p>
-                        </div>
-                        <div class="modal-footer">
+                    {% embed '_question_window.html.twig' with {
+                        id: 'gallery-private-warning',
+                        title: 'gallery.private_warning.title'|trans,
+                        texts: ['gallery.private_warning.text'|trans({'%count%': shown_photos})],
+                        form: {method: 'post', action: path('gallery_visibility', {galleryId: gallery.galleryId})},
+                        yes: {words: 'gallery.private_warning.confirm'|trans, attributes: {'data-testid': 'my-gallery-private-confirm'}},
+                        other: gallery.linkStopped() ? {words: 'photo_wall.use_old_link'|trans, attributes: {type: 'submit', name: 'reuseOldLink', value: '1', 'data-testid': 'my-gallery-private-confirm-old'}} : null,
+                    } %}
+                        {% block fields %}
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="visibility" value="link">
                             <input type="hidden" name="privateOwnerConfirmed" value="1">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'photo_wall.private_warning.cancel'|trans }}</button>
-                            {% if gallery.linkStopped() %}
-                                <button type="submit" name="reuseOldLink" value="1" class="btn btn-outline-primary" data-testid="my-gallery-private-confirm-old">{{ 'photo_wall.use_old_link'|trans }}</button>
-                            {% endif %}
-                            <button type="submit" class="btn btn-primary" data-testid="my-gallery-private-confirm">{{ 'gallery.private_warning.confirm'|trans }}</button>
-                        </div>
-                    </form>
+                        {% endblock %}
+                    {% endembed %}
                 </div>
             </div>
         </div>

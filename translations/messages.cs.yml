@@ -909,11 +909,8 @@ comparison:
   "title": "Úprava údajů o skládání"
   "back_to": "Zpět na %title%"
   "delete_button": "Smazat — nikdy se to nestalo!"
-  "delete_modal_message": "Jen pro jistotu..."
   "delete_modal_confirm": "Opravdu smazat?"
   "delete_xp_warning": "Přijdeš o %xp% XP získaných za toto složení."
-  "delete_modal_discard_button": "Ne, ponechat"
-  "delete_modal_confirm_button": "Ano, smazat"
 "error":
   "generic":
     "title": "Něco se rozbilo"
@@ -3832,9 +3829,7 @@ recap_progress:
   "delete":
     "button": "Smazat"
     "confirm":
-      "title": "Smazat sbírku"
       "message": "Opravdu chcete smazat sbírku %name%? Tato akce je nevratná a smaže se také všechny puzzle v této sbírce."
-      "button": "Smazat sbírku"
   "form":
     "default": "Výchozí sbírka"
     "default_help": "Předvybraná pokaždé, když přidáváš puzzle do sbírky. Bez výchozí sbírky je to Sbírka puzzle."
@@ -5263,16 +5258,11 @@ feature_requests:
     edited_successfully: "Váš návrh byl aktualizován."
     delete_button: "Smazat"
     deleted_successfully: "Váš návrh byl smazán."
-    delete_confirm_title: "Smazat návrh"
     delete_confirm_message: "Opravdu chcete smazat tento návrh? Tuto akci nelze vrátit zpět."
-    delete_confirm_button: "Ano, smazat"
     cannot_edit: "Tento návrh již nelze upravit, protože obdržel hlasy od ostatních členů."
     cannot_edit_has_votes: "Návrhy s hlasy od ostatních členů již nelze upravovat ani mazat."
     report_button: "Nahlásit"
-    report_confirm_title: "Nahlásit komentář"
-    report_confirm_message: "Pokud vám tento komentář přijde nevhodný nebo urážlivý, klidně ho nahlaste. Simona ho přezkoumá a podnikne příslušné kroky. Opravdu chcete tento komentář nahlásit?"
-    report_confirm_button: "Ano, nahlásit"
-    report_cancel_button: "Zrušit"
+    report_confirm_message: "Nahlásit tento komentář? Simona si ho přečte a rozhodne, co s ním."
     status:
         open: "Otevřené"
         in_progress: "Probíhá"
@@ -8354,7 +8344,6 @@ blocklist:
     modal_title: "Zablokovat tohoto hráče?"
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
     modal_undo: "Kdykoliv to můžete vrátit v Nastavení → Soukromí, v části Blokovaní hráči."
-    cancel: "Zrušit"
     block: "Zablokovat"
     unblock: "Odblokovat"
     unblock_confirm: "Odblokovat tohoto hráče? Začnete ho znovu vídat."
@@ -22009,7 +21998,6 @@ photo_wall:
         title: "Tvůj profil je soukromý. Přesto sdílet fotky odkazem?"
         text: "Kdo má odkaz (i lidé bez účtu a lidé, kteří nejsou na tvém seznamu), uvidí tvou 1 fotku a i každou fotku, kterou ukážeš ostatním později, s tvým jménem a profilovým obrázkem. Odkaz mohou poslat dál. Odkaz můžeš kdykoli obnovit a starý přestane fungovat, ale fotka, kterou si už někdo uložil nebo otevřel, mu může zůstat.|Kdo má odkaz (i lidé bez účtu a lidé, kteří nejsou na tvém seznamu), uvidí tvé %count% fotky a i každou fotku, kterou ukážeš ostatním později, s tvým jménem a profilovým obrázkem. Odkaz mohou poslat dál. Odkaz můžeš kdykoli obnovit a starý přestane fungovat, ale fotka, kterou si už někdo uložil nebo otevřel, mu může zůstat.|Kdo má odkaz (i lidé bez účtu a lidé, kteří nejsou na tvém seznamu), uvidí tvých %count% fotek a i každou fotku, kterou ukážeš ostatním později, s tvým jménem a profilovým obrázkem. Odkaz mohou poslat dál. Odkaz můžeš kdykoli obnovit a starý přestane fungovat, ale fotka, kterou si už někdo uložil nebo otevřel, mu může zůstat."
         confirm: "Sdílet odkazem"
-        cancel: "Zrušit"
     edit_profile:
         stop_working: "Když bude tvůj profil soukromý, 1 odkaz, který sdílíš, přestane fungovat, dokud ho nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazy, které sdílíš, přestanou fungovat, dokud je nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazů, které sdílíš, přestane fungovat, dokud je nepotvrdíš."
         paused: "1 odkaz, který sdílíš, je pozastavený, dokud ho nepotvrdíš.|%count% odkazy, které sdílíš, jsou pozastavené, dokud je nepotvrdíš.|%count% odkazů, které sdílíš, je pozastavených, dokud je nepotvrdíš."

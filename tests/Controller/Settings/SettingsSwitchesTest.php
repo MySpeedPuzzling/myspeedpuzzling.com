@@ -127,7 +127,7 @@ final class SettingsSwitchesTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::MEMBER);
 
         $crawler = $browser->request('GET', '/en/settings/privacy');
-        self::assertCount(1, $crawler->filter('.settings-ask'), 'Turning it on asks first');
+        self::assertCount(1, $crawler->filter('[data-testid="settings-ask"]'), 'Turning it on asks first');
 
         $this->flip($browser, '/en/settings/privacy', 'player_visibility_form', 'isPrivate', true);
         self::assertTrue($this->player($browser, self::MEMBER)['is_private']);

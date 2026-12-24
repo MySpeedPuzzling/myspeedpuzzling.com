@@ -325,7 +325,7 @@ final class TimeVerificationFormTest extends WebTestCase
         $crawler = $this->submitEdit($browser, $timeId, 2, 30, 5);
 
         $this->assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Please check the time - confirm it below if it is right.', $crawler->filter('form')->text());
+        self::assertStringContainsString('Please check the time - confirm it below if it is right.', $crawler->filter('form[name="edit_puzzle_solving_time_form"]')->text());
         self::assertStringContainsString('Perhaps the hours box was left empty - 07:30:05?', $crawler->filter('[data-first-try-check-target="notice"]')->text());
         self::assertSame(SuspiciousTimesFixture::STEADY_FAST_SECONDS, $this->secondsOf($browser, $timeId));
 

@@ -1,0 +1,45 @@
+{#
+    A question that stays a Bootstrap window, with the look of the site's own question (DESIGN.md "The Question Rule",
+    styles/_question.scss): the server counts what is asked about, there is a third answer or a small choice in it, or a script
+    fills it. A plain "Delete this?" is `data-turbo-confirm` (.claude/rules/frontend.md "Asking first") and needs no window.
+
+    Goes into the `.modal-content` of a `.modal-dialog.modal-question`; in the shared window its wrapper says
+    `data-modal-size="modal-question"`, and so does the button that opens it (the wheel stands in the same card).
+
+    Inputs:
+      - id: of the title (`<id>-title`) and the text (`<id>-text`), for the window's aria-labelledby / aria-describedby
+      - title, texts (list of plain words); title_attributes, text_attributes
+      - form (optional): attributes of a <form> around it all, its hidden fields go into the block `fields`
+      - yes: {words, attributes, danger} - `danger`: white with red words, something is gone afterwards
+      - other (optional): {words, attributes} - a second answer. With Cancel it makes three: they stand under each other
+      - no (optional): {words, attributes} - Cancel that closes the window; false where there is none
+    Block `fields`: what stands between the text and the buttons.
+#}
+{% set tag = form is defined ? 'form' : 'div' %}
+{% set other = other ?? null %}
+{% set no = no ?? {} %}
+<{{ tag }} {{ html_attr({class: 'question-card'}, form ?? {}) }}>
+    <h2 {{ html_attr({class: ['modal-title', 'question-title'], id: id ~ '-title'}, title_attributes ?? {}) }}>{{ title ?? '' }}</h2>
+    <div {{ html_attr({class: 'question-text', id: id ~ '-text'}, text_attributes ?? {}) }}>
+        {%- for text in texts ?? [] %}<p>{{ text }}</p>{% endfor -%}
+    </div>
+    {% block fields %}{% endblock %}
+    {% set stacked = other is not null and no is not same as(false) %}
+    {% set button_no %}
+        {% if no is not same as(false) %}
+            <button {{ html_attr({class: ['btn', 'btn-outline-secondary', 'question-no'], type: 'button', 'data-bs-dismiss': 'modal'}, no.attributes ?? {}) }}>{{ no.words ?? 'forms.cancel'|trans }}</button>
+        {% endif %}
+    {% endset %}
+    {% set button_yes %}
+        {% if yes is defined %}
+            <button {{ html_attr({class: ['btn', (yes.danger ?? false) ? 'btn-delete' : 'btn-primary'], type: form is defined ? 'submit' : 'button'}, yes.attributes ?? {}) }}>{{ yes.words ?? '' }}</button>
+        {% endif %}
+    {% endset %}
+    <div class="question-buttons{{ stacked ? ' is-stacked' }}">
+        {{ stacked ? button_yes : button_no }}
+        {% if other is not null %}
+            <button {{ html_attr({class: ['btn', 'btn-outline-secondary'], type: 'button'}, other.attributes ?? {}) }}>{{ other.words }}</button>
+        {% endif %}
+        {{ stacked ? button_no : button_yes }}
+    </div>
+</{{ tag }}>

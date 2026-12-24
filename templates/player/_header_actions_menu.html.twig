@@ -131,9 +131,12 @@
                     </a>
                 </li>
                 <li>
-                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#blockPlayerModal">
-                        {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
-                    </button>
+                    <form action="{{ path('block_user', {playerId: player.playerId}) }}" method="post" data-turbo="false" data-testid="block-player" data-turbo-confirm="{{ 'blocklist.modal_title'|trans }} {{ 'blocklist.modal_text'|trans }} {{ 'blocklist.modal_undo'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)">
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
+                        <button type="submit" class="dropdown-item">
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
+                        </button>
+                    </form>
                 </li>
             {% endif %}
         {% endif %}

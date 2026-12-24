@@ -923,11 +923,8 @@ edit_time:
     title: "Editing Puzzle Time Data"
     back_to: "Back to %title%"
     delete_button: "Delete — never happened!"
-    delete_modal_message: "Just to be sure..."
     delete_modal_confirm: "Really delete?"
     delete_xp_warning: "You will lose %xp% XP earned by this solve."
-    delete_modal_discard_button: "No, keep it"
-    delete_modal_confirm_button: "Yes, delete"
 
 error:
     generic:
@@ -4378,9 +4375,7 @@ collections:
     delete:
         button: "Delete"
         confirm:
-            title: "Delete Collection"
             message: "Do you really want to delete the collection %name%? This action is irreversible and will also delete all puzzles in this collection."
-            button: "Delete Collection"
     form:
         default: "Default collection"
         default_help: "Preselected whenever you add a puzzle to a collection. Without a default, that is Puzzle Collection."
@@ -5512,16 +5507,11 @@ feature_requests:
     edited_successfully: "Your feature request has been updated."
     delete_button: "Delete"
     deleted_successfully: "Your feature request has been deleted."
-    delete_confirm_title: "Delete Feature Request"
     delete_confirm_message: "Are you sure you want to delete this feature request? This action cannot be undone."
-    delete_confirm_button: "Yes, Delete"
     cannot_edit: "This request can no longer be edited because it has received votes from other members."
     cannot_edit_has_votes: "Requests with votes from other members can no longer be edited or deleted."
     report_button: "Report"
-    report_confirm_title: "Report Comment"
-    report_confirm_message: "If you find this comment inappropriate or offensive for any reason, feel free to report it. Simona will review it and take appropriate action. Are you sure you want to report this comment?"
-    report_confirm_button: "Yes, Report"
-    report_cancel_button: "Cancel"
+    report_confirm_message: "Report this comment? Simona will read it and decide what happens with it."
     status:
         open: "Open"
         in_progress: "In Progress"
@@ -8786,7 +8776,6 @@ blocklist:
     modal_title: "Block this player?"
     modal_text: "You will stop seeing this player everywhere on MySpeedPuzzling - leaderboards, results, activity, notifications - and they won't be able to message you. They are never told, and nothing changes on their side."
     modal_undo: "You can undo this anytime in Settings → Privacy, under Blocked players."
-    cancel: "Cancel"
     block: "Block"
     unblock: "Unblock"
     unblock_confirm: "Unblock this player? You will start seeing them again."
@@ -22266,7 +22255,6 @@ photo_wall:
         title: "Your profile is private. Share your photos by link anyway?"
         text: "Anyone who has the link (also people without an account and people not on your list) will see your 1 photo, and every photo you show to others later, with your name and your profile picture. They can pass the link on. You can reset the link at any time, and the old one stops working, but a photo someone already saved or opened can stay with them.|Anyone who has the link (also people without an account and people not on your list) will see your %count% photos, and every photo you show to others later, with your name and your profile picture. They can pass the link on. You can reset the link at any time, and the old one stops working, but a photo someone already saved or opened can stay with them."
         confirm: "Share by link"
-        cancel: "Cancel"
     edit_profile:
         stop_working: "If your profile turns private, 1 link you share stops working until you confirm it.|If your profile turns private, %count% links you share stop working until you confirm them."
         paused: "1 link you share is paused until you confirm it.|%count% links you share are paused until you confirm them."

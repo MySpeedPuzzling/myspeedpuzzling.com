@@ -689,14 +689,14 @@ html.native-app.native-keyboard-up {
 
         // A picker's list may reach below the sheet's end (the sheet scrolls for it): white behind it, not the page.
         // Shadows, because they add nothing to scroll
-        .modal-dialog:not([class*='modal-fullscreen']) > .modal-content {
+        .modal-dialog:not([class*='modal-fullscreen'], .modal-question) > .modal-content {
             box-shadow: $shadow-sheet, 0 8rem 0 0 $modal-content-bg, 0 16rem 0 0 $modal-content-bg;
         }
 
         // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
         // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
         // viewport, and WebKit paints nothing fixed there
-        body:has(.modal.show .modal-dialog:not([class*='modal-fullscreen']), .multiscan-sheet:not(.d-none))::after {
+        body:has(.modal.show .modal-dialog:not([class*='modal-fullscreen'], .modal-question), .multiscan-sheet:not(.d-none))::after {
             position: absolute;
             top: var(--native-viewport-page-bottom, 100%);
             right: 0;

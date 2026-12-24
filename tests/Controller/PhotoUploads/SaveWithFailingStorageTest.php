@@ -101,7 +101,7 @@ final class SaveWithFailingStorageTest extends WebTestCase
         ]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString(self::UNREACHABLE, $crawler->filter('form')->text());
+        self::assertStringContainsString(self::UNREACHABLE, $crawler->filter('form[name="edit_puzzle_solving_time_form"]')->text());
         self::assertSame('43', $crawler->filter('input[name="edit_puzzle_solving_time_form[timeMinutes]"]')->attr('value'));
         self::assertSame($token, $crawler->filter('input[name="photo_stash[finishedPuzzlesPhoto]"]')->attr('value'));
         self::assertSame($photo, $this->database()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]));

@@ -866,11 +866,8 @@ loading_place:
     "title": "Editando Datos de Tiempo del Rompecabezas"
   "title": "Editando Datos de Tiempo del Rompecabezas"
   "delete_button": "Eliminar — ¡nunca pasó!"
-  "delete_modal_message": "Solo para estar seguro..."
   "delete_modal_confirm": "¿Realmente eliminar?"
   "delete_xp_warning": "Perderás los %xp% XP ganados con esta resolución."
-  "delete_modal_discard_button": "No, mantenerlo"
-  "delete_modal_confirm_button": "Sí, eliminar"
   "back_to": "Volver a %title%"
 "error":
   "generic":
@@ -3779,9 +3776,7 @@ badges:
   "delete":
     "button": "Eliminar"
     "confirm":
-      "button": "Eliminar colección"
       "message": "¿Realmente quieres eliminar la colección %name%? Esta acción es irreversible y también eliminará todos los puzzles de esta colección."
-      "title": "Eliminar colección"
   "edit":
     "button": "Editar"
     "meta":
@@ -4882,16 +4877,11 @@ feature_requests:
     edited_successfully: "Tu sugerencia ha sido actualizada."
     delete_button: "Eliminar"
     deleted_successfully: "Tu sugerencia ha sido eliminada."
-    delete_confirm_title: "Eliminar sugerencia"
     delete_confirm_message: "¿Estás seguro de que quieres eliminar esta sugerencia? Esta acción no se puede deshacer."
-    delete_confirm_button: "Sí, eliminar"
     cannot_edit: "Esta sugerencia ya no se puede editar porque ha recibido votos de otros miembros."
     cannot_edit_has_votes: "Las sugerencias con votos de otros miembros ya no se pueden editar ni eliminar."
     report_button: "Reportar"
-    report_confirm_title: "Reportar comentario"
-    report_confirm_message: "Si encuentras este comentario inapropiado u ofensivo, no dudes en reportarlo. Simona lo revisará y tomará las medidas apropiadas. ¿Estás seguro de que quieres reportar este comentario?"
-    report_confirm_button: "Sí, reportar"
-    report_cancel_button: "Cancelar"
+    report_confirm_message: "¿Reportar este comentario? Simona lo leerá y decidirá qué hacer con él."
     status:
         open: "Abierto"
         in_progress: "En progreso"
@@ -8289,7 +8279,6 @@ blocklist:
     modal_title: "¿Bloquear a este jugador?"
     modal_text: "Dejarás de ver a este jugador en todo MySpeedPuzzling - clasificaciones, resultados, actividad, notificaciones - y no podrá enviarte mensajes. Nunca se le avisa y nada cambia para él."
     modal_undo: "Puedes deshacerlo cuando quieras en Ajustes → Privacidad, en Jugadores bloqueados."
-    cancel: "Cancelar"
     block: "Bloquear"
     unblock: "Desbloquear"
     unblock_confirm: "¿Desbloquear a este jugador? Volverás a verlo."
@@ -22013,7 +22002,6 @@ photo_wall:
         title: "Tu perfil es privado. ¿Compartir tus fotos mediante enlace de todos modos?"
         text: "Quien tenga el enlace (también personas sin cuenta y personas que no están en tu lista) verá tu 1 foto, y cada foto que muestres a los demás más adelante, con tu nombre y tu foto de perfil. Pueden reenviar el enlace. Puedes renovar el enlace cuando quieras y el anterior dejará de funcionar, pero una foto que alguien ya guardó o abrió puede quedarse con esa persona.|Quien tenga el enlace (también personas sin cuenta y personas que no están en tu lista) verá tus %count% fotos, y cada foto que muestres a los demás más adelante, con tu nombre y tu foto de perfil. Pueden reenviar el enlace. Puedes renovar el enlace cuando quieras y el anterior dejará de funcionar, pero una foto que alguien ya guardó o abrió puede quedarse con esa persona."
         confirm: "Compartir mediante enlace"
-        cancel: "Cancelar"
     edit_profile:
         stop_working: "Si tu perfil pasa a ser privado, 1 enlace que compartes deja de funcionar hasta que lo confirmes.|Si tu perfil pasa a ser privado, %count% enlaces que compartes dejan de funcionar hasta que los confirmes."
         paused: "1 enlace que compartes está en pausa hasta que lo confirmes.|%count% enlaces que compartes están en pausa hasta que los confirmes."

@@ -84,6 +84,9 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
 - A script: `await ask(question, { yes, danger: true, opener })`.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
+- Only a question that needs a count from the server, a small choice, a third answer or a script's words is a Bootstrap window:
+  `_question_window.html.twig` in a `.modal-dialog.modal-question`; in `modal-frame` its wrapper and the button that opens it both
+  carry `data-modal-size="modal-question"` (the bar of ticked puzzles: `danger` or `asks` on the action).
 
 ## Notices (DESIGN.md "The One Notice Rule")
 

@@ -1549,11 +1549,8 @@ competition_referees:
   "title": "パズルタイムデータ編集"
   "back_to": "%title% に戻る"
   "delete_button": "削除 — なかったことに！"
-  "delete_modal_message": "確認のため..."
   "delete_modal_confirm": "本当に削除しますか？"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
-  "delete_modal_discard_button": "いいえ、残します"
-  "delete_modal_confirm_button": "はい、削除します"
 "error":
   "generic":
     "title": "何かが壊れました"
@@ -3765,9 +3762,7 @@ badges:
   "delete":
     "button": "削除"
     "confirm":
-      "button": "コレクションを削除"
       "message": "コレクション%name%を本当に削除しますか？この操作は元に戻せず、このコレクション内のすべてのパズルも削除されます。"
-      "title": "コレクションを削除"
   "edit":
     "button": "編集"
     "meta":
@@ -4871,16 +4866,11 @@ feature_requests:
     edited_successfully: "機能リクエストが更新されました。"
     delete_button: "削除"
     deleted_successfully: "機能リクエストが削除されました。"
-    delete_confirm_title: "機能リクエストを削除"
     delete_confirm_message: "この機能リクエストを削除してもよろしいですか？この操作は取り消せません。"
-    delete_confirm_button: "はい、削除します"
     cannot_edit: "このリクエストは他のメンバーから投票を受けたため、編集できなくなりました。"
     cannot_edit_has_votes: "他のメンバーからの投票があるリクエストは編集・削除できません。"
     report_button: "報告"
-    report_confirm_title: "コメントを報告"
-    report_confirm_message: "このコメントが不適切または不快だと感じた場合は、ご遠慮なく報告してください。Simonaが確認し、適切な対応を取ります。このコメントを報告しますか？"
-    report_confirm_button: "はい、報告します"
-    report_cancel_button: "キャンセル"
+    report_confirm_message: "このコメントを報告しますか？Simonaが内容を確認し、対応を決めます。"
     status:
         open: "未対応"
         in_progress: "対応中"
@@ -8278,7 +8268,6 @@ blocklist:
     modal_title: "このプレイヤーをブロックしますか?"
     modal_text: "MySpeedPuzzling のあらゆる場所(ランキング、結果、アクティビティ、通知)でこのプレイヤーが表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはなく、相手側の表示は何も変わりません。"
     modal_undo: "設定 → プライバシーの「ブロック中のプレイヤー」からいつでも解除できます。"
-    cancel: "キャンセル"
     block: "ブロック"
     unblock: "ブロック解除"
     unblock_confirm: "このプレイヤーのブロックを解除しますか?再び表示されるようになります。"
@@ -21974,7 +21963,6 @@ photo_wall:
         title: "プロフィールは非公開です。それでも写真をリンクで共有しますか？"
         text: "リンクを持っている人（アカウントのない人や、あなたのリストにいない人も含む）は、あなたの写真%count%枚と、今後ほかの人に見せるすべての写真を、あなたの名前とプロフィール画像とともに見られます。その人はリンクをほかの人に渡すこともできます。リンクはいつでも再発行でき、古いリンクは使えなくなりますが、すでに保存されたり開かれたりした写真は相手の手元に残ることがあります。"
         confirm: "リンクで共有"
-        cancel: "キャンセル"
     edit_profile:
         stop_working: "プロフィールを非公開にすると、共有中のリンク%count%件は確認するまで使えなくなります。"
         paused: "共有中のリンク%count%件は、確認するまで一時停止中です。"

@@ -108,7 +108,8 @@
 
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
 // one opens below a strip of the dimmed page. Without `modal-dialog-scrollable` the .modal itself scrolls, so a tall window
-// rises to the top as the player scrolls and nothing in it is clipped (pickers' lists, the time form) -
+// rises to the top as the player scrolls and nothing in it is clipped (pickers' lists, the time form). A question is a card in
+// the middle (_question.scss) -
 // docs/features/mobile-apps/polish.md "Sheets look like sheets". The iPhone app's keyboard: _native-app.scss
 @media (max-width: 575.98px) {
     html.native-app .modal {
@@ -120,7 +121,7 @@
         height: 100dvh;
     }
 
-    .modal-dialog:not([class*='modal-fullscreen']) {
+    .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
         display: flex;
         align-items: flex-end;
         max-width: none;
@@ -140,11 +141,11 @@
         }
     }
 
-    .modal.fade .modal-dialog:not([class*='modal-fullscreen']) {
+    .modal.fade .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
         transform: translateY(2rem);
     }
 
-    .modal.show .modal-dialog:not([class*='modal-fullscreen']) {
+    .modal.show .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
         transform: none;
     }
     // A phone browser's keyboard lies over the end of the window (window_keyboard.js, 0 without one). A window that scrolls

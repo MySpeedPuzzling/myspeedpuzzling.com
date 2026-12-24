@@ -76,9 +76,11 @@
                 {% if collection.collectionId %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <button type="button" class="dropdown-item action-list-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ collection.collectionId }}">
-                            {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'collections.delete.button'|trans}, with_context = false) }}
-                        </button>
+                        <form method="post" action="{{ path('delete_collection', {collectionId: collection.collectionId}) }}" data-turbo-confirm="{{ 'collections.delete.confirm.message'|trans({'%name%': collection.name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                            <button type="submit" class="dropdown-item action-list-danger">
+                                {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'collections.delete.button'|trans}, with_context = false) }}
+                            </button>
+                        </form>
                     </li>
                 {% endif %}
             {% endblock %}

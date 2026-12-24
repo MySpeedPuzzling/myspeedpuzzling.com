@@ -33,7 +33,7 @@
                 <i class="bi bi-check-circle text-success me-1"></i>
                 {{ 'feature_requests.votes_remaining'|trans({'%count%': 3 - votes_used_this_month}) }}
             {% else %}
-                <i class="bi bi-clock me-1"></i>
+                {{ own_icon('wait', 'line', 'bi me-1') }}
                 {{ 'feature_requests.no_votes_remaining'|trans }}
             {% endif %}
 

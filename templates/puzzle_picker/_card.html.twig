@@ -142,7 +142,7 @@
                     {% endif %}
                 {% else %}
                     <div class="mt-1 text-muted puzzle-picker-prediction-unavailable">
-                        <i class="bi bi-clock-history me-1"></i>{{ 'puzzle_picker.card.prediction_unavailable'|trans }}
+                        {{ own_icon('insights', 'line', 'bi me-1') }}{{ 'puzzle_picker.card.prediction_unavailable'|trans }}
                     </div>
                 {% endif %}
             {% elseif not criteria.insightsAllowed %}

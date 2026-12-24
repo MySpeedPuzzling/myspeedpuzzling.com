@@ -82,6 +82,20 @@ $facts-dot-room: .875rem;
     text-align: center;
 }
 
+// Facts that come from several files and carry no dot of their own: the line draws them. More room above and below, a link's
+// finger-high area is not cut off
+.facts-line--auto {
+    clip-path: inset(-1rem -1rem -1rem #{$facts-dot-room * .85});
+
+    > *:not(:first-child)::before {
+        position: absolute;
+        left: 0;
+        width: $facts-dot-room;
+        text-align: center;
+        content: "·";
+    }
+}
+
 .page-head-facts {
     margin-top: .25rem;
     margin-bottom: 0;

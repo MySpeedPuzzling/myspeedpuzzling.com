@@ -3,7 +3,7 @@
     Variables: follow_target (FollowTarget), follow_name, following
     Optional: labelled (bool, default false) - the detail pages' header button: the star with a visible text in
     <span data-follow-text> (text_follow / text_following, e.g. "Follow series" / "Following series"), class
-    ev-star-labelled and no aria-label - the visible text is its name. Guests get the same labelled link.
+    ev-star-labelled (one of the site's white buttons) and no aria-label - the visible text is its name. Guests get the same labelled link.
 
     Signed in: a stateless-CSRF POST form - event_follow_controller.js sends it with fetch and flips every star of the same
     target in place; without JavaScript it posts and the controller redirects back (303) with a flash.
@@ -32,7 +32,7 @@
         <input type="hidden" name="target" value="{{ target }}">
         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
         {% if labelled %}
-            <button type="submit" class="ev-star ev-star-labelled"
+            <button type="submit" class="btn btn-outline-secondary ev-star ev-star-labelled"
                     aria-pressed="{{ following ? 'true' : 'false' }}"
                     title="{{ (following ? 'events_organizer.follow.title_following' : 'events_organizer.follow.title_follow')|trans }}"
                     data-follow-target="{{ target }}"
@@ -53,7 +53,7 @@
         {% endif %}
     </form>
 {% elseif labelled %}
-    <a class="ev-star ev-star-guest ev-star-labelled" href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow"
+    <a class="btn btn-outline-secondary ev-star ev-star-guest ev-star-labelled" href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow"
        data-controller="event-follow"
        data-action="event-follow#guest"
        aria-expanded="false"

@@ -560,8 +560,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     margin: 0;
 }
 
-.ev-star,
-.ev-manage {
+.ev-star:where(:not(.btn)),
+.ev-manage:where(:not(.btn)) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -596,7 +596,9 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 }
 
 .ev-star[aria-pressed="true"] {
-    color: $ev-star;
+    &:where(:not(.btn)) {
+        color: $ev-star;
+    }
 
     .ev-star-icon path {
         fill: currentColor;
@@ -635,32 +637,16 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-// The labelled star of the detail pages' headers: a 40 px pill with the star and "Follow series" / "Following"
-.ev-star.ev-star-labelled {
-    width: auto;
-    height: 40px;
-    gap: .375rem;
-    padding: 0 .875rem 0 .625rem;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px $ev-line;
-    color: $ev-ink;
-    font-size: .875rem;
-    font-weight: 500;
-    white-space: nowrap;
-
+// The labelled star of the detail pages' headers, one of the site's white buttons: "Follow series" / "Following"
+.ev-star-labelled {
     .ev-star-icon {
         width: 18px;
         height: 18px;
-        color: $ev-muted;
+        margin-right: .375rem;
     }
 
-    &[aria-pressed="true"] {
-        box-shadow: inset 0 0 0 1px $ev-star;
-        color: $ev-ink;
-
-        .ev-star-icon {
-            color: $ev-star;
-        }
+    &[aria-pressed="true"] .ev-star-icon {
+        color: $ev-star;
     }
 }
 

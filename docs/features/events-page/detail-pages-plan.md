@@ -255,7 +255,7 @@ aria-label="{{ 'event_detail.crumbs'|trans }}"><ol>` of links (the H1 is the cur
 ```
 
 Renders `_return_back_button.html.twig` only when `app.request.query.has('return')`, the crumbs, logo (`puzzle_small`,
-`alt=""`), H1 `.ev-detail-name`, `<p class="ev-detail-facts">{block facts}</p>`, `<div class="ev-detail-actions">{block
+`alt=""`), H1 `.page-title`, `<p class="ev-detail-facts">{block facts}</p>`, `<div class="ev-detail-actions">{block
 actions}</div>`, the description (`nl2br`, `data-event-description`). Styles in new `assets/styles/_event-detail.scss`
 (foundation; also `.ev-detail` page root, `.ev-detail-body` two columns from 992 px: main + `.ev-detail-side` 300 px,
 `.ev-facts-strip` hidden from 992 px, `.ev-side-card`).

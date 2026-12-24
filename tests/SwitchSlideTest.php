@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The knob of the shared switch (templates/form/_choice.html.twig) slides. Bootstrap's own slide hangs on `.form-switch`,
- * which this line does not have, so without a transition of its own the switch only jumps.
+ * The knob of every switch slides, one value for all ($switch-slide). Bootstrap's own slide hangs on `.form-switch`, which
+ * the forms' line (templates/form/_choice.html.twig) does not have: without a transition of its own its switch only jumps.
  */
 final class SwitchSlideTest extends TestCase
 {
@@ -34,8 +34,17 @@ final class SwitchSlideTest extends TestCase
      */
     public static function provideSwitches(): iterable
     {
-        yield 'web and iPhone app' => ['.field-choice--switch > .form-check-input', ['background-position', 'background-color']];
         yield 'Android app, whose knob also grows' => ['.field-choice--android.field-choice--switch > .form-check-input', ['transform', 'background-color', 'box-shadow']];
+    }
+
+    public function testEverySwitchOfTheWebHasTheOneSlide(): void
+    {
+        $variables = (string) file_get_contents(__DIR__ . '/../assets/styles/_variables.scss');
+
+        // Bootstrap gives it to `.form-switch` (settings, filters), these two take it themselves
+        self::assertMatchesRegularExpression('/^\$form-switch-transition:\s+background-position \$switch-slide, background-color \$switch-slide,/m', $variables);
+        self::assertStringContainsString('@include transition($form-switch-transition);', self::rule((string) file_get_contents(self::STYLES), '.field-choice--switch > .form-check-input'));
+        self::assertStringContainsString('@include transition($form-switch-transition,', self::rule((string) file_get_contents(__DIR__ . '/../assets/styles/_organizer.scss'), '.mng-switch-line'));
     }
 
     public function testTheIPhoneAppKeepsTheSlideOfTheWeb(): void

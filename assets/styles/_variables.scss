@@ -435,6 +435,8 @@ $form-switch-focus-color:           $form-switch-color !default;
 $form-switch-bg:                    $field-edge !default;
 $form-switch-checked-bg:            var(--#{$prefix}primary) !default;
 $form-switch-checked-box-shadow:    0 .375rem .875rem -.3rem $form-switch-checked-bg !default;
+$switch-slide:                      .2s ease-out !default; // every switch: the knob, its colour and its glow move together
+$form-switch-transition:            background-position $switch-slide, background-color $switch-slide, box-shadow $switch-slide !default;
 
 // custom options: Size and Color
 $form-option-size:                  2rem !default;

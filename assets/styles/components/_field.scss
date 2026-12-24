@@ -327,10 +327,8 @@ a.field-label-aside {
   border-left: 2px solid $input-disabled-border-color;
 }
 
-$switch-slide: .2s ease-out;
-
 .field-choice--switch > .form-check-input {
-  @include transition(background-position $switch-slide, background-color $switch-slide);
+  @include transition($form-switch-transition);
   width: 46px;
   height: 28px;
   margin-top: -2px;

@@ -358,6 +358,13 @@
     }
 }
 
+// A plain field with its button stands in <noscript> beside it: no pill that does nothing
+.filter-place--has-plain {
+    @media (scripting: none) {
+        display: none;
+    }
+}
+
 // In a card (`p-2`) the row slides to the card's edges, not past them to the phone's
 .filter-place--card {
     --#{$prefix}gutter-x: 1rem;

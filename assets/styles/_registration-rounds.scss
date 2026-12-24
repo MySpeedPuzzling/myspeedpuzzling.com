@@ -6,8 +6,8 @@
 }
 
 // To the edges of a phone, as the row above a list (`.filter-row`)
-.rr-places {
-    margin-bottom: 1rem;
+.filter-bar.rr-places {
+    margin-bottom: 11px; // 1rem to the list, with the bar's own padding
 
     @include media-breakpoint-down(sm) {
         max-width: none;

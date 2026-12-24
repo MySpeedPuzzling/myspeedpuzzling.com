@@ -20,7 +20,8 @@
     .ts-control {
         flex-wrap: nowrap;
         align-items: center;
-        min-height: 0;
+        // Also while it is open and empty: the list in a filter's panel stands right under it
+        min-height: calc(#{$input-height} - 2px - .75rem);
         padding-top: .375rem;
         padding-bottom: .375rem;
         padding-left: .75rem;
@@ -47,6 +48,11 @@
             height: 100%;
             font-size: 1rem;
         }
+    }
+
+    // In a panel the list is part of the box: the caret would stand in the middle of both
+    &.dropdown-active {
+        background-image: none;
     }
 
     &.input-active .ts-control > .item {

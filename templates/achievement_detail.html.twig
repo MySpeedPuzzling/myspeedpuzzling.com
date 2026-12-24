@@ -109,7 +109,7 @@
             <select id="holder-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">{{ country_options }}</select>
         {% endset %}
 
-        <div class="filter-place mb-3" data-controller="filter-sheet" data-nosnippet>
+        <div class="filter-place filter-place--has-plain mb-3" data-controller="filter-sheet" data-nosnippet>
             <div class="filter-row">
                 {{ include('filters/_bar.html.twig', {pills: filter_pills, sheet: 'holder-filters', only_pills: true}, with_context = false) }}
             </div>

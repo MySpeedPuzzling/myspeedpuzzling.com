@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -108,7 +109,9 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
             self::getContainer()->get(EntityManagerInterface::class)->clear();
         }
 
-        $browser->request('POST', '/en/online-rounds/' . self::ROUND . '/watch/token');
+        // A spectator of "Watch the stage" (venue-parts.md §3 "As built: S")
+        StageWatchScene::allow(self::getContainer(), true);
+        $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/stage/watch/token');
         self::assertResponseIsSuccessful();
 
         // The host (a private profile) in both rooms, letting somebody be heard, keeping somebody out

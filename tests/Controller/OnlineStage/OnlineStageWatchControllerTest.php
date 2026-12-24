@@ -73,6 +73,7 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         self::assertSame([], $state['stage']['guests']);
         self::assertSame([], $state['stage']['quiet']);
         self::assertIsArray($state['round']);
+        self::assertIsArray($state['round']['clock'] ?? null);
         self::assertSame(self::ROUND, $state['round']['clock']['roundId'] ?? null);
         // Nobody's id of ours: no participant, no player
         foreach ([OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, self::HOST] as $id) {
@@ -156,7 +157,8 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         self::assertSame(['provider', 'token', 'identity', 'room', 'voices'], array_keys($answer));
         self::assertSame(StageWatchScene::STAGE_ROOM, $answer['room'], 'the public stage meeting - never the hall');
         self::assertSame(['*'], $answer['voices']);
-        self::assertMatchesRegularExpression('/^s:[0-9a-f]{16}$/', (string) $answer['identity']);
+        self::assertIsString($answer['identity']);
+        self::assertMatchesRegularExpression('/^s:[0-9a-f]{16}$/', $answer['identity']);
         $requests = RealtimeKitHttpMock::requests();
         $last = end($requests);
         self::assertIsArray($last);

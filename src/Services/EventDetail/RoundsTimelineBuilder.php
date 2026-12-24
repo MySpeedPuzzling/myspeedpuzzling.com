@@ -70,9 +70,6 @@ readonly final class RoundsTimelineBuilder
         // the team's preview (docs/features/organizations/README.md "Drafts"), so its rounds link them like a public
         // page's - nothing else of a public page (standings, bracket, studio, video) comes with it
         bool $draftPreview = false,
-        // The event's "Allow spectators" (online_stage_settings, venue-parts.md §3 "As built: S"): "Watch live" exists only
-        // while it is on - it leads to "Watch the stage" (the round's old watch address redirects there)
-        bool $spectatorsAllowed = false,
     ): RoundsTimeline {
         // A round started early by its stopwatch counts from that start, a published one is over (EditionRoundDetail::isOverAt())
         $isPastAt = static fn (EditionRoundDetail $round): bool => $round->isOverAt($now);
@@ -108,7 +105,7 @@ readonly final class RoundsTimelineBuilder
         $timelineRounds = [];
         $roundsWithResults = 0;
         // Live video needs a media server - without one (production until ADR D78) no round has a watch page
-        $videoAvailable = $isPublic && $spectatorsAllowed && $this->liveVideoSettings->isAvailable();
+        $videoAvailable = $isPublic && $this->liveVideoSettings->isAvailable();
 
         foreach ($rounds as $round) {
             $started = $round->startedAt($now) <= $now;
@@ -144,7 +141,9 @@ readonly final class RoundsTimelineBuilder
                 officialResults: $round->resultsPublished,
                 addTimeUrl: $canAddTime && $started ? $this->addTimeUrl($competitionId, $round) : null,
                 puzzlesAnnounced: $round->puzzles !== [],
-                watchUrl: $videoAvailable && $round->onlineVideo && self::stillWatchable($round, $now)
+                // Only while the event allows spectators: the address moves to the day's "Watch the stage" (venue-parts.md
+                // §3 "As built: S"), off = no public page
+                watchUrl: $videoAvailable && $round->onlineVideo && $round->spectatorsAllowed && self::stillWatchable($round, $now)
                     ? $this->urlGenerator->generate('online_watch', ['roundId' => $round->id])
                     : null,
                 analyticsStudioUrl: $isPublic ? $this->analyticsStudioUrl($event, $round) : null,

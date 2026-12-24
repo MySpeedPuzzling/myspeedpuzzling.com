@@ -27,16 +27,22 @@ final class StageWatchScene
     public const string STATE = self::PAGE . '/state';
     public const string PEOPLE = self::PAGE . '/people';
     public const string TOKEN = self::PAGE . '/token';
+    // The host's video number of the day's hall - the same in the public stage meeting (LiveVideoKeys::stageHost())
+    public const string HOST_VIDEO = 'h:a1b2c3d4e5f60718';
 
     /**
-     * The Stage with `$host` on air, live video on, spectators allowed (`$allowed`) - a published event unless `$publish`
-     * is false
+     * The Stage with `$host` on air (their hall video number HOST_VIDEO), live video on, spectators allowed (`$allowed`) -
+     * a published event unless `$publish` is false
      */
     public static function open(ContainerInterface $container, string $host, bool $publish = true, bool $allowed = true): void
     {
-        OnlineStageScene::seed($container, $host, $publish);
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $connection = $container->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO live_video_host (id, competition_id, player_id, public_id, created_at) VALUES (:id, :competition, :player, :public, :at)',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'player' => $host, 'public' => substr(self::HOST_VIDEO, 2), 'at' => TestClock::now()->format('Y-m-d H:i:s')],
+        );
+        OnlineStageScene::seed($container, $host, $publish);
         self::turnRoundVideoOn($connection);
         self::allow($container, $allowed);
     }

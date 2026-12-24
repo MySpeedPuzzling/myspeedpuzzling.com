@@ -266,7 +266,8 @@ export default class extends Controller {
                 answer = { status: 0, data: null, retryAfter: null };
             }
 
-            if (this.closed) {
+            // Closed meanwhile (the state's 404 came first): no key, no retry
+            if (this.closed || this.gone) {
                 return;
             }
 

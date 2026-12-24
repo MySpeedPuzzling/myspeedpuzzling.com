@@ -19,8 +19,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * "Watch live" on a round's row of the event and edition pages (templates/event_parts/_round.html.twig,
- * RoundsTimelineBuilder): only while the round's online timing has live video on, a media server is configured and the
- * event is public - and it costs those pages no statement (the flag rides on GetEditionRounds' rounds statement;
+ * RoundsTimelineBuilder): only while the round's online timing has live video on, the event allows spectators (its
+ * address moves to "Watch the stage"), a media server is configured and the event is public - and it costs those pages
+ * no statement (the flag rides on GetEditionRounds' rounds statement;
  * DetailPagesQueryBudgetTest pins the pages themselves).
  */
 final class OnlineWatchLinkTest extends WebTestCase
@@ -56,6 +57,10 @@ final class OnlineWatchLinkTest extends WebTestCase
 
         self::turnRoundVideoOn($this->connection($browser));
         $crawler = $browser->request('GET', self::TEST_CUP);
+        self::assertCount(0, $crawler->filter('[data-round-watch-live]'), 'spectators not allowed - no public page');
+
+        self::allowSpectators($this->connection($browser), OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $crawler = $browser->request('GET', self::TEST_CUP);
         $link = $crawler->filter(self::LINK);
         self::assertCount(1, $link);
         self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch', $link->attr('href'));
@@ -73,6 +78,7 @@ final class OnlineWatchLinkTest extends WebTestCase
         // A draft's page, seen by its organiser
         $browser = self::createClient();
         self::turnRoundVideoOn($this->connection($browser));
+        self::allowSpectators($this->connection($browser), OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', self::TEST_CUP);
@@ -86,6 +92,7 @@ final class OnlineWatchLinkTest extends WebTestCase
         $browser = self::createClient();
         self::publishTheTestCup($this->connection($browser));
         self::turnRoundVideoOn($this->connection($browser));
+        self::allowSpectators($this->connection($browser), OnlineRoundsFixture::ROUND_ONLINE_SOLO);
 
         $crawler = $browser->request('GET', self::TEST_CUP);
         self::assertResponseIsSuccessful();
@@ -133,6 +140,7 @@ final class OnlineWatchLinkTest extends WebTestCase
         $editionWithout = $this->measure($browser, self::SEASON_ONE);
 
         self::turnRoundVideoOn($this->connection($browser));
+        self::allowSpectators($this->connection($browser), OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::addLiveVideo($this->connection($browser), EventsPageFixture::ROUND_SPRINT_3);
 
         self::assertSame($withoutVideo, $this->measure($browser, self::TEST_CUP), 'the event page with "Watch live"');
@@ -156,12 +164,29 @@ final class OnlineWatchLinkTest extends WebTestCase
         $connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
     }
 
+    /**
+     * The round's online timing with live video, its event allowing spectators
+     */
     private static function addLiveVideo(Connection $connection, string $roundId): void
     {
         $connection->executeStatement(
             "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
              VALUES (:id, :round, " . TestClock::SQL_NOW . ", 'off', true, false, false, false, 'left', 'complete_required')",
             ['id' => Uuid::uuid7()->toString(), 'round' => $roundId],
+        );
+        self::allowSpectators($connection, $roundId);
+    }
+
+    /**
+     * The event's "Allow spectators" (venue-parts.md §3 "As built: S") - without it there is no public watch page to link
+     */
+    private static function allowSpectators(Connection $connection, string $roundId, bool $allowed = true): void
+    {
+        $connection->executeStatement(
+            'INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, changed_at)
+             SELECT :id, competition_id, :allowed, false, false, ' . TestClock::SQL_NOW . ' FROM competition_round WHERE id = :round
+             ON CONFLICT (competition_id) DO UPDATE SET spectators_allowed = EXCLUDED.spectators_allowed',
+            ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'allowed' => $allowed ? 'true' : 'false'],
         );
     }
 

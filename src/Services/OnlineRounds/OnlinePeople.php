@@ -591,6 +591,9 @@ final class OnlinePeople implements ResetInterface
         $competitionId = $round->competition->id->toString();
         $relations = $viewerPlayerId === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf($viewerPlayerId);
         $eitherWay = array_values(array_unique([...$relations['blocked'], ...$relations['blockers']]));
+        // A public page reveals nobody, whoever is signed in: a private player keeps the organiser's name and no picture
+        // also for the people she allowed (as the studio's watch page did - PrivateProfileCanaryTest)
+        $relations['revealed'] = [];
         $answer = $this->forViewer($competitionId, $round, $viewerPlayerId, ['blocked' => $eitherWay] + $relations);
         $guests = array_map(strtolower(...), $guests);
         $people = [];
@@ -615,7 +618,7 @@ final class OnlinePeople implements ResetInterface
             'people' => $people,
             'hosts' => $this->hosts(
                 $this->directory->of($competitionId),
-                static fn (string $playerId): bool => $playerId === $viewerPlayerId || in_array($playerId, $relations['revealed'], true),
+                static fn (string $playerId): bool => $playerId === $viewerPlayerId,
                 $relations['blocked'],
             ),
             'names' => $names,

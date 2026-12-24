@@ -377,15 +377,16 @@ final class RoundsTimelineBuilderTest extends TestCase
 
         self::assertSame(
             ['/online_watch/ended-now', null, '/online_watch/running', '/online_watch/coming', null],
-            $urls($this->build($rounds, mediaServer: true, spectatorsAllowed: true)),
+            $urls($this->build($rounds, mediaServer: true)),
         );
 
         // "Allow spectators" off (the default): no public page at all, so no link (venue-parts.md §3 "As built: S")
-        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, mediaServer: true)));
+        $closed = array_map(static fn (EditionRoundDetail $round): EditionRoundDetail => self::round($round->id, '2026-06-10 13:00', onlineVideo: true, spectatorsAllowed: false), $rounds);
+        self::assertSame([null, null, null, null, null], $urls($this->build($closed, mediaServer: true)));
         // Not public (a draft or a pending event its editors look at): no watch page to link
-        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true, spectatorsAllowed: true)));
+        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true)));
         // No media server (REALTIMEKIT_* empty): none either
-        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, spectatorsAllowed: true)));
+        self::assertSame([null, null, null, null, null], $urls($this->build($rounds)));
     }
 
     /**
@@ -402,7 +403,6 @@ final class RoundsTimelineBuilderTest extends TestCase
         null|DateTimeImmutable $dateFrom = null,
         null|DateTimeImmutable $dateTo = null,
         bool $mediaServer = false,
-        bool $spectatorsAllowed = false,
     ): RoundsTimeline {
         $realtimeKitSettings = $mediaServer ? new RealtimeKitSettings('account', 'app', 'token') : new RealtimeKitSettings();
 
@@ -417,7 +417,6 @@ final class RoundsTimelineBuilderTest extends TestCase
             $dateFrom,
             $dateTo,
             new DateTimeImmutable(self::NOW, new DateTimeZone('UTC')),
-            spectatorsAllowed: $spectatorsAllowed,
         );
     }
 
@@ -436,6 +435,8 @@ final class RoundsTimelineBuilderTest extends TestCase
         bool $onlineVideo = false,
         // in $zone - the round's stopwatch started ahead of its schedule
         null|string $stopwatchStartedAt = null,
+        // The event's "Allow spectators" - on wherever a round has live video, unless a test says otherwise
+        null|bool $spectatorsAllowed = null,
     ): EditionRoundDetail {
         return new EditionRoundDetail(
             id: $id,
@@ -455,6 +456,7 @@ final class RoundsTimelineBuilderTest extends TestCase
             stopwatchStartedAt: $stopwatchStartedAt !== null
                 ? new DateTimeImmutable($stopwatchStartedAt, new DateTimeZone($zone))->setTimezone(new DateTimeZone('UTC'))
                 : null,
+            spectatorsAllowed: $spectatorsAllowed ?? $onlineVideo,
         );
     }
 

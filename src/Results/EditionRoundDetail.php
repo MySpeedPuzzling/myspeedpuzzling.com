@@ -59,6 +59,9 @@ readonly final class EditionRoundDetail
         // A published round with accepted unofficial results (docs/features/online-competitions/venue-parts.md §5) - its
         // results page shows them apart, under the official ones
         public bool $hasUnofficialResults = false,
+        // The event's "Allow spectators" (online_stage_settings, venue-parts.md §3 "As built: S") - with $onlineVideo the
+        // round's "Watch live" leads to "Watch the stage"; off = no public page, so no link
+        public bool $spectatorsAllowed = false,
     ) {
     }
 

@@ -738,8 +738,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::roundHashKey(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
         };
         $forget();
-        // The public watch page and its puzzle card's read (join-link.md "As built: the puzzle card on the watch page")
-        // are anybody's once the event is published
+        // The watch page's puzzle card read (join-link.md "As built: the puzzle card on the watch page" - the control
+        // room's card reads it too) is anybody's once the event is published; the page itself moved to "Watch the stage"
         $connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
         $watch = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch';
 
@@ -747,7 +747,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             $content = '';
 
             // The live board (venue-parts.md §2) carries no puzzle at all - here so it never starts to
-            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board', $watch, $watch . '/puzzle'] as $url) {
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board', $watch . '/puzzle'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
                 $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));
@@ -832,6 +832,11 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
+        $connection->executeStatement('UPDATE online_round SET video_enabled = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement(
+            "INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, changed_at) VALUES (:id, :c, true, false, false, '2026-10-14 12:00:00')",
+            ['id' => Uuid::uuid7()->toString(), 'c' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+        );
         $slides = [];
 
         foreach (['open' => false, 'next' => false, 'held' => true] as $name => $held) {
@@ -851,7 +856,10 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             $container->get(\SpeedPuzzling\Web\Services\Stage\OnlineStageView::class)->forget($scope);
             $content = '';
 
-            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED] as $url) {
+            // "Watch the stage" (venue-parts.md §3 "As built: S"): the public page and its state, spectators allowed
+            $watch = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage/watch';
+
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, $watch, $watch . '/state'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
                 $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));

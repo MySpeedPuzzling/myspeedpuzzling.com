@@ -317,6 +317,13 @@ changing behaviour; update both when behaviour changes.
     `broadcast_off`; `online_studio` stays until B2). Its hosts/guests = the Stage's minus `overlays.hidden`
     (`BroadcastOverlays`, never in an answer - `answer()` only); own `on_air` = seats. Picture `broadcast_program.js`
     (seat as host), overlays `broadcast_overlays.js` (HTML, never in video). Director publishes a screen only.
+- **Watch the stage** (venue-parts.md §3 "As built: S" - read it first): the event's "Allow spectators" (off by default)
+  is the one switch of the public page `online_stage_watch` (+ `/state`, `/people`, `/token`), gate
+  `OnlineStageWatchGate`, answer `StageWatchState` (public stage filtered per viewer, results ≤ 10 by name). It also
+  decides "Watch live" (`GetEditionRounds.spectators_allowed`) and the phones' `settings.studio`; a change =
+  `SpectatorsSwitched` (off empties the stage meeting). Spectators are hidden viewers of `stage:{event}:{day}`, never the
+  hall; who is on the Stage publishes there too (`stage_public_room.js`, keys `…/public-key`). A public page reveals
+  nobody (`forStageWatch()`: blocks either way, private = the organiser's name for everybody). `online_watch` = 302 / 404.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

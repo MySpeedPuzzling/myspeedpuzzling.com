@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
@@ -223,15 +224,19 @@ final class RealtimeKitKeysTest extends WebTestCase
         $this->assertNoPlayerIdWasSent();
     }
 
-    public function testASpectatorGetsAHiddenViewerOfTheStudio(): void
+    public function testASpectatorGetsAHiddenViewerOfTheStage(): void
     {
         $this->connection()->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
+        // "Watch the stage" (venue-parts.md §3 "As built: S"): only while the event allows spectators
+        StageWatchScene::allow($this->browser->getContainer(), true);
 
-        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/watch/token');
+        $this->browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/stage/watch/token');
 
         self::assertResponseIsSuccessful();
         $answer = self::json($this->browser);
         self::assertSame('realtimekit', $answer['provider']);
+        self::assertIsString($answer['room']);
+        self::assertStringStartsWith('stage:', $answer['room']);
         self::assertIsString($answer['identity']);
         self::assertStringStartsWith('s:', $answer['identity']);
         $participant = array_values(array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => str_ends_with($request['url'], '/participants')));

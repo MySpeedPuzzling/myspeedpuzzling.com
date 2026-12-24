@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
@@ -1229,5 +1230,34 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $this->assertEscaped($html, 'online timing for all dates');
         self::assertStringContainsString('Date ' . self::ESCAPED, $html);
         self::assertStringContainsString('Round ' . self::ESCAPED, $html);
+    }
+
+    /**
+     * "Watch the stage" (venue-parts.md §3 "As built: S"): the event's typed name on the page anybody opens (bar, title,
+     * description) and on its closed page - always as text; the round's name and the people come in its JSON state
+     */
+    public function testWatchTheStage(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        StageWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        $database = $container->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Cup ' . self::PAYLOAD, 'id' => StageWatchScene::COMPETITION]);
+        $database->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+
+        foreach (['the page' => true, 'the closed page' => false] as $page => $allowed) {
+            StageWatchScene::allow($container, $allowed);
+            $browser->request('GET', StageWatchScene::PAGE);
+            self::assertResponseStatusCodeSame($allowed ? 200 : 404, $page);
+            $html = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($html, $page);
+            self::assertStringContainsString('Cup ' . self::ESCAPED, $html, $page);
+        }
+
+        StageWatchScene::allow($container, true);
+        $browser->request('GET', StageWatchScene::STATE);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
     }
 }

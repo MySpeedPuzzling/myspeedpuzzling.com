@@ -654,15 +654,22 @@ export default class extends BridgeComponent {
             return;
         }
 
-        this.messageTarget.className = `alert alert-${tone} mt-3 mb-0`;
-        this.messageTarget.textContent = text;
-        this.messageTarget.hidden = false;
+        // One notice per tone waits in the page (membership/_store_message.html.twig)
+        this.messageTargets.forEach((message) => {
+            const shown = message.dataset.tone === tone;
+
+            if (shown) {
+                message.querySelector('[data-role="message"]').textContent = text;
+            }
+
+            message.hidden = !shown;
+        });
     }
 
     hideMessage() {
-        if (this.hasMessageTarget) {
-            this.messageTarget.hidden = true;
-        }
+        this.messageTargets.forEach((message) => {
+            message.hidden = true;
+        });
 
         if (this.hasRetryTarget) {
             this.retryTarget.hidden = true;

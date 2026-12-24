@@ -31,6 +31,21 @@ final class AffiliateDashboardControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-controller="clipboard"]');
     }
 
+    public function testASuspendedAffiliateReadsItInsteadOfTheirLink(): void
+    {
+        $browser = self::createClient();
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET referral_program_suspended = TRUE WHERE id = :id',
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/referral-program');
+
+        self::assertSame(['referral-suspended'], $crawler->filter('main .notice')->extract(['data-testid']));
+        self::assertCount(0, $crawler->filter('main [data-controller="clipboard"]'));
+    }
+
     public function testPendingAffiliateSeesWaitingMessage(): void
     {
         $browser = self::createClient();

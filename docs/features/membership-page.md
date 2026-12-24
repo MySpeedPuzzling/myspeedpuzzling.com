@@ -56,8 +56,17 @@ the `store-subscription` component gets the store paywall `membership/native_sto
 when nothing paid is alive. On the web, a membership billed by the App Store / Google Play
 (`PlayerMembership::billingStore()`) shows "billed by …" + the store's management link
 (`membership/_store_management.html.twig`) and no billing portal, plan switch, voucher link, plans, closing call or
-sticky bar - also while the store retries a payment or a purchase is pending; the FAQ's "cancel" answer names the store;
-a second paid subscription or a pending purchase shows as a notice (`membership/_store_notices.html.twig`).
+sticky bar - also while the store retries a payment or a purchase is pending; the FAQ's "cancel" answer names the store.
+
+**One notice above the page** (web: above both columns; apps: right under the title), chosen by
+`Results/MembershipNotice::choose()` and printed by `membership/_page_notice.html.twig`: a payment problem of the store that
+bills the membership, then a second paid subscription, then a purchase that gives no membership (a discount without a
+voucher), then a purchase waiting for approval. When two are true the next one shows once the first is solved, and
+"Confirm your e-mail" waits meanwhile (`page_notice_first`). On the web the first three carry the button to that store's
+subscriptions, and the card then leaves the same button out. The apps get the words only ("Manage subscription" stays in
+the card), another store is never named there, and an app that cannot sell shows none of it (`MembershipNoticeTest`,
+`InAppMembershipTest`). How things stand - next payment, active until, a discount, free days - is a quiet line in the card
+(`_status_line.html.twig`), never a coloured box.
 
 Styles: `assets/styles/_membership.scss` - icons in coral on a soft coral background (one colour, not one per group), benefit groups as cards with a shadow. Texts: `membership.hero|highlights_list|highlights|benefits|shortcuts|
 free_forever|closing|plans|faq|sticky|expired_info`. "Where does the money go?" tells Jan and Simona's story - their

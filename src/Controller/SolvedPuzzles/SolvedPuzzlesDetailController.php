@@ -72,7 +72,8 @@ final class SolvedPuzzlesDetailController extends AbstractController
             playerId: $playerId,
             collectionId: null,
             name: $collectionName,
-            description: $this->translator->trans('solved_puzzles.description'),
+            // It says "you": the owner's page only
+            description: $playerId === $loggedPlayerProfile?->playerId ? $this->translator->trans('solved_puzzles.description') : null,
             visibility: $visibility,
         );
 

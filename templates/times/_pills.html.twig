@@ -1,0 +1,3 @@
+{#- 1st try and Unboxed of a row in a list of times (times/_row.html.twig `pills`). Input: time -#}
+{%- if time.firstAttempt -%}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{%- endif -%}
+{%- if time.unboxed -%}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{%- endif -%}

@@ -47,7 +47,7 @@ production numbers behind it: artifact "Relax solvers on puzzles" (claude.ai). J
 - **Rows:** one per player or exact pair/team (`RelaxSolvesBoard::keyOf()` = the ranked rows' key), a cup where the
   rank would be, the date where the time would be ("No date" for a cleared date), `×N` for several relax solves, a
   camera when one has a finish photo; the row opens the result detail like a ranked row. Newest first, undated last
-  (Jan: newest first). The first 10 rows, the rest behind "Show all (N)" (a Bootstrap collapse, no request; 99 % of
+  (Jan: newest first). The first 10 rows, the rest behind "Show 7 more" (`_show_rest.html.twig`, no request; 99 % of
   tabs have at most 10, the most on one puzzle was 37 - production 2026-12-06).
 - **Both places:** a player with a time and a relax solve is on the leaderboard and in the list (Jan; 9 % of solo
   relax solves on production).

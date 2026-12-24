@@ -125,7 +125,6 @@ loading_place:
 "puzzle.relax_solvings_count": "%count%x im Relax-Modus gelöst"
 "never_solved_puzzles": "Diese Puzzles hat noch niemand gelöst - sei der Erste!"
 "show_more_solving_times": "Mehr (%count%x)"
-"be_first_to_solve": "Diese Puzzles wurden noch nicht gelöst. Sei der Erste!"
 "be_first_to_group_solve": "Diese Puzzles wurden noch nicht in einer Gruppe gelöst. Sei der Erste!"
 "email": "E-Mail"
 "facebook": "Facebook"
@@ -409,7 +408,6 @@ loading_place:
     "show_all_results": "Alle meine Ergebnisse (%count%)"
   "leaderboard":
     "show_more": "%count% weitere anzeigen"
-    "show_all": "Alle anzeigen (%count%)"
     "hidden_rows": "%count% weitere"
     "attempts": "%count%× gelegt"
     "gap_to_faster": "Rückstand auf die nächstschnellere Zeit"
@@ -26660,6 +26658,15 @@ result_row:
         date: "Datum"
         time: "Zeit"
         actions: "Aktionen"
+
+times_list:
+    behind: "Rückstand:"
+    fastest: "auf Platz 1"
+    above: "auf den davor"
+    behind_fastest: "Rückstand auf Platz 1"
+    behind_above: "Rückstand auf den davor"
+    my_row: "Meine Zeile"
+    nobody_yet: "Noch niemand hat eine Zeit. Sei die erste Person."
 
 extra_time:
   tag: "Nachspielzeit"

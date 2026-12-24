@@ -128,7 +128,6 @@ loading_place:
 "puzzle.relax_solvings_count": "リラックスモードで%count%回完成"
 "never_solved_puzzles": "まだ誰もこれらのパズルを解いていません。最初の挑戦者になりましょう！"
 "show_more_solving_times": "もっと見る (%count%回)"
-"be_first_to_solve": "まだ誰もこれらのパズルを解いていません。最初の挑戦者になりましょう！"
 "be_first_to_group_solve": "これらのパズルはまだグループで解かれていません。最初のグループになりましょう！"
 "email": "メール"
 "facebook": "Facebook"
@@ -411,7 +410,6 @@ loading_place:
     "show_all_results": "自分のすべての結果（%count%）"
   "leaderboard":
     "show_more": "さらに%count%件表示"
-    "show_all": "すべて表示 (%count%)"
     "hidden_rows": "あと%count%件"
     "gap_to_fastest": "最速タイムとの差"
     "gap_to_faster": "ひとつ上のタイムとの差"
@@ -26624,6 +26622,15 @@ result_row:
         date: "日付"
         time: "タイム"
         actions: "操作"
+
+times_list:
+    behind: "差："
+    fastest: "1位"
+    above: "1つ上"
+    behind_fastest: "1位との差"
+    behind_above: "上との差"
+    my_row: "自分の行"
+    nobody_yet: "まだ誰もタイムを記録していません。最初の一人になりましょう。"
 
 extra_time:
   tag: "延長時間"

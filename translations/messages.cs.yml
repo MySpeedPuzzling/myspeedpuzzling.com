@@ -126,7 +126,6 @@ loading_place:
 "puzzle.relax_solvings_count": "%count%x složeno v relax módu"
 "never_solved_puzzles": "Tyto puzzle ještě nikdo neskládal, buď první!"
 "show_more_solving_times": "Více (%count%x)"
-"be_first_to_solve": "Tyto puzzle ještě nikdo neskládal. Buď první!"
 "be_first_to_group_solve": "Tyto puzzle ještě nikdo skupinově neskládal. Buďte první vy!"
 "email": "E-mail"
 "facebook": "Facebook"
@@ -446,7 +445,6 @@ puzzle_result:
     "show_all_results": "Všechny moje výsledky (%count%)"
   "leaderboard":
     "show_more": "Zobrazit další %count%|Zobrazit další %count%|Zobrazit dalších %count%"
-    "show_all": "Zobrazit všechny (%count%)"
     "hidden_rows": "další %count%|další %count%|dalších %count%"
     "gap_to_fastest": "Ztráta na nejrychlejší čas"
     "gap_to_faster": "Ztráta na další rychlejší čas"
@@ -26660,6 +26658,15 @@ result_row:
         date: "Datum"
         time: "Čas"
         actions: "Akce"
+
+times_list:
+    behind: "Ztráta:"
+    fastest: "na 1. místo"
+    above: "na předchozí"
+    behind_fastest: "Ztráta na 1. místo"
+    behind_above: "Ztráta na předchozí"
+    my_row: "Můj řádek"
+    nobody_yet: "Zatím tu nikdo nemá čas. Můžeš být první."
 
 extra_time:
   tag: "Prodloužení"

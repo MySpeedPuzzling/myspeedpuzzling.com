@@ -130,7 +130,6 @@ puzzle_used_at_competitions: "Used at %count% competition|Used at %count% compet
 puzzle.relax_solvings_count: "%count%x solved in relax mode"
 never_solved_puzzles: "No one has solved these puzzles yet, be the first!"
 show_more_solving_times: "More (%count%x)"
-be_first_to_solve: "No one has solved these puzzles yet. Be the first!"
 be_first_to_group_solve: "These puzzles have not yet been solved in a group. Be the first!"
 email: "Email"
 facebook: "Facebook"
@@ -455,7 +454,6 @@ puzzle_times:
         show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
-        show_all: "Show all (%count%)"
         hidden_rows: "%count% more"
         gap_to_fastest: "Behind the fastest time"
         gap_to_faster: "Behind the next faster time"
@@ -26924,6 +26922,15 @@ result_row:
         date: "Date"
         time: "Time"
         actions: "Actions"
+
+times_list:
+    behind: "Behind:"
+    fastest: "the fastest"
+    above: "the one above"
+    behind_fastest: "Behind the fastest"
+    behind_above: "Behind the one above"
+    my_row: "My row"
+    nobody_yet: "Nobody has a time yet. Be the first."
 
 extra_time:
     tag: "Extra time"

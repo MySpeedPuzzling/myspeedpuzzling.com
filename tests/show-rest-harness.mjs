@@ -24,6 +24,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
     <div id="pairs" data-controller="insights-pairs" data-insights-pairs-first-value="1" data-insights-pairs-step-value="2" data-insights-pairs-more-label-value='${label}' data-insights-pairs-fewer-label-value="Show fewer">
         <ul>${[1, 2, 3, 4].map((n) => `<li id="i${n}" data-insights-pairs-target="row" data-list="pairs"${n > 1 ? ' hidden' : ''}></li>`).join('')}</ul>${line('insights-pairs#more', 'data-insights-pairs-list-param="pairs"')}</div>
     <details id="fold" class="show-rest-list" data-controller="show-rest"><summary class="show-rest" data-action="click->show-rest#open"><span>Show 2 more</span></summary><ul data-show-rest-target="rows"><li id="f1"></li><li id="f2"></li></ul></details>
+    <section id="table" data-controller="show-rest"><table><tbody><tr id="t1"></tr></tbody><tbody data-show-rest-target="rows"><tr id="t2"></tr></tbody></table>${line('show-rest#open')}</section>
 </body></html>`);
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
@@ -50,6 +51,7 @@ process.stdout.write(JSON.stringify({
     people: [tap('people', 0), $('#people').className],
     pairs: [pairs(tap('pairs', 1)), pairs(tap('pairs', 1)), pairs('')],
     fold: [tap('fold', 0), $('#fold').open],
+    table: [tap('table', 1), $('#table').className],
     fewer: (tap('pairs', 1), pairs('').slice(0, 3)),
 }));
 process.exit(0);

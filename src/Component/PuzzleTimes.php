@@ -125,6 +125,13 @@ final class PuzzleTimes
     public null|string $country = null;
 
     /**
+     * How many times the filters were cleared: part of the country picker's id, so it is drawn anew. Kept as it is it would put
+     * the country back it showed - a picker keeps its value when its options change
+     */
+    #[LiveProp]
+    public int $filtersCleared = 0;
+
+    /**
      * The members' chart: the distribution or the ranking (docs/features/puzzle-leaderboard-chart.md). Starts from the
      * viewer's stored choice and is changed only by changeChartView() - the profile may already be loaded (and cached)
      * when the action runs, so the render after it could not rely on the profile
@@ -413,6 +420,17 @@ final class PuzzleTimes
     public function showAll(): void
     {
         $this->showAllRequested = true;
+    }
+
+    #[LiveAction]
+    public function resetFilters(): void
+    {
+        $this->onlyFirstTries = false;
+        $this->onlyUnboxed = false;
+        $this->onlyFavoritePlayers = false;
+        $this->onlyMyTeams = false;
+        $this->country = null;
+        $this->filtersCleared++;
     }
 
     #[PostMount]

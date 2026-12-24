@@ -155,7 +155,9 @@ pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for 
 one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
 
 **The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in "…". Only a
-puzzle's name in a list stops after three lines, and its page says it whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
+puzzle's name in a list stops after three lines, and its page says it whole. In a list of times a
+name may end in "…" in two cases only: it is alone on its line and still longer than that, or it stands in a computer's one-line row
+and is longer than its column (22 letters fit). Two names share a line only when both fit whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
 
 **The Page Title Rule.** A page's name is its one `<h1>`, whole, no icon beside it. Its buttons: on phones a row of their
 own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words
@@ -244,6 +246,11 @@ you've both solved") and shortcuts, never best times side by side. The rating pa
 one `meta` line of facts, the time right in `ink`. Pills stand under the name. The whole line opens; other
 actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.
 
+**The List Of Times Rule.** One table for who, how fast, how far behind (`templates/times/`, `docs/features/list-of-times.md`): two
+lines on a phone, columns on a computer, whose names stay under the menu. The crown = behind the fastest, the arrow up = behind
+the one above. A fact that does not fit is left out whole, the tap on the row has them all. Your row is pale coral with "You".
+No medals; the cup is for the winner of an event.
+
 **The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with an `edge`
@@ -280,7 +287,7 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
   (`_show_rest.html.twig`), no count under it. What is not the rest of that list (a whole table, a second group) is a fold.
 - The library's lists have every row in the page: 50 show, "Show all" is offered at any length, and the search, filters, sorts and
   "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
-- After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
+- After a tap the focus stands on the first new row and nothing scrolls.
 
 **The Page Numbers Rule.** A list whose pages have addresses of their own (the catalogue, photos, a history) ends with "‹ Page 3 of 24 ›":
 two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.

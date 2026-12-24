@@ -50,6 +50,8 @@ final class ShowMoreScriptTest extends TestCase
             'pairs' => [[3, 'Show 1 more', false, 'i2 tap'], [4, 'Show fewer', true, 'i4 tap'], [4, 'Show fewer', true, '']],
             // The browser opens a <details> by itself, the script only moves the focus on
             'fold' => ['f1 keys', true],
+            // A table's rows cannot stand in one: a class on the element shows them
+            'table' => ['t2 tap', 'is-expanded'],
             'fewer' => [1, 'Show 2 more', false],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

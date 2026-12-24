@@ -6,6 +6,12 @@ Code: `src/Component/Chart/PuzzleTimesChart.php`, `src/Services/LeaderboardHisto
 `assets/controllers/leaderboard_chart_controller.js`, `src/Component/PuzzleTimes.php`,
 `templates/components/PuzzleTimes.html.twig`, `templates/components/Chart/PuzzleTimesChart.html.twig`.
 
+## Update 2026-12-24: the list of times
+
+The table below the chart is the shared list of times (`list-of-times.md`: its look, its facts, the two gaps). "Jump to me" under
+the chart became the line "#143 of 1,891 · top 7.6 % · My row"; "Show 100 more" and "Show all" are the shared end of a list
+(`_show_more.html.twig`): "Show all" is offered up to 500 times. Which rows show, and when, stays as described here.
+
 ## Update 2026-10-02: numbers strip and the puzzle header
 
 Jan's redesign of the puzzle page (mobile first, designs on a claude.ai canvas):

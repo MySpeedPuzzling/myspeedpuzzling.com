@@ -1,0 +1,28 @@
+{#-
+    The column names of a list of times (docs/features/list-of-times.md). Where the list is wide they stand under the site's
+    menu while it scrolls; where it is narrow only the two gaps are explained, on one line above the rows. The two signs are
+    the same everywhere: the crown = behind the fastest, the arrow up = behind the one above (times/_gap_sign.html.twig).
+
+    Inputs:
+      - explains (bool): false when no row is behind another one - the narrow list then has no line above it
+-#}
+<thead role="rowgroup"{% if not explains %} class="times-head-quiet"{% endif %}>
+    <tr class="times-head" role="row">
+        <th class="times-place" role="columnheader">#</th>
+        <th class="times-people" role="columnheader">{{ 'puzzler_name'|trans }}</th>
+        <td class="times-more" role="none">
+            <span class="times-facts" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></span>
+            <span class="times-date" role="columnheader">{{ 'result_row.column.date'|trans }}</span>
+            <span class="times-gaps" role="none">
+                <span class="times-behind" role="none">{{ 'times_list.behind'|trans }}</span>
+                {% for gap in ['fastest', 'above'] -%}
+                    <span class="times-gap" role="columnheader" aria-label="{{ ('times_list.behind_' ~ gap)|trans }}">
+                        {{- include('times/_gap_sign.html.twig', {gap: gap}, with_context = false) -}}
+                        <span class="times-wide">{{ ('times_list.behind_' ~ gap)|trans }}</span><span class="times-narrow">{{ ('times_list.' ~ gap)|trans }}</span></span>
+                {%- endfor %}
+
+            </span>
+        </td>
+        <th class="times-time" role="columnheader">{{ 'time'|trans }}</th>
+    </tr>
+</thead>

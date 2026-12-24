@@ -197,7 +197,8 @@ line. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`; the 
 
 **The Lift Rule.** A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the
 picture of a big moment has a glow: the picture itself, blurred behind it, over a faint dark blue shadow so a white box stands
-out too. Never around the card, never in a small row; no picture, no glow.
+out too. Never around the card, never in a small row; no picture, no glow. The light
+never lies under words: it has faded out before the first line below or beside the picture.
 
 **The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
 card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).

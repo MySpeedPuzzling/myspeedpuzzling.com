@@ -2024,10 +2024,13 @@ $hf-chips-fade: 28px;
 
 // --- A big moment (cards/_moment.html.twig) -------------------------------------------------------------------------------
 // The fastest time or a personal best: a white card with a soft shadow, the picture large in its own light - the same
-// file once more behind it, blurred. The light has a layer of its own that ends at the card's edge; the card itself never
-// clips, its ⋯ dropdown opens over the next one
+// file once more behind it, blurred. The light has a layer of its own that ends at the card's edge and above the words; the
+// card itself never clips, its ⋯ dropdown opens over the next one
 
 $hf-moment-radius: $card-border-radius-big;
+// From the picture to the words under it: the end of the stage and the title line's margin
+$hf-moment-stage-end: .25rem;
+$hf-moment-gap: .875rem;
 
 .hf-list > .hf-card.is-moment {
     margin-bottom: 1rem;
@@ -2049,11 +2052,12 @@ $hf-moment-radius: $card-border-radius-big;
 }
 
 .hf-moment-glow {
+    @include picture-light-ends($hf-moment-stage-end + $hf-moment-gap);
     position: absolute;
-    inset: 0;
+    inset: 0 0 (-$hf-moment-gap);
     overflow: hidden;
     align-items: flex-start;
-    border-radius: inherit;
+    border-radius: $hf-moment-radius $hf-moment-radius 0 0;
     pointer-events: none;
 }
 
@@ -2066,9 +2070,7 @@ $hf-moment-radius: $card-border-radius-big;
 }
 
 .hf-moment-light {
-    filter: blur(20px) saturate(1.15);
-    opacity: .75;
-    transform: translateY(12px);
+    @include picture-light;
 
     // The square kept for a picture whose shape is not known yet (is-fitted below): the light has the picture's shape
     &.is-fitted {
@@ -2078,10 +2080,10 @@ $hf-moment-radius: $card-border-radius-big;
 }
 
 .hf-moment-stage {
-    // Above the light, which is positioned; the link over the whole card stays above both
+    // The light's layer is measured from here; the link over the whole card stays above both
     position: relative;
     margin: 0 -1rem;
-    padding-bottom: .25rem;
+    padding-bottom: $hf-moment-stage-end;
 }
 
 .hf-moment-frame {
@@ -2090,7 +2092,7 @@ $hf-moment-radius: $card-border-radius-big;
 }
 
 .hf-moment-picture {
-    box-shadow: 0 6px 18px rgba($gray-900, .16);
+    @include picture-light-shadow;
 
     // A picture whose shape is not known yet keeps a square's room; its shadow follows the picture, not the square
     &.is-fitted {
@@ -2098,7 +2100,7 @@ $hf-moment-radius: $card-border-radius-big;
         aspect-ratio: 1;
         border-radius: 0;
         box-shadow: none;
-        filter: drop-shadow(0 6px 9px rgba($gray-900, .16));
+        filter: drop-shadow(0 2px 5px rgba($gray-900, .2));
     }
 }
 
@@ -2115,7 +2117,7 @@ $hf-moment-radius: $card-border-radius-big;
     align-items: flex-start;
     justify-content: space-between;
     gap: .5rem;
-    margin-top: .875rem;
+    margin-top: $hf-moment-gap;
 }
 
 .hf-moment-title {

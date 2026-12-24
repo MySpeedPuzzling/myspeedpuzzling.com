@@ -1255,7 +1255,8 @@ card.
   change.
 - **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
   it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
-  has a layer of its own that ends at the card's edge; the card does not clip, its ⋯ dropdown opens over the next one.
+  has a layer of its own that ends at the card's edge and fades out before the words under the picture; the card does not
+  clip, its ⋯ dropdown opens over the next one. The puzzle page's box has the same light (`picture-light` in `_mixins.scss`).
 - **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
   record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
   nothing is lost: a milestone is one more fact here.

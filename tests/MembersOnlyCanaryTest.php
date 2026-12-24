@@ -47,8 +47,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
      */
     private const array BLURS = [
         'styles/_members-only.scss' => 'the glass itself',
-        'styles/_home-feed.scss' => 'the light of a big moment\'s own picture behind it',
-        'styles/_puzzle-page-head.scss' => 'the light of the box\'s own picture behind it',
+        'styles/_mixins.scss' => 'the light of a picture behind it: a big moment in the feed, the box on the puzzle page',
         'styles/_result-page.scss' => 'the light of the result\'s own picture behind it',
         'styles/_last-piece-reveal.scss' => 'shadows of the last piece',
         'styles/_membership.scss' => 'the sticky bar of the membership page',

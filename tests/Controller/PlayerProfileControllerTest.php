@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\NothingElseOnOwnProfile;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class PlayerProfileControllerTest extends WebTestCase
 {
+    use NothingElseOnOwnProfile;
+
     public function testAnonymousUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -64,6 +67,8 @@ final class PlayerProfileControllerTest extends WebTestCase
     public function testNewcomerSeesGettingStartedOnTheirOwnProfileOnly(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
+        $this->puzzledClosed($browser, PlayerFixture::PLAYER_REGULAR);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 

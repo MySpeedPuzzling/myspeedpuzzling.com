@@ -26,7 +26,7 @@ final class SetMyCountryControllerTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.alert-success', "Saved: you're now among Czechia's puzzlers.");
-        self::assertCount(0, $crawler->filter('.players-nudge'), 'The nudge is gone once the country is there');
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'), 'The nudge is gone once the country is there');
         self::assertSelectorExists('.community-scope-menu a[href="/en/puzzlers?scope=cz"]');
     }
 
@@ -37,8 +37,8 @@ final class SetMyCountryControllerTest extends WebTestCase
         $crawler = $browser->request('POST', self::ENDPOINT, ['_token' => $this->tokenFromThePage($browser), 'country' => 'xx']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.players-nudge-error', "We couldn't find that country.");
-        self::assertCount(1, $crawler->filter('.players-nudge form[action="' . self::ENDPOINT . '"] select[name="country"][aria-invalid="true"]'));
+        self::assertSelectorTextContains('#players-nudge-error', "We couldn't find that country.");
+        self::assertCount(1, $crawler->filter('[data-testid="add-country"] form[action="' . self::ENDPOINT . '"] select[name="country"][aria-invalid="true"]'));
         self::assertNull($this->countryOf($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
@@ -89,7 +89,7 @@ final class SetMyCountryControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
         self::assertResponseIsSuccessful();
 
-        $token = $crawler->filter('.players-nudge form[action="' . self::ENDPOINT . '"] input[name="_token"]');
+        $token = $crawler->filter('[data-testid="add-country"] form[action="' . self::ENDPOINT . '"] input[name="_token"]');
         self::assertCount(1, $token);
 
         return (string) $token->attr('value');

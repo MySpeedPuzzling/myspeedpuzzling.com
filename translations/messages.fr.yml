@@ -1599,13 +1599,11 @@ competition_referees:
     "back": "Retour à la Communauté"
     "back_country": "Joueurs du pays %country%"
   "nudge":
-    "title": "Vous n'êtes pas encore sur la carte."
-    "text": "Ajoutez votre pays pour apparaître parmi ses puzzleurs et compter dans la Coupe des nations."
-    "text_named": "Ajoutez votre pays pour apparaître parmi les puzzleurs du pays %country% et compter dans la Coupe des nations."
+    "title": "Ajoutez votre pays"
+    "text": "Vous apparaîtrez parmi ses puzzleurs et compterez dans la Coupe des nations."
     "label": "Votre pays"
     "choose": "Choisissez votre pays"
     "save": "Enregistrer"
-    "dismiss": "Ne plus afficher"
     "page_title": "Ajoutez votre pays"
     "unknown_country": "Nous n'avons pas trouvé ce pays. Veuillez le choisir dans la liste."
     "back": "Retour aux puzzleurs"
@@ -13129,11 +13127,9 @@ player_timezone:
         arctic: "Arctique"
         other: "Autres"
     panel:
-        title: "Complète ton profil."
-        text: "Un petit détail aide MySpeedPuzzling à s'adapter à ta journée."
+        choose: "Choisir"
         timezone_title: "Ajoute ton fuseau horaire"
         timezone_why: "Pour que tes temps et tes rappels suivent ton heure locale."
-        dismiss: "Masquer"
 event_duplicate:
     button: "Dupliquer"
     help: "Crée une copie en brouillon : personne d'autre ne la voit tant que vous ne la publiez pas."

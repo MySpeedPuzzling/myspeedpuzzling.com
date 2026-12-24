@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Home has one notice above the feed, the most important one, and in its season one card under it (DESIGN.md "The One
- * Notice Rule", Services\HomeFeed\WhatStandsAboveHomeFeed). The month's card has its own clock: MonthRecapPagesTest.
+ * Notice Rule", Services\WhatStandsAboveTheContent). The month's card has its own clock: MonthRecapPagesTest.
  */
 final class OneNoticeAboveHomeFeedTest extends WebTestCase
 {

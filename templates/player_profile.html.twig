@@ -49,31 +49,37 @@
     {# The header's player name is the page's H1 #}
     <twig:PlayerHeader player="{{ player }}" tab="profile" :heading="true" />
 
-    {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
+    {# The own profile: one notice, and in its season one card under it, picked by WhatStandsAboveTheContent (the e-mail
+       banners are base.html.twig's) - somebody else's profile has neither #}
+    {% if own_notice == 'ResultsToCheck' or own_notice == 'CopiesRemoved' %}
+        {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
+    {% elseif own_notice == 'GettingStarted' or own_notice == 'GettingStartedRest' %}
+        <div class="mb-3">
+            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
+        </div>
+    {% elseif own_notice == 'AddCountry' %}
+        <twig:Players:CountryNudge />
+    {% elseif own_notice == 'AddTimeZone' %}
+        {# docs/features/player-timezone.md #}
+        {{ include('_notice.html.twig', {
+            kind: 'tip',
+            testid: 'add-time-zone',
+            title: 'player_timezone.panel.timezone_title'|trans,
+            text: 'player_timezone.panel.timezone_why'|trans,
+            button: {url: path('edit_profile') ~ '#' ~ constant('SpeedPuzzling\\Web\\FormType\\EditProfileFormType::TIMEZONE_ANCHOR'), label: 'player_timezone.panel.choose'|trans},
+            hint: constant('SpeedPuzzling\\Web\\Value\\HintType::ProfileCompletion').value,
+        }, with_context = false) }}
+    {% endif %}
+
+    {% if season_card == 'Month' %}
+        {{ include('month_recap/_card.html.twig', {card: month_recap_card(), placement: 'profile'}) }}
+    {% elseif season_card == 'Puzzled' %}
+        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
+    {% endif %}
 
     {# "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only - empty for everybody else #}
     {% if hidden_results|default([]) is not empty %}
         {{ include('hidden_results/_profile_block.html.twig') }}
-    {% endif %}
-
-    {% if getting_started is not null %}
-        <div class="mb-3">
-            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
-        </div>
-    {% elseif is_own_profile %}
-        {# "Add your country" while the player has none - a newcomer's checklist asks for it already (docs/features/players-page/README.md) #}
-        <twig:Players:CountryNudge class="mb-3" />
-        {# "Complete your profile" (time zone, docs/features/player-timezone.md) - never next to the checklist above, and it waits while the country nudge asks #}
-        <twig:ProfileCompletion class="mb-3" />
-    {% endif %}
-
-    {# Puzzled 2026, the year-in-review story: on the player's OWN profile only, for whom the gate lets in (docs/features/puzzled-2026.md) #}
-    {% set recap_card = is_own_profile ? month_recap_card() : null %}
-    {% if recap_card is not null %}
-        {# The finished month goes first, for ten days (docs/features/month-recap.md "The card") #}
-        {{ include('month_recap/_card.html.twig', {card: recap_card, placement: 'profile'}) }}
-    {% elseif is_own_profile and puzzled_entry_shown() %}
-        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
     {% endif %}
 
     {# Near the top: the member's achievements, best first (the owner's free-account line otherwise) #}

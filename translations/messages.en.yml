@@ -2067,14 +2067,12 @@ players:
         back_country: "Players in %country%"
 
     nudge:
-        title: "You're not on the map yet."
-        text: "Add your country to appear among its puzzlers and count in the Country Cup."
+        title: "Add your country"
+        text: "You'll appear among its puzzlers and count in the Country Cup."
         # %country% is filled in by the browser with the country picked in the select
-        text_named: "Add your country to appear among %country%'s puzzlers and count in the Country Cup."
         label: "Your country"
         choose: "Choose your country"
         save: "Save"
-        dismiss: "Don't show this again"
         page_title: "Add your country"
         unknown_country: "We couldn't find that country. Please choose it from the list."
         back: "Back to puzzlers"
@@ -13380,11 +13378,9 @@ player_timezone:
         arctic: "Arctic"
         other: "Other"
     panel:
-        title: "Complete your profile."
-        text: "One small detail helps MySpeedPuzzling fit your day."
+        choose: "Choose"
         timezone_title: "Add your time zone"
         timezone_why: "So your times and reminders follow your local clock."
-        dismiss: "Hide"
 event_duplicate:
     button: "Duplicate"
     help: "Makes a copy as a draft - nobody else sees it until you publish it."

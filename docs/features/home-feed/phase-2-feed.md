@@ -124,9 +124,9 @@ structure does not. The measured numbers go into "As built".
 
 ### One notice, and in its season one card under it
 
-Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveHomeFeed` picks both.
+Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveTheContent` picks both.
 
-The notice (`HomeNotice`), the first that is true; the next one comes when it is done or closed:
+The notice (`PlayerNotice`), the first that is true; the next one comes when it is done or closed:
 
 1. E-mails don't reach the player (base.html.twig's banner)
 2. Results to check
@@ -134,7 +134,7 @@ The notice (`HomeNotice`), the first that is true; the next one comes when it is
 4. "Confirm your e-mail" (base.html.twig's banner; the page says `page_notice_first` when 2 or 3 stands there)
 5. Achievements to reveal (members)
 
-The season's card (`HomeSeasonCard`) is no notice, it is a present: the month's card (ten days), else Puzzled. It stands
+The season's card (`SeasonCard`) is no notice, it is a present: the month's card (ten days), else Puzzled. It stands
 under the notice or alone. A newcomer before the first puzzle gets none: no year to look back at yet.
 
 With neither of them: getting started folded to one line ("all set" is used up only when it was shown), else "We removed an
@@ -142,6 +142,11 @@ extra copy" (nothing to answer, also on the own profile).
 
 What waits is never lost: 1, 2 and 4 are lines on top of Settings too. In the apps the region `#msp-account-notices` is
 left out while 2 or 3 stands there, so the notices-only refresh cannot bring a second notice.
+
+**The own profile** has the same order (`onOwnProfile()`, `OneNoticeOnOwnProfileTest`), with two differences: after 4 come
+"Add your country" and "Add your time zone" (not while getting started is left, it asks for both) instead of the
+achievements, which have their own place there; and "We removed an extra copy" stands there also above a season's card.
+"Hidden for now" is a part of the page, under them. Somebody else's profile has neither notice nor season's card.
 
 ## Per platform
 

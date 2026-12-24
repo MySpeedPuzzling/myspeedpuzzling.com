@@ -62,21 +62,15 @@ is not behind a proxy that tells the country, an external lookup would send the 
 GeoIP database is upkeep for a guess the zone already gives; a VPN would mislead it too. An expat's zone names the
 country they live in - they correct it once.
 
-## "Complete your profile" panel
+## "Add your time zone" notice
 
-`<twig:ProfileCompletion />` on the player's **own** profile: the missing details, each a link anchored to its field.
-Today one item - the time zone (`edit_profile#timezone`). Dismissed for good with `HintType::ProfileCompletion`
-(`dismiss-hint`).
+A tip on the player's **own** profile (`_notice.html.twig`), with a button to its field (`edit_profile#timezone`). Closed
+for good with `HintType::ProfileCompletion` (`dismiss-hint`).
 
-One ask at a time, top to bottom:
-
-1. the newcomer "Getting started" card (it already asks for name + country) - while it is shown, nothing else;
-2. "Add your country" (`Players:CountryNudge`, with its own inline form) - while it asks, the panel waits;
-3. "Complete your profile".
-
-The country is therefore not repeated in the panel: it is asked by the nudge, and a country the player waved away is
-not asked for again. Cost: no query while nothing is missing (the owner's row is already loaded), one
-(`IsHintDismissed::dismissedAmong()`) otherwise.
+`WhatStandsAboveTheContent::onOwnProfile()` decides when: the profile has one notice at a time (home-feed/phase-2-feed.md
+"The own profile"), and the time zone comes after what waits for the player and after "Add your country"
+(`Players:CountryNudge`, with its own inline form). Never while getting started is left: it asks for both. Cost: no query
+while nothing is missing (the owner's row is already loaded), one (`IsHintDismissed::dismissedAmong()`) otherwise.
 
 ## How to use it in a feature
 

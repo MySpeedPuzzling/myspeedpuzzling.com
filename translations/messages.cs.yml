@@ -401,19 +401,33 @@ live_refresh:
     "by_size": "Procházet podle počtu dílků"
 
 puzzle_result:
-    title: "Výsledky na tomto puzzle"
     meta_title: "Výsledky na puzzle %puzzle%"
     close: "Zavřít"
     team_page: "Stránka týmu"
     best_time: "Nejlepší čas"
-    attempt_number: "%number%. pokus"
     chart:
         fastest: "Nejrychlejší"
         median: "Medián"
     personal_best: "Osobní rekord"
-    change_to_previous: "Změna oproti předchozímu pokusu"
-    gap_to_best: "Ztráta na osobní rekord"
     finished_photo: "Fotka složeného puzzle"
+    time: "Čas"
+    place: "Místo"
+    to_place: "%time% na %place%. místo"
+    to_fastest: "%time% na nejrychlejší čas"
+    sentence:
+        faster_than_first: "<b>O %time% rychleji</b> než poprvé"
+        faster_than_median: "<b>O %time% rychleji</b> než medián (%median%)"
+        first_time: "<b>První čas je na světě.</b> Příště už je co překonávat!"
+        first_time_of_others: "<b>První čas je na světě.</b>"
+    attempts: "%count% pokus|%count% pokusy|%count% pokusů"
+    compared: "v porovnání s předchozím"
+    best: "Nejlepší"
+    delta:
+        faster: "o %time% rychleji"
+        slower: "o %time% pomaleji"
+        same: "stejný čas"
+    photo: "Fotka"
+    photo_added: "Přidáno k tvému výsledku."
 
 "puzzle_row":
     # %time% is "48:20"
@@ -23094,6 +23108,7 @@ gift_voucher:
             question: "Můžu dostat peníze zpět?"
             answer: "Neuplatněný poukaz ti rádi vrátíme - stačí nám napsat. Poukaz pak přestane platit."
 result_comments:
+  on_day: "k pokusu %date%"
   heading: "Komentáře"
   sign_in: "Přihlas se a čti a piš komentáře"
   show_earlier: "Zobrazit %count% starší komentář|Zobrazit %count% starší komentáře|Zobrazit %count% starších komentářů"

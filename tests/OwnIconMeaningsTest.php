@@ -244,7 +244,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/puzzle_library/_list_tile.html.twig' => 2,
         'templates/puzzle_picker/_card.html.twig' => 1,
         'templates/puzzle_picker/_presets.html.twig' => 1,
-        'templates/puzzle_result/_body.html.twig' => 1,
         'templates/records/index.html.twig' => 1,
         'templates/result_comments/_comment.html.twig' => 1,
         'templates/result_page/_next.html.twig' => 1,

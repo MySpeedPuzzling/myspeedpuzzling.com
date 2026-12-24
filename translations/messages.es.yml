@@ -11279,19 +11279,33 @@ live_refresh:
     failed: "No se pudo actualizar, lo intentaremos de nuevo en breve. Haz clic para reintentar ahora."
 
 puzzle_result:
-    title: "Resultados en este puzzle"
     meta_title: "Resultados en %puzzle%"
     close: "Cerrar"
     team_page: "Página del equipo"
     best_time: "Mejor tiempo"
-    attempt_number: "Intento n.º %number%"
     chart:
         fastest: "El más rápido"
         median: "Mediana"
     personal_best: "Récord personal"
-    change_to_previous: "Cambio respecto al intento anterior"
-    gap_to_best: "Por detrás del récord personal"
     finished_photo: "Foto del puzzle terminado"
+    time: "Tiempo"
+    place: "Puesto"
+    to_place: "%time% hasta el puesto %place%"
+    to_fastest: "%time% hasta el más rápido"
+    sentence:
+        faster_than_first: "<b>%time% más rápido</b> que la primera vez"
+        faster_than_median: "<b>%time% más rápido</b> que la mediana (%median%)"
+        first_time: "<b>Ya está el primer tiempo.</b> ¡La próxima vez habrá uno que batir!"
+        first_time_of_others: "<b>Ya está el primer tiempo.</b>"
+    attempts: "1 intento|%count% intentos"
+    compared: "comparados con el anterior"
+    best: "El mejor"
+    delta:
+        faster: "%time% más rápido"
+        slower: "%time% más lento"
+        same: "el mismo tiempo"
+    photo: "Foto"
+    photo_added: "Añadida a tu resultado."
 
 recap_progress:
     title: "Tu progreso"
@@ -23097,6 +23111,7 @@ gift_voucher:
             question: "¿Me pueden devolver el dinero?"
             answer: "Un cupón que aún no se ha canjeado se puede reembolsar: solo escríbenos. Después el cupón deja de funcionar."
 result_comments:
+  on_day: "del %date%"
   heading: "Comentarios"
   sign_in: "Inicia sesión para leer y escribir comentarios"
   show_earlier: "Ver 1 comentario anterior|Ver %count% comentarios anteriores"

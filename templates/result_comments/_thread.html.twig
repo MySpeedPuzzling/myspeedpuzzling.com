@@ -6,6 +6,7 @@
     Inputs:
       - time_id (string)
       - summary (CommentSummary)
+      - day (null|string): "on 8 Dec", which attempt's they are, where there are several
       - thread (null|CommentThread): null for a guest - the count and the sign-in line only, never a text or an author
       - can_write (bool): signed in, the result takes new comments (commentable)
       - is_owner (bool): the viewer owns the result - Delete on every comment
@@ -27,6 +28,8 @@
     <h3 class="rc-heading" id="rc-h-{{ tid }}">
         {{- 'result_comments.heading'|trans -}}
         {%- if summary.count > 0 %} <span class="rc-heading-count rc-n-{{ tid }}" data-rc-n="{{ tid }}">{{ summary.count|format_number }}</span>{% endif -%}
+        {#- Stays through the stream answers, which do not know the day -#}
+        {%- if day|default(null) is not null %} <span class="rc-heading-day" id="rc-day-{{ tid }}" data-turbo-permanent>{{ day }}</span>{% endif -%}
     </h3>
 
     {% if thread is null %}

@@ -1,0 +1,35 @@
+{#
+    The list behind ⋯ of one attempt of a result detail (DESIGN.md "The List Rule"): in the window's head for the attempt it
+    was opened from, on a line for another attempt of the viewer. Nothing when there is nothing to do.
+
+    Inputs:
+      - result: PuzzleResultDetail, attempt: PuzzleResultAttempt
+      - in_modal (bool): the share sheet comes back to the window
+      - link (bool): "Share link", for everybody
+      - share (bool): the viewer's own share sheet
+      - edit (bool): the edit form
+      - gallery (bool): "Add to gallery"
+      - report (bool): somebody else's words
+#}
+{% if link|default(false) or share|default(false) or edit|default(false) or gallery|default(false) or report|default(false) %}
+<div class="dropdown pr-menu">
+    <button type="button" class="pr-menu-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ result.puzzleName }}, {{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}"><i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i></button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {
+        title: result.puzzleName,
+        note: [attempt.time is not null ? attempt.time|puzzlingTime, result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact')]|filter(part => part)|join(' · '),
+        picture: result.puzzleImage,
+    }, with_context = false) }}>
+        {% if link|default(false) %}{{ include('result_social/_share_menu_items.html.twig', {time_id: attempt.timeId, puzzle_name: result.puzzleName, own: false}, with_context = false) }}{% endif %}
+        {% if share|default(false) %}{{ include('result_social/_share_menu_items.html.twig', {time_id: attempt.timeId, puzzle_name: result.puzzleName, own: true, in_modal: in_modal}, with_context = false) }}{% endif %}
+        {% if edit|default(false) %}
+            <li><a class="dropdown-item" href="{{ path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}" data-turbo-frame="modal-frame">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'forms.edit'|trans}, with_context = false) }}</a></li>
+        {% endif %}
+        {% if gallery|default(false) %}
+            <li><a class="dropdown-item" href="{{ path('gallery_add_to', {results: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="result-add-to-gallery">{{ include('action_list/_line.html.twig', {icon: 'photo', label: 'gallery.add_to.action'|trans}, with_context = false) }}</a></li>
+        {% endif %}
+        {% if report|default(false) %}
+            <li><a class="dropdown-item" href="{{ path('report_content', {type: 'result', subjectId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-result">{{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'content_report.action.result'|trans}, with_context = false) }}</a></li>
+        {% endif %}
+    </ul>
+</div>
+{% endif %}

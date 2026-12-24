@@ -1,12 +1,13 @@
 {#
-    The puzzle of a result detail: image, name, brand · pieces - in the modal header, above the body on the full page.
+    The head of a result detail: a small picture, the puzzle, pieces and brand, whose results these are.
 
     Inputs:
       - result: PuzzleResultDetail
-      - heading (string, optional): element of the name - the modal's title is an h5, the full page has its own h1
-      - difficulty_tiers (null|array, optional): members get the tier on the image's corner
+      - heading (string): element of the puzzle's name - the window's title is an h5, on the full page it is the h1
+      - difficulty_tiers (null|array, optional): members get the tier on the picture's corner
 #}
 {%- set puzzle_url = puzzle_path_from_result(result.puzzleId, result.puzzlingType) -%}
+{%- set links_turbo_frame = '_top' -%}
 <div class="pr-puzzle">
     <a class="pr-puzzle-image diff-corner-host" data-turbo-frame="_top" href="{{ puzzle_url }}">
         {{ lazy_puzzle_image(
@@ -14,9 +15,9 @@
             'puzzle_small',
             'puzzle_img_alt'|trans({'%puzzle%': result.manufacturerName ~ ' ' ~ result.puzzleName}),
             999,
-            44,
+            64,
             'rounded-2',
-            44,
+            64,
             result.puzzleImageRatio
         ) }}
 
@@ -25,11 +26,27 @@
         {% endif %}
     </a>
     <div class="pr-puzzle-text">
-        <{{ heading|default('div') }} class="pr-puzzle-name{{ heading is defined ? ' modal-title' }}">
-            <a data-turbo-frame="_top" href="{{ puzzle_url }}">{{ result.puzzleName }}</a>
-        </{{ heading|default('div') }}>
-        <div class="pr-puzzle-meta">
-            {{ 'pieces_count'|trans({'%count%': result.piecesCount})|raw }} · {{ result.manufacturerName }}
+        <{{ heading }} class="pr-puzzle-name modal-title"><a data-turbo-frame="_top" href="{{ puzzle_url }}">{{ result.puzzleName }}</a></{{ heading }}>
+        <div class="pr-puzzle-meta">{{ 'pieces_count'|trans({'%count%': result.piecesCount})|raw }} · {{ result.manufacturerName }}</div>
+
+        <div class="pr-people">
+            {% for person in (result.players ?? [result.player])|filter(p => p.anonymousSlot is null) %}
+                {{ include('_leaderboard_player.html.twig', {player: person, small: true, show_tier: false, says_you: true}) }}
+            {% endfor %}
+            {% if result.isGroup and result.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: result.players, team_name: result.teamName}) }}{% endif %}
         </div>
+        {% if result.isGroup and result.teamId %}
+            {#- An imported result nobody has claimed is headed by the team's name already -#}
+            {% set team_name = result.players|filter(p => p.anonymousSlot is null) is empty ? null : result.teamName %}
+            <a class="pr-team-link" data-turbo-frame="_top" href="{{ path('puzzling_team_detail', {teamId: result.teamId}) }}">
+                {{ own_icon(result.membersCount == 2 ? 'pair' : 'team', 'line', 'bi') }}<span>{{ team_name ?? 'puzzle_result.team_page'|trans }}</span>
+            </a>
+        {% endif %}
+
+        {% set opened = result.focusAttempt %}
+        {#- A single person's result once claimed is its player's solo result - still the event's (solo-and-relays.md §1) -#}
+        {% if opened is not null and opened.importedFromEvent %}
+            {{ include('event_result_claim/_result_actions.html.twig', {players: result.players ?? [result.player], attempt: opened}) }}
+        {% endif %}
     </div>
 </div>

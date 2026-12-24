@@ -47,11 +47,8 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         [$newest, $middle, $oldest] = $result->attempts;
         self::assertTrue($newest->isBest);
         self::assertSame(-200, $newest->deltaToPrevious);
-        self::assertNull($newest->gapToBest);
         self::assertSame(-300, $middle->deltaToPrevious);
-        self::assertSame(200, $middle->gapToBest);
         self::assertNull($oldest->deltaToPrevious);
-        self::assertSame(500, $oldest->gapToBest);
     }
 
     public function testSoloStandingForAGuest(): void
@@ -104,7 +101,6 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         $relax = array_values(array_filter($result->attempts, static fn (PuzzleResultAttempt $attempt): bool => $attempt->time === null));
         self::assertCount(1, $relax);
         self::assertNull($relax[0]->deltaToPrevious);
-        self::assertNull($relax[0]->gapToBest);
     }
 
     public function testSuspiciousTimesAreListedForEverybodyButNeverTheBest(): void
@@ -122,6 +118,23 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
             self::assertNotNull($result->bestAttempt);
             self::assertFalse($result->bestAttempt->suspicious);
         }
+    }
+
+    public function testATimeWaitingForVerificationIsComparedWithNothingAndNothingWithIt(): void
+    {
+        // PLAYER_REGULAR on PUZZLE_500_02: 2200, 1900 (waits), 1700
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_07],
+        );
+
+        [$newest, $waiting, $oldest] = $this->query->byTimeId(PuzzleSolvingTimeFixture::TIME_08, null)->attempts;
+
+        self::assertSame(-500, $newest->deltaToPrevious, 'The one before is the oldest, not the waiting one');
+        self::assertTrue($waiting->suspicious);
+        self::assertFalse($waiting->isBest);
+        self::assertNull($waiting->deltaToPrevious);
+        self::assertNull($oldest->deltaToPrevious);
     }
 
     public function testPairAttemptsAndStanding(): void

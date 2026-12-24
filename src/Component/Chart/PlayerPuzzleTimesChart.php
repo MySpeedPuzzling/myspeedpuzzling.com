@@ -21,6 +21,9 @@ final class PlayerPuzzleTimesChart
 {
     public const string MEDIAN_COLOR = '#8a909c';
 
+    // Readable as words, which the line's grey is not
+    public const string MEDIAN_CAPTION_COLOR = '#4b566b';
+
     public const string FASTEST_COLOR = '#111111';
 
     public null|string $playerId = null;
@@ -28,6 +31,9 @@ final class PlayerPuzzleTimesChart
     public bool $bare = false;
 
     public int $height = 200;
+
+    // "8 Dec" instead of the full date under the points
+    public bool $shortDates = false;
 
     // Optional reference lines across the whole chart: the puzzle's median and fastest time (result detail)
     public null|int $medianTime = null;
@@ -69,7 +75,7 @@ final class PlayerPuzzleTimesChart
 
         foreach ($rows as $row) {
             $chartData[] = $row['time'];
-            $labels[] = $this->resultDateFormatter->format($row['date'], $row['precision']);
+            $labels[] = $this->resultDateFormatter->format($row['date'], $row['precision'], $this->shortDates ? ResultDateFormatter::STYLE_COMPACT : ResultDateFormatter::STYLE_NUMERIC);
         }
 
         $datasets = [
@@ -86,11 +92,11 @@ final class PlayerPuzzleTimesChart
 
         // Flat dashed lines; time_chart_controller.js writes `referenceCaption` onto the chart above each line
         $references = [
-            [$this->fastestTime, self::FASTEST_COLOR, 'puzzle_result.chart.fastest'],
-            [$this->medianTime, self::MEDIAN_COLOR, 'puzzle_result.chart.median'],
+            [$this->fastestTime, self::FASTEST_COLOR, self::FASTEST_COLOR, 'puzzle_result.chart.fastest'],
+            [$this->medianTime, self::MEDIAN_COLOR, self::MEDIAN_CAPTION_COLOR, 'puzzle_result.chart.median'],
         ];
 
-        foreach ($references as [$reference, $color, $captionKey]) {
+        foreach ($references as [$reference, $color, $captionColor, $captionKey]) {
             if ($reference !== null) {
                 $datasets[] = [
                     'data' => array_fill(0, count($chartData), $reference),
@@ -100,6 +106,7 @@ final class PlayerPuzzleTimesChart
                     'pointRadius' => 0,
                     'pointHoverRadius' => 0,
                     'fill' => false,
+                    'referenceCaptionColor' => $captionColor,
                     'referenceCaption' => $this->translator->trans($captionKey) . ' ' . $this->timeFormatter->formatTime($reference),
                 ];
             }

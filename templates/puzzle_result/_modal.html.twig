@@ -1,19 +1,9 @@
 {#
-    Result detail in the global modal: the puzzle and whose results with the best time stay pinned in the header,
-    the chart and the attempts scroll - on phones it is a near full screen sheet. Back closes it (data-modal-history,
-    dynamic_modal_controller.js).
+    Result detail in the global window: as high as its content, with the puzzle's name staying on top while the rest
+    scrolls. Its width: _puzzle-result.scss. Back closes it (data-modal-history, dynamic_modal_controller.js).
 #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-lg" data-modal-scrollable data-modal-sheet data-modal-history>
-        <div class="modal-header pr-modal-header">
-            <div class="pr-modal-header-top">
-                {{ include('puzzle_result/_puzzle.html.twig', {result: result, heading: 'h5', difficulty_tiers: difficulty_tiers}) }}
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'puzzle_result.close'|trans }}"></button>
-            </div>
-            {{ include('puzzle_result/_head.html.twig', {result: result}) }}
-        </div>
-        <div class="modal-body pr-modal-body">
-            {{ include('puzzle_result/_body.html.twig', {result: result, result_in_modal: true}) }}
-        </div>
+    <div class="pr-view{{ result.attempts|length > 1 ? ' pr-view--several' }}" data-modal-size="" data-modal-scrollable data-modal-history>
+        {{ include('puzzle_result/_view.html.twig', {in_modal: true}) }}
     </div>
 </turbo-frame>

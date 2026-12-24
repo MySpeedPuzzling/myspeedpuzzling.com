@@ -1,59 +1,50 @@
 {#
-    Whose results (player or pair/team members) with their rank on the left, the best time with its gaps on the right.
-    In the modal it is part of the pinned header, on the full page it stands above the body.
+    How fast, how good is that and did they get better: the time (of several attempts the best one), its place, how far
+    the next place and the fastest are and one sentence. What of it is shown says PuzzleResultHeadline.
 
     Inputs:
       - result: PuzzleResultDetail
+      - own (bool): the viewer's own result - only then the sentence speaks of a next time
 #}
 {%- set best = result.bestAttempt -%}
 {%- set standing = result.standing -%}
-{%- set links_turbo_frame = '_top' -%}
-<div class="pr-head">
-    <div class="pr-subject">
-        {% if result.isGroup %}
-            {% for member in result.players|filter(p => p.anonymousSlot is null) %}
-                {{ include('_leaderboard_player.html.twig', {player: member, small: true}) }}
-            {% endfor %}{% if result.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: result.players, team_name: result.teamName}) }}{% endif %}
-            {% if result.teamId %}
-                <a class="pr-team-link" data-turbo-frame="_top" href="{{ path('puzzling_team_detail', {teamId: result.teamId}) }}">
-                    {{ own_icon(result.membersCount == 2 ? 'pair' : 'team', 'line', 'bi') }} <span>{{ result.teamName ?? 'puzzle_result.team_page'|trans }}</span>
-                </a>
+{%- set headline = result.headline -%}
+{%- set share = standing is not null and headline.showsShare ? rank_share(standing.rank, standing.total) : null -%}
+{% if best is not null %}
+    <div class="pr-summary{{ own ? ' is-own' }}" data-testid="result-summary">
+        <div class="pr-figures">
+            <div class="pr-best">
+                <span class="pr-figure-label">
+                    {%- if result.attempts|length == 1 %}{{ 'puzzle_result.time'|trans }}{% else %}{{ 'puzzle_result.best_time'|trans }} · {{ include('puzzle_result/_pace.html.twig', {result: result, time: best.time}, with_context = false) }}{% endif -%}
+                </span>
+                <span class="pr-best-time">{{ best.time|puzzlingTime }}</span>
+            </div>
+            {% if standing is not null %}
+                <div class="pr-place" data-testid="result-place">
+                    <span class="pr-figure-label">{% if share is not null %}{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% else %}{{ 'puzzle_result.place'|trans }}{% endif %}</span>
+                    <span class="pr-place-number">{{ 'puzzle_times.stats.rank'|trans({'%rank%': standing.rank|format_number, '%total%': standing.total|format_number}) }}</span>
+                </div>
             {% endif %}
-        {% else %}
-            {{ include('_leaderboard_player.html.twig', {player: result.player}) }}
+        </div>
+
+        {% if share is not null %}
+            <div class="pr-scale" aria-hidden="true"><i style="--place: {{ headline.dotPosition }}%"></i></div>
         {% endif %}
 
-        {% set focus_attempt = result.focusAttempt %}
-        {#- A single person's result once claimed is its player's solo result - still the event's (solo-and-relays.md §1) -#}
-        {% if focus_attempt is not null and focus_attempt.importedFromEvent %}
-            {{ include('event_result_claim/_result_actions.html.twig', {players: result.players ?? [result.player], attempt: focus_attempt}) }}
-        {% endif %}
-
-        {% if standing is not null %}
-            <div class="pr-rank">
-                {{ include('_rank_chip.html.twig', {rank: standing.rank, total: standing.total}) }}
+        {% if headline.gapToAbove is not null %}
+            <div class="pr-gaps" data-testid="result-gaps">
+                <span>{{ include('times/_gap_sign.html.twig', {gap: 'above'}, with_context = false) }}<span>{{ 'puzzle_result.to_place'|trans({'%time%': '<b>' ~ headline.gapToAbove|plainTime|e ~ '</b>', '%place%': headline.placeAbove|format_number|e})|raw }}</span></span>
+                {% if headline.gapToFastest is not null %}
+                    <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}<span>{{ 'puzzle_result.to_fastest'|trans({'%time%': '<b>' ~ headline.gapToFastest|plainTime|e ~ '</b>'})|raw }}</span></span>
+                {% endif %}
             </div>
         {% endif %}
     </div>
 
-    {% if best is not null %}
-        <div class="pr-best">
-            <span class="pr-best-label">{{ 'puzzle_result.best_time'|trans }}</span>
-            <span class="pr-best-time">{{ best.time|puzzlingTime }}</span>
-            {% if standing is not null and (standing.gapToLeader is not null or standing.gapToNextFaster is not null) %}
-                <div class="pr-chips">
-                    {% if standing.gapToLeader is not null %}
-                        <span class="pr-chip" title="{{ 'puzzle_times.leaderboard.gap_to_fastest'|trans }}">
-                            {{ own_icon('crown', 'line', 'bi') }}{{ standing.gapToLeader|gapTime }}
-                        </span>
-                    {% endif %}
-                    {% if standing.gapToNextFaster is not null %}
-                        <span class="pr-chip" title="{{ 'puzzle_times.leaderboard.gap_to_faster'|trans }}">
-                            <i class="bi bi-arrow-up"></i>{{ standing.gapToNextFaster|gapTime }}
-                        </span>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </div>
+    {% if headline.sentence is not null %}
+        <p class="pr-sentence" data-testid="result-sentence">
+            {{- own_icon('stats') -}}
+            <span>{{ ('puzzle_result.sentence.' ~ headline.sentence.value ~ (headline.sentence.value == 'first_time' and not own ? '_of_others'))|trans({'%time%': (headline.sentenceSeconds ?? 0)|plainTime|e, '%median%': standing is not null ? standing.medianTime|puzzlingTime|e : ''})|raw }}</span>
+        </p>
     {% endif %}
-</div>
+{% endif %}

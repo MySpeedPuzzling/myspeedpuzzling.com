@@ -153,7 +153,7 @@ final class GetPuzzleResultDetailParityTest extends KernelTestCase
     {
         $plain = [];
         foreach ($attempts as $attempt) {
-            $plain[] = $attempt->withComparison(isBest: false, deltaToPrevious: null, gapToBest: null);
+            $plain[] = $attempt->withComparison(isBest: false, deltaToPrevious: null);
         }
 
         usort($plain, static fn (PuzzleResultAttempt $a, PuzzleResultAttempt $b): int => [self::orderKey($b), $a->timeId] <=> [self::orderKey($a), $b->timeId]);

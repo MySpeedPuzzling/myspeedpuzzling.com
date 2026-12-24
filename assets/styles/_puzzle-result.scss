@@ -1,175 +1,22 @@
-// Result detail (templates/puzzle_result/_body.html.twig) - modal and full page, mobile first
+// Result detail (templates/puzzle_result/_view.html.twig): the window and the full page, mobile first
+// (docs/features/puzzle-result-detail.md)
 
-// Whose results on the left, the best time with its rank and gaps on the right
-.pr-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
+// "Remove from my profile", "Not on our team: …": far enough apart that a finger never takes the other one, 44 px each
+.pr-claim-actions {
+    // Each of them has its own margin (ms-1): the first starts under the name
+    margin-left: -.25rem;
+    margin-bottom: -.75rem;
 
-// The puzzle - in the modal header, or above the body on the full page
-// "Remove from my profile", "Not on our team: …": quiet beside the time, two lines close to each other. The first reaches
-// into the free room above, the last into the room below: 36 px to hit each
-.pr-claim-actions .link-button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    color: $text-soft;
-    font-size: .75rem;
+    .link-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: .8125rem;
 
-    &:hover {
-        color: $gray-900;
-    }
-
-    &::before {
-        top: 0;
-        height: 100%;
-        transform: translateX(-50%);
-    }
-
-    &:first-child::before {
-        top: -8px;
-        height: calc(100% + 8px);
-    }
-
-    &:last-child::before {
-        height: calc(100% + 8px);
-    }
-
-    &:only-child::before {
-        height: calc(100% + 16px);
-    }
-}
-
-.pr-puzzle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.pr-puzzle-image {
-    flex-shrink: 0;
-    line-height: 0;
-}
-
-.pr-puzzle-text {
-    min-width: 0;
-}
-
-.pr-puzzle-name {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    a {
-        color: #111;
-        text-decoration: none;
-
-        &:hover {
-            text-decoration: underline;
+        :where(html.platform-android) & {
+            min-height: 48px;
         }
     }
-}
-
-.pr-puzzle-meta {
-    font-size: .75rem;
-    color: $text-soft;
-}
-
-// Pinned modal header: the puzzle with the close button, under it whose results with the best time
-.pr-modal-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding-top: .75rem;
-    padding-bottom: .75rem;
-}
-
-.pr-modal-header-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .pr-puzzle {
-        flex: 1 1 auto;
-    }
-
-    // In line with the puzzle name, not centred on name + brand; a bit bigger to hit
-    .btn-close {
-        flex-shrink: 0;
-        align-self: flex-start;
-    }
-}
-
-.pr-subject {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.custom-table-wrapper .table a.pr-team-link,
-a.pr-team-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    max-width: 100%;
-    margin-top: 2px;
-    font-size: .75rem;
-    color: $text-soft;
-    text-decoration: none;
-
-    span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    &:hover span {
-        text-decoration: underline;
-    }
-}
-
-.pr-rank {
-    margin-top: 6px;
-}
-
-// Best time on the right, its gaps under it
-.pr-best {
-    // Gives way to the rank chip on a narrow screen: its gap chips stack instead of squeezing the rank (320 px)
-    flex: 0 1 auto;
-    text-align: right;
-    line-height: 1;
-}
-
-.pr-best-label {
-    display: block;
-    margin-bottom: 2px;
-    font-size: .625rem;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: $text-soft;
-}
-
-.pr-best-time {
-    display: block;
-    font-variant-numeric: tabular-nums;
-    font-size: 1.75rem;
-    font-weight: 700;
-    line-height: 1.05;
-    color: #111;
-}
-
-.pr-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 4px;
-    margin-top: 6px;
 }
 
 .pr-chip {
@@ -190,25 +37,11 @@ a.pr-team-link {
     }
 }
 
-.pr-chip-rank {
-    font-family: inherit;
-    font-weight: 400;
-    color: #111;
-    // "#204 of 1391 ▬ top 14.7 %" (_rank_chip.html.twig): on a narrow row the share drops under the rank whole -
-    // a pill on one line, a rounded box on two, never past the row's edge
-    flex-wrap: wrap;
-    column-gap: 6px;
-    row-gap: 1px;
-    max-width: 100%;
-    white-space: normal;
-    border-radius: .75rem;
-}
-
 .pr-chip-rank-place {
     white-space: nowrap;
 }
 
-// The same rank as a fact after a profile row's pills (_rank_chip.html.twig `as_fact`): text, no chip
+// The rank after a profile row's pills (_rank_chip.html.twig): text, no chip. On a narrow row the share drops under it whole
 .pr-rank-fact {
     flex-wrap: wrap;
     align-items: center;
@@ -252,99 +85,1041 @@ a.pr-team-link {
     }
 }
 
-// Every attempt: date #N ......... time, then PPM ......... deltas
-.pr-attempt {
-    padding: .5rem 0;
+// --- The head: the puzzle and whose results --------------------------------------------------------------------------
 
-    & + & {
-        border-top: 1px solid $gray-300;
+.pr-view {
+    --pr-side: var(--#{$prefix}modal-padding, 1.25rem);
+    // What the buttons in the corner take of the name's first line
+    --pr-corner: 1.75rem;
+}
+
+.pr-view:has(.pr-body.has-menu) {
+    --pr-corner: 4.75rem;
+}
+
+.pr-puzzle {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.pr-puzzle-image {
+    flex: none;
+    line-height: 0;
+}
+
+.pr-puzzle-text {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    // Only the first line keeps clear of the buttons
+    &::before {
+        float: right;
+        width: var(--pr-corner);
+        height: 1.375rem;
+        content: '';
     }
 }
 
-.pr-attempt-line {
+.pr-puzzle-name {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.3;
+    // Never cut: a long name wraps
+    overflow-wrap: anywhere;
+    hyphens: auto;
+
+    a {
+        color: $gray-900;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+.pr-puzzle-meta {
+    font-size: .8125rem;
+    line-height: 1.4;
+    color: $text-soft;
+}
+
+.pr-people {
+    display: grid;
+    gap: .125rem;
+    margin-top: .25rem;
+
+    .lb-player {
+        height: auto;
+        min-height: 1.75rem;
+        gap: .25rem;
+    }
+
+    .lb-player-sm .lb-avatar {
+        margin-left: 0;
+    }
+
+    .lb-name {
+        overflow: visible;
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+a.pr-team-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .375rem;
+    max-width: 100%;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.35;
+    text-decoration: none;
+
+    .bi {
+        flex: none;
+    }
+
+    span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &:hover span {
+        text-decoration: underline;
+    }
+}
+
+// ⋯ and × in the corner: 44 px each to hit, over the text, which goes round them. In a window they stay while the rest
+// scrolls under them
+.pr-window-buttons {
+    position: sticky;
+    z-index: 5;
+    top: 2px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    // Its middle: that of the name's first line, once scrolled that of the name line (48 px)
+    --pr-buttons-top: calc(var(--pr-top) - 11px);
+    height: 0;
+    margin: var(--pr-buttons-top) -11px calc(-1 * var(--pr-buttons-top)) 0;
+    pointer-events: none;
+
+    > * {
+        pointer-events: auto;
+    }
+
+    .btn-close {
+        @include window-close;
+
+        margin: 0;
+    }
+
+    .pr-menu {
+        margin-right: -4px;
+    }
+
+    :where(html.platform-android) & {
+        --pr-buttons-top: calc(var(--pr-top) - 13px);
+        top: 0;
+        margin-right: -13px;
+
+        .btn-close {
+            @include window-close-android;
+
+            margin: 0;
+        }
+    }
+}
+
+// The name on one line beside them, as soon as the puzzle has scrolled away: it lies behind the puzzle's end and stays when
+// the puzzle goes on, so nothing has to watch the scrolling
+.modal .pr-puzzle {
+    position: relative;
+    z-index: 4;
+    margin: 0 calc(-1 * var(--pr-side));
+    padding: var(--pr-top) var(--pr-side) .75rem;
+    border-radius: inherit;
+    background: $white;
+}
+
+.pr-name-line {
+    position: sticky;
+    // Over the applause (.rx-row, 2)
+    z-index: 3;
+    top: 0;
     display: flex;
     align-items: center;
+    height: 48px;
+    margin: -48px calc(-1 * var(--pr-side)) 0;
+    padding: 0 calc(var(--pr-corner) + var(--pr-side) + .5rem) 0 var(--pr-side);
+    border-bottom: 1px solid $gray-300;
+    background: $white;
+
+    span {
+        overflow: hidden;
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.pr-menu {
+    flex: none;
+}
+
+.pr-menu-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $text-soft;
+    font-size: 1.25rem;
+    line-height: 1;
+
+    :where(html.platform-android) & {
+        width: 48px;
+        height: 48px;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            color: $gray-900;
+        }
+    }
+}
+
+// --- The time and the place ------------------------------------------------------------------------------------------
+
+.pr-body {
+    --pr-top: 1.25rem;
+    padding-top: 0;
+}
+
+.pr-puzzle {
+    padding-top: var(--pr-top);
+    padding-bottom: .75rem;
+}
+
+.modal .pr-body {
+    // The line under what stays is the name line's
+    background: none;
+    scroll-padding-top: 56px;
+}
+
+.pr-top {
+    padding-top: .25rem;
+}
+
+.pr-figure-label {
+    display: block;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.pr-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 8px;
+    gap: .25rem .75rem;
+}
+
+.pr-best {
+    // The words above the time wrap before the place goes under it
+    flex: 1 1 138px;
+    min-width: 0;
+}
+
+.pr-best-time {
+    display: block;
+    color: $gray-900;
+    font-size: 2rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+    line-height: 1.1;
+}
+
+.pr-place {
+    margin-left: auto;
+    text-align: right;
+}
+
+.pr-place-number {
+    display: block;
+    color: $gray-900;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+// Where in the field: everybody on one line, the fastest left (only in the faster half - PuzzleResultHeadline)
+.pr-scale {
+    position: relative;
+    height: 4px;
+    margin: .625rem 0;
+    border-radius: 2px;
+    background: $progress-track;
+
+    i {
+        position: absolute;
+        top: 50%;
+        left: clamp(6px, var(--place), 100% - 6px);
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        border: 2px solid $white;
+        border-radius: 50%;
+        background: $primary;
+        box-shadow: 0 1px 3px rgba($gray-900, .35);
+    }
+}
+
+.pr-gaps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem 1rem;
+    margin-top: .5rem;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.4;
+
+    > span {
+        display: inline-flex;
+        align-items: baseline;
+        gap: .3rem;
+    }
+
+    .bi {
+        color: $text-soft;
+    }
+
+    b {
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.pr-sentence {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: .75rem 0 0;
+    padding-top: .75rem;
+    border-top: 1px solid $gray-300;
+    color: $gray-700;
+    font-size: .9375rem;
+    line-height: 1.35;
+
+    .own-icon {
+        flex: none;
+        color: $text-soft;
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    b {
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+    }
+}
+
+// Your own: coral around the time, from edge to edge
+.pr-summary.is-own {
+    margin-inline: calc(-1 * var(--pr-side));
+    padding: .75rem var(--pr-side);
+    background: $primary-tint;
+    box-shadow: inset 3px 0 $primary;
+
+    .pr-figure-label,
+    .pr-gaps .bi {
+        color: $gray-700;
+    }
+
+    .pr-scale {
+        background: mix($primary, $primary-tint, 18%);
+    }
+
+    + .pr-sentence {
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
+// --- The attempts ----------------------------------------------------------------------------------------------------
+
+.pr-main {
+    // The menu of a line may be wider than what is left of the line
+    min-width: 0;
+}
+
+.pr-chart {
+    margin-top: 1rem;
+
+    .card {
+        margin: 0 !important;
+    }
+}
+
+.pr-heading {
+    margin: 0;
+    color: $gray-900;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.35;
+}
+
+.pr-attempts-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    margin-top: 1.25rem;
+    padding-bottom: .375rem;
+
+    > span {
+        color: $text-soft;
+        font-size: .8125rem;
+    }
+}
+
+.pr-attempt:not(.is-only) {
+    padding: .375rem 0;
+    border-top: 1px solid $gray-300;
+}
+
+.pr-attempt-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: .5rem;
+    min-height: 40px;
 }
 
 .pr-attempt-date {
+    color: $gray-900;
+    font-size: .9375rem;
     font-variant-numeric: tabular-nums;
-    font-size: .875rem;
-    color: #222;
 }
 
-.pr-attempt-number {
-    margin-left: 6px;
-    font-size: .6875rem;
-    font-weight: 400;
+.pr-attempt-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .375rem;
+
+    &:not(:empty) {
+        margin-top: .125rem;
+    }
+
+    .lb-badges {
+        display: contents;
+    }
+
+    .lb-event {
+        flex-basis: 100%;
+        margin: 0;
+    }
+
+    .result-pill + .result-fact {
+        margin-left: 0;
+    }
+
+    // The number of comments: as low as the pills, 44 px to hit
+    .post-comments {
+        --post-icon: 1rem;
+        --post-hang: calc((1.25rem - 44px) / 2);
+        padding: 0 8px 0 0;
+        justify-content: flex-start;
+        margin-inline: 0 -8px;
+        font-size: .8125rem;
+    }
+}
+
+// A result's own mark stays on one line here: on a computer the pace beside it gives way, below that the time stands beside
+// the day, so the mark has the whole width under both
+.pr-attempt-pills .result-pill-verification {
+    flex: none;
+    white-space: nowrap;
+}
+
+@include media-breakpoint-down(lg) {
+    .pr-attempt:not(.is-only) > .pr-attempt-line:has(.result-pill-verification) {
+        .pr-attempt-what {
+            display: contents;
+        }
+
+        .pr-attempt-pills {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+    }
+}
+
+.pr-best-mark > .own-icon {
+    color: $primary;
+}
+
+.pr-attempt-pace {
+    display: none;
     color: $text-soft;
+    font-size: .8125rem;
+    text-align: right;
+}
+
+.pr-attempt-result {
+    color: $gray-900;
+    line-height: 1.3;
+    text-align: right;
+
+    small {
+        display: block;
+        color: $text-soft;
+        font-size: .8125rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .is-faster {
+        color: $success-ink;
+        font-weight: $font-weight-medium;
+    }
+
+    .is-slower {
+        color: $numbers-down;
+        font-weight: $font-weight-medium;
+    }
 }
 
 .pr-attempt-time {
     font-variant-numeric: tabular-nums;
-    color: #111;
+
+    .is-best & {
+        font-weight: $font-weight-semibold;
+    }
 }
 
-.pr-attempt-meta {
+// The hands and the number, or your ⋯: the same place on every line
+.pr-attempt-end {
+    display: flex;
+    justify-content: flex-end;
+    width: 3.25rem;
+
+    .rx-row {
+        --post-icon: 1.125rem;
+        --post-hang: 0px;
+        height: 44px;
+        margin: -4px 0;
+    }
+
+    // 44 px to hit: the hands reach to the left into the gap, the number to the right out of the list
+    .rx-glyph {
+        width: 44px;
+        margin-left: -16px;
+        padding: 0 4px 0 22px;
+
+        :where(html.platform-android) & {
+            width: 48px;
+            height: 48px;
+            margin-left: -20px;
+            padding-left: 26px;
+        }
+    }
+
+    .rx-count {
+        min-width: 1rem;
+        margin-right: -14px;
+        padding: 0 14px 0 0;
+
+        &:empty {
+            width: auto;
+        }
+    }
+
+    .pr-menu {
+        margin: -2px -.75rem -2px 0;
+    }
+}
+
+// --- Under a line: words and photos, what is left to do, applause, your buttons ---------------------------------------
+
+.pr-words {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .5rem 0 .375rem;
+
+    // Nothing in it yet: the place of the first photo added here
+    &:not(:has(.pr-photo, .pr-comment)) {
+        display: none;
+    }
+
+    // Many photos: the words under them, not in a narrow column
+    &:has(.pr-photo:nth-child(3)) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.pr-words .pr-photos {
+    flex: none;
+    max-width: 100%;
+    margin: 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.pr-comment {
+    min-width: 0;
+    margin: 0;
+    color: $gray-900;
+    font-size: .9375rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.pr-report {
+    flex: none;
+    margin-left: auto;
+    font-size: .8125rem;
+}
+
+// The viewer's own fields (my_fields/_result_block.html.twig)
+.pr-fields {
+    padding: .625rem 0;
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+
+.pr-note {
+    display: block;
+    margin: .375rem 0;
+    color: $gray-700;
+    font-size: .8125rem;
+}
+
+.pr-round-choice .form-select {
+    min-width: 0;
+}
+
+.pr-own-social {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 8px;
-    margin-top: 1px;
-    font-size: .75rem;
-    color: $text-soft;
-}
+    align-items: center;
+    gap: 0 .75rem;
+    margin-top: .25rem;
 
-.pr-deltas {
-    display: inline-grid;
-    // Fixed slots (wide enough for "+MM:SS" with its icon): ↩ change always left, the gap to the best always right
-    grid-template-columns: minmax(4.75em, auto) minmax(4.75em, auto);
-    column-gap: 10px;
-    justify-items: end;
+    .rx-row {
+        --post-icon: 1.125rem;
+        height: 32px;
+    }
 
-    .bi {
-        margin-right: 3px;
-        font-size: .6875rem;
+    .rx-glyph {
+        width: auto;
+        padding: 0 4px 0 0;
+    }
+
+    .post-comments {
+        --post-icon: 1.125rem;
+        font-size: .8125rem;
     }
 }
 
-.pr-delta {
-    white-space: nowrap;
+.pr-buttons {
+    display: flex;
+    gap: .5rem;
+    margin: .5rem 0 .375rem;
+
+    > .btn {
+        display: inline-flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+        min-width: 0;
+        padding-inline: .5rem;
+        white-space: nowrap;
+
+        > .bi,
+        > .own-icon {
+            flex: none;
+            margin: 0 !important;
+            color: $primary;
+        }
+    }
+
+    > .is-busy {
+        opacity: .65;
+    }
+
+    // The smallest phone: Photo is its icon alone, its word stays for a screen reader
+    @media (max-width: 359.98px) {
+        > .pr-photo-button {
+            flex: none;
+            width: 44px;
+            padding: 0;
+
+            span {
+                @include visually-hidden;
+            }
+        }
+    }
 }
 
-@media (max-width: 575.98px) {
-    .pr-modal-header {
-        padding: .625rem .875rem;
+.pr-applaud,
+.pr-applauded,
+.pr-own-social {
+    .rx-by {
+        margin: 0;
     }
 
-    .pr-modal-body {
-        padding: .625rem .875rem;
+    // Names are never cut here: they may take two lines
+    .rx-by-link {
+        display: block;
+        margin: 0;
+        padding: 6px 0;
+        color: $text-soft;
+        white-space: normal;
     }
 
-    .pr-best-time {
-        font-size: 1.5rem;
+    .rx-by-text {
+        white-space: normal;
+    }
+
+    .rx-by-names {
+        overflow-wrap: anywhere;
+    }
+}
+
+.pr-applaud,
+.pr-own-social {
+    .rx-by {
+        flex: 1 1 8rem;
+    }
+}
+
+// The hands as a white button with its word, where there is one attempt (result_social/_reactions.html.twig `rx-word`)
+.rx-word {
+    display: none;
+}
+
+.pr-applaud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-top: .625rem;
+
+    .rx-row {
+        height: auto;
+        margin: 0;
+        gap: .75rem;
+    }
+
+    .rx-glyph {
+        gap: .5rem;
+        width: auto;
+        margin: 0;
+        padding: 0 1.125rem 0 1rem;
+        border: 1px solid $edge;
+        background: $white;
+        color: $gray-900;
+        font-size: .9375rem;
+        font-weight: $font-weight-medium;
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px $primary;
+        }
+    }
+
+    .rx-word {
+        display: inline;
+    }
+
+    .rx-clap-icon {
+        font-size: 1.25rem;
+    }
+
+    .rx-clap.is-on {
+        border-color: mix($primary, $white, 50%);
+        color: $primary-ink;
+    }
+
+    // The names say it; the number only where nobody can be named
+    &:has(.rx-by-link) .rx-count {
+        display: none;
+    }
+}
+
+// --- One attempt: its day, pills and pace in one line under the sentence ----------------------------------------------
+
+.pr-attempt.is-only {
+    margin-top: .625rem;
+
+    .pr-attempt-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .625rem;
+        min-height: 0;
+    }
+
+    // Its parts wrap as the words of one line; the event keeps a line of its own under them all
+    .pr-attempt-what,
+    .pr-attempt-pills {
+        display: contents;
+    }
+
+    .lb-event {
+        flex: 0 0 100%;
+        order: 1;
+        min-width: 0;
+    }
+
+    .pr-attempt-date {
+        color: $gray-700;
+        font-size: .8125rem;
+    }
+
+    .pr-attempt-pace {
+        display: inline;
+        color: $gray-700;
+    }
+
+    .pr-attempt-result {
+        text-align: left;
+    }
+}
+
+// --- The comments ----------------------------------------------------------------------------------------------------
+
+.pr-talk {
+    margin-top: 1.25rem;
+
+    .rc-thread {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .rc-heading {
+        color: $gray-900;
+        font-size: 1.0625rem;
+        font-weight: $font-weight-medium;
+    }
+}
+
+.rc-heading-day {
+    font-weight: $font-weight-medium;
+}
+
+.pr-see-why {
+    margin-top: .75rem;
+    font-size: .875rem;
+}
+
+// --- The window's width, two columns on a wide screen, the full page --------------------------------------------------
+
+.modal-dialog:has(.pr-view) {
+    --#{$prefix}modal-width: 460px;
+
+    &:has(.pr-view--several) {
+        --#{$prefix}modal-width: 560px;
+
+        @include media-breakpoint-up(lg) {
+            --#{$prefix}modal-width: 860px;
+        }
+    }
+}
+
+// The time and the comments left, the chart and the attempts right, ⋯ and × in a narrow column of their own that stays
+// while everything else scrolls together
+@mixin pr-columns {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr) 20px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+    --pr-top: 1.5rem;
+    padding: 1.5rem .75rem 1.5rem 1.5rem;
+
+    .pr-summary {
+        --pr-side: .75rem;
+    }
+
+    .pr-puzzle {
+        grid-area: 1 / 1;
+        margin: 0 0 1rem;
+        padding: 0;
+    }
+
+    .pr-puzzle-text::before,
+    .pr-name-line {
+        display: none;
+    }
+
+    .pr-top {
+        grid-area: 2 / 1;
+        padding-top: 0;
+    }
+
+    .pr-talk {
+        grid-area: 3 / 1;
+    }
+
+    .pr-main {
+        grid-area: 1 / 2 / -1 / 2;
+    }
+
+    .pr-chart {
+        margin-top: 0;
+    }
+
+    .pr-main > .pr-attempts-head:first-child {
+        margin-top: 0;
+    }
+
+    .pr-window-buttons {
+        top: 0;
+        grid-area: 1 / 3;
+        flex-direction: column-reverse;
+        align-items: center;
+        justify-content: flex-end;
+        width: 44px;
+        margin: -10px 0 0 -12px;
+
+        .pr-menu {
+            margin: -4px 0 0;
+        }
+    }
+
+    // The same columns on every line, as wide as the widest date, mark and time need
+    .pr-attempts {
+        display: grid;
+        grid-template-columns: auto minmax(min-content, 1fr) auto minmax(88px, auto) 48px;
+        column-gap: 8px;
     }
 
     .pr-attempt {
-        padding: .3125rem 0;
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+
+        > * {
+            grid-column: 1 / -1;
+            min-width: 0;
+        }
     }
 
-    .pr-attempt-meta {
-        margin-top: 0;
-        line-height: 1.3;
+    .pr-attempt-line {
+        grid-template-columns: subgrid;
+    }
+
+    .pr-attempt-date {
+        white-space: nowrap;
+    }
+
+    .pr-attempt-what {
+        display: contents;
+    }
+
+    .pr-attempt-end {
+        width: auto;
+    }
+
+    .pr-attempt-pills {
+        margin: 0;
+    }
+
+    .pr-attempt-pace {
+        display: block;
+    }
+
+    .pr-attempt-result small {
+        white-space: nowrap;
+    }
+
+    // A time that waits for verification says that instead of its pace
+    .pr-attempt-line:has(.result-pill-verification) {
+        .pr-attempt-pills {
+            grid-column: 2 / 4;
+        }
+
+        .pr-attempt-pace {
+            display: none;
+        }
     }
 }
 
-// The chart card sits right under the pinned header: only the body's own small top padding between them (every width,
-// the desktop modal has more by default), less below before the attempts
-.pr-modal-body {
-    padding-top: .625rem;
+@include media-breakpoint-up(lg) {
+    .modal .pr-view--several .pr-body {
+        @include pr-columns;
+    }
 }
 
-.pr-chart .card {
-    margin-top: 0 !important;
-    margin-bottom: .75rem !important;
+.pr-page {
+    max-width: 500px;
+    margin: 0 auto;
+
+    // Nothing to stay over: the page scrolls
+    .pr-window-buttons {
+        position: relative;
+    }
+
+    // A phone: no card, the page's own side room
+    .pr-view {
+        --pr-side: 1rem;
+    }
+
+    .pr-body {
+        --pr-top: .75rem;
+        // Keeps the margin of ⋯ inside
+        display: flow-root;
+        padding: 0;
+    }
+
+    @media (min-width: 576px) {
+        .pr-view {
+            @include white-card;
+        }
+
+        .pr-body {
+            --pr-top: 1rem;
+            padding: 0 1rem 1rem;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        &:has(.pr-view--several) {
+            max-width: 900px;
+        }
+
+        .pr-view--several .pr-body {
+            @include pr-columns;
+        }
+    }
 }
 
 // A result's photos (docs/features/result-photos.md) - the photo viewer opens on a tap

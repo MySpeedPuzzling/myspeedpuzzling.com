@@ -20,9 +20,9 @@ row, a profile row). Opens in the global modal (`modal-frame`), or as a full pag
 version/variant digits, which the test fixture ids do not have - and the leaderboard links every row here, so a
 stricter requirement would make URL generation throw on fixture data.
 
-- Request header `Turbo-Frame: modal-frame` → `puzzle_result/_modal.html.twig` (`modal-lg`), otherwise the full page
+- Request header `Turbo-Frame: modal-frame` → `puzzle_result/_modal.html.twig`, otherwise the full page
   `puzzle_result/detail.html.twig`: `noindex, follow`, canonical = the puzzle detail page, no hreflang, back button
-  (`?return=` validated by `safe_return_url`, falls back to the puzzle). Both include `puzzle_result/_body.html.twig`.
+  (`?return=` validated by `safe_return_url`, falls back to the puzzle). Both include `puzzle_result/_view.html.twig`.
 - The response carries `Vary: Turbo-Frame` (same URL, two bodies).
 - Inside the modal every link that leaves the result carries `data-turbo-frame="_top"` - a plain link inside the
   modal frame would load the target page into the frame, find an empty `modal-frame` and just close the modal.
@@ -39,11 +39,10 @@ Derived from the time, never from the URL:
   same `puzzling_type` (see [pairs-and-teams](pairs-and-teams/README.md) - a team is the exact set of people).
 
 Attempts are newest first (`COALESCE(finished_at, tracked_at) DESC, tracked_at DESC`), relax solves included (relax
-badge, no comparisons). Each timed attempt shows: date, time (the lightning + bold for the best), ↩ change against the
-chronologically previous timed attempt (green faster / red slower), the lightning + gap to the own best, PPM (pairs/teams also
-per person, `ppm(time, pieces, members)`), badges (first try, unboxed, event, suspicious), comment, and for whoever
-may edit it (`PuzzleResultAttempt::isEditableBy()` - the tracker or any registered member) the finished-puzzle photo
-and the edit button.
+badge, no comparisons). Each timed attempt is compared with the timed one before it. **A time that waits for
+verification is compared with nothing and nothing is compared with it**: the next one looks past it
+(`GetPuzzleResultDetail::compareAttempts()`). What whoever may edit it (`PuzzleResultAttempt::isEditableBy()` - the
+tracker or any registered member) sees more: [Layout](#layout-time-and-place-first-2026-12-24).
 
 ## Privacy
 
@@ -64,8 +63,7 @@ too. They are never the best attempt and never part of the standing. Guards: `Bl
 
 ## Standing
 
-Free for everyone: "Rank N of M", the crown + gap to the fastest (`own_icon('crown')`), ↑ gap to the next faster time (only when that one is not
-the leader's). It must equal what the puzzle leaderboard (`PuzzleTimes` + `PuzzlesSorter`, unfiltered) shows for the
+Free for everyone; what is shown of it: [The time and the place](#the-time-and-the-place). It must equal what the puzzle leaderboard (`PuzzleTimes` + `PuzzlesSorter`, unfiltered) shows for the
 subject's row - `GetPuzzleResultDetailTest::testStandingEqualsTheLeaderboard` compares every row of the fixture boards.
 
 `GetPuzzleResultDetail::standing()` is one aggregate statement, the leaderboard is never loaded:
@@ -76,7 +74,8 @@ subject's row - `GetPuzzleResultDetailTest::testStandingEqualsTheLeaderboard` co
 - private subjects left out like `PuzzlesSorter::filterOutPrivateProfiles()`: solo = private and not the viewer;
   pair/team = no member visible to the viewer (a guest counts as visible, via `puzzling_team_member`) and the viewer is
   not a member,
-- rank = 1 + number of subjects strictly faster (ties share the rank), total, leader time, closest faster time.
+- rank = 1 + number of subjects strictly faster (ties share the rank), total, leader time, closest faster time and its
+  rank (with a tie above it is not simply one less).
 
 It is skipped when the subject has no timed, non-suspicious result (relax only).
 
@@ -113,37 +112,62 @@ of the test database and five kinds of viewer. Keep new per-subject columns insi
 
 ## Reactions and Share (2026-12-09, for everybody since 2026-12-11)
 
-A compact reactions row per attempt (👏 count; ♡ Want it on the opened attempt only, D-q7),
-"who applauded" inline under the row, the tracker's **Share** (the story card) for a public result, and og tags for a
+Applause per attempt, "who applauded" inline under it, the tracker's **Share** for a public result, and og tags for a
 public result (`noindex` stays). One extra statement for the counts of every attempt
 (`ResultSocialQueryBudgetTest`). The page is refreshed when shown again in the apps (`NativeSnapshotPolicy`). Rules:
 docs/features/home-feed/phase-3-reactions-share.md.
 
 ## Members
 
-The progress chart (`Chart:PlayerPuzzleTimesChart`, ≥ 2 timed attempts) is members-only. Non-members get the locked
+The progress chart (`Chart:PlayerPuzzleTimesChart`, from 3 timed attempts) is members-only. Non-members get the locked
 placeholder as a link to the membership page (`data-turbo-frame="_top"`) - not the `#membersExclusiveModal` button,
 which would stack a second Bootstrap modal on top of this one.
 
-## Layout (2026-10-01, Jan's review)
+## Layout: time and place first (2026-12-24)
 
-- **Pinned header** (`data-modal-scrollable`): the puzzle (`_puzzle.html.twig`: image, name = the modal title,
-  brand · pieces, ✕) and under it whose results with "Rank N of M" (left) and the best time with its crown/↑ gap chips
-  (right) (`_head.html.twig`) never scroll away - only the chart and the attempts scroll. So no extra close button at
-  the bottom is needed. The full page shows the same blocks under its h1.
-- **Phones: a sheet** (`data-modal-sheet`) - full width, near full height, a strip of the dimmed page above it keeps it
-  reading as a layer over the page. Desktop keeps the centered dialog.
+`_view.html.twig` = ⋯ and ×, `_puzzle` (picture, name = the title of the window and the h1 of the page, pieces · brand,
+whose results, the team, an imported result's claim links), then `_body`: `_head` (the time and the place), the chart,
+the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
+
+### The time and the place
+
+`PuzzleResultHeadline` decides what stands there, `PuzzleResultHeadlineTest` holds every case:
+
+- **The time**, big: "Time" for one attempt, else "Best time · 16.1 PPM". Right of it the place, "#98 of 1,891".
+- **The share** ("top 5.2 %") above the place and the line with the dot: only in the faster half and from 10 places on
+  (`RankShare::MIN_TOTAL`), else the word "Place". The first one reads "fastest".
+- **Two gaps**: to the place above, and to the fastest - that one only in the faster half and when the one above is not
+  the fastest. The signs are those of the list of times (`times/_gap_sign.html.twig`).
+- **One sentence**: with several times how much faster than the first one, with one how much faster than the median
+  (from 10 places on), else "The first time is in." - with "Next time there is one to beat!" only on the viewer's own.
+  It only encourages: nothing reads "slower" there, then there is no sentence.
+- The viewer's own result stands on a coral tint.
+
+### One attempt, several attempts
+
+- **One** has no list: its day, pills and pace on one line, photo and words, "Applaud" as a button with who applauded.
+- **Several**: "7 attempts", "compared with the one before" (only when something is compared), a line each: day, pills,
+  number of comments (a link that opens that attempt), time, "8:20 faster" / "1:56 slower", the hands. The opened one has
+  "Applauded by …" under it, on the others a tap on the number says who. The pace has room
+  on a computer only; a line that waits for verification gives its place to the label there.
+- **Your own**: under the opened attempt Share, Edit and Photo as buttons (Photo adds it right there,
+  `result_photo_controller.js`), on every other one ⋯. Its applause and comments stand under the line.
+- **⋯ in the corner** (`_menu.html.twig`): somebody else's Share link and Report, your own Add to gallery. No ⋯ when it
+  would be empty. Words on another attempt keep a small Report of their own.
+- Days are short ("8 Dec"), with the year in another year, and "Mar 2021" / "2021" when no more is known.
+- The chart (132 px) has two dashed lines, the puzzle's **fastest** (`standing.leaderTime`) and **median**
+  (`standing.medianTime`, equal to the leaderboard's - the parity test). `time_chart_controller.js` writes their captions
+  where the times' own line does not run through the words. Non-members get the locked chart, a link to the membership page.
+
+### The window
+
+- As high as its content, 460 px wide with one attempt, 560 px with several, from `lg` 860 px in two columns: time and
+  comments left, chart and attempts right, ⋯ and × in a column of their own.
+- Everything scrolls (`.modal-body`), so a long name costs no height for long. What stays on a phone is one line: the
+  puzzle's name (cut there, and only there), ⋯ and ×. It lies behind the end of the puzzle and sticks, no script.
 - **Back closes it** (`data-modal-history`) without reloading or losing the scroll position - see the hotwire guide
   "Layout and back button".
-- Members' chart is 150 px (50 px lower than elsewhere) with flat, thinned-out dates and two dashed reference lines:
-  **fastest on the puzzle** (black, `standing.leaderTime`) and the puzzle's **median** (grey, `standing.medianTime` -
-  median of every subject's best time from the same aggregate query, equal to the leaderboard's median, guarded by the
-  parity test). `PlayerPuzzleTimesChart` takes `height`, `medianTime`, `fastestTime`; each reference dataset carries a
-  `referenceCaption` ("Median 00:53:28") that `time_chart_controller.js` writes onto the chart right at its line
-  (above it, below when there is no room; no backing, the line's colour) - no legend under the chart; the tooltip ignores the reference lines.
-  Non-members get a placeholder of the same height linking to the membership page.
-- Attempts: no heading; each line = date (dark, monospace) + `#N` (order solved, #1 = first, small grey) …… time
-  (dark, the lightning for the best), then PPM …… ↩ change vs the previous attempt, the lightning + gap to the best. Compact spacing on phones.
+- The full page is the same without the window: edge to edge on a phone, a card from 576 px.
 
 ## Why it replaced PR #92
 

@@ -428,12 +428,11 @@ final class ResultMyFieldsControllerTest extends WebTestCase
             $note = $block->filter('span[style*="white-space: pre-line"]');
             self::assertCount(1, $note);
             self::assertStringContainsString("&lt;b&gt;edges&lt;/b&gt;\nlast", $note->html());
-            // A button with a 44 px target - opens in the modal, from the full page and from inside the modal alike
+            // Words behind the values (.link-button: 44 px to hit) - opens in the modal, from the full page and from inside the modal alike
             $button = $block->filter('a');
             self::assertSame('Edit', trim($button->text()));
-            self::assertStringContainsString('btn', (string) $button->attr('class'));
-            self::assertStringContainsString('min-height: 44px', (string) $button->attr('style'));
-            self::assertStringContainsString('min-width: 44px', (string) $button->attr('style'));
+            self::assertSame('link-button link-button--quiet', $button->attr('class'));
+            self::assertSame('My fields: Edit', $button->attr('aria-label'));
             self::assertSame('modal-frame', $button->attr('data-turbo-frame'));
             self::assertStringEndsWith($server === [] ? '?context=page' : '?context=modal', (string) $button->attr('href'));
 

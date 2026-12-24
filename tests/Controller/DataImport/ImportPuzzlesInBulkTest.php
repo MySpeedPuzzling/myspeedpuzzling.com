@@ -1150,6 +1150,7 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
         self::assertSame(['replace', null], [$streams['puzzle-' . $harbour['id']]['action'], $streams['puzzle-' . $harbour['id']]['method']]);
         $card = $streams['puzzle-' . $harbour['id']]['part']->filter('#puzzle-' . $harbour['id']);
         self::assertSame('undecided', $card->attr('data-choice'));
+        self::assertSame('Waits for your answer', self::spaced($card->filter('[data-testid="import-puzzle-state"]')->text()));
         self::assertSame(['1', '1'], [$streams['import-puzzle-group-counts']['part']->filter('#import-puzzle-group-counts')->attr('data-total'), $streams['import-puzzle-group-counts']['part']->filter('#import-puzzle-group-counts')->attr('data-open')]);
         self::assertSame('undecided', $this->choices($importId)['Zq9s Found Harbour'][0]);
 
@@ -1158,6 +1159,7 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
         $this->browser->request('POST', $decide, ['_token' => $token, 'action' => 'catalogue', 'puzzle' => $harbour['id'], 'version' => (string) $harbour['decision_version'], 'catalogue' => $harbour['candidates'][0]['puzzleId'], 'group' => 'found', 'page' => '1'], server: self::AS_TURBO);
         $streams = self::streams($this->browser);
         self::assertSame('catalogue', $streams['puzzle-' . $harbour['id']]['part']->filter('#puzzle-' . $harbour['id'])->attr('data-choice'));
+        self::assertSame('Matched', self::spaced($streams['puzzle-' . $harbour['id']]['part']->filter('[data-testid="import-puzzle-state"]')->text()));
         self::assertCount(0, $streams['import-answer-said']['part']->filter('[data-testid="import-answer-step-done"]'), 'two piles still wait');
         $this->browser->request('POST', $decide, ['_token' => $token, 'action' => 'all_in_pile', 'pile' => 'choose', 'choice' => 'unlisted', 'revision' => $revision], server: self::AS_TURBO);
         self::assertSame('false', self::streams($this->browser)['import-pile']['part']->filter('#import-pile')->attr('data-step-done'));
@@ -1307,7 +1309,7 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
         // Nothing is known about it yet - the look-up has not run: the card says so, claims nothing ("Nothing in the
         // database fits" would be a guess) and offers nothing; the page asks for this card again by its address
         self::assertSame('We are looking for it again…', self::spaced($card->filter('[data-testid="import-puzzle-looking"] [data-import-usually-at-once]')->text()));
-        self::assertCount(0, $card->filter('[data-testid="import-puzzle-no-candidate"], [data-testid="import-puzzle-choose"], button'));
+        self::assertCount(0, $card->filter('[data-testid="import-puzzle-no-candidate"], [data-testid="import-puzzle-choose"], [data-testid="import-puzzle-state"], button'));
         $cardUrl = (string) $card->attr('data-import-card-looking');
         self::assertSame($base . '/puzzle/' . $remembered['id'] . '/card?group=remembered&page=1', $cardUrl);
         self::assertSame('Undone. The puzzle waits for you again.', self::spaced($streams['import-answer-said']['part']->filter('[data-testid="import-answer-said-text"]')->text()));
@@ -1335,6 +1337,7 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
         $settled = self::streams($this->browser)['puzzle-' . $remembered['id']]['part']->filter('#puzzle-' . $remembered['id']);
         self::assertNull($settled->attr('data-import-card-looking'));
         self::assertCount(0, $settled->filter('[data-testid="import-puzzle-looking"]'));
+        self::assertSame('Waits for your answer', self::spaced($settled->filter('[data-testid="import-puzzle-state"]')->text()));
         self::assertSame($after['tier'], $settled->attr('data-tier'));
         self::assertGreaterThanOrEqual(1, $settled->filter('[data-testid="import-puzzle-choose"]')->count());
         // Somebody else's import: not found

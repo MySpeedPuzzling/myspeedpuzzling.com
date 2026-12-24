@@ -1,8 +1,12 @@
 {#
     A puzzle of the import as the file says it: name, brand, pieces, how many rows. The player's own text - escaped,
-    never part of an address. Variables: card (ImportPuzzleCard), heading (the tag of the name, default div).
+    never part of an address. Variables: card (ImportPuzzleCard), heading (the tag of the name, default div), state (optional - a label
+    beside "In your file", below it where both do not fit).
 #}
-<div class="fs-xs text-uppercase text-muted mb-1">{{ 'data_import.puzzles.card.in_file'|trans }}</div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+    <span class="fs-xs text-uppercase text-muted">{{ 'data_import.puzzles.card.in_file'|trans }}</span>
+    {{ state|default('') }}
+</div>
 <{{ heading|default('div') }} class="{{ heading is defined ? 'h4' : 'fw-medium' }} mb-0 text-break" data-testid="import-puzzle-name">{{ card.name }}</{{ heading|default('div') }}>
 <div class="fs-sm text-muted text-break" data-testid="import-puzzle-said">
     {%- set said = [] -%}

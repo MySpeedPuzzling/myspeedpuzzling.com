@@ -348,7 +348,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   padding: .75rem;
   border-radius: .625rem;
   background: $white;
-  box-shadow: 0 .125rem .5rem rgba($gray-900, .05);
+  box-shadow: $shadow-card;
 }
 
 .membership-diff-row {

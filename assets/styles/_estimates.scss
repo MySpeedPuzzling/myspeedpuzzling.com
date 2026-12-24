@@ -453,7 +453,7 @@ $est-mint-text: #116b48;
     &--ios .lu-list {
         border-radius: .75rem;
         background: #fff;
-        box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+        box-shadow: $shadow-card;
     }
 }
 

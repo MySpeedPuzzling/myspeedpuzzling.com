@@ -19,10 +19,19 @@ readonly final class TeamSuggestion
         public int $resultsTogether,
         public null|DateTimeImmutable $lastTogetherAt,
         public float $score,
-        /** @var list<string> Member keys of everybody but the viewer - see PersonSuggestion::$key; the unclaimed people of an imported event team are no PersonSuggestion */
+        /** @var list<string> Member keys of everybody but the viewer - see PersonSuggestion::$key */
         public array $memberKeys,
         // The viewer keeps it out of their shortcuts (PuzzlingTeamArchive)
         public bool $archived = false,
+        // The people of an imported event team nobody has claimed yet: among the member keys, but no PersonSuggestion
+        // (docs/features/event-results-import/README.md "Anonymous slots")
+        public int $unclaimedCount = 0,
     ) {
+    }
+
+    /** Only a whole team can be chosen for a new time - another one would be saved smaller */
+    public function isWhole(): bool
+    {
+        return $this->unclaimedCount === 0;
     }
 }

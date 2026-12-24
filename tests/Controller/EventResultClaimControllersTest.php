@@ -196,6 +196,19 @@ final class EventResultClaimControllersTest extends WebTestCase
         $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_WITH_FAVORITES));
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ', +2', $this->membersOfPuzzlePals());
 
+        // A new time of a team that is not whole would be saved smaller: no "Add time" on the card or on the team's page,
+        // and an old address of it opens the form with nobody filled in - each of them is there for a whole team
+        $teamId = $this->database()->fetchOne('SELECT puzzling_team_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertIsString($teamId);
+        self::assertSame([false, false, 0], $this->newTimeOf($teamId));
+        // Renamed away, the heading says who is known and how many more
+        $this->database()->executeStatement('UPDATE puzzling_team SET name = NULL WHERE id = :id', ['id' => $teamId]);
+        self::assertStringEndsWith(', +2', trim($this->browser->request('GET', '/en/teams/' . $teamId)->filter('h1')->text()));
+
+        $this->database()->executeStatement("UPDATE puzzling_team_member SET guest_name = 'Guest ' || position, member_key = 'g:guest ' || position WHERE team_id = :id AND player_id IS NULL", ['id' => $teamId]);
+        self::assertSame([true, true, 3], $this->newTimeOf($teamId));
+        $this->database()->executeStatement("UPDATE puzzling_team_member SET guest_name = NULL, member_key = 'a:' || position WHERE team_id = :id AND player_id IS NULL", ['id' => $teamId]);
+
         // Nobody to rename or link among those without an account
         $guests = $this->browser->request('GET', '/en/pairs-and-teams?show=guests');
         self::assertResponseIsSuccessful();
@@ -426,6 +439,26 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertCount(1, $card);
 
         return trim($card->filter('[data-testid="team-members"]')->text());
+    }
+
+    /**
+     * @return array{bool, bool, int} "Add time" on the card, on the team's page, and how many people its address fills in
+     */
+    private function newTimeOf(string $teamId): array
+    {
+        $address = '/puzzle-add?team=' . $teamId;
+        $card = $this->browser->request('GET', '/en/pairs-and-teams?show=teams')->filter('.pairs-and-teams-card[data-team-id="' . $teamId . '"]');
+        self::assertCount(1, $card);
+        $page = $this->browser->request('GET', '/en/teams/' . $teamId);
+        self::assertResponseIsSuccessful();
+        $form = $this->browser->request('GET', '/en' . $address);
+        self::assertResponseIsSuccessful();
+
+        return [
+            $card->filter('a[href$="' . $address . '"]')->count() === 1,
+            $page->filter('a[href$="' . $address . '"]')->count() >= 1,
+            $form->filter('input[name="group_players[]"]')->count(),
+        ];
     }
 
     /** The window is as high as what is in it, and its button, outside the form, sends the form of its body */

@@ -15110,7 +15110,6 @@ data_import:
         tell_us: "Dínoslo"
         and_more: "%names% y %number% más"
         not_imported: "No son puzzles: no se importan."
-        show: "Mostrar"
         holds_puzzles: "Sí contiene puzzles"
         continue_one: "Continuar: miraré «%sheet%» más tarde"
         continue_many: "Continuar: las miraré más tarde"

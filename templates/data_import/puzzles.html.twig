@@ -142,10 +142,9 @@
             {% endif %}
             {% if overview.rowsAlreadyYours > 0 %}
                 {# Nothing to do: folded, with the count #}
-                <details data-testid="import-puzzles-already-yours" data-rows="{{ overview.rowsAlreadyYours }}">
-                    <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.puzzles.already_yours'|trans({'%number%': overview.rowsAlreadyYours|format_number}) }}</summary>
-                    <p class="text-muted mb-0">{{ 'data_import.puzzles.already_yours_hint'|trans }}</p>
-                </details>
+                {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.already_yours'|trans({'%number%': overview.rowsAlreadyYours|format_number}), more: true, test_id: 'import-puzzles-already-yours', attr: {'data-rows': overview.rowsAlreadyYours}}} %}{% block body %}
+                    <p>{{ 'data_import.puzzles.already_yours_hint'|trans }}</p>
+                {% endblock %}{% endembed %}
             {% endif %}
         </div>
     </turbo-frame>

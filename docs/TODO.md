@@ -7,6 +7,10 @@ that would otherwise be forgotten. Newest section on top.
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 
+## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
+- [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
+- [ ] "Show all" at the end of a list has several looks (home feed, statistics, sharing, countries, XP levels): not decided
+
 ## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
 - [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
 - [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it

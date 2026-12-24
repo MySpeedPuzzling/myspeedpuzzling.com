@@ -66,10 +66,9 @@
 {% endif %}
 
 {% if total > 0 %}
-    <details class="mt-2" data-testid="import-pile-see"{% if list_open|default(false) %} open{% endif %}>
-        <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">
-            <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|format_number}) }}
-        </summary>
-        <div class="mt-2">{{ include('data_import/_pile_list.html.twig') }}</div>
-    </details>
+    <div class="fold-list mt-3">
+        {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|format_number}), wide: true, open: list_open|default(false), test_id: 'import-pile-see'}} %}{% block body %}
+            {{ include('data_import/_pile_list.html.twig') }}
+        {% endblock %}{% endembed %}
+    </div>
 {% endif %}

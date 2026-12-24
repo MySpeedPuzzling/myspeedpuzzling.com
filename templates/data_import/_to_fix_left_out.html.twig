@@ -15,8 +15,7 @@
         </div>
     {% endif %}
     {% if left_out.total > 0 %}
-        <details class="card card-body shadow-sm mt-3" data-testid="import-to-fix-left-out">
-            <summary class="fw-semibold d-flex align-items-center" style="min-height: 44px; cursor: pointer;"><span id="import-to-fix-left-out-title">{{ 'data_import.to_fix.left_out_title'|trans({'%number%': left_out.total|format_number}) }}</span></summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'data_import.to_fix.left_out_title'|trans({'%number%': left_out.total|format_number}), title_id: 'import-to-fix-left-out-title', card: true, class: 'mt-3', test_id: 'import-to-fix-left-out'}} %}{% block body %}
             {% for row in left_out.rows %}
                 <div class="d-flex align-items-center justify-content-between gap-2 py-2 border-top" id="left-out-row-{{ row.rowId }}" data-testid="import-to-fix-left-out-row">
                     <a href="{{ path('data_import_row', {importId: import_id, rowId: row.rowId, return: list_url}) }}" class="text-break">
@@ -31,6 +30,6 @@
                     </form>
                 </div>
             {% endfor %}
-        </details>
+        {% endblock %}{% endembed %}
     {% endif %}
 </div>

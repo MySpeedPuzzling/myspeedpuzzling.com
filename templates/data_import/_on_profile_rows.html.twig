@@ -7,13 +7,18 @@
     and `hint` say which.
     Variables: rows (list<ImportAddRow>), total, open (optional), testid (optional), title (optional), hint (optional).
 #}
-<details class="card card-body shadow-sm mb-3 py-0" data-testid="{{ testid|default('import-on-profile') }}" data-rows="{{ total }}"{% if open|default(false) %} open{% endif %}>
-    <summary class="d-flex align-items-center gap-2 py-3" style="min-height: 56px; cursor: pointer;">
-        <i class="bi bi-person-check text-muted" aria-hidden="true"></i>
-        <span class="fw-semibold">{{ title|default('data_import.add.known.title'|trans({'%number%': total|format_number})) }}</span>
-    </summary>
+{% embed '_fold.html.twig' with {fold: {
+    title: title|default('data_import.add.known.title'|trans({'%number%': total|format_number})),
+    card: true,
+    class: 'mb-3',
+    open: open|default(false),
+    test_id: testid|default('import-on-profile'),
+    attr: {'data-rows': total},
+}} %}
+{% block lead %}<i class="bi bi-person-check text-muted" aria-hidden="true"></i>{% endblock %}
+{% block body %}
     <p class="fs-sm text-muted">{{ hint|default('data_import.add.known.hint'|trans) }}</p>
-    <div class="d-flex flex-column gap-3 pb-3">
+    <div class="d-flex flex-column gap-3">
         {% for row in rows %}
             <div data-testid="import-on-profile-row" data-row-id="{{ row.rowId }}">
                 {{ include('data_import/_add_row.html.twig', {row: row}) }}
@@ -21,6 +26,7 @@
         {% endfor %}
     </div>
     {% if total - rows|length > 0 %}
-        <p class="fs-sm text-muted">{{ 'data_import.add.known.more'|trans({'%number%': (total - rows|length)|format_number}) }}</p>
+        <p class="fs-sm text-muted mt-3">{{ 'data_import.add.known.more'|trans({'%number%': (total - rows|length)|format_number}) }}</p>
     {% endif %}
-</details>
+{% endblock %}
+{% endembed %}

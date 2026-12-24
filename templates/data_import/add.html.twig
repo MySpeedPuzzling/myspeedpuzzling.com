@@ -265,14 +265,13 @@
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.sample.hint'|trans }}</p>
             {{ include('data_import/_add_row.html.twig', {row: sample|first}) }}
             {% if sample|length > 1 %}
-                <details class="mt-2" data-testid="import-add-sample-more">
-                    <summary class="fs-sm d-inline-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|format_number}) }}</summary>
-                    <div class="d-flex flex-column gap-3 mt-1">
+                {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|format_number}), more: true, class: 'mt-2', test_id: 'import-add-sample-more'}} %}{% block body %}
+                    <div class="d-flex flex-column gap-3">
                         {% for row in sample|slice(1) %}
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         {% endfor %}
                     </div>
-                </details>
+                {% endblock %}{% endembed %}
             {% endif %}
         </div>
     {% endif %}
@@ -345,10 +344,9 @@
 
     {# --- What adding does: open before the import's first Add, folded afterwards --- #}
     {% if not nothing_left and not all_added %}
-    <details class="card card-body shadow-sm mb-3 py-0 fs-sm" data-testid="import-add-what"{% if not add.hasAdded %} open{% endif %}>
-        <summary class="d-flex align-items-center gap-2 py-3 fw-semibold" style="min-height: 56px; cursor: pointer;">
-            <i class="bi bi-info-circle text-muted" aria-hidden="true"></i>{{ 'data_import.add_review.what_adding_does'|trans }}
-        </summary>
+    {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.what_adding_does'|trans, card: true, class: 'mb-3 fs-sm', open: not add.hasAdded, test_id: 'import-add-what'}} %}
+        {% block lead %}<i class="bi bi-info-circle text-muted" aria-hidden="true"></i>{% endblock %}
+        {% block body %}
         {% if add.onlyKeeps %}
             {# Nothing of this tap goes to the profile or a leaderboard: what keeping does #}
             <p class="mb-2" data-testid="import-add-what-keeping">{{ 'data_import.explain.keep'|trans }}</p>
@@ -356,8 +354,9 @@
             <p class="mb-2">{{ 'data_import.explain.add'|trans }}</p>
             <p class="mb-2">{{ 'data_import.explain.no_photo'|trans }}</p>
         {% endif %}
-        <p class="mb-3">{{ 'data_import.add.does.undo'|trans }}</p>
-    </details>
+        <p>{{ 'data_import.add.does.undo'|trans }}</p>
+        {% endblock %}
+    {% endembed %}
     {% endif %}
 
     {# --- The button: a real POST, one id per press --- #}

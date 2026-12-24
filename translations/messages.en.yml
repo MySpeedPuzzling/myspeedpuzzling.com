@@ -15357,7 +15357,6 @@ data_import:
         tell_us: "Tell us"
         and_more: "%names% + %number% more"
         not_imported: "Not puzzles - not imported."
-        show: "Show"
         holds_puzzles: "It does hold puzzles"
         continue_one: "Continue - I'll look at “%sheet%” later"
         continue_many: "Continue - I'll look at them later"

@@ -332,6 +332,7 @@ first line; what it sums up stays seen while closed: quiet words (`note`), a bar
 
 - "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
   while it is open, a question keeps its words.
+- A page writes no `<details>` of its own; a menu, a form and "Show all" are not folds and stand in `FoldGuardTest` with a reason.
 
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
 sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:

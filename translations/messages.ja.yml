@@ -5884,6 +5884,7 @@ guest_registration:
         confirm: "登録を確認する"
         not_me: "心当たりがありませんか？"
         forget: "この申し込みを削除"
+        forget_confirm: "この申し込みを削除しますか？誰も登録されず、メールのリンクは使えなくなります。"
         round_gone: "現在は受付していません"
         choose_again: "もう一度選ぶ"
         rounds_gone: "まだ登録は完了していません。選んだものは現在受付していません。もう一度選んでください。"

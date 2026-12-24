@@ -14,215 +14,213 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="row justify-content-center">
-        <div class="col-md-10 col-lg-8 my-4" data-guest-registration-state="{{ state }}">
-            {% if view is null %}
-                {{ include('_one_thing.html.twig', {
-                    icon: state == 'too_many' ? 'wait' : null,
-                    glyph: 'bi bi-link-45deg',
-                    title: title,
-                    text: ('guest_registration.link.' ~ state)|trans,
-                    button: state == 'too_many' ? null : {url: path('events'), label: 'guest_registration.link.find_event'|trans},
-                    test_id: 'guest-registration-' ~ state|replace({'_': '-'}),
-                }, with_context = false) }}
-            {% else %}
-                {% set form_url = path('guest_registration_link', {token: token}) %}
-                {% set is_open = registration ? registration.isOpen : false %}
-                {% set waits = view.isWaiting and choice is null %}
-                {# Paid and no round needs it (RoundPayments) - giving back everything ends it #}
-                {% set paid_ahead = choice and choice.paidAhead is not empty %}
+    <div{% if view %} class="rr-page pb-4"{% endif %} data-guest-registration-state="{{ state }}">
+        {% if view is null %}
+            {{ include('_one_thing.html.twig', {
+                icon: state == 'too_many' ? 'wait' : null,
+                glyph: 'bi bi-link-45deg',
+                title: title,
+                text: ('guest_registration.link.' ~ state)|trans,
+                button: state == 'too_many' ? null : {url: path('events'), label: 'guest_registration.link.find_event'|trans},
+                test_id: 'guest-registration-' ~ state|replace({'_': '-'}),
+            }, with_context = false) }}
+        {% else %}
+            {% set form_url = path('guest_registration_link', {token: token}) %}
+            {% set is_open = registration ? registration.isOpen : false %}
+            {% set waits = view.isWaiting and choice is null %}
+            {# Paid and no round needs it (RoundPayments) - giving back everything ends it #}
+            {% set paid_ahead = choice and choice.paidAhead is not empty %}
 
-                {# A name that is none is said beside its field #}
-                {% set name_error = refused_action == 'person' and refusal == 'guest_registration.refusal.name_invalid' %}
-                {% if refusal and not name_error %}
-                    <div role="alert" data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
-                {% endif %}
+            {{ include('_page_head.html.twig', {title: title, facts: [competition.name, competition.dateFrom ? event_dates(competition.dateFrom, competition.dateTo)]}, with_context: false) }}
 
-                <div class="card mb-3">
-                    <div class="card-body p-4">
-                        <p class="text-muted small mb-1">{{ competition.name }}{% if competition.dateFrom %} · {{ event_dates(competition.dateFrom, competition.dateTo) }}{% endif %}</p>
-                        <h1 class="page-title mb-1">{{ title }}</h1>
-                        <p class="fw-semibold mb-3" data-guest-name>{% if view.country %}<span class="fi fi-{{ view.country }} me-1" aria-hidden="true"></span>{% endif %}{{ view.name }}</p>
+            {# A name that is none is said beside its field #}
+            {% set name_error = refused_action == 'person' and refusal == 'guest_registration.refusal.name_invalid' %}
+            {% if refusal and not name_error %}
+                <div role="alert" data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
+            {% endif %}
 
-                        {% if state == 'pending' %}
-                            {% set asked = choice ? choice.rounds|filter(round => round.id in view.roundIds and round.isOffered) : [] %}
-                            {# Every round they asked for started or left the offer - or people choose their rounds only since then #}
-                            {% set nothing_left = choice and asked is empty %}
-                            {% set takes_it = is_open and registration.withoutAccount %}
-                            {% set can_confirm = takes_it and not nothing_left %}
-                            {% set all_full = registration and (registration.isFull or (choice and asked|filter(round => not round.isFull) is empty)) %}
-                            {% if can_confirm %}
-                                <div class="mb-3" data-guest-not-yet>{{ include('_notice.html.twig', {kind: 'waiting', text: ('guest_registration.link.' ~ (all_full ? (choice ? 'pending_full' : 'pending_event_full') : 'pending'))|trans, inside: true}, with_context = false) }}</div>
-                            {% elseif takes_it %}
-                                <div class="mb-3" data-guest-nothing-left>{{ include('_notice.html.twig', {kind: 'waiting', text: (view.roundIds is empty ? 'guest_registration.link.rounds_missing' : 'guest_registration.link.rounds_gone')|trans, inside: true}, with_context = false) }}</div>
-                            {% endif %}
-                            {% if choice %}
-                                <ul class="list-unstyled rr-card-list small mb-3">
-                                    {% for round in choice.rounds %}
-                                        {% if round.id in view.roundIds %}
-                                            <li>
-                                                <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
-                                                {% if not round.isOffered %}
-                                                    {{ include('_label.html.twig', {kind: 'closed', label: 'guest_registration.link.round_gone'|trans}, with_context: false) }}
-                                                {% elseif round.isFull or registration.isFull %}
-                                                    {{ include('_label.html.twig', {label: 'round_registration.state.full'|trans}, with_context: false) }}
-                                                {% endif %}
-                                            </li>
-                                        {% endif %}
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
-                            {% if can_confirm %}
-                                <form method="post" action="{{ form_url }}" class="mb-3">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                    <button type="submit" name="action" value="confirm" class="btn btn-primary gr-submit" data-guest-confirm>{{ 'guest_registration.link.confirm'|trans }}</button>
-                                    {# Refused for a round or the division: only the form has them to choose #}
-                                    {% if refused_action == 'confirm' and choice %}<button type="submit" name="action" value="again" class="btn btn-outline-primary gr-submit mt-2 mt-sm-0" data-guest-again>{{ 'guest_registration.link.choose_again'|trans }}</button>{% endif %}
-                                </form>
-                            {% elseif takes_it %}
-                                <form method="post" action="{{ form_url }}" class="mb-3">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                    <button type="submit" name="action" value="again" class="btn btn-primary gr-submit" data-guest-again>{{ 'guest_registration.link.choose_again'|trans }}</button>
-                                </form>
-                            {% elseif is_open %}
-                                <div class="mb-3" data-guest-not-offered>{{ include('_notice.html.twig', {kind: 'waiting', text: 'guest_registration.refusal.not_offered'|trans ~ ' ' ~ 'guest_registration.link.with_account'|trans, inside: true}, with_context = false) }}</div>
-                                <p><a href="{{ path('join_competition', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
-                            {% else %}
-                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', text: ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans, inside: true}, with_context = false) }}</div>
-                            {% endif %}
-                            <form method="post" action="{{ form_url }}" class="small text-muted">
+            <div class="card mb-3">
+                <div class="card-body p-4">
+                    <p class="fw-semibold mb-3" data-guest-name>{% if view.country %}<span class="fi fi-{{ view.country }} me-1" aria-hidden="true"></span>{% endif %}{{ view.name }}</p>
+
+                    {% if state == 'pending' %}
+                        {% set asked = choice ? choice.rounds|filter(round => round.id in view.roundIds and round.isOffered) : [] %}
+                        {# Every round they asked for started or left the offer - or people choose their rounds only since then #}
+                        {% set nothing_left = choice and asked is empty %}
+                        {% set takes_it = is_open and registration.withoutAccount %}
+                        {% set can_confirm = takes_it and not nothing_left %}
+                        {% set all_full = registration and (registration.isFull or (choice and asked|filter(round => not round.isFull) is empty)) %}
+                        {% if can_confirm %}
+                            <div class="mb-3" data-guest-not-yet>{{ include('_notice.html.twig', {kind: 'waiting', text: ('guest_registration.link.' ~ (all_full ? (choice ? 'pending_full' : 'pending_event_full') : 'pending'))|trans, inside: true}, with_context = false) }}</div>
+                        {% elseif takes_it %}
+                            <div class="mb-3" data-guest-nothing-left>{{ include('_notice.html.twig', {kind: 'waiting', text: (view.roundIds is empty ? 'guest_registration.link.rounds_missing' : 'guest_registration.link.rounds_gone')|trans, inside: true}, with_context = false) }}</div>
+                        {% endif %}
+                        {% if choice %}
+                            <ul class="list-unstyled rr-card-list small mb-3">
+                                {% for round in choice.rounds %}
+                                    {% if round.id in view.roundIds %}
+                                        <li>
+                                            <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
+                                            {% if not round.isOffered %}
+                                                {{ include('_label.html.twig', {kind: 'closed', label: 'guest_registration.link.round_gone'|trans}, with_context: false) }}
+                                            {% elseif round.isFull or registration.isFull %}
+                                                {{ include('_label.html.twig', {label: 'round_registration.state.full'|trans}, with_context: false) }}
+                                            {% endif %}
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        {% if can_confirm %}
+                            <form method="post" action="{{ form_url }}" class="mb-3">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                {{ 'guest_registration.link.not_me'|trans }}
-                                <button type="submit" name="action" value="forget" class="btn btn-link gr-link" data-guest-forget>{{ 'guest_registration.link.forget'|trans }}</button>
+                                <button type="submit" name="action" value="confirm" class="btn btn-primary gr-submit" data-guest-confirm>{{ 'guest_registration.link.confirm'|trans }}</button>
+                                {# Refused for a round or the division: only the form has them to choose #}
+                                {% if refused_action == 'confirm' and choice %}<button type="submit" name="action" value="again" class="btn btn-outline-primary gr-submit mt-2 mt-sm-0" data-guest-again>{{ 'guest_registration.link.choose_again'|trans }}</button>{% endif %}
                             </form>
-                        {% elseif state == 'expired' %}
-                            <p>{{ 'guest_registration.link.expired'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</p>
-                            {% if is_open and registration.withoutAccount %}
-                                <form method="post" action="{{ form_url }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                    <button type="submit" name="action" value="again" class="btn btn-primary" data-guest-again>{{ 'guest_registration.link.again'|trans }}</button>
-                                </form>
-                            {% endif %}
-                        {% elseif state == 'removed' or state == 'connected' %}
-                            <p{% if state == 'removed' or app.user %} class="mb-0"{% endif %}>{{ ('guest_registration.link.' ~ state)|trans }}</p>
-                            {% if state == 'connected' and app.user is null %}<a href="{{ path('login', {return: competition_url, return_title: competition.name}) }}" class="btn btn-primary" data-guest-sign-in>{{ 'auth.login.submit'|trans }}</a>{% endif %}
+                        {% elseif takes_it %}
+                            <form method="post" action="{{ form_url }}" class="mb-3">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                                <button type="submit" name="action" value="again" class="btn btn-primary gr-submit" data-guest-again>{{ 'guest_registration.link.choose_again'|trans }}</button>
+                            </form>
+                        {% elseif is_open %}
+                            <div class="mb-3" data-guest-not-offered>{{ include('_notice.html.twig', {kind: 'waiting', text: 'guest_registration.refusal.not_offered'|trans ~ ' ' ~ 'guest_registration.link.with_account'|trans, inside: true}, with_context = false) }}</div>
+                            <p><a href="{{ path('join_competition', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
                         {% else %}
-                            {% if choice %}
-                                {% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}
-                                {% set waiting = ahead|filter(mine => mine.isWaiting) %}
-                                {% if ahead is not empty %}
-                                    {% set only_waits = waiting|length == ahead|length %}
-                                    <div class="mb-3" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{{ include('_notice.html.twig', {kind: only_waits ? 'waiting' : 'done', icon: only_waits ? 'wait' : null, text: ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans, inside: true}, with_context = false) }}</div>
-                                {% endif %}
-                                {% if registration.entryFeeText and choice.owedRoundNames is not empty %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
-                                {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead}, with_context: false) }}
-                            {% elseif waits %}
-                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}), inside: true}, with_context = false) }}</div>
-                            {% else %}
-                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'done', text: (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans, inside: true}, with_context = false) }}</div>
+                            <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', text: ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans, inside: true}, with_context = false) }}</div>
+                        {% endif %}
+                        <form method="post" action="{{ form_url }}" class="gr-not-me small text-muted" data-turbo-confirm="{{ 'guest_registration.link.forget_confirm'|trans }}" data-native-confirm-button="{{ 'delete'|trans }}" data-native-confirm-style="destructive">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                            <span>{{ 'guest_registration.link.not_me'|trans }}</span>
+                            <button type="submit" name="action" value="forget" class="btn btn-sm btn-delete btn-hit" data-guest-forget>{{ 'guest_registration.link.forget'|trans }}</button>
+                        </form>
+                    {% elseif state == 'expired' %}
+                        <p>{{ 'guest_registration.link.expired'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</p>
+                        {% if is_open and registration.withoutAccount %}
+                            <form method="post" action="{{ form_url }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                                <button type="submit" name="action" value="again" class="btn btn-primary gr-submit" data-guest-again>{{ 'guest_registration.link.again'|trans }}</button>
+                            </form>
+                        {% endif %}
+                    {% elseif state == 'removed' or state == 'connected' %}
+                        <p{% if state == 'removed' or app.user %} class="mb-0"{% endif %}>{{ ('guest_registration.link.' ~ state)|trans }}</p>
+                        {% if state == 'connected' and app.user is null %}<a href="{{ path('login', {return: competition_url, return_title: competition.name}) }}" class="btn btn-primary gr-submit" data-guest-sign-in>{{ 'auth.login.submit'|trans }}</a>{% endif %}
+                    {% else %}
+                        {% if choice %}
+                            {% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}
+                            {% set waiting = ahead|filter(mine => mine.isWaiting) %}
+                            {% if ahead is not empty %}
+                                {% set only_waits = waiting|length == ahead|length %}
+                                <div class="mb-3" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{{ include('_notice.html.twig', {kind: only_waits ? 'waiting' : 'done', icon: only_waits ? 'wait' : null, text: ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans, inside: true}, with_context = false) }}</div>
                             {% endif %}
-
-                            {% if registration and not choice and not waits and not view.isPaid %}
-                                {% if registration.entryFeeText %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
-                                {% if registration.paymentInstructions %}
-                                    <div class="grey-tile small mb-2" data-registration-payment-instructions>
-                                        <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
-                                        {{ registration.paymentInstructions|nl2br }}
-                                    </div>
-                                {% endif %}
-                                {% if registration.entryFeeText or registration.paymentInstructions %}<p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>{% endif %}
-                            {% endif %}
-                            {% if view.onlineToken %}<p><a href="{{ path('compete_page', {token: view.onlineToken}) }}" class="btn btn-primary">{{ 'guest_registration.link.compete'|trans }}</a></p>{% endif %}
-                            {% if view.isTheOrganisers %}
-                                <p class="mb-0" data-guest-organisers>{{ 'guest_registration.refusal.ask_organiser'|trans }}</p>
-                            {% else %}
-                                <p class="small text-muted mb-0">{{ 'guest_registration.link.keep'|trans }}</p>
-                            {% endif %}
+                            {% if registration.entryFeeText and choice.owedRoundNames is not empty %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
+                            {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead}, with_context: false) }}
+                        {% elseif waits %}
+                            <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}), inside: true}, with_context = false) }}</div>
+                        {% else %}
+                            <div class="mb-3">{{ include('_notice.html.twig', {kind: 'done', text: (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans, inside: true}, with_context = false) }}</div>
                         {% endif %}
 
-                        <p class="mt-3 mb-0"><a href="{{ competition_url }}">{{ 'guest_registration.link.event_page'|trans }}</a></p>
-                    </div>
-                </div>
-
-                {% if state == 'registered' and not view.isTheOrganisers %}
-                    {% set event_full = registration and registration.isFull and view.isWaiting %}
-                    {# All of one kind (`wide`): the lines start at one edge #}
-                    <div class="fold-list gr-folds">
-                    {% if choice and choice.canChange(is_open) %}
-                        {# Without a round nothing of the registration is left - unless one of theirs is over. Also asked of somebody
-                           whose payment waits for a round: giving it up ends it too #}
-                        {% set ends = (choice.mine is not empty or paid_ahead) and not choice.hasRoundsOver %}
-                        {% embed '_fold.html.twig' with {fold: {title: (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans, open: refused_action == 'rounds' or choice.mine is empty, wide: true, test_id: 'guest-change-rounds'}} %}{% block body %}
-                            <form method="post" action="{{ form_url }}"
-                                  data-controller="round-choice"
-                                  data-action="change->round-choice#update"
-                                  {{ include('_registration_rounds_controller.html.twig', {
-                                      paid_ahead: paid_ahead and not choice.hasRoundsOver,
-                                      ends: ends ? {text: 'guest_registration.link.ends'|trans, button: 'guest_registration.link.ends_button'|trans} : null,
-                                  }, with_context: false) }}>
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                <input type="hidden" name="action" value="rounds">
-                                {% if not is_open or event_full %}<div class="mb-3">{{ include('_notice.html.twig', {kind: is_open ? 'waiting' : 'info', icon: is_open ? 'wait' : 'cal', text: ('round_registration.page.' ~ (is_open ? 'event_full' : 'only_give_back'))|trans, inside: true}, with_context = false) }}</div>{% endif %}
-                                {{ include('_registration_rounds_choice.html.twig', {
-                                    choice: choice,
-                                    registration_open: is_open,
-                                    event_full: event_full,
-                                    division_question: competition.registrationDivisionQuestion.value,
-                                    ticked: ticked,
-                                    division_id: division_id,
-                                }, with_context: false) }}
-                                <div class="rr-bar-ground" aria-hidden="true"></div>
-                                <div class="rr-bar">
-                                    {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
-                                    {% if ends %}
-                                        <div class="rr-bar-question" data-round-choice-target="ends">
-                                            {{ include('form/_choice.html.twig', {id: 'rr-ends', name: 'ends', words: 'guest_registration.link.ends'|trans}, with_context: false) }}
-                                        </div>
-                                    {% endif %}
-                                    <span class="rr-bar-text"><span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint_change'|trans }}</span></span>
-                                    <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ 'round_registration.page.save'|trans }}</button>
+                        {% if registration and not choice and not waits and not view.isPaid %}
+                            {% if registration.entryFeeText %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
+                            {% if registration.paymentInstructions %}
+                                <div class="grey-tile small mb-2" data-registration-payment-instructions>
+                                    <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
+                                    {{ registration.paymentInstructions|nl2br }}
                                 </div>
-                            </form>
-                        {% endblock %}{% endembed %}
+                            {% endif %}
+                            {% if registration.entryFeeText or registration.paymentInstructions %}<p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>{% endif %}
+                        {% endif %}
+                        {% if view.onlineToken %}<p><a href="{{ path('compete_page', {token: view.onlineToken}) }}" class="btn btn-primary">{{ 'guest_registration.link.compete'|trans }}</a></p>{% endif %}
+                        {% if view.isTheOrganisers %}
+                            <p class="mb-0" data-guest-organisers>{{ 'guest_registration.refusal.ask_organiser'|trans }}</p>
+                        {% else %}
+                            <p class="small text-muted mb-0">{{ 'guest_registration.link.keep'|trans }}</p>
+                        {% endif %}
                     {% endif %}
-                    {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.link.change_person'|trans, open: refused_action == 'person', wide: true, test_id: 'guest-change-person'}} %}{% block body %}
-                        <form method="post" action="{{ form_url }}">
+
+                    <p class="mt-4 mb-0"><a class="link-button" href="{{ competition_url }}">{{ 'guest_registration.link.event_page'|trans }}</a></p>
+                </div>
+            </div>
+
+            {% if state == 'registered' and not view.isTheOrganisers %}
+                {% set event_full = registration and registration.isFull and view.isWaiting %}
+                {# All of one kind (`wide`): the lines start at one edge #}
+                <div class="fold-list gr-folds">
+                {% if choice and choice.canChange(is_open) %}
+                    {# Without a round nothing of the registration is left - unless one of theirs is over. Also asked of somebody
+                       whose payment waits for a round: giving it up ends it too #}
+                    {% set ends = (choice.mine is not empty or paid_ahead) and not choice.hasRoundsOver %}
+                    {% embed '_fold.html.twig' with {fold: {title: (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans, open: refused_action == 'rounds' or choice.mine is empty, wide: true, test_id: 'guest-change-rounds'}} %}{% block body %}
+                        <form method="post" action="{{ form_url }}"
+                              data-controller="round-choice"
+                              data-action="change->round-choice#update"
+                              {{ include('_registration_rounds_controller.html.twig', {
+                                  paid_ahead: paid_ahead and not choice.hasRoundsOver,
+                                  ends: ends ? {text: 'guest_registration.link.ends'|trans, button: 'guest_registration.link.ends_button'|trans} : null,
+                              }, with_context: false) }}>
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                            <input type="hidden" name="action" value="person">
-                            <input type="hidden" name="had_name" value="{{ person.had_name }}">
-                            <input type="hidden" name="had_country" value="{{ person.had_country }}">
-                            {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
-                            <div class="field">
-                                {{ include('form/_label.html.twig', {words: 'guest_registration.form.name'|trans, for: 'guest-name', mark: 'needed'}, with_context: false) }}
-                                <input type="text" class="form-control{% if name_error %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ person.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if name_error %} aria-invalid="true" aria-describedby="guest-name-error" autofocus{% endif %}>
-                                {% if name_error %}{{ include('form/_error.html.twig', {words: refusal|trans, id: 'guest-name-error'}, with_context: false) }}{% endif %}
+                            <input type="hidden" name="action" value="rounds">
+                            {% if not is_open or event_full %}<div class="mb-3">{{ include('_notice.html.twig', {kind: is_open ? 'waiting' : 'info', icon: is_open ? 'wait' : 'cal', text: ('round_registration.page.' ~ (is_open ? 'event_full' : 'only_give_back'))|trans, inside: true}, with_context = false) }}</div>{% endif %}
+                            {{ include('_registration_rounds_choice.html.twig', {
+                                choice: choice,
+                                registration_open: is_open,
+                                event_full: event_full,
+                                division_question: competition.registrationDivisionQuestion.value,
+                                ticked: ticked,
+                                division_id: division_id,
+                            }, with_context: false) }}
+                            <div class="rr-bar-ground" aria-hidden="true"></div>
+                            <div class="rr-bar">
+                                {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
+                                {% if ends %}
+                                    <div class="rr-bar-question" data-round-choice-target="ends">
+                                        {{ include('form/_choice.html.twig', {id: 'rr-ends', name: 'ends', words: 'guest_registration.link.ends'|trans}, with_context: false) }}
+                                    </div>
+                                {% endif %}
+                                <span class="rr-bar-text"><span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint_change'|trans }}</span></span>
+                                <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ 'round_registration.page.save'|trans }}</button>
                             </div>
-                            <div class="field">
-                                {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
-                                {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
-                            </div>
-                            <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
                         </form>
                     {% endblock %}{% endembed %}
-                    {% if view.claimToken %}
-                        {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, wide: true, test_id: 'guest-change-connect'}} %}{% block body %}
-                            <p>{{ 'guest_registration.connect.text'|trans }}</p>
-                            <a href="{{ path('participant_claim', {token: view.claimToken}) }}" class="btn btn-outline-primary" data-guest-connect>{{ 'guest_registration.connect.button'|trans }}</a>
-                        {% endblock %}{% endembed %}
-                    {% endif %}
-                    {% set paid = choice ? choice.hasPaid : view.isPaid %}
-                    {% set leave_kind = paid ? 'paid' : (view.isWaiting ? 'waitlisted' : 'reserved') %}
-                    {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', wide: true, test_id: 'guest-change-cancel'}} %}{% block body %}
-                        <form method="post" action="{{ form_url }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                            <p>{{ ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans }} {{ 'guest_registration.link.cancel_forgets'|trans }}</p>
-                            {% for payment in choice ? choice.paymentIds : [] %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
-                            <button type="submit" name="action" value="cancel" class="btn btn-delete">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
-                        </form>
-                    {% endblock %}{% endembed %}
-                    </div>
                 {% endif %}
+                {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.link.change_person'|trans, open: refused_action == 'person', wide: true, test_id: 'guest-change-person'}} %}{% block body %}
+                    <form method="post" action="{{ form_url }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                        <input type="hidden" name="action" value="person">
+                        <input type="hidden" name="had_name" value="{{ person.had_name }}">
+                        <input type="hidden" name="had_country" value="{{ person.had_country }}">
+                        {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'guest_registration.form.name'|trans, for: 'guest-name', mark: 'needed'}, with_context: false) }}
+                            <input type="text" class="form-control{% if name_error %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ person.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if name_error %} aria-invalid="true" aria-describedby="guest-name-error" autofocus{% endif %}>
+                            {% if name_error %}{{ include('form/_error.html.twig', {words: refusal|trans, id: 'guest-name-error'}, with_context: false) }}{% endif %}
+                        </div>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
+                            {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
+                    </form>
+                {% endblock %}{% endembed %}
+                {% if view.claimToken %}
+                    {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, wide: true, test_id: 'guest-change-connect'}} %}{% block body %}
+                        <p>{{ 'guest_registration.connect.text'|trans }}</p>
+                        <a href="{{ path('participant_claim', {token: view.claimToken}) }}" class="btn btn-outline-primary" data-guest-connect>{{ 'guest_registration.connect.button'|trans }}</a>
+                    {% endblock %}{% endembed %}
+                {% endif %}
+                {% set paid = choice ? choice.hasPaid : view.isPaid %}
+                {% set leave_kind = paid ? 'paid' : (view.isWaiting ? 'waitlisted' : 'reserved') %}
+                {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', wide: true, test_id: 'guest-change-cancel'}} %}{% block body %}
+                    <form method="post" action="{{ form_url }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                        <p>{{ ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans }} {{ 'guest_registration.link.cancel_forgets'|trans }}</p>
+                        {% for payment in choice ? choice.paymentIds : [] %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
+                        <button type="submit" name="action" value="cancel" class="btn btn-delete">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
+                    </form>
+                {% endblock %}{% endembed %}
+                </div>
             {% endif %}
-        </div>
+        {% endif %}
     </div>
 {% endblock %}

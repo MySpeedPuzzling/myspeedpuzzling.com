@@ -12,24 +12,20 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card my-4" data-guest-registration-sent>
-                <div class="card-body p-4">
-                    <p class="text-muted small mb-1">{{ competition.name }}</p>
-                    <h1 class="page-title mb-3">{{ title }}</h1>
-                    {% if refusal %}<div class="mb-3" role="alert" tabindex="-1" autofocus data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans, inside: true}, with_context = false) }}</div>{% endif %}
-                    <p>{{ 'guest_registration.sent.text'|trans }} <strong class="text-break">{{ email }}</strong></p>
-                    <p class="gr-next">{{ own_icon('wait', 'line', 'bi') }}<span>{{ 'guest_registration.sent.not_yet'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</span></p>
-                    <p class="small text-muted mb-1">{{ 'guest_registration.sent.nothing_came'|trans }} {{ 'guest_registration.sent.limit'|trans }}</p>
-                    <form method="post" action="{{ form_url }}" class="gr-links">
-                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                        <button type="submit" name="action" value="again" class="btn btn-link gr-link">{{ 'guest_registration.sent.again'|trans }}</button>
-                        <button type="submit" name="action" value="other" class="btn btn-link gr-link">{{ 'guest_registration.sent.other'|trans }}</button>
-                    </form>
-                    {{ include('_back_button.html.twig', {url: competition_url, title: competition.name, class: 'mt-3'}, with_context = false) }}
-                </div>
-            </div>
-        </div>
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
+
+    <div class="rr-page pb-4" data-guest-registration-sent>
+        {{ include('_page_head.html.twig', {title: title}, with_context: false) }}
+        {% if refusal %}<div role="alert" tabindex="-1" autofocus data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>{% endif %}
+
+        <p>{{ 'guest_registration.sent.text'|trans }} <strong class="text-break">{{ email }}</strong></p>
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'guest_registration.sent.not_yet'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')})}, with_context = false) }}
+        <p class="small text-muted mb-2">{{ 'guest_registration.sent.nothing_came'|trans }} {{ 'guest_registration.sent.limit'|trans }}</p>
+        {# No coral one: the next step is in their mail #}
+        <form method="post" action="{{ form_url }}" class="gr-again">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+            <button type="submit" name="action" value="again" class="btn btn-outline-secondary gr-submit">{{ 'guest_registration.sent.again'|trans }}</button>
+            <button type="submit" name="action" value="other" class="link-button link-button--quiet">{{ 'guest_registration.sent.other'|trans }}</button>
+        </form>
     </div>
 {% endblock %}

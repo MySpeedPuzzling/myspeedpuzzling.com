@@ -11,17 +11,12 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: competition_url},
-        {label: over ? 'competition.join.i_was_there'|trans : 'competition.join.title'|trans({'%competitionName%': ''})},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
-    <div class="pb-4">
-        <h1 class="page-title">{{ page_title }}</h1>
+    <div class="rr-page pb-4">
+        {{ include('_page_head.html.twig', {title: page_title}, with_context: false) }}
 
-        <div class="p-4 mt-4 shadow mx-auto" style="max-width: 500px;">
+        <div class="card"><div class="card-body p-4">
             {% if not managed or not_connected_participants is not empty %}
             <p class="mb-3">{{ 'competition.join.picker_description'|trans }}</p>
             {% if same_name_count|default(0) > 1 and profile.playerName is not null %}
@@ -37,7 +32,7 @@
                 {% if managed %}
                     <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
                 {% endif %}
-                <div class="mb-3">
+                <div class="mb-3 rr-name-field">
                     <select name="participant_id" class="form-select" required
                             data-controller="country-autocomplete symfony--ux-autocomplete--autocomplete">
                         <option value="">{{ 'competition.join.select_name'|trans }}</option>
@@ -63,12 +58,12 @@
                 {% endif %}
 
                 {% if claims_need_approval|default(false) %}
-                    <button type="submit" class="btn btn-primary w-100" data-claim-submit="ask">
+                    <button type="submit" class="btn btn-primary gr-submit" data-claim-submit="ask">
                         <i class="bi bi-send me-1"></i>{{ 'participant_linking.join.ask_organiser'|trans }}
                     </button>
                     <p class="form-text small mb-0 mt-2">{{ 'participant_linking.join.privacy'|trans }}</p>
                 {% else %}
-                    <button type="submit" class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-primary gr-submit">
                         <i class="bi bi-check-lg me-1"></i>{{ (over ? 'participant_linking.find.this_is_me' : 'competition.join.connect_confirm')|trans }}
                     </button>
                 {% endif %}
@@ -82,7 +77,7 @@
                         <p class="text-muted small mb-2">{{ 'competition.join.not_on_list'|trans }}</p>
                     {% endif %}
                     {% if competition.registrationByRound %}
-                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}|merge(registration.isRegistered ? {not_on_list: 1} : {})) }}" class="btn btn-outline-primary w-100" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
+                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}|merge(registration.isRegistered ? {not_on_list: 1} : {})) }}" class="btn btn-outline-primary gr-submit" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
                     {% else %}
                         {{ include('_competition_registration_confirm.html.twig') }}
                     {% endif %}
@@ -94,11 +89,11 @@
 
                 <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}">
                     <input type="hidden" name="self_join" value="1">
-                    <button type="submit" class="btn btn-outline-secondary w-100">
+                    <button type="submit" class="btn btn-outline-secondary gr-submit">
                         <i class="bi bi-person-plus me-1"></i>{{ (over ? 'competition.join.add_me_as' : 'competition.join.join_as')|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.value : ''}) }}
                     </button>
                 </form>
             {% endif %}
-        </div>
+        </div></div>
     </div>
 {% endblock %}

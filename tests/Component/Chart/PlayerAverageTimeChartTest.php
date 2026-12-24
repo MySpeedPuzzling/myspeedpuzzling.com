@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 
 /**
@@ -47,7 +46,7 @@ final class PlayerAverageTimeChartTest extends KernelTestCase
 
         $chart->pieces = 500;
         self::assertSame(
-            ['all', ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
+            [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
             array_keys($chart->availableBrands()),
         );
         self::assertStringEndsWith('(8)', $chart->availableBrands()[ManufacturerFixture::MANUFACTURER_RAVENSBURGER]);
@@ -55,7 +54,7 @@ final class PlayerAverageTimeChartTest extends KernelTestCase
         $chart = $this->chart(PlayerFixture::PLAYER_PRIVATE);
         $chart->pieces = 1000;
         self::assertSame(
-            ['all', ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
+            [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
             array_keys($chart->availableBrands()),
         );
     }
@@ -66,7 +65,7 @@ final class PlayerAverageTimeChartTest extends KernelTestCase
         $chart->pieces = 500;
         $chart->brand = ManufacturerFixture::MANUFACTURER_TREFL;
 
-        self::assertCount(3, $chart->availableBrands());
+        self::assertCount(2, $chart->availableBrands());
     }
 
     public function testOnlyFirstTriesCountsFirstTries(): void
@@ -87,17 +86,17 @@ final class PlayerAverageTimeChartTest extends KernelTestCase
         $chart = $this->chart($playerId);
 
         self::assertSame([], $chart->availablePieces());
-        self::assertSame(['all'], array_keys($chart->availableBrands()));
+        self::assertSame([], $chart->availableBrands());
         self::assertSame(500, $chart->getPieces());
     }
 
     public function testBothFiltersCostOneStatement(): void
     {
+        // The usual piece count, read when the card starts, comes from the same one
         $chart = $this->chart(PlayerFixture::PLAYER_REGULAR);
 
         /** @var DebugDataHolder $debugDataHolder */
         $debugDataHolder = self::getContainer()->get('doctrine.debug_data_holder');
-        $debugDataHolder->reset();
 
         $chart->availablePieces();
         $chart->availableBrands();
@@ -116,9 +115,9 @@ final class PlayerAverageTimeChartTest extends KernelTestCase
         $chart = new PlayerAverageTimeChart(
             $container->get(ChartBuilderInterface::class),
             $container->get(GetPlayerChartData::class),
-            $container->get(TranslatorInterface::class),
         );
         $chart->playerId = $playerId;
+        $chart->startWithTheUsualPieces();
 
         return $chart;
     }

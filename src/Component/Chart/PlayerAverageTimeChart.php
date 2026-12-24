@@ -8,12 +8,15 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetPlayerChartData;
 use SpeedPuzzling\Web\Results\PlayerSoloCounts;
 use SpeedPuzzling\Web\Value\ChartTimePeriodType;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 #[AsLiveComponent]
 final class PlayerAverageTimeChart
@@ -23,8 +26,9 @@ final class PlayerAverageTimeChart
     #[LiveProp]
     public null|string $playerId = null;
 
+    /** A brand's id, '' = every brand */
     #[LiveProp(writable: true)]
-    public null|string $brand = 'all';
+    public null|string $brand = '';
 
     #[LiveProp(writable: true)]
     public string $interval = 'month';
@@ -35,24 +39,109 @@ final class PlayerAverageTimeChart
     #[LiveProp(writable: true)]
     public bool $onlyFirstTries = false;
 
-    /** @var array<int>|null */
-    public null|array $availablePieces = null;
+    /** The piece count the player solves the most: the chart starts with it, another one is a filter */
+    #[LiveProp]
+    public int $usualPieces = 500;
 
-    private null|PlayerSoloCounts $soloCounts = null;
+    /** @var array<string, PlayerSoloCounts> */
+    private array $soloCounts = [];
+
+    private null|Chart $chart = null;
 
     public function __construct(
         readonly private ChartBuilderInterface $chartBuilder,
         readonly private GetPlayerChartData $getPlayerChartData,
-        readonly private TranslatorInterface $translator,
     ) {
+    }
+
+    #[PostMount]
+    public function startWithTheUsualPieces(): void
+    {
+        $this->usualPieces = $this->soloCounts()->piecesCounts(null)[0] ?? 500;
+        $this->pieces ??= $this->usualPieces;
+    }
+
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        if ($filter === 'first') {
+            $this->onlyFirstTries = $this->onlyFirstTries === false;
+        }
+    }
+
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter): void
+    {
+        match ($filter) {
+            'pieces' => $this->pieces = $this->usualPieces,
+            'brand' => $this->brand = '',
+            'period' => $this->interval = 'month',
+            default => null,
+        };
+    }
+
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->pieces = $this->usualPieces;
+        $this->brand = '';
+        $this->interval = 'month';
+        $this->onlyFirstTries = false;
+    }
+
+    /**
+     * Only what can change this chart: none while the player has no times for it
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        $brands = $this->availableBrands();
+        $brand = $this->brandId();
+        $isAnyOn = $this->getPieces() !== $this->usualPieces || $brand !== null || $this->interval === 'week' || $this->onlyFirstTries;
+        $hasTimes = $isAnyOn || $this->hasTimes();
+        $pills = [];
+
+        if ($this->getPieces() !== $this->usualPieces) {
+            $pills[] = FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => (string) $this->getPieces()]);
+        } elseif (count($this->availablePieces()) > 1) {
+            $pills[] = FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces');
+        }
+
+        if ($brand !== null) {
+            $pills[] = isset($brands[$brand])
+                ? FilterPill::chosen('brand', 'brand', $brands[$brand], isName: true)
+                : FilterPill::chosen('brand', 'brand', 'forms.brand');
+        } elseif ($hasTimes && count($brands) > 1) {
+            $pills[] = FilterPill::opens('brand', 'brand', 'forms.brand');
+        }
+
+        if ($hasTimes) {
+            $pills[] = new FilterPill('first', 'first', 'only_first_tries_filter', $this->onlyFirstTries);
+            $pills[] = $this->interval === 'week'
+                ? FilterPill::chosen('period', 'period', 'average_time_chart.per_week')
+                : FilterPill::opens('period', 'period', 'records.filters.period');
+        }
+
+        return $pills;
+    }
+
+    public function hasTimes(): bool
+    {
+        return ($this->getChart()->getData()['labels'] ?? []) !== [];
     }
 
     public function getChart(): Chart
     {
+        return $this->chart ??= $this->drawChart();
+    }
+
+    private function drawChart(): Chart
+    {
         $chartData = [];
         $labels = [];
         $period = $this->interval === 'month' ? ChartTimePeriodType::Month : ChartTimePeriodType::Week;
-        $brand = Uuid::isValid($this->brand ?? '') ? $this->brand : null;
+        $brand = $this->brandId();
 
         $playerId = $this->playerId;
         assert($playerId !== null);
@@ -112,66 +201,39 @@ final class PlayerAverageTimeChart
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string> brand id => name with the number of solves
      */
     public function availableBrands(): array
     {
-        $brandChoices = [
-            'all' => $this->translator->trans('statistics.all_brands'),
-        ];
-
-        $brands = $this->soloCounts()->brands($this->getPieces());
-
-        foreach ($brands as $brandId => $brandName) {
-            $brandChoices[$brandId] = $brandName;
-        }
-
-        return $brandChoices;
+        return $this->soloCounts()->brands($this->getPieces());
     }
 
     /**
-     * @return array<int>
+     * @return list<int>
      */
     public function availablePieces(): array
     {
-        if ($this->availablePieces === null) {
-            $brand = Uuid::isValid($this->brand ?? '') ? $this->brand : null;
+        return $this->soloCounts()->piecesCounts($this->brandId());
+    }
 
-            $this->availablePieces = $this->soloCounts()->piecesCounts($brand);
-        }
-
-        return $this->availablePieces;
+    private function brandId(): null|string
+    {
+        return Uuid::isValid($this->brand ?? '') ? $this->brand : null;
     }
 
     /**
-     * Both filters' counts from one statement, read once per render (the props are final by then)
+     * Both filters' counts from one statement, read once for all solves or the first tries
      */
     private function soloCounts(): PlayerSoloCounts
     {
-        if ($this->soloCounts === null) {
-            $playerId = $this->playerId;
-            assert($playerId !== null);
+        $playerId = $this->playerId;
+        assert($playerId !== null);
 
-            $this->soloCounts = $this->getPlayerChartData->soloCounts($playerId, $this->onlyFirstTries);
-        }
-
-        return $this->soloCounts;
+        return $this->soloCounts[$this->onlyFirstTries ? 'first' : 'all'] ??= $this->getPlayerChartData->soloCounts($playerId, $this->onlyFirstTries);
     }
 
     public function getPieces(): int
     {
-        if ($this->pieces !== null) {
-            return $this->pieces;
-        }
-
-        $availablePieces = $this->availablePieces();
-
-        if (count($availablePieces) > 0) {
-            $this->pieces = $availablePieces[array_key_first($availablePieces)];
-        } else {
-            $this->pieces = 500;
-        }
-
-        return $this->pieces;
+        return $this->pieces ?? $this->usualPieces;
     }
 }

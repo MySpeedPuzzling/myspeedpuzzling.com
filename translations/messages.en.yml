@@ -8766,6 +8766,7 @@ average_time_chart:
     per_week: "Per week"
     heading_month: "%pieces% pieces average time per month"
     heading_week: "%pieces% pieces average time per week"
+    not_enough: "Not enough times for this chart yet."
 
 private_profile_viewers:
     title: "Who can see my profile"

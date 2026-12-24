@@ -15,16 +15,20 @@
     "rating_history_frame": 1,
     "chart": {
         "heading": [
-            "500 pieces average time per month"
+            "500 pieces average time per month",
+            "Filters"
         ],
         "pieces": [
             "1000",
             "1500",
             "500"
         ],
-        "brands": [
-            "018d0002-0000-0000-0000-000000000001 = Ravensburger (5)",
-            "all = All Brands"
+        "brands": [],
+        "filters": [
+            "filter-all",
+            "filter-pieces",
+            "filter-first",
+            "filter-period"
         ],
         "locked": 0,
         "canvas": 1

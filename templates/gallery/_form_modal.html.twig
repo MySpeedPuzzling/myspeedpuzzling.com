@@ -1,15 +1,16 @@
 {#
     "New gallery" / "Edit gallery" in the page's modal (NewGalleryController, EditGalleryController - Turbo-Frame:
-    modal-frame) - docs/features/galleries.md §6.7: on iOS (and a phone's web) a sheet (`data-modal-sheet`), on Android a
-    full-screen dialog (`data-modal-fullscreen` → `.modal-fullscreen`, dynamic_modal_controller.js) with × and Save in its
-    top bar; system Back closes it first (native_overlay_controller.js sees `.modal.show`).
+    modal-frame) - docs/features/galleries.md §6.7: on iOS (and a phone's web) from the bottom and as high as its fields
+    (DESIGN.md "The Window Rule"), on Android a full-screen dialog (`data-modal-fullscreen` → `.modal-fullscreen`,
+    dynamic_modal_controller.js) with × and Save in its top bar; system Back closes it first
+    (native_overlay_controller.js sees `.modal.show`).
 
     Variables: form, form_action, editing, gallery_title, lock, albums, results_count, must_confirm, owner_is_private
 #}
 {% set fullscreen = is_android() %}
 {% set submit_label = must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' : 'data-modal-sheet' }} data-testid="gallery-form-modal">
+    <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' }} data-testid="gallery-form-modal">
         {% if lock.isLocked() %}
             <div class="modal-header">
                 <h5 class="modal-title">{{ 'gallery.form.new_title'|trans }}</h5>

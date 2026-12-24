@@ -181,6 +181,13 @@ final class AlbumFlowTest extends WebTestCase
         // New gallery with the picked finish, from the modal: it closes and the new gallery opens
         $new = $browser->request('GET', '/en/my-galleries/new?results=' . PuzzleSolvingTimeFixture::TIME_08, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertStringContainsString('1 finish goes into it.', $new->text());
+        // As high as its fields on a phone; Android keeps its full screen with the button in the top bar
+        self::assertCount(1, $new->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet]):not([data-modal-fullscreen]) .modal-footer [data-testid="gallery-form-submit"]'));
+        $android = $browser->request('GET', '/en/my-galleries/new', server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]',
+        ]);
+        self::assertCount(1, $android->filter('turbo-frame#modal-frame > [data-modal-fullscreen] .modal-header [data-testid="gallery-form-submit"]'));
         $form = $new->filter('[data-testid="gallery-form-submit"]')->form();
         $form['gallery_form[title]'] = 'Second';
         $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);

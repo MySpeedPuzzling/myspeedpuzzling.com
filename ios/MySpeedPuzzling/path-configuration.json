@@ -837,6 +837,7 @@
                 "^/ja/manage-round-results/[^/?]+/export/[^/?]+(?:\\?.*)?$",
                 "^/fr/manage-round-results/[^/?]+/export/[^/?]+(?:\\?.*)?$",
                 "^/de/manage-round-results/[^/?]+/export/[^/?]+(?:\\?.*)?$",
+                "^/program/[^/?]+(?:\\?.*)?$",
                 "^/online-souteze/[^/?]+/odkazy\\.csv(?:\\?.*)?$",
                 "^/en/online-competitions/[^/?]+/links\\.csv(?:\\?.*)?$",
                 "^/es/online-competitions/[^/?]+/links\\.csv(?:\\?.*)?$",

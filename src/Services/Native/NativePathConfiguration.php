@@ -359,6 +359,8 @@ final readonly class NativePathConfiguration
         'round_seating_print',
         'competition_name_tags',
         'online_links_qr_sheet',
+        // The Broadcast's program page for OBS: standalone, no Turbo - an OBS browser source opens it, never the apps
+        'online_program',
     ];
 
     /**

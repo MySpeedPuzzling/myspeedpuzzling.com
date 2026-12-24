@@ -1,8 +1,13 @@
-{# Parameters: avatar (string|null), size (int, default 48), class (string, default '') #}
+{#
+    Parameters: avatar (string|null), size (int, default 48), class (string, default ''),
+    hidden (bool, default false): a private player the viewer may not see - the shared hat, no picture
+#}
 {% set size = size|default(48) %}
 {% set class = class|default('') %}
 
-{% if avatar %}
+{% if hidden|default(false) %}
+    {{ include('_player_avatar.html.twig', {hidden: true, avatar_pixels: size, avatar_class: class}, with_context = false) }}
+{% elseif avatar %}
     <img src="{{ avatar|thumbnail('puzzle_small') }}" alt="" class="rounded-circle flex-shrink-0 {{ class }}" style="width: {{ size }}px; height: {{ size }}px; min-width: {{ size }}px; min-height: {{ size }}px; object-fit: cover;">
 {% else %}
     <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 {{ class }}" style="width: {{ size }}px; height: {{ size }}px; min-width: {{ size }}px; min-height: {{ size }}px;">

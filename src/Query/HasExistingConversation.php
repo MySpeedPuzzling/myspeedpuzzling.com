@@ -36,4 +36,37 @@ SQL;
 
         return is_numeric($result) && (int) $result > 0;
     }
+
+    /**
+     * Has $playerId taken part in a conversation with $viewerId: accepted it, or written a message of their own. A request
+     * they never answered does not count, whoever sent it.
+     */
+    public function withPartOf(string $playerId, string $viewerId): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM conversation
+    WHERE (
+        (initiator_id = :viewer AND recipient_id = :player)
+        OR (initiator_id = :player AND recipient_id = :viewer)
+    )
+    AND (
+        status = :accepted
+        OR EXISTS (
+            SELECT 1 FROM chat_message
+            WHERE chat_message.conversation_id = conversation.id AND chat_message.sender_id = :player
+        )
+    )
+)
+SQL;
+
+        return $this->database
+            ->executeQuery($query, [
+                'viewer' => $viewerId,
+                'player' => $playerId,
+                'accepted' => ConversationStatus::Accepted->value,
+            ])
+            ->fetchOne() === true;
+    }
 }

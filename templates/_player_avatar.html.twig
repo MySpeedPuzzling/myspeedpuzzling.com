@@ -11,11 +11,12 @@
       - country_code (null|string), country_name (null|string, optional)
       - hidden (bool, optional): private player the viewer may not see
       - size (string, optional): '' (28 px), 'sm' (22 px), 'xs' (20 px), 'lg' (34 px), 'xl' (64 - 96 px, player header)
+      - avatar_pixels (int, optional), avatar_class (string, optional): the hat at a size of its own (messaging/_avatar.html.twig)
 #}
 {%- set hidden = hidden|default(false) -%}
-<span class="lb-avatar{{ size|default('') ? ' lb-avatar-' ~ size }}">
+<span class="lb-avatar{{ size|default('') ? ' lb-avatar-' ~ size }}{{ avatar_class|default('') ? ' ' ~ avatar_class }}"{% if avatar_pixels|default(null) %} style="display: block; width: {{ avatar_pixels }}px; height: {{ avatar_pixels }}px;"{% endif %}>
     {%- if hidden -%}
-        <span class="lb-avatar-img lb-avatar-private"><i class="bi bi-incognito"></i></span>
+        <span class="lb-avatar-img lb-avatar-private"{% if avatar_pixels|default(null) %} style="font-size: {{ (avatar_pixels * 0.45)|round }}px;"{% endif %}><i class="bi bi-incognito"></i></span>
     {%- elseif avatar -%}
         <img class="lb-avatar-img" src="{{ avatar|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">
     {%- elseif country_code -%}

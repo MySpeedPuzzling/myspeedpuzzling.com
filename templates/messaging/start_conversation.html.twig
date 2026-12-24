@@ -4,7 +4,7 @@
 
 {% block title %}
     {% if conversation is defined and conversation is not null %}
-        {{ 'messaging.conversation_with'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}
+        {{ 'messaging.conversation_with'|trans({'%name%': recipient.name}) }}
     {% else %}
         {{ 'messaging.new_message'|trans }}
     {% endif %}
@@ -24,10 +24,10 @@
                  data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
                  data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
                 <div class="card-header d-flex align-items-center" style="background-color: var(--cz-gray-200);">
-                    {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
+                    {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
                     <div>
                         <a href="{{ path('player_profile', {playerId: recipient.playerId}) }}" class="fw-bold text-decoration-none">
-                            {{ player_display_name(recipient.playerName, recipient.code) }}
+                            {{ recipient.name }}
                         </a>
                         {% if recipient.country %}
                             <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
@@ -94,7 +94,7 @@
 
                         <div class="text-center py-3 text-muted">
                             {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
-                            <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}</p>
+                            <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': recipient.name}) }}</p>
                         </div>
                     {% elseif conversation.status.value == 'accepted' %}
                         {% if messages is empty %}
@@ -134,9 +134,9 @@
                 <div class="card-body">
                     {% if recipient is defined %}
                         <div class="d-flex align-items-center mb-3">
-                            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
+                            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
                             <div>
-                                <strong>{{ player_display_name(recipient.playerName, recipient.code) }}</strong>
+                                <strong>{{ recipient.name }}</strong>
                                 {% if recipient.country %}
                                     <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
                                 {% endif %}

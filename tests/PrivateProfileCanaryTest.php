@@ -3464,6 +3464,83 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "New message" to her, as a page and in the window: an unwritten or unanswered message is not a conversation, so a
+     * stranger writes to "Hidden Puzzler #CODE" - also when the message is refused and while their request waits. The friend
+     * is told her name, and so is a stranger she has written to herself.
+     */
+    public function testANewMessageNamesHerOnlyToTheFriendOrOnceSheWroteHerself(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg', country = 'is' WHERE id = :id", ['id' => self::OWNER]);
+        $url = '/en/messages/new/' . self::OWNER;
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        $stranger = self::STRANGERS['member'];
+
+        $assertMasked = static function (string $html, string $where): void {
+            self::assertStringContainsString('Hidden Puzzler #PLAYER2', $html, $where);
+
+            foreach ([self::OWNER_NAME, 'jane-avatar', 'fi-is'] as $canary) {
+                self::assertStringNotContainsString($canary, $html, "$where shows a stranger \"$canary\"");
+            }
+        };
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        foreach (['page' => [], 'window' => $window] as $where => $server) {
+            $html = $this->get($browser, $url, $server);
+
+            foreach ([self::OWNER_NAME, 'jane-avatar', 'fi-is'] as $canary) {
+                self::assertStringContainsString($canary, $html, "No canary: her friend's $where");
+            }
+        }
+
+        foreach (self::STRANGERS as $who => $strangerId) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $strangerId);
+
+            foreach (['page' => [], 'window' => $window] as $where => $server) {
+                $html = $this->get($browser, $url, $server);
+                $assertMasked($html, "The $where of a $who");
+                self::assertCount(1, (new Crawler($html))->filter('.lb-avatar-private'), "The $where of a $who has the hat instead of a picture");
+            }
+
+            $browser->request('POST', $url, ['message' => ' ']);
+            self::assertResponseStatusCodeSame(422);
+            $assertMasked((string) $browser->getResponse()->getContent(), "The refused page of a $who");
+        }
+
+        // The stranger's request waits for her: she has not taken part in anything
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, $stranger);
+        $browser->request('POST', $url, ['message' => 'Would you like to puzzle together?']);
+        self::assertResponseRedirects();
+        $waiting = $this->get($browser, $url);
+        self::assertStringContainsString('Would you like to puzzle together?', $waiting);
+        $assertMasked($waiting, 'The page with an unanswered request');
+        $assertMasked($this->get($browser, $url, $window), 'The window with an unanswered request');
+
+        // She accepts: from now on it is a conversation
+        $connection->executeStatement(
+            "UPDATE conversation SET status = 'accepted' WHERE initiator_id = :stranger AND recipient_id = :her",
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+
+        // Without having accepted anything, a message of her own is enough
+        $connection->executeStatement(
+            "UPDATE conversation SET status = 'ignored', initiator_id = :her, recipient_id = :stranger WHERE initiator_id = :stranger AND recipient_id = :her",
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        $assertMasked($this->get($browser, $url), 'The page with a conversation she wrote nothing in');
+        $connection->executeStatement(
+            'UPDATE chat_message SET sender_id = :her WHERE sender_id = :stranger AND conversation_id IN (SELECT id FROM conversation WHERE initiator_id = :her AND recipient_id = :stranger)',
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+    }
+
+    /**
      * @param string $folder the path's folder - production stores `players/<the player who added it>/…`
      */
     private function galleryPhotos(Connection $connection, string $timeId, string $prefix, string $folder = 'p'): void

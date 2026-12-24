@@ -12,7 +12,7 @@
     <section class="ns-section">
         <div class="ns-group" data-testid="settings-apps-list">
             {% for consent in oauth2_consents %}
-                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_oauth2_consent', {consentId: consent.id}) }}" data-turbo-confirm="{{ 'edit_profile.revoke_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.revoke_access'|trans }}">
+                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_oauth2_consent', {consentId: consent.id}) }}" data-turbo-confirm="{{ 'edit_profile.revoke_confirm'|trans({'%name%': consent.clientName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.revoke_access'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('revoke_oauth2_consent_' ~ consent.id) }}">
                     <span class="ns-row-main">
                         <span class="ns-row-label">{{ consent.clientName }}</span>

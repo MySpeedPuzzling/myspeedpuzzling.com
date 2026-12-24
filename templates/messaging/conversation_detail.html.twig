@@ -32,7 +32,7 @@
         </a>
 
         <div class="dropdown flex-shrink-0">
-            <button class="btn btn-sm btn-icon btn-outline-secondary conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
+            <button class="btn btn-sm btn-icon btn-outline-secondary btn-hit conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: player_display_name(other_player.name, other_player.code), picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
@@ -195,7 +195,7 @@
     <div class="modal fade" id="reportConversationModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form action="{{ path('report_conversation', {conversationId: conversation.id}) }}" method="post" data-turbo-confirm="{{ 'messaging.report_confirm'|trans }}" data-native-confirm-button="{{ 'messaging.report'|trans }}">
+                <form action="{{ path('report_conversation', {conversationId: conversation.id}) }}" method="post">
                     <div class="modal-header">
                         <h5 class="modal-title">{{ 'messaging.report_conversation'|trans }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

@@ -168,7 +168,11 @@
                             class="btn btn-delete stopwatch-reset-link"
                             data-action="stopwatch#reset"
                             {%- if is_native_app() %}
-                            data-stopwatch-confirm-param="{{ 'stopwatch.delete_confirm'|trans }}"
+                            {# The app's own box; the last three name its button (ios FrameGuard.swift ConfirmHints) #}
+                            data-stopwatch-confirm-param="{{ 'stopwatch.reset_confirm'|trans }}"
+                            data-turbo-confirm="{{ 'stopwatch.reset_confirm'|trans }}"
+                            data-native-confirm-style="destructive"
+                            data-native-confirm-button="{{ 'stopwatch.reset'|trans }}"
                             {%- endif %}
                         >
                             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.reset'|trans }}

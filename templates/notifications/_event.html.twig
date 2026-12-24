@@ -76,7 +76,7 @@
     {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('conversation_detail', {conversationId: n.conversationId}) }}" data-row-link-target="link">{{ 'partner_finder.notification.open_chat'|trans }}</a>{%- endset -%}
     {%- set image = about_puzzle ? n.conversationPuzzleImage : null -%}
 {%- elseif n.isModeratorRoleNotification -%}
-    {%- set who = {name: null, icon: 'shield', tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
+    {%- set who = {name: null, icon: type == 'ModeratorRoleRevoked' ? 'bi-shield-x' : 'shield', tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
     {%- set words = {ModeratorInvitationReceived: 'invited', ModeratorRoleGranted: 'granted', ModeratorRoleRevoked: 'revoked'}[type] -%}
     {%- set text = ('notifications.moderator_role.' ~ words)|trans -%}
     {%- if type == 'ModeratorInvitationReceived' -%}

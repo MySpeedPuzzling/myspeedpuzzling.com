@@ -85,6 +85,12 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
         font-variant-numeric: tabular-nums;
     }
 
+    // The middle of the words, not of their small letters
+    .label-count--unread {
+        position: relative;
+        top: -1px;
+    }
+
     .seg-switch--fit & {
         padding: 0 .875rem;
     }

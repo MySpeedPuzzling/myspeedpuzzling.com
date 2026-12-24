@@ -121,8 +121,9 @@ SELECT
                 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
                 WHERE crp.round_id = r.id
             )
-        ) ORDER BY w.position, r.starts_at, r.id)
+        ) ORDER BY w.position, r.starts_at, r.id, night_division.position NULLS FIRST, lwr.id)
         FROM league_week_round lwr
+        LEFT JOIN league_division night_division ON night_division.id = lwr.league_division_id
         INNER JOIN league_week w ON w.id = lwr.week_id
         INNER JOIN competition_round r ON r.id = lwr.round_id
         INNER JOIN competition c ON c.id = r.competition_id

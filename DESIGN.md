@@ -269,6 +269,7 @@ not fit on a phone is a round button with only its icon. The label says what hap
   never squeeze it. The second button stays white while its list is open.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
   window whose own answer it is ("Remove from Wish List").
+- On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 
 **The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our

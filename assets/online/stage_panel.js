@@ -358,8 +358,12 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const puzzleBox = make('div', 'compete-live-stage__puzzles');
         puzzleBox.setAttribute('aria-label', t('stage_live_puzzles'));
         const liveResults = make('section', 'compete-live-stage__live-results');
+        // A guest standing in the call alone: their own page draws nobody (never their own camera) - it says so instead
+        const alone = make('p', 'compete-live-stage__words compete-live-stage__alone');
+        alone.textContent = t('stage_only_you');
+        alone.hidden = true;
 
-        return { card, main, tiles, caption, line, watch, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null, prompt, promptTitle, promptTruth, promptActions, promptInvite: null };
+        return { card, main, tiles, caption, line, watch, videoBox, live, puzzleBox, liveResults, alone, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null, prompt, promptTitle, promptTruth, promptActions, promptInvite: null };
     };
 
     const button = (label, className, onClick) => {
@@ -736,8 +740,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
             if (kind === 'live' || kind === 'call') {
                 // One structure for the whole scene: the hosts' box and the puzzle box stay (their videos keep playing)
-                if (parts.videoBox.parentNode !== parts.live || parts.puzzleBox.parentNode !== parts.live) {
-                    parts.live.replaceChildren(parts.videoBox, parts.puzzleBox, parts.liveResults);
+                if (parts.videoBox.parentNode !== parts.live || parts.puzzleBox.parentNode !== parts.live || parts.alone.parentNode !== parts.live) {
+                    parts.live.replaceChildren(parts.alone, parts.videoBox, parts.puzzleBox, parts.liveResults);
                 }
 
                 if (parts.live.parentNode !== parts.main) {
@@ -792,7 +796,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         if (layout.main?.kind === 'live' || isCall) {
-            drawLive(layout);
+            drawLive(layout, onlyMe);
         } else {
             parts.videoBox.hidden = false;
         }
@@ -867,11 +871,12 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     };
 
     // The Live scene and the call: the boxes say what they hold (the page's CSS lays them out), the results under or beside them
-    const drawLive = (layout) => {
+    const drawLive = (layout, onlyMe = false) => {
         const cameras = layout.main?.kind === 'call' ? layout.main.people.length : layout.tiles.length;
         parts.live.dataset.hosts = String(cameras);
         parts.live.dataset.puzzles = String(layout.puzzles.length);
         parts.videoBox.hidden = cameras === 0;
+        parts.alone.hidden = !(onlyMe && layout.main?.kind === 'call' && cameras === 0);
         parts.puzzleBox.hidden = layout.puzzles.length === 0;
 
         const rows = stageResults(board, (id) => people?.personById?.(id) ?? null);

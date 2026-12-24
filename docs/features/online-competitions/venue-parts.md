@@ -1731,7 +1731,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   Bring disabled with "Camera not set up" below and on hover for somebody whose phone never got ready in the round or
   is offline (`participantView()` readiness / online, `stageTileView()` `noCamera`; staying = unknown = Bring).
 - **Never "Someone" for yourself**: a guest alone on the stage reads "You're the only one on the stage." on their own
-  page (`stage_only_you`). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
+  page (`stage_only_you`) - in the call too, where the cameras would be (`compete-live-stage__alone`; their own page
+  draws no tile of them). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
   (`compete_video_page.js` `loungeCameras()`; the runtime keeps their camera for the stage's tile, one voice per
   identity - the hosts' `LoungeSound` plays the stage's voices and leaves them out of the Lounge's).
 - **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the

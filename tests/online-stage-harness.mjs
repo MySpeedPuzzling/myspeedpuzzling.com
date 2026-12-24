@@ -456,6 +456,21 @@ const scenarios = {
         assert.ok(alone.element.find((node) => node.textContent === 'stage_only_you'), 'their own page: "You\'re the only one on the stage"');
         assert.equal(alone.element.find((node) => node.textContent === 'stage_people_on'), null, 'never "Someone" for themselves');
         alone.panel.unmount();
+
+        // 2026-12-24 walk: in the hall the Stage is a call - their own page draws nobody there, so the call says it itself
+        const inCall = setUpPanel({
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], guests: ['abc'], spotlight: [{ kind: 'participant', id: 'ABC', video: 'p:own' }] }), me: { invite: null, audience: 1 } }],
+        });
+        inCall.context.participantId = 'abc';
+        inCall.context.tc = (key, count) => `${key}:${count}`;
+        inCall.panel.mount(inCall.element, inCall.context);
+        await inCall.timers.advance(0);
+        const callCard = inCall.element.find((node) => String(node.className ?? '').includes('compete-live-stage') && node.dataset?.main !== undefined);
+        assert.equal(callCard?.dataset.main, 'call', 'the call, as on a real phone');
+        const aloneLine = inCall.element.find((node) => String(node.className ?? '').includes('compete-live-stage__alone'));
+        assert.equal(aloneLine?.textContent, 'stage_only_you');
+        assert.equal(aloneLine?.hidden, false, '"You\'re the only one on the stage" where the cameras would be');
+        inCall.panel.unmount();
     },
 
     // Coordinator after the walk of #1398: a device that never got ready can't go on air - never "everyone sees you" there

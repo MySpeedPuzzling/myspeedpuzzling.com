@@ -364,6 +364,13 @@
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
+// A guest alone in the call: their line stands where the cameras would (stage_panel.js `alone`)
+.compete-live-stage__live > .compete-live-stage__alone {
+    grid-area: hosts;
+    padding: 0.75rem;
+    text-align: center;
+}
+
 .compete-live-stage__live > .compete-live-stage__video .compete-video-tile,
 .compete-live-stage__puzzles .compete-video-tile {
     aspect-ratio: 16 / 9;

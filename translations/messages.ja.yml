@@ -4160,7 +4160,7 @@ badges:
     "new_holder_code_help": "登録ユーザーの場合は#コード（例：#ABC123）を使用してください。未登録の方の場合は名前を入力してください。"
     "new_holder_code_placeholder": "#ABC123 または 田中太郎"
     "notes": "メモ"
-    "notes_placeholder": "この貸出に関するオプションのメモ..."
+    "notes_placeholder": "この貸出に関するメモ..."
     "owner_code": "所有者のプレイヤーコードまたは名前"
     "owner_code_help": "登録ユーザーの場合は#コード（例：#ABC123）を使用してください。未登録の方の場合は名前を入力してください。"
     "owner_code_placeholder": "#ABC123 または 田中太郎"

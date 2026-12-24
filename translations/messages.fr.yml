@@ -4210,7 +4210,7 @@ competition_referees:
     "owner_code_help": "Pour les utilisateurs enregistrés utilisez #code (par ex. #ABC123). Pour les personnes non enregistrées entrez simplement leur nom."
     "owner_code_placeholder": "#ABC123 ou Jean Dupont"
     "notes": "Notes"
-    "notes_placeholder": "Notes optionnelles sur ce prêt..."
+    "notes_placeholder": "Notes sur ce prêt..."
     "new_holder_code": "Code joueur ou nom du nouveau détenteur"
     "new_holder_code_help": "Pour les utilisateurs enregistrés utilisez #code (par ex. #ABC123). Pour les personnes non enregistrées entrez simplement leur nom."
     "new_holder_code_placeholder": "#ABC123 ou Jean Dupont"

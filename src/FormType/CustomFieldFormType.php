@@ -50,7 +50,8 @@ final class CustomFieldFormType extends AbstractType
                 'label' => 'my_fields.form.choices',
                 'help' => 'my_fields.form.choices_help',
                 'required' => false,
-                'field_mark' => FieldMark::None, // needed for "One of a list" alone, the help says so
+                // Beside the type: needed for "One of a list" alone, the help says so. Without it the field is one of a list
+                'field_mark' => $options['with_type'] === true ? FieldMark::None : FieldMark::Needed,
                 'help_stays' => true,
                 'attr' => [
                     'rows' => 4,

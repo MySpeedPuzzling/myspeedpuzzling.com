@@ -4049,7 +4049,7 @@ recap_progress:
     "owner_code_help": "Pro registrované uživatele použijte #kód (např. #ABC123). Pro neregistrované osoby zadejte jejich jméno."
     "owner_code_placeholder": "#ABC123 nebo Jan Novák"
     "notes": "Poznámky"
-    "notes_placeholder": "Volitelné poznámky k půjčce..."
+    "notes_placeholder": "Poznámky k půjčce..."
     "new_holder_code": "Kód hráče nebo jméno nového držitele"
     "new_holder_code_help": "Pro registrované uživatele použijte #kód (např. #ABC123). Pro neregistrované osoby zadejte jejich jméno."
     "new_holder_code_placeholder": "#ABC123 nebo Jan Novák"

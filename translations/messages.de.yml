@@ -4152,7 +4152,7 @@ badges:
     "owner_code_help": "Für registrierte Benutzer verwende #code (z.B. #ABC123). Für nicht registrierte Personen gib einfach deren Namen ein."
     "owner_code_placeholder": "#ABC123 oder Max Mustermann"
     "notes": "Notizen"
-    "notes_placeholder": "Optionale Notizen zu dieser Ausleihe..."
+    "notes_placeholder": "Notizen zu dieser Ausleihe..."
     "new_holder_code": "Spielercode oder Name des neuen Besitzers"
     "new_holder_code_help": "Für registrierte Benutzer verwende #code (z.B. #ABC123). Für nicht registrierte Personen gib einfach deren Namen ein."
     "new_holder_code_placeholder": "#ABC123 oder Max Mustermann"

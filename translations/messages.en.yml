@@ -4794,7 +4794,7 @@ lend_borrow:
         owner_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
         owner_code_placeholder: "#ABC123 or John Doe"
         notes: "Notes"
-        notes_placeholder: "Optional notes about this loan..."
+        notes_placeholder: "Notes about this loan..."
         new_holder_code: "New holder's player code or name"
         new_holder_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
         new_holder_code_placeholder: "#ABC123 or John Doe"

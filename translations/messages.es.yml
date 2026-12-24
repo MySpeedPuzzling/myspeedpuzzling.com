@@ -4154,7 +4154,7 @@ badges:
     "owner_code_help": "Para usuarios registrados usa #código (ej. #ABC123). Para personas no registradas simplemente ingresa su nombre."
     "owner_code_placeholder": "#ABC123 o Juan Pérez"
     "notes": "Notas"
-    "notes_placeholder": "Notas opcionales sobre este préstamo..."
+    "notes_placeholder": "Notas sobre este préstamo..."
     "new_holder_code": "Código de jugador o nombre del nuevo poseedor"
     "new_holder_code_help": "Para usuarios registrados usa #código (ej. #ABC123). Para personas no registradas simplemente ingresa su nombre."
     "new_holder_code_placeholder": "#ABC123 o Juan Pérez"

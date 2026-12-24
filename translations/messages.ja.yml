@@ -10505,7 +10505,6 @@ participants_sheet_people:
     "no_editions": "エディションはまだありません"
     "next": "次回：%date%"
     "last": "前回：%date%"
-    "live": "開催中"
     "no_dates": "日程はまだありません"
     "no_fixed_dates": "オンライン · 日程の固定なし"
     "ongoing": "継続中"

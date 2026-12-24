@@ -92,8 +92,8 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertSame(self::SEASON_ONE . '#round-' . EventsPageFixture::ROUND_SPRINT_2, $sprint2->filter('a.ev-line-title')->attr('href'));
         self::assertSame(self::SEASON_ONE . '#round-' . EventsPageFixture::ROUND_SPRINT_1, $sprint1->filter('a.ev-line-title')->attr('href'));
 
-        self::assertCount(0, $sprint2->filter('.ev-tag-results'), 'no results on Sprint 2');
-        self::assertSame('Results', trim($sprint1->filter('.ev-tag-results')->text()));
+        self::assertCount(0, $sprint2->filter('.ev-line-results'), 'no results on Sprint 2');
+        self::assertSame('Results', trim($sprint1->filter('a.ev-line-results')->text()));
     }
 
     public function testHarborListsEverySessionAsItsOwnRowAndThePastByYear(): void
@@ -264,7 +264,7 @@ final class SeriesPageUiTest extends WebTestCase
 
         $next = $crawler->filter('[data-series-next]');
         self::assertSame('Season One · Sprint 3', trim($next->filter('.ev-next-title')->text()));
-        self::assertSame('Live', trim($next->filter('.ev-when-live')->text()));
+        self::assertSame('Live now', trim($next->filter('.label-pill.ev-when-live')->text()));
         self::assertSame('live now', trim($crawler->filter('[data-series-fact="next"]')->text()));
         self::assertCount(1, $crawler->filter('.ev-detail-facts .live-dot'), 'the header says Live too');
     }

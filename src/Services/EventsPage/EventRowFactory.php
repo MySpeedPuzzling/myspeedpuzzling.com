@@ -101,7 +101,6 @@ readonly final class EventRowFactory
             leaf: new DateLeaf(
                 from: $occurrence->startDate,
                 to: $longRunning ? null : $occurrence->endDate,
-                tone: self::tone($occurrence->isOnline, $status),
             ),
             place: self::place($occurrence->isOnline, $occurrence->location, $occurrence->countryCode, $locale, $this->folds),
             tags: $this->tags(
@@ -323,18 +322,6 @@ readonly final class EventRowFactory
         }
 
         return $occurrence->isEdition() ? (string) $occurrence->seriesName : $occurrence->name;
-    }
-
-    /**
-     * @return 'in_person'|'online'|'muted'
-     */
-    public static function tone(bool $isOnline, EventOccurrenceStatus $status): string
-    {
-        if ($status !== EventOccurrenceStatus::Live && $status !== EventOccurrenceStatus::Upcoming) {
-            return DateLeaf::TONE_MUTED;
-        }
-
-        return $isOnline ? DateLeaf::TONE_ONLINE : DateLeaf::TONE_IN_PERSON;
     }
 
     /**

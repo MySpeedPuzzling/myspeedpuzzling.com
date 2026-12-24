@@ -44,11 +44,11 @@ Everything below is built from the events page's parts, moved to shared names (`
 
 | Part | Used on |
 |---|---|
-| Date leaf (weekday band, day, month; coral in person, blue online, grey past or TBA) | rows, the Next card, every round of the timeline |
-| Agenda row (leaf · name · line under it · place · tags · when · ⋯) | the series page's upcoming list |
+| Date tile (weekday, day, month; grey, outlined without a date) | rows, the Next card, every round of the timeline |
+| Agenda row (tile · name, edition · place · when · tags · ⋯) | the series page's upcoming list |
 | Tags (Registration states, Going, N going, Results, Runs until, Waiting for approval) | rows, the Next card, archive lines |
 | When label ("Live" with the pulsing `.live-dot`, "Today", "Tomorrow", "This weekend", "In 13 days") | rows, the Next card, the next round |
-| Archive line (date · name · Results · place) | the series page's past, by year |
+| Archive line (date · name · place · Results) | the series page's past, by year |
 | Follow star (stateless CSRF, flips in place) | in a labelled variant in every page header |
 | ⋯ button + the lazily loaded menu (`event_manage_menu`) | page headers, series rows |
 | Place (`[flag] City, Country` / `[flag] Online` - the flag only when the online event has a country) | header facts, rows, lines |
@@ -204,8 +204,8 @@ participants                          (the CompetitionParticipants component, un
 - **One row per round**, in schedule order (`GetEditionRounds`: by start, ties by id), each with `id="round-<id>"` -
   the anchor the events page and the series page link sessions to. Today the edition page puts the id on its round
   block and the event page on empty spans; both become the row.
-- **Date leaf**: the round's start day in its own zone (`RoundTimezone`), coral in person / blue online / grey once
-  over.
+- **Date tile**: the round's start day in its own zone (`RoundTimezone`). "In person" or "Online" is said in words beside the
+  time limit.
 - **Name** as the round badge in its colour (`RoundBadgeColor`, as everywhere a round appears), the category pill
   (Solo / Pair / Team, `data-round-category`), the time limit, and the **start time in the event's zone with the zone
   named** (`data-round-zone`); online events add the visitor's time in the browser (below).

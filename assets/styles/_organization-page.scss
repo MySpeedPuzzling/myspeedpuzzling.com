@@ -302,10 +302,6 @@
     font-size: .8125rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-
-    .live-dot {
-        margin-right: .375rem;
-    }
 }
 
 .ev-org-card-next-last,
@@ -438,10 +434,6 @@
     &.ev-org-card-next-live {
         color: $ev-ink;
         font-weight: 500;
-    }
-
-    .live-dot {
-        margin-right: .375rem;
     }
 }
 

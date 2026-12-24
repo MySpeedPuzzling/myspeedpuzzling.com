@@ -1,7 +1,7 @@
 // Runs assets/events_index.js (the events page index helpers) for what tests/EventsIndexScriptTest.php hands over on
 // stdin - scope checks, typed queries against entries, day and month checks, dates, the detail pages' times, rebuilding
 // the compact index the page ships, the archive's lines and the organizer cards - and prints the results as JSON.
-// `places`: a line's place as fillArchiveLine() builds it into the archive line template (jsdom, loaded only then).
+// `places`: a line's name and place as fillArchiveLine() builds them into the archive line template (jsdom, loaded only then).
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -12,7 +12,8 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 // The template mode of templates/event_parts/_archive_line.html.twig (its data-slot elements)
 const LINE_TEMPLATE = '<template><li class="ev-line" data-ev-ids=""><span class="ev-line-date" data-slot="date"></span>'
     + '<span class="ev-line-main"><a class="ev-line-title" data-slot="link" href=""><span data-slot="title"></span></a>'
-    + '<span class="ev-tag-results" data-slot="results"><span class="label-pill"><span>Results</span></span></span></span><span class="ev-line-place" data-slot="place"></span></li></template>';
+    + '</span><span class="ev-line-foot"><span class="ev-line-place" data-slot="place"></span>'
+    + '<span class="ev-line-end" data-slot="results"><span class="ev-line-results">Results</span></span></span></li></template>';
 
 const placesOf = (cases) => {
     if (cases.length === 0) {
@@ -23,8 +24,8 @@ const placesOf = (cases) => {
     const { document } = new JSDOM(`<!DOCTYPE html><body>${LINE_TEMPLATE}</body>`).window;
     const template = document.querySelector('template');
 
-    return cases.map(({ entry, lang, onlineLabel }) => fillArchiveLine(template, entry, { locale: dateLocale(lang), onlineLabel })
-        .querySelector('[data-slot="place"]').innerHTML);
+    return cases.map(({ entry, lang, onlineLabel }) => fillArchiveLine(template, entry, { locale: dateLocale(lang), onlineLabel }))
+        .map((line) => ({ name: line.querySelector('[data-slot="title"]').textContent, place: line.querySelector('[data-slot="place"]').innerHTML }));
 };
 
 // The archive of one year from a shipped index, as the events page builds it (events_page_controller.js)

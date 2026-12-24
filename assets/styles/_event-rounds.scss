@@ -61,8 +61,8 @@
 
 .ev-round {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    // The date leaf keeps its own height (like on the events page), not the whole round's
+    grid-template-columns: 60px minmax(0, 1fr);
+    // The date tile keeps its own height (like on the events page), not the whole round's
     align-items: start;
     gap: .75rem;
     padding: .875rem 0;
@@ -70,7 +70,6 @@
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 
     @include media-breakpoint-up(lg) {
-        grid-template-columns: 64px minmax(0, 1fr);
         gap: 1rem;
     }
 
@@ -148,7 +147,6 @@
 
     .ev-when {
         font-size: .8125rem;
-        text-align: left;
     }
 }
 

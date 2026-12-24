@@ -163,11 +163,13 @@ export function archiveLinesOf(entries) {
 }
 
 /**
- * An entry's name with the line under it - "Moonlight Sprint League · Season One · Sprint 3" (the name, an edition's
- * own name, a session's label), like EventOccurrence::subtitle() on the server.
+ * An entry's name with its own part after a comma - "Moonlight Sprint League, Season One · Sprint 3" (the name, an
+ * edition's own name, a session's label), like EventOccurrence::subtitle() and the rows on the server.
  */
 export function entryTitle(entry) {
-    return [entry?.n, entry?.en, entry?.sl].filter((part) => part !== null && part !== undefined && part !== '').join(' · ');
+    const said = (parts, between) => parts.filter((part) => part !== null && part !== undefined && part !== '').join(between);
+
+    return said([entry?.n, said([entry?.en, entry?.sl], ' · ')], ', ');
 }
 
 /**

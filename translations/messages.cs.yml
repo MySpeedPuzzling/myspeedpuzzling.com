@@ -10560,7 +10560,7 @@ participants_sheet_people:
     "know_one": "Víš o nějaké události?"
     "add_it": "Přidej ji do kalendáře"
   "when":
-    "live": "Živě"
+    "live": "Právě probíhá"
     "tomorrow": "Zítra"
     "this_weekend": "Tento víkend"
     "in_days": "Za %count% den|Za %count% dny|Za %count% dní"
@@ -10595,7 +10595,6 @@ participants_sheet_people:
     "no_editions": "zatím žádné edice"
     "next": "Další: %date%"
     "last": "Poslední: %date%"
-    "live": "Živě"
     "no_dates": "Zatím bez termínů"
     "no_fixed_dates": "Online · bez pevných termínů"
     "ongoing": "Průběžně"

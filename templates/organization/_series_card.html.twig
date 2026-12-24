@@ -25,7 +25,7 @@
             {%- if card.next.type == 'next' -%}
                 {{ 'events_page.series.next'|trans({'%date%': card.next.date|events_date('MMMEd')}) }}
             {%- elseif card.next.type == 'live' -%}
-                <span class="live-dot" aria-hidden="true"></span>{{ 'events_page.series.live'|trans }}
+                {{ include('_label.html.twig', {kind: 'live'}, with_context = false) }}
             {%- elseif card.next.type == 'ongoing' -%}
                 {{ 'events_page.series.ongoing'|trans }}
             {%- elseif card.next.type == 'last' -%}

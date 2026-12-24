@@ -10479,7 +10479,7 @@ participants_sheet_people:
     "know_one": "Kennst du eine Veranstaltung?"
     "add_it": "Zum Kalender hinzufügen"
   "when":
-    "live": "Live"
+    "live": "Läuft gerade"
     "tomorrow": "Morgen"
     "this_weekend": "Dieses Wochenende"
     "in_days": "In %count% Tag|In %count% Tagen"
@@ -10514,7 +10514,6 @@ participants_sheet_people:
     "no_editions": "noch keine Ausgaben"
     "next": "Nächste: %date%"
     "last": "Letzte: %date%"
-    "live": "Live"
     "no_dates": "Noch keine Termine"
     "no_fixed_dates": "Online · keine festen Termine"
     "ongoing": "Laufend"

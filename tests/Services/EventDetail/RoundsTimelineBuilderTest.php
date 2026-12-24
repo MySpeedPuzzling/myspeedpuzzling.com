@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\EventDetail\RoundsTimeline;
 use SpeedPuzzling\Web\Results\EventDetail\TimelineRound;
-use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
@@ -51,8 +50,6 @@ final class RoundsTimelineBuilderTest extends TestCase
         self::assertSame(7, $timeline->rounds[3]->when->days);
         self::assertNull($timeline->rounds[4]->when);
         self::assertNull($timeline->rounds[0]->when);
-        self::assertSame(DateLeaf::TONE_MUTED, $timeline->rounds[0]->leaf->tone);
-        self::assertSame(DateLeaf::TONE_ONLINE, $timeline->rounds[3]->leaf->tone);
         // 22:00 in New York is the next day in UTC - the leaf shows the local day
         self::assertSame('2026-06-17', $timeline->rounds[3]->leaf->from?->format('Y-m-d'));
         self::assertSame('2026-06-18T02:00:00Z', $timeline->rounds[3]->time?->isoInstant());
@@ -163,7 +160,6 @@ final class RoundsTimelineBuilderTest extends TestCase
         self::assertSame([RoundStatus::Past, RoundStatus::Next, RoundStatus::Later], self::statuses($timeline));
         self::assertSame('teams', $timeline->nextRoundId);
         self::assertNull($timeline->rounds[0]->when);
-        self::assertSame(DateLeaf::TONE_MUTED, $timeline->rounds[0]->leaf->tone);
         self::assertFalse($timeline->isLive);
         self::assertSame(0, $timeline->foldedCount);
 
@@ -301,7 +297,6 @@ final class RoundsTimelineBuilderTest extends TestCase
             self::round('sun', '2026-07-12 08:00', zone: 'Europe/Prague'),
         ], isOnline: false);
 
-        self::assertSame(DateLeaf::TONE_IN_PERSON, $timeline->rounds[0]->leaf->tone);
         self::assertCount(1, $timeline->sessions, 'a Friday to Sunday championship is one session');
         self::assertSame('2026-07-10', $timeline->start?->format('Y-m-d'));
         self::assertSame('2026-07-12', $timeline->end?->format('Y-m-d'));

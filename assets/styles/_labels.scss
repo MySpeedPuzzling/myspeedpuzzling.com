@@ -39,6 +39,13 @@
         min-width: 0;
     }
 
+    // Live now: the dot has the label's own gap
+    > .live-dot {
+        width: 7px;
+        height: 7px;
+        margin-right: 0;
+    }
+
     // Alone in a table's cell it makes the column wide enough, so "Sell / Swap" is not cut into three lines
     td > & {
         white-space: nowrap;

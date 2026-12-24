@@ -7,6 +7,11 @@
     padding-bottom: 2rem;
 }
 
+// The archive on the events page is as wide as its other lists
+.ev-block.ev-archive {
+    max-width: none;
+}
+
 .ev-archive-head {
     margin-bottom: 1rem;
 }
@@ -49,9 +54,7 @@
 }
 
 .ev-archive-lines {
-    margin: 0 0 1.5rem;
-    padding: 0;
-    list-style: none;
+    margin-bottom: 1.5rem;
 }
 
 .ev-archive-pager {

@@ -574,7 +574,7 @@ readonly final class EventsPageBuilder
             title: $seriesName,
             editionName: null,
             url: $this->urls->series($first->seriesSlug),
-            leaf: new DateLeaf($first->startDate, null, self::tone($first->isOnline, EventOccurrenceStatus::Upcoming)),
+            leaf: new DateLeaf($first->startDate, null),
             place: $this->placeOf($first->isOnline, $first->location, $first->countryCode, $locale),
             tags: $tags,
             when: self::when(EventOccurrenceStatus::Upcoming, $first->startDate, $first->today($now)),
@@ -1135,14 +1135,6 @@ readonly final class EventsPageBuilder
     private static function titleOf(EventOccurrence $occurrence): string
     {
         return EventRowFactory::titleOf($occurrence);
-    }
-
-    /**
-     * @return 'in_person'|'online'|'muted'
-     */
-    private static function tone(bool $isOnline, EventOccurrenceStatus $status): string
-    {
-        return EventRowFactory::tone($isOnline, $status);
     }
 
     private static function when(EventOccurrenceStatus $status, null|DateTimeImmutable $start, DateTimeImmutable $day): null|WhenLabel

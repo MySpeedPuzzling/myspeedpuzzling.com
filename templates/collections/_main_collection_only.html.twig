@@ -8,12 +8,12 @@
     {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context: false) }}
     <div class="input-group">
         <input type="text" class="form-control" id="main-collection-only" value="{{ 'collections.system_name'|trans }}" disabled readonly>
-        <span class="input-group-text"><i class="ci-locked" aria-hidden="true"></i></span>
+        <span class="input-group-text">{{ own_icon('lock', 'line', 'bi') }}</span>
     </div>
     <div class="form-text">
         {{ 'collections.membership_required.help_text'|trans }}
         <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if in_modal %} data-bs-dismiss="modal"{% endif %}>
-            <i class="ci-locked" aria-hidden="true"></i> {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
+            {{ own_icon('lock', 'line', 'bi') }} {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
         </button>
     </div>
 </div>

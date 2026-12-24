@@ -26,7 +26,7 @@
     {label: 'mark_solved.action'|trans, icon: 'solved', url: path('collection_selected_mark_solved', {collectionId: route_collection_id}), menu: true},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
 ])|merge(print_labels)|merge([
-    {label: 'collection_selection.remove'|trans, icon: 'ci-trash', url: path('collection_selected_remove', {collectionId: route_collection_id}), danger: true},
+    {label: 'collection_selection.remove'|trans, icon: 'bi-trash', url: path('collection_selected_remove', {collectionId: route_collection_id}), danger: true},
 ]) %}
 {# Coming from an event, its action is the one a phone shows first #}
 {{ include('_puzzle_selection_bar.html.twig', {actions: ask_action|merge(event_collection_id|default(null) or not can_select ? to_event|merge(member_actions) : member_actions|slice(0, 1)|merge(to_event|map(action => action|merge({menu: true})))|merge(member_actions|slice(1)))}) }}

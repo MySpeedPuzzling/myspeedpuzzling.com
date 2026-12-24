@@ -52,7 +52,7 @@
                     </figure>
                 {% endfor %}
             </div>
-            <p class="fs-xs text-muted mt-2 mb-0"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'previously_owned.sheet.private'|trans }}</p>
+            <p class="fs-xs text-muted mt-2 mb-0">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'previously_owned.sheet.private'|trans }}</p>
         </section>
     {% elseif row.photoCount > 0 %}
         {# The flag is off: the photos are kept, not shown #}

@@ -116,16 +116,3 @@ h1, h2, h3, h4, h5,
     opacity: 1;
   }
 }
-
-
-// Long entries with a mark at their end ("Am weitesten hinter der Vorhersage", Members): they take two lines on a narrow
-// phone instead of running out of the screen
-
-.dropdown-menu-wraps {
-  width: max-content;
-  max-width: calc(100vw - 2rem);
-
-  .dropdown-item {
-    white-space: normal;
-  }
-}

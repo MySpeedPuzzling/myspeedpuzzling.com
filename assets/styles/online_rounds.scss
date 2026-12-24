@@ -134,15 +134,13 @@
 
 // The filters of the grid and of the review list: separate buttons that wrap evenly on a narrow screen
 // One line that scrolls sideways when it does not fit (a phone, the review's narrow list) - never a lone chip below
+// The filter chips wrap onto a second line where they do not fit (German at 320 px cut "Fertig" when they scrolled)
 .online-rounds-filters {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.25rem;
-    overflow-x: auto;
     padding: 2px;
     margin: -2px;
-    // A thin bar shows a mouse there is more to the side
-    scrollbar-width: thin;
 
     > .btn {
         flex: 0 0 auto;

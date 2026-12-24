@@ -5885,7 +5885,6 @@ guest_registration:
         title: "Mit meinem Profil verbinden"
         text: "Mit einem Konto bei MySpeedPuzzling siehst du dieses Event und deine Ergebnisse in deinem Profil. Melde dich an oder erstelle ein Konto - es passiert nichts, bevor du bestätigst."
         button: "Mit meinem Profil verbinden"
-    back_to_event: "Zurück zum Event"
     form:
         title: "Anmeldung ohne Konto"
         have_account: "Hast du ein Konto?"

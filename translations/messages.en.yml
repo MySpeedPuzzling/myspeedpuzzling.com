@@ -6449,7 +6449,6 @@ guest_registration:
         title: "Connect it to my profile"
         text: "With an account on MySpeedPuzzling you see this event and your results on your profile. Sign in or create an account - nothing happens before you confirm."
         button: "Connect to my profile"
-    back_to_event: "Back to the event"
     form:
         title: "Register without an account"
         have_account: "Have an account?"

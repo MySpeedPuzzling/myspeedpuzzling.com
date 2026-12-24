@@ -5956,7 +5956,6 @@ guest_registration:
         title: "Relier à mon profil"
         text: "Avec un compte MySpeedPuzzling, vous voyez cet événement et vos résultats sur votre profil. Connectez-vous ou créez un compte : rien ne se passe avant votre confirmation."
         button: "Relier à mon profil"
-    back_to_event: "Retour à l'événement"
     form:
         title: "Inscription sans compte"
         have_account: "Vous avez un compte ?"

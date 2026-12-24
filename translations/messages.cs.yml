@@ -5965,7 +5965,6 @@ guest_registration:
         title: "Propojit s mým profilem"
         text: "S účtem na MySpeedPuzzling uvidíš tuto událost i své výsledky na svém profilu. Přihlas se nebo si vytvoř účet - dokud to nepotvrdíš, nic se nestane."
         button: "Propojit s mým profilem"
-    back_to_event: "Zpět na událost"
     form:
         title: "Registrace bez účtu"
         have_account: "Máš účet?"

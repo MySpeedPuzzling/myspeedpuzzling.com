@@ -5886,7 +5886,6 @@ guest_registration:
         title: "Conectar con mi perfil"
         text: "Con una cuenta en MySpeedPuzzling ves este evento y tus resultados en tu perfil. Inicia sesión o crea una cuenta: no pasa nada hasta que lo confirmes."
         button: "Conectar con mi perfil"
-    back_to_event: "Volver al evento"
     form:
         title: "Inscripción sin cuenta"
         have_account: "¿Tienes cuenta?"

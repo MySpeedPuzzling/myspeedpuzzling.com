@@ -27,7 +27,7 @@
                         <button type="submit" name="action" value="again" class="btn btn-link gr-link">{{ 'guest_registration.sent.again'|trans }}</button>
                         <button type="submit" name="action" value="other" class="btn btn-link gr-link">{{ 'guest_registration.sent.other'|trans }}</button>
                     </form>
-                    <a href="{{ competition_url }}" class="btn btn-outline-secondary web-back mt-2">{{ 'guest_registration.back_to_event'|trans }}</a>
+                    {{ include('_back_button.html.twig', {url: competition_url, title: competition.name, class: 'mt-3'}, with_context = false) }}
                 </div>
             </div>
         </div>

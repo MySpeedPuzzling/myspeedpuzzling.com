@@ -5875,7 +5875,6 @@ guest_registration:
         title: "自分のプロフィールとつなぐ"
         text: "MySpeedPuzzlingのアカウントがあれば、このイベントと結果をプロフィールで見られます。ログインするかアカウントを作成してください。確認するまで何も変わりません。"
         button: "プロフィールとつなぐ"
-    back_to_event: "イベントに戻る"
     form:
         title: "アカウントなしで登録"
         have_account: "アカウントをお持ちですか？"

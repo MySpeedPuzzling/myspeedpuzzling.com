@@ -76,7 +76,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 | Input | |
 |---|---|
 | `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form` |
-| `cancel` | `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
+| `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names |
+| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
 | `class`, `attributes` | of the block |

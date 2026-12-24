@@ -21,6 +21,7 @@
                 <p class="mb-3">{{ 'wish_list.already_in_list'|trans }}</p>
                 <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
                       method="post">
+                    <input type="hidden" name="context" value="page">
                     {{ include('form/_end.html.twig', {main: 'wish_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 </form>
             {% else %}

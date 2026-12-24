@@ -87,15 +87,16 @@ final class AddPuzzleToWishListController extends AbstractController
                 $message = $this->translator->trans('wish_list.add.box_success', ['%count%' => $added->count()]);
             }
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            $context = $request->request->getString('context', 'detail');
+
+            // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay
+            // and offer the same once more
+            if ($context !== 'page' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId(
                     $loggedPlayer->playerId
                 );
-
-                $context = $request->request->getString('context', 'detail');
 
                 $templateParams = [
                     'puzzle_id' => $puzzleId,

@@ -23,7 +23,7 @@
         {{ include('form/_end.html.twig', {
             main: 'gallery.show_photos.show'|trans,
             main_attributes: {name: 'decision', value: 'show', 'data-testid': 'gallery-show-photos-show'},
-            cancel: {words: 'gallery.show_photos.keep'|trans, attributes: {type: 'submit', name: 'decision', value: 'keep', 'data-testid': 'gallery-show-photos-keep'}},
+            second: {words: 'gallery.show_photos.keep'|trans, attributes: {name: 'decision', value: 'keep', 'data-testid': 'gallery-show-photos-keep'}},
         }, with_context: false) }}
     </form>
 </div>

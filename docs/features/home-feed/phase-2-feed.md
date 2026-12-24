@@ -173,7 +173,7 @@ The apps keep the phone layout at every width, tablets included: no left list an
 - **Customize feed** is a native modal route, `hub_feed_settings`, with `context: modal` and the **default (large)
   detent** (drag to dismiss on). The form has 11 groups and a list, and a medium detent is for short tasks. It is
   served through path configuration, so **no app build** [HIG: a large sheet for a longer form].
-  - The page has an `<h1>` "Customize feed", **Reset** as a text button and one primary **Done**. There is no web
+  - The page has an `<h1>` "Customize feed", one primary **Done**, always in view, and **Reset** as a white button after the last setting. There is no web
     Cancel: the shell's own ✕ is the close (native-chrome.md v5).
   - **Every switch saves on change** (D-design 3), so ✕, swipe-down and Done never lose anything [iOS Settings].
   - Done answers 303 to `/refresh_historical_location` (the modal closes). The `players/scope.html.twig` precedent.

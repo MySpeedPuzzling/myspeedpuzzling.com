@@ -16478,6 +16478,7 @@ unlisted_puzzles:
         real_stays: "Ce qui est déjà devenu des résultats ordinaires ou des puzzles de votre collection reste sur votre profil : %number%."
         cancel: "Le garder"
         title: "Retirer ce puzzle"
+        question: "Retirer ce puzzle ? C'est définitif."
         hint: "Il est retiré avec ses résultats hors catalogue et le fait que vous le possédiez ou le souhaitiez. Rien n'est modifié sur votre profil. Relire le même fichier ne le fait pas revenir."
         button: "Retirer"
     flash:

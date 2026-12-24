@@ -35,12 +35,13 @@
         {% endif %}
     </div>
 
-    <form action="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" method="post" class="d-flex flex-column gap-2">
+    <form action="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" method="post" data-turbo-confirm="{{ 'unlisted_puzzles.remove.question'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'unlisted_puzzles.remove.button'|trans }}">
         <input type="hidden" name="_token" value="{{ csrf }}">
-        <button type="submit" class="btn btn-danger text-wrap" style="min-height: 48px;" data-testid="unlisted-remove-button">
-            <i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.remove.button'|trans }}
-        </button>
-        <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="unlisted-remove-cancel">{{ 'unlisted_puzzles.remove.cancel'|trans }}</a>
+        {{ include('form/_end.html.twig', {
+            main: 'unlisted_puzzles.remove.button'|trans,
+            main_attributes: {class: ['btn-delete'], 'data-testid': 'unlisted-remove-button'},
+            cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}), words: 'unlisted_puzzles.remove.cancel'|trans, attributes: {'data-testid': 'unlisted-remove-cancel'}},
+        }, with_context: false) }}
     </form>
 </div>
 {% endblock %}

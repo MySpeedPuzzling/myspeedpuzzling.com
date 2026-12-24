@@ -62,11 +62,11 @@
                     </div>
                 </fieldset>
 
-                {# The way out goes back to the fields: the same post without a field and without confirm #}
+                {# The second button goes back to the fields: the same post without a field and without confirm #}
                 {{ include('form/_end.html.twig', {
                     main: 'collection_tools.set_field.submit'|trans({'%count%': count}),
                     main_attributes: {'data-loading-text': 'forms.saving'|trans, 'data-testid': 'set-field-submit'},
-                    cancel: fields|length > 1 ? {words: 'collection_tools.set_field.other_field'|trans, attributes: {type: 'submit', form: 'set-field-back'}} : null,
+                    second: fields|length > 1 ? {words: 'collection_tools.set_field.other_field'|trans, attributes: {form: 'set-field-back'}} : null,
                 }, with_context: false) }}
             </form>
             {% if fields|length > 1 %}

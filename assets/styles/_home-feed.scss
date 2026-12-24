@@ -1688,15 +1688,6 @@ $hf-chips-fade: 28px;
     }
 }
 
-// In the site modal's fixed footer: the footer draws the line and the padding
-.hf-settings-actions.hf-settings-actions-footer {
-    position: static;
-    flex: 1 1 auto;
-    margin: 0;
-    padding: 0;
-    border-top: 0;
-}
-
 .hf-hidden-list {
     margin: 0;
     padding: 0;
@@ -1706,17 +1697,17 @@ $hf-chips-fade: 28px;
 .hf-settings-actions {
     position: sticky;
     bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
     background: $white;
     border-top: 1px solid $gray-100;
+
+    > .form-end {
+        margin: 0;
+    }
 }
 
-.hf-settings-done {
-    min-width: 8rem;
-    min-height: 44px;
+.hf-settings-reset {
+    margin: 1.5rem 0 1rem;
 }
 
 .hf-skip:focus {

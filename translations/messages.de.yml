@@ -16483,6 +16483,7 @@ unlisted_puzzles:
         real_stays: "Was bereits zu normalen Ergebnissen oder Puzzles deiner Sammlung wurde, bleibt in deinem Profil: %number%."
         cancel: "Behalten"
         title: "Dieses nicht gelistete Puzzle entfernen"
+        question: "Dieses nicht gelistete Puzzle entfernen? Das lässt sich nicht rückgängig machen."
         hint: "Es wird samt seinen nicht gelisteten Ergebnissen und der Angabe, ob du es besitzt oder dir wünschst, entfernt. In deinem Profil ändert sich nichts. Das erneute Einlesen derselben Datei bringt es nicht zurück."
         button: "Entfernen"
     flash:

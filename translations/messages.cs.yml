@@ -16482,6 +16482,7 @@ unlisted_puzzles:
         real_stays: "To, co se už stalo běžnými výsledky nebo puzzle ve vaší sbírce, na profilu zůstane: %number%."
         cancel: "Ponechat"
         title: "Odebrat toto puzzle mimo databázi"
+        question: "Odebrat toto puzzle mimo databázi? Nejde to vrátit."
         hint: "Odebere se i s výsledky mimo databázi a s tím, zda ho vlastníte nebo si ho přejete. Na vašem profilu se nic nezmění. Opětovné načtení stejného souboru ho nevrátí."
         button: "Odebrat"
     flash:

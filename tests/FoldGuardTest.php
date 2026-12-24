@@ -38,7 +38,7 @@ final class FoldGuardTest extends TestCase
         'collection_sharing/page.html.twig' => [1, self::SHOW_ALL],
         'competitor_page/page.html.twig' => [1, self::FORM],
         'components/Players/Countries.html.twig' => [1, self::SHOW_ALL],
-        'copy_photos/_photos.html.twig' => [2, self::MENU],
+        'copy_photos/_photos.html.twig' => [1, self::MENU],
         'data_import/_chooser.html.twig' => [1, self::FORM],
         'data_import/_flow_header.html.twig' => [1, self::MENU],
         'data_import/_pile_choose.html.twig' => [1, self::FORM],

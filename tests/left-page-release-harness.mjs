@@ -189,6 +189,34 @@ const scenarios = {
         return { keptOnMorph, beforeWait, afterWait: Dropdown.getInstance(toggle) !== null };
     },
 
+    // A window closed by the answer to its form, and the page under it refreshed at once ("Your copy" saved): the grey behind
+    // the window still fades, and Bootstrap's last callback must find a whole instance
+    async modalClosingWhenThePageGoes() {
+        const errors = [];
+        const onError = (event) => { errors.push(event.message); event.preventDefault(); };
+        window.addEventListener('error', onError);
+        const first = await visit(`<style>.fade { transition-duration: 5s; }</style>
+            <div class="modal fade" id="window"><div class="modal-dialog"><div class="modal-content"></div></div></div>`);
+        const element = first.querySelector('#window');
+        const faded = (target) => target.dispatchEvent(new Event('transitionend', { bubbles: true }));
+        const modal = new Modal(element, { focus: false });
+        modal.show();
+        faded(document.querySelector('.modal-backdrop'));
+        faded(element.querySelector('.modal-dialog'));
+        modal.hide();
+        faded(element);
+        const grey = document.querySelector('.modal-backdrop');
+        const greyFading = grey !== null && element.style.display === 'none';
+
+        await visit('<main>The same page, new</main>');
+        const beforeWait = Modal.getInstance(element) !== null;
+        faded(grey);
+        runTimers();
+        window.removeEventListener('error', onError);
+
+        return { greyFading, beforeWait, afterWait: Modal.getInstance(element) !== null, errors };
+    },
+
     // Chromium's hold on viewport-dependent pictures is on copies never shown (Turbo's Back copies): a page that went is
     // left whole (taking srcset off would fetch the 1x file); releaseResponsivePictures() on a copy takes srcset / sizes
     // / media off and points src at an empty picture - without src Chromium keeps the picture, with the plain src it

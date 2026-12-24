@@ -200,7 +200,16 @@ final class FieldMarkTest extends KernelTestCase
             'cancel' => ['attributes' => ['data-bs-dismiss' => 'modal'], 'words' => 'Keep it'],
         ]));
         self::assertSame('Keep it', $window->filter('button.form-end-cancel[type="button"][data-bs-dismiss="modal"]')->text());
-        self::assertCount(0, $window->filter('.form-end-delete, .form-end-wrong'));
+        self::assertCount(0, $window->filter('.form-end-delete, .form-end-wrong, .form-end-second'));
+
+        // Another answer is a button of its own, never in the place of Cancel, and Enter still sends the main one
+        $two = new Crawler($twig->render('form/_end.html.twig', [
+            'main' => 'Lend',
+            'second' => ['words' => 'Borrow <it> myself', 'attributes' => ['name' => 'myself', 'value' => '1', 'formnovalidate' => true]],
+        ]));
+        self::assertSame(['Lend', 'Borrow <it> myself'], $two->filter('button[type="submit"]')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertCount(1, $two->filter('.btn-outline-secondary.form-end-second[name="myself"][value="1"][formnovalidate]'));
+        self::assertCount(0, $two->filter('.form-end-cancel'));
     }
 
     /**

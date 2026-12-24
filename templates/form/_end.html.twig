@@ -4,9 +4,13 @@
     line. Computer: one row on the right, Delete alone on the left. It stands inside the <form> and knows nothing about the
     page or the window around it.
 
+    The place of "Cancel" only ever leads away and changes nothing. A button there that sends or saves something is a `second`.
+
     Inputs:
       - main: the words of the main button, translated ("Save", "Send the suggestion")
       - main_attributes: anything else of it - targets of submit-prevention, a name, `form` when it stands outside the form
+      - second: another answer than the main button ("I solved them alone"): {words, attributes}, a white outlined button that
+        sends this form, or the one its `form` names. Phone: over the whole width under the main one; computer: left of it
       - cancel: the way out. {href} = a link, {attributes: {'data-bs-dismiss': 'modal'}} = a button that closes the window;
         `words` instead of "Cancel". Leave it out where there is none
       - delete: {words, form} = a button that sends the small <form id="…"> which the page has AFTER this one (a form cannot
@@ -17,6 +21,7 @@
       - class, attributes: of the whole block
 #}
 {%- set end_wrong = wrong ?? form.vars.wrong_fields ?? null -%}
+{%- set end_second = second ?? null -%}
 {%- set end_cancel = cancel ?? null -%}
 {%- set end_delete = delete ?? null -%}
 <div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
@@ -26,6 +31,9 @@
         </p>
     {% endif %}
     <button {{ html_attr({class: ['btn', 'btn-primary', 'form-end-main'], type: 'submit'}, main_attributes ?? {}) }}>{{ main }}</button>
+    {% if end_second is not null %}
+        <button {{ html_attr({class: ['btn', 'btn-outline-secondary', 'form-end-second'], type: 'submit'}, end_second.attributes ?? {}) }}>{{ end_second.words }}</button>
+    {% endif %}
     {% if end_cancel is not null %}
         {% if end_cancel.href is defined %}
             <a {{ html_attr({class: ['btn', 'form-end-cancel'], href: end_cancel.href}, end_cancel.attributes ?? {}) }}>{{ end_cancel.words ?? 'forms.cancel'|trans }}</a>

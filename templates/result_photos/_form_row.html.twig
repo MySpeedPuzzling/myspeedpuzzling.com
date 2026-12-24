@@ -45,8 +45,7 @@
          edit: 'forms.edit'|trans,
      }|json_encode }}"
 >
-    <label class="form-label" for="{{ solving_time_form.finishedPuzzlesPhoto.vars.id }}">{{ 'result_photos.label'|trans }}</label>
-    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
+    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
 
     {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller, pointer devices only) #}
     <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
@@ -149,6 +148,7 @@
         {% set photo_input_attr = photo_input_attr|merge({accept: 'image/*'}) %}
     {% endif %}
     {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {attr: photo_input_attr}) }}
+    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
     <div class="form-text" data-result-photos-target="help">
         <span class="result-photos-help-touch">{{ 'result_photos.help_touch'|trans({'%max%': result_photos.max}) }}</span>

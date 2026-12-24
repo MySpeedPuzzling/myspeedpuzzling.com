@@ -3,8 +3,12 @@
     form, rendered only while the kill switch HIDDEN_RESULTS is on. Speed + Relax: it sits in the time card, which
     Collection mode hides. The round list is fetched only when "When an event starts" is chosen, and then shown
     as the "Competition / event" picker's cards (searchable).
+
+    standalone: "When to show this result", a page of its own - no switch, and no stars because everything there is needed.
 #}
-<div class="hidden-until mt-2" data-testid="hidden-until"
+{% set hidden_mark = standalone|default(false) ? 'none' : 'needed' %}
+{% set hidden_wrong = hidden_until.error is not null ? {'aria-invalid': 'true', 'aria-describedby': 'hidden-until-error'} : {} %}
+<div class="hidden-until" data-testid="hidden-until"
      data-controller="hidden-until"
      data-hidden-until-rounds-url-value="{{ path('hidden_until_rounds') }}"
      data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, noMatch: 'hidden_results.form.rounds_no_match'|trans, choose: 'hidden_results.form.round_choose'|trans, missing: 'hidden_results.form.error.nothing_chosen'|trans}|json_encode|e('html_attr') }}">
@@ -12,30 +16,36 @@
         <input type="hidden" name="hidden_until[on]" value="1">
     {% else %}
         <input type="hidden" name="hidden_until[on]" value="0">
-        <div class="form-check form-switch">
-            <input type="checkbox" class="form-check-input" id="hidden-until-on" name="hidden_until[on]" value="1" {{ hidden_until.on ? 'checked' }} data-hidden-until-target="switch" data-action="hidden-until#toggle">
-            <label class="form-check-label" for="hidden-until-on">{{ 'hidden_results.form.switch'|trans }}</label>
-        </div>
+        {{ include('form/_choice.html.twig', {
+            kind: 'switch',
+            id: 'hidden-until-on',
+            name: 'hidden_until[on]',
+            words: 'hidden_results.form.switch'|trans,
+            checked: hidden_until.on,
+            input_attributes: {'data-hidden-until-target': 'switch', 'data-action': 'hidden-until#toggle'},
+        }, with_context = false) }}
     {% endif %}
 
-    <fieldset class="mt-2 {{ hidden_until.on ? '' : 'd-none' }}" data-hidden-until-target="panel" {{ hidden_until.on ? '' : 'disabled' }}>
+    <fieldset class="{{ standalone|default(false) ? '' : 'field-inside' }} {{ hidden_until.on ? '' : 'd-none' }}" data-hidden-until-target="panel" {{ hidden_until.on ? '' : 'disabled' }}>
         <legend class="visually-hidden">{{ 'hidden_results.form.switch'|trans }}</legend>
-        <div class="form-text mt-0 mb-2">{{ 'hidden_results.form.help'|trans }}</div>
+        <div class="form-text mt-0 mb-1">{{ 'hidden_results.form.help'|trans }}</div>
 
-        <div class="d-flex flex-wrap gap-3 mb-2">
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="hidden_until[mode]" id="hidden-until-mode-time" value="time" {{ hidden_until.mode == 'time' ? 'checked' }} data-hidden-until-target="mode" data-action="hidden-until#changeMode">
-                <label class="form-check-label" for="hidden-until-mode-time">{{ 'hidden_results.form.mode_time'|trans }}</label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="hidden_until[mode]" id="hidden-until-mode-round" value="round" {{ hidden_until.mode == 'round' ? 'checked' }} data-hidden-until-target="mode" data-action="hidden-until#changeMode">
-                <label class="form-check-label" for="hidden-until-mode-round">{{ 'hidden_results.form.mode_round'|trans }}</label>
-            </div>
+        <div class="mb-2">
+            {% for mode in ['time', 'round'] %}
+                {{ include('form/_choice.html.twig', {
+                    id: 'hidden-until-mode-' ~ mode,
+                    name: 'hidden_until[mode]',
+                    value: mode,
+                    words: ('hidden_results.form.mode_' ~ mode)|trans,
+                    checked: hidden_until.mode == mode,
+                    input_attributes: {type: 'radio', 'data-hidden-until-target': 'mode', 'data-action': 'hidden-until#changeMode'},
+                }, with_context = false) }}
+            {% endfor %}
         </div>
 
-        <div class="row g-2 {{ hidden_until.mode == 'time' ? '' : 'd-none' }}" data-hidden-until-target="timeFields">
-            <div class="col-sm-6">
-                <label class="form-label" for="hidden-until-at">{{ 'hidden_results.form.at'|trans }}</label>
+        <div class="row gx-2 {{ hidden_until.mode == 'time' ? '' : 'd-none' }}" data-hidden-until-target="timeFields">
+            <div class="col-sm-6 field">
+                {{ include('form/_label.html.twig', {words: 'hidden_results.form.at'|trans, for: 'hidden-until-at', mark: hidden_mark}, with_context = false) }}
                 {# flatpickr like "Date completed" (datepicker_controller.js on <body>); the posted value keeps the
                    datetime-local format HiddenUntil::fromLocal() reads. An empty one is caught on submit by the
                    controller (flatpickr's shown input is read-only, which `required` skips) and by the server. #}
@@ -52,8 +62,8 @@
                     <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
                 </div>
             </div>
-            <div class="col-sm-6">
-                <label class="form-label" for="hidden-until-timezone">{{ 'hidden_results.form.timezone'|trans }}</label>
+            <div class="col-sm-6 field">
+                {{ include('form/_label.html.twig', {words: 'hidden_results.form.timezone'|trans, for: 'hidden-until-timezone', mark: hidden_mark}, with_context = false) }}
                 {# The player's zone (else the browser's, filled by the script); the full list is added when it is opened #}
                 <select class="form-select" id="hidden-until-timezone" name="hidden_until[timezone]" data-hidden-until-target="zone" data-action="focus->hidden-until#fillZones">
                     {% if hidden_until.timezone != '' %}
@@ -65,8 +75,8 @@
             </div>
         </div>
 
-        <div class="{{ hidden_until.mode == 'round' ? '' : 'd-none' }}" data-hidden-until-target="roundFields">
-            <label class="form-label" for="hidden-until-round">{{ 'hidden_results.form.round'|trans }}</label>
+        <div class="field {{ hidden_until.mode == 'round' ? '' : 'd-none' }}" data-hidden-until-target="roundFields">
+            {{ include('form/_label.html.twig', {words: 'hidden_results.form.round'|trans, for: 'hidden-until-round', mark: hidden_mark}, with_context = false) }}
             <select class="form-select" id="hidden-until-round" name="hidden_until[round]" data-hidden-until-target="round" data-action="hidden-until#pickRound">
                 {% if hidden_until.roundId is not null %}
                     <option value="{{ hidden_until.roundId }}" selected>{{ hidden_until.roundLabel ?? 'hidden_results.form.round_choose'|trans }}</option>
@@ -81,7 +91,7 @@
         <div class="invalid-feedback d-block d-none" data-hidden-until-target="missing" role="alert"></div>
 
         {% if hidden_until.error is not null %}
-            <div class="invalid-feedback d-block">{{ hidden_until.error|trans }}</div>
+            {{ include('form/_error.html.twig', {words: hidden_until.error|trans, id: 'hidden-until-error'}, with_context = false) }}
         {% endif %}
     </fieldset>
 </div>

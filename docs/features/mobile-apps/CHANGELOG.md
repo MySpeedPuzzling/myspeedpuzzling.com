@@ -49,6 +49,9 @@ configuration, which already reaches every installed version.
 - The bundled path configuration knows "Choose your rounds" of an event's
   registration - no pull to refresh over ticked rounds. The server's rules bring it to every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "Per round"
+- The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
+  English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
+  [private-profile-allow-list.md](../private-profile-allow-list.md)
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

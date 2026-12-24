@@ -30,8 +30,9 @@ final class AllowPrivateProfileViewerController extends AbstractController
     }
 
     #[Route(
-        path: '/en/who-can-see-my-profile/{playerId}/allow',
+        path: '/{_locale}/who-can-see-my-profile/{playerId}/allow',
         name: 'private_profile_viewer_allow',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

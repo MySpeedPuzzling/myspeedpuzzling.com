@@ -25,6 +25,23 @@ final class LocalizedRoutesTest extends KernelTestCase
         'wjpc_2024',
     ];
 
+    /**
+     * One address in one language: in English on purpose, or an old address that only redirects
+     */
+    private const array ONE_LANGUAGE_BY_DESIGN = [
+        'guide_average_puzzle_time',
+        'guide_puzzle_time_by_pieces',
+        'guide_puzzle_time_for_pieces',
+        'guide_puzzle_time_pairs_and_teams',
+        'guide_speed_puzzling_tips',
+        'guide_what_is_speed_puzzling',
+        'guides',
+        'moderator_guide',
+        'moderator_invitation_decline',
+        'organizer_guide',
+        'puzzles_plural_redirect',
+    ];
+
     public function testEveryLocalizedRouteExistsInEveryLocale(): void
     {
         $router = self::getContainer()->get(RouterInterface::class);
@@ -60,5 +77,24 @@ final class LocalizedRoutesTest extends KernelTestCase
         }
 
         self::assertSame([], $incomplete, 'Localized routes missing some locales (route => missing locales)');
+    }
+
+    /**
+     * A single path with a language written into it (`path: '/en/rate-transaction/{id}'`) switches everybody who opens
+     * it to that language, and they stay there: list the path per locale, or start it with `/{_locale}`
+     */
+    public function testNoPageHasOnlyAnEnglishAddress(): void
+    {
+        $oneLanguage = [];
+
+        foreach (self::getContainer()->get(RouterInterface::class)->getRouteCollection() as $name => $route) {
+            if ($route->getDefault('_canonical_route') === null && preg_match('~^/(?:' . implode('|', self::LOCALES) . ')/~', $route->getPath()) === 1) {
+                $oneLanguage[] = $name;
+            }
+        }
+
+        sort($oneLanguage);
+
+        self::assertSame(self::ONE_LANGUAGE_BY_DESIGN, $oneLanguage);
     }
 }

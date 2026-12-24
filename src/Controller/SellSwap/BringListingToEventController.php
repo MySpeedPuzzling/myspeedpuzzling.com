@@ -46,7 +46,14 @@ final class BringListingToEventController extends AbstractController
     }
 
     #[Route(
-        path: '/en/sell-swap/{itemId}/bring-to-event',
+        path: [
+            'cs' => '/prodat-vymenit/{itemId}/vzit-na-akci',
+            'en' => '/en/sell-swap/{itemId}/bring-to-event',
+            'es' => '/es/vender-intercambiar/{itemId}/llevar-al-evento',
+            'ja' => '/ja/sell-swap/{itemId}/bring-to-event',
+            'fr' => '/fr/vendre-echanger/{itemId}/apporter-a-l-evenement',
+            'de' => '/de/verkaufen-tauschen/{itemId}/zum-event-mitbringen',
+        ],
         name: 'sell_swap_bring_to_event',
         methods: ['POST'],
     )]

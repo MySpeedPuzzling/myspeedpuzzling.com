@@ -10,7 +10,7 @@
 <div class="ev-draft-banner" role="status" data-league-preview-banner>
     <div class="ev-draft-banner-line">
         <p class="ev-draft-banner-text">
-            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+            {{ own_icon('hidden', 'line', 'bi') }}
             <span>{{ (head.ranking ? 'league_ranking.preview.banner' : 'league_public.preview.banner')|trans }}</span>
         </p>
         <div class="d-flex flex-wrap gap-2">

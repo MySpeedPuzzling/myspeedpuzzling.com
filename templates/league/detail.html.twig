@@ -72,7 +72,7 @@
         {{ include('league/_facts.html.twig', {head: head, home_url: home_url}) }}
     </div>
 
-    {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {season_word: season_word, puzzles: your_puzzles}, with_context: false) }}{% endif %}
+    {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {season_word: season_word, puzzles: your_puzzles, category: head.category.value}, with_context: false) }}{% endif %}
 
     {% if viewer_player_id %}
         {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}

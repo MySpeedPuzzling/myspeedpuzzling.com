@@ -8,7 +8,7 @@
 <ul class="lg-facts list-unstyled" data-league-facts>
     {% if season.firstDay %}
         <li data-league-fact="dates">
-            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            {{ own_icon('cal', 'line', 'bi') }}
             <span>
                 {%- if season.lastDay and season.lastDay != season.firstDay -%}
                     {{ season.firstDay|format_date('medium', timezone: 'UTC') }} – {{ season.lastDay|format_date('medium', timezone: 'UTC') }}
@@ -19,12 +19,12 @@
             </span>
         </li>
     {% elseif season.weeks > 0 %}
-        <li data-league-fact="dates"><i class="bi bi-calendar3" aria-hidden="true"></i><span>{{ 'league_public.facts.weeks'|league_trans({'%count%': season.weeks}) }}</span></li>
+        <li data-league-fact="dates">{{ own_icon('cal', 'line', 'bi') }}<span>{{ 'league_public.facts.weeks'|league_trans({'%count%': season.weeks}) }}</span></li>
     {% endif %}
     {% if season.weekday and season.time %}
         {# 2024-01-01 is a Monday: + (weekday - 1) days names the weekday in the page's locale #}
         <li data-league-fact="time">
-            <i class="bi bi-clock" aria-hidden="true"></i>
+            {{ own_icon('cal', 'line', 'bi') }}
             <span>{{ 'league_public.facts.every'|league_trans({'%weekday%': ('2024-01-0' ~ season.weekday)|format_date(pattern: 'EEEE', timezone: false), '%time%': season.time}) }}</span>
         </li>
     {% endif %}
@@ -35,7 +35,7 @@
         </li>
     {% endif %}
     <li data-league-fact="teams">
-        <i class="bi bi-people" aria-hidden="true"></i>
+        {% if noun == 'solo' %}<i class="bi bi-people" aria-hidden="true"></i>{% else %}{{ own_icon(noun == 'duo' ? 'pair' : 'team', 'line', 'bi') }}{% endif %}
         <span>
             {{- ('league_public.facts.' ~ noun)|league_trans({'%count%': season.teamsInTables}) -}}
             {%- if season.divisions > 1 %} {{ 'league_public.facts.in_divisions'|trans({'%count%': season.divisions}) }}{% endif -%}

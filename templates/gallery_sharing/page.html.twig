@@ -69,7 +69,7 @@
 
             {% if suggestions is not empty %}
                 {% set shown_first = 8 %}
-                <div class="border-top mt-3 pt-3">
+                <div class="sharing-suggestions">
                     <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
                     <div class="d-flex flex-wrap gap-2">
                         {% for suggestion in suggestions|slice(0, shown_first) %}

@@ -16425,6 +16425,7 @@ unlisted_puzzles:
             photo_required: "Une photo de la boîte est nécessaire - un nouveau puzzle n'est jamais ajouté sans elle."
             brand_help: "Une marque que nous connaissons est utilisée telle quelle. Une marque inconnue est ajoutée comme nouvelle et attend elle aussi son approbation."
     only_you: "Vous seul les voyez. Ils ne comptent pas dans les statistiques, les graphiques ni les classements tant que vous ne les avez pas associés à un puzzle du catalogue."
+    we_tell_you: "Nous vous prévenons quand l'un d'eux apparaît dans le catalogue, et vous confirmez."
     empty: "Vous n'avez aucun puzzle hors catalogue. Quand un puzzle de votre feuille de calcul n'est pas dans le catalogue, vous pouvez le garder ici."
     results: "Résultats : %number%"
     summary:

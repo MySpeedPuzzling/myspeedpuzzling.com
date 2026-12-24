@@ -42,18 +42,19 @@
         {{ form_end(form) }}
 
         {% if suggestions is not empty %}
-            <hr>
-            <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
-            <div class="d-flex flex-wrap gap-2">
-                {% for suggestion in suggestions %}
-                    <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
-                        <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-plus-lg"></i>
-                            {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
-                        </button>
-                    </form>
-                {% endfor %}
+            <div class="sharing-suggestions">
+                <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for suggestion in suggestions %}
+                        <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-plus-lg"></i>
+                                {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
             </div>
         {% endif %}
     </div>

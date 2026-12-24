@@ -21,7 +21,7 @@
                 </span>
             </div>
             <p class="ins-lead">{{ 'insights.lead'|trans }}</p>
-            <p class="ins-only-you"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'insights.only_you'|trans }}</p>
+            {{ include('_status_line.html.twig', {icon: 'hidden', text: 'insights.only_you'|trans, testid: 'insights-only-you'}, with_context = false) }}
         </div>
 
         {% if not this.enoughResults %}

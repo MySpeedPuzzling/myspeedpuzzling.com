@@ -552,6 +552,13 @@
 
 // S3 - sharing with chosen people ("Who can see <collection>", "Shared with you" on the own library,
 // docs/features/collections/home-collection/sharing.md)
+// "Players you follow:" under the picker's button, on the three pages where people are chosen
+.sharing-suggestions {
+    margin-top: 1rem;
+    padding-top: .75rem;
+    border-top: 1px solid $border-color;
+}
+
 .collection-sharing,
 .collection-sharing-with-you {
     .min-width-0 {

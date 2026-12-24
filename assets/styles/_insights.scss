@@ -52,10 +52,8 @@ $ins-primary-ink: #d63c42;
     max-width: 68ch;
 }
 
-.ins-only-you {
-    margin: .25rem 0 0;
-    font-size: .8125rem;
-    color: $ins-muted;
+.ins-intro .status-line {
+    margin: .5rem 0 0;
 }
 
 .ins-asks {

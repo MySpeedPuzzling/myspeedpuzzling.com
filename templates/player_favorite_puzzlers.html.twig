@@ -10,7 +10,7 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" tab="favorites" :heading="true" />
 
-    <p class="fp-only-you"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'favorite_puzzlers.only_you'|trans }}</p>
+    <div class="fp-status">{{ include('_status_line.html.twig', {icon: 'hidden', text: 'favorite_puzzlers.only_you'|trans, testid: 'favorite-puzzlers-only-you'}, with_context = false) }}</div>
 
     <div class="row fp-sections">
         <section class="col-md-6 fp-section" aria-labelledby="fp-favorites-title">

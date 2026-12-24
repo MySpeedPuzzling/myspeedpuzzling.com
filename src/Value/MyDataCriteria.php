@@ -212,17 +212,14 @@ readonly final class MyDataCriteria
         return $this->ownSortFieldId !== null ? true : $this->sort->descendingByDefault();
     }
 
-    public function hasFilters(): bool
-    {
-        return $this->query(['tab' => null, 'sort' => null, 'dir' => null, 'page' => null]) !== [];
-    }
-
     /**
-     * How many filters narrow the rows - the search (it has its own field), the sort and the page are none.
+     * The address with every filter off: the tab, the typed search and the order stay.
+     *
+     * @return array<string, string>
      */
-    public function activeFilterCount(): int
+    public function queryWithoutFilters(): array
     {
-        return count($this->query(['tab' => null, 'q' => null, 'sort' => null, 'dir' => null, 'page' => null]));
+        return array_intersect_key($this->query(['page' => null]), array_flip(['tab', 'q', 'sort', 'dir']));
     }
 
     public function collectionParam(): null|string

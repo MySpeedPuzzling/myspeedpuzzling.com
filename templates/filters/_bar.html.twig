@@ -61,7 +61,7 @@
             {%- endfor -%}
         {%- endif -%}
         {%- if clear_url|default(null) is not null -%}
-            <a class="filter-clear d-none d-lg-inline-flex" rel="nofollow" href="{{ clear_url }}">{{ clear_words }}</a>
+            <a class="filter-clear d-none d-lg-inline-flex" rel="nofollow" href="{{ clear_url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ clear_words }}</a>
         {%- elseif clear|default(null) is not null and pills_on is not empty -%}
             <button type="button" class="filter-clear d-none d-lg-inline-flex" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
         {%- endif -%}

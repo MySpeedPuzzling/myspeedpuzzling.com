@@ -113,7 +113,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetCollectionsSharedWithViewer.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetExportableCollectionItems.php' => [1, 'The owner\'s own backup: everything they wrote down.'],
         'Query/GetImportAddScreen.php' => [1, 'The main collection, where nothing is finished.'],
-        'Query/GetMyDataPuzzles.php' => [2, 'The owner\'s own table: everything they wrote down.'],
+        'Query/GetMyDataPuzzles.php' => [3, 'The owner\'s own table: everything they wrote down - its rows, how many there are, and whether one of them has a comment (only then is the filter "With a comment" offered).'],
         'Query/GetOrganizationCollectionLoans.php' => [10, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetOwnCopyPhotos.php' => [2, 'Photos of one item, and those on a listing of the owner\'s copy.'],
         'Query/GetPlayerCollectionsWithCounts.php' => [1, 'The main collection, where nothing is finished.'],

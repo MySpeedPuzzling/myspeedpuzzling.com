@@ -34,7 +34,7 @@
     </div>
 
     {% if form is not null -%}
-    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top" data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent{{ form.at_once|default(false) ? ' change->filter-sheet#sendAlone' }}">
+    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top"{{ is_native_app() ? ' data-turbo-action="replace"' }} data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent{{ form.at_once|default(false) ? ' change->filter-sheet#sendAlone' }}">
         {% for name, value in form.hidden|filter(value => value is not null) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {%- endif %}
     <div class="filter-sheet-body" data-filter-sheet-target="body">
@@ -43,7 +43,7 @@
 
     <div class="filter-sheet-foot">
         {% if form is not null %}
-            {% if is_filtered %}<a class="filter-clear" rel="nofollow" href="{{ clear_url }}">{{ clear_words }}</a>{% endif %}
+            {% if is_filtered %}<a class="filter-clear" rel="nofollow" href="{{ clear_url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ clear_words }}</a>{% endif %}
             <button type="submit" class="btn btn-primary rounded-pill filter-sheet-show" data-testid="filters-show">{{ show }}</button>
         {% else %}
             <button type="button" class="filter-clear" {% if script|default(null) is not null %}data-action="{{ script }}#{{ clear }}"{% else %}data-action="live#action" data-live-action-param="{{ clear }}"{% endif %}{{ is_filtered ? '' : ' disabled' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</button>

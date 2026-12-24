@@ -4,12 +4,13 @@ Jan's pick of 2026-12-23. The same row on every page: the search first, on its o
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
 and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
 and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times, the library's lists, a
-profile's results, a player's statistics, the insights and the comparison.
+profile's results, a player's statistics, the insights and the comparison, last All puzzlers, the puzzles needing improvement
+and My data.
 
 ## The rule
 
 - A filter that is on is pale coral with its icon solid and a ×, and stands before the others. The word stays the same.
-- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Where the filters are the page's address it is a link with `aria-current="true"` while on - no `role="button"`, a link does not react to the space bar. Never a button in a button.
+- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Where the filters are the page's address it is a link with `aria-current="true"` while on - no `role="button"`, a link does not react to the space bar. Never a button in a button. Up to four yes/no filters and nothing else need no "Filters" pill: they are all in sight (a country's puzzlers).
 - A phone shows one line that slides sideways, a computer wraps it. 36 px high, 44 px to the finger; in the Android app
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
@@ -38,15 +39,18 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   (`form`), its button sends it and stays in sight in the panel on a computer too, because nothing counts before that. A chosen
   pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`,
   and so is a whole yes/no pill (`FilterPill::link()`). On a board (Records, Level) one tap is enough: `at_once` sends a choice
-  made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`).
+  made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`). In the apps all of them
+  replace the screen, so Back leaves the list.
+- **A search that is the page's address** (My data) stands in a GET form of its own before the row, with the filters as hidden
+  fields. The × sends it once something was searched for.
 - A choice can say how many it has (`counts`) and several can be chosen (`multiple`, `_choices.html.twig`). The owner's own fields
-  are `_own_fields.html.twig`.
+  are `_own_fields.html.twig` (`form: true` where the sheet is a form).
 - Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind
   "Show 9 more brands".
 - **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills. Its own days
   stand right under it on a phone, before the pills, and under the row on a computer. "Clear all" leaves it.
 - From one day to another is always `filters/_dates.html.twig`: each day under its small word, side by side where both fit, our
-  calendar icon while the field is empty.
+  calendar icon while the field is empty. In a form with `name_from` / `name_to`.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
   script presses it when the part opens.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).

@@ -183,7 +183,9 @@ export default class extends Controller {
         this.lastInput = event.detail === 0 ? 'keyboard' : 'pointer';
 
         const key = event.currentTarget.dataset.filterOpens ?? '';
-        this.openerPill = event.currentTarget.closest('.filter-pill')?.id ?? null;
+        const before = this.openerPill === null ? null : document.getElementById(this.openerPill);
+        const pill = event.currentTarget.closest('.filter-pill');
+        this.openerPill = pill?.id ?? null;
 
         if (this.isSheet()) {
             this.opener = key;
@@ -193,7 +195,8 @@ export default class extends Controller {
             return;
         }
 
-        if (this.opener === key) {
+        // Two own fields that filter are two pills of one part: from one to the other the panel moves
+        if (this.opener === key && (before === null || before === pill)) {
             this.closePanel();
 
             return;
@@ -229,6 +232,11 @@ export default class extends Controller {
      * A choice under one pill needs no second tap: it sends the form. With every filter open it waits for the button
      */
     sendAlone(event) {
+        // The search box of a picker is no field of the form
+        if (!event.target.name) {
+            return;
+        }
+
         if (this.sheet.classList.contains('is-one-part') && event.target.closest('[data-filter-waits]') === null) {
             event.currentTarget.requestSubmit();
         }

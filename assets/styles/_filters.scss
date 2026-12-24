@@ -264,7 +264,9 @@
         margin-bottom: .75rem;
     }
 
-    > .search-field {
+    // In a form of its own where the search is the page's address
+    > .search-field,
+    > form > .search-field {
         flex: none;
 
         @include media-breakpoint-up(md) {
@@ -345,6 +347,8 @@
     gap: .35rem;
     max-width: 100%;
     min-height: 36px;
+    // A short name ("Date") ends at the page's edge too
+    margin-left: auto;
     padding: 0 0 0 .5rem;
     border: 0;
     background: none;
@@ -904,22 +908,29 @@
     margin-top: .35rem;
     font-size: .9375rem;
     font-weight: $font-weight-medium;
+}
 
-    + div {
-        flex: 1 0 100%;
+// From - to: both fields share the width. 16 px: a smaller text makes an iPhone zoom into the page
+.filter-range,
+.pieces-filter-own + div {
+    flex: 1 0 100%;
+    min-width: 0;
+    gap: .5rem !important;
+    margin-top: .25rem;
+
+    > .pieces-filter-bound {
+        flex: 1 1 0;
+        width: 0;
         min-width: 0;
-        gap: .5rem !important;
-        margin-top: .25rem;
+        height: 44px;
+        padding-inline: .75rem;
+        border-radius: 12px;
+        font-size: 1rem;
+        text-align: left;
 
-        > .pieces-filter-bound {
-            flex: 1 1 0;
-            width: 0;
-            min-width: 0;
-            height: 44px;
-            padding-inline: .75rem;
-            border-radius: 12px;
-            font-size: 1rem;
-            text-align: left;
+        // The Android app: 48 dp to touch, as the dates
+        .platform-android & {
+            height: 48px;
         }
     }
 }

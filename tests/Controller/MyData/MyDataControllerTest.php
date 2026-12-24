@@ -488,27 +488,67 @@ final class MyDataControllerTest extends WebTestCase
         self::assertSame((string) MyDataCriteria::MIN_YEAR, end($years));
     }
 
-    public function testOnAPhoneOnlyTheSearchIsInSightAndTheFiltersFoldBehindOneDisclosure(): void
+    public function testTheFiltersArePillsAndTheSearchStandsBeforeThem(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::ME);
+        $pills = static fn (Crawler $page): array => $page->filter('.filter-bar .filter-pill--chosen .filter-pill-words, .filter-bar a.filter-pill[aria-current]')->each(static fn (Crawler $pill): string => trim($pill->text()));
+
+        // A search and an order are no filters, and the sheet's form keeps both
+        $crawler = $browser->request('GET', '/en/my-data?q=puzzle&sort=time');
+        self::assertSame([], $pills($crawler));
+        self::assertCount(0, $crawler->filter('.filter-pill-count, .filter-clear'));
+        self::assertCount(1, $crawler->filter('[data-testid="my-data-search"] input[name="q"][value="puzzle"]'));
+        self::assertCount(0, $crawler->filter('.filter-sheet input[name="q"]:not([type="hidden"])'), 'the search is no filter');
+        self::assertSame(['q' => 'puzzle', 'sort' => 'time'], $this->hidden($crawler->filter('.filter-sheet-form')));
+
+        $crawler = $browser->request('GET', '/en/my-data?q=puzzle&type=solo&first=1&pieces=490-510&year=2026&sort=time');
+        self::assertSame(['490–510 pieces', 'Solo', '2026', 'First tries only'], $pills($crawler));
+        self::assertSame('4', $crawler->filter('.filter-pill-count')->text());
+        // The search sends the filters with it
+        self::assertSame(['sort' => 'time', 'pieces' => '490-510', 'type' => 'solo', 'year' => '2026', 'first' => '1'], $this->hidden($crawler->filter('[data-testid="my-data-search"]')));
+        // Each × takes its own away, "Clear all" all of them but not the search and the order
+        self::assertSame('/en/my-data?q=puzzle&sort=time&pieces=490-510&type=solo&first=1', $crawler->filter('#filter-year-on .filter-pill-remove')->attr('href'));
+        self::assertSame('/en/my-data?q=puzzle&sort=time&pieces=490-510&type=solo&year=2026', $crawler->filter('#filter-first')->attr('href'));
+        self::assertSame('/en/my-data?q=puzzle&sort=time', $crawler->filter('.filter-sheet .filter-clear')->attr('href'));
+
+        // The sheet sends what the row shows, a range of one's own too
+        $form = $crawler->filter('.filter-sheet-form')->form()->getValues();
+        self::assertSame(['490-510', 'solo', '2026', '1'], [$form['pieces'], $form['type'], $form['year'], $form['first']]);
+    }
+
+    public function testAFilterThatTakesNothingAwayIsNotThere(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::ME);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE puzzle_solving_time SET comment = NULL, finished_puzzle_photo = NULL');
+
+        $crawler = $browser->request('GET', '/en/my-data');
+        self::assertCount(1, $crawler->filter('#filter-pieces'));
+        self::assertCount(0, $crawler->filter('#filter-comment, #filter-photo, [data-filter-part="comment"], [data-filter-part="photo"]'));
+        self::assertCount(1, $browser->request('GET', '/en/my-data?photo=1')->filter('#filter-photo[aria-current="true"]'), 'one that is on can be taken off');
+
+        // A tab with no row has nothing to filter
+        $database->executeStatement('DELETE FROM wish_list_item');
+        $crawler = $browser->request('GET', '/en/my-data?tab=wishlist');
+        self::assertCount(0, $crawler->filter('[data-testid="my-data-filters"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="nothing-here"]'));
+    }
+
+    public function testNothingFoundSaysWhyAndHasTheOnlyClearAll(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ME);
 
-        $crawler = $browser->request('GET', '/en/my-data?q=moon&sort=time');
-        $more = $crawler->filter('[data-testid="my-data-filters"] details[data-testid="my-data-more"]');
-
-        self::assertCount(1, $more);
-        self::assertNull($more->attr('open'), 'a search and a sort are no filters - folded');
-        self::assertCount(0, $crawler->filter('[data-testid="my-data-active-filters"]'));
-        self::assertCount(0, $more->filter('#my-data-q'), 'the search is outside the disclosure');
-        self::assertCount(1, $crawler->filter('[data-testid="my-data-filters"] #my-data-q'));
-
-        foreach (['#my-data-type', '#my-data-year', '#my-data-sort', '[data-testid="my-data-pieces"]', '#my-data-first', 'button[type="submit"]'] as $inside) {
-            self::assertCount(1, $more->filter($inside), $inside);
-        }
-
-        $crawler = $browser->request('GET', '/en/my-data?type=solo&first=1&pieces=500');
-        self::assertNotNull($crawler->filter('details[data-testid="my-data-more"]')->attr('open'));
-        self::assertSame('3', trim($crawler->filter('[data-testid="my-data-active-filters"]')->text()));
+        $crawler = $browser->request('GET', '/en/my-data?q=zzzz&type=solo&sort=time');
+        self::assertCount(0, $crawler->filter('.filter-row .filter-clear'));
+        $found = $crawler->filter('[data-testid="nothing-found"]');
+        self::assertStringContainsString('zzzz', $found->text());
+        self::assertSame(
+            ['/en/my-data?q=zzzz&sort=time', '/en/my-data?sort=time&type=solo'],
+            $found->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+        );
     }
 
     public function testThePuzzlesOfTheCollectionsWithTheOwnersFieldsAndTheWishList(): void
@@ -577,9 +617,10 @@ final class MyDataControllerTest extends WebTestCase
         self::assertStringContainsString('d-none d-lg-block', (string) $crawler->filter('[data-testid="my-data-table"]')->attr('class'));
         self::assertStringContainsString('d-lg-none', (string) $crawler->filter('[data-testid="my-data-list"]')->attr('class'));
         self::assertCount(0, $crawler->filter('[data-testid="my-data-list"] table'));
-        // The direction of the sort is a link beside the select: the newest first by default, one tap turns it round
-        self::assertSame('/en/my-data?dir=asc', $crawler->filter('[data-testid="my-data-direction"]')->attr('href'));
-        self::assertCount(0, $crawler->filter('[data-testid="my-data-filters"] [name="dir"]'));
+        // The newest first by default, the order's list turns it round
+        self::assertSame('/en/my-data?dir=asc', $crawler->filter('[data-testid="my-data-asc"]')->attr('href'));
+        self::assertSame('Date', $crawler->filter('.filter-sort-words')->text());
+        self::assertSame(['Date', 'Descending'], $crawler->filter('.filter-sort [aria-current]')->each(static fn (Crawler $line): string => trim($line->text())));
         // A row opens its row sheet (MyDataEditRowTest)
         self::assertStringStartsWith('/en/my-data/result/', (string) $crawler->filter('[data-testid="my-data-item"]')->first()->attr('href'));
     }
@@ -675,6 +716,21 @@ final class MyDataControllerTest extends WebTestCase
         $ids = $crawler->filter('[data-testid="' . $testId . '"]')->each(static fn (Crawler $row): string => (string) $row->attr('data-row-id'));
 
         return $ids;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function hidden(Crawler $form): array
+    {
+        $fields = [];
+
+        foreach ($form->filter('input[type="hidden"]') as $field) {
+            assert($field instanceof \DOMElement);
+            $fields[$field->getAttribute('name')] = $field->getAttribute('value');
+        }
+
+        return $fields;
     }
 
     private function total(Crawler $crawler): int

@@ -18,7 +18,6 @@ final class PlayersDirectoryCriteriaTest extends TestCase
         $criteria = PlayersDirectoryCriteria::fromQuery([], CommunityScope::world());
 
         self::assertSame(PlayersDirectorySort::Active, $criteria->sort);
-        self::assertFalse($criteria->hasFilters());
         self::assertSame(PlayersDirectoryCriteria::PAGE_SIZE, $criteria->limit);
         self::assertSame([], $criteria->queryParameters());
         self::assertSame(48, $criteria->nextLimit());
@@ -35,8 +34,6 @@ final class PlayersDirectoryCriteriaTest extends TestCase
         self::assertTrue($criteria->competesInEvents);
         self::assertTrue($criteria->swapsPuzzles);
         self::assertTrue($criteria->onInstagram);
-        self::assertTrue($criteria->hasFilters());
-        self::assertSame(4, $criteria->filtersCount());
         self::assertSame(PlayersDirectorySort::Followed, $criteria->sort);
         self::assertSame(CountryCode::cz, $criteria->scope->country);
         self::assertSame(
@@ -53,7 +50,8 @@ final class PlayersDirectoryCriteriaTest extends TestCase
             CommunityScope::world(),
         );
 
-        self::assertFalse($criteria->hasFilters());
+        self::assertFalse($criteria->activeThisMonth);
+        self::assertFalse($criteria->competesInEvents);
         self::assertSame(PlayersDirectorySort::Active, $criteria->sort);
         self::assertSame(PlayersDirectoryCriteria::PAGE_SIZE, $criteria->limit);
     }

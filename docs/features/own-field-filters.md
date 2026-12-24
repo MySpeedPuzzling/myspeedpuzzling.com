@@ -107,7 +107,8 @@ the matching-ids statement 6.2 ms, the counts statement 6.5 ms, both from cache 
   (conditions, order, counts - runs nothing), `OwnFieldMatches` + `Query\GetOwnFieldMatches` (result ids and counts
   for the pages that filter in PHP; no player id).
 - My data: `MyDataCriteria` (`f`, `sort=<field id>`), `GetMyDataResults` / `GetMyDataPuzzles` (`page()`,
-  `ownFieldCounts()`), templates `my_data/_own_filters.html.twig` + `_own_counts.html.twig`.
+  `ownFieldCounts()`), templates `my_data/_own_filters.html.twig` ("My fields" in the
+  sheet, every field) + `_own_counts.html.twig` (the counts above the table); one pill per field that filters (`MyDataFilterPills`).
 - Profile: `PlayerSolvedPuzzles` (`own`, `ownFieldsOpen`, `openOwnFields()`, `toggleOwn()`; result ids filter in
   `applyFilters()`). `data-filter-loads` in the part: `filter_sheet_controller.js` presses the button that asks for the fields.
 - Statistics: `PlayerStatistics` (`own` = `?f[…]`, `toggleOwn()`, `ownCounts`), `StatisticsFilters::$onlyResults`,

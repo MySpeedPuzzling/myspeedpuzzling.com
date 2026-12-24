@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
+import { chosenSort, markSort } from '../list_sort.js';
 import { RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -449,29 +450,12 @@ export default class extends Controller {
     // ---- The order ----
 
     get sortBy() {
-        return this.sortChoiceTargets.find((choice) => choice.getAttribute('aria-current') === 'true')?.dataset.sort ?? '';
+        return chosenSort(this.sortChoiceTargets);
     }
 
     // Only one this page offers: a lapsed member's "Easiest" is not
     markSort(value) {
-        const chosen = this.sortChoiceTargets.find((choice) => choice.dataset.sort === value);
-
-        if (chosen === undefined || value === this.sortBy) return;
-
-        const tick = this.sortChoiceTargets.map((choice) => choice.querySelector('.action-list-icon > *')).find((icon) => icon !== null);
-
-        this.sortChoiceTargets.forEach((choice) => {
-            if (choice === chosen) {
-                choice.setAttribute('aria-current', 'true');
-            } else {
-                choice.removeAttribute('aria-current');
-            }
-        });
-
-        if (tick) chosen.querySelector('.action-list-icon').append(tick);
-
-        const words = chosen.closest('.filter-sort')?.querySelector('.filter-sort-words');
-        if (words) words.textContent = chosen.textContent.trim();
+        markSort(this.sortChoiceTargets, value);
     }
 
     rememberedSort() {

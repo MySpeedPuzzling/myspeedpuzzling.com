@@ -322,8 +322,18 @@ by slug + the teaser; signed in 6 = the event + the listings + the 4 statements 
 `data-kinds` (`pair` / `team` on one's own, `group`), `data-country` (lower case), `data-strengths` (preset values +
 `c:` + 12 hex of md5 of the folded custom chip - `PartnerListingRow::customKey()`), `data-order` (server order),
 `data-median500`, `data-median1000` (median seconds, empty = unknown), `data-distance` (members). The own row carries none (it is
-never filtered). The country filter is the site's `country-select` with only the countries present ("Name (count)").
-Non-members see the tier as the lock (`#membersExclusiveModal`) and "Closest to my speed" disabled with a Members badge.
+never filtered). Non-members see the tier as the lock (`#membersExclusiveModal`).
+
+**Above the rows** (`_filters.html.twig`, since 2026-12-25 from the shared parts, `docs/design-system/filters.md` "A list filtered in
+the browser"): the kind of listing as the shared one-of-a-few switch with its counts - the main question of the page, so it stays in
+sight -, then the pills "Country" (only the countries present, with counts) and "Good at" (one at a time) with their sheet, the
+count of what is shown now (`role="status"`, said politely) and the order. A filter that cannot take anybody away is not there, and up
+to three listings have nothing above them (the own one does not count).
+- **"Clear all" sets the switch back to "All" too**, an exception among the switches above a list: the kind takes people away like
+  the pills do, and "Nobody fits both filters" can be because of it. The order stays.
+- "Closest to my speed" has the padlock for non-members and opens the members-only window. A member without a typical time of 500
+  pieces does not see the line: there is no speed to be close to, and a grey line did not say why.
+- The filters are not in the address (`docs/TODO.md`).
 
 **Form** `FormType\PartnerListingFormType` / `FormData\PartnerListingFormData` + `_listing_form.html.twig` (modal
 `_listing_form_modal.html.twig`, page `listing_form.html.twig`): hidden `listingId` (UUIDv7, kept on a 422), "I am" (only

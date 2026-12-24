@@ -91,119 +91,7 @@ $pf-goal-ink: #8a5a00;
     color: $pf-ink;
 }
 
-// Filter bar
-.pf-filters {
-    margin-bottom: .875rem;
-}
-
-.pf-filters-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .625rem;
-    padding: .625rem;
-    border-radius: .625rem;
-    background: $gray-200;
-}
-
-.pf-seg {
-    display: inline-flex;
-    flex-wrap: wrap;
-    padding: 2px;
-    border: 1px solid $pf-border;
-    border-radius: .5rem;
-    background: $white;
-}
-
-.pf-seg-option {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    min-height: 36px;
-    margin: 0;
-    padding: .375rem .625rem;
-    border: 0;
-    border-radius: .375rem;
-    background: transparent;
-    color: $gray-700;
-    font-size: .8125rem;
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
-
-    &[aria-pressed="true"] {
-        background: $primary;
-        color: $white;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
-    }
-}
-
-.pf-seg-count {
-    margin-left: .125rem;
-    font-size: .75rem;
-    font-weight: 400;
-    opacity: .75;
-    font-variant-numeric: tabular-nums;
-}
-
-.pf-country {
-    flex: 1 1 100%;
-}
-
-.pf-sort {
-    display: flex;
-    flex: 1 1 100%;
-    align-items: center;
-    gap: .375rem;
-    min-width: 0;
-
-    .form-select {
-        flex: 1 1 auto;
-        width: auto;
-        min-width: 0;
-    }
-}
-
-.pf-sort-label {
-    margin: 0;
-    color: $gray-700;
-    font-size: .8125rem;
-}
-
-.pf-members-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    padding: .125rem .5rem;
-    border: 0;
-    border-radius: 999px;
-    background: $pf-goal-soft;
-    color: $pf-goal-ink;
-    font-size: .6875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.pf-chip-filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .375rem;
-    margin-top: .625rem;
-}
-
-.pf-chip-filter-label {
-    margin-right: .25rem;
-    color: $pf-muted;
-    font-size: .75rem;
-}
-
-// Chips: "Good at", languages, goal; buttons in the filter row and the form
+// Chips: "Good at", languages, goal
 .pf-chip {
     display: inline-flex;
     align-items: center;
@@ -215,22 +103,6 @@ $pf-goal-ink: #8a5a00;
     color: $gray-700;
     font-size: .75rem;
     line-height: 1.35;
-}
-
-button.pf-chip {
-    min-height: 32px;
-    cursor: pointer;
-
-    &[aria-pressed="true"] {
-        border-color: $primary;
-        background: $pf-coral-soft;
-        color: $pf-coral-ink;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
-    }
 }
 
 .pf-chip-custom {
@@ -758,18 +630,6 @@ a.pf-listing-name {
     }
 }
 
-@media (min-width: 576px) {
-    .pf-country {
-        flex: 1 1 11rem;
-        max-width: 16rem;
-    }
-
-    .pf-sort {
-        flex: 0 1 auto;
-        margin-left: auto;
-    }
-}
-
 @media (min-width: 640px) {
     .pf-listing {
         grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -815,8 +675,6 @@ a.pf-listing-name {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .pf-seg-option,
-    button.pf-chip,
     .pf-choice > span {
         transition: background-color .15s, color .15s, border-color .15s;
     }

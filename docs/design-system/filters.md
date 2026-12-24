@@ -109,4 +109,6 @@ Live actions.
 - The address keeps the filters and what was typed (`history.replaceState()` with Turbo's own state), so Back brings them. A
   value the page does not have is ignored. The order of a collection is remembered in the browser as before, elsewhere it is
   in the address.
+- **People looking for a partner at an event** are such a list too (`partner_finder/_filters.html.twig`, `partner_finder_controller.js`): pair or team is
+  a one-of-a-few switch above the pills, and "Clear all" sets it back to "All".
 - `_list_nothing_found.html.twig` says why nothing is left: the filters, what was typed, or both.

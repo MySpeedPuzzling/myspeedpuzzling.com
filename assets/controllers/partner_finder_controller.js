@@ -1,4 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
+import { ListFilterPills, writeCount } from '../list_filter_pills.js';
+import { chosenSort, markSort } from '../list_sort.js';
 import { sayNothingFound } from '../nothing_found.js';
 
 /*
@@ -11,65 +13,79 @@ import { sayNothingFound } from '../nothing_found.js';
  *   data-median500 / data-median1000   median seconds, empty when unknown (or a private player)
  *   data-distance   members only: distance from the viewer's speed, empty when unknown
  * The own listing stands above the list and is never filtered.
+ *
+ * The switch and the fields in the sheet hold what is chosen, the pills show it (list_filter_pills.js). The kind is no pill, it
+ * stands in sight. With few listings there is nothing above the rows: every target but `row` and `list` can be missing.
  */
 export default class extends Controller {
-    static targets = ['row', 'list', 'noMatch', 'kind', 'country', 'sort', 'strength'];
+    static targets = ['row', 'list', 'noMatch', 'place', 'count', 'kind', 'country', 'strength', 'sortChoice'];
 
     static values = { member: Boolean };
 
     connect() {
-        this.kind = 'all';
-        this.strength = null;
-        this.apply();
+        this.pills = this.hasPlaceTarget ? new ListFilterPills(this.placeTarget) : null;
+        this.filter();
+    }
+
+    get kind() {
+        return this.kindTargets.find((button) => button.getAttribute('aria-pressed') === 'true')?.dataset.kind ?? 'all';
+    }
+
+    get country() {
+        return this.hasCountryTarget ? this.countryTarget.value : '';
+    }
+
+    get strength() {
+        return this.strengthTargets.find((choice) => choice.checked)?.value ?? '';
     }
 
     pickKind(event) {
-        this.kind = event.currentTarget.dataset.kind || 'all';
-        this.kindTargets.forEach((button) => button.setAttribute('aria-pressed', button === event.currentTarget ? 'true' : 'false'));
-        this.apply();
+        this.pressKind(event.currentTarget.dataset.kind);
+        this.filter();
     }
 
-    pickStrength(event) {
-        const key = event.currentTarget.dataset.strength || null;
-        this.strength = this.strength === key ? null : key;
-        this.strengthTargets.forEach((button) => button.setAttribute('aria-pressed', button.dataset.strength === this.strength ? 'true' : 'false'));
-        this.apply();
+    // The × of a pill
+    removeFilter(event) {
+        this.empty(event.params.filter);
+        this.filter();
     }
 
-    filter() {
-        this.apply();
+    // Every filter and the switch, never the order
+    clearFilters() {
+        this.pressKind('all');
+        this.empty('country');
+        this.empty('strength');
+        this.filter();
     }
 
-    sort() {
+    sort(event) {
+        markSort(this.sortChoiceTargets, event.currentTarget.dataset.sort);
         this.reorder();
     }
 
-    reset() {
-        this.kind = 'all';
-        this.strength = null;
-        this.kindTargets.forEach((button) => button.setAttribute('aria-pressed', button.dataset.kind === 'all' ? 'true' : 'false'));
-        this.strengthTargets.forEach((button) => button.setAttribute('aria-pressed', 'false'));
-
-        if (this.hasCountryTarget) {
-            if (this.countryTarget.tomselect) {
-                this.countryTarget.tomselect.setValue('', true);
-            }
-            this.countryTarget.value = '';
-        }
-
-        this.apply();
+    pressKind(kind) {
+        this.kindTargets.forEach((button) => button.setAttribute('aria-pressed', button.dataset.kind === kind ? 'true' : 'false'));
     }
 
-    apply() {
-        const country = this.hasCountryTarget ? this.countryTarget.value : '';
+    empty(key) {
+        if (key === 'strength') {
+            this.strengthTargets.forEach((choice) => { choice.checked = choice.value === ''; });
+        } else if (this.hasCountryTarget) {
+            this.countryTarget.tomselect?.setValue('', true);
+            this.countryTarget.value = '';
+        }
+    }
+
+    filter() {
+        const { kind, country, strength } = this;
         let shown = 0;
 
         this.rowTargets.forEach((row) => {
             const kinds = (row.dataset.kinds || '').split(' ');
             const strengths = (row.dataset.strengths || '').split(' ');
-            const visible = (this.kind === 'all' || kinds.includes(this.kind))
+            const visible = (kind === 'all' || kinds.includes(kind))
                 && (country === '' || row.dataset.country === country)
-                && (this.strength === null || strengths.includes(this.strength));
+                && (strength === '' || strengths.includes(strength));
 
             row.hidden = !visible;
 
@@ -78,8 +94,22 @@ export default class extends Controller {
             }
         });
 
+        const on = [];
+
+        if (country !== '') on.push({ key: 'country', value: country });
+        if (strength !== '') on.push({ key: 'strength', value: strength });
+
+        this.pills?.show(on, { found: shown });
+
+        // A screen reader hears a new number only
+        if (this.hasCountTarget && this.shown !== shown) {
+            writeCount(this.countTarget, shown);
+        }
+
+        this.shown = shown;
+
         if (this.hasNoMatchTarget) {
-            sayNothingFound(this.noMatchTarget, { filters: (this.kind === 'all' ? 0 : 1) + (country === '' ? 0 : 1) + (this.strength === null ? 0 : 1) });
+            sayNothingFound(this.noMatchTarget, { filters: on.length + (kind === 'all' ? 0 : 1) });
             this.noMatchTarget.hidden = shown > 0 || this.rowTargets.length === 0;
         }
     }
@@ -89,7 +119,7 @@ export default class extends Controller {
             return;
         }
 
-        const mode = this.hasSortTarget ? this.sortTarget.value : 'newest';
+        const mode = chosenSort(this.sortChoiceTargets);
         const rows = [...this.rowTargets];
 
         rows.sort((a, b) => {

@@ -97,7 +97,7 @@ an icon that has one.
 | `photo` | photo |
 | `event` | event, competition, league (never the cup; a plain calendar, `cal`, is a date) |
 | `compare` | compare |
-| `thumb` | helpful, karma |
+| `thumb` | helpful, karma, what somebody is good at (partner finder) |
 | `hidden` | hidden, private, secret |
 | `streak` | streak, nothing else |
 

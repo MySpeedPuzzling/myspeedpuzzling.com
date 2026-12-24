@@ -2020,7 +2020,8 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Partner finder (`docs/features/partner-finder.md`, 2026-10-22)
 
-- [ ] Look at the page with ~100 real listings on a phone once there are some (filter bar wrapping, details panel)
+- [ ] Look at the page with ~100 real listings on a phone once there are some (details panel)
+- [ ] The filters into the address, so Back brings them again as on the other lists filtered in the browser (`docs/design-system/filters.md`)
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 

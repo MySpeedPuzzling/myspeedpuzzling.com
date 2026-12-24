@@ -65,7 +65,6 @@ final class PartnerFinderPagesTest extends WebTestCase
         self::assertStringContainsString('Michael Johnson', $row->text());
         self::assertStringContainsString('Group of 2 · needs 2 more', $row->text());
         self::assertCount(1, $row->filter('turbo-frame#partner-listing-' . PartnerFinderFixture::LISTING_FAVORITES_TEAM . ' form[action="/en/partners/listing/' . PartnerFinderFixture::LISTING_FAVORITES_TEAM . '/request"]'));
-        self::assertCount(1, $crawler->filter('.pf-seg-option[data-kind="group"]'));
     }
 
     public function testListMeStandsOnceAlsoWithNobodyListed(): void

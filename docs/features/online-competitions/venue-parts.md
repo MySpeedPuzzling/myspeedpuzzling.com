@@ -1691,8 +1691,40 @@ stage", "Listen to the Lounge".)
 
 ### As built: B - Broadcast
 
-(Stub: PRs B1-B3 write here - the director page, the program page, "Watch the broadcast", the wall's consent rule, the
-commentator seats.)
+Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three PRs; this section grows with each.
+
+**B1 - the director page (2026-12-24).**
+- **Page** `online_broadcast` (`/en/online-competitions/{id}/broadcast`, cs `/online-souteze/{id}/vysilani`, `?day=`,
+  `?round=` = that round's day) - the event's hosts only (`COMPETITION_EDIT` + `ONLINE_ROUNDS_MANAGE`), `no-store`,
+  `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`; quiet for announcement modals, no pull-to-refresh in the
+  apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". **While the event's "Broadcast" switch is off
+  the page is one notice** linking the switch (`online_links#online-stage-card`) and every act is refused 409
+  `broadcast_off`. The retired studio page `online_studio` answers 302 to the round's day here (its JSON for the control
+  room's console stays); its template is unused now.
+- **State** `online_broadcast_state` = `BroadcastHostView`: the broadcast row's preview (`OnlineStageView::preview(…,
+  Broadcast)`), its own `version`, the chosen `scene`, `live`, the day's slide deck (the Stage's one deck, read-only here:
+  added and ordered on the Stage tab), `overlays`, `clock` (the round now, `ofOnlineRound()`), `results` (Results / Live
+  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - B2 moves the program to `forProgram()`),
+  `suggested`, `screenTaken`, `me.sharing`, and the **line-up**: the Stage's hosts on air and standing guests, each with
+  `hidden`.
+- **Acts** `online_broadcast_act`: the Broadcast's StageActs through `SetOnlineStage` with `kind: broadcast` and the
+  broadcast row's number (`scene`, `go_live`, `off_air`, `slide`, `next`, `back`, `slide_off`, `share` + `replace`,
+  `stop_share`, `seat_on` / `seat_off`; `join` / `leave` are the Stage's = 422); `overlay` + `name` + `on` and `hide` /
+  `show` + `kind` (`host` | `participant`) + `id` → `ChangeBroadcastShow` (no number: one switch each, merged; StageLock).
+- **Who is on the Broadcast** (`OnlineStageView::compute()`, broadcast branch): the Stage row's hosts on air and its
+  guests, minus whom the director hid (`BroadcastOverlays`, stored in the broadcast row's `overlays.hidden`; the fallback
+  camera never brings a hidden host back); the broadcast row's own `on_air` holds commentator seats only (B3). **The
+  hidden ids never leave the server**: a page gets `BroadcastOverlays::answer()` = the five overlays (`name` and `logo` on
+  by default, `clock`, `results`, `soon` off) - `BroadcastOverlaysTest`, `OnlineBroadcastEndpointsTest`.
+- **The page** (`online_broadcast_controller.js`): joins the hall with the host's key (`online_video_token`), receives only
+  what the preview shows, muted; the picture = `broadcast_program.js` `ProgramPicture` (the pure `stage_layout.js`, a
+  `seat` placed like a host's camera by `programStage()`, the Live scene's grid through `stage_scenes_host.js`), the
+  overlays = `broadcast_overlays.js` `OverlayLayer` (HTML over the picture; filled only when its words change - the clock
+  ticks every second on the server's time). Scenes, suggested scene, Go live / Off air: `stage_scenes_host.js` +
+  `online_stage/_scenes.html.twig` (`controller` variable). The page publishes nothing but a screen the director shares:
+  the picker, a beat to the Stage's act with its own device id (`msp:broadcast:device`, StagePresence `screen`), then the
+  Broadcast's `share`; Stop or the page going = `left` for that device only. Pure parts:
+  `tests/online-broadcast-harness.mjs`.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

@@ -1,0 +1,145 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The Broadcast's director page of an event day (docs/features/online-competitions/venue-parts.md §3 "As built: B",
+    OnlineBroadcastController): the program's preview with its overlays, the scenes, "Put the broadcast on air", Next /
+    Back over the day's slides, a shared screen, the overlays' switches and who of the Stage is on the broadcast. Two tabs
+    beside each other - "Stage" (online_stage) and "Broadcast" (this page). Everything moving is drawn by
+    assets/controllers/online_broadcast_controller.js from `online_broadcast_state`.
+    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), enabled (the event's Broadcast switch),
+    video (bool - RealtimeKit live video), topic
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id.toString %}
+
+{% block title %}{{ 'online_broadcast.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition_id})},
+        {label: 'online_moderation.title'|trans, url: path('online_moderation', {competitionId: competition_id})},
+        {label: 'online_broadcast.title'|trans},
+    ]}) }}
+
+    <div class="online-rounds-page online-stage online-broadcast pb-5">
+        <h1 class="h2 mb-2">{{ competition.name }}</h1>
+
+        <nav class="online-stage-tabs" aria-label="{{ 'online_broadcast.tabs_label'|trans }}">
+            <a class="online-stage-tab" href="{{ path('online_stage', day is null ? {competitionId: competition_id} : {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="stage">{{ 'online_stage.title'|trans }}</a>
+            <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_broadcast', day is null ? {competitionId: competition_id} : {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="broadcast">{{ 'online_broadcast.title'|trans }}</a>
+        </nav>
+
+        {% if not enabled %}
+            {{ include('_notice.html.twig', {
+                kind: 'info',
+                title: 'online_broadcast.off.title'|trans,
+                text: 'online_broadcast.off.text'|trans,
+                link: {url: path('online_links', {competitionId: competition_id}) ~ '#online-stage-card', label: 'online_broadcast.off.link'|trans},
+                testid: 'online-broadcast-off',
+            }, with_context: false) }}
+        {% elseif day is null %}
+            {{ include('_notice.html.twig', {kind: 'info', text: 'online_stage.no_rounds'|trans, testid: 'online-broadcast-no-rounds'}, with_context: false) }}
+        {% else %}
+            {% if days|length > 1 %}
+                <p class="small mb-2" data-online-broadcast-days>
+                    {% for one in days %}
+                        {% if one.scope == day.scope %}<strong>{{ one.firstRound.startsAt|date('j M Y') }}</strong>{% else %}<a href="{{ path('online_broadcast', {competitionId: competition_id, day: one.scope}) }}">{{ one.firstRound.startsAt|date('j M Y') }}</a>{% endif %}{% if not loop.last %} · {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+
+            {% if not video %}
+                {{ include('_notice.html.twig', {kind: 'info', text: 'online_broadcast.video_unavailable'|trans, testid: 'online-broadcast-no-video'}, with_context: false) }}
+            {% endif %}
+
+            <div data-controller="online-broadcast"
+                 data-online-broadcast-urls-value="{{ {
+                     state: path('online_broadcast_state', {competitionId: competition_id, day: day.scope}),
+                     act: path('online_broadcast_act', {competitionId: competition_id}),
+                     presence: path('online_stage_act', {competitionId: competition_id}),
+                     people: path('online_live_people', {roundId: day.firstRound.id.toString}),
+                 }|json_encode|e('html_attr') }}"
+                 data-online-broadcast-day-value="{{ day.scope }}"
+                 data-online-broadcast-video-value="{{ video ? 'true' : 'false' }}"
+                 data-online-broadcast-topic-value="{{ topic }}"
+                 data-online-broadcast-hub-value="{{ mercure_public_url }}"
+                 data-online-broadcast-csrf-token-value="{{ csrf_token('official_results') }}"
+                 data-online-broadcast-texts-value="{{ include('online_broadcast/_texts.html.twig')|e('html_attr') }}">
+
+                <div class="online-stage-status" role="status" aria-live="polite">
+                    <span class="online-stage-badge" data-online-broadcast-target="liveBadge">{{ 'online_broadcast.off_air_badge'|trans }}</span>
+                    <span class="small" data-online-broadcast-target="connection"></span>
+                </div>
+
+                <div class="online-stage-layout">
+                    <section class="online-stage-main" aria-labelledby="online-broadcast-preview-title">
+                        <h2 class="h6" id="online-broadcast-preview-title">{{ 'online_broadcast.preview'|trans }}</h2>
+                        {#- The program as OBS shows it: the picture, the overlays over it (never in a video) #}
+                        <div class="online-broadcast-frame">
+                            <div class="online-stage-preview" data-online-broadcast-target="preview"></div>
+                            <div class="online-broadcast-overlays" data-online-broadcast-target="overlays" aria-hidden="true"></div>
+                        </div>
+                        <p class="small mb-2" data-online-broadcast-target="previewLine" role="status"></p>
+
+                        {{ include('online_stage/_scenes.html.twig', {controller: 'online-broadcast'}) }}
+
+                        {#- One row in the order of the steps (organizer-pages.md rule 2): on air / off air, then the deck #}
+                        <div class="online-stage-controls" role="group" aria-label="{{ 'online_broadcast.controls_label'|trans }}">
+                            <button type="button" class="btn btn-primary" data-online-broadcast-target="goLive" data-action="online-broadcast#goLive">{{ 'online_broadcast.go_live'|trans }}</button>
+                            <button type="button" class="btn btn-outline-danger" data-online-broadcast-target="offAir" data-action="online-broadcast#offAir" hidden>{{ 'online_broadcast.off_air'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-broadcast-target="back" data-action="online-broadcast#back" hidden>{{ 'online_stage.controls.back'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-broadcast-target="next" data-action="online-broadcast#next" hidden>{{ 'online_stage.controls.next'|trans }}</button>
+                            {% if video %}
+                                <button type="button" class="btn btn-outline-secondary" data-online-broadcast-target="share" data-action="online-broadcast#share" hidden><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'online_broadcast.share'|trans }}</button>
+                                <button type="button" class="btn btn-outline-danger" data-online-broadcast-target="stopShare" data-action="online-broadcast#stopShare" hidden>{{ 'online_broadcast.stop_share'|trans }}</button>
+                            {% endif %}
+                        </div>
+                        {% if video %}
+                            <p class="small mb-1" data-online-broadcast-target="noShare" hidden>{{ 'online_stage.me.share_needs_computer'|trans }}</p>
+                            <div class="small mb-1" data-online-broadcast-target="screenTaken" hidden>
+                                <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="online-broadcast#shareInstead">{{ 'online_stage.me.share_instead'|trans }}</button>
+                            </div>
+                        {% endif %}
+                        <p class="small text-danger mb-0 mt-1" role="alert" data-online-broadcast-target="error" hidden></p>
+
+                        <section class="mt-3" aria-labelledby="online-broadcast-line-up-title">
+                            <h2 class="h6" id="online-broadcast-line-up-title">{{ 'online_broadcast.line_up.title'|trans }}</h2>
+                            <p class="small mb-2">{{ 'online_broadcast.line_up.help'|trans }}</p>
+                            <ul class="online-broadcast-people list-unstyled mb-1" data-online-broadcast-target="lineUp" data-action="click->online-broadcast#lineUpClicked"></ul>
+                            <p class="small text-body-secondary mb-0" data-online-broadcast-target="lineUpEmpty">{{ 'online_broadcast.line_up.empty'|trans }}</p>
+                        </section>
+                    </section>
+
+                    <aside class="online-stage-side">
+                        <section aria-labelledby="online-broadcast-overlays-title">
+                            <h2 class="h6" id="online-broadcast-overlays-title">{{ 'online_broadcast.overlays.title'|trans }}</h2>
+                            <p class="small mb-2">{{ 'online_broadcast.overlays.help'|trans }}</p>
+                            <div class="online-broadcast-switches mb-3">
+                                {% for name in ['name', 'clock', 'results', 'logo', 'soon'] %}
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="online-broadcast-overlay-{{ name }}" data-online-broadcast-target="overlay" data-overlay-name="{{ name }}" data-action="change->online-broadcast#toggleOverlay">
+                                        <label class="form-check-label" for="online-broadcast-overlay-{{ name }}">{{ ('online_broadcast.overlays.' ~ name)|trans }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+
+                        <section aria-labelledby="online-broadcast-slides-title">
+                            <h2 class="h6" id="online-broadcast-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>
+                            <p class="small">{{ 'online_broadcast.slides_help'|trans }}</p>
+                            <ol class="online-stage-slides list-unstyled" data-online-broadcast-target="slides" data-action="click->online-broadcast#slideClicked"></ol>
+                            <p class="small mb-0" data-online-broadcast-target="slidesEmpty">{{ 'online_stage.slides.empty'|trans }}</p>
+                        </section>
+                    </aside>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

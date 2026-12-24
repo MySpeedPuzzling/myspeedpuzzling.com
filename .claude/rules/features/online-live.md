@@ -313,7 +313,10 @@ changing behaviour; update both when behaviour changes.
   commentator seat. Seams: B's scenes `stage_scenes_host.js` + `_scenes.html.twig`, S's `stage_public_room.js`.
   - Stage (A): (stub - A1/A2)
   - Spectators (S): (stub - S)
-  - Broadcast (B): (stub - B1-B3)
+  - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
+    `broadcast_off`; `online_studio` 302s here). Its hosts/guests = the Stage's minus `overlays.hidden`
+    (`BroadcastOverlays`, never in an answer - `answer()` only); own `on_air` = seats. Picture `broadcast_program.js`
+    (seat as host), overlays `broadcast_overlays.js` (HTML, never in video). Director publishes a screen only.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

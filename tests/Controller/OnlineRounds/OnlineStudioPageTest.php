@@ -28,9 +28,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * The host's studio page (`online_studio`, contract phase-1b.md §5, stream VM): the organisers of the event
- * (ONLINE_ROUNDS_MANAGE = COMPETITION_EDIT), rounds with online timing only; without live video it
- * says why and nothing more; with it the page carries the studio's addresses and texts. Asked for JSON it answers every
- * participant's latest invitation with its status as of now, in a constant number of statements.
+ * (ONLINE_ROUNDS_MANAGE = COMPETITION_EDIT), rounds with online timing only. The page is retired: it redirects to the
+ * round's day on the Broadcast (venue-parts.md §3 "As built: B"). Asked for JSON it answers every participant's latest
+ * invitation with its status as of now, in a constant number of statements.
  */
 final class OnlineStudioPageTest extends WebTestCase
 {
@@ -43,6 +43,8 @@ final class OnlineStudioPageTest extends WebTestCase
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
     private const string PAGE = '/en/online-rounds/' . self::ROUND . '/studio';
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
+    // Where the retired page leads: the round's day on the Broadcast
+    private const string BROADCAST = '/en/online-competitions/' . self::COMPETITION . '/broadcast?round=' . self::ROUND;
 
     protected function setUp(): void
     {
@@ -90,14 +92,14 @@ final class OnlineStudioPageTest extends WebTestCase
         // Admins always
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', self::PAGE);
-        self::assertResponseIsSuccessful();
+        self::assertResponseRedirects(self::BROADCAST, 302);
 
         $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
         self::ensureKernelShutdown();
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ORGANISER);
         $browser->request('GET', self::PAGE);
-        self::assertResponseIsSuccessful();
+        self::assertResponseRedirects(self::BROADCAST, 302);
         $browser->request('GET', self::PAGE, server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseIsSuccessful();
     }
@@ -119,17 +121,12 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertSame(['error' => 'round_not_found'], $this->json($browser));
     }
 
-    public function testWithoutLiveVideoThePageSaysWhy(): void
+    public function testWithoutLiveVideoOnlyTheJsonSaysWhy(): void
     {
-        // The round's video off
+        // The round's video off: the page leads to the Broadcast all the same, the JSON says why there is no studio
         $browser = $this->signedIn();
-        $crawler = $browser->request('GET', self::PAGE);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('off', $crawler->filter('[data-online-studio-missing]')->attr('data-online-studio-missing'));
-        self::assertStringContainsString('Live video is off for this round', $crawler->filter('[data-online-studio-missing]')->text());
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/settings', $crawler->filter('[data-online-studio-missing] a')->first()->attr('href'));
-        self::assertCount(0, $crawler->filter('[data-controller="online-studio"]'), 'no studio without video');
+        $browser->request('GET', self::PAGE);
+        self::assertResponseRedirects(self::BROADCAST, 302);
         $browser->request('GET', self::PAGE, server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(409);
         self::assertSame(['error' => 'video_unavailable'], $this->json($browser));
@@ -139,64 +136,26 @@ final class OnlineStudioPageTest extends WebTestCase
         $this->turnLiveVideoOff();
         $browser = $this->signedIn();
         self::turnRoundVideoOn($this->connection($browser));
-        $crawler = $browser->request('GET', self::PAGE);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('unavailable', $crawler->filter('[data-online-studio-missing]')->attr('data-online-studio-missing'));
-        self::assertStringContainsString('not available on this server', $crawler->filter('[data-online-studio-missing]')->text());
-        self::assertCount(0, $crawler->filter('[data-controller="online-studio"]'));
+        $browser->request('GET', self::PAGE);
+        self::assertResponseRedirects(self::BROADCAST, 302);
         $browser->request('GET', self::PAGE, server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(409);
     }
 
-    public function testWithLiveVideoThePageHasTheStudio(): void
+    public function testThePageIsRetiredForTheBroadcast(): void
     {
         $browser = $this->signedIn();
         self::turnRoundVideoOn($this->connection($browser));
 
-        $crawler = $browser->request('GET', self::PAGE);
-
+        // An old link, an old tab: the round's day on the Broadcast (design stage-and-broadcast.md §5.3)
+        $browser->request('GET', self::PAGE);
+        self::assertResponseRedirects(self::BROADCAST, 302);
+        $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
-        self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
-        self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        // The page's one name, its tab's too (OnlineTimingMenusTest::testTheStageAndThePublicBroadcastHaveOneNameEach)
-        self::assertSame('Public broadcast', $crawler->filter('h1')->text());
-
-        $studio = $crawler->filter('[data-controller="online-studio"]');
-        self::assertCount(1, $studio);
-        $urls = json_decode((string) $studio->attr('data-online-studio-urls-value'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame([
-            'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
-            'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
-            // Its own address: the sign of a host in the studio (StudioGuestsLeftAlone)
-            'studio' => '/en/online-rounds/' . self::ROUND . '/studio?page=studio',
-            'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
-            // The studio's own Remove from video and Let speak (the lounge moderation's actions, on the guests' rows)
-            'ban' => '/en/online-rounds/' . self::ROUND . '/live-video/ban',
-            'voice' => '/en/online-rounds/' . self::ROUND . '/live-video/voices',
-        ], $urls);
-        self::assertSame('00000000-0000-0000-0000-000000000000', $studio->attr('data-online-studio-placeholder-value'));
-        self::assertNotSame('', (string) $studio->attr('data-online-studio-csrf-token-value'));
-
-        $texts = json_decode((string) $studio->attr('data-online-studio-texts-value'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($texts);
-        self::assertSame(['message' => '{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching', 'locale' => 'en'], $texts['audience'] ?? null);
-        self::assertSame('Thank you', $texts['thank_you'] ?? null);
-        self::assertSame('Remove from video', $texts['remove'] ?? null);
-        self::assertSame('Let speak in the lounge', $texts['let_speak'] ?? null);
-        self::assertSame('Not in the lounge right now.', $texts['error_end_participant_not_in_room'] ?? null);
-        self::assertSame('Still solving - invite them after their Done.', $texts['error_end_still_solving'] ?? null);
-
-        // The host goes on air with a click; the control room is one click away
-        self::assertSame('Start camera and microphone', trim($crawler->filter('[data-online-studio-target="goLive"]')->text()));
-        // Coral like every main action, Off air apart at the end of the row (organizer-pages.md "Studio")
-        self::assertSame('btn btn-primary', $crawler->filter('[data-online-studio-target="goLive"]')->attr('class'));
-        self::assertSame('offAir', $crawler->filter('.online-studio-controls > button')->last()->attr('data-online-studio-target'));
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/control', $crawler->filter('[data-online-tool="control"]')->attr('href'));
+        self::assertRouteSame('online_broadcast');
 
         // Never interrupted by an announcement modal
-        self::assertContains('online_studio', ResolveAnnouncementModal::QUIET_ROUTES);
+        self::assertContains('online_broadcast', ResolveAnnouncementModal::QUIET_ROUTES);
     }
 
     public function testTheJsonHasEveryParticipantsLatestInvitation(): void

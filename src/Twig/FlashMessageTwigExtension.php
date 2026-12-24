@@ -28,6 +28,7 @@ final class FlashMessageTwigExtension extends AbstractExtension
         'online_control_room',
         'online_pair_page',
         'online_stage',
+        'online_broadcast',
         'online_studio',
         'online_timelapse_watch',
         // The host at the door answers one person after another: a message would lie over the next one's buttons

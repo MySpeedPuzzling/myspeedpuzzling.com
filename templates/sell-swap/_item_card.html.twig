@@ -7,7 +7,7 @@
 <div class="card offer-card offer-card--list{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
-        <label class="collection-select-check">
+        <label class="collection-select-check"{% if item.imageRatio is not null %} style="--picture-ratio: {{ item.imageRatio }}"{% endif %}>
             <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
                    aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
                    data-collection-selection-target="checkbox"
@@ -15,7 +15,7 @@
         </label>
     {% endif %}
     {% if buyer_selectable|default(false) %}
-        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.sellSwapListItemId, seller_id: seller_id, puzzle_name: item.puzzleName}) }}
+        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.sellSwapListItemId, seller_id: seller_id, puzzle_name: item.puzzleName, ratio: item.imageRatio}) }}
     {% endif %}
 
     <div class="offer-head">

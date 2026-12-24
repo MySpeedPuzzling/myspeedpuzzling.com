@@ -21,7 +21,7 @@
 {% set buyer_selectable = buyer_select|default(false) and viewer is not null and not is_own_listing and (not item.reserved or reserved_for_viewer) %}
 <div class="card offer-card{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if buyer_selectable %}
-        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName}) }}
+        {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName, ratio: item.puzzleImageRatio}) }}
     {% endif %}
 
     <div class="offer-head">

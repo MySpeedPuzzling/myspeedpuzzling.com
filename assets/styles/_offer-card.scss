@@ -29,6 +29,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   border: 0;
   color: $offer-text;
   font-size: .8125rem;
+
+  // On the card's corner; on a phone on the picture's, below
+  > .collection-select-check {
+    left: -14px;
+  }
 }
 
 // ----- picture, name, price, facts
@@ -634,10 +639,13 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
 @media (max-width: 575.98px) {
   .offer-grid {
-    // On the picture's corner, not over the edge of the screen
-    .collection-select-check {
-      top: -4px;
-      left: -4px;
+    .offer-card > .collection-select-check {
+      top: calc(.9rem - 4px);
+      left: calc(max(var(--list-edge-room), env(safe-area-inset-left)) + var(--picture-in) - 4px);
+    }
+
+    .offer-card--list > .collection-select-check {
+      top: calc(.65rem - 4px);
     }
 
     .mpe-divider {

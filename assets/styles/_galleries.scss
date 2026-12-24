@@ -215,16 +215,11 @@
     }
 }
 
-.gallery-select-badge {
+.gallery-select-mark {
     position: absolute;
     left: 6px;
     bottom: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .92);
-    color: $gray-800;
-    font-size: .6875rem;
-    font-weight: 600;
+    max-width: calc(100% - 12px);
 }
 
 .gallery-select-caption {

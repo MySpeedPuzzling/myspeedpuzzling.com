@@ -248,8 +248,9 @@
 }
 
 .stopwatch-rank {
+    color: $headings-color;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
-    font-size: 0.85rem;
 }
 
 .stopwatch-rank-locked {

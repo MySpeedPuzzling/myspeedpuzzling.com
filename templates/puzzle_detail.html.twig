@@ -404,14 +404,12 @@
                             {{- include('puzzle/_status_pills.html.twig', {puzzle_id: puzzle.puzzleId, puzzle_statuses: puzzle_statuses}, with_context = false) -}}
                         </div>
                         {% if has_pending_proposals %}
-                            <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}) }}"
-                               class="badge bg-warning text-dark rounded-pill"
-                               rel="nofollow"
-                               data-turbo="true"
-                               data-turbo-frame="modal-frame">
-                                <i class="bi bi-exclamation-triangle me-1"></i>
-                                {{ 'pending_proposals.badge'|trans }}
-                            </a>
+                            {{ include('_label.html.twig', {
+                                kind: 'waiting',
+                                url: path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}),
+                                label: 'pending_proposals.badge'|trans,
+                                attributes: {rel: 'nofollow', 'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'},
+                            }, with_context = false) }}
                         {% endif %}
                     </div>
                 </div>

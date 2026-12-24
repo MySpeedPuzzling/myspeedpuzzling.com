@@ -59,6 +59,36 @@
     white-space: nowrap;
 }
 
+// A label that leads somewhere (`url`): the arrow says so. 44px high to hit, above a card's stretched link
+.label-link {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    max-width: 100%;
+    vertical-align: middle;
+    text-decoration: none;
+
+    &::after {
+        position: absolute;
+        top: 50%;
+        right: -6px;
+        left: -6px;
+        height: 44px;
+        content: '';
+        transform: translateY(-50%);
+    }
+
+    &:hover .label-pill > span {
+        text-decoration: underline;
+    }
+
+    .label-link-arrow {
+        width: 9px;
+        margin-right: -2px;
+        font-size: 9px;
+    }
+}
+
 // Only a number: it belongs to the word before it
 .label-count {
     color: $text-soft;

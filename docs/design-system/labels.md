@@ -50,13 +50,25 @@ the only colour a label takes from outside. It is their choice, not a meaning.
 pill of the first carries `data-status`; inside a `.puzzle-row` the solved and the wishlist pill are hidden, the picture has
 the tick or the heart there (`_puzzle-row.scss`). Styles and tests find a status by it, never by a colour.
 
+## A state that needs somebody
+
+An import that could not be read, "check first", a sign-in that failed, "EAN missing": the same grey line, with the icon
+that says it (`icon: 'bi-exclamation-triangle'`, `bi-eye`, `bi-question-circle`, `bi-upc`). The word asks for help, not a
+colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `inside` (a result that needs verification).
+
+## A label that leads somewhere
+
+`url` puts a link around the label: an arrow after the words, a line under them on hover, 44px high to hit ("On
+marketplace", "asked", "Results" of a past event). `attributes` and `class` are then the link's. Links under each other
+need enough distance for their 44px (`wishlist/_availability_chips.html.twig`).
+
 ## An event
 
 `event_parts/_row_tags.html.twig` (agenda, series, organization) and `_archive_line.html.twig` (past events). "Going" is about
 you: coral with a tick. "Draft", "Waiting for approval" and "looking for a partner" have the kinds above, "Registration
 open" a tick; everything else (Results, Registration, Full, Recurring, who can enter, Solo / Pairs / Teams) is a
 plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "Results" on a
-series or organization page is a link around the label. `assets/events_index.js` builds an archive line from the same
+series or organization page is a label with `url`. `assets/events_index.js` builds an archive line from the same
 partial and only shows or hides its "Results". On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
 grey, only "Going" is coral.
 
@@ -72,7 +84,8 @@ they solved for the first time), grey where it is a fact for everybody (an achie
 result). "Qualified" in a table is a short "Q" with the whole word for screen readers, the legend below explains it.
 
 A script that builds a row itself (`comparison_add_controller.js`, `result_photos_controller.js`) writes the same markup:
-`<span class="label-pill"><span>words</span></span>`.
+`<span class="label-pill"><span>words</span></span>`. Where the label has an icon the page holds it in a `<template>` and the
+script copies it (`my_data_edit_controller.js`).
 
 ## On which ground
 
@@ -87,12 +100,11 @@ size smaller, a whole one would cover the icon.
 
 ## Not a label
 
+`tests/LabelGuardTest.php` holds the whole list, every place with its reason; a new pill of a page's own fails there.
+
 - A result's 1st try, Unboxed, Relax and so on: `_result_pill.html.twig` ([result-badges.md](../features/result-badges.md)).
 - The mark of a members-only part: `members_only/_tag.html.twig`.
-- A problem that needs somebody to act (an import that failed, a sign-in that was not you): it keeps its warning colour.
 - A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
-- "Needs verification" and an import's "check first" and "waiting for your answer": somebody has to act, the warning stays.
-- A label that is a link ("On marketplace", how a collection is shared, "ask to borrow"): not drawn yet, it keeps its look.
-- "EAN missing" and "Check the picture" on the list of puzzles that need improving: the same, they ask for help.
+- Brands, numbers of pieces and events that lead to a list of puzzles: not drawn yet, they keep their look.
 - "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
 - The organiser's own state pills (`mng-pill`) and the admin pages.

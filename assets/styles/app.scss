@@ -1149,12 +1149,6 @@ button[data-submit-prevention-target] {
     background: rgba(240, 244, 246, 0.7);
 }
 
-.topbar-link .badge {
-    float: right;
-    margin-top: -1px;
-    margin-left: 3px !important;
-}
-
 .dropdown-menu.filters {
     width: 100%;
     min-width: 300px;
@@ -1841,6 +1835,13 @@ header.sticky-top {
 
     .topbar .topbar-link > .ci-user-circle {
         display: none;
+    }
+}
+
+// The trial label beside "Membership" would push the language menu out of a 390 px phone (de, es, fr, ja)
+@media (max-width: 480px) {
+    .topbar:has(.topbar-link .label-pill) .topbar-feedback-label {
+        @include visually-hidden;
     }
 }
 

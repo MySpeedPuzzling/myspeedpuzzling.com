@@ -20,7 +20,7 @@
         attributes: {id: 'improvement-' ~ need|replace({'_': '-'}) ~ '-' ~ puzzle_id},
     }, with_context = false) }}
 {% elseif need == 'ean' %}
-    <span class="badge bg-warning text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-ean-{{ puzzle_id }}"><i class="bi bi-upc me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.ean_missing'|trans }}</span>
+    {{ include('_label.html.twig', {icon: 'bi-upc', label: 'puzzles_needing_improvement.badge.ean_missing'|trans, attributes: {id: 'improvement-ean-' ~ puzzle_id}}, with_context = false) }}
 {% elseif need == 'image' %}
     {# The size says why - a thumbnail of a small picture looks fine (Jan, 2026-12-06) #}
     {% set image_width = image_width|default(null) %}
@@ -35,7 +35,7 @@
         },
     }, with_context = false) }}
 {% elseif need == 'wrong_picture' %}
-    <span class="badge bg-danger rounded-3 text-wrap text-start lh-sm" id="improvement-wrong-picture-{{ puzzle_id }}"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.wrong_picture'|trans }}</span>
+    {{ include('_label.html.twig', {icon: 'bi-exclamation-octagon', label: 'puzzles_needing_improvement.badge.wrong_picture'|trans, attributes: {id: 'improvement-wrong-picture-' ~ puzzle_id}}, with_context = false) }}
 {% elseif need == 'ean_added' %}
     {{ include('_label.html.twig', {kind: 'done', label: 'puzzles_needing_improvement.badge.ean_added'|trans, attributes: {id: 'improvement-ean-' ~ puzzle_id}}, with_context = false) }}
 {% elseif need == 'picture_confirmed' %}

@@ -72,6 +72,7 @@ async function mount() {
     document.body.innerHTML = `
         <div data-controller="my-data-edit" data-my-data-edit-token-value="csrf-token" data-my-data-edit-open-row-value="OPEN THE ROW"
              data-my-data-edit-failed-value="NOT SAVED" data-my-data-edit-hint-value="ENTER SAVES">
+            <template data-needs-verification><span class="label-pill">Needs verification</span></template>
             <table>
                 <thead><tr>
                     <th data-column="puzzle"></th><th data-column="brand"></th><th data-column="time"></th><th data-column="date"></th>
@@ -81,7 +82,7 @@ async function mount() {
                 <tbody><tr data-row-id="row-1" data-row-url="/en/my-data/result/row-1?return=/en/my-data" data-cell-url="/en/my-data/cell/result/row-1">
                     <th data-column="puzzle"><a href="/en/my-data/result/row-1">Puzzle</a></th>
                     <td data-column="brand">Brand</td>
-                    <td data-column="time" data-edit="time" data-value="1:02:03" tabindex="0" data-action="${ACTION}">01:02:03 <span class="badge">Needs verification</span></td>
+                    <td data-column="time" data-edit="time" data-value="1:02:03" tabindex="0" data-action="${ACTION}">01:02:03 <span class="label-pill">Needs verification</span></td>
                     <td data-column="date" data-edit="date" data-value="2026-03-01" tabindex="0" data-action="${ACTION}"><time datetime="2026-03-01">01.03.2026</time></td>
                     <td data-column="first_try" data-edit="check" data-value="0" tabindex="0" data-action="${ACTION}"></td>
                     <td data-column="comment" data-edit="text" data-value="Old comment" tabindex="0" data-action="${ACTION}">Old comment</td>

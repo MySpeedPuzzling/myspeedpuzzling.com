@@ -287,9 +287,7 @@
                         {% endif %}
                         {{ include('_label.html.twig', {kind: 'condition', label: ('sell_swap_list.condition.' ~ item.condition.value)|trans}, with_context = false) }}
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
-                            <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
-                                {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.on_marketplace'|trans }}
-                            </a>
+                            {{ include('_label.html.twig', {kind: 'offer', url: path('marketplace'), label: 'sell_swap_list.on_marketplace'|trans}, with_context = false) }}
                         {% endif %}
                     </div>
                 {% elseif page_context == 'wishlist' %}

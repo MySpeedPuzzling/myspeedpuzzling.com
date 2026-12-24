@@ -264,7 +264,7 @@
                         <a class="ms-2 ms-sm-3 topbar-link" href="{{ path('membership') }}">
                             <i class="ci-user-circle"></i> {{ 'menu.membership'|trans }}
                             {% if logged_user.profile is not null and logged_user.profile.freeTrialEndsAt is not null %}
-                                <span class="badge bg-success ms-1">{{ 'free_trial.topbar_badge'|trans }}</span>
+                                {{ include('_label.html.twig', {label: 'free_trial.topbar_badge'|trans, class: 'ms-1'}, with_context = false) }}
                             {% endif %}
                         </a>
 

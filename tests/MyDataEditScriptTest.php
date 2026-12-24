@@ -47,7 +47,7 @@ final class MyDataEditScriptTest extends TestCase
         self::assertSame('1:02:03', self::at($facts, 'opened', 'typed'));
         self::assertSame([], self::at($facts, 'calls'));
         // Its own elements too: the label of the time, the <time> of the date
-        self::assertSame(['01:02:03 Needs verification', '1:02:03', ['span.badge']], [self::at($facts, 'time', 'text'), self::at($facts, 'time', 'value'), self::at($facts, 'time', 'elements')]);
+        self::assertSame(['01:02:03 Needs verification', '1:02:03', ['span.label-pill']], [self::at($facts, 'time', 'text'), self::at($facts, 'time', 'value'), self::at($facts, 'time', 'elements')]);
         self::assertSame(['01.03.2026', '2026-03-01', ['time']], [self::at($facts, 'date', 'text'), self::at($facts, 'date', 'value'), self::at($facts, 'date', 'elements')]);
     }
 
@@ -56,7 +56,7 @@ final class MyDataEditScriptTest extends TestCase
         ['rowCells' => $row, 'check' => $check, 'ownFields' => $own] = $this->scenarios(['rowCells', 'check', 'ownFields']);
 
         self::assertSame(['column' => 'time', 'from' => '1:02:03', 'value' => '1:00:00'], self::at($row, 'calls', 0, 'body'));
-        self::assertSame(['01:00:00 Needs verification', '1:00:00', ['span.badge']], [self::at($row, 'time', 'text'), self::at($row, 'time', 'value'), self::at($row, 'time', 'elements')]);
+        self::assertSame(['01:00:00 Needs verification', '1:00:00', ['span.label-pill']], [self::at($row, 'time', 'text'), self::at($row, 'time', 'value'), self::at($row, 'time', 'elements')]);
         // A cell that is not edited in place follows too: the pieces per minute
         self::assertSame('8.33', self::at($row, 'ppm', 'text'));
         self::assertSame(['1', ['i.bi', 'span.visually-hidden']], [self::at($row, 'firstTry', 'value'), self::at($row, 'firstTry', 'elements')]);
@@ -128,8 +128,8 @@ final class MyDataEditScriptTest extends TestCase
         $markup = '<img src=x onerror="window.hacked = true"><b>bold</b>';
 
         self::assertSame([$markup, []], [self::at($facts, 'comment', 'text'), self::at($facts, 'comment', 'elements')]);
-        // The time's label is the one element made for it - its text is text
-        self::assertSame([$markup . ' ' . $markup, ['span.badge']], [self::at($facts, 'time', 'text'), self::at($facts, 'time', 'elements')]);
+        // The time's label is the page's own, whatever the answer says
+        self::assertSame([$markup . ' Needs verification', ['span.label-pill']], [self::at($facts, 'time', 'text'), self::at($facts, 'time', 'elements')]);
         self::assertSame($markup, self::at($facts, 'note', 'note'));
         self::assertSame(0, self::at($facts, 'images'));
         self::assertFalse(self::at($facts, 'hacked'));

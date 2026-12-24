@@ -44,7 +44,7 @@ final class StartFreeTrialControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.free-trial-offer'));
         self::assertStringContainsString('Your free trial is running', $crawler->filter('.card-body')->first()->text());
         self::assertGreaterThan(0, $crawler->filter('a[href*="/buy-membership"], a[href*="buy"]')->count());
-        self::assertCount(1, $crawler->filter('.topbar-link .badge'));
+        self::assertCount(1, $crawler->filter('.topbar-link .label-pill'));
     }
 
     public function testFromAModalThePlayerComesBackToThePageTheyWereOn(): void

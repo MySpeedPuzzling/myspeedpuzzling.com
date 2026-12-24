@@ -32,7 +32,7 @@
 {% if names.fullNames is not empty %}
     <p class="fs-sm text-muted mb-2">
         {{ 'pairs_and_teams.guest_claims.names_used'|trans }}
-        {% for name in names.fullNames %}<span class="badge bg-secondary text-body fw-normal me-1">{{ name }}</span>{% endfor %}
+        {% for name in names.fullNames %}{{ include('_label.html.twig', {label: name, class: 'me-1'}, with_context = false) }}{% endfor %}
     </p>
 {% endif %}
 

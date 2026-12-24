@@ -44,7 +44,7 @@
                         {% if puzzle.manufacturerName %}{{ puzzle.manufacturerName }} &middot; {% endif %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}
                     </div>
                     {% if not puzzle.approved %}
-                        <span class="badge text-bg-warning mt-1" data-results-import-puzzle-not-approved>{{ 'results_import.preview.puzzle_not_approved'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'waiting', label: 'results_import.preview.puzzle_not_approved'|trans, class: 'mt-1', attributes: {'data-results-import-puzzle-not-approved': ''}}, with_context = false) }}
                     {% endif %}
                 </div>
             </div>

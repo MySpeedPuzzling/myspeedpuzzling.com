@@ -57,9 +57,9 @@
                             <img src="{{ result.coverPath|thumbnail('puzzle_small') }}" srcset="{{ result.coverPath|thumbnail('puzzle_small') }} 200w, {{ result.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 45vw" alt="" loading="lazy" decoding="async">
                             {% if result.photos > 1 %}<span class="gallery-count-badge">{{ result.photos }}</span>{% endif %}
                             {% if in_gallery %}
-                                <span class="gallery-select-badge"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'gallery.pick.in_gallery'|trans }}</span>
+                                {{ include('_label.html.twig', {kind: 'done', label: 'gallery.pick.in_gallery'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% elseif not result.shownToOthers %}
-                                <span class="gallery-select-badge"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.item.only_you_short'|trans }}</span>
+                                {{ include('_label.html.twig', {kind: 'private', label: 'gallery.item.only_you_short'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% endif %}
                         </span>
                         <span class="gallery-select-caption">

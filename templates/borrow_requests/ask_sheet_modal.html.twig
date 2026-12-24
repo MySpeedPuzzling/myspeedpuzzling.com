@@ -12,7 +12,7 @@
 
     <div class="modal-body">
         {% if sheet.askedPuzzleCount == 0 %}
-            <div class="alert alert-info mb-3">{{ 'borrow_request.sheet.nothing_to_ask'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'borrow_request.sheet.nothing_to_ask'|trans}, with_context = false) }}
         {% else %}
             <form method="post" action="{{ path('borrow_ask_send') }}" data-turbo-frame="modal-frame"
                   data-collection-selection-form

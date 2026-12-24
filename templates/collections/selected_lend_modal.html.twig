@@ -15,7 +15,7 @@
         {% endif %}
 
         {% if lendable_count == 0 %}
-            <div class="alert alert-info mb-0">{{ 'collection_selection.nothing_to_lend'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'collection_selection.nothing_to_lend'|trans}, with_context = false) }}
         {% else %}
             {{ form_start(form, {
                 action: action_url ?? path('collection_selected_lend', {collectionId: selection.routeCollectionId}),

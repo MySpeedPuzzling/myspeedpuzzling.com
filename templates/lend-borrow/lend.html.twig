@@ -28,9 +28,7 @@
                     </a>
                 </div>
             {% elseif is_already_lent %}
-                <div class="alert alert-info mb-3">
-                    <i class="bi bi-box-arrow-right me-2"></i>{{ 'lend_borrow.already_lent'|trans }}
-                </div>
+                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_lent'|trans}, with_context = false) }}</div>
                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
                     {{ 'forms.cancel'|trans }}
                 </a>

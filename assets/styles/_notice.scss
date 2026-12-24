@@ -239,6 +239,12 @@
     }
 }
 
+// The first thing in a window, right under its head
+.modal-body > .notice.is-inside:first-child,
+.modal-body > :first-child > .notice.is-inside:first-child {
+    margin-top: 0;
+}
+
 // Only carries its script: the notice in it takes part in the page's own distances, and leaves nothing behind when closed
 .country-notice {
     display: contents;

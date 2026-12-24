@@ -15,10 +15,10 @@
     </div>
 
     <div class="modal-body">
-        <p class="text-muted small mb-3">{{ 'collection_selection.move_from'|trans({'%collection%': selection.collectionName}) }}</p>
+        {% if count > 0 %}<p class="text-muted small mb-3">{{ 'collection_selection.move_from'|trans({'%collection%': selection.collectionName}) }}</p>{% endif %}
 
         {% if count == 0 %}
-            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
         {% elseif fields is empty %}
             <div class="text-center py-2" data-testid="set-field-no-fields">
                 <p class="mb-3">{{ 'collection_tools.set_field.no_fields'|trans }}</p>
@@ -47,7 +47,7 @@
 
                 {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'set-field'}) }}
                 {% if empty %}
-                    <div class="alert alert-warning py-2 small" role="alert">{{ 'collection_tools.set_field.empty'|trans }}</div>
+                    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: 'collection_tools.set_field.empty'|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 <fieldset class="field">

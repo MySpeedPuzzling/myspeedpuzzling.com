@@ -6,14 +6,14 @@
     </div>
     <div class="modal-body">
         {% if selection.puzzleIds is empty %}
-            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
         {% elseif collections is empty %}
             <p class="mb-0" data-no-event-collection>{{ 'event_collection.selected.none'|trans }}</p>
         {% else %}
             <form method="post" action="{{ path('selected_puzzles_add_to_event', app.request.query.get('from') ? {from: app.request.query.get('from')} : {}) }}" data-turbo-frame="modal-frame" data-collection-selection-form>
                 {{ include('puzzle_selection/_hidden_inputs.html.twig', {selection: selection}, with_context: false) }}
                 <input type="hidden" name="confirmed" value="1">
-                {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                {% if error %}<div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error}, with_context = false) }}</div>{% endif %}
                 <fieldset class="ec-choices">
                     <legend class="visually-hidden">{{ 'event_collection.selected.choose'|trans }}</legend>
                     {% for collection in collections %}

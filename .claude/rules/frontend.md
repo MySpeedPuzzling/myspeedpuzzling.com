@@ -94,6 +94,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   `NoticeTest` holds the list of pages that still have one, and it only gets shorter. Always `with_context = false` / `only`.
 - In a card or a form `inside: true`. Rich words and forms go into the blocks `body` / `actions` of an embed. A tip gets × from
   its `hint` (a `HintType`), only for somebody signed in.
+- In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
+  under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the

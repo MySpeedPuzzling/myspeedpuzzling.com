@@ -37,6 +37,7 @@ final class PlayerRatingsControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="no-ratings"]', 'No ratings yet.');
     }
 
     public function testFullPageRequestRedirectsToPlayerProfile(): void

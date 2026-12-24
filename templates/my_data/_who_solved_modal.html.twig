@@ -23,10 +23,10 @@
 
     <div class="modal-body" data-testid="who-solved-modal">
         {% if count == 0 %}
-            <div class="alert alert-warning mb-0">{{ 'my_data.who_solved.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'my_data.who_solved.nothing_selected'|trans}, with_context = false) }}
         {% else %}
             {% if problem is not null %}
-                <div class="alert alert-danger py-2 small" role="alert" data-testid="who-solved-problem">{{ ('my_data.who_solved.problem.' ~ problem)|trans }}</div>
+                <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: ('my_data.who_solved.problem.' ~ problem)|trans, testid: 'who-solved-problem'}, with_context = false) }}</div>
             {% endif %}
 
             <form method="post" action="{{ action }}" data-turbo-frame="modal-frame" data-result-selection-form data-testid="who-solved-form">

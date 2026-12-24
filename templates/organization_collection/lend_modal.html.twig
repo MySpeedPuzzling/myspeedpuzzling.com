@@ -25,15 +25,17 @@
         <p class="small text-muted mb-3">{{ 'organization_collection.lend.lead'|trans({'%organization%': organization_name}) }}</p>
         {% endif %}
         {% if holder is not null %}
-            <p class="alert alert-warning text-body d-flex gap-2 small py-2 px-3 mb-3" data-testid="organization-collection-out">
-                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                <span>
-                    {%- if holder.is(player_id) %}{{ 'organization_collection.lend.out_you'|trans }}
-                    {%- elseif not holder.mayHandOver %}{{ 'organization_collection.lend.team_records'|trans }}
-                    {%- elseif holder.name is null %}{{ 'organization_collection.lend.out_unnamed'|trans }}
-                    {%- else %}{{ 'organization_collection.lend.out'|trans({'%name%': holder.name}) }}{% endif -%}
-                </span>
-            </p>
+            <div class="mb-3">
+                {{ include('_notice.html.twig', {
+                    kind: 'info',
+                    inside: true,
+                    text: holder.is(player_id) ? 'organization_collection.lend.out_you'|trans
+                        : (not holder.mayHandOver ? 'organization_collection.lend.team_records'|trans
+                        : (holder.name is null ? 'organization_collection.lend.out_unnamed'|trans
+                        : 'organization_collection.lend.out'|trans({'%name%': holder.name}))),
+                    testid: 'organization-collection-out',
+                }, with_context = false) }}
+            </div>
         {% endif %}
 
         {% if may_lend %}

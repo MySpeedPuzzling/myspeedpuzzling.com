@@ -1,7 +1,13 @@
 {# Somebody is waiting to borrow what is about to be sold (GetBorrowRequests::openAsksOfPuzzle()). Variables: borrow_asks #}
 {% for ask in borrow_asks %}
-    <div class="alert alert-info py-2 px-3 mb-3 small" data-testid="sell-borrow-ask">
-        <i class="bi bi-hand-index me-1" aria-hidden="true"></i>{{ 'borrow_request.from_collection.before_selling'|trans({'%name%': ask.askerDisplayName}) }}
-        <a href="{{ path('borrow_request_detail', {requestId: ask.requestId}) }}" data-turbo-frame="_top" class="alert-link text-nowrap">{{ 'borrow_request.notification.open'|trans }}</a>
+    <div class="mb-3">
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            icon: 'bi-hand-index',
+            inside: true,
+            text: 'borrow_request.from_collection.before_selling'|trans({'%name%': ask.askerDisplayName}),
+            link: {url: path('borrow_request_detail', {requestId: ask.requestId}), label: 'borrow_request.notification.open'|trans, attributes: {'data-turbo-frame': '_top'}},
+            testid: 'sell-borrow-ask',
+        }, with_context = false) }}
     </div>
 {% endfor %}

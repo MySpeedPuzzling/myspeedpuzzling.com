@@ -20,11 +20,11 @@
         {% endif %}
 
         {% if selection.puzzleIds is empty %}
-            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
         {% elseif count == 0 %}
-            <div class="alert alert-info mb-0">{{ 'mark_solved.nothing_to_mark'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'mark_solved.nothing_to_mark'|trans}, with_context = false) }}
         {% elseif marking.tooMany %}
-            <div class="alert alert-warning mb-0" data-testid="mark-solved-too-many">{{ 'mark_solved.too_many'|trans({'%count%': count, '%max%': constant('SpeedPuzzling\\Web\\Message\\MarkPuzzlesSolved::MAX_PUZZLES')}) }}</div>
+            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'mark_solved.too_many'|trans({'%count%': count, '%max%': constant('SpeedPuzzling\\Web\\Message\\MarkPuzzlesSolved::MAX_PUZZLES')}), testid: 'mark-solved-too-many'}, with_context = false) }}
         {% else %}
             <p>{{ 'mark_solved.message'|trans({'%count%': count}) }}</p>
 

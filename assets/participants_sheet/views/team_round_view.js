@@ -1656,9 +1656,9 @@ export class TeamRoundView {
     linksHtml(round) {
         const urls = round.urls ?? {};
         const links = [
-            [urls.liveEntry, 'link_live_entry', 'bi-broadcast'],
-            [urls.resultsDesk, 'link_results_desk', 'bi-table'],
-            [this.tablesUsed ? urls.seating : null, 'link_seating', 'bi-grid-3x3-gap'],
+            [urls.liveEntry, 'link_live_entry', 'bi-phone'],
+            [urls.resultsDesk, 'link_results_desk', 'bi-trophy'],
+            [this.tablesUsed ? urls.seating : null, 'link_seating', 'bi-123'],
         ].filter(([url]) => typeof url === 'string' && url !== '');
 
         return links.map(([url, key, icon]) => roundLinkHtml(this, url, key, icon));

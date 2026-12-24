@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
+use SpeedPuzzling\Web\Value\TimeGap;
 
 readonly final class RoundResult
 {
@@ -28,9 +29,8 @@ readonly final class RoundResult
         public bool $fromOrganizer = false,
         // Its official place among the organizer's results (finished ones only); null for every other result
         public null|int $rank = null,
-        // Seconds behind the fastest / the result above among the organizer's ranked results (_time_gaps.html.twig)
-        public null|int $gapToLeader = null,
-        public null|int $gapToFaster = null,
+        // How far behind among the organizer's ranked results; null for every other result
+        public null|TimeGap $gap = null,
         // How exactly the solve day is known (date-precision.md): a day, or only its month or year
         public DatePrecision $datePrecision = DatePrecision::Day,
         // A relay team (docs/features/event-results-import/solo-and-relays.md §2): its total of every puzzle of the round

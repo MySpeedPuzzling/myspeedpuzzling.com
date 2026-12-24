@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SkillTier;
+use SpeedPuzzling\Web\Value\TimeGap;
 
 /**
  * Times puzzlers added for one competition round, per round puzzle, in result order. Deliberately without
@@ -233,36 +234,29 @@ SQL,
         $ordered = [];
         // The organizer's results are ranked among themselves (equal times share a place) - a time somebody logged
         // themselves never moves an official place
+        $rankedSeconds = array_map(
+            static fn (array $candidate): null|int => $candidate['row']['from_organizer'] === true && $candidate['status'] === RoundResultStatus::Finished
+                ? (int) $candidate['row']['seconds_to_solve']
+                : null,
+            $candidates,
+        );
+        $gaps = TimeGap::listOf($rankedSeconds);
         $rank = 0;
         $ranked = 0;
         $previousSeconds = null;
-        $leaderSeconds = null;
 
-        foreach ($candidates as $candidate) {
+        foreach ($candidates as $index => $candidate) {
             $row = $candidate['row'];
-            $fromOrganizer = $row['from_organizer'] === true;
-            $resultRank = null;
-            $gapToLeader = null;
-            $gapToFaster = null;
+            $seconds = $rankedSeconds[$index];
 
-            if ($fromOrganizer && $candidate['status'] === RoundResultStatus::Finished) {
+            if ($seconds !== null) {
                 $ranked++;
-                $seconds = (int) $row['seconds_to_solve'];
-
-                // The leaderboard's gaps (_time_gaps.html.twig): behind the fastest from the third place on, behind
-                // the result above from the second
-                if ($leaderSeconds !== null) {
-                    $gapToFaster = $seconds - $previousSeconds;
-                    $gapToLeader = $ranked > 2 ? $seconds - $leaderSeconds : null;
-                }
 
                 if ($seconds !== $previousSeconds) {
                     $rank = $ranked;
                 }
 
                 $previousSeconds = $seconds;
-                $leaderSeconds ??= $seconds;
-                $resultRank = $rank;
             }
 
             $ordered[] = new RoundResult(
@@ -276,10 +270,9 @@ SQL,
                 timeLimitSeconds: $row['time_limit_seconds'] !== null ? (int) $row['time_limit_seconds'] : null,
                 finishedAt: $row['finished_at'] !== null ? new DateTimeImmutable($row['finished_at']) : null,
                 teamName: $row['team_name'],
-                fromOrganizer: $fromOrganizer,
-                rank: $resultRank,
-                gapToLeader: $gapToLeader,
-                gapToFaster: $gapToFaster,
+                fromOrganizer: $row['from_organizer'] === true,
+                rank: $seconds !== null ? $rank : null,
+                gap: $seconds !== null ? $gaps[$index] : null,
                 datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
                 relayResultId: isset($row['relay_result_id']) && is_string($row['relay_result_id']) ? $row['relay_result_id'] : null,
             );

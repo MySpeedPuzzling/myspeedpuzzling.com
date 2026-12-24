@@ -1,0 +1,12 @@
+{#-
+    A place in the results of a round: 1 to 3 on gold, silver and bronze. The winner of an official ranking gets the cup, no
+    other list does (docs/features/list-of-times.md "Results of a round").
+    Inputs: place (null|int), cup (bool, optional)
+-#}
+{%- if place is null -%}
+    <span class="text-muted">–</span>
+{%- else -%}
+    <span class="lb-rank{{ place <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ place }}">
+        {%- if place == 1 and cup|default(false) -%}<span class="visually-hidden">1</span>{{ own_icon('place', 'line', 'bi') }}{%- else -%}{{ place|plain_number }}{%- endif -%}
+    </span>
+{%- endif -%}

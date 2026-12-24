@@ -6,19 +6,33 @@
     Inputs:
       - explains (bool): false when no row is behind another one - the narrow list then has no line above it
       - puzzle (bool, optional): the rows say which puzzle it was (times/_row.html.twig `puzzle`)
+      - who, value (string, optional): the words over the people and over the times
+      - ranked (bool, optional): false = no places, so nobody is behind anybody
+      - date (bool, optional): false = no column for the day
+      - follows (bool, optional): another list with the same columns stands right above, its head is enough for the eyes
 -#}
-<thead role="rowgroup"{% if not explains %} class="times-head-quiet"{% endif %}>
+{%- set ranked = ranked ?? true -%}
+<thead role="rowgroup"{% if not explains or follows|default(false) %} class="{{ not explains ? 'times-head-quiet' }}{{ follows|default(false) ? ' times-head-follows' }}"{% endif %}>
     <tr class="times-head" role="row">
-        <th class="times-place" role="columnheader">#</th>
-        <th class="times-people" role="columnheader">{{ 'puzzler_name'|trans }}</th>
+        {%- if ranked %}
+
+        <th class="times-place" scope="col" role="columnheader">#</th>
+        {%- endif %}
+
+        <th class="times-people" scope="col" role="columnheader">{{ who|default('puzzler_name'|trans) }}</th>
         {%- if puzzle|default(false) %}
 
-        <th class="times-puzzle" role="columnheader">{{ 'result_row.column.puzzle'|trans }}</th>
+        <th class="times-puzzle" scope="col" role="columnheader">{{ 'result_row.column.puzzle'|trans }}</th>
         {%- endif %}
 
         <td class="times-more" role="none">
             <span class="times-facts" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></span>
+            {%- if date ?? true %}
+
             <span class="times-date" role="columnheader">{{ 'result_row.column.date'|trans }}</span>
+            {%- endif %}
+            {%- if ranked %}
+
             <span class="times-gaps" role="none">
                 <span class="times-behind" role="none">{{ 'times_list.behind'|trans }}</span>
                 {% for gap in ['fastest', 'above'] -%}
@@ -28,7 +42,9 @@
                 {%- endfor %}
 
             </span>
+            {%- endif %}
+
         </td>
-        <th class="times-time" role="columnheader">{{ 'time'|trans }}</th>
+        <th class="times-time" scope="col" role="columnheader">{{ value|default('time'|trans) }}</th>
     </tr>
 </thead>

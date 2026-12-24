@@ -1949,10 +1949,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringNotContainsString($profileLink, $content, 'A guest is shown a private player.');
         self::assertStringNotContainsString(self::OWNER_NAME, $content, 'A guest is shown a private player.');
         self::assertStringContainsString('public', (string) $browser->getResponse()->headers->get('Cache-Control'), 'Guest pages stay shared-cacheable.');
+        // Her official time is public under the organiser's name, so the others are counted from it - without a trace of her id
+        $list = $browser->getCrawler()->filter('[data-official-results]');
+        self::assertSame(['', '', '10:00', '10:00', '18:20', '8:20'], $list->filter('tbody .times-gap')->each(static fn (Crawler $gap): string => $gap->text()));
+        self::assertStringNotContainsString(self::OWNER, $list->html(), 'The list carries the id of a private player.');
 
         foreach (self::STRANGERS as $who => $strangerId) {
             TestingLogin::asPlayer($browser, $strangerId);
             $content = $this->get($browser, $url);
+            self::assertStringNotContainsString(self::OWNER, $browser->getCrawler()->filter('[data-official-results]')->html(), "The list carries the id of a private player ({$who}).");
             self::assertStringContainsString('Gina Quick', $content);
             self::assertStringNotContainsString($profileLink, $content, "A signed-in stranger ({$who}) is shown a private player.");
             self::assertStringNotContainsString(self::OWNER_NAME, $content, "A signed-in stranger ({$who}) is shown a private player.");

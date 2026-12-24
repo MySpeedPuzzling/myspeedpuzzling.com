@@ -189,7 +189,7 @@ count; see [shared-puzzles-and-divisions.md "As built: D5"](shared-puzzles-and-d
 A league night with a Competitive and a Development division in one round opened on one mixed ranking - places 1-3
 overall were Development pairs, and people had to read the "Dev · 1st" chips to find who won. Now **the page opens on
 each division's own ranking** (`PublishedRoundResults::rankingGroups()`): a heading with the division's name, then its
-table with its own 1st, 2nd and 3rd (the division rank big, podium colours by it, no division chip), in the event's
+table with its own 1st, 2nd and 3rd (the division rank big, cup, silver and bronze by it, no division chip), in the event's
 order of divisions; a division nobody is ranked in is left out (its chip too, `divisionChips()`, unless the page is
 filtered to it); entries no division holds come last under "Not in a
 division" with their overall places. Chosen over "the first division's tab first" because nobody has to tap to find

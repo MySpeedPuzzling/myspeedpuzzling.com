@@ -2,6 +2,6 @@
 {# Only what the fields' own controllers say - a flash meant for the next page stays for it #}
 {% for type, messages in app.flashes(['success', 'warning']) %}
     {% for message in messages %}
-        <div class="alert alert-{{ type }} fs-sm py-2" role="status" data-testid="my-fields-panel-flash">{{ message }}</div>
+        <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: type == 'success' ? 'done' : 'waiting', inside: true, text: message, testid: 'my-fields-panel-flash'}, with_context = false) }}</div>
     {% endfor %}
 {% endfor %}

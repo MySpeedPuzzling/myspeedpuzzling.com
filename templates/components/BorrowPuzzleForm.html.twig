@@ -19,9 +19,7 @@
                 </button>
             </div>
         {% elseif this.isPuzzleAlreadyBorrowed %}
-            <div class="alert alert-info mb-0">
-                <i class="bi bi-box-arrow-in-left me-2"></i>{{ 'lend_borrow.already_borrowed'|trans }}
-            </div>
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_borrowed'|trans}, with_context = false) }}
         {% else %}
             {{ form_start(form, {
                 action: path('borrow_puzzle', {puzzleId: this.puzzleId}),
@@ -39,8 +37,6 @@
             {{ form_end(form) }}
         {% endif %}
     {% else %}
-        <div class="alert alert-warning mb-0">
-            <i class="bi bi-exclamation-triangle me-2"></i>{{ 'lend_borrow.login_required'|trans }}
-        </div>
+        {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'lend_borrow.login_required'|trans}, with_context = false) }}
     {% endif %}
 </div>

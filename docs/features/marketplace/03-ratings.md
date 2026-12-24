@@ -179,7 +179,7 @@ When a transaction is completed with a registered buyer:
 
 ```
 templates/rating/rate_transaction.html.twig    # Rating form
-templates/rating/player_ratings.html.twig      # All ratings for a player
+templates/rating/player_ratings_modal.html.twig # All ratings for a player (a window; without one: the profile)
 templates/rating/_rating_card.html.twig        # Single rating display
 templates/rating/_rating_stars.html.twig       # Star display partial (reusable)
 templates/rating/_rating_summary.html.twig     # Average + count summary (for profile/marketplace)

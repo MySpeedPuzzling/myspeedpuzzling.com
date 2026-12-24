@@ -28,9 +28,7 @@
                     </a>
                 </div>
             {% elseif is_in_sell_swap_list %}
-                <div class="alert alert-info mb-3">
-                    {{ own_icon('offer', 'line', 'bi me-2') }}{{ 'sell_swap_list.already_in_list'|trans }}
-                </div>
+                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: 'sell_swap_list.already_in_list'|trans}, with_context = false) }}</div>
                 <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                       method="post"
                       class="d-inline">

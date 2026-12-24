@@ -39,9 +39,13 @@
 
                 <div class="modal-body">
                     {% if is_guest %}
-                        <div class="alert alert-info fs-sm py-2 px-3 mb-3">
-                            <i class="bi bi-person me-1"></i>{{ 'puzzle_picker.filters.guest_note'|trans }}
-                            <a rel="nofollow" href="{{ path('login', {return: path('puzzle_picker')}) }}" class="alert-link">{{ 'menu.sign_in'|trans }}</a>
+                        <div class="mb-3">
+                            {{ include('_notice.html.twig', {
+                                kind: 'info',
+                                inside: true,
+                                text: 'puzzle_picker.filters.guest_note'|trans,
+                                link: {url: path('login', {return: path('puzzle_picker')}), label: 'menu.sign_in'|trans, attributes: {rel: 'nofollow'}},
+                            }, with_context = false) }}
                         </div>
                     {% endif %}
 

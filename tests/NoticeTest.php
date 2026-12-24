@@ -61,14 +61,7 @@ final class NoticeTest extends WebTestCase
         'admin/unknown_barcodes.html.twig',
         'admin/vouchers.html.twig',
         'base.html.twig',
-        'borrow_requests/ask_sheet_modal.html.twig',
         'choose_registration_rounds.html.twig',
-        'collections/add.html.twig',
-        'collections/modal.html.twig',
-        'collections/move.html.twig',
-        'collections/move_modal.html.twig',
-        'collections/selected_lend_modal.html.twig',
-        'collections/selected_move_modal.html.twig',
         'comparison_entry/_added_flash.html.twig',
         'compete/_in_app_notice.html.twig',
         'competition/_participant_import_plan.html.twig',
@@ -79,11 +72,8 @@ final class NoticeTest extends WebTestCase
         'competition_toolkit/display_control.html.twig',
         'competition_toolkit/display_editor.html.twig',
         'competitor_page/list.html.twig',
-        'components/BorrowPuzzleForm.html.twig',
         'components/Comparison.html.twig',
-        'components/LendPuzzleForm.html.twig',
         'components/MultiscanTray.html.twig',
-        'components/PassLentPuzzleForm.html.twig',
         'components/PuzzleSearch.html.twig',
         'data_import/_adding_live.html.twig',
         'data_import/_chooser.html.twig',
@@ -115,27 +105,15 @@ final class NoticeTest extends WebTestCase
         'data_import/sheet_rows.html.twig',
         'duplicate_check/_notice.html.twig',
         'edit-time.html.twig',
-        'event_collection/selected_modal.html.twig',
         'event_parts/_round_results_inline.html.twig',
         'event_photos/page.html.twig',
         'event_result_claim/_error.html.twig',
-        'feature_request/create.html.twig',
         'feature_request/detail.html.twig',
         'first_try/_notice.html.twig',
         'join_competition.html.twig',
         'karma/history.html.twig',
-        'lend-borrow/borrow.html.twig',
-        'lend-borrow/lend.html.twig',
-        'listing_requests/ask_sheet_modal.html.twig',
         'live_results/live_results.html.twig',
         'manage_page_sections.html.twig',
-        'my_data/_puzzle_row_form.html.twig',
-        'my_data/_result_row_form.html.twig',
-        'my_data/_who_solved_modal.html.twig',
-        'my_fields/_manage.html.twig',
-        'my_fields/_panel_flashes.html.twig',
-        'my_fields/_values_form.html.twig',
-        'my_fields/set_on_selected_modal.html.twig',
         'official_results/_advance_dialog.html.twig',
         'online_advance/ask.html.twig',
         'online_advance/wait.html.twig',
@@ -149,9 +127,6 @@ final class NoticeTest extends WebTestCase
         'online_venue/page.html.twig',
         'online_venue/send_time.html.twig',
         'online_venue/waiting.html.twig',
-        'organization_collection/attach.html.twig',
-        'organization_collection/lend_modal.html.twig',
-        'organization_collection/manage.html.twig',
         'pairs_and_teams/guest_claim_preview.html.twig',
         'pairs_and_teams/guest_claims.html.twig',
         'pairs_and_teams/guest_link.html.twig',
@@ -165,12 +140,7 @@ final class NoticeTest extends WebTestCase
         'puzzle-report/_same_box_form.html.twig',
         'puzzle_add.html.twig',
         'puzzle_detail.html.twig',
-        'puzzle_picker/_filters_modal.html.twig',
         'puzzle_qa/_form_body.html.twig',
-        'puzzle_selection/add_to_collection_modal.html.twig',
-        'puzzle_selection/mark_solved_modal.html.twig',
-        'rating/player_ratings.html.twig',
-        'rating/player_ratings_modal.html.twig',
         'results_import/confirm.html.twig',
         'results_import/event.html.twig',
         'results_import/page.html.twig',
@@ -178,9 +148,6 @@ final class NoticeTest extends WebTestCase
         'review_results/index.html.twig',
         'round_results.html.twig',
         'seating/_table_labels.html.twig',
-        'sell-swap/_borrow_asks.html.twig',
-        'sell-swap/add_item.html.twig',
-        'sell-swap/modal.html.twig',
         'stopwatch.html.twig',
         'suspicious_time/_form_notice.html.twig',
     ];
@@ -210,6 +177,15 @@ final class NoticeTest extends WebTestCase
         self::assertCount(0, $notice->filter('.notice-close'), 'Nobody is signed in: closing it could not be remembered');
     }
 
+    public function testAnIconOfItsOwnInsteadOfTheKinds(): void
+    {
+        $notice = $this->notice(['kind' => 'waiting', 'icon' => 'bi-hand-index', 'text' => 'x']);
+
+        self::assertStringContainsString('is-waiting', (string) $notice->attr('class'));
+        self::assertSame('bi bi-hand-index', $notice->filter('.notice-icon > *')->attr('class'));
+        self::assertCount(1, $this->notice(['icon' => 'mail', 'text' => 'x'])->filter('.notice-icon svg'));
+    }
+
     public function testOneButtonAndOneQuietLink(): void
     {
         $notice = $this->notice([
@@ -229,6 +205,10 @@ final class NoticeTest extends WebTestCase
         self::assertCount(0, $notice->filter('.is-link-only'));
 
         self::assertCount(1, $this->notice(['text' => 'x', 'link' => ['url' => '/', 'label' => 'y']])->filter('.is-link-only'));
+
+        // In a window a link leaves it
+        $inAWindow = $this->notice(['text' => 'x', 'link' => ['url' => '/', 'label' => 'y', 'attributes' => ['data-turbo-frame' => '_top']]]);
+        self::assertSame('_top', $inAWindow->filter('.notice-link')->attr('data-turbo-frame'));
     }
 
     public function testOnlyATipIsClosedAndStaysClosed(): void

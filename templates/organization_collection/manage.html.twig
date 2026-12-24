@@ -87,7 +87,7 @@
             <h2 class="h6 mb-1">{{ 'organization_collection.manage.detach.title'|trans }}</h2>
             <p class="small text-muted mb-3">{{ 'organization_collection.manage.detach.lead'|trans({'%organization%': organization.name}) }}</p>
             {% if loans_blocking > 0 %}
-                <div class="alert alert-warning text-body small" data-testid="organization-collection-detach-blocked">{{ 'organization_collection.refused.loans_can_not_go_back'|trans }}</div>
+                {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'organization_collection.refused.loans_can_not_go_back'|trans, testid: 'organization-collection-detach-blocked'}, with_context = false) }}
             {% else %}
                 {% if loans_going_back > 0 %}
                     <p class="small mb-3">{{ 'organization_collection.manage.detach.loans_going_back'|trans({'%count%': loans_going_back}) }}</p>

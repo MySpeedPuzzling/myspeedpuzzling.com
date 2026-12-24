@@ -86,9 +86,9 @@
 
 {% set add_part %}
     {% if limit_reached %}
-        <div class="alert alert-warning fs-sm">{{ 'my_fields.flash.limit_reached'|trans({'%limit%': limit}) }}</div>
+        <div{{ in_panel ? ' class="mb-3"' }}>{{ include('_notice.html.twig', {kind: 'waiting', inside: in_panel, text: 'my_fields.flash.limit_reached'|trans({'%limit%': limit}), testid: 'fields-limit'}, with_context = false) }}</div>
     {% elseif total_limit_reached %}
-        <div class="alert alert-warning fs-sm" data-testid="total-limit">{{ 'my_fields.flash.total_limit_reached'|trans({'%limit%': total_limit}) }}</div>
+        <div{{ in_panel ? ' class="mb-3"' }}>{{ include('_notice.html.twig', {kind: 'waiting', inside: in_panel, text: 'my_fields.flash.total_limit_reached'|trans({'%limit%': total_limit}), testid: 'total-limit'}, with_context = false) }}</div>
     {% endif %}
 
     {# In the add form's panel the fields for results come first - the others wait behind "More" #}
@@ -149,10 +149,7 @@
 
     <p class="text-muted">{{ 'my_fields.intro'|trans }}</p>
 
-    <div class="alert alert-info fs-sm d-flex gap-2">
-        <i class="bi bi-lock flex-shrink-0"></i>
-        <span>{{ 'my_fields.private_note'|trans }}</span>
-    </div>
+    <div class="mb-4">{{ include('_status_line.html.twig', {icon: 'hidden', text: 'my_fields.private_note'|trans, testid: 'my-fields-only-you'}, with_context = false) }}</div>
 
     {{ list_part }}
     {{ add_part }}

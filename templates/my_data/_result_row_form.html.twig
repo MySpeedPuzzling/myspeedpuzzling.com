@@ -58,7 +58,7 @@
     </div>
 
     {% if outcome.errors[''] is defined %}
-        <div class="alert alert-danger fs-sm" role="alert" data-testid="my-data-row-error">{{ outcome.errors[''] }}</div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: outcome.errors[''], testid: 'my-data-row-error'}, with_context = false) }}</div>
     {% endif %}
 
     {% if not editable %}
@@ -156,7 +156,7 @@
             <p class="form-text mt-0 mb-3">{{ 'my_fields.private_note'|trans }}</p>
 
             {% if my_fields.problems is not empty %}
-                <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
+                <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: 'my_fields.values.not_saved'|trans}, with_context = false) }}</div>
             {% endif %}
 
             {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field', marks: editable and timed}) }}

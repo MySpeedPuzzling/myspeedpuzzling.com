@@ -20,9 +20,9 @@
         <p class="text-muted mb-4">{{ 'organization_collection.attach.lead'|trans({'%collection%': collection.name}) }}</p>
 
         {% if not counts_as_mine %}
-            <div class="alert alert-info" data-testid="organization-collection-not-owned">{{ 'organization_collection.refused.not_my_puzzles'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', text: 'organization_collection.refused.not_my_puzzles'|trans, testid: 'organization-collection-not-owned'}, with_context = false) }}
         {% elseif choices is empty %}
-            <div class="alert alert-info" data-testid="organization-collection-no-team">{{ 'organization_collection.attach.no_organization'|trans }}</div>
+            {{ include('_notice.html.twig', {kind: 'info', text: 'organization_collection.attach.no_organization'|trans, testid: 'organization-collection-no-team'}, with_context = false) }}
         {% else %}
             <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}" class="card shadow-sm card-body">
                 <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">

@@ -15,9 +15,7 @@
                     {% set tier_name = puzzle_difficulty.difficultyTier.name|lower %}
 
                     {# Difficulty #}
-                    <h6 class="card-title mb-2">
-                        {{ 'puzzle_intelligence.difficulty.title'|trans }}
-                    </h6>
+                    <h2 class="part-title mb-2">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         {{ difficulty_badge(tier_name, 'fs-6') }}
                         <span class="fs-sm">

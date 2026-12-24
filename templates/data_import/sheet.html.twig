@@ -103,7 +103,7 @@
         {% endif %}
         {% for question in questions %}
             <div class="card card-body mb-3" role="group" aria-labelledby="question-title-{{ loop.index }}" data-testid="import-question" data-question="{{ question.id }}">
-                <h3 class="h6 mb-2" id="question-title-{{ loop.index }}">
+                <h3 class="part-title mb-2" id="question-title-{{ loop.index }}">
                     {{ ('data_import.columns.question.' ~ question.type)|trans({'%column%': question.header != '' ? question.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': question.letter}), '%title%': question.examples|first|default('')}) }}
                 </h3>
                 {% if question.type == 'sheet_solving_type' %}

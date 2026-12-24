@@ -73,7 +73,7 @@ final class MyDataTotalsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="my-data-totals-price"]'));
         self::assertCount(1, $crawler->filter('details[data-testid="my-data-pile"]'));
         // The bands are worded, never their keys
-        $bands = $crawler->filter('[data-testid="my-data-pile-pieces"] li');
+        $bands = $crawler->filter('[data-testid="my-data-pile-pieces"] tbody tr');
         self::assertGreaterThan(0, $bands->count());
         $bands->each(static function (Crawler $band): void {
             self::assertMatchesRegularExpression('/pieces/', $band->text());

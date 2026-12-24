@@ -57,7 +57,7 @@
                             {# A number, date or rating field sorts the rows (docs/features/own-field-filters.md F4) #}
                             {% set own_sort = own_filters.sortField(column|slice(2)) %}
                             {% set own_sorted = own_sort is not null and criteria.isSortedBy(own_sort.id) %}
-                            <th scope="col" data-column="{{ column }}" data-own-field{% if own_sorted %} aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %}{% if own_fields.editors[column] is defined %} data-edit-options="{{ own_fields.editors[column].options|json_encode }}"{% endif %}>
+                            <th scope="col" data-column="{{ column }}"{% if (own_fields.editors[column].type ?? '') == 'number' %} class="text-end"{% endif %} data-own-field{% if own_sorted %} aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %}{% if own_fields.editors[column] is defined %} data-edit-options="{{ own_fields.editors[column].options|json_encode }}"{% endif %}>
                                 {%- if own_sort is not null -%}
                                     <a href="{{ path('my_data', criteria.sortQuery(own_sort.id)) }}" class="my-data-sort" data-testid="my-data-own-sort">{{ own_fields.columns[column] }}{% if own_sorted %} <i class="bi bi-caret-{{ criteria.descending ? 'down' : 'up' }}-fill" aria-hidden="true"></i>{% endif %}</a>
                                 {%- else -%}
@@ -93,7 +93,7 @@
                     {% for column, shown in columns %}
                         {% if shown %}
                             {% if own_fields.columns[column] is defined %}
-                                <td data-column="{{ column }}" class="my-data-text"{% if own_fields.editors[column] is defined %}{{ _self.edit(own_fields.editors[column].type, own_fields.input(row.timeId, column)) }}{% endif %}>{{ own_fields.cell(row.timeId, column) }}</td>
+                                <td data-column="{{ column }}" class="{{ (own_fields.editors[column].type ?? '') == 'number' ? 'text-end' : 'my-data-text' }}"{% if own_fields.editors[column] is defined %}{{ _self.edit(own_fields.editors[column].type, own_fields.input(row.timeId, column)) }}{% endif %}>{{ own_fields.cell(row.timeId, column) }}</td>
                             {% elseif column == 'brand' %}
                                 <td data-column="brand">{{ row.puzzle.brandName }}</td>
                             {% elseif column == 'pieces' %}
@@ -136,16 +136,17 @@
         {% set precision = row.finishedAt is not null ? row.datePrecision : null %}
         <li class="d-flex align-items-center" data-row-select>
             {{ _self.tick(row) }}
-            <a href="{{ path('my_data_result_row', {timeId: row.timeId, return: here}) }}" rel="nofollow" class="puzzle-row text-reset" data-testid="my-data-item" data-row-id="{{ row.timeId }}">
-                {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, position: loop.index}, with_context = false) }}
+            <a href="{{ path('my_data_result_row', {timeId: row.timeId, return: here}) }}" rel="nofollow" class="puzzle-row puzzle-row-small text-reset" data-testid="my-data-item" data-row-id="{{ row.timeId }}">
+                {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, small: true, position: loop.index}, with_context = false) }}
                 <span class="puzzle-row-body">
-                    <span class="puzzle-row-name">{{ row.puzzle.name }}</span>
-                    <span class="puzzle-row-meta">
+                    <span class="puzzle-row-name" title="{{ row.puzzle.name }}">{{ row.puzzle.name }}</span>
+                    <span class="puzzle-row-meta facts-line facts-line--auto">
                         <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': row.puzzle.piecesCount})|raw }}</span>
-                        {%- if row.puzzle.brandName is not null %} · {{ row.puzzle.brandName }}{% endif %} · <time class="text-nowrap" datetime="{{ result_date_machine(date, precision) }}">{{ result_date(date, precision) }}</time>
-                        {%- if row.solvingType != 'solo' %} · {{ ('my_data.type.' ~ row.solvingType)|trans }}{% if row.coPuzzlers is not empty %} {{ 'my_data.cell.with'|trans({'%names%': row.coPuzzlers|map(person => person.hidden ? hidden_name : person.name)|join(', ')}) }}{% endif %}{% endif -%}
-                        {%- if row.firstAttempt %} · {{ 'my_data.column.first_try'|trans }}{% endif -%}
-                        {%- if row.source is not null and row.source.value == 'spreadsheet_import' %} · {{ 'my_data.source.spreadsheet_import'|trans }}{% endif -%}
+                        {% if row.puzzle.brandName is not null %}<span>{{ row.puzzle.brandName }}</span>{% endif %}
+                        <time datetime="{{ result_date_machine(date, precision) }}">{{ result_date(date, precision) }}</time>
+                        {% if row.solvingType != 'solo' %}<span>{{ ('my_data.type.' ~ row.solvingType)|trans }}{% if row.coPuzzlers is not empty %} {{ 'my_data.cell.with'|trans({'%names%': row.coPuzzlers|map(person => person.hidden ? hidden_name : person.name)|join(', ')}) }}{% endif %}</span>{% endif %}
+                        {% if row.firstAttempt %}<span>{{ 'my_data.column.first_try'|trans }}</span>{% endif %}
+                        {% if row.source is not null and row.source.value == 'spreadsheet_import' %}<span>{{ 'my_data.source.spreadsheet_import'|trans }}</span>{% endif %}
                     </span>
                     {{ include('my_data/_row_own_fields.html.twig', {own_fields: own_fields, columns: columns, id: row.timeId}, with_context = false) }}
                     {% if row.waitingEventName is not null %}<span class="puzzle-row-meta" data-testid="my-data-waiting-link">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': row.waitingEventName}) }}</span>{% endif %}

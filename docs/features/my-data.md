@@ -133,10 +133,10 @@ most 60 per tab. Stateless CSRF `my_data_columns`; always answers with a 303 bac
 Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no JavaScript decides.
 
 - **Below 992 px - a list, never a table:** each row is one tap target from edge to edge, a puzzle in a list
-  (`_puzzle-row.scss`, `puzzle/_row_picture` without its marks): the picture, the puzzle's name with the time or "Not solved yet"
-  at the end of its line, then pieces · brand · day · pair/team with whom · first try · "Import" (puzzles: pieces · brand ·
-  collection · the day it was added, and the player's best time as in `puzzle/_row_facts`, "Solved 14×" in words: the sign alone
-  means everybody's on other lists). When the row has own
+  (`_puzzle-row.scss`, `.puzzle-row-small`, `puzzle/_row_picture` without its marks): the picture in the small size, the puzzle's name (two lines), then
+  pieces · brand · day · pair/team with whom · first try · "Import", the time or "No time" at the end of the name's line. Puzzles:
+  pieces · brand · collection · the day it was added, under it the player's best time as in `puzzle/_row_facts` and "Solved 14×" in
+  words (the sign alone means everybody's on other lists), or "Not solved yet". When the row has own
   fields filled, one more line names up to three of them ("Shelf: top", `_row_own_fields.html.twig`). A tap opens the row sheet as a page (a wish: the puzzle's
   page). The order's name stands beside the count, its list also turns it round
   ("Ascending" / "Descending") - the wide table's headers do both too.

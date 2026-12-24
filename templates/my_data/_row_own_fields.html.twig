@@ -10,4 +10,4 @@
         {% set filled = filled|merge([label ~ ': ' ~ own_fields.cell(id, column)]) %}
     {% endif %}
 {% endfor %}
-{% if filled is not empty %}<span class="puzzle-row-meta" data-own-field>{{ filled|join(' · ') }}</span>{% endif %}
+{% if filled is not empty %}<span class="puzzle-row-meta facts-line facts-line--auto" data-own-field>{% for words in filled %}<span>{{ words }}</span>{% endfor %}</span>{% endif %}

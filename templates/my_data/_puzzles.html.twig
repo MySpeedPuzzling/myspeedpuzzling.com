@@ -59,7 +59,7 @@
                             {# A number, date or rating field sorts the rows (docs/features/own-field-filters.md F4) #}
                             {% set own_sort = own_filters.sortField(column|slice(2)) %}
                             {% set own_sorted = own_sort is not null and criteria.isSortedBy(own_sort.id) %}
-                            <th scope="col" data-column="{{ column }}" data-own-field{% if own_sorted %} aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %}{% if own_fields.editors[column] is defined %} data-edit-options="{{ own_fields.editors[column].options|json_encode }}"{% endif %}>
+                            <th scope="col" data-column="{{ column }}"{% if (own_fields.editors[column].type ?? '') == 'number' %} class="text-end"{% endif %} data-own-field{% if own_sorted %} aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %}{% if own_fields.editors[column] is defined %} data-edit-options="{{ own_fields.editors[column].options|json_encode }}"{% endif %}>
                                 {%- if own_sort is not null -%}
                                     <a href="{{ path('my_data', criteria.sortQuery(own_sort.id)) }}" class="my-data-sort" data-testid="my-data-own-sort">{{ own_fields.columns[column] }}{% if own_sorted %} <i class="bi bi-caret-{{ criteria.descending ? 'down' : 'up' }}-fill" aria-hidden="true"></i>{% endif %}</a>
                                 {%- else -%}
@@ -89,7 +89,7 @@
                     {% for column, shown in columns %}
                         {% if shown %}
                             {% if own_fields.columns[column] is defined %}
-                                <td data-column="{{ column }}" class="my-data-text"{% if editing and own_fields.editors[column] is defined %}{{ _self.edit(own_fields.editors[column].type, own_fields.input(row.itemId, column)) }}{% endif %}>{{ own_fields.cell(row.itemId, column) }}</td>
+                                <td data-column="{{ column }}" class="{{ (own_fields.editors[column].type ?? '') == 'number' ? 'text-end' : 'my-data-text' }}"{% if editing and own_fields.editors[column] is defined %}{{ _self.edit(own_fields.editors[column].type, own_fields.input(row.itemId, column)) }}{% endif %}>{{ own_fields.cell(row.itemId, column) }}</td>
                             {% elseif column == 'brand' %}
                                 <td data-column="brand">{{ row.puzzle.brandName }}</td>
                             {% elseif column == 'pieces' %}
@@ -118,22 +118,26 @@
 <ul class="puzzle-rows my-data-list list-unstyled d-lg-none mb-0" data-testid="my-data-list">
     {% for row in page.rows %}
         <li>
-            <a href="{{ editing ? path('my_data_puzzle_row', {itemId: row.itemId, return: here}) : path('puzzle_detail', {puzzleId: row.puzzle.puzzleId}) }}"{% if editing %} rel="nofollow"{% endif %} class="puzzle-row text-reset" data-testid="my-data-item" data-row-id="{{ row.itemId }}">
-                {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, position: loop.index}, with_context = false) }}
+            <a href="{{ editing ? path('my_data_puzzle_row', {itemId: row.itemId, return: here}) : path('puzzle_detail', {puzzleId: row.puzzle.puzzleId}) }}"{% if editing %} rel="nofollow"{% endif %} class="puzzle-row puzzle-row-small text-reset" data-testid="my-data-item" data-row-id="{{ row.itemId }}">
+                {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, small: true, position: loop.index}, with_context = false) }}
                 <span class="puzzle-row-body">
-                    <span class="puzzle-row-name">{{ row.puzzle.name }}</span>
-                    <span class="puzzle-row-meta">
+                    <span class="puzzle-row-name" title="{{ row.puzzle.name }}">{{ row.puzzle.name }}</span>
+                    <span class="puzzle-row-meta facts-line facts-line--auto">
                         <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': row.puzzle.piecesCount})|raw }}</span>
-                        {%- if row.puzzle.brandName is not null %} · {{ row.puzzle.brandName }}{% endif -%}
-                        {%- if tab == 'puzzles' %} · {{ row.collectionName ?? 'my_data.main_collection'|trans }}{% endif %} · <time class="text-nowrap" datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time>
-                        {%- if row.copies is not null and row.copies > 1 %} · {{ 'your_copy.copies_count'|trans({'%count%': row.copies}) }}{% endif -%}
-                        {%- if row.lentOut %} · {{ 'my_data.cell.lent'|trans }}{% endif -%}
+                        {% if row.puzzle.brandName is not null %}<span>{{ row.puzzle.brandName }}</span>{% endif %}
+                        {% if tab == 'puzzles' %}<span>{{ row.collectionName ?? 'my_data.main_collection'|trans }}</span>{% endif %}
+                        <time datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time>
+                        {% if row.copies is not null and row.copies > 1 %}<span>{{ 'your_copy.copies_count'|trans({'%count%': row.copies}) }}</span>{% endif %}
+                        {% if row.lentOut %}<span>{{ 'my_data.cell.lent'|trans }}</span>{% endif %}
                     </span>
-                    {% if row.solved is not null %}
-                        <span class="puzzle-row-facts">{{ include('puzzle/_row_facts.html.twig', {my_time: row.solved.bestSoloSeconds, usual_time: null, solved_times: null}, with_context = false) }}<span class="puzzle-row-fact">{{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|format_number}) }}</span></span>
-                    {% endif %}
+                    <span class="puzzle-row-facts">
+                        {%- if row.solved is not null -%}
+                            {{ include('puzzle/_row_facts.html.twig', {my_time: row.solved.bestSoloSeconds, usual_time: null, solved_times: null}, with_context = false) }}<span class="puzzle-row-fact">{{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|format_number}) }}</span>
+                        {%- else -%}
+                            <span class="puzzle-row-fact text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>
+                        {%- endif -%}
+                    </span>
                     {{ include('my_data/_row_own_fields.html.twig', {own_fields: own_fields, columns: columns, id: row.itemId}, with_context = false) }}
-                    {% if row.solved is null %}<span class="my-data-side fs-sm text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>{% endif %}
                 </span>
             </a>
         </li>

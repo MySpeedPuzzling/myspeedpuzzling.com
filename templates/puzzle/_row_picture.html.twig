@@ -11,16 +11,18 @@
       - place (null|int): the place in a chart; move (null|PopularMove, optional): its change since the window before,
         behind the number in the same pill ("3 ▲ 2", puzzle/_popular_move.html.twig)
       - href (null|string): the picture links the puzzle (null: the row's stretched name link covers it)
+      - small (bool, optional): 56 px, in a .puzzle-row-small
       - position (int): the first 4 of a page load at once; first (bool, optional): the likely LCP picture
 #}
+{%- set size = small|default(false) ? 56 : 84 -%}
 {%- set picture -%}{{- lazy_puzzle_image(
     image,
     'puzzle_small',
     'puzzle_img_alt'|trans({'%puzzle%': (brand is not null ? brand ~ ' ') ~ name}),
     position|default(999),
-    84,
+    size,
     'puzzle-row-image-box',
-    84,
+    size,
     ratio,
     first|default(false),
     true

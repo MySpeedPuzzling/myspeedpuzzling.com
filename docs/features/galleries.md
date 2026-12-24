@@ -657,7 +657,7 @@ It is shown in a sheet or dialog, never inline, and needs an explicit tap. The c
 |---|---|---|---|
 | Share | a "Share" button in the gallery header → `share_link_controller.js`: `navigator.share({url,title})` where available, else copy + "Link copied" toast | `sendToNative('share','share',{url,title})` → native share sheet with the link (the chat app draws the card from og:image). Entry point: the in-page Share button (Q 2) | the same payload → Android Sharesheet with the link. Entry point: the in-page Share button (Q 2) |
 | Bar | n/a | Q 2: an in-page Share button now; the bar Share arrives with the binary whose `NavBarPrefill` keeps a page-specific slot. Shells without `top-bar` always keep the in-page button (`not native_bridge_component('top-bar')`) | same |
-| New / Edit gallery | modal-frame modal | sheet: `data-modal-sheet` (the existing `modal-sheet-sm-down` look; no detents, no drag-to-dismiss exist), visibility as an inset grouped list with a checkmark row, Cancel / Create in the sheet header | **full-screen dialog** (Material 3): a new `data-modal-fullscreen` marker in `dynamic_modal_controller.js` `setLayout()` toggles `.modal-fullscreen` under `is_android()`; a top bar with ×, title and Save, visibility as radio rows; system Back closes it first (`native_overlay_controller.js` already watches `.modal.show`). The native top bar stays above it and tappable (accepted, walked) |
+| New / Edit gallery | modal-frame modal | sheet, as high as its fields (until 2026-12-24 `data-modal-sheet`; no detents, no drag-to-dismiss exist), visibility as an inset grouped list with a checkmark row, Cancel / Create in the sheet header | **full-screen dialog** (Material 3): a new `data-modal-fullscreen` marker in `dynamic_modal_controller.js` `setLayout()` toggles `.modal-fullscreen` under `is_android()`; a top bar with ×, title and Save, visibility as radio rows; system Back closes it first (`native_overlay_controller.js` already watches `.modal.show`). The native top bar stays above it and tappable (accepted, walked) |
 | Warning / prompt | modal | sheet | dialog (non-full-screen alert style) |
 | Viewer | lightGallery | swipe down / round × closes | Back closes first (`lg-on`, existing) |
 | Grid select | `photos_select` page, checkbox overlay + sticky bar | `photos_select`, visible "Select"-style circular checks, bottom toolbar "Add to gallery" above the iOS 26 glass tab bar inset | `photos_select`, visible checks (long-press also starts selection), contextual bar look in-page; Back leaves the page |
@@ -1699,8 +1699,9 @@ Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the p
   dialog with N; every item with cover, count, state badge; drag or ← → to arrange; make it the cover; remove; Add
   photos; Edit; Delete), `gallery_pick` and `photos_select` (6 locales; `gallery/select.html.twig`, checks on every
   tile, "Only you" on private finishes, "In the gallery" on items, a sticky bar), `gallery_new` / `gallery_edit`
-  (`modal-frame` or a full page; iOS and a phone's web: `data-modal-sheet`; Android: `data-modal-fullscreen` → Bootstrap
-  `.modal-fullscreen` with × and Save in its top bar), `gallery_add_to` (the "Add to gallery" modal: albums with a check
+  (`modal-frame` or a full page; iOS and a phone's web: as high as its fields; Android: `data-modal-fullscreen` → Bootstrap
+  `.modal-fullscreen` with × and Save in its top bar, at the cap a low window; the private owner's warning is the
+  first thing above the fields, `gallery/_private_warning.html.twig`), `gallery_add_to` (the "Add to gallery" modal: albums with a check
   where the picked finishes are, "New gallery" carrying them, or the lock) and the POSTs `gallery_add_items`,
   `gallery_visibility`, `gallery_delete`, `gallery_reset_link`, `gallery_remove_item`, `gallery_cover`,
   `gallery_reorder` (JSON). Every owner route goes through `Services\Gallery\GalleryOwnerRequest` (flag, CSRF token
@@ -1753,7 +1754,7 @@ a pair/team result: the item is gone for others and reads "No longer your result
   guest with the link would see (`GetGalleryEligibleResults::countsForNewGallery()`, the owner page's "shown" rule) -
   and "N finishes go into it." counts only the eligible ones; with no finish picked (or none shown) its text names
   "the photos in this gallery that you show to others" (`text_new`).
-- New / Edit gallery on iOS is the web sheet (`data-modal-sheet`) with × in its header and Cancel / Create in its
+- New / Edit gallery on iOS is the web's window (as high as its fields) with × in its header and Cancel / Create in its
   footer, and the visibility as radio rows - not §6.7's Cancel / Create in the sheet header with a checkmark list
   (TODO; for the native walk).
 - `GalleryItemState` has two reasons more than §3.2's five badges: `NoPhoto` (every photo taken off) and

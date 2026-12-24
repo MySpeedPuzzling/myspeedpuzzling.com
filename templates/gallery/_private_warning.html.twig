@@ -1,0 +1,18 @@
+{#
+    A private player chose "Anyone with the link" for a new gallery: the form comes back with this first, above its fields,
+    and its button says "Share by link" (`privateOwnerConfirmed=1`) - docs/features/galleries.md §6.6. First, because the
+    button is always in view and the fields fill a phone: under them nobody saw why the button had changed.
+
+    Variables: must_confirm, shown_photos (the photos of the picked finishes a guest with the link would see - the N of the
+    text; 0 = none picked or none shown, the text without a number)
+#}
+{% if must_confirm %}
+    <div class="mb-3" role="alert" data-testid="gallery-private-warning">
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            inside: true,
+            title: 'gallery.private_warning.title'|trans,
+            text: shown_photos > 0 ? 'gallery.private_warning.text'|trans({'%count%': shown_photos}) : 'gallery.private_warning.text_new'|trans,
+        }, with_context = false) }}
+    </div>
+{% endif %}

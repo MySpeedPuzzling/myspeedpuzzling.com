@@ -1,10 +1,9 @@
 {#
     "New gallery" / "Edit gallery" fields (docs/features/galleries.md §6.2 `_form`): title, description and - on New -
     who sees it, as radio rows with a hint each (G2: Only me, Anyone with the link). A private player who chose the link
-    reads the warning here (`must_confirm`, §6.6) and confirms it with its own button (`privateOwnerConfirmed=1`).
+    reads a warning first (`_private_warning.html.twig`).
 
-    Variables: form, editing, must_confirm, owner_is_private, shown_photos (New: the photos of the picked finishes a
-    guest with the link would see - the warning's N; 0 = none picked or none shown, the warning without a number)
+    Variables: form, editing
 #}
 {{ form_row(form.title) }}
 {{ form_row(form.description) }}
@@ -26,15 +25,4 @@
         </div>
         {% do form.visibility.setRendered %}
     </fieldset>
-
-    {% if must_confirm %}
-        <div role="alert" data-testid="gallery-private-warning">
-            {{ include('_notice.html.twig', {
-                kind: 'waiting',
-                inside: true,
-                title: 'gallery.private_warning.title'|trans,
-                text: (shown_photos|default(0)) > 0 ? 'gallery.private_warning.text'|trans({'%count%': shown_photos}) : 'gallery.private_warning.text_new'|trans,
-            }, with_context = false) }}
-        </div>
-    {% endif %}
 {% endif %}

@@ -105,12 +105,13 @@
     margin-top: calc(var(--#{$prefix}modal-footer-gap) * .5);
 }
 
-// Only the body scrolls: a line under the title as soon as something lies under it, and one above the buttons
+// Only the body scrolls: a line under the title as soon as something lies under it, and one above the buttons.
+// The line lies 1px down under 3px of white: on screens whose pixels do not meet the edge it would show through at rest
 .modal-dialog-scrollable {
     .modal-body {
         background:
-            linear-gradient($white, $white) top / 100% 1px no-repeat local,
-            linear-gradient($gray-300, $gray-300) top / 100% 1px no-repeat scroll;
+            linear-gradient($white, $white) top / 100% 3px no-repeat local,
+            linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll;
     }
 
     .modal-footer {

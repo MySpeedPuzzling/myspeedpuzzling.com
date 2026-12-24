@@ -181,6 +181,13 @@ final class AlbumFlowTest extends WebTestCase
         // New gallery with the picked finish, from the modal: it closes and the new gallery opens
         $new = $browser->request('GET', '/en/my-galleries/new?results=' . PuzzleSolvingTimeFixture::TIME_08, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertStringContainsString('1 finish goes into it.', $new->text());
+        // As high as its fields on a phone; Android keeps its full screen with the button in the top bar
+        self::assertCount(1, $new->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet]):not([data-modal-fullscreen]) .modal-footer [data-testid="gallery-form-submit"]'));
+        $android = $browser->request('GET', '/en/my-galleries/new', server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]',
+        ]);
+        self::assertCount(1, $android->filter('turbo-frame#modal-frame > [data-modal-fullscreen] .modal-header [data-testid="gallery-form-submit"]'));
         $form = $new->filter('[data-testid="gallery-form-submit"]')->form();
         $form['gallery_form[title]'] = 'Second';
         $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
@@ -286,6 +293,13 @@ final class AlbumFlowTest extends WebTestCase
         self::assertCount(1, $new->filter('[data-testid="gallery-lock"]'));
         self::assertCount(0, $new->filter('form'), 'No form at the cap');
 
+        // No fields to give the whole screen to: a low window on Android too
+        $android = $browser->request('GET', '/en/my-galleries/new', server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]',
+        ]);
+        self::assertCount(1, $android->filter('[data-modal-scrollable]:not([data-modal-fullscreen]) [data-testid="gallery-lock"]'));
+
         // A lapsed member with five
         $this->connection()->executeStatement(
             "INSERT INTO membership (id, player_id, created_at, ends_at, platform) VALUES (gen_random_uuid(), :player, " . TestClock::SQL_NOW . " - INTERVAL '1 year', " . TestClock::SQL_NOW . " + INTERVAL '30 days', 'web')",
@@ -312,8 +326,18 @@ final class AlbumFlowTest extends WebTestCase
         $form['gallery_form[visibility]'] = 'link';
         $page = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $page->filter('[data-testid="gallery-private-warning"]'));
+        self::assertCount(1, $page->filter('[data-testid="gallery-private-warning"][role="alert"]'));
+        self::assertCount(1, $page->filter('form > [data-testid="gallery-private-warning"] ~ .field [name="gallery_form[title]"]'), 'The warning comes before the first field');
         self::assertEquals(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM gallery WHERE owner_id = :id', ['id' => self::JANE]));
+
+        // The window, on the web and with Android's button in the top bar: the first thing in its body
+        $app = 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button auth-state top-bar nav-badges]';
+
+        foreach (['Mozilla/5.0', $app] as $userAgent) {
+            $window = $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertCount(1, $window->filter('.modal-body > [data-testid="gallery-private-warning"][role="alert"]:first-child ~ .field [name="gallery_form[title]"]'));
+        }
 
         $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
         self::assertResponseStatusCodeSame(303);

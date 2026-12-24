@@ -175,7 +175,7 @@
                                     </button>
                                 {% endfor %}
                                 {% if row.undecided and row.candidates|length > 1 %}
-                                    <button type="button" class="link-button small mt-2 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
+                                    <button type="button" class="link-button link-button--quiet small mt-2 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
                                         {{ own_icon('box', 'line', 'bi me-1') }}{{ 'multiscan.row.all_in_my_box'|trans }}
                                     </button>
                                 {% endif %}
@@ -596,36 +596,32 @@
                             </div>
                             {# The background upload's progress (multiscan_controller.js, docs/features/photo-uploads/README.md) #}
                             <div class="multiscan-photo-upload small text-muted mt-1" role="status" aria-live="polite"></div>
+                            <p class="small text-muted mt-1 mb-0">{{ 'multiscan.resolve.create_help'|trans }}</p>
                         </div>
-                        {# Disabled only while saving - by the multiscan controller: the Live Component's data-loading never re-enables after a failed request #}
-                        {{ include('form/_end.html.twig', {
-                            main: 'multiscan.resolve.create'|trans,
-                            main_attributes: {type: 'button', 'data-action': 'multiscan#createPuzzle'},
-                        }, with_context: false) }}
-                        <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="d-block mt-3 small text-center">
-                            {{ 'multiscan.resolve.full_form'|trans }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                        <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="link-button link-button--quiet small">
+                            {{- 'multiscan.resolve.full_form'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
                         </a>
-                        <p class="small text-muted mt-2 mb-0">{{ 'multiscan.resolve.create_help'|trans }}</p>
                         {% if rejected_puzzles is not empty %}
                             <p class="small text-muted mt-1 mb-0">{{ 'multiscan.resolve.wrong.create_help'|trans }}</p>
                         {% endif %}
                     </div>
                 {% endif %}
             </div>
-            <div class="card-footer d-flex justify-content-between gap-2">
-                {% if rejected_puzzles is empty %}
-                    <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="closeResolve">
-                        {{ 'multiscan.resolve.skip'|trans }}
-                    </button>
-                {% else %}
-                    {# Nothing changed yet: the row keeps what it had #}
-                    <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="closeResolve">
-                        {{ 'forms.cancel'|trans }}
-                    </button>
-                {% endif %}
-                <button type="button" class="btn btn-delete" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ this.resolvingRowKey }}">
-                    {{ 'multiscan.row.remove'|trans }}
-                </button>
+            {% set remove_row %}<button type="button" class="btn" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ this.resolvingRowKey }}">{{ 'multiscan.row.remove'|trans }}</button>{% endset %}
+            {# "Add puzzle" stays in view while its form scrolls. It is disabled only while saving - by the multiscan controller:
+               the Live Component's data-loading never re-enables after a failed request. Cancel: nothing changed yet, the row
+               keeps what it had #}
+            <div class="card-footer">
+                {{ include('form/_end.html.twig', {
+                    main: this.quickAddOpen ? 'multiscan.resolve.create'|trans : null,
+                    main_attributes: {type: 'button', 'data-action': 'multiscan#createPuzzle'},
+                    cancel: {
+                        words: (rejected_puzzles is empty ? 'multiscan.resolve.skip' : 'forms.cancel')|trans,
+                        attributes: {'data-action': 'live#action', 'data-live-action-param': 'closeResolve'},
+                    },
+                    delete: {markup: remove_row},
+                    class: 'multiscan-resolve-end',
+                }, with_context = false) }}
             </div>
         </div>
     {% endif %}

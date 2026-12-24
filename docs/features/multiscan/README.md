@@ -104,6 +104,8 @@ would commit immediately, and lending sends a notification that cannot be unsent
 - **Shared parts** (2026-12-24): the head of the pile is `_part_head`, an error and the recap are `_notice` with `close`, the empty
   pile is `_nothing_here`, the sheets have the corners, shadow, dim and × of a window (they stay `.multiscan-sheet`, not a
   Bootstrap modal). A skipped row says why in words, it has no yellow ground.
+- **The foot of "Puzzle not found"** (2026-12-25): with the form of a new puzzle open, "Add puzzle" stands in the foot and stays in
+  view while the form scrolls (`form/_end`), before Skip / Cancel and Remove. In the apps with the keyboard up it stays alone.
 - **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" (a button under its title, on
   a collection, sell/swap and lend/borrow in the ⋯ beside the buttons) and passes the page only as
   context - the collection page `?context=<collection id or system marker>`, the wishlist `?hint=wishlist`, the

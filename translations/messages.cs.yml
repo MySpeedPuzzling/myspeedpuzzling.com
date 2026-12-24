@@ -22630,6 +22630,7 @@ home_feed:
         show_again: "Znovu zobrazit"
     rail:
         today: "Dnes v komunitě"
+        today_title: "Dnes"
         tile_puzzles: "{1}složené puzzle|[0,Inf[složených puzzle"
         tile_puzzlers: "{1}puzzler|[2,4]puzzleři|[0,Inf[puzzlerů"
         tile_pieces: "{1}%n% položený dílek|[2,4]%n% položené dílky|[0,Inf[%n% položených dílků"

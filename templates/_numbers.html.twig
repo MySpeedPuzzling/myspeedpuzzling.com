@@ -8,7 +8,7 @@
       ], big: true}, with_context = false) }}
 
     items       label and value, then what the number has of: icon (of our set: puzzle | pieces | time |
-                cal | streak | best), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
+                cal | streak | best | team), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
                 it is compared with}), testid (on the value), sub_testid
                 A value with markup of its own (the statistics' `duration` macro) goes in as it is, never through |raw
     own         one more, yours: a line of its own above the others, its value on the right
@@ -30,7 +30,7 @@
     <div{% if own %} class="numbers__own"{% endif %}>
         <dt>
             {%- if item.icon|default(null) -%}
-                {{ own_icon({puzzle: 'puzzle', pieces: 'pieces', time: 'time', cal: 'cal', streak: 'streak', best: 'best'}[item.icon]) }}
+                {{ own_icon({puzzle: 'puzzle', pieces: 'pieces', time: 'time', cal: 'cal', streak: 'streak', best: 'best', team: 'team'}[item.icon]) }}
             {%- endif -%}
             <span>{{ item.label }}</span></dt>
         <dd class="numbers__value"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>

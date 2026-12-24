@@ -46,9 +46,9 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertSame('John Doe', trim($crawler->filter('#players-card-name')->text()));
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('#players-card-name a[data-turbo-frame="_top"]')->attr('href'));
         self::assertSame('Czechia', $crawler->filter('.players-card-who > .visually-hidden')->text());
-        self::assertSame(['Solved', 'Pieces', 'Last solved'], $crawler->filter('.players-card-tiles dt')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['Solved', 'Pieces', 'Last solved'], $crawler->filter('.players-card-numbers dt')->each(static fn (Crawler $label): string => $label->text()));
         // The feed's compact time - "3 days ago" took two lines and made every tile taller
-        self::assertSame('Sun', $crawler->filter('.players-card-tiles time.hf-when')->text());
+        self::assertSame('Sun', $crawler->filter('.players-card-numbers time.hf-when')->text());
 
         // Leaving the card leaves the frame
         $profile = $crawler->filter('a.players-card-profile');

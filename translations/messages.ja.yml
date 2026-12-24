@@ -22595,8 +22595,9 @@ home_feed:
         show_again: "再表示"
     rail:
         today: "今日のコミュニティ"
-        tile_puzzles: "個のパズルを完成"
-        tile_puzzlers: "人のパズラー"
+        today_title: "今日"
+        tile_puzzles: "完成したパズル"
+        tile_puzzlers: "パズラー"
         tile_pieces: "%n%ピースを配置"
         community: "コミュニティ"
         events: "イベント"

@@ -22631,6 +22631,7 @@ home_feed:
         show_again: "Wieder anzeigen"
     rail:
         today: "Heute in der Community"
+        today_title: "Heute"
         tile_puzzles: "{1}Puzzle gelegt|[0,Inf[Puzzles gelegt"
         tile_puzzlers: "{1}Puzzler|[0,Inf[Puzzler"
         tile_pieces: "{1}%n% Teil gelegt|[0,Inf[%n% Teile gelegt"

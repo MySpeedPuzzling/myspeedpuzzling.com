@@ -7,25 +7,20 @@
     Inputs: story (RatingStory with small charts), what_counts (RatingWhatCounts), shows_difficulty (bool)
 #}
 {%- set history = story.history -%}
-<dl class="players-card-tiles">
-    <div>
-        <dt>{{ 'msp_rating.card.place_of'|trans({'%total%': story.total|plain_number}) }}</dt>
-        <dd>#{{ story.rank|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'places'}) }}</dd>
-    </div>
-    <div>
-        <dt>{{ 'msp_rating.card.rating'|trans }}</dt>
-        <dd>{{ story.rating|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'points', arrow: true}) }}</dd>
-    </div>
-    <div>
-        {% if history.bestPlace is not null %}
-            <dt>{{ 'msp_rating.card.best_on'|trans({'%date%': history.bestPlaceOn|events_date(history.bestPlaceOn|date('Y') == (history.days|last).date|date('Y') ? 'MMMd' : 'yMMMd')}) }}</dt>
-            <dd>#{{ history.bestPlace|plain_number }}</dd>
-        {% else %}
-            <dt>{{ 'msp_rating.card.best_place'|trans }}</dt>
-            <dd><span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span></dd>
-        {% endif %}
-    </div>
-</dl>
+{% set place %}#{{ story.rank|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'places'}) }}{% endset %}
+{% set rating %}{{ story.rating|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'points', arrow: true}) }}{% endset %}
+{% set best_place %}{% if history.bestPlace is not null %}#{{ history.bestPlace|plain_number }}{% else %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% endif %}{% endset %}
+{# No icons: the rating has no drawing of its own, and all of a card have one or none #}
+{{ include('_numbers.html.twig', {items: [
+    {label: 'msp_rating.card.place_of'|trans({'%total%': story.total|plain_number}), value: place},
+    {label: 'msp_rating.card.rating'|trans, value: rating},
+    {
+        label: history.bestPlace is null
+            ? 'msp_rating.card.best_place'|trans
+            : 'msp_rating.card.best_on'|trans({'%date%': history.bestPlaceOn|events_date(history.bestPlaceOn|date('Y') == (history.days|last).date|date('Y') ? 'MMMd' : 'yMMMd')}),
+        value: best_place,
+    },
+], class: 'players-card-numbers'}, with_context = false) }}
 
 {% if story.ratingChart is not null %}
     <div class="msp-card-history">

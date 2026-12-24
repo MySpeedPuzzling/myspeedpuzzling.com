@@ -23,22 +23,22 @@
 {%- if time.firstAttempt or time.unboxed or attempts > 1 or team_link or suspicious or photos > 0 or facts|trim is not empty -%}
     <div class="lb-badges">
         {%- if time.firstAttempt -%}
-            {{ include('_result_pill.html.twig', {kind: 'first_try'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}
         {%- endif -%}
         {%- if time.unboxed -%}
-            {{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}
         {%- endif -%}
         {%- if attempts > 1 -%}
-            {{ include('_result_pill.html.twig', {kind: 'attempts', count: attempts}) }}
+            {{ include('_result_pill.html.twig', {kind: 'attempts', count: attempts}, with_context = false) }}
         {%- endif -%}
         {%- if team_link -%}
-            {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, pair: is_pair|default(false), href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, pair: is_pair|default(false), href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}, with_context = false) }}
         {%- endif -%}
         {%- if photos > 0 -%}
-            {{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}, with_context = false) }}
         {%- endif -%}
         {%- if suspicious -%}
-            {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}
         {%- endif -%}
         {{- facts -}}
     </div>

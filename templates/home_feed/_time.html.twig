@@ -2,5 +2,5 @@
 {%- if row.seconds is not null -%}
     <span class="hf-time tabular-nums">{{ row.seconds|puzzlingTime }}</span>
 {%- else -%}
-    {{ include('_result_pill.html.twig', {kind: 'relax', title: 'home_feed.fact.relax'|trans}) }}
+    {{ include('_result_pill.html.twig', {kind: 'relax', title: 'home_feed.fact.relax'|trans}, with_context = false) }}
 {%- endif -%}

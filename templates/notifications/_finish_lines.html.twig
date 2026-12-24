@@ -27,10 +27,10 @@
                 {%- if notification.finishedLaterSeconds is not null %} · {{ 'unfinished_result.finished_later'|trans({'%time%': notification.finishedLaterSeconds|puzzlingTime}) }}{% endif -%}
             </span>
         {%- else -%}
-            {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
         {%- endif -%}
-        {%- if notification.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try', title: 'first_attempt'|trans}) }}{% endif -%}
-        {%- if notification.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed', title: 'unboxed'|trans}) }}{% endif -%}
+        {%- if notification.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try', title: 'first_attempt'|trans}, with_context = false) }}{% endif -%}
+        {%- if notification.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed', title: 'unboxed'|trans}, with_context = false) }}{% endif -%}
     </span>
     {%- if notification.resultTimeId is not null and not notification.puzzleIsSecret -%}
         {{ include('result_social/_compact_social.html.twig', {

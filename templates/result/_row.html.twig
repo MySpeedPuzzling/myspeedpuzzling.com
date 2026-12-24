@@ -204,7 +204,7 @@
             data-row-link-target="link"
             data-testid="relay-result"
         >
-            {{ include('_result_pill.html.twig', {kind: 'relay'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }}
             <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': result.relayPuzzleCount, '%time%': result.relayTotalSeconds|puzzlingTime}) }}</span>
         </a>
         {% else %}
@@ -220,7 +220,7 @@
             {%- elseif result.isUnfinished -%}
                 {{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, finished_later: result.finishedLaterSeconds, stacked: true, quiet_unit: true}) }}
             {%- else -%}
-                {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
+                {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
             {%- endif -%}
         </a>
         {% endif %}

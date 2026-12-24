@@ -28,6 +28,8 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   needs verification (in a list's row on phones that one stands first, `docs/features/result-row.md`). Facts (rank, personal best, record, milestones, prediction) follow as **icon + grey text**
   (`.result-fact`, regular weight; `.result-fact-win` = a coral `$primary` icon on a record, personal best, top-3 rank)
   - never a pill. A new surface showing any of these uses the partial, never its own `badge bg-*`.
+- **The pill is always included `with_context = false`**: it takes `label`, `title`, `href` …, and the page's own `label`
+  (Compare's cards: the player's name) must never become its words (`ResultPillTemplateTest`).
 - **1st try** = `$info` outline + 10 % tint + ink `#0f65bd`, `own_icon('first')`, the target, words `first_attempt` everywhere (the feed
   too); **Unboxed** = `$warning` outline + tint + ink `#aa4d0e`, `own_icon('unboxed')`, the crossed picture
   (never a crossed eye = hidden, never a box = "your copy"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA

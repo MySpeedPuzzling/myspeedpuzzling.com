@@ -52,6 +52,9 @@ final class ComparisonTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="comparison-cards"]'));
         self::assertSame('true', $crawler->filter('[data-testid="comparison-view-cards"]')->attr('aria-pressed'));
         self::assertSame('cards', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['1st try'], array_values(array_unique($crawler->filter('[data-testid="comparison-cards"] .result-pill')->each(
+            static fn (Crawler $pill): string => trim($pill->text()),
+        ))), 'The pill says what the time is, not the name beside it');
 
         // A new page opens on it
         $client->request('GET', '/en/compare?kind=solo');

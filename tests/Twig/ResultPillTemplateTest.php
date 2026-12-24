@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Twig;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
 use Twig\Environment;
 
 /**
@@ -44,5 +45,31 @@ final class ResultPillTemplateTest extends KernelTestCase
         }
 
         self::assertCount(0, (new Crawler($twig->render('form/_choice.html.twig', ['id' => 'other', 'words' => 'Something else'])))->filter('.result-pill'));
+    }
+
+    /**
+     * `label`, `title`, `href` … are common names: a pill that sees the page's own variables shows them (Compare's cards
+     * said the player's name instead of "1st try")
+     */
+    public function testThePillNeverSeesTheVariablesOfThePageAroundIt(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $pills = 0;
+        $open = [];
+
+        foreach (new Finder()->files()->in($root . '/templates')->name('*.twig')->sortByName() as $file) {
+            $source = (string) preg_replace('/\{#.*?#\}/s', '', $file->getContents());
+            preg_match_all('/_result_pill\.html\.twig.*?(?:\}\}|%\})/s', $source, $tags);
+            $pills += count($tags[0]);
+
+            foreach ($tags[0] as $tag) {
+                if (preg_match('/with_context\s*[=:]\s*false|\bonly\s*-?%\}/', $tag) !== 1) {
+                    $open[] = $file->getRelativePathname() . ': ' . $tag;
+                }
+            }
+        }
+
+        self::assertGreaterThan(30, $pills, 'The guard no longer finds the pills');
+        self::assertSame([], $open, 'Add with_context = false to the include of the pill');
     }
 }

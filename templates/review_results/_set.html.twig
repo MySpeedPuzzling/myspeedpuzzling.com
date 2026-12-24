@@ -60,8 +60,8 @@
                             · {{ _self.people_label(copy, player_id) }}
                             {% if copy.firstAttempt or copy.unboxed %}
                                 <span class="result-pills ms-1">
-                                    {%- if copy.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
-                                    {%- if copy.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
+                                    {%- if copy.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
+                                    {%- if copy.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
                                 </span>
                             {% endif %}
                             {% if copy.competitionName is not null %}<br>{{ own_icon('event', 'line', 'bi me-1') }}<span data-testid="review-copy-event">{{ copy.competitionName }}</span>{% endif %}

@@ -12200,7 +12200,7 @@ compete:
         timeup_complete: "Moje puzzle je složené"
 
 # Online competitions: the organiser's pages (docs/features/online-competitions/)
-        turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načtěte."
+        turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načti."
         turned_on_reload: "Znovu načíst"
 online_rounds:
     messages:
@@ -25823,10 +25823,10 @@ league_round:
             no_puzzling: "{1}(kolem %dates% se neskládá)|[0,Inf[(kolem %dates% se neskládá)"
 online_giveaways:
     title: "Losování o ceny"
-    more: "Vylosuj výherce mezi soutěžícími"
-    intro: "Vylosuj výherce mezi lidmi této akce. Losuje náš server a každé losování se uloží i se seznamem, ze kterého se losovalo."
-    intro_by: "Vylosuj výherce mezi lidmi této akce - losování o ceny od %organization%. Losuje náš server a každé losování se uloží i se seznamem, ze kterého se losovalo."
-    no_addresses: "Výherců se nikdy neptáme na poštovní adresu. Napiš jim sám - jejich e-mail je v seznamu, pokud ho zadali."
+    more: "Vylosujte výherce mezi soutěžícími"
+    intro: "Vylosujte výherce mezi lidmi této akce. Losuje náš server a každé losování se uloží i se seznamem, ze kterého se losovalo."
+    intro_by: "Vylosujte výherce mezi lidmi této akce - losování o ceny od %organization%. Losuje náš server a každé losování se uloží i se seznamem, ze kterého se losovalo."
+    no_addresses: "Výherců se nikdy neptáme na poštovní adresu. Napište jim přímo - jejich e-mail je v seznamu, pokud ho zadali."
     new: "Nové losování"
     removed: "{1}Odebrané losování (1)|[2,4]Odebraná losování (%count%)|[0,Inf[Odebraná losování (%count%)"
     remove: "Odebrat toto losování"
@@ -25859,7 +25859,7 @@ online_giveaways:
         button: "Losovat"
         pool: "{1}Losuje se z 1 člověka|[0,Inf[Losuje se z %count% lidí"
     winner:
-        out: "Tento výherce už v soutěžích o ceny není. Vylosuj místo něj někoho jiného."
+        out: "Tento výherce už v soutěžích o ceny není. Vylosujte místo něj někoho jiného."
         drawn: "{1}Vylosován v %time% z 1 člověka|[0,Inf[Vylosován v %time% z %count% lidí"
         instead_of: "místo: %name%"
         replaced: "Nahrazen v %time%"
@@ -25882,10 +25882,10 @@ online_giveaways:
         choosing: "vybírá si cenu"
         is_it_you: "Jsi to ty? Vyber si cenu na svém osobním odkazu."
     venue:
-        won: "{1}Vyhrál jsi v losování!|[0,Inf[Vyhrál jsi v %count% losováních!"
+        won: "{1}Máš výhru v losování!|[0,Inf[Máš výhry v %count% losováních!"
         choose: "Vyber si cenu"
     flash:
-        expired: "Stránka byla otevřená příliš dlouho. Zkus to znovu."
+        expired: "Stránka byla otevřená příliš dlouho. Stačí to zkusit znovu."
         saved: "Losování je uložené."
         drawn: "Vylosováno."
         replaced: "Vylosován jiný výherce."
@@ -25893,24 +25893,24 @@ online_giveaways:
         skipped: "Pořadí přeskočeno - vybírá další výherce."
         removed: "Losování je odebrané."
     refused:
-        no_title: "Pojmenuj losování."
+        no_title: "Pojmenujte losování."
         title_too_long: "Název je moc dlouhý."
-        no_prize: "Přidej aspoň jednu cenu."
+        no_prize: "Přidejte aspoň jednu cenu."
         prize_name: "Každá cena potřebuje název, nejvýš 100 znaků."
         prize_pieces: "Každá cena potřebuje 1 až 999 kusů."
         too_many_prizes: "Nejvýš 20 cen."
         prize_in_use: "Cenu, kterou si už výherce vybral, nejde odebrat ani zmenšit pod rozdaný počet."
         removed: "Toto losování bylo odebráno."
         nobody_left: "Už není z koho losovat."
-        too_few_people: "Zbývá méně lidí, než kolik chceš výherců."
-        too_few_pieces: "Zbývá méně cen, než kolik chceš výherců."
-        invalid_count: "Najednou vylosuj 1 až 50 výherců."
+        too_few_people: "Zbývá méně lidí, než kolik chcete výherců."
+        too_few_pieces: "Zbývá méně cen, než kolik chcete výherců."
+        invalid_count: "Najednou vylosujte 1 až 50 výherců."
         replaced: "Tento výherce už byl nahrazen."
-        not_your_turn: "Dřív vylosovaný výherce vybírá první. Vyber za něj, nebo přeskoč jeho pořadí."
+        not_your_turn: "Dřív vylosovaný výherce vybírá první. Vyberte za něj, nebo přeskočte jeho pořadí."
         gone: "Tahle cena už došla - poslední si někdo vzal."
         already_chosen: "Tento výherce už si vybral."
         not_yours: "Tohle není výhra tohoto odkazu."
-        out: "Tento výherce už v soutěžích o ceny není (odebrán ze seznamu, na čekací listině nebo vykázán z místnosti). Vylosuj místo něj někoho jiného."
+        out: "Tento výherce už v soutěžích o ceny není (odebrán ze seznamu, na čekací listině nebo vykázán z místnosti). Vylosujte místo něj někoho jiného."
     export:
         sheet: "Losování"
         giveaway: "Losování"

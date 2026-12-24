@@ -59,7 +59,7 @@
         <p class="competitor-round-entrant text-muted" data-competitor-unpaired>{{ 'competitor_page.round.unpaired'|trans }}</p>
     {% elseif is_table or (entry.isTeam and view.kind.value == 'p') %}
         <div class="competitor-round-entrant" data-competitor-entrant>
-            {% if entry.isTeam and entry.teamName is not null %}<div class="small fw-medium">{{ own_icon('team', 'line', 'bi me-1') }}{{ entry.teamName }}</div>{% endif %}
+            {% if entry.isTeam and entry.teamName is not null %}<div class="small fw-medium">{{ own_icon(round.category.value == 'duo' ? 'pair' : 'team', 'line', 'bi me-1') }}{{ entry.teamName }}</div>{% endif %}
             {% for entrant in entry.entrants %}
                 {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
             {% endfor %}

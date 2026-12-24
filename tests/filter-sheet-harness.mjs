@@ -1,0 +1,160 @@
+// Runs assets/controllers/filter_sheet_controller.js with the real @hotwired/stimulus and Bootstrap's own offcanvas in jsdom,
+// for tests/FilterSheetScriptTest.php. jsdom has no layout: the page says that the sheet is the panel of a computer. Prints
+// {scenario: "ok" | error}.
+
+import assert from 'node:assert/strict';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+const { window } = new JSDOM('<!doctype html><body></body>', { url: 'https://msp.test/', pretendToBeVisual: true });
+window.matchMedia = () => Object.assign(new window.EventTarget(), { matches: true });
+window.HTMLElement.prototype.getClientRects = () => [{}];
+Object.defineProperty(window.HTMLElement.prototype, 'offsetParent', { get() { return this.parentElement; }, configurable: true });
+
+for (const name of ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'DOMParser', 'getComputedStyle', 'MutationObserver', 'ShadowRoot', 'SVGElement']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+globalThis.CSS = { escape: (text) => text };
+globalThis.bootstrap = require('bootstrap');
+
+// Only now: the hooks would catch the require() above too
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        const url = {
+            '@hotwired/stimulus': stimulusUrl,
+            bootstrap: 'data:text/javascript,export const { Modal, Offcanvas } = globalThis.bootstrap;',
+            '@symfony/ux-live-component': 'data:text/javascript,export const getComponent = async () => globalThis.liveComponent;',
+        }[specifier];
+
+        return url === undefined ? nextResolve(specifier, context) : { url, format: 'module', shortCircuit: true };
+    },
+});
+
+const renders = [];
+globalThis.liveComponent = { on: (name, callback) => renders.push(callback), off: (name, callback) => renders.splice(renders.indexOf(callback), 1) };
+
+const { Application } = await import(stimulusUrl);
+const { default: FilterSheetController } = await import('../assets/controllers/filter_sheet_controller.js');
+
+const errors = [];
+const application = Application.start(window.document.documentElement);
+application.handleError = (error) => errors.push(error);
+application.register('filter-sheet', FilterSheetController);
+
+const { document } = window;
+const $ = (selector) => document.querySelector(selector);
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+const tap = (element) => {
+    element.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }));
+    element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+};
+const escape = (target = document.activeElement) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+const pill = (key, words) => `<button type="button" class="filter-pill" id="filter-${key || 'all'}" data-filter-opens="${key}" data-action="filter-sheet#open">${words}</button>`;
+const BAR = `<div class="filter-bar" data-filter-sheet-target="bar">
+    ${pill('', 'Filters')}
+    <span class="filter-pill filter-pill--chosen" id="filter-brand-on"><button type="button" class="filter-pill-open" data-filter-opens="brand" data-action="filter-sheet#open">Trefl</button><button type="button" class="filter-pill-remove">×</button></span>
+    ${pill('country', 'Country')}
+    ${pill('pieces', 'Pieces')}
+    <button type="button" class="filter-pill" id="filter-first" aria-pressed="false">1st tries only</button>
+</div>`;
+const SHEET = `<div class="offcanvas-lg filter-sheet" id="sheet" tabindex="-1" style="position: absolute" data-filter-sheet-target="sheet">
+    <div data-filter-sheet-target="handle"><h2 data-filter-sheet-target="title">Filters</h2></div>
+    <div class="filter-sheet-body">
+        <div data-filter-part="country" data-filter-name="Country"><input id="in-country"></div>
+        <div data-filter-part="brand" data-filter-name="Brand"></div>
+        <div data-filter-part="pieces" data-filter-name="Pieces"></div>
+    </div>
+</div>`;
+
+const mount = async (sheet = SHEET) => {
+    document.body.innerHTML = '';
+    await settle();
+    errors.length = 0;
+    document.body.innerHTML = `<div data-controller="live"><div id="place" class="filter-place" data-controller="filter-sheet">${BAR}${sheet}</div><p id="beside">A list</p></div>`;
+    await settle();
+};
+const isOpen = () => $('#sheet').classList.contains('is-panel-open');
+const title = () => $('[data-filter-sheet-target="title"]').textContent;
+
+const scenarios = {
+    async 'a pill with a part of its own moves the panel to it, the same pill closes it'() {
+        await mount();
+        tap($('#filter-country'));
+        assert.deepEqual([isOpen(), title()], [true, 'Country']);
+        tap($('#filter-pieces'));
+        assert.deepEqual([isOpen(), title()], [true, 'Pieces']);
+        tap($('#filter-pieces'));
+        assert.equal(isOpen(), false);
+    },
+
+    async 'any other tap in the row closes the panel, and it stays closed after the list has changed'() {
+        for (const other of ['#filter-first', '.filter-pill-remove', '#beside']) {
+            await mount();
+            tap($('#filter-country'));
+            assert.equal(isOpen(), true, other);
+            tap($(other));
+            assert.equal(isOpen(), false, other);
+            renders.forEach((rendered) => rendered());
+            assert.equal(isOpen(), false, other);
+            assert.equal($('#filter-country').getAttribute('aria-expanded'), 'false', other);
+        }
+    },
+
+    async 'a tap inside the panel leaves it open'() {
+        await mount();
+        tap($('#filter-country'));
+        tap($('#in-country'));
+        assert.equal(isOpen(), true);
+    },
+
+    async 'Escape closes the list in the panel first (it says so), the next one the panel'() {
+        await mount();
+        tap($('#filter-country'));
+        const field = $('#in-country');
+        field.focus();
+        field.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+        escape(field);
+        assert.equal(isOpen(), true);
+        escape(field);
+        assert.equal(isOpen(), false);
+    },
+
+    async 'a row without a sheet is no error, and its sheet works once a render brings it and takes it away'() {
+        await mount('');
+        assert.deepEqual(errors, []);
+        $('#place').insertAdjacentHTML('beforeend', SHEET);
+        await settle();
+        tap($('#filter-country'));
+        assert.equal(isOpen(), true);
+        assert.equal(renders.length, 1);
+        $('#sheet').remove();
+        await settle();
+        assert.equal(renders.length, 0);
+        tap($('#beside'));
+        $('#place').remove();
+        await settle();
+        assert.deepEqual(errors, []);
+    },
+};
+
+const answers = {};
+
+for (const [name, scenario] of Object.entries(scenarios)) {
+    try {
+        await scenario();
+        assert.deepEqual(errors, []);
+        answers[name] = 'ok';
+    } catch (error) {
+        answers[name] = String(error?.stack ?? error);
+    }
+}
+
+process.stdout.write(JSON.stringify(answers));
+process.exit(0);

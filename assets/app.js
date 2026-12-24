@@ -49,7 +49,7 @@ installDefaultOptionBadges();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
-import { installBackInPlace } from './back_in_place.js';
+import { installBackOnTheWeb } from './back_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -94,9 +94,10 @@ installWindowKeyboard();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 
-// Back and Forward on the web: the page at its old place, without a slide (back_in_place.js)
+// Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
+// its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
-    installBackInPlace(Turbo.session.history);
+    installBackOnTheWeb(Turbo.session.history);
 }
 
 // After Turbo morph/render, cached images lose the "loaded" class.

@@ -217,6 +217,7 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame($list(50, 'n1', 'n51', null, null, false, '50'), $facts['fifty']);
 
         self::assertSame(100, $facts['back']);
+        self::assertSame(50, $facts['backWithoutTheSwitch']);
         self::assertSame(100, $facts['backAfterAFilter']);
         self::assertIsArray($facts['backToTheFilteredRows']);
         self::assertSame([60, '60'], [$facts['backToTheFilteredRows']['rows'], $facts['backToTheFilteredRows']['found']]);

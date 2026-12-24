@@ -105,6 +105,9 @@ final class PuzzleLoadMoreScriptTest extends TestCase
             $back = $this->harness(['app' => $app, 'remembered' => 2, 'rememberedAll' => true]);
             self::assertSame(['/en/puzzle-search-items?page=2', '/en/puzzle-search-items?page=3&all=1'], $back['fetchedAtConnect'], $where);
         }
+
+        // The switch of back_in_place.js off: the web starts at page one
+        self::assertSame([], $this->harness(['app' => false, 'back' => false, 'remembered' => 2])['fetchedAtConnect']);
     }
 
     public function testTheWebNeverMarksTheGrid(): void

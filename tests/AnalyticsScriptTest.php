@@ -83,6 +83,17 @@ final class AnalyticsScriptTest extends TestCase
     }
 
     /**
+     * Without the switch (back_in_place.js) the browser loads the page again: its new document tells the view, not this one
+     */
+    public function testABackThatLoadsThePageAgainIsNotToldTwice(): void
+    {
+        $told = static fn (array $hits): array => array_column(array_filter($hits, static fn (array $hit): bool => $hit['name'] === 'page_view'), 'dl');
+
+        self::assertSame([], $told($this->visit('back-loads-again')['hits']['Back']));
+        self::assertCount(1, $told($this->visit()['hits']['Back']));
+    }
+
+    /**
      * Google may rename its own events any day: the switch alone keeps the addresses in
      */
     public function testItIsOffDuringAVisitWhateverGoogleCallsItsEvents(): void

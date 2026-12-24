@@ -8,7 +8,31 @@
 //   old one were forgotten. The page keeps its identifier.
 // - A list whose further rows are not remembered (Home's feed, the marketplace) comes back much shorter: its old place is
 //   gone and Turbo stops at the very end, in the footer. Then the page starts at the top.
-export function installBackInPlace(history, win = window) {
+//
+// Behind a switch until it was tried on a real iPhone (docs/features/feature_flags.md "Back on the web"): without
+// `data-back-in-place` on <html> every Back is a full page load that starts at the top.
+
+/** Back brings a page back where it was: always in the apps, on the web with the switch */
+export function backReturnsToPlace(win = window) {
+    return win.isNativeApp === true || win.document.documentElement.hasAttribute('data-back-in-place');
+}
+
+export function installBackOnTheWeb(history, win = window) {
+    if (backReturnsToPlace(win)) {
+        installBackInPlace(history, win);
+
+        return;
+    }
+
+    win.document.addEventListener('turbo:visit', (event) => {
+        if (event.detail.action === 'restore') {
+            event.preventDefault();
+            win.location.href = event.detail.url;
+        }
+    });
+}
+
+function installBackInPlace(history, win = window) {
     const root = win.document.documentElement;
     let back = false;
 

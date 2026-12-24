@@ -5,7 +5,7 @@ Feature-sized plans keep their own checklist in `docs/features/<feature>/` - thi
 that would otherwise be forgotten. Newest section on top.
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
-- [ ] Swipe back and forward in Safari on a real iPhone, on a long list: the page before comes at the old place, nothing flashes and nothing slides in twice
+- [ ] Swipe back and forward in Safari on a real iPhone **on the sandbox** (production has it off, `docs/features/feature_flags.md` "Back on the web"), on a long list: the page before comes at the old place, nothing flashes and nothing slides in twice. Then remove the switch
 - [ ] Step 2: keep a copy of the lists for Back like the apps do (`NativeSnapshotPolicy`, `native_page_cache.js`), so nothing waits for the server. Open: the unread counts of the web's header stand outside the `<main>` that is refreshed; copies have to go on signing out, on another account and after a saved form (that code runs in the apps only); no copy after a form or older than 10 minutes
 - [ ] Step 3: lists that lose their further rows on Back (when more than a screen is missing, the web starts at the top: `back_in_place.js`): Home's feed on the web (the apps keep a copy), events, marketplace, a player's results, the rating, level and times boards, achievement holders, the comparison. Check each for the rows it remembers (like `rows_in_steps.js`) or for a copy; notifications stay out
 

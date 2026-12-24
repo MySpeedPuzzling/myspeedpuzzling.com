@@ -32,6 +32,8 @@ const dom = new JSDOM('<!DOCTYPE html><html><head><title>Events</title></head><b
 });
 const { window } = dom;
 const { document } = window;
+// With `back-loads-again` the switch of back_in_place.js is off
+document.documentElement.toggleAttribute('data-back-in-place', process.argv[2] !== 'back-loads-again');
 
 for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent']) {
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });

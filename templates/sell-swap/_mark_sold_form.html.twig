@@ -15,7 +15,9 @@
 {# What the sale does at home (docs/features/collections/home-collection/README.md "Selling and swapping"):
    owned_copies = the most copies over the seller's items of the puzzle (0 = none) #}
 {% set owned_copies = owned_copies|default(0) %}
-{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'previously_owned.dialog.leaves_list'|trans}, with_context = false) }}
+<div class="mb-3">
+    {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'previously_owned.dialog.leaves_list'|trans}, with_context = false) }}
+</div>
 
 {% if owned_copies > 1 %}
     <div class="sold-at-home mb-3" data-testid="sold-copies-line">

@@ -16685,7 +16685,7 @@ previously_owned:
         my_fields: "Moje pole"
         owned_since: "Ve tvé sbírce od"
         photos: "Fotky"
-        private: "Tyhle fotky vidíš jen ty."
+        private: "Vidíš to jen ty."
         title: "Dříve vlastněné"
     sold:
         kept: "Označeno jako prodáno/vyměněno. Puzzle ti zůstává ve sbírce."

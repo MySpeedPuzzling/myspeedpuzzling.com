@@ -16674,7 +16674,7 @@ previously_owned:
         comment: "Comentario"
         my_fields: "Mis campos"
         photos: "Fotos"
-        private: "Solo tú ves estas fotos."
+        private: "Solo tú ves esto."
     delete:
         button: "Eliminar entrada"
         confirm: "La entrada, tus campos y las fotos de este ejemplar se eliminan para siempre. Tu historial de vendidos/intercambiados conserva su registro."

@@ -46,7 +46,7 @@
 
             <div class="d-flex flex-column gap-2 mb-3">
                 {% for item in request_overview.items %}
-                    <div class="card card-body p-2 shadow-sm" data-testid="listing-request-item">
+                    <div class="card card-body p-2" data-testid="listing-request-item">
                         <div class="d-flex gap-2 align-items-center">
                             {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
                             <div class="flex-grow-1 min-width-0">

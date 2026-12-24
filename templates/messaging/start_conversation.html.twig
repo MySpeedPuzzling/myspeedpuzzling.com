@@ -128,10 +128,9 @@
     {# New conversation form #}
     <div class="row justify-content-center">
         <div class="col-lg-8">
+            {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
+
             <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">{{ 'messaging.new_message'|trans }}</h5>
-                </div>
                 <div class="card-body">
                     {% if recipient is defined %}
                         <div class="d-flex align-items-center mb-3">

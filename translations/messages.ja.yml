@@ -16677,7 +16677,7 @@ previously_owned:
         my_fields: "マイ項目"
         owned_since: "コレクションに追加した日"
         photos: "写真"
-        private: "これらの写真はあなたにしか見えません。"
+        private: "あなたにしか見えません。"
         title: "手放したパズル"
     sold:
         kept: "売却・交換済みにしました。パズルはコレクションに残ります。"

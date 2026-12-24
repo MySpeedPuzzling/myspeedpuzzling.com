@@ -16681,7 +16681,7 @@ previously_owned:
         my_fields: "Mes champs"
         owned_since: "Dans votre collection depuis"
         photos: "Photos"
-        private: "Vous seul(e) voyez ces photos."
+        private: "Vous seul(e) voyez ceci."
         title: "Ancien puzzle"
     sold:
         kept: "Marqué comme vendu/échangé. Le puzzle reste dans votre collection."

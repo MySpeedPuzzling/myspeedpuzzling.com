@@ -55,12 +55,12 @@
 
                 {% if isLoggedIn %}
                     <div class="home-hero-actions">
-                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-add-puzzle"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
+                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg" data-testid="homepage-add-puzzle"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
                         <a href="{{ path('hub') }}" class="btn btn-outline-primary btn-lg">{{ 'homepage.hero.hub'|trans }}</a>
                     </div>
                 {% else %}
                     <div class="home-hero-actions">
-                        <a href="{{ path('register') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-register">{{ 'homepage.hero.create_account'|trans }}</a>
+                        <a href="{{ path('register') }}" class="btn btn-primary btn-lg" data-testid="homepage-register">{{ 'homepage.hero.create_account'|trans }}</a>
                         <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
                     </div>
                     <p class="home-hero-browse">

@@ -122,6 +122,17 @@ final class CardFrameGuardTest extends TestCase
         self::assertSame(0, self::shadowedCards('{# <div class="card shadow"> #}'));
     }
 
+    public function testAButtonHasNoShadow(): void
+    {
+        $glowing = [];
+
+        foreach (new Finder()->files()->in([__DIR__ . '/../templates', __DIR__ . '/../assets', __DIR__ . '/../src'])->name(['*.twig', '*.scss', '*.js', '*.php'])->contains('/(?<![\w-])btn-shadow(?![\w-])/') as $file) {
+            $glowing[] = $file->getRelativePathname();
+        }
+
+        self::assertSame([], $glowing, 'Buttons have no shadow (DESIGN.md "The One Box Rule"): the class btn-shadow is gone. Something that floats over the page takes $shadow-pill in its own style.');
+    }
+
     public function testItSeesEveryWayACardWasColoured(): void
     {
         self::assertSame(1, self::colouredCards('<div class="card border-primary shadow-sm">'));

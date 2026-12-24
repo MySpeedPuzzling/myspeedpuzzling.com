@@ -444,9 +444,6 @@
   b { display: block; font-weight: 600; }
 }
 
-.rp-share__main {
-  box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
-}
 
 .rp-columns {
   // Over the first screen's glow, which reaches down here; no z-index, the level sheet inside has to stay on top of the page

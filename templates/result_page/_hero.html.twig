@@ -89,10 +89,10 @@
                 {# The apps open the editor full screen (NativePathConfiguration::FULL_SCREEN_STORY_ROUTES, docs/features/
                    result-picture.md "On each platform") and share through their shell #}
                 {% if opens_editor %}
-                    <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
+                    <a class="btn btn-primary" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% else %}
                     {# Also while the puzzle's picture is a secret #}
-                    <a class="btn btn-primary rp-share__main" href="{{ result_story_share_url(solved_puzzle.timeId|lower) }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
+                    <a class="btn btn-primary" href="{{ result_story_share_url(solved_puzzle.timeId|lower) }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% endif %}
                 {% if adds_photos %}
                     {# Adds it right here (result_photo_controller.js); without the script the link opens the edit form #}

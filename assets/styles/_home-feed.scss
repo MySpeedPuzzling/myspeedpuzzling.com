@@ -439,8 +439,10 @@ $hf-chips-fade: 28px;
     top: 3.5rem;
 }
 
-// The site's small primary button (btn btn-primary btn-sm rounded-pill btn-shadow) - only its 44 pt / 48 dp hit area here
+// The site's small primary button (btn btn-primary btn-sm rounded-pill): its 44 pt / 48 dp hit area, and the lift of something
+// that floats over the feed
 .hf-pill {
+    box-shadow: 0 .5rem 1.125rem -.5rem rgba($primary, .9);
     position: relative;
     margin-top: .25rem;
 
@@ -452,6 +454,10 @@ $hf-chips-fade: 28px;
         content: "";
         position: absolute;
         inset: -7px -2px;
+    }
+
+    &:hover {
+        box-shadow: none;
     }
 }
 

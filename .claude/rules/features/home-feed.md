@@ -144,7 +144,7 @@ behaviour changes.
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
   opted-out or masked people); links `.hf-link-more`; standard components
-  (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
+  (pill = `btn btn-primary btn-sm rounded-pill`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
   (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its

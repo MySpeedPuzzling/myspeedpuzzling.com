@@ -198,25 +198,6 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 
-// Adding box-shadow to all solid buttons
-
-@each $color, $value in $theme-colors {
-  @if $color != 'secondary' or $color != 'light' {
-    .btn-#{$color}.btn-shadow {
-      --#{$prefix}btn-box-shadow: 0 .5rem 1.125rem -.5rem #{rgba($value, .9)};
-      box-shadow: var(--#{$prefix}btn-box-shadow);
-    }
-  }
-}
-.btn-secondary,
-.btn-light {
-  &.btn-shadow {
-    box-shadow: 0 .5rem 1.125rem -.5rem rgba($black, .15);
-  }
-}
-.btn-shadow:hover { box-shadow: none; }
-
-
 // Icon inside button
 
 .btn > i {

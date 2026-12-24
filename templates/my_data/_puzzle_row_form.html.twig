@@ -87,7 +87,7 @@
 
         {% if my_fields.fields is not empty %}
             <div class="your-copy-section" data-testid="my-data-row-my-fields">
-                <p class="fw-semibold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_fields.title'|trans }}</p>
+                <p class="fw-semibold mb-1">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'my_fields.title'|trans }}</p>
                 <p class="form-text mt-0 mb-3">{{ 'my_fields.collection_item.private_note'|trans }}</p>
 
                 {% if my_fields.problems is not empty %}
@@ -100,7 +100,7 @@
             </div>
         {% else %}
             <div class="your-copy-section" data-testid="your-copy-no-my-fields">
-                <p class="fw-semibold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_fields.title'|trans }}</p>
+                <p class="fw-semibold mb-1">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'my_fields.title'|trans }}</p>
                 <p class="form-text my-0"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
             </div>
         {% endif %}

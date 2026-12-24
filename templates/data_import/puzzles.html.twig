@@ -11,7 +11,7 @@
 
 {% set hide_comparison_launcher = true %}
 {% set import_name = import.fileName != '' ? import.fileName : 'data_import.google.unnamed'|trans %}
-{% set icons = {found: 'bi-check-circle', probably: 'bi-question-circle', choose: 'bi-hand-index-thumb', 'not-found': 'bi-search', remembered: 'period'} %}
+{% set icons = {found: 'bi-check-circle', probably: 'bi-question-circle', choose: 'bi-hand-index-thumb', 'not-found': 'search', remembered: 'period'} %}
 
 {% block title %}{{ 'data_import.puzzles.title'|trans }} - {{ import_name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}

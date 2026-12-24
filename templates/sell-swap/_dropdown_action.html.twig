@@ -10,7 +10,7 @@
                href="{{ path('edit_sell_swap_list_item', {itemId: item_id}) }}?context={{ context }}{% if currentCollectionId is defined and currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: 'edit_my_puzzle_offer'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit_my_puzzle_offer'|trans}, with_context = false) }}
             </a>
         </li>
         {% if puzzle_id in puzzle_statuses.sellSwapReserved %}

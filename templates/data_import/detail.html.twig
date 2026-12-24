@@ -208,7 +208,7 @@
 
     {% if status != 'uploading' and status != 'fetching' and status != 'fetch_failed' and (import.fileKeptUntil is not null or import.fileRemovedAt is not null) %}
         <p class="fs-sm text-muted d-flex gap-2" data-testid="import-file-kept">
-            <i class="bi bi-info-circle flex-shrink-0"></i>
+            {{ own_icon('info', 'line', 'bi flex-shrink-0') }}
             <span>
                 {% if import.fileKeptUntil is not null %}
                     {{ 'data_import.detail.kept'|trans({'%date%': import.fileKeptUntil|format_date('long')}) }}

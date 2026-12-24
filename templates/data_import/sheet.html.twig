@@ -242,7 +242,7 @@
                                 <details class="list-group-item p-0" data-testid="import-column-line" data-column="{{ column.column }}" {% if column.error %}open{% endif %}>
                                     <summary class="d-flex align-items-center gap-2 px-3 fs-sm" style="min-height: 44px; cursor: pointer;">
                                         <span class="text-break"><span class="fw-medium">{{ header }}</span> <span class="text-muted">→ {{ column.label|trans }}</span></span>
-                                        <span class="btn btn-xs btn-outline-primary ms-auto text-nowrap" data-testid="import-column-change"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'data_import.columns.change'|trans }}</span>
+                                        <span class="btn btn-xs btn-outline-primary ms-auto text-nowrap" data-testid="import-column-change">{{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.columns.change'|trans }}</span>
                                     </summary>
                                     <div class="px-3 pb-3">
                                         {{ block('column_picker') }}

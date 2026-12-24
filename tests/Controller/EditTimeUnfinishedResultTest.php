@@ -132,7 +132,7 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
             $crawler = $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [...$this->submission($crawler, $time), ...$fields]]);
 
             self::assertResponseStatusCodeSame(422, $case);
-            self::assertStringContainsString($message, $crawler->filter('form')->text(), $case);
+            self::assertStringContainsString($message, $crawler->filter('form[name="edit_puzzle_solving_time_form"]')->text(), $case);
             self::assertSame(479, $this->stored($timeId)['pieces_placed'], $case);
         }
     }

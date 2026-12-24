@@ -112,7 +112,6 @@ final class BottomSheetEdgeTest extends TestCase
         }
 
         self::assertSame([], array_values(array_diff($tall, [
-            'puzzle_result/_modal.html.twig',
             // Opened by a fold line, which stays under the finger
             'unlisted_puzzles/_add_to_catalogue_modal.html.twig',
         ])), 'A window with `data-modal-sheet` covers the whole phone, however little is in it');

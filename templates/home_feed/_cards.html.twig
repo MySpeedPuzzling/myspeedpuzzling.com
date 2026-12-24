@@ -20,8 +20,8 @@
 {% set group_social = result_social_for(group_time_ids) %}
 {# Only Home itself shows its first cards at once: a big picture there loads right away, every other one when it comes near #}
 {% set first_page = app.request.attributes.get('_route') == 'hub' %}
-{# The big card the visitor most likely sees first ("faster than you" may stand above it) #}
-{% set first_moment = first_page ? cards|slice(0, 2)|filter(card => card.moment is not null)|first|default(null) : null %}
+{# The big picture the visitor most likely sees first ("faster than you" may stand above it) #}
+{% set first_moment = first_page ? cards|slice(0, 2)|filter(card => card.moment is not null and card.row.puzzleImage is not null)|first|default(null) : null %}
 {% for card in cards %}
     {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries, position: first_page ? loop.index : null, leads: first_moment is not null and card.domId == first_moment.domId}) }}
 {% endfor %}

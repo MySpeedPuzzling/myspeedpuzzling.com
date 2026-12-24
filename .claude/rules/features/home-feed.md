@@ -133,9 +133,10 @@ behaviour changes.
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.
-- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best with a picture,
-  without photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture in its own light
-  (the same file twice, one request), own time as a pill (`_own_time.html.twig`).
+- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best without
+  photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture beside the words in its own
+  light (the same file twice, one request), never under a word; no picture = the same words on a low card; own time as a
+  pill (`_own_time.html.twig`).
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; **an ordinary finish
   is a row without a card** (`cards/_row.html.twig`, `.hf-card-row`, 2026-12-23: the puzzle's name first, no brand, a place only
   in the top 3 of ≥ 10; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other

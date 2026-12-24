@@ -53,15 +53,14 @@ final class FeedAssembler
 
     /**
      * Whether a finish is a big moment for this viewer: the fastest time on a puzzle with at least 10 solvers of its kind,
-     * or a personal best - the record leads when it is both. None with "Records" switched off, without a picture to
-     * show, for a relax solve, and on a finish that shows photos (the photos are its big picture)
+     * or a personal best - the record leads when it is both. None with "Records" switched off, for a relax solve,
+     * and on a finish that shows photos (the photos are its big picture). Without a picture it is a low card
      */
     public static function momentOf(FeedRow $row, FeedPreferences $preferences): null|FeedMoment
     {
         if (
             $row->kind !== FeedEventKind::Finish
             || $row->seconds === null
-            || $row->puzzleImage === null
             || $row->hasPhoto()
             || $preferences->isOn(FeedCardKind::Records) === false
         ) {

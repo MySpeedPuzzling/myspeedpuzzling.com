@@ -128,13 +128,22 @@ $list-edge-gap: .5rem;
 // that a white box stands out too. The light is gone before the words below: the box it is drawn in ends where they start
 // and fades out over $gap, the room between the picture and the words
 
-@mixin picture-light {
-  filter: blur(12px) saturate(1.2);
-  opacity: .8;
+@mixin picture-light($blur: 12px, $saturate: 1.2, $opacity: .8) {
+  filter: blur($blur) saturate($saturate);
+  opacity: $opacity;
 }
 
 @mixin picture-light-ends($gap) {
   mask-image: linear-gradient(to top, transparent 1px, #000 $gap);
+}
+
+// The same with words beside the picture: gone on the right and below, over $top also above
+@mixin picture-light-inside($fade, $top: 0) {
+  $mask: linear-gradient(to left, transparent 1px, #000 $fade), linear-gradient(transparent, #000 $top, #000 calc(100% - #{$fade}), transparent calc(100% - 1px));
+  -webkit-mask-image: $mask;
+  mask-image: $mask;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 @mixin picture-light-shadow {

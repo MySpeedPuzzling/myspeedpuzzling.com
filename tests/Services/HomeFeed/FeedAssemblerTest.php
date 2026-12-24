@@ -76,7 +76,7 @@ final class FeedAssemblerTest extends TestCase
         yield 'second of many' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 2, of: 400))];
         yield 'a milestone alone' => [null, self::row(1, $actor, facts: new FeedFacts(nthResult: 100))];
         yield 'a relax solve' => [null, self::row(1, $actor, seconds: null, facts: $best)];
-        yield 'a record without a picture' => [null, self::row(1, $actor, facts: $record, image: null)];
+        yield 'a record without a picture (the low card)' => [FeedMoment::Record, self::row(1, $actor, facts: $record, image: null)];
         yield 'a record with photos' => [null, self::row(1, $actor, facts: $record, photos: ['p.jpg'])];
         yield 'a record with Records off' => [null, self::row(1, $actor, facts: $record), $recordsOff];
         yield 'a personal best with Records off' => [null, self::row(1, $actor, facts: $best), $recordsOff];

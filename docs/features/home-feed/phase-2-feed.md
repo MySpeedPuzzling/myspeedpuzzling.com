@@ -1249,21 +1249,25 @@ Worth a glance, though decided:
 of its own shape, `home_feed/cards/_moment.html.twig`; every other finish is a [row](#rows) or, with photos, the compact
 card.
 
-- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a puzzle without
-  a picture, a result with photos (its photo is the picture), a result inside a group, or a viewer who turned Records
-  off. A record that is a personal best too is a record; the personal best becomes a fact. Order and grouping do not
-  change.
-- **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
-  it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
-  has a layer of its own that ends at the card's edge and fades out before the words under the picture; the card does not
-  clip, its ⋯ dropdown opens over the next one. The puzzle page's box has the same light (`picture-light` in `_mixins.scss`).
+- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a result with
+  photos (its photo is the picture), a result inside a group, or a viewer who turned Records off. A record that is a
+  personal best too is a record; the personal best becomes a fact. Order and grouping do not change.
+- **The picture beside the words** *(Jan's pick, 2026-12-24: the card with the picture on top "takes way too much space"
+  and its light lay under the text)*: from 576 px up the picture fits 216 × 168 px and every word stands beside it, the
+  times on the right. On a phone the headline goes first, then the picture (a wide one fits 148 × 140, others 116 × 140,
+  below 360 px 96 × 128) with the puzzle, the people and the times beside it, and the facts, comment, event and footer
+  under both. The place is kept in the picture's own shape (`--hf-moment-ratio`), nothing moves when it arrives.
+- **Without a picture** (the puzzle has none, or it is still a secret): the same words on a low card.
+- **Its own light:** the same file once more behind the picture, blurred. Both `<img>` carry the same `src`, `srcset`,
+  `sizes` and `loading`, so the browser asks once. The light has a layer of its own that ends at the card's edge and
+  fades out before the words beside and under the picture (`picture-light-inside` in `_mixins.scss`), never under one;
+  the card does not clip, its ⋯ dropdown opens over the next one. The puzzle page's box has the same light
+  (`picture-light` in `_mixins.scss`).
 - **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
   record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
   nothing is lost: a milestone is one more fact here.
-- **The line** shows where the time stands among everybody's, only in the faster half. Decoration (`aria-hidden`), the
-  rank is in the facts.
-- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
-  for a guest, never on an own finish.
+- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best as a pill by the time. Never for a guest, never on
+  an own finish.
 - **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
   `fetchpriority="high"`; everything else is lazy.
 

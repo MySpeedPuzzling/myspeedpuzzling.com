@@ -46,7 +46,7 @@
 
 .pr-puzzle-meta {
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
 }
 
 // Pinned modal header: the puzzle with the close button, under it whose results with the best time
@@ -87,7 +87,7 @@ a.pr-team-link {
     max-width: 100%;
     margin-top: 2px;
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
     text-decoration: none;
 
     span {
@@ -119,7 +119,7 @@ a.pr-team-link {
     font-size: .625rem;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: #8a909c;
+    color: $text-soft;
 }
 
 .pr-best-time {
@@ -149,7 +149,7 @@ a.pr-team-link {
     font-variant-numeric: tabular-nums;
     font-size: .75rem;
     line-height: 1.4;
-    color: #4b5160;
+    color: $gray-700;
     white-space: nowrap;
 
     .bi {
@@ -245,7 +245,7 @@ a.pr-team-link {
     margin-left: 6px;
     font-size: .6875rem;
     font-weight: 400;
-    color: #9aa0ab;
+    color: $text-soft;
 }
 
 .pr-attempt-time {
@@ -260,7 +260,7 @@ a.pr-team-link {
     gap: 2px 8px;
     margin-top: 1px;
     font-size: .75rem;
-    color: #6c727f;
+    color: $text-soft;
 }
 
 .pr-deltas {

@@ -2,7 +2,7 @@
 // Every class is prefixed `ev-`. Colours from the prototype, mapped to the theme's grays; text colours keep 4.5:1.
 
 $evo-ink: $gray-900;
-$evo-muted: #646d80;
+$evo-muted: $text-soft;
 $evo-line: $gray-300;
 $evo-sunken: $gray-200;
 $evo-coral-ink: $primary-ink;

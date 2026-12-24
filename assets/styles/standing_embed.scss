@@ -30,6 +30,8 @@ $lb-avatar-ground: #eceef2;
 $lb-stripe: #f9fafb;
 $lb-silver: #e2e5ea;
 $lb-line-colour: #dee2e6;
+$lb-guest-ink: #6c727f;
+$lb-secondary: #5b616d;
 @import 'leaderboard';
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
@@ -48,6 +50,8 @@ $lg-total-hover: #e9edf3;
 $lg-stripe: #fafbfc;
 $lg-hover: #f1f4f8;
 $lg-pill: #eef0f4;
+$lg-pill-ink: #4b5160;
+$lg-muted: #5b616d;
 @import 'league';
 @import 'league-ranking';
 

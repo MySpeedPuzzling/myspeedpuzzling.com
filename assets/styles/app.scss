@@ -472,7 +472,7 @@ main {
         }
 
         a {
-            color: #777;
+            color: $text-soft;
         }
 
         .puzzle-title {
@@ -665,7 +665,7 @@ td.rank {
     display: block;
     font-size: $font-size-xs;
     line-height: 1.3;
-    color: #5a6370;
+    color: $text-soft;
     // A long word without a break opportunity (German compounds, a name typed without spaces) wraps anywhere
     overflow-wrap: anywhere;
 

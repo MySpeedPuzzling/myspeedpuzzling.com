@@ -7,7 +7,7 @@
 // white; the date leaf's bands keep 4.5:1 for white text.
 $ev-ink: $gray-900;
 $ev-ink-2: $gray-700;
-$ev-muted: #646d80;
+$ev-muted: $text-soft;
 $ev-line: $gray-300;
 $ev-sunken: $gray-200;
 // The site's one coral for buttons, table heads and marks, its darker one for words (DESIGN.md)
@@ -81,7 +81,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         --#{$prefix}btn-active-color: #{$ev-ink};
     }
 
-    // The participants table: #777 names reach only 4.4:1
+    // The participants table: its names are links, not the tables' grey
     .custom-table-wrapper .table {
         td a {
             color: $ev-muted;

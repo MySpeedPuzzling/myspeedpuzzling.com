@@ -5,7 +5,7 @@
 // badges, helpers, utilities). Every class is `lg-`. Text colours keep 4.5:1 on white; `?theme=dark` at the end.
 
 $lg-ink: #222;
-$lg-muted: #5b616d;
+$lg-muted: $text-soft !default;
 $lg-line: $gray-300 !default;
 $lg-soft: $gray-200 !default;
 // The site's one coral (fillings, lines) and its darker one for words. The embed sets its own (standing_embed.scss)
@@ -21,7 +21,7 @@ $lg-stripe: $gray-100 !default;
 $lg-hover: $gray-200 !default;
 $lg-pill: $gray-200 !default;
 $lg-total-hover: $shape-bar !default;
-$lg-pill-ink: #4b5160;
+$lg-pill-ink: $gray-700 !default;
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -334,7 +334,7 @@ $lg-tabs-max: 13;
     padding: .125rem .625rem;
     border-color: transparent;
     background: $lg-pill;
-    color: #4b5160;
+    color: $lg-pill-ink;
     font-size: .8125rem;
 
     &[aria-current] {
@@ -475,7 +475,7 @@ $lg-tabs-max: 13;
     padding: 0 .4rem;
     border-radius: 1rem;
     background: $lg-pill;
-    color: #4b5160;
+    color: $lg-pill-ink;
     font-size: .75rem;
     font-weight: 500;
 }

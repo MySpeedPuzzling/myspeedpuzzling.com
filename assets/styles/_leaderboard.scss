@@ -18,9 +18,10 @@ $lb-avatar-ground: $shape-bar !default;
 $lb-stripe: $gray-100 !default;
 $lb-silver: $progress-track !default;
 $lb-line-colour: $gray-300 !default;
+$lb-guest-ink: $text-soft !default;
 // Three sizes in a row - 14 px what you read (names, times, puzzle names, rank), 12 px what supports it (dates, pieces ·
 // brand, gaps, PPM), 11 px pills - and two colours: #111 and this grey (user feedback: too many sizes and greys)
-$lb-secondary: #5b616d;
+$lb-secondary: $text-soft !default;
 
 // Tint of an avatar without a photo, picked by the last hex digit of the player id
 $lb-tints: (
@@ -174,7 +175,7 @@ $lb-tints: (
 
 .lb-tint-guest {
     background: $lb-avatar-ground;
-    color: #6c727f;
+    color: $lb-guest-ink;
 }
 
 @each $digit in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, a, b, c, d, e, f) {

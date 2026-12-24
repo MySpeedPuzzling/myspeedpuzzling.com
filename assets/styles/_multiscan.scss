@@ -169,7 +169,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     width: 48px;
     height: 48px;
     background: $gray-200;
-    color: #adb5bd;
+    color: $gray-500;
     font-size: 1.4rem;
 }
 
@@ -325,7 +325,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.02em;
-        color: #6c757d;
+        color: $text-soft;
     }
 }
 

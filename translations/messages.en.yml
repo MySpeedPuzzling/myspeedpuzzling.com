@@ -3043,7 +3043,6 @@ scan:
         try_again: "Try again"
         type_instead: "Type the code instead"
     puzzle_form:
-        not_found: "Puzzle with EAN %ean% not found. Try searching by name, or add it as a new puzzle."
         multiple_brands: "Multiple brands found for EAN %ean%. Please select one from the dropdown."
         multiple_puzzles: "Multiple puzzles found for EAN %ean%. Please select one from the dropdown."
         looking_up: "Looking up %ean% …"

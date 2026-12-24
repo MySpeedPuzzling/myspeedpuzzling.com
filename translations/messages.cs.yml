@@ -2574,7 +2574,6 @@ badges:
     "try_again": "Zkusit znovu"
     "type_instead": "Napsat kód ručně"
   "puzzle_form":
-    "not_found": "Puzzle s EAN %ean% nebylo nalezeno. Zkuste hledat podle názvu nebo přidejte nové puzzle."
     "multiple_brands": "Pro EAN %ean% bylo nalezeno více značek. Vyberte jednu z nabídky."
     "multiple_puzzles": "Pro EAN %ean% bylo nalezeno více puzzlí. Vyberte jedno z nabídky."
     "looking_up": "Hledáme %ean% …"

@@ -73,7 +73,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
 
         self::assertCount(0, $page->filter('[data-league-confirm-all]'), 'one person has the button of the row');
         $page = $this->press($page, '[data-league-confirm-player]');
-        self::assertStringContainsString('1 player confirmed.', $page->filter('.alert-success')->text());
+        self::assertStringContainsString('1 player confirmed.', $page->filter('[data-flash="success"]')->text());
         self::assertStringContainsString('Right now 1 of 3 teams sees its puzzle.', $this->row($page));
         self::assertStringContainsString('The others: 2 have nobody linked to a MySpeedPuzzling account yet.', $this->row($page));
         self::assertCount(0, $page->filter('[data-league-names-to-confirm]'));
@@ -107,8 +107,8 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
                 $page = $this->plan();
                 $this->pick('Amber Owls Two', $now);
                 $page = $this->press($page, '[data-league-name-to-confirm="' . $this->participant('Amber Owls Two') . '"] ' . $button);
-                self::assertCount(0, $page->filter('.alert-success'));
-                self::assertStringContainsString('A link changed in the meantime', $page->filter('.alert-warning')->text());
+                self::assertCount(0, $page->filter('[data-flash="success"]'));
+                self::assertStringContainsString('A link changed in the meantime', $page->filter('[data-flash="warning"]')->text());
                 self::assertSame('', $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'), 'the warning stands at the top of the page');
                 self::assertSame(['player' => $now, 'via' => $now !== null ? 'claim' : null, 'at' => self::LINKED_AT], $this->link('Amber Owls Two'));
             }
@@ -121,7 +121,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
     {
         $this->pick('Amber Owls Two', self::PLAYER);
         $page = $this->press($this->plan(), '[data-league-not-this-person]');
-        self::assertStringContainsString('the account no longer belongs to that name', $page->filter('.alert-success')->text());
+        self::assertStringContainsString('the account no longer belongs to that name', $page->filter('[data-flash="success"]')->text());
         self::assertStringContainsString('3 have nobody linked to a MySpeedPuzzling account yet.', $this->row($page));
         self::assertNull($this->link('Amber Owls Two')['player']);
         self::assertSame(['not_this_person'], array_column($this->log('Amber Owls Two'), 'action'));
@@ -158,7 +158,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
 
         self::assertSame('Confirm all 2', $page->filter('[data-league-confirm-all]')->text());
         $page = $this->press($page, '[data-league-confirm-all]');
-        self::assertStringContainsString('2 players confirmed.', $page->filter('.alert-success')->text());
+        self::assertStringContainsString('2 players confirmed.', $page->filter('[data-flash="success"]')->text());
         self::assertSame('names-to-confirm', $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
         self::assertSame(['organiser', 'organiser', 'claim', 'claim'], array_map(fn (string $name): mixed => $this->link($name)['via'], ['Amber Owls One', 'Birch Street One', 'Birch Street Two', 'Cedar Hill One']));
         self::assertSame(['Cedar Hill'], $page->filter('[data-league-name-to-confirm] strong')->extract(['_text']), 'Birch Street has a confirmed player now');

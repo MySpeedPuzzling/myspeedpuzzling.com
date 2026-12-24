@@ -50,7 +50,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **The one floating message**: `templates/_floating_message.html.twig` + `assets/styles/_floating-message.scss` +
   `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
   `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
-  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action, longer while touched, hovered or focused.
+  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action or more than 60 characters, longer
+  while touched, hovered or focused.
+- **After a redirect: `addFlash()`**, `base.html.twig` decides (`flash_floats()`): `success` and `info` up to 120 characters on one
+  line float, everything else is the notice above the content (`_flash_notice.html.twig`, `data-flash="<type>"` on both).
+  `danger` / `warning` = it did not work, never something that is done. Short, but to be read: `stays` (money, the account,
+  something to do) or `waiting` (somebody else's turn). A page answered to a POST (422) floats nothing.
+  With a link: a named flash and a line of its own in `base.html.twig` (`AddComparisonSubjectController::ADDED_FLASH`).
 - One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
   a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs

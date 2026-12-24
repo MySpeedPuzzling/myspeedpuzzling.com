@@ -132,8 +132,8 @@ export function prepareSnapshot(body, refreshes = false) {
         toggle.setAttribute('aria-expanded', 'false');
     });
     body.querySelectorAll('.tooltip, .popover').forEach((element) => element.remove());
-    // Flash messages (base.html.twig) say something once
-    body.querySelectorAll('main > .container > .alert-dismissible[role="alert"]').forEach((alert) => alert.parentElement.remove());
+    // Flash messages (_flash_notice.html.twig, the floating ones) say something once
+    body.querySelectorAll('main > [data-flash]').forEach((flash) => flash.remove());
     body.querySelectorAll('#toast-container > *').forEach((toast) => toast.remove());
     body.querySelectorAll(SAID_ONCE).forEach((element) => element.remove());
     takeWidgetsBack(body);

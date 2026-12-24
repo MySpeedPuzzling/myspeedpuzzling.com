@@ -54,7 +54,7 @@ final class ClaimGuestPlaceController extends AbstractController
 
         try {
             $this->messageBus->dispatch(new ClaimGuestPlace(Uuid::uuid7(), $player->playerId, $partnerId, $guestKey));
-            $this->addFlash('success', $this->translator->trans('pairs_and_teams.guest_claims.flash.asked', ['%player%' => $preview->partnerLabel]));
+            $this->addFlash('waiting', $this->translator->trans('pairs_and_teams.guest_claims.flash.asked', ['%player%' => $preview->partnerLabel]));
         } catch (HandlerFailedException $exception) {
             if (!$exception->getPrevious() instanceof GuestLinkNotPossible) {
                 throw $exception;

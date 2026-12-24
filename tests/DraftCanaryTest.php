@@ -645,12 +645,12 @@ final class DraftCanaryTest extends WebTestCase
         self::assertResponseRedirects('/en/events');
         $browser->followRedirect();
         self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, (string) $browser->getResponse()->getContent());
-        self::assertSelectorTextContains('main', 'You no longer follow it.');
+        self::assertSelectorTextContains('[data-flash]', 'You no longer follow it.');
 
         // ... while a series they did follow before it went back to draft is theirs to know
         $this->postFollow($browser, '/en/unfollow-event', 'series:' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, return: '/en/events');
         $browser->followRedirect();
-        self::assertSelectorTextContains('main', 'You no longer follow ' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME);
+        self::assertSelectorTextContains('[data-flash]', 'You no longer follow ' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME);
     }
 
     public function testTheApiRefusesATimeInARoundOfADraft(): void

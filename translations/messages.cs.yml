@@ -9199,6 +9199,7 @@ comparison_entry:
     launcher_aside: "Odsunout tlačítko Porovnat ke kraji"
     launcher_back: "Zobrazit tlačítko Porovnat, 1 ve tvé sestavě|Zobrazit tlačítko Porovnat, %count% ve tvé sestavě|Zobrazit tlačítko Porovnat, %count% ve tvé sestavě"
     flash:
+        open: "Otevřít"
         added: "%name% je teď ve tvém porovnání."
         added_unnamed: "Přidáno do tvého porovnání."
         added_pair: "Dvojice přidána do tvého porovnání."

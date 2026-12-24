@@ -134,7 +134,7 @@ final class ParticipantClaimPageTest extends WebTestCase
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->linkedPlayer());
         self::assertSame('claim_link', $this->database->fetchOne('SELECT connected_via FROM competition_participant WHERE id = :id', ['id' => Wjpc::PARTICIPANT_UNCONNECTED]));
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Linked - this name on the participant list is you now.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Linked - this name on the participant list is you now.');
 
         // Opened again
         $page = $this->browser->request('GET', self::PAGE);
@@ -177,7 +177,7 @@ final class ParticipantClaimPageTest extends WebTestCase
             $this->database->fetchAssociative('SELECT player_id, kind, status FROM participant_link_request WHERE participant_id = :id', ['id' => Wjpc::PARTICIPANT_UNCONNECTED]),
         );
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-info', 'We asked the organiser to check who this name belongs to.');
+        self::assertSelectorTextContains('[data-flash="info"]', 'We asked the organiser to check who this name belongs to.');
     }
 
     public function testSomebodyOnTheListAsAnotherPersonSwitches(): void

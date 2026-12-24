@@ -9136,6 +9136,7 @@ comparison_entry:
     launcher_aside: "Apartar el botón Comparar"
     launcher_back: "Mostrar el botón Comparar, 1 en tu selección|Mostrar el botón Comparar, %count% en tu selección"
     flash:
+        open: "Abrir"
         added: "Añadido a tu comparación: %name%."
         added_unnamed: "Añadido a tu comparación."
         added_pair: "Pareja añadida a tu comparación."

@@ -131,7 +131,7 @@ final class DraftBannerTest extends WebTestCase
         self::assertResponseRedirects(self::DRAFT_NIGHT);
         $browser->followRedirect();
         self::assertSelectorNotExists('[data-draft-banner]');
-        self::assertSelectorTextContains('main', 'Published - everyone can see it now.');
+        self::assertSelectorTextContains('[data-flash]', 'Published - everyone can see it now.');
 
         $browser->getCookieJar()->clear();
         $browser->request('GET', self::DRAFT_NIGHT);

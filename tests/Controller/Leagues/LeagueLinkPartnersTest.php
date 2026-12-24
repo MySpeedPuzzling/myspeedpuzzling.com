@@ -86,7 +86,7 @@ final class LeagueLinkPartnersTest extends WebTestCase
 
         // Kim, decided by the organiser: a stand-in. Then nothing is left to do, and the overview says nothing
         $page = $this->browser->followRedirect();
-        self::assertStringContainsString('3 partners linked to their teams.', $page->filter('.alert-success')->text());
+        self::assertStringContainsString('3 partners linked to their teams.', $page->filter('[data-flash="success"]')->text());
         self::assertCount(0, $page->filter('[data-league-link-partners]'));
         $this->browser->submit($page->filter(sprintf('[data-league-team="%s"] [data-league-link-substitute]', League::ENTRANT_NIGHT_OWLS))->form());
         self::assertSame([[League::PARTICIPANT_B_SUB_KIM, League::ENTRANT_NIGHT_OWLS, true]], $this->linksOf(League::PARTICIPANT_B_SUB_KIM));
@@ -111,7 +111,7 @@ final class LeagueLinkPartnersTest extends WebTestCase
         ];
         $this->browser->request('POST', self::TEAMS . '/link-partners', $values);
         self::assertResponseRedirects(self::TEAMS, 303);
-        self::assertStringContainsString('Nobody was linked', $this->browser->followRedirect()->filter('.alert-info')->text());
+        self::assertStringContainsString('Nobody was linked', $this->browser->followRedirect()->filter('[data-flash="info"]')->text());
         self::assertSame([], $this->linksOf(League::PARTICIPANT_B_QUICK_2, League::PARTICIPANT_A_SUB_SAM, League::PARTICIPANT_B_BLUE_2));
 
         // Somebody else's league

@@ -97,6 +97,8 @@ final class FloatingMessageTest extends KernelTestCase
             'swiped' => [],
             'pressed' => ['done: Saved'],
             'afterPress' => 6250,
+            'longer' => [10250, 10250],
+            'withPage' => [[], ['done: Saved'], ['done: Not moved']],
             'newer' => ['done: second'],
             'sameAnswer' => [['done: Saved'], ['done: Not moved']],
             'undoes' => [['done: Off wishlist'], [], ['done: On wishlist']],

@@ -9,12 +9,14 @@
     - link_url, link_label, link_frame: the one action as a link (link_frame: the Turbo frame it opens in)
     - action: the one action as markup of the caller instead (`{% set action %}<form>…{% endset %}`): Undo. With a link too
       (the puzzle page's "Add details") the link stands before it
+    - flash: the type of the flash message base.html.twig prints with the page: toast_controller.js puts it on the screen, so
+      it is read out like one that comes later
 #}
 {% set kind = {success: 'done', primary: 'done', info: 'info', warning: 'trouble', danger: 'trouble', error: 'trouble'}[type|default('success')] ?? 'info' %}
 {% set has_link = link_url|default(null) is not null %}
 {% set has_undo = action|default(null) is not null %}
 {% set has_action = has_link or has_undo %}
-<div class="floating-message is-{{ kind }}{{ (has_action and message|length > 55) or (has_link and has_undo) ? ' is-long' }}" data-kind="{{ kind }}"{% if kind == 'trouble' %} role="alert"{% endif %} data-toast-target="message">
+<div class="floating-message is-{{ kind }}{{ (has_action and message|length > 55) or (has_link and has_undo) ? ' is-long' }}" data-kind="{{ kind }}"{% if kind == 'trouble' %} role="alert"{% endif %} data-toast-target="message"{% if flash|default(null) %} data-flash="{{ flash }}" data-came-with-page{% endif %}>
     {% if kind == 'info' %}{{ own_icon('info', 'line', 'floating-message-icon') }}{% else %}<i class="floating-message-icon bi {{ kind == 'done' ? 'bi-check-lg' : 'bi-exclamation-triangle' }}" aria-hidden="true"></i>{% endif %}
 
     <p class="floating-message-text" data-floating-message-text>{{ message }}</p>

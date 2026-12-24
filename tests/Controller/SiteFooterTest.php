@@ -110,7 +110,7 @@ final class SiteFooterTest extends WebTestCase
         self::assertTrue($this->newsletterEnabled($browser));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The monthly news e-mail is on.', $crawler->filter('.alert')->text());
+        self::assertStringContainsString('The monthly news e-mail is on.', $crawler->filter('[data-flash="success"]')->text());
         self::assertCount(0, $crawler->filter('footer .footer-newsletter-off'));
     }
 

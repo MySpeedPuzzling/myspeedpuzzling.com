@@ -98,7 +98,7 @@ final class LeagueTeamsPagesTest extends WebTestCase
         $this->browser->submit($restore->form());
         self::assertResponseRedirects(self::TEAMS, 303);
         $this->browser->followRedirect();
-        self::assertSame('', $this->browser->getCrawler()->filter('.alert-danger')->text(''));
+        self::assertSame('', $this->browser->getCrawler()->filter('[data-flash="danger"]')->text(''));
 
         self::assertNull($this->database->fetchOne('SELECT removed_at FROM league_entrant WHERE id = :id', ['id' => LeagueFixture::ENTRANT_PIECE_KEEPERS]));
         $page = $this->browser->request('GET', self::TEAMS);
@@ -114,7 +114,7 @@ final class LeagueTeamsPagesTest extends WebTestCase
 
         self::assertResponseRedirects(self::TEAMS, 303);
         $this->browser->followRedirect();
-        self::assertSame('', $this->browser->getCrawler()->filter('.alert-danger')->text(''));
+        self::assertSame('', $this->browser->getCrawler()->filter('[data-flash="danger"]')->text(''));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entrant WHERE id = :id', ['id' => LeagueFixture::ENTRANT_PIECE_KEEPERS]));
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM league_entrant_ticket WHERE entrant_id = :id AND external_id = :ticket', ['id' => LeagueFixture::ENTRANT_CORNER_CREW, 'ticket' => strtolower(LeagueFixture::TICKET_PIECE_KEEPERS)]));
     }
@@ -159,7 +159,7 @@ final class LeagueTeamsPagesTest extends WebTestCase
         self::assertResponseRedirects(self::TEAMS, 303);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :p', ['p' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED]));
         $this->browser->followRedirect();
-        self::assertSelectorExists('.alert-danger');
+        self::assertSelectorExists('[data-flash="danger"]');
     }
 
     public function testIdsOfAnotherLeagueAreRefused(): void

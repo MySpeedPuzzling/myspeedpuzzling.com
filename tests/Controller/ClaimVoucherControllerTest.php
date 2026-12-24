@@ -55,7 +55,7 @@ final class ClaimVoucherControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/membership');
 
         $browser->followRedirect();
-        $this->assertSelectorTextContains('.alert-success', 'Voucher claimed! 1 free month has been added to your membership.');
+        $this->assertSelectorTextContains('[data-flash="stays"]', 'Voucher claimed! 1 free month has been added to your membership.');
 
         // The membership page spells out what the voucher covers and that nothing gets charged
         $this->assertSelectorTextContains('.card-body', 'Free months from your voucher');
@@ -107,7 +107,7 @@ final class ClaimVoucherControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/membership');
 
         $browser->followRedirect();
-        $this->assertSelectorTextContains('.alert-success', 'voucher ' . VoucherFixture::VOUCHER_USED_CODE . ' is already applied to your account');
+        $this->assertSelectorTextContains('[data-flash="stays"]', 'voucher ' . VoucherFixture::VOUCHER_USED_CODE . ' is already applied to your account');
     }
 
     public function testRejectedClaimRendersErrorWithUnprocessableStatus(): void

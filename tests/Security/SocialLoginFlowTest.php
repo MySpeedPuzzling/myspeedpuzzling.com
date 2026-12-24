@@ -424,7 +424,7 @@ final class SocialLoginFlowTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main > .container .alert-success', 'Google is connected. You can now use it to sign in.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Google is connected. You can now use it to sign in.');
         // ... and the card marks the freshly connected row quietly, no alert box
         self::assertAnySelectorTextContains('[data-testid="settings-sign-in-methods"] .text-success', 'Connected — you can now use it to sign in.');
         self::assertSelectorNotExists('[data-testid="settings-sign-in-methods"] .alert');
@@ -741,7 +741,7 @@ final class SocialLoginFlowTest extends WebTestCase
         $browser->followRedirect();
         self::assertResponseRedirects();
         $browser->followRedirect();
-        self::assertSelectorTextContains('main > .container .alert-danger', 'Connecting failed.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'Connecting failed.');
 
         self::assertSame(0, $this->identityCount($browser, "g-forged-{$suffix}"));
     }

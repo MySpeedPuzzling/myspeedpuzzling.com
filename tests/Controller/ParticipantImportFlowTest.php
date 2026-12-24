@@ -148,7 +148,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertSame(0, $this->participantsCalled('Alex Example'));
 
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('The form expired', $crawler->filter('.alert-danger')->text());
+        self::assertStringContainsString('The form expired', $crawler->filter('[data-flash="danger"]')->text());
         // Still the same preview, nothing applied
         self::assertCount(1, $crawler->filter('#participant-import-confirm form'));
     }
@@ -174,7 +174,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertSame(0, $this->participantsCalled('Alex Example'));
 
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('Something changed on the site since the preview', $crawler->filter('.alert-warning')->text());
+        self::assertStringContainsString('Something changed on the site since the preview', $crawler->filter('[data-flash="warning"]')->text());
         self::assertStringContainsString('Casey Example', $crawler->filter('#participant-import-removals')->text());
     }
 
@@ -189,7 +189,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         $this->assertResponseStatusCodeSame(303);
         $this->assertResponseRedirects(self::PARTICIPANTS_URL);
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('Import complete:', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Import complete:', $crawler->filter('[data-flash="success"]')->text());
 
         // A second click on Confirm imports nothing again
         $this->browser->submit($form);
@@ -248,7 +248,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertStringStartsWith($this->previewUrl($token) . '?', (string) $this->browser->getResponse()->headers->get('Location'));
         self::assertSame(1, $this->participantsCalled('Jane Unconnected'));
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('Please tick the box', $crawler->filter('.alert-danger')->text());
+        self::assertStringContainsString('Please tick the box', $crawler->filter('[data-flash="danger"]')->text());
         self::assertNotNull($crawler->filter('#participant-import-mode-sync')->attr('checked'));
 
         $form = $this->confirmForm($crawler);
@@ -291,7 +291,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         $this->browser->submit($form);
         $this->assertResponseRedirects(self::PARTICIPANTS_URL, 303);
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('This file was already imported.', $crawler->filter('.alert-info')->text());
+        self::assertStringContainsString('This file was already imported.', $crawler->filter('[data-flash="info"]')->text());
         self::assertSame(1, $this->participantsCalled('Alex Example'));
     }
 
@@ -313,7 +313,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         $this->browser->submit($form);
 
         $this->assertResponseRedirects(self::PARTICIPANTS_URL, 303);
-        $flash = $this->browser->followRedirect()->filter('.alert-success')->text();
+        $flash = $this->browser->followRedirect()->filter('[data-flash="success"]')->text();
         // Jane and the self-joined Michael; Robin's Qualification Round entry
         self::assertStringContainsString('2 removed', $flash);
         self::assertStringContainsString('Full sync also removed round entries: 1, pairs/teams left empty: 0.', $flash);
@@ -347,7 +347,7 @@ final class ParticipantImportFlowTest extends WebTestCase
                 self::assertStringStartsWith($this->previewUrl($token) . '?', (string) $this->browser->getResponse()->headers->get('Location'));
                 self::assertSame(1, $this->participantsCalled('Leaving Example 1'), 'Nothing written');
                 $crawler = $this->browser->followRedirect();
-                self::assertStringContainsString('The number you typed is not the number of people', $crawler->filter('.alert-danger')->text());
+                self::assertStringContainsString('The number you typed is not the number of people', $crawler->filter('[data-flash="danger"]')->text());
 
                 continue;
             }

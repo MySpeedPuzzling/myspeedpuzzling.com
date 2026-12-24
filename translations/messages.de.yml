@@ -9133,6 +9133,7 @@ comparison_entry:
     launcher_aside: "Vergleichen-Schaltfläche an den Rand schieben"
     launcher_back: "Vergleichen-Schaltfläche zeigen, 1 in deiner Aufstellung|Vergleichen-Schaltfläche zeigen, %count% in deiner Aufstellung"
     flash:
+        open: "Öffnen"
         added: "%name% wurde zu deinem Vergleich hinzugefügt."
         added_unnamed: "Zu deinem Vergleich hinzugefügt."
         added_pair: "Paar zu deinem Vergleich hinzugefügt."

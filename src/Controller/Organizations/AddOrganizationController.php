@@ -90,7 +90,7 @@ final class AddOrganizationController extends AbstractController
             ));
 
             $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
-            $this->addFlash('success', $this->translator->trans(match (true) {
+            $this->addFlash($isDraft || $isAdmin ? 'success' : 'waiting', $this->translator->trans(match (true) {
                 $isDraft => 'organization_page.flash.saved_as_draft',
                 $isAdmin => 'organizer_tools.flash.created_published',
                 default => 'organization_page.flash.submitted',

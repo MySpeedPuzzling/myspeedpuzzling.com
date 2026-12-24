@@ -330,11 +330,9 @@ export default class extends Controller {
             return;
         }
 
-        document.querySelectorAll('.alert-success[role="alert"]').forEach((alert) => {
-            if (alert.textContent.trim().startsWith(saved)) {
-                // The layout wraps each flash in a container of its own: that goes too - never anything larger
-                const wrapper = alert.parentElement;
-                (wrapper && wrapper.matches('.container.mt-3') && wrapper.children.length === 1 ? wrapper : alert).remove();
+        document.querySelectorAll('[data-flash="success"]').forEach((flash) => {
+            if (flash.textContent.trim().startsWith(saved)) {
+                flash.remove();
             }
         });
     }

@@ -99,7 +99,7 @@ final class CreateOrganizationFromSeriesController extends AbstractController
                         newSeriesSlug: $newSeriesSlug !== $series->slug ? $newSeriesSlug : null,
                     ));
 
-                    $this->addFlash('success', $this->translator->trans($profile->isAdmin
+                    $this->addFlash($profile->isAdmin ? 'success' : 'waiting', $this->translator->trans($profile->isAdmin
                         ? 'restructure.to_organization.flash.created'
                         : 'restructure.to_organization.flash.created_waiting'));
 

@@ -1,12 +1,13 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 
 const FOLDED = 'details:not([open])';
 
 /**
  * Where an organiser page takes its reader (docs/features/organizer-pages.md "After a save"): `target` is the id of what a
  * save has just changed, or of the panel a refused save came back with. It is scrolled to, opened, lit up for a moment and
- * takes the focus; the saved message, then above the screen, is repeated as a toast.
+ * takes the focus; the saved message, then above the screen, floats once.
  * Without a target the "#id" of the address is one: a link from another page to a row that may stand in a fold.
  * `show` (a link to "#id") does the same on a click. The element is told ("organizer-landing:shown"), so a chip of
  * organizer_filter_controller.js can choose itself.
@@ -40,9 +41,6 @@ export default class extends Controller {
         document.removeEventListener('turbo:load', this.onLoad);
         document.removeEventListener('turbo:before-cache', this.onCache);
         cancelAnimationFrame(this.frame);
-        clearTimeout(this.toastTimer);
-        this.seen?.disconnect();
-        this.toast?.remove();
     }
 
     land() {
@@ -54,18 +52,12 @@ export default class extends Controller {
 
         this.reveal(element, 'instant');
 
-        const message = document.querySelector('.alert-success');
+        // A short message floats by itself; one that stands above the content is said again when it is above the screen
+        const message = document.querySelector('main > [data-flash][role="status"]');
 
-        if (!this.toast && message && message.getBoundingClientRect().bottom < 0) {
-            this.toast = document.createElement('div');
-            this.toast.className = 'mng-toast';
-            this.toast.setAttribute('role', 'status');
-            this.toast.textContent = message.textContent.trim();
-            document.body.append(this.toast);
-            this.toastTimer = setTimeout(() => this.toast?.remove(), 5000);
-            // Said once: scrolled back to the message, its repeat goes
-            this.seen = new IntersectionObserver(entries => entries.some(entry => entry.isIntersecting) && this.toast?.remove());
-            this.seen.observe(message);
+        if (!this.said && message && message.getBoundingClientRect().bottom < 0) {
+            this.said = true;
+            say(message.textContent.trim());
         }
     }
 

@@ -22,6 +22,7 @@ final class NoticeTest extends WebTestCase
      * notice (a name that is no longer needed breaks nothing).
      */
     private const array STILL_ALERTS = [
+        '_flash_before.html.twig',
         '_competition_registration_confirm.html.twig',
         '_copuzzler_picker.html.twig',
         '_event_attendance.html.twig',
@@ -60,9 +61,7 @@ final class NoticeTest extends WebTestCase
         'admin/suspicious_times/queue.html.twig',
         'admin/unknown_barcodes.html.twig',
         'admin/vouchers.html.twig',
-        'base.html.twig',
         'choose_registration_rounds.html.twig',
-        'comparison_entry/_added_flash.html.twig',
         'compete/_in_app_notice.html.twig',
         'competition/_participant_import_plan.html.twig',
         'competition/_start_time_hint.html.twig',

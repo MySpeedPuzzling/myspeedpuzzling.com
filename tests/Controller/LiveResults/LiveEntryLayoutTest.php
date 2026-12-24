@@ -30,7 +30,7 @@ final class LiveEntryLayoutTest extends WebTestCase
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSame('Enter times – MySpeedPuzzling', $crawler->filter('title')->text());
         self::assertCount(1, $crawler->filter('main#main-content > [data-controller="live-results"]'), 'the page right inside <main>, nothing above it');
-        self::assertCount(0, $crawler->filter('header, footer, .alert-dismissible, #dynamic-modal-container, turbo-frame, .global-search, [data-controller~="analytics"], [data-controller="mercure-hub"]'));
+        self::assertCount(0, $crawler->filter('header, footer, [data-flash], #dynamic-modal-container, turbo-frame, .global-search, [data-controller~="analytics"], [data-controller="mercure-hub"]'));
         self::assertNull($crawler->filter('body')->attr('data-controller'), 'none of the site\'s body controllers (pwa-lifecycle, global-search, toast …)');
         self::assertCount(0, $crawler->filter('meta[name="turbo-cache-control"]'));
 

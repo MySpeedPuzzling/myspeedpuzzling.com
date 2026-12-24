@@ -52,7 +52,7 @@ final class PublishOrganizationController extends AbstractController
         $organization = $this->organizationRepository->get($organizationId);
         $approved = $organization->isApproved() && $organization->isRejected() === false;
 
-        $this->addFlash('success', $this->translator->trans($approved ? 'drafts_core.flash.published' : 'drafts_core.flash.published_waiting'));
+        $this->addFlash($approved ? 'success' : 'waiting', $this->translator->trans($approved ? 'drafts_core.flash.published' : 'drafts_core.flash.published_waiting'));
 
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 

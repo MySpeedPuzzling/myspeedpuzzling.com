@@ -95,7 +95,7 @@ final class EmailUnverifiedBannerTest extends WebTestCase
         self::assertResponseRedirects('/en/hub');
         self::assertQueuedEmailCount(1);
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Confirmation email sent', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Confirmation email sent', $crawler->filter('[data-flash="stays"]')->text());
     }
 
     public function testAForeignReturnAddressFallsBackToTheSettings(): void

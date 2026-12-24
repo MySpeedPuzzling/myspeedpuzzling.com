@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Twig;
+
+use Twig\Extension\AbstractExtension;
+use Twig\TwigFunction;
+
+/**
+ * `flash_floats(type, message)` - whether base.html.twig says a flash message as the floating one or as a notice above the
+ * content (DESIGN.md "The Message Rule"). Something short that is done floats; trouble, long words and several lines are to
+ * be read. A short message that must stay all the same is added as `stays` (money, the account) or `waiting` (somebody
+ * else's turn).
+ * `flash_old_look(route)` - the pages of a running online round keep the old box until it is clear that nothing may float
+ * over a filmed or broadcast screen.
+ */
+final class FlashMessageTwigExtension extends AbstractExtension
+{
+    private const array FLOATING_TYPES = ['success', 'info'];
+
+    /** Compete, the stage, the studio and what is watched live */
+    private const array OLD_LOOK_ROUTES = [
+        'compete_page',
+        'compete_advance',
+        'online_pair_page',
+        'online_stage',
+        'online_studio',
+        'online_timelapse_watch',
+        'online_watch',
+    ];
+
+    /** In Latin letters - a Japanese character counts as two, it says about as much */
+    private const int LONGEST_FLOATING = 120;
+
+    public function getFunctions(): array
+    {
+        return [
+            new TwigFunction('flash_floats', static fn (string $type, string $message): bool => in_array($type, self::FLOATING_TYPES, true)
+                && mb_strwidth($message) <= self::LONGEST_FLOATING
+                && str_contains(trim($message), "\n") === false),
+            new TwigFunction('flash_old_look', static fn (null|string $route): bool => in_array($route, self::OLD_LOOK_ROUTES, true)),
+        ];
+    }
+}

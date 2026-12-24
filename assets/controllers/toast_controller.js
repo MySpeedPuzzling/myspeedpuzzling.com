@@ -3,7 +3,11 @@ import { buildMessage } from '../floating_message.js';
 
 // How long a message stays: long enough to read two lines, longer when there is something to tap
 const STAYS_MS = 6000;
-const STAYS_WITH_ACTION_MS = 10000;
+const STAYS_LONGER_MS = 10000;
+// More words than this take longer to read (Latin letters - a Japanese character counts as two)
+const SHORT_TEXT = 60;
+// A message the page itself brought is put on the screen this much later: a screen reader says what changes, not what is there
+const COMES_AFTER_PAGE_MS = 100;
 // Two messages this close belong to one answer of the server: the second waits for its turn. Later ones are news
 const SAME_ANSWER_MS = 500;
 const LEAVES_MS = 200;
@@ -13,10 +17,13 @@ const GAP_PX = 8;
 // A bar at the bottom is lower than this share of the screen; what is taller is a window, a sheet or a backdrop
 const BAR_MAX_SHARE = .4;
 
+const widthOf = (message) => [...message.querySelector('[data-floating-message-text]').textContent.trim()]
+    .reduce((width, letter) => width + (letter >= '\u3000' ? 2 : 1), 0);
+
 /**
  * The one floating message of the page (DESIGN.md "The Message Rule", templates/_floating_message.html.twig): on <body>,
- * the messages arrive in #toast-container from a Turbo Stream (_toast_stream.html.twig), from say() (floating_message.js)
- * or as a `toast:show` event ({message, type}).
+ * the messages arrive in #toast-container from a Turbo Stream (_toast_stream.html.twig), from say() (floating_message.js),
+ * as a `toast:show` event ({message, type}) or with the page (a flash message, base.html.twig).
  *
  * - One at a time: a newer message takes the place of the older one. One that offers Undo never waits for its turn: by then
  *   the Undo on the screen would be of the change before.
@@ -33,6 +40,7 @@ export default class extends Controller {
     initialize() {
         this.current = null;
         this.waiting = [];
+        this.broughtByPage = [];
         this.onShow = (event) => this.containerTarget.append(buildMessage(event.detail.message, event.detail.type));
         // A page kept by the browser or by the apps' page cache must not say it again on Back
         this.onLeave = () => this.clear();
@@ -64,6 +72,16 @@ export default class extends Controller {
             return;
         }
 
+        if (message.hasAttribute('data-came-with-page')) {
+            message.removeAttribute('data-came-with-page');
+            message.remove();
+            this.broughtByPage.push(message);
+            window.clearTimeout(this.pageTimer);
+            this.pageTimer = window.setTimeout(() => this.showBroughtByPage(), COMES_AFTER_PAGE_MS);
+
+            return;
+        }
+
         if (this.current !== null && performance.now() - this.shownAt < SAME_ANSWER_MS && message.querySelector('form') === null) {
             this.waiting.push(message);
             message.remove();
@@ -72,6 +90,14 @@ export default class extends Controller {
         }
 
         this.show(message);
+    }
+
+    showBroughtByPage() {
+        this.waiting.push(...this.broughtByPage.splice(0));
+
+        if (this.current === null) {
+            this.next();
+        }
     }
 
     messageTargetDisconnected(message) {
@@ -114,7 +140,7 @@ export default class extends Controller {
 
         this.current = message;
         this.shownAt = performance.now();
-        this.stays = message.querySelector('[data-floating-message-action]') ? STAYS_WITH_ACTION_MS : STAYS_MS;
+        this.stays = message.querySelector('[data-floating-message-action]') || widthOf(message) > SHORT_TEXT ? STAYS_LONGER_MS : STAYS_MS;
         this.until = this.shownAt + this.stays;
         this.touched = false;
         this.lifted = 0;
@@ -170,7 +196,9 @@ export default class extends Controller {
         const message = this.current;
 
         window.clearInterval(this.timer);
+        window.clearTimeout(this.pageTimer);
         this.waiting = [];
+        this.broughtByPage = [];
         this.current = null;
         message?.remove();
     }

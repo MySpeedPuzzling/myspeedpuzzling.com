@@ -1155,7 +1155,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());
         $this->browser->request('POST', self::ATTENDANCE . '/' . $olivia, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $doubles[0]]);
         self::assertResponseRedirects(self::ATTENDANCE . '#venue-waiting', 303);
-        self::assertStringContainsString('no longer on the list', $this->browser->followRedirect()->filter('.alert-warning')->text());
+        self::assertStringContainsString('no longer on the list', $this->browser->followRedirect()->filter('[data-flash="warning"]')->text());
         $this->browser->request('POST', self::ATTENDANCE . '/take-back/' . $doubles[0], ['_token' => 'csrf-token'], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());

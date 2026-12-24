@@ -26,7 +26,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
     private const string FAIR_PICKER = '/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR . '/what-i-bring';
     private const string FAIR_PAGE = '/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR_SLUG;
     // The flashes base.html.twig renders at the top of <main>
-    private const string FLASH = '#main-content > .container > ';
+    private const string FLASH = '#toast-container > ';
 
     public function testGoingMemberWithListingsGetsThePicker(): void
     {
@@ -225,7 +225,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
         );
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Done! 2 puzzles are marked for Puzzle Swap Fair.', $crawler->filter(self::FLASH . '.alert-success')->text());
+        self::assertStringContainsString('Done! 2 puzzles are marked for Puzzle Swap Fair.', $crawler->filter(self::FLASH . '[data-flash="success"]')->text());
     }
 
     public function testSavingNothingSaysSo(): void
@@ -239,7 +239,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
         self::assertSame([], $this->listingsAt(MarketplaceEventFixture::COMPETITION_SWAP_FAIR));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Saved. Nothing is marked for Puzzle Swap Fair.', $crawler->filter(self::FLASH . '.alert-success')->text());
+        self::assertStringContainsString('Saved. Nothing is marked for Puzzle Swap Fair.', $crawler->filter(self::FLASH . '[data-flash="success"]')->text());
     }
 
     public function testSavingAnEditionReturnsToTheEditionPage(): void

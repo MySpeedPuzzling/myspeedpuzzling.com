@@ -75,7 +75,7 @@ final class SharedPuzzleCarnivalSetUpTest extends WebTestCase
             if ($seen === []) {
                 self::assertCount(0, $crawler->filter('[data-shared-round-puzzle]'));
             } else {
-                self::assertSelectorTextContains('.alert-info', 'Also used in ' . implode(', ', $seen));
+                self::assertSelectorTextContains('[data-flash="info"]', 'Also used in ' . implode(', ', $seen));
             }
 
             $seen[] = $name;

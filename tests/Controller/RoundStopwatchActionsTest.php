@@ -112,7 +112,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
         }
 
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'open too long');
+        self::assertSelectorTextContains('main > [data-flash]', 'open too long');
     }
 
     public function testAForeignPageCannotPostTheForm(): void
@@ -160,7 +160,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertSame([], self::hub()->getPublishedUpdates());
         self::assertSame('running', $connection->fetchOne('SELECT stopwatch_status FROM competition_round WHERE id = :id', ['id' => $online]));
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'Clear them at the results desk first');
+        self::assertSelectorTextContains('main > [data-flash]', 'Clear them at the results desk first');
 
         $this->post('/en/reset-round-stopwatch/' . $online, json: true);
 
@@ -189,7 +189,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertSame([], self::hub()->getPublishedUpdates());
         self::assertSame($before, $connection->fetchAssociative('SELECT stopwatch_status, stopwatch_started_at, stopwatch_stopped_at FROM competition_round WHERE id = :id', ['id' => $online]));
         $page = $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'This online round has ended - Reset it to run it again.');
+        self::assertSelectorTextContains('main > [data-flash]', 'This online round has ended - Reset it to run it again.');
         // The page offers Reset, no start at all
         self::assertCount(0, $page->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]'));
         self::assertNotNull($page->filter('input[name="countdown"]')->closest('[data-stopwatch-when]')?->attr('hidden'));

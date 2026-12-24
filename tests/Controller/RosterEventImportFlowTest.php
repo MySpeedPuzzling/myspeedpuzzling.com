@@ -148,7 +148,7 @@ final class RosterEventImportFlowTest extends WebTestCase
 
         self::assertResponseRedirects(self::MANAGE_URL, 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'notes.csv');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'notes.csv');
     }
 
     /**

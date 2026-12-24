@@ -133,7 +133,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects(self::NATIONALS_PAGE);
         self::assertSame(0, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, self::NATIONALS));
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'closed');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'closed');
     }
 
     public function testEventPageOfAManagedEventShowsTheRegistrationCard(): void
@@ -167,7 +167,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::JOIN);
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'The form expired');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'The form expired');
         self::assertSame(0, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, self::NATIONALS));
     }
 
@@ -191,7 +191,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects(self::NATIONALS_PAGE);
         self::assertSame('paid', $this->statusOf(PlayerFixture::PLAYER_ADMIN));
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'The form expired');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'The form expired');
 
         $browser->submit($crawler->filter('[data-registration-leave] form')->form());
 

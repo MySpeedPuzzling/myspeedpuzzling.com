@@ -145,7 +145,7 @@ final class LiveResultsLinksTest extends WebTestCase
 
         self::assertResponseRedirects('/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'This event has no rounds yet');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'This event has no rounds yet');
     }
 
     public function testANameTagOfAnUnknownEventLeadsToTheEvents(): void

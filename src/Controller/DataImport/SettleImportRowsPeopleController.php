@@ -139,7 +139,7 @@ final class SettleImportRowsPeopleController extends AbstractController
         }
 
         // The answer is saved; the rows wait (adding is paused, another "Add" runs): said, and they can be added later
-        $this->addFlash('info', $this->translator->trans(match (true) {
+        $this->addFlash('waiting', $this->translator->trans(match (true) {
             $outcome->status === AddImportRowsOutcome::PAUSED => 'data_import.add.flash.paused',
             $rowIds === [] => 'data_import.add.flash.nothing_ready',
             default => 'data_import.not_added.people.saved_not_added',

@@ -44,7 +44,7 @@ final class RevokePrivateProfileViewerController extends AbstractController
 
         $this->messageBus->dispatch(new RevokePrivateProfileViewer($owner->playerId, $playerId));
 
-        $this->addFlash('warning', $this->translator->trans('private_profile_viewers.removed'));
+        $this->addFlash('success', $this->translator->trans('private_profile_viewers.removed'));
 
         return $this->redirectToRoute('private_profile_viewers');
     }

@@ -105,7 +105,7 @@ final class ScheduleRoundStartControllerTest extends WebTestCase
         self::assertSame([], self::hub()->getPublishedUpdates());
 
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'already passed');
+        self::assertSelectorTextContains('main > [data-flash]', 'already passed');
     }
 
     public function testWhatIsNoMomentIsRefused(): void
@@ -118,7 +118,7 @@ final class ScheduleRoundStartControllerTest extends WebTestCase
         }
 
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', "time zone");
+        self::assertSelectorTextContains('main > [data-flash]', "time zone");
     }
 
     public function testTheControlRoomGetsTheRefusalAsJson(): void
@@ -167,7 +167,7 @@ final class ScheduleRoundStartControllerTest extends WebTestCase
         self::assertResponseRedirects(self::MANAGE);
         self::assertSame('scheduled', $this->column('stopwatch_status'));
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'can no longer be cancelled');
+        self::assertSelectorTextContains('main > [data-flash]', 'can no longer be cancelled');
     }
 
     public function testEveryFormNeedsTheToken(): void

@@ -488,6 +488,7 @@ final class NativePageRefreshScriptTest extends TestCase
             'flash' => true,
             'launcher' => 'Compare 1',
             'freshLauncher' => 'Compare 2',
+            'freshFloating' => '<div class="floating-message" data-toast-target="message">On your wishlist</div>',
         ]);
 
         self::assertSame([], $this->list($result, 'log'), 'no visit: no loading state, no new screen');
@@ -498,6 +499,7 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame('puzzle v2', $after['text']);
         self::assertFalse($after['banner'], 'the e-mail verified meanwhile: the banner is gone');
         self::assertSame('Saved', $after['flash'], 'a flash on the live page stays');
+        self::assertSame('On your wishlist', $after['floating'], 'what the sheet over it said is not lost with the fresh copy');
         self::assertSame(['Compare 2', true, 1], [$after['launcher'], $after['launcherClass'], $after['spacers']], 'the launcher follows the fresh page');
         self::assertSame('outside v1', $after['outside'], 'nothing else outside <main> is touched');
         self::assertFalse($after['restored']);

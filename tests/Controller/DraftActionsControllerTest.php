@@ -98,7 +98,7 @@ final class DraftActionsControllerTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/en/you-organize');
-        self::assertSame([$this->trans('drafts_core.flash.published_waiting')], $this->flashes($browser, 'success'));
+        self::assertSame([$this->trans('drafts_core.flash.published_waiting')], $this->flashes($browser, 'waiting'));
         self::assertFalse($this->isDraft('competition', OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT));
     }
 
@@ -254,7 +254,7 @@ final class DraftActionsControllerTest extends WebTestCase
         $browser->request('POST', '/en/publish-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, ['_token' => $token]);
 
         self::assertResponseRedirects('/en/organizations/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT_SLUG);
-        self::assertSame([$this->trans('drafts_core.flash.published_waiting')], $this->flashes($browser, 'success'));
+        self::assertSame([$this->trans('drafts_core.flash.published_waiting')], $this->flashes($browser, 'waiting'));
         self::assertFalse($this->isDraft('organization', OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT));
     }
 

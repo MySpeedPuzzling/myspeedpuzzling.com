@@ -9124,6 +9124,7 @@ comparison_entry:
     launcher_aside: "比較ボタンを端に寄せる"
     launcher_back: "比較ボタンを表示（比較リストに%count%件）"
     flash:
+        open: "開く"
         added: "%name%を比較に追加しました。"
         added_unnamed: "比較に追加しました。"
         added_pair: "ペアを比較に追加しました。"

@@ -250,6 +250,8 @@ not fit on a phone is a round button with only its icon. The label says what hap
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
+- A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
+  never squeeze it. The second button stays white while its list is open.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 

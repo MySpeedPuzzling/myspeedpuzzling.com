@@ -297,7 +297,7 @@
     display: inline-flex;
     flex: 1 1 10rem;
     min-width: 0;
-    padding-inline: .75rem;
+    padding-inline: .25rem; // two in a row at 360 px: the words need the room, they stand in the middle anyway
     align-items: center;
     justify-content: center;
     gap: .5rem;

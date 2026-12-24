@@ -294,6 +294,7 @@ $cmp-bleed: 1rem;
     }
 
     &__members {
+        flex-shrink: 1;
         padding: 0;
         font-size: .75rem;
         text-align: left;

@@ -117,6 +117,7 @@ body:has(.collection-selecting) .live-event-pill {
 
             // "Verschieben nach…" takes two lines before it pushes ⋯ off the screen
             > .btn {
+                flex-shrink: 1;
                 line-height: 1.2;
                 white-space: normal !important;
             }

@@ -117,7 +117,7 @@ final class EmailPreferencesControllerTest extends WebTestCase
         // Following the redirect shows the success confirmation
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('alert-success', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('notice is-done', (string) $browser->getResponse()->getContent());
     }
 
     public function testResultEmailsHaveTheirOwnSwitch(): void

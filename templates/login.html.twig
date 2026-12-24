@@ -19,28 +19,19 @@
         <a href="{{ path('register', return_params) }}">{{ 'auth.register.title'|trans }}</a>
     </p>
 
-    {% if app.request.query.get('social') == 'expired' %}
-        <div class="alert alert-warning" role="alert">
-            {{ 'auth.social.attempt_expired'|trans }}
-        </div>
-    {% endif %}
-
+    {# One notice at most. The failed sign-in first: it says what to do now #}
     {% if failure_kind in ['credentials', 'throttled'] %}
         {# UX funnel §4: the same helper for every reason a password sign-in
            fails - wrong password, unknown address - so it never signals whether
            an account exists #}
         {{ include('_login_failure_helper.html.twig', {throttled: failure_kind == 'throttled', return_params: return_params}) }}
     {% elseif failure_kind == 'check' %}
-        <div class="alert alert-warning" role="alert">
-            {{ 'auth.login.check_needed'|trans }}
-        </div>
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: 'auth.login.check_needed'|trans}, with_context = false) }}</div>
     {% elseif error and failure_kind != 'incomplete' %}
-        <div class="alert alert-danger" role="alert">
-            {{ error.messageKey|trans(error.messageData, 'security') }}
-        </div>
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error.messageKey|trans(error.messageData, 'security')}, with_context = false) }}</div>
+    {% elseif app.request.query.get('social') == 'expired' %}
+        <div role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: 'auth.social.attempt_expired'|trans}, with_context = false) }}</div>
     {% endif %}
-
-    {{ include('_in_app_browser_notice.html.twig') }}
 
     {# novalidate: an empty field is answered by the server, translated, under the field
        (LoginFormIncomplete) - not by the browser's own bubble #}

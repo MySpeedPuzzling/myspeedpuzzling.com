@@ -1133,7 +1133,7 @@ final class SocialLoginFlowTest extends WebTestCase
         self::assertResponseRedirects('/login');
 
         $crawler = $browser->followRedirect();
-        $alert = $crawler->filter('.alert-danger');
+        $alert = $crawler->filter('.notice.is-problem');
         self::assertCount(1, $alert);
 
         $text = $alert->text();

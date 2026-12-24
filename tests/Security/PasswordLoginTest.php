@@ -207,7 +207,7 @@ final class PasswordLoginTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $crawler = $browser->followRedirect();
         self::assertCount(1, $crawler->filter('#login-form[data-controller="turnstile"] [data-turnstile-target="widget"]'));
-        self::assertSelectorTextContains('.alert-warning', 'not a robot');
+        self::assertSelectorTextContains('.notice.is-waiting', 'not a robot');
 
         // ... nor with a check that failed or belongs to another form ...
         foreach (['forged', TurnstileHttpMock::PASSING_TOKEN] as $token) {

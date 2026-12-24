@@ -13,7 +13,7 @@
     {% include 'newsletter/_honeypot.html.twig' %}
 
     {% if error %}
-        <div class="alert alert-warning" role="alert">{{ error|trans(error_parameters|default({})) }}</div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: error|trans(error_parameters|default({})), inside: in_modal|default(false)}, with_context = false) }}</div>
     {% endif %}
 
     <p>{{ 'newsletter.signup.text'|trans }}</p>

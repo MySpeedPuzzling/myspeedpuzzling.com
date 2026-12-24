@@ -83,7 +83,7 @@ final class NewsletterSignupControllerTest extends WebTestCase
         ], [], self::ORIGIN + ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('turbo-frame#modal-frame .alert', 'Please enter a valid e-mail address.');
+        self::assertSelectorTextContains('turbo-frame#modal-frame .notice', 'Please enter a valid e-mail address.');
     }
 
     public function testSendingAfterTheChecksSendsTheConfirmation(): void
@@ -106,7 +106,7 @@ final class NewsletterSignupControllerTest extends WebTestCase
         $this->send($browser, $email, TurnstileHttpMock::PASSING_TOKEN, secondsAgo: 0);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.alert', 'Please check the address and send it once more.');
+        self::assertSelectorTextContains('.notice', 'Please check the address and send it once more.');
         self::assertNull($this->subscriber($email));
         // Refused before Turnstile: the person's token is not used up on a ticket problem
         self::assertSame([], TurnstileHttpMock::requestBodies());
@@ -119,7 +119,7 @@ final class NewsletterSignupControllerTest extends WebTestCase
 
         $this->send($browser, $email, 'forged-token');
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.alert', "The quick check didn't go through.");
+        self::assertSelectorTextContains('.notice', "The quick check didn't go through.");
 
         $this->send($browser, $email, TurnstileHttpMock::WRONG_ACTION_TOKEN);
         self::assertResponseStatusCodeSame(422);
@@ -138,7 +138,7 @@ final class NewsletterSignupControllerTest extends WebTestCase
         $this->send($browser, $email, TurnstileHttpMock::DOWN_TOKEN);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.alert', "The quick check isn't answering right now.");
+        self::assertSelectorTextContains('.notice', "The quick check isn't answering right now.");
         self::assertNull($this->subscriber($email));
     }
 
@@ -166,7 +166,7 @@ final class NewsletterSignupControllerTest extends WebTestCase
 
         $this->send($browser, $email, TurnstileHttpMock::PASSING_TOKEN);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.alert', 'Too many attempts');
+        self::assertSelectorTextContains('.notice', 'Too many attempts');
     }
 
     private function send(KernelBrowser $browser, string $email, null|string $turnstileToken, int $secondsAgo = 10, string $honeypot = ''): void

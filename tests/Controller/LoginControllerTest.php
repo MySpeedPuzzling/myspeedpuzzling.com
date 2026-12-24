@@ -146,7 +146,7 @@ final class LoginControllerTest extends WebTestCase
         self::assertSame($email, $crawler->filter('form#login-form input[name="email"]')->attr('value'));
         self::assertNotNull($crawler->filter('#login-password')->attr('autofocus'));
 
-        $alert = $crawler->filter('.alert[role="alert"]');
+        $alert = $crawler->filter('[role="alert"] > .notice');
         self::assertCount(1, $alert);
         self::assertStringContainsString("That email and password don't match.", $alert->text());
         self::assertStringContainsString('speedpuzzling', $alert->text());
@@ -178,7 +178,7 @@ final class LoginControllerTest extends WebTestCase
         self::assertSame('Enter your password.', $crawler->filter('#login-password-error')->text());
         self::assertSame('true', $crawler->filter('#login-email')->attr('aria-invalid'));
         self::assertNotNull($crawler->filter('#login-email')->attr('autofocus'));
-        self::assertCount(0, $crawler->filter('.alert[role="alert"]'));
+        self::assertCount(0, $crawler->filter('[role="alert"] > .notice'));
 
         $email = sprintf('login.empty+%s@example.com', bin2hex(random_bytes(4)));
         $browser->request('POST', '/login', [
@@ -192,7 +192,7 @@ final class LoginControllerTest extends WebTestCase
         self::assertSame($email, $crawler->filter('#login-email')->attr('value'));
         self::assertSame('Enter your password.', $crawler->filter('#login-password-error')->text());
         self::assertNotNull($crawler->filter('#login-password')->attr('autofocus'));
-        self::assertCount(0, $crawler->filter('.alert[role="alert"]'));
+        self::assertCount(0, $crawler->filter('[role="alert"] > .notice'));
     }
 
     /**
@@ -212,7 +212,7 @@ final class LoginControllerTest extends WebTestCase
                 '_csrf_token' => 'csrf-token',
             ], [], ['HTTP_ORIGIN' => 'http://localhost']);
 
-            $texts[] = $browser->followRedirect()->filter('.alert[role="alert"]')->text();
+            $texts[] = $browser->followRedirect()->filter('[role="alert"] > .notice')->text();
         }
 
         self::assertSame($texts[0], $texts[1]);

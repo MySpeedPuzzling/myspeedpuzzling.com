@@ -52,11 +52,11 @@ final class AuthPageMethodOrderTest extends WebTestCase
         self::assertNotFalse($google);
         self::assertNotFalse($hint);
 
-        // In-app notice on top, then the form, the code, the divider, the providers, the hint
-        self::assertLessThan($form, $notice);
+        // The form, the code, the divider, the in-app notice right above the providers it is about, the hint
         self::assertLessThan($codeInstead, $form);
         self::assertLessThan($divider, $codeInstead);
-        self::assertLessThan($google, $divider);
+        self::assertLessThan($notice, $divider);
+        self::assertLessThan($google, $notice);
         self::assertLessThan($hint, $google);
     }
 

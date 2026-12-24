@@ -30,6 +30,8 @@
         <div class="auth-divider">{{ divider_before }}</div>
     {% endif %}
 
+    {{ include('_in_app_browser_notice.html.twig') }}
+
     <div class="auth-social"
         {%- if native_social %}
             data-controller="native-social-sign-in"
@@ -39,7 +41,11 @@
             data-native-social-sign-in-failed-message-value="{{ 'auth.social.native_failed'|trans }}"
         {%- endif %}>
         {% if native_social %}
-            <div class="alert alert-danger fs-sm mb-0" role="alert" hidden data-native-social-sign-in-target="message"></div>
+            <div role="alert" hidden data-native-social-sign-in-target="message">
+                {% embed '_notice.html.twig' with {kind: 'problem'} only %}
+                    {% block body %}<p data-native-social-sign-in-target="words"></p>{% endblock %}
+                {% endembed %}
+            </div>
         {% endif %}
 
         {% if social_login.isProviderAvailable('google') %}
@@ -78,4 +84,7 @@
     {% if existing_account_hint|default(false) %}
         <p class="auth-social-hint">{{ 'auth.social.existing_account_hint'|trans }}</p>
     {% endif %}
+{% else %}
+    {# Nobody to continue with, but a link from the mail still opens the phone's own browser #}
+    {{ include('_in_app_browser_notice.html.twig') }}
 {% endif %}

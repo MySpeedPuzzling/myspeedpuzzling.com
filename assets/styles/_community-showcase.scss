@@ -216,7 +216,12 @@
     left: 1rem;
     right: 1rem;
     z-index: 3;
-    box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+    text-align: left;
+
+    > .notice {
+        margin-bottom: 0;
+        box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+    }
 }
 
 // Without the wall there is nothing to float over: the notice takes its own place above the pill

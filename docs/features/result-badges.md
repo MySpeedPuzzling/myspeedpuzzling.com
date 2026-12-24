@@ -52,10 +52,9 @@ best the lightning.
 
 ## Where
 
-- A puzzle's list of times (`times/_pills`, `times/_facts`, `list-of-times.md`): only 1st try and Unboxed keep their pill, the
+- The lists of times, a puzzle's and Records (`times/_pills`, `times/_facts`, `list-of-times.md`): only 1st try and Unboxed keep their pill, the
   other facts have no frame, attempts are "5×".
-- `_leaderboard_time_badges.html.twig` - the other ranking rows: times boards / ladders
-  (`leaderboards/_times_board_row`), recent activity, profile results (`_player_solvings`), the result detail. 1st try
+- `_leaderboard_time_badges.html.twig` - recent activity, profile results (`_player_solvings`), the result detail. 1st try
   is the first pill of the row - no longer under the date in the time column (`_time_date_line.html.twig` is the date
   only). The profile's rank (`_rank_chip.html.twig` with `as_fact: true`) and prediction go in through `facts`, after
   the pills.

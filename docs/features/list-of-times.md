@@ -1,7 +1,7 @@
 # The list of times
 
-One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`); the MSP
-Rating, the progress boards, Records and an event's results follow. Not the host's pages, displays, embeds and prints: they
+One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`) and
+Records (`LadderTable`); the MSP Rating, the progress boards and an event's results follow. Not the host's pages, displays, embeds and prints: they
 keep `lb-table`.
 
 Code: `templates/times/`, `assets/styles/_times.scss`. What the puzzle page shows and in which order (top 100, one's own row
@@ -31,19 +31,36 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
 - **Room for the date**: a day with its year ("28. Sept. 2024", "2024年10月28日") and a gap over ten hours ("12:15:05") stand side by
   side in every language; the facts give the room, never the names.
-- **In columns "1st try" never costs the applause and the comments**: what does not fit beside the pill stands under it (German,
-  Spanish and French with a count, "1st try" + "Unboxed" everywhere).
+- **From 560 px applause and comments are never left out**, whatever stands before them: what does not fit goes on the next line.
+  Only on a phone a full line leaves them to the tap on the row.
+- **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends
+  somebody a notification. They reach 13 px under their line, 6 of them into the empty edge of the next row, and any link beside them
+  lies on top (the event, the puzzle's picture).
 - **A change of these widths is measured** in all six languages, solo and pairs, at 835, 839 (the puzzle page on a computer), 957 and
   1100 px, **signed in** (a visitor has no comment button): at least 8 px between a text and the next one, no text out of its row,
   the pill, the applause with a count of two digits and the comments all there, a name of 22 letters whole.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
   "My row", which goes there.
-- No medals. Zeros at the start of a time stay, a gap has none.
+- **Places 1 to 3**: the leaderboards (Records, and the MSP Rating, Level, Achievements and Karma) keep their gold, silver and
+  bronze ground behind the number (`.lb-rank-podium`). A puzzle's list never had it. The cup is for the winner of an event.
+- Zeros at the start of a time stay, a gap has none.
 - Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
   its day (on the relaxed ground, `times-list-plain`).
 
 - **Nothing in it**: "Nobody has a time yet. Be the first." (a quiet line, `_status_line.html.twig`); with a filter on "Nobody fits
   this filter" and "Clear all" (`_nothing_found.html.twig`); with relax solves only it says so and they follow.
+
+## A list of many puzzles (Records)
+
+- Each row says which puzzle it was: its picture in a box 52 px wide, the same in every row, with the difficulty on its corner for
+  members, then the name and the brand (`times/_puzzle.html.twig`, a cell of its own). The dot between name and brand never stands
+  at the end of a line: a brand that does not fit goes on the next one without it.
+- Everything in its column only from 1140 px, where a name of 22 letters fits; below it the puzzle stands under the name.
+- A phone up to 345 px wide gives the name a line of its own, the time stands beside the puzzle and the date is left to the tap.
+- "You" stands beside the name in columns, in front of the facts on a narrower list.
+- A team has one name on each line; people nobody has claimed yet are "+2" (`_anonymous_puzzlers.html.twig`).
+- The names of the columns stay under the leaderboards' tabs (`--times-tabs`), and so does the row "Jump to me" goes to.
+- `leaderboards/_position_line.html.twig` with `calm: true` says one's place as above a puzzle's times.
 
 ## Rules for the code
 

@@ -12,6 +12,7 @@
       - place (string|markup), place_title (null|string)
       - own (bool): one of the viewer's own
       - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot)
+      - puzzle (null|markup): times/_puzzle.html.twig, on a list of times of many puzzles: a cell of its own after the people
       - team_name (null|string), claim (null|map: time_id, competition_id): _anonymous_puzzlers, "This was my team"
       - pills (markup): 1st try, Unboxed - never left out; facts (markup): times/_facts.html.twig
       - when (null|object with finishedAt, datePrecision): the day in its own column
@@ -24,14 +25,15 @@
 {%- set team = named|length > 2 -%}
 {#- One line for one person or an unclaimed team, else a line for each of them, of a team for two whose names fit whole -#}
 {%- set lines = named|length + (nameless ? 1 : 0) > 1 or claim_button|trim is not empty -%}
+{%- set with_puzzle = puzzle|default('')|trim is not empty -%}
 {#- Right behind the fastest: one number, where there is no column for each -#}
 {%- set same_gap = behind_fastest|default(null) is not null and behind_fastest is same as behind_above|default(null) -%}
-<tr id="{{ row_id }}" class="lb-row times-row{{ lines ? ' times-row-lines' }}{{ team ? ' times-row-team' }}{{ named is empty ? ' times-row-faceless' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
+<tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
     <td class="times-place" role="cell"{% if place_title|default(null) %} title="{{ place_title }}"{% endif %}>{{ place }}</td>
     <td class="times-people" role="cell">
         {%- for line in team ? named|batch(2) : named|map(person => [person]) -%}
             <span class="times-line">
-                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines, says_you: true}, with_context = false) }}{% endfor -%}
+                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines or with_puzzle, says_you: true}, with_context = false) }}{% endfor -%}
             </span>
         {%- endfor -%}
         {%- if nameless -%}
@@ -39,9 +41,18 @@
         {%- endif -%}
         {%- if claim_button|trim is not empty -%}<span class="times-line times-claim">{{ claim_button }}</span>{%- endif -%}
     </td>
+    {%- if with_puzzle %}
+
+    <td class="times-puzzle" role="cell">{{ puzzle }}</td>
+    {%- endif %}
+
     <td class="times-more" role="none">
         <span class="times-under" role="none"><span class="times-facts" role="cell">
-            {%- if pills|default('')|trim is not empty %}<span class="times-pills">{{ pills }}</span>{% endif -%}
+            {%- if pills|default('')|trim is not empty or (own and with_puzzle) %}<span class="times-pills">
+                {#- "You" stands beside the name; a narrow row with a picture has no room for it there -#}
+                {%- if own and with_puzzle %}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans, class: 'times-you'}, with_context = false) }}{% endif -%}
+                {{- pills|default('') -}}
+            </span>{% endif -%}
             {%- if facts|default('')|trim is not empty %}<span class="times-rest">{{ facts }}</span>{% endif -%}
         </span>
         <span class="times-date" role="cell">

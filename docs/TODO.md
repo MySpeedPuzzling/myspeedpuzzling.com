@@ -20,6 +20,10 @@ that would otherwise be forgotten. Newest section on top.
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
+## List of times (`docs/features/list-of-times.md`, 2026-12-24)
+- [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
+  no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
+
 ## Extra time - leftovers of the polish (`docs/features/online-competitions/extra-time.md` "As built: polish", 2026-12-24)
 - [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's
   PPM there (and in "puzzlers' own times" under the official results) is still over the limit - needs a per-result

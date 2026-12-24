@@ -29,7 +29,7 @@ Until that is decided nothing on these pages talks about seasons.
 ## Records
 
 The former Times boards, as one page with filters. `RecordsController` → `templates/records/index.html.twig` →
-`LadderTable` (full board).
+`LadderTable` (full board). The rows are a list of times with the puzzle in each row: `list-of-times.md`.
 
 - **Paths.** The preset boards keep their own indexed paths: `ladder_{solo|pairs|groups}_{500|1000}_pieces[_country]`,
   plus the new solo presets **300** and **2000** (`RecordsFilter::PRESETS`). Any other state is

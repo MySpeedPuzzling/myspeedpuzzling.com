@@ -253,7 +253,7 @@ actions wait behind one grey ⋯. Rankings put the place first and the player's 
 **The List Of Times Rule.** One table for who, how fast, how far behind (`templates/times/`, `docs/features/list-of-times.md`): two
 lines on a phone, columns on a computer, whose names stay under the menu. The crown = behind the fastest, the arrow up = behind
 the one above. A fact that does not fit is left out whole, the tap on the row has them all. Your row is pale coral with "You".
-No medals; the cup is for the winner of an event.
+Places 1 to 3 are gold, silver and bronze on the leaderboards only; the cup is for the winner of an event.
 
 **The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 

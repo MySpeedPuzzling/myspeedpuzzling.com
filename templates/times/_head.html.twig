@@ -5,11 +5,17 @@
 
     Inputs:
       - explains (bool): false when no row is behind another one - the narrow list then has no line above it
+      - puzzle (bool, optional): the rows say which puzzle it was (times/_row.html.twig `puzzle`)
 -#}
 <thead role="rowgroup"{% if not explains %} class="times-head-quiet"{% endif %}>
     <tr class="times-head" role="row">
         <th class="times-place" role="columnheader">#</th>
         <th class="times-people" role="columnheader">{{ 'puzzler_name'|trans }}</th>
+        {%- if puzzle|default(false) %}
+
+        <th class="times-puzzle" role="columnheader">{{ 'result_row.column.puzzle'|trans }}</th>
+        {%- endif %}
+
         <td class="times-more" role="none">
             <span class="times-facts" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></span>
             <span class="times-date" role="columnheader">{{ 'result_row.column.date'|trans }}</span>

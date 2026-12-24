@@ -4,6 +4,7 @@
 {{ form_start(form, {
     'action': path('sellswap_mark_sold', {itemId: item_id}),
     'attr': {
+        'id': 'offer-sold',
         'data-turbo': 'true',
         'data-turbo-frame': in_modal|default(false) ? 'modal-frame' : '_top'
     }
@@ -88,6 +89,9 @@
 
 {{ include('form/_player_or_name.html.twig', {field: form.buyerInput, favorite_players: favorite_players, conversation_partners: conversation_partners|default([])}, with_context: false) }}
 
-{{ include('form/_end.html.twig', {main: 'sell_swap_list.mark_sold.confirm'|trans, cancel: in_modal|default(false) ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId})}, form: form}, with_context: false) }}
+{# In the window the end stands in its foot (mark_sold_modal.html.twig) #}
+{% if not in_modal|default(false) %}
+    {{ include('form/_end.html.twig', {main: 'sell_swap_list.mark_sold.confirm'|trans, cancel: {href: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId})}, form: form}, with_context: false) }}
+{% endif %}
 
 {{ form_end(form) }}

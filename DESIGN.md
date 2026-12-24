@@ -263,6 +263,8 @@ dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48)
   (28px in the apps). A tall one leaves a strip of the page. A grab handle only where a finger can pull
   the window down (the achievement); anywhere else it promises a drag that is not there.
 - From 576px: a card in the middle, 16px corners, 1.5rem inside.
+- The buttons of a window are always in view: in one that can be taller than the screen they stand in the `.modal-footer` and only
+  the fields scroll. That is for windows; on a page the end of a form is never a bar that stays (docs/design-system/forms.md).
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - A window's own stylesheet sets no corners, shadow or place of its own.
 

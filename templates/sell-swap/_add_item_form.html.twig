@@ -3,7 +3,7 @@
 
 {{ form_start(form, {
     action: path('sellswap_add', {puzzleId: puzzle.puzzleId}),
-    attr: in_modal ? {'data-turbo': 'true'} : {}
+    attr: in_modal ? {'data-turbo': 'true', id: 'offer-add'} : {}
 }) }}
 
 <input type="hidden" name="context" value="{{ context|default('detail') }}">
@@ -11,6 +11,9 @@
 
 {{ include('sell-swap/_offer_fields.html.twig') }}
 
-{{ include('form/_end.html.twig', {main: 'sell_swap_list.add.button'|trans, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, form: form}, with_context: false) }}
+{# In the window the end stands in its foot (modal.html.twig) #}
+{% if not in_modal %}
+    {{ include('form/_end.html.twig', {main: 'sell_swap_list.add.button'|trans, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, form: form}, with_context: false) }}
+{% endif %}
 
 {{ form_end(form) }}

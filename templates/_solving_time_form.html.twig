@@ -747,31 +747,22 @@
         </button>
 
         {# PPM Warning Modal #}
-        <div class="modal fade" tabindex="-1" role="dialog" data-ppm-validator-target="modal">
-            <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="ppm-warning-title" aria-describedby="ppm-warning-text" data-ppm-validator-target="modal">
+            <div class="modal-dialog modal-question">
                 <div class="modal-content">
-                    <div class="modal-header border-0 pb-2 flex-column align-items-center text-center">
-                        <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                        <div class="text-warning mb-2">
-                            <i class="ci-time" style="font-size: 2.5rem;"></i>
-                        </div>
-                        <h5 class="modal-title mb-1">{{ 'forms.ppm_warning_title'|trans }}</h5>
-                        <small class="text-muted">{{ 'forms.ppm_entered_time'|trans }}:</small>
-                    </div>
-                    <div class="modal-body pt-2">
-                        <div class="text-center mb-4" data-ppm-validator-target="timeDisplay"></div>
-                        <p class="text-muted text-center mb-0" data-ppm-validator-target="warningMessage"></p>
-                    </div>
-                    <div class="modal-footer border-0 pt-0 justify-content-center">
-                        <button type="button" class="btn btn-outline-secondary" data-action="click->ppm-validator#cancelSubmit" data-bs-dismiss="modal">
-                            <i class="ci-edit me-1"></i>
-                            {{ 'forms.ppm_cancel_button'|trans }}
-                        </button>
-                        <button type="button" class="btn btn-primary" data-action="click->ppm-validator#confirmSubmit">
-                            <i class="ci-check me-1"></i>
-                            {{ 'forms.ppm_confirm_button'|trans }}
-                        </button>
-                    </div>
+                    {% embed '_question_window.html.twig' with {
+                        id: 'ppm-warning',
+                        title: 'forms.ppm_warning_title'|trans,
+                        text_attributes: {'data-ppm-validator-target': 'warningMessage'},
+                        yes: {words: 'forms.ppm_confirm_button'|trans, attributes: {'data-action': 'click->ppm-validator#confirmSubmit'}},
+                        no: {words: 'forms.ppm_cancel_button'|trans, attributes: {'data-action': 'click->ppm-validator#cancelSubmit'}},
+                        stacked: true,
+                    } only %}
+                        {% block fields %}
+                            <p class="small text-muted text-center mt-3 mb-1">{{ 'forms.ppm_entered_time'|trans }}:</p>
+                            <div data-ppm-validator-target="timeDisplay"></div>
+                        {% endblock %}
+                    {% endembed %}
                 </div>
             </div>
         </div>

@@ -531,5 +531,11 @@ a.field-label-aside {
       --#{$prefix}btn-padding-x: .875rem;
       min-width: 0;
     }
+
+    // Long words go on two lines beside Cancel instead of pushing it onto a row of its own
+    > .form-end-main {
+      flex: 1 1 8rem;
+      max-width: max-content;
+    }
   }
 }

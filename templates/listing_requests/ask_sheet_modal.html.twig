@@ -4,20 +4,24 @@
     listing out (listing_ask_sheet_controller.js, nothing is sent before Send); a group left empty is hidden and sends
     nothing. A group with a swap among its listings may offer puzzles of the buyer's own sell/swap list.
 #}
+{% set asks = sheet.askedListingCount > 0 %}
 <turbo-frame id="modal-frame">
-    <div class="modal-header">
-        <h5 class="modal-title">{{ 'listing_request.sheet.title'|trans }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-    </div>
+    <div data-modal-size=""{{ asks ? ' data-modal-scrollable' }}>
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'listing_request.sheet.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
 
-    <div class="modal-body">
-        {% if sheet.askedListingCount == 0 %}
-            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'listing_request.sheet.nothing_to_ask'|trans}, with_context = false) }}
-        {% else %}
+        {% if asks %}
             <form method="post" action="{{ path('listing_ask_send') }}" data-turbo-frame="modal-frame"
                   data-listing-selection-form
                   data-controller="listing-ask-sheet"
                   data-listing-ask-sheet-send-text-value="{{ browser_translation('listing_request.sheet.send')|json_encode }}">
+        {% endif %}
+        <div class="modal-body">
+            {% if not asks %}
+                {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'listing_request.sheet.nothing_to_ask'|trans}, with_context = false) }}
+            {% else %}
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 <input type="hidden" name="sendId" value="{{ send_id }}">
 
@@ -108,26 +112,30 @@
                 {% endif %}
 
                 <p class="fs-sm text-muted">{{ 'listing_request.sheet.what_happens'|trans }}</p>
+            {% endif %}
 
+            {% if sheet.notAskable is not empty or sheet.unavailableCount > 0 %}
+                <div class="mt-3 fs-sm">
+                    <p class="text-muted mb-1">{{ 'listing_request.sheet.not_askable'|trans }}</p>
+                    <ul class="mb-0 ps-3">
+                        {% for listing_id, skipped in sheet.notAskable %}
+                            <li>
+                                {{ skipped.listing.puzzleName }}
+                                <span class="text-muted">· {{ ('listing_request.skip.' ~ skipped.reason.value)|trans }}</span>
+                            </li>
+                        {% endfor %}
+                        {% if sheet.unavailableCount > 0 %}
+                            <li class="text-muted">{{ 'listing_request.sheet.unavailable_count'|trans({'%count%': sheet.unavailableCount}) }}</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        {% if asks %}
+            <div class="modal-footer">
                 {{ include('form/_end.html.twig', {main: 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}), main_attributes: {'data-listing-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
-            </form>
-        {% endif %}
-
-        {% if sheet.notAskable is not empty or sheet.unavailableCount > 0 %}
-            <div class="mt-3 fs-sm">
-                <p class="text-muted mb-1">{{ 'listing_request.sheet.not_askable'|trans }}</p>
-                <ul class="mb-0 ps-3">
-                    {% for listing_id, skipped in sheet.notAskable %}
-                        <li>
-                            {{ skipped.listing.puzzleName }}
-                            <span class="text-muted">· {{ ('listing_request.skip.' ~ skipped.reason.value)|trans }}</span>
-                        </li>
-                    {% endfor %}
-                    {% if sheet.unavailableCount > 0 %}
-                        <li class="text-muted">{{ 'listing_request.sheet.unavailable_count'|trans({'%count%': sheet.unavailableCount}) }}</li>
-                    {% endif %}
-                </ul>
             </div>
+            </form>
         {% endif %}
     </div>
 </turbo-frame>

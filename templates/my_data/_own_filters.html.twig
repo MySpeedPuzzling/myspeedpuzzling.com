@@ -1,52 +1,39 @@
 {#
-    The player's own fields as filters inside "Filters" (docs/features/own-field-filters.md "What filters how"): a text
-    field is filled / empty, a number or date field a from - to range. The fields picked from a list of values
-    ("one of a list", tags, yes/no, rating) are filtered by the chips of their count lines (_own_counts.html.twig);
-    their chosen values travel with this form as hidden inputs, like the piece chips.
+    The player's own fields inside their part of the sheet (docs/features/own-field-filters.md "What filters how"): a field picked
+    from a list of values has them with their counts, a text field is filled in / empty, a number or date field a from - to range.
 
     The labels are the signed-in player's own fields (OwnFieldFilterOptions) - this page is theirs alone.
 #}
-{% for field_id, condition in criteria.ownFields.conditions %}
-    {% set filter = own_filters.filter(field_id) %}
-    {% if filter is not null and filter.countable %}
-        <input type="hidden" name="f[{{ field_id }}]" value="{{ condition.spec }}">
-    {% endif %}
-{% endfor %}
-
-{% set plain = own_filters.notCountable %}
-{% if plain is not empty %}
-    {# No visible heading: the field labels name the filters, like the other filters of this form. A heading over a
-       single field (often a ready-made one such as Private notes) read as an empty title. #}
-    <fieldset class="mt-2" data-testid="my-data-own-filters">
-        <legend class="visually-hidden">{{ 'own_field_filter.heading'|trans }}</legend>
-        <div class="row g-2 align-items-end">
-            {% for filter in plain %}
-                {% set condition = criteria.ownFields.of(filter.id) %}
-                {% set input_id = 'my-data-own-' ~ loop.index %}
-                {% if filter.range %}
-                    {% set kind = filter.field.type.value == 'date' ? 'date' : 'number' %}
-                    {% set ranged = condition is not null and condition.range %}
-                    <div class="col-12 col-md-6 col-lg-4">
-                        <span class="form-label fs-sm mb-1 d-block" id="{{ input_id }}-label">{{ filter.label }}</span>
-                        <div class="d-flex align-items-center gap-1" role="group" aria-labelledby="{{ input_id }}-label">
-                            <input class="form-control" type="{{ kind }}" {% if kind == 'number' %}step="any" inputmode="decimal"{% endif %}
-                                   name="f[{{ filter.id }}][from]" value="{{ ranged ? condition.from }}" aria-label="{{ 'own_field_filter.from'|trans }}" placeholder="{{ 'own_field_filter.from'|trans }}">
-                            <span aria-hidden="true">–</span>
-                            <input class="form-control" type="{{ kind }}" {% if kind == 'number' %}step="any" inputmode="decimal"{% endif %}
-                                   name="f[{{ filter.id }}][to]" value="{{ ranged ? condition.to }}" aria-label="{{ 'own_field_filter.to'|trans }}" placeholder="{{ 'own_field_filter.to'|trans }}">
-                        </div>
-                    </div>
-                {% else %}
-                    <div class="col-6 col-md-3 col-lg-2">
-                        <label class="form-label fs-sm mb-1" for="{{ input_id }}">{{ filter.label }}</label>
-                        <select class="form-select" id="{{ input_id }}" name="f[{{ filter.id }}]">
-                            <option value="">{{ 'my_data.filter.any'|trans }}</option>
-                            <option value="set" {{ condition is not null and condition.presence == 'set' ? 'selected' }}>{{ 'own_field_filter.filled'|trans }}</option>
-                            <option value="none" {{ condition is not null and condition.presence == 'none' ? 'selected' }}>{{ 'own_field_filter.empty'|trans }}</option>
-                        </select>
-                    </div>
-                {% endif %}
-            {% endfor %}
-        </div>
+{{ include('filters/_own_fields.html.twig', {
+    id_prefix: 'my-data-own',
+    testid: 'my-data-own-filter',
+    form: true,
+    lines: own_counts|map(line => {id: line.field.id, label: line.field.label, chips: line.chips}),
+}, with_context = false) }}
+{% for filter in own_filters.notCountable %}
+    {% set condition = criteria.ownFields.of(filter.id) %}
+    {% set input_id = 'my-data-own-' ~ filter.id %}
+    <fieldset class="filter-own-field" data-testid="my-data-own-filter-field" data-field="{{ filter.id }}">
+        <legend>{{ filter.label }}</legend>
+        {% if filter.range %}
+            {% set from = condition is not null and condition.range ? condition.from : null %}
+            {% set to = condition is not null and condition.range ? condition.to : null %}
+            {% if filter.field.type.value == 'date' %}
+                {{ include('filters/_dates.html.twig', {id_prefix: input_id, from: from, to: to, name_from: 'f[' ~ filter.id ~ '][from]', name_to: 'f[' ~ filter.id ~ '][to]', any_day: true}, with_context = false) }}
+            {% else %}
+                <div class="filter-range d-flex align-items-center">
+                    <input class="form-control pieces-filter-bound" type="number" step="any" inputmode="decimal" name="f[{{ filter.id }}][from]" value="{{ from }}" aria-label="{{ filter.label }}: {{ 'own_field_filter.from'|trans }}" placeholder="{{ 'own_field_filter.from'|trans }}">
+                    <span class="text-muted" aria-hidden="true">–</span>
+                    <input class="form-control pieces-filter-bound" type="number" step="any" inputmode="decimal" name="f[{{ filter.id }}][to]" value="{{ to }}" aria-label="{{ filter.label }}: {{ 'own_field_filter.to'|trans }}" placeholder="{{ 'own_field_filter.to'|trans }}">
+                </div>
+            {% endif %}
+        {% else %}
+            {{ include('filters/_choices.html.twig', {
+                id_prefix: input_id,
+                field_name: 'f[' ~ filter.id ~ ']',
+                current: condition is null ? '' : condition.presence,
+                choices: {set: 'own_field_filter.filled'|trans, none: 'own_field_filter.empty'|trans},
+            }, with_context = false) }}
+        {% endif %}
     </fieldset>
-{% endif %}
+{% endfor %}

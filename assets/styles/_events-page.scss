@@ -137,75 +137,32 @@
     flex: none;
 }
 
-// One scrolling row on phones, running to the screen's edge
-.ev-chips {
+// The countries: the row of filters (_filters.scss), sliding up to 992 px and running to the screen's edge
+.ev-chips.filter-bar {
     flex: 1;
-    min-width: 0;
-    display: flex;
-    gap: .5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: -4px -1rem -4px 0;
-    padding: 4px 1rem 4px 0;
+    max-width: none;
 
-    &::-webkit-scrollbar {
-        display: none;
-    }
+    @include media-breakpoint-down(lg) {
+        flex-wrap: nowrap;
+        margin-right: -1rem;
+        padding-right: 1rem;
+        overflow-x: auto;
+        scrollbar-width: none;
 
-    @include media-breakpoint-up(lg) {
-        flex-wrap: wrap;
-        overflow: visible;
-        margin-right: 0;
-        padding-right: 0;
-    }
-}
-
-.ev-chip {
-    @include ev-hit-area(4px);
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 36px;
-    padding: 0 .75rem;
-    border: 1px solid $ev-line;
-    border-radius: 999px;
-    background: $white;
-    color: $ev-ink-2;
-    font-size: .875rem;
-    white-space: nowrap;
-
-    &:hover {
-        border-color: $gray-500;
-        color: $ev-ink;
-    }
-
-    &[aria-current="true"] {
-        background: $ev-ink;
-        border-color: $ev-ink;
-        color: $white;
-
-        .ev-chip-n {
-            color: inherit;
-            opacity: .8;
+        &::-webkit-scrollbar {
+            display: none;
         }
     }
 }
 
-.ev-chip-n {
-    font-size: .75rem;
-    color: $ev-muted;
-    font-variant-numeric: tabular-nums;
-}
-
-.ev-chip-more {
+.filter-pill.ev-chip-more {
     border-style: dashed;
 }
 
 // Organizers is a link, not a scope: last in the markup (desktop), second on phones - the chip row scrolls there and
 // after the countries it would sit off-screen
 @include media-breakpoint-down(lg) {
-    .ev-chips > .ev-chip:first-child {
+    .ev-chips > .filter-pill:first-child {
         order: -2;
     }
 
@@ -585,10 +542,8 @@
 }
 
 .ev-years {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-bottom: .375rem;
+    margin-bottom: .6rem;
+    font-variant-numeric: tabular-nums;
 }
 
 // ---- footer card ----------------------------------------------------------------------------------------------------

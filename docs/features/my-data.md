@@ -136,16 +136,17 @@ Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no J
   name, a second line (brand · pieces · pair/team with whom · first try · "Import"), on the right the time with the
   date under it (puzzles: "Solved N× · best …" with the day it was added). When the row has own fields filled, a third
   small line names up to three of them ("Shelf: top"). A tap opens the row sheet as a page (a wish: the puzzle's
-  page). **Only the tabs and the search field stand above the rows**: everything else of the form (Solved,
-  Year / Collection, the sort with its direction link, the piece chips, the checkboxes, "Show") is folded behind one
-  "Filters" disclosure (`<details class="my-data-more">`), open by itself while a filter is on and showing how many
-  are (`MyDataCriteria::activeFilterCount()` - the search, the sort and the page are no filters). Folded controls
-  still travel with the form, so a search keeps the filters.
-- **From 992 px the disclosure is always open and has no summary** (`::details-content`, like the footer's groups; a
-  browser without it keeps the "Filters" button - still usable).
+  page). The order's name stands beside the count, its list also turns it round
+  ("Ascending" / "Descending") - the wide table's headers do both too.
 - **From 992 px - a real `<table>`** inside `.my-data-scroll`: it scrolls both ways inside its own box
   (`max-height: calc(100vh - 140px)`), so the header row stays in sight (`position: sticky`) and **the page body never
   scrolls sideways** whatever the number of columns. Sortable headers are links (`aria-sort` on the sorted one).
+
+**Above the rows, on every width** (`_toolbar.html.twig`, `MyDataFilterPills`, `docs/design-system/filters.md`): the search in a form
+of its own, a pill per filter, the count and the order. Every state is a link; the sheet with all the filters is a GET form that
+"Show" sends. A filter that could take nothing away is not there (`MyDataResultFacts`, `MyDataPuzzleFacts`: no "With a photo"
+without a photo, no "Collection" with one), a chosen one always is. "Clear all" keeps the tab, the typed search and the order
+(`MyDataCriteria::queryWithoutFilters()`). A tab without a row has none of it.
 
 Styles: `assets/styles/_my-data.scss` (everything under `.my-data`), imported by `app.scss` - small enough not to be
 an Encore entry of its own.
@@ -330,7 +331,7 @@ values on every row cost no statement more):
 
 | Tab | Statements |
 |---|---|
-| Results (5) | `GetMyDataResults::facts()` (count + oldest year), `::page()`, the player's fields, the values of the page's rows, the column choice |
+| Results (5) | `GetMyDataResults::facts()` (count, oldest year, what a filter could take away), `::page()`, the player's fields, the values of the page's rows, the column choice |
 | Puzzles (7) | `GetMyDataPuzzles::facts()`, `::page()`, the solve summary of the page's puzzles, the collections of the filter, the fields, the values, the column choice |
 | Wish list (4) | facts, page, solve summary, column choice |
 
@@ -395,7 +396,7 @@ Both are narrowed by the player's index first, then a top-N sort of that player'
   two pages, the state in every link); own fields as columns, archived / other-place / the partner's fields absent;
   date precision; a private teammate masked and named again from the allow list; the year filter takes every year it
   offers; the column chooser (persisted, validated, a post from another site, the choice of a field it did not offer
-  kept); the phone's "Filters" disclosure; puzzles + wish list; the statement budget.
+  kept); the filters as pills, the ones that are not there, nothing found; puzzles + wish list; the statement budget.
 - `tests/Value/MyDataCriteriaTest.php`: the grammar, the canonical address, `MyDataColumns`.
 - `CustomValuesCoverageTest`, `CustomValuesPrivacyCanaryTest` (pair partner, another player, the owner of a public
   collection), `BlocklistQueryCoverageTest` (own data; co-puzzlers of own results are bilateral history, like the

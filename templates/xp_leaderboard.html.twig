@@ -108,13 +108,19 @@
             </span>
         </div>
     {% else %}
-        {# What the board counts - a choice of a few, sent at once. A new choice is a new list, so neither this form nor the
+        {# The period - a choice of two, sent at once. A new choice is a new list, so neither this form nor the
            filters under it carry the revealed rows (limit, below) #}
         {% if tab.hasKarmaFilters() or tab.showsLevel() %}
             <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
-                {% for name in ['country', 'favorites']|filter(name => list_params[name] is not null) %}<input type="hidden" name="{{ name }}" value="{{ list_params[name] }}">{% endfor %}
+                {% for name in ['kind', 'country', 'favorites']|filter(name => list_params[name] is not null) %}<input type="hidden" name="{{ name }}" value="{{ list_params[name] }}">{% endfor %}
                 {% if tab.hasKarmaFilters() %}
-                    {{ include('karma/_leaderboard_filters.html.twig') }}
+                    {{ include('leaderboards/_segmented.html.twig', {
+                        name: 'period',
+                        id: 'karma-period',
+                        label: 'karma.leaderboard.period_label'|trans,
+                        options: {all: 'karma.period.all'|trans, '12m': 'karma.period.12m'|trans},
+                        selected: karma_period.value,
+                    }) }}
                 {% else %}
                     {# Level: all time or this month (XpBoardPeriod) - a segmented switch, two choices in sight #}
                     {{ include('leaderboards/_segmented.html.twig', {
@@ -146,6 +152,14 @@
             </select>
         {% endset %}
         {% set filter_parts %}
+            {% if tab.hasKarmaFilters() %}
+                {{ include('filters/_part.html.twig', {key: 'kind', icon: 'thumb', label: 'karma.leaderboard.kind_label'|trans, field: include('filters/_choices.html.twig', {
+                    id_prefix: 'karma-kind',
+                    field_name: 'kind',
+                    current: karma_group.value|default(''),
+                    choices: {puzzles: 'karma.kind_filter.puzzles'|trans, fixes: 'karma.kind_filter.fixes'|trans, moderation: 'karma.kind_filter.moderation'|trans},
+                }, with_context = false)}, with_context = false) }}
+            {% endif %}
             {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: selected_country_name, field: field_country}, with_context = false) }}
             {% if viewer is not null %}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
@@ -167,7 +181,7 @@
                 is_filtered: has_filters,
                 clear_url: filters_clear_url,
                 clear_words: 'puzzle_search.filters.clear_all'|trans,
-                form: {action: path(app.request.attributes.get('_route')), hidden: {kind: list_params.kind, period: list_params.period}, at_once: true},
+                form: {action: path(app.request.attributes.get('_route')), hidden: {period: list_params.period}, at_once: true},
             }, with_context = false) }}
         </div>
 
@@ -180,7 +194,7 @@
             {% if not_on_board is not null and not_on_board not in [tab.value, 'other_country', 'karma_filtered', 'xp_month'] %}
                 {{ _self.not_on_board(not_on_board, tab, selected_country_name) }}
             {% endif %}
-            {% if favorites_only %}
+            {% if favorites_only or karma_group is not null %}
                 {{ include('_nothing_found.html.twig', {
                     rows: 'people',
                     fits: 'people',
@@ -195,7 +209,7 @@
                         ? 'leaderboards.empty_country'|trans({'%country%': selected_country_name})
                         : (xp_period.value == 'month' ? 'xp.leaderboard.month_empty' : board ~ '.empty')|trans,
                     button: selected_country_name is not null
-                        ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans}
+                        ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans, attributes: is_native_app() ? {'data-turbo-action': 'replace'} : {}}
                         : {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'},
                 }, with_context = false) }}
             {% endif %}

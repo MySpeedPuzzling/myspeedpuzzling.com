@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Component\Comparison;
 use SpeedPuzzling\Web\Tests\DataFixtures\ComparisonSubjectFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -127,10 +128,10 @@ final class ComparisonTest extends WebTestCase
         $crawler = $component->render()->crawler();
         self::assertCount(0, $crawler->filter('[data-testid^="comparison-pair-"]'), 'Not for a plain list');
         self::assertNotCount(0, $crawler->filter('.ls-list [data-testid="comparison-row"]'));
-        self::assertCount(0, $crawler->filter('.ls-list #comparison-sort, .ls-list .cmp-tabs, .ls-list .modal, .ls-list .ls-list'), 'The results fade, what chooses them stays');
+        self::assertCount(0, $crawler->filter('.ls-list .filter-row, .ls-list .cmp-tabs, .ls-list .modal, .ls-list .ls-list'), 'The results fade, what chooses them stays');
         self::assertCount(0, $crawler->filter('.cmp-ring-a, .cmp-ring-b'), 'Nobody marked as A or B while the pair plays no part');
         // The sort says whose lead it is
-        self::assertSame('Biggest lead: You', trim($crawler->filter('#comparison-sort option[value="lead"]')->text()));
+        self::assertSame('Biggest lead: You', trim($crawler->filter('.filter-sort [data-live-value-param="lead"]')->text()));
 
         $crawler = $component->call('chooseSort', ['value' => 'lead'])->render()->crawler();
         $line = $crawler->filter('[data-testid="comparison-pair-sort"]');
@@ -396,34 +397,62 @@ final class ComparisonTest extends WebTestCase
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->mount($client, ['kind' => 'solo']);
-        $component->call('chooseShow', ['value' => 'all']);
-        $component->call('toggleFirstTries');
-        $component->call('toggleDifficulty', ['tier' => '3']);
-        $component->call('choosePeriod', ['value' => '12m']);
-        $crawler = $component->render()->crawler();
+        $component->set('show', 'all');
+        $component->call('toggleFilter', ['filter' => 'times']);
+        $component->set('difficulty', ['3', '0']);
+        $component->set('brands', [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL]);
+        $component->set('period', '12m');
 
         $comparison = $component->component();
         self::assertInstanceOf(Comparison::class, $comparison);
         self::assertSame('all', $comparison->show);
         self::assertSame('first', $comparison->times);
-        self::assertSame(['3'], $comparison->difficulty);
+        self::assertSame(['0', '3'], $comparison->difficulty);
         self::assertSame('12m', $comparison->period);
-        // show, times, period, difficulty
-        self::assertSame('4', trim($crawler->filter('[data-testid="comparison-filters-button"] .cmp-pill__count')->text()));
+
+        // Each choice is a pill with its own ×
+        $pills = static fn (): array => $component->render()->crawler()->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text()));
+        self::assertSame(['All puzzles', 'Difficulty: Unknown', 'Average', 'Trefl', 'Ravensburger'], $pills());
+        self::assertCount(1, $component->render()->crawler()->filter('#filter-times[aria-pressed="true"]'));
+
+        $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);
+        $component->call('removeFilter', ['filter' => 'brand', 'value' => ManufacturerFixture::MANUFACTURER_TREFL]);
+        self::assertSame(['All puzzles', 'Average', 'Ravensburger'], $pills());
+
+        // "Clear all" leaves the period
+        $component->call('clearFilters');
+        self::assertSame([], $pills());
+        self::assertCount(0, $component->render()->crawler()->filter('.filter-row [aria-pressed="true"]'));
+        self::assertCount(1, $component->render()->crawler()->filter('#comparison-period option[value="12m"][selected]'));
     }
 
+    /**
+     * No day picked yet: "Custom range" stays chosen with its fields open. Without a membership it is a locked line
+     */
     public function testCustomRangeIsForMembers(): void
     {
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->mount($client, ['kind' => 'solo']);
-        $crawler = $component->call('choosePeriod', ['value' => 'custom'])->render()->crawler();
-        self::assertCount(2, $crawler->filter('#comparison-filters .date-picker'));
+        $crawler = $component->set('period', 'custom')->render()->crawler();
+        self::assertCount(2, $crawler->filter('.filter-row-dates .date-picker'));
+        self::assertCount(1, $crawler->filter('#comparison-period option[value="custom"][selected]'));
+
+        // Another period takes both days away, and the custom range starts empty again
+        $days = static fn (Crawler $crawler): array => $crawler->filter('.filter-row-dates .date-picker')->extract(['value']);
+        $crawler = $component->set('from', '2026-01-05')->set('to', '2026-02-06')->render()->crawler();
+        self::assertSame(['2026-01-05', '2026-02-06'], $days($crawler));
+        self::assertStringContainsString('Jan 5, 2026', $crawler->filter('.cmp-card__hint')->text());
+        $crawler = $component->set('period', '3m')->render()->crawler();
+        self::assertSame([], $days($crawler));
+        self::assertStringEndsWith('Last 3 months', trim($crawler->filter('.cmp-card__hint')->text()));
+        self::assertSame(['', ''], $days($component->set('period', 'custom')->render()->crawler()));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $this->mount($client, ['kind' => 'solo'])->call('choosePeriod', ['value' => 'custom'])->render()->crawler();
-        self::assertCount(0, $crawler->filter('#comparison-filters .date-picker'));
+        $crawler = $this->mount($client, ['kind' => 'solo'])->set('period', 'custom')->render()->crawler();
+        self::assertCount(0, $crawler->filter('.filter-row-dates, #comparison-period option[value="custom"]'));
+        self::assertCount(4, $crawler->filter('#comparison-filters [data-bs-target="#membersExclusiveModal"]'));
     }
 
     public function testTheChartsTabIsForMembers(): void
@@ -440,6 +469,15 @@ final class ComparisonTest extends WebTestCase
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->mount($client, ['kind' => 'solo'])->call('changeTab', ['tab' => 'charts'])->render()->crawler();
         self::assertCount(0, $crawler->filter('[data-testid="comparison-charts-locked"]'));
+
+        // No chart follows the order, so it is not offered there; the list has it again as it was
+        $component = $this->mount($client, ['kind' => 'solo', 'sort' => 'name', 'show' => 'all'])->call('changeTab', ['tab' => 'charts']);
+        $crawler = $component->render()->crawler();
+        self::assertCount(0, $crawler->filter('.filter-sort'));
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-total"]'));
+        self::assertGreaterThan(0, $crawler->filter('.filter-row .filter-clear')->count());
+        $crawler = $component->call('changeTab', ['tab' => 'puzzles'])->render()->crawler();
+        self::assertSame('Name', $crawler->filter('.filter-sort-words')->text());
     }
 
     public function testEmptyResultOffersAllPuzzlesInOneTap(): void
@@ -450,12 +488,22 @@ final class ComparisonTest extends WebTestCase
         // Nothing of 2000+ pieces solved by two of them
         $component = $this->mount($client, ['kind' => 'solo', 'pieces' => '5000-6000']);
         $crawler = $component->render()->crawler();
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-empty-show-all"]'));
+        $way = $crawler->filter('[data-testid="comparison-empty-show-all"]');
+        self::assertCount(1, $way);
+        self::assertSame('showAll', $way->attr('data-live-action-param'));
+        // The pieces may be the reason too
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-empty-results"] [data-live-action-param="clearFilters"]'));
+        self::assertCount(0, $crawler->filter('.filter-row .filter-clear'), 'one "Clear all" in view');
 
         $component->call('showAll');
         $comparison = $component->component();
         self::assertInstanceOf(Comparison::class, $comparison);
         self::assertSame('all', $comparison->show);
+
+        // Still nothing: the filters are the reason, and "Clear all" stands there alone
+        $crawler = $component->render()->crawler();
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-nothing-fits"]'));
+        self::assertCount(0, $crawler->filter('.filter-row .filter-clear'));
     }
 
     public function testTheSimilarSpeedPickAddsToTheLineUp(): void

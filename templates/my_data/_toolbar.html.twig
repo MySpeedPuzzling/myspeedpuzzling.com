@@ -1,128 +1,148 @@
 {#
-    Search, filters and the sort of "My data" - one GET form, so the address carries the state. The piece-count chips
-    are links (PiecesRange's quick picks); a chosen one travels with the form as a hidden input. The direction of the
-    sort is a link beside the select (and the wide table's headers). On a phone only the search is in sight; the rest
-    is behind "Filters".
+    Search, filters and the order of "My data" (docs/design-system/filters.md): the search first in a form of its own, then a pill
+    per filter, the count and the order. The address carries the state, so every pill, × and line of the order is a link; the sheet
+    with all the filters is a GET form that its button sends. On a wide screen the table's headers sort too.
+
+    Variables: criteria, filter_pills (MyDataFilterPills), page, all_rows, years, collections, own_filters, own_counts.
 #}
-{% set pieces_param = criteria.pieces is not null ? criteria.pieces.toParam : '' %}
-<form method="get" action="{{ path('my_data') }}" class="my-data-toolbar mb-2" data-testid="my-data-filters" data-turbo-action="advance">
-    {% if tab != 'results' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
-    {% if pieces_param != '' %}<input type="hidden" name="pieces" value="{{ pieces_param }}">{% endif %}
+{% set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
+{% set pills_on = filter_pills|filter(pill => pill.isOn) %}
+{% set filter_keys = filter_pills|map(pill => pill.key) %}
+{% set without_filters = criteria.queryWithoutFilters %}
+{% set clear_url = path('my_data', without_filters) %}
+{% set chosen = {} %}
+{% for pill in pills_on %}
+    {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
+    {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
+{% endfor %}
+{# Nothing found has its own "Clear all": never two in view #}
+{% set clear_in_row = pills_on is empty or page.total == 0 ? null : clear_url %}
 
-    <div class="row g-2 align-items-end">
-        <div class="col-12 col-lg-4">
-            <label class="form-label fs-sm mb-1" for="my-data-q">{{ 'my_data.filter.search_label'|trans }}</label>
-            <input type="search" class="form-control" id="my-data-q" name="q" maxlength="100" value="{{ criteria.search }}" placeholder="{{ 'my_data.filter.search_placeholder'|trans }}" autocomplete="off">
-        </div>
-    </div>
+<div class="filter-place" data-controller="filter-sheet" data-testid="my-data-filters">
+    <form method="get" action="{{ path('my_data') }}" role="search"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="my-data-search">
+        {% for name, value in criteria.query({q: null}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {{ include('filters/_search.html.twig', {
+            id: 'my-data-q',
+            attributes: {name: 'q', maxlength: '100'},
+            value: criteria.search,
+            placeholder: 'my_data.filter.search_placeholder'|trans,
+        }, with_context = false) }}
+    </form>
 
-    {#
-        Below 992 px everything but the search folds behind one "Filters" disclosure, so the rows start on the first
-        screen; open by itself while a filter is on. From 992 px it is always open and has no summary (CSS,
-        `::details-content` - a browser without it keeps the disclosure, still usable).
-    #}
-    {% set active_filters = criteria.activeFilterCount %}
-    <details class="my-data-more mt-2" data-testid="my-data-more" {{ active_filters > 0 ? 'open' }}>
-        <summary class="btn btn-outline-secondary btn-sm my-data-tap align-items-center">
-            <i class="bi bi-funnel me-1" aria-hidden="true"></i>{{ 'my_data.filter.more'|trans }}
-            {% if active_filters > 0 %}<span class="badge bg-primary ms-2" data-testid="my-data-active-filters">{{ active_filters }}</span>{% endif %}
-        </summary>
-
-    <div class="row g-2 align-items-end my-data-more-first">
-
-        {% if tab == 'results' %}
-            <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label fs-sm mb-1" for="my-data-type">{{ 'my_data.filter.type'|trans }}</label>
-                <select class="form-select" id="my-data-type" name="type">
-                    <option value="">{{ 'my_data.filter.any'|trans }}</option>
-                    {% for type in ['solo', 'duo', 'team'] %}
-                        <option value="{{ type }}" {{ criteria.solvingType == type ? 'selected' }}>{{ ('my_data.type.' ~ type)|trans }}</option>
-                    {% endfor %}
-                </select>
+    <div class="filter-row">
+        {{ include('filters/_bar.html.twig', {
+            pills: filter_pills,
+            sheet: 'my-data-filters',
+            clear_url: clear_in_row,
+            clear_words: 'puzzle_search.filters.clear_all'|trans,
+        }, with_context = false) }}
+        <div class="filter-row-end">
+            <div class="filter-count" role="status" data-testid="my-data-summary" data-total="{{ page.total }}">
+                {%- if page.total > 0 -%}
+                    {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|format_number, '%to%': page.lastRow|format_number, '%total%': page.total|format_number}) }}
+                {%- endif -%}
+                {# No room for it beside "Clear all" on a phone #}
+                {%- if page.total != all_rows %}<span{{ page.total > 0 ? ' class="d-none d-lg-inline"' }}>{{ page.total > 0 ? ' · ' }}{{ 'my_data.summary.all'|trans({'%all%': all_rows|format_number}) }}</span>{% endif -%}
             </div>
-            <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label fs-sm mb-1" for="my-data-year">{{ 'my_data.filter.year'|trans }}</label>
-                <select class="form-select" id="my-data-year" name="year">
-                    <option value="">{{ 'my_data.filter.any'|trans }}</option>
-                    {% if criteria.year is not null and criteria.year not in years %}<option value="{{ criteria.year }}" selected>{{ criteria.year }}</option>{% endif %}
-                    {% for year in years %}
-                        <option value="{{ year }}" {{ criteria.year == year ? 'selected' }}>{{ year }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% elseif tab == 'puzzles' %}
-            <div class="col-12 col-md-4 col-lg-3">
-                <label class="form-label fs-sm mb-1" for="my-data-collection">{{ 'my_data.filter.collection'|trans }}</label>
-                <select class="form-select" id="my-data-collection" name="collection">
-                    <option value="">{{ 'my_data.filter.any'|trans }}</option>
-                    {# In the library's order, null = the main one (CollectionOrder) #}
-                    {% for collection in collections %}
-                        {% set option_id = collection ? collection.collectionId : 'main' %}
-                        <option value="{{ option_id }}" {{ criteria.collectionParam == option_id ? 'selected' }}>{{ collection ? collection.name : 'my_data.main_collection'|trans }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endif %}
-
-        <div class="col-12 col-md-4 col-lg-3">
-            <label class="form-label fs-sm mb-1" for="my-data-sort">{{ 'my_data.filter.sort'|trans }}</label>
-            <div class="d-flex gap-2">
-                <select class="form-select" id="my-data-sort" name="sort">
-                    {% for sort in criteria.tab.sorts %}
-                        <option value="{{ sort.value }}" {{ criteria.isSortedBy(sort.value) ? 'selected' }}>{{ ('my_data.sort.' ~ sort.value)|trans }}</option>
-                    {% endfor %}
-                    {# The player's own number, date and rating fields (docs/features/own-field-filters.md F4) #}
-                    {% for filter in own_filters.sortable %}
-                        <option value="{{ filter.id }}" {{ criteria.isSortedBy(filter.id) ? 'selected' }}>{{ filter.label }}</option>
-                    {% endfor %}
-                </select>
-                {# The direction is a link, not a field: choosing another sort starts in that sort's own direction #}
-                <a class="btn btn-icon btn-outline-secondary my-data-tap" data-testid="my-data-direction"
-                   href="{{ path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) }}" title="{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}">
-                    <i class="bi bi-sort-{{ criteria.descending ? 'down' : 'up' }}" aria-hidden="true"></i>
-                    <span class="visually-hidden">{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-1 mt-2" data-testid="my-data-pieces">
-        <span class="fs-sm text-muted me-1">{{ 'my_data.filter.pieces'|trans }}</span>
-        {% set preset_chosen = false %}
-        {% for preset in pieces_presets() %}
-            {% set active = pieces_param == preset.toParam %}
-            {% if active %}{% set preset_chosen = true %}{% endif %}
-            <a class="btn btn-sm {{ active ? 'btn-primary' : 'btn-outline-secondary' }} rounded-pill" {% if active %}aria-current="true"{% endif %}
-               href="{{ path('my_data', criteria.query({pieces: active ? null : preset.toParam})) }}">{{ preset.label }}</a>
-        {% endfor %}
-        {% if pieces_param != '' and not preset_chosen %}
-            <a class="btn btn-sm btn-primary rounded-pill" aria-current="true" href="{{ path('my_data', criteria.query({pieces: null})) }}">{{ criteria.pieces.label }} <i class="bi bi-x" aria-hidden="true"></i></a>
-        {% endif %}
-    </div>
-
-    {{ include('my_data/_own_filters.html.twig') }}
-
-    <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
-        {% if tab == 'results' %}
-            {% for name, checked in {first: criteria.firstTryOnly, imported: criteria.importedOnly, comment: criteria.withComment, photo: criteria.withPhoto} %}
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" id="my-data-{{ name }}" name="{{ name }}" value="1" {{ checked ? 'checked' }}>
-                    <label class="form-check-label fs-sm" for="my-data-{{ name }}">{{ ('my_data.filter.' ~ name)|trans }}</label>
-                </div>
-            {% endfor %}
-        {% elseif tab == 'puzzles' %}
-            <div class="form-check mb-0">
-                <input class="form-check-input" type="checkbox" id="my-data-comment" name="comment" value="1" {{ criteria.withComment ? 'checked' }}>
-                <label class="form-check-label fs-sm" for="my-data-comment">{{ 'my_data.filter.comment'|trans }}</label>
-            </div>
-        {% endif %}
-
-        <div class="ms-auto d-flex align-items-center gap-2">
-            {% if criteria.hasFilters %}
-                <a class="fs-sm" href="{{ path('my_data', tab == 'results' ? {} : {tab: tab}) }}" data-testid="my-data-clear">{{ 'my_data.filter.clear'|trans }}</a>
+            {% if clear_in_row is not null %}
+                <a class="filter-clear d-lg-none" rel="nofollow" href="{{ clear_in_row }}"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %}>{{ 'puzzle_search.filters.clear_all'|trans }}</a>
             {% endif %}
-            <button type="submit" class="btn btn-primary btn-sm my-data-tap px-3">{{ 'my_data.filter.submit'|trans }}</button>
+            {# The player's own number, date and rating fields sort too (docs/features/own-field-filters.md F4). A line starts in its
+               order's own direction; the last two turn it round #}
+            {% set orders = [] %}
+            {% for sort in criteria.tab.sorts %}
+                {% set orders = orders|merge([{value: sort.value, label: ('my_data.sort.' ~ sort.value)|trans}]) %}
+            {% endfor %}
+            {% for filter in own_filters.sortable %}
+                {% set orders = orders|merge([{value: filter.id, label: filter.label, line_above: loop.first}]) %}
+            {% endfor %}
+            {% set order_words = '' %}
+            {% set choices = [] %}
+            {% for order in orders %}
+                {% set is_chosen = criteria.isSortedBy(order.value) %}
+                {% if is_chosen %}{% set order_words = order.label %}{% endif %}
+                {% set choices = choices|merge([{
+                    label: order.label,
+                    chosen: is_chosen,
+                    url: path('my_data', is_chosen ? criteria.query({page: null}) : criteria.sortQuery(order.value)),
+                    rel: 'nofollow',
+                    attributes: in_app,
+                    line_above: order.line_above|default(false),
+                }]) %}
+            {% endfor %}
+            {% set turned_round = path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) %}
+            {% for direction in ['asc', 'desc'] %}
+                {% set is_chosen = criteria.descending == (direction == 'desc') %}
+                {% set choices = choices|merge([{
+                    label: ('my_data.dir.' ~ direction)|trans,
+                    chosen: is_chosen,
+                    url: is_chosen ? path('my_data', criteria.query({page: null})) : turned_round,
+                    rel: 'nofollow',
+                    attributes: in_app|merge({'data-testid': 'my-data-' ~ direction}),
+                    line_above: loop.first,
+                }]) %}
+            {% endfor %}
+            {{ include('filters/_sort.html.twig', {id: 'my-data-sort', chosen: order_words, choices: choices}, with_context = false) }}
         </div>
     </div>
-    </details>
-</form>
+
+    {% set parts %}
+        {% for key in filter_keys|reduce((keys, key) => key in keys ? keys : keys|merge([key]), []) %}
+            {% if key == 'pieces' %}
+                {# A range from the address that is none of the chips is one more of them, else the form would lose it #}
+                {% set pieces_param = criteria.pieces is not null ? criteria.pieces.toParam : '' %}
+                {% set choices = {} %}
+                {% for preset in pieces_presets() %}{% set choices = choices + {(preset.toParam): preset.label} %}{% endfor %}
+                {% if pieces_param != '' and choices[pieces_param] is not defined %}{% set choices = choices + {(pieces_param): criteria.pieces.label} %}{% endif %}
+                {% set field %}{{ include('filters/_choices.html.twig', {id_prefix: 'my-data-pieces', field_name: 'pieces', current: pieces_param, choices: choices}, with_context = false) }}{% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field}, with_context = false) }}
+            {% elseif key == 'type' %}
+                {% set field %}{{ include('filters/_choices.html.twig', {
+                    id_prefix: 'my-data-type',
+                    field_name: 'type',
+                    current: criteria.solvingType ?? '',
+                    choices: {solo: 'my_data.type.solo'|trans, duo: 'my_data.type.duo'|trans, team: 'my_data.type.team'|trans},
+                }, with_context = false) }}{% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: 'team', label: 'my_data.filter.type'|trans, field: field}, with_context = false) }}
+            {% elseif key == 'year' %}
+                {% set field %}
+                    <select class="form-select" id="my-data-year" name="year" aria-label="{{ 'my_data.filter.year'|trans }}">
+                        <option value="">{{ 'filters.any'|trans }}</option>
+                        {% if criteria.year is not null and criteria.year not in years %}<option value="{{ criteria.year }}" selected>{{ criteria.year }}</option>{% endif %}
+                        {% for year in years %}
+                            <option value="{{ year }}"{{ criteria.year == year ? ' selected' }}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: 'period', label: 'my_data.filter.year'|trans, line: true, chosen: chosen.year|default(null), field: field}, with_context = false) }}
+            {% elseif key == 'collection' %}
+                {% set field %}
+                    <select class="form-select" id="my-data-collection" name="collection" aria-label="{{ 'my_data.filter.collection'|trans }}">
+                        <option value="">{{ 'filters.any'|trans }}</option>
+                        {# In the library's order, null = the main one (CollectionOrder) #}
+                        {% for collection in collections %}
+                            {% set option_id = collection ? collection.collectionId : 'main' %}
+                            <option value="{{ option_id }}"{{ criteria.collectionParam == option_id ? ' selected' }}>{{ collection ? collection.name : 'my_data.main_collection'|trans }}</option>
+                        {% endfor %}
+                    </select>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: 'list', label: 'my_data.filter.collection'|trans, line: true, chosen: chosen.collection|default(null), field: field}, with_context = false) }}
+            {% elseif key == 'own' %}
+                {% set field %}{{ include('my_data/_own_filters.html.twig') }}{% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: 'data', label: 'own_field_filter.heading'|trans, line: true, chosen: chosen.own|default(null), field: field}, with_context = false) }}
+            {% else %}
+                {% set pill = filter_pills|filter(pill => pill.key == key)|first %}
+                {{ include('filters/_part.html.twig', {key: key, icon: pill.icon, label: pill.label|trans, switch: {id: 'my-data-' ~ key, name: key, on: pill.isOn}}, with_context = false) }}
+            {% endif %}
+        {% endfor %}
+    {% endset %}
+    {{ include('filters/_sheet.html.twig', {
+        id: 'my-data-filters',
+        parts: parts,
+        show: 'records.show'|trans,
+        is_filtered: pills_on is not empty,
+        clear_url: clear_url,
+        clear_words: 'puzzle_search.filters.clear_all'|trans,
+        form: {action: path('my_data'), hidden: without_filters},
+    }, with_context = false) }}
+</div>

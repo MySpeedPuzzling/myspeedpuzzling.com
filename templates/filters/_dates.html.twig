@@ -1,0 +1,31 @@
+{#
+    From one day to another (docs/design-system/filters.md): each day under its small word. Our calendar with a mouse, the
+    device's own picker on a phone (datepicker_controller.js). While no day is chosen, the field shows our calendar icon.
+
+    Kept away from re-renders (the picker hides the field and adds its own inputs); Live never removes an ignored element, so a
+    wrapper keyed by the values goes when they change. No id on the fields: Live would carry a field with the same id over into
+    the fresh box, hidden and without its picker, and both days were gone after the first one was chosen.
+
+    Inputs:
+      - id_prefix (string)
+      - from, to (null|string): Y-m-d
+      - model_from, model_to (string): the Live models, `from` and `to` when left out
+      - name_from, name_to (string): instead of them in a sheet that is a form
+      - min (string): the first day one can choose, max (string): the last, today when left out
+      - any_day (bool): days to come too
+      - period (bool): the days of a select before the pills (.filter-period), in the row and not in the sheet
+#}
+{%- set options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: max|default('today')} -%}
+{%- if any_day|default(false) %}{% set options = options|filter((value, key) => key != 'maxDate') %}{% endif -%}
+{%- if min|default(null) is not null %}{% set options = options|merge({minDate: min}) %}{% endif -%}
+<div class="date-picker-keyed{{ period|default(false) ? ' filter-row-dates' }}" id="{{ id_prefix }}-dates-{{ from ?: 'none' }}-{{ to ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
+    {% for bound, field in {from: {model: model_from|default('from'), name: name_from|default(null), value: from}, to: {model: model_to|default('to'), name: name_to|default(null), value: to}} %}
+        <label class="filter-date">
+            <span class="filter-date-name">{{ ('filters.date_' ~ bound)|trans }}</span>
+            <span class="filter-date-field">
+                <input type="text" class="form-control date-picker" {% if field.name is not null %}name="{{ field.name }}"{% else %}data-model="on(change)|{{ field.model }}"{% endif %} value="{{ field.value }}" autocomplete="off" data-datepicker-options="{{ options|json_encode }}">
+                {{ own_icon('cal', 'line', 'filter-date-icon') }}
+            </span>
+        </label>
+    {% endfor %}
+</div></div>

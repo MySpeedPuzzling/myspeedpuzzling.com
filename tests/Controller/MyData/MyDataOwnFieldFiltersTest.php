@@ -83,9 +83,13 @@ final class MyDataOwnFieldFiltersTest extends WebTestCase
 
         // Ranges, filled / empty - the form's inputs
         self::assertSame([$bought], $this->rows('/en/my-data?f[' . $missing . '][from]=1'));
+        self::assertSame('Missing: ≥ 1', $this->browser->getCrawler()->filter('.filter-pill--chosen .filter-pill-words')->text());
         self::assertEqualsCanonicalizing([$bought, $traded], $this->rows('/en/my-data?f[' . $missing . ']=0~5'));
         self::assertSame([$traded], $this->rows('/en/my-data?f[' . $started . '][from]=2026-02-01&f[' . $started . '][to]=2026-12-31'));
+        self::assertStringStartsWith('Started: 1 Feb', $this->browser->getCrawler()->filter('.filter-pill--chosen .filter-pill-words')->text());
+        self::assertSame([$traded], $this->rowIds($this->browser->submit($this->browser->getCrawler()->filter('.filter-sheet-form')->form())), 'both days stay in the sheet');
         self::assertSame([$bought], $this->rows('/en/my-data?f[' . $notes . ']=set'));
+        self::assertSame('Notes: Filled in', $this->browser->getCrawler()->filter('.filter-pill--chosen .filter-pill-words')->text());
         self::assertSame($all - 1, $this->total($this->browser->request('GET', '/en/my-data?f[' . $notes . ']=none')));
 
         // Between fields AND, within a field OR
@@ -115,6 +119,20 @@ final class MyDataOwnFieldFiltersTest extends WebTestCase
         self::assertCount(1, $traded->filter('[data-testid="my-data-own-count"][data-field="' . $acquired . '"] a[aria-current]'));
         self::assertContains('5 ★ 1', $this->chips($traded, $fun));
         self::assertNotContains('2 ★ 1', $this->chips($traded, $fun));
+
+        // Up in the row it is a pill with the field's name, in the sheet a ticked box with its count
+        self::assertSame('Acquired: Traded', $traded->filter('#filter-own-' . $acquired . ' .filter-pill-words')->text());
+        $form = $traded->filter('.filter-sheet-form')->form();
+        self::assertSame([$third], $this->rowIds($this->browser->submit($form)), 'the sheet sends it again');
+        self::assertSame(['Bought 2', 'Traded 1'], array_slice($traded->filter('[data-testid="my-data-own-filter-field"][data-field="' . $acquired . '"] label')->each(static fn (Crawler $label): string => trim($label->text())), 0, 2));
+
+        // Two fields: two pills, either opens "My fields" and its × takes only its own field away
+        $both = $this->follow($traded, $fun, '5 ★');
+        self::assertSame([$third], $this->rowIds($both));
+        self::assertEqualsCanonicalizing(['filter-own-' . $acquired, 'filter-own-' . $fun], $both->filter('.filter-pill--chosen')->each(static fn (Crawler $pill): string => (string) $pill->attr('id')));
+        self::assertCount(2, $both->filter('.filter-pill--chosen .filter-pill-open[data-filter-opens="own"]'));
+        self::assertCount(1, $both->filter('.filter-sheet [data-filter-part="own"]'));
+        self::assertEqualsCanonicalizing([$first, $third], $this->rowIds($this->browser->click($both->filter('#filter-own-' . $acquired . ' .filter-pill-remove')->link())));
 
         // Tapping the chosen chip again takes the filter away
         $back = $this->follow($traded, $acquired, 'Traded');
@@ -167,7 +185,7 @@ final class MyDataOwnFieldFiltersTest extends WebTestCase
         // Their field id in my address is no filter
         $this->browser->request('GET', '/en/my-data?f[' . $partners . ']=set');
         self::assertSame($all, $this->total($this->browser->getCrawler()));
-        self::assertCount(0, $this->browser->getCrawler()->filter('[data-testid="my-data-active-filters"]'));
+        self::assertCount(0, $this->browser->getCrawler()->filter('.filter-pill-count'));
         // My field: nothing filled - "none" is every row
         self::assertSame($all, $this->total($this->browser->request('GET', '/en/my-data?f[' . $mine . ']=none')));
     }

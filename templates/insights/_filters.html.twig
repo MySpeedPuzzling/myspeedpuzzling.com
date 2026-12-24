@@ -22,6 +22,11 @@
                 {% endfor %}
             </select>
         </div>
+        {# `this.period`, not the criteria: right after "Exact dates…" the range is still empty and the report shows the
+           default period, but the fields must be there to pick the days in #}
+        {% if is_member and this.period == 'custom' %}
+            {{ include('filters/_dates.html.twig', {id_prefix: 'insights', from: this.from, to: this.to, period: true}, with_context = false) }}
+        {% endif %}
 
         {{ include('filters/_bar.html.twig', {pills: pills, sheet: 'insights-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
 
@@ -32,26 +37,6 @@
             {% endif %}
         </div>
     </div>
-
-    {# `this.period`, not the criteria: right after "Exact dates…" the range is still empty and the report shows the
-       default period, but the fields must be there to pick the days in #}
-    {% if is_member and this.period == 'custom' %}
-        {# Date pickers (datepicker_controller.js): our calendar with a mouse, the device's own picker on a phone. Live
-           leaves the box alone (flatpickr's inputs are not in the server's HTML); its id carries the chosen days, so new
-           days from the server bring a fresh box. #}
-        {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
-        {# The date pickers are kept away from re-renders (data-live-ignore: flatpickr adds its own inputs); Live never removes
-           an ignored element, so a plain wrapper keyed by the values goes when they change on the server. No id on the fields:
-           Live would carry a field with the same id over into the fresh box, hidden and without its picker #}
-        <div class="date-picker-keyed" id="insights-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="filter-period-dates" data-live-ignore data-controller="datepicker">
-            {% for bound in ['from', 'to'] %}
-                <label class="filter-period-date">
-                    <span>{{ ('insights.filters.' ~ bound)|trans }}</span>
-                    <input type="text" class="form-control form-control-sm date-picker" data-model="{{ bound }}" value="{{ attribute(this, bound) }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-                </label>
-            {% endfor %}
-        </div></div>
-    {% endif %}
 
     {# A free player whose results are all older than the free window: say why every section is empty. The membership
        link only where membership can be bought (sells_membership(): the web, or an app binary with its store paywall -

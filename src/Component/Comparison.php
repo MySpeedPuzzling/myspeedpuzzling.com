@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\ComparisonTimes;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -72,7 +73,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * "Show more" pages belong to one list ($pagedList): any request that lists the same puzzles keeps them, a different
  * list (filters, sort, kind, line-up) starts on its first page. Never reset the paging in a prop's onUpdated hook: Live
  * re-sends the value of every non-multiple <select data-model> after each render whenever its option value differs from
- * the prop ("" for a null sort/period), so such a hook runs on every request - it used to undo each "Show more" (the
+ * the prop ("" for a null period), so such a hook runs on every request - it used to undo each "Show more" (the
  * list never grew past its second page).
  */
 #[AsLiveComponent]
@@ -98,13 +99,14 @@ final class Comparison
     #[LiveProp(url: true)]
     public null|string $tab = null;
 
-    #[LiveProp(url: true)]
+    #[LiveProp(writable: true, url: true)]
     public null|string $show = null;
 
-    #[LiveProp(url: true)]
+    #[LiveProp(writable: true, url: true)]
     public null|string $times = null;
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'onPeriodUpdated')]
+    /** Stays "custom" while a member has the days open and none is picked yet */
+    #[LiveProp(writable: true, url: true)]
     public null|string $period = null;
 
     /** Custom range (members), Y-m-d - typing a date switches the period to the custom range */
@@ -113,10 +115,6 @@ final class Comparison
 
     #[LiveProp(writable: true, url: true, onUpdated: 'onDateUpdated')]
     public null|string $to = null;
-
-    /** The custom range is open in the filter sheet (members) - its dates may not be picked yet */
-    #[LiveProp]
-    public bool $customRange = false;
 
     /** A PiecesRange param, the single source of truth for the two bounds below (like PuzzleSearch) */
     #[LiveProp(writable: true, url: true)]
@@ -141,10 +139,10 @@ final class Comparison
      *
      * @var list<string>
      */
-    #[LiveProp(url: true)]
+    #[LiveProp(writable: true, url: true)]
     public array $difficulty = [];
 
-    #[LiveProp(writable: true, url: true)]
+    #[LiveProp(url: true)]
     public null|string $sort = null;
 
     /**
@@ -317,21 +315,6 @@ final class Comparison
 
     // --- Prop hooks --------------------------------------------------------------------------------------------------
 
-    /**
-     * The quick select of the period: a preset closes the custom range. Live re-sends the select's "" for a null period
-     * with every request (see the class comment) - only a real change of the period counts.
-     */
-    public function onPeriodUpdated(mixed $previous): void
-    {
-        $previousPeriod = ComparisonPeriod::tryFrom(is_string($previous) ? $previous : '');
-
-        if ($previousPeriod === ComparisonPeriod::tryFrom((string) $this->period)) {
-            return;
-        }
-
-        $this->customRange = $this->period === ComparisonPeriod::Custom->value;
-    }
-
     public function onDateUpdated(): void
     {
         if ($this->from !== null || $this->to !== null) {
@@ -388,66 +371,60 @@ final class Comparison
         }
     }
 
-    #[LiveAction]
-    public function chooseShow(#[LiveArg] string $value): void
-    {
-        $this->show = ComparisonShow::tryFrom($value)?->value;
-    }
-
     /**
      * "Show all puzzles" of the empty state - one tap, never a silent switch
      */
     #[LiveAction]
     public function showAll(): void
     {
-        $this->chooseShow(ComparisonShow::All->value);
+        $this->show = ComparisonShow::All->value;
     }
 
+    /**
+     * The pill "First tries only"
+     */
     #[LiveAction]
-    public function chooseTimes(#[LiveArg] string $value): void
+    public function toggleFilter(#[LiveArg] string $filter): void
     {
-        $this->times = ComparisonTimes::tryFrom($value)?->value;
-    }
-
-    #[LiveAction]
-    public function toggleFirstTries(): void
-    {
-        $this->chooseTimes($this->times === ComparisonTimes::FirstTries->value ? ComparisonTimes::Best->value : ComparisonTimes::FirstTries->value);
-    }
-
-    #[LiveAction]
-    public function choosePeriod(#[LiveArg] string $value): void
-    {
-        $period = ComparisonPeriod::tryFrom($value);
-        $this->period = $period?->value;
-        $this->customRange = $period === ComparisonPeriod::Custom;
-
-        if ($period !== ComparisonPeriod::Custom) {
-            $this->from = null;
-            $this->to = null;
+        if ($filter === 'times') {
+            $this->times = $this->times === ComparisonTimes::FirstTries->value ? null : ComparisonTimes::FirstTries->value;
         }
+    }
+
+    /**
+     * The × of a pill, `value` where several can be chosen
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
+    {
+        $without = static fn (array $chosen): array => array_values(array_filter($chosen, static fn (mixed $one): bool => $one !== $value));
+
+        match ($filter) {
+            'show' => $this->show = null,
+            'pieces' => $this->pieces = null,
+            'difficulty' => $this->difficulty = $without($this->difficulty),
+            'brand' => $this->brands = $without($this->brands),
+            default => null,
+        };
+    }
+
+    /**
+     * "Clear all": the period and the order stay
+     */
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->show = null;
+        $this->times = null;
+        $this->pieces = null;
+        $this->difficulty = [];
+        $this->brands = [];
     }
 
     #[LiveAction]
     public function chooseSort(#[LiveArg] string $value): void
     {
         $this->sort = ComparisonSort::tryFrom($value)?->value;
-    }
-
-    #[LiveAction]
-    public function toggleDifficulty(#[LiveArg] string $tier): void
-    {
-        if (preg_match('/^\d$/', $tier) !== 1) {
-            return;
-        }
-
-        $tiers = array_values(array_filter($this->difficulty, static fn (string $selected): bool => $selected !== $tier));
-
-        if (count($tiers) === count($this->difficulty)) {
-            $tiers[] = $tier;
-        }
-
-        $this->difficulty = $tiers;
     }
 
     #[LiveAction]
@@ -715,20 +692,87 @@ final class Comparison
     }
 
     /**
-     * Filters that narrow the list down, for the badge on the Filters button (the sort is not one)
+     * The filters as pills: what is chosen, then what can be. The period and the order are none
+     *
+     * @return list<FilterPill>
      */
-    public function getActiveFiltersCount(): int
+    public function getFilterPills(): array
     {
-        $parameters = $this->criteria->toQueryParameters();
-        $count = 0;
+        $criteria = $this->criteria;
+        /** @var array<string, list<FilterPill>> $chosen */
+        $chosen = [];
 
-        foreach (['show', 'times', 'period', 'pieces', 'brands', 'difficulty'] as $key) {
-            if (isset($parameters[$key])) {
-                $count++;
+        if ($criteria->isDefaultShow() === false) {
+            $chosen['show'][] = FilterPill::chosen('show', 'compare', $this->showLabel($criteria->show));
+        }
+
+        if ($criteria->pieces->toParam() !== '') {
+            $chosen['pieces'][] = FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => $criteria->pieces->label()]);
+        }
+
+        foreach ($criteria->difficultyTiers as $tier) {
+            $chosen['difficulty'][] = FilterPill::difficulty(DifficultyTier::tryFrom($tier));
+        }
+
+        foreach ($this->selectedBrands as $brandId => $brand) {
+            // Named with how many puzzles it has, for the picker; a brand of an old link has only its id
+            $known = $brand['name'] !== $brandId;
+            $chosen['brand'][] = FilterPill::chosen('brand', 'brand', $known ? (string) preg_replace('/ \(\d+\)$/', '', $brand['name']) : 'forms.brand', isName: $known, value: $brandId);
+        }
+
+        $offered = [
+            FilterPill::opens('show', 'compare', 'comparison.filters.show'),
+            FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces'),
+        ];
+
+        if ($this->isMember) {
+            $offered[] = new FilterPill('times', 'first', 'comparison.times.first', $criteria->times === ComparisonTimes::FirstTries);
+            $offered[] = FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label');
+            $offered[] = FilterPill::opens('brand', 'brand', 'forms.brand');
+        }
+
+        return [
+            ...array_merge(...array_values($chosen)),
+            ...array_values(array_filter($offered, static fn (FilterPill $pill): bool => isset($chosen[$pill->key]) === false)),
+        ];
+    }
+
+    /**
+     * Which puzzles a comparison of this many can list, the usual choice under the empty value
+     *
+     * @return array<string, string>
+     */
+    public function getShowOptions(): array
+    {
+        $subjectCount = count($this->compared);
+        $options = [];
+
+        foreach (ComparisonShow::cases() as $show) {
+            if ($show !== ComparisonShow::TwoPlus || $subjectCount >= 3) {
+                $options[$show === ComparisonShow::defaultFor($subjectCount) ? '' : $show->value] = $this->showLabel($show);
             }
         }
 
-        return $count;
+        return $options;
+    }
+
+    /**
+     * "Everyone" of two is "both"
+     */
+    public function showLabel(ComparisonShow $show): string
+    {
+        return 'comparison.show.' . ($show === ComparisonShow::Everyone && count($this->compared) === 2 ? 'both' : $show->value);
+    }
+
+    /**
+     * Every puzzle is asked for and still nothing is listed: a filter is the reason. Before that the empty list offers
+     * all the puzzles first
+     */
+    public function isNothingFits(): bool
+    {
+        return $this->result?->isEmpty() === true
+            && $this->criteria->show === ComparisonShow::All
+            && array_any($this->getFilterPills(), static fn (FilterPill $pill): bool => $pill->isOn && $pill->key !== 'show');
     }
 
     /**
@@ -775,7 +819,6 @@ final class Comparison
         $this->cap = ComparisonLimits::forMembership($this->isMember);
         $this->tab = $this->tab === self::TAB_CHARTS ? self::TAB_CHARTS : null;
         $this->view = (ComparisonView::tryFrom($this->view) ?? ComparisonView::Table)->value;
-        $this->customRange = $this->customRange && $this->isMember;
 
         $viewerRef = ComparisonSubjectRef::player($profile->playerId);
         $withRefs = $this->with !== null ? ComparisonSubjectRef::listFromString($this->with, self::MAX_SHARED_REFS) : [];
@@ -1131,7 +1174,8 @@ final class Comparison
         $this->kind = $this->activeKind->value;
         $this->show = self::stringParameter($parameters, 'show');
         $this->times = self::stringParameter($parameters, 'times');
-        $this->period = self::stringParameter($parameters, 'period');
+        $this->period = self::stringParameter($parameters, 'period')
+            ?? ($this->isMember && $this->period === ComparisonPeriod::Custom->value ? $this->period : null);
         $this->from = self::stringParameter($parameters, 'from');
         $this->to = self::stringParameter($parameters, 'to');
         $this->pieces = self::stringParameter($parameters, 'pieces');

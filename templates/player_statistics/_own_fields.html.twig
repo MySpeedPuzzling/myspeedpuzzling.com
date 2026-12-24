@@ -14,13 +14,14 @@
         {% for line in lines %}
             <div class="pstats-own" data-testid="statistics-own-field" data-field="{{ line.field.id }}">
                 <h3 class="pstats-own__label">{{ line.field.label }}</h3>
-                <div class="pstats-own__chips">
+                <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}">
                     {% for chip in line.chips %}
-                        <button type="button" class="btn btn-sm rounded-pill {{ chip.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                        <button type="button" class="filter-pill"
                                 data-action="live#action" data-live-action-param="toggleOwn"
                                 data-live-field-param="{{ line.field.id }}" data-live-token-param="{{ chip.token }}"
                                 aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="statistics-own-chip" data-count="{{ chip.count }}">
-                            {{ chip.label }} <span class="pstats-own__n">{{ chip.count|locale_number }}</span>
+                            {{ chip.label }} <span class="filter-pill-n">{{ chip.count|locale_number }}</span>
+                            {%- if chip.active %} <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif %}
                         </button>
                     {% endfor %}
                 </div>

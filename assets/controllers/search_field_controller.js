@@ -17,8 +17,16 @@ export default class extends Controller {
             return;
         }
 
+        // Where the search is the page's address (a GET form): the list without it comes from the server
+        const searched = input.name !== '' && input.defaultValue !== '';
         input.value = '';
         input.dispatchEvent(new Event('input', { bubbles: true }));
+
+        if (searched) {
+            input.form?.requestSubmit();
+
+            return;
+        }
 
         if (this.hasInputTarget || window.matchMedia('(hover: hover)').matches) {
             input.focus();

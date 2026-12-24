@@ -40,7 +40,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::earnable() . ' achievements · 2 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertSelectorExists('.achievements-summary .ap-chip');
         // Default = All: every type on the shelf, the unrevealed one (an empty puzzle) first (it is an action), then the earned one
-        self::assertSelectorTextContains('.achievements-filter a.active', 'All · ' . AchievementCounts::earnable());
+        self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All · ' . AchievementCounts::earnable());
         $cells = $crawler->filter('.achievement-shelf > .achievement-cell');
         self::assertCount(AchievementCounts::earnable(), $cells);
         self::assertCount(1, $cells->eq(0)->filter('a[href="/en/my/achievement-reveals"] .achievement-cell-tray'));
@@ -107,7 +107,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertSame('Earned · 1', $filters[1]);
         self::assertStringStartsWith('Next up', $filters[2]);
         self::assertSame('Rarest first · ' . AchievementCounts::earnable(), $filters[3]);
-        self::assertSelectorTextContains('.achievements-filter a.active', 'All');
+        self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All');
     }
 
     public function testClosestNextStepsAreTheOwnersOnly(): void

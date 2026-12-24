@@ -5,7 +5,7 @@
     Inputs:
       - id (string): of the field
       - model (string): the Live property it writes, without the debounce - or `attributes` (array<string, string>) where a script
-        reads the field
+        reads the field, or it is the `name` in a GET form: the × sends the form once something was searched for
       - value (null|string), placeholder (string)
       - scanner (null|string): surface of the barcode scanner (_barcode_scanner_report_attributes.html.twig) - its button at the
         end of the field. Members scan into the field, anybody else gets the members-only window

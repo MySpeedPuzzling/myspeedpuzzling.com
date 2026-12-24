@@ -34,7 +34,7 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         self::assertContains('Sarah Williams', $names);
         self::assertContains('Dana Twin', $names);
         self::assertNotContains('Jane Smith', $names);
-        self::assertSelectorTextContains('.players-directory-count', '12 puzzlers');
+        self::assertSelectorTextSame('[data-testid="players-count"]', '12 puzzlers');
     }
 
     public function testAnyQueryStringIsANoindexVariant(): void
@@ -73,7 +73,11 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         self::assertSame(['Admin User', 'Sarah Williams'], $this->names($crawler));
         self::assertSelectorExists('input[name="swaps"][checked]');
         self::assertSelectorNotExists('input[name="active"][checked]');
-        self::assertSame('name', $crawler->filter('#players-directory-sort option[selected]')->attr('value'));
+        self::assertSame(['Swaps puzzles'], $crawler->filter('.filter-bar [aria-current="true"]')->each(static fn (Crawler $pill): string => trim($pill->text())));
+        self::assertSame('A–Z', $crawler->filter('.filter-sort [aria-current="page"]')->text());
+        // Every pill keeps the order, a second tap switches its own filter off
+        self::assertSame('/en/puzzlers/all?sort=name#players-directory', $crawler->filter('#filter-swaps')->attr('href'));
+        self::assertSame('/en/puzzlers/all?swaps=1&sort=name&active=1#players-directory', $crawler->filter('#filter-active')->attr('href'));
         self::assertSelectorTextContains('.players-directory-card-chips', 'Swaps');
     }
 
@@ -101,6 +105,10 @@ final class PlayersDirectoryControllerTest extends WebTestCase
             self::assertSame([...array_fill(0, 6, $app ? 'replace' : ''), 'replace'], $links->extract(['data-turbo-action']), $userAgent);
             self::assertSame('players-directory-cards', $links->last()->attr('data-turbo-frame'), $userAgent);
             self::assertCount(1, $crawler->filter('turbo-frame#players-directory-cards[target="_top"] .show-more'), $userAgent);
+
+            $filters = $browser->request('GET', '/en/puzzlers/all?scope=cz&swaps=1', server: ['HTTP_USER_AGENT' => $userAgent])->filter('.filter-place a, .filter-place form');
+            self::assertGreaterThan(10, count($filters));
+            self::assertSame(array_fill(0, count($filters), $app ? 'replace' : ''), $filters->extract(['data-turbo-action']), $userAgent);
         }
     }
 
@@ -111,15 +119,16 @@ final class PlayersDirectoryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->names($crawler));
-        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits this filter');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits both filters');
         self::assertSame(
-            '/en/puzzlers/all?scope=cz&sort=recent#players-directory',
+            '/en/puzzlers/all?sort=recent#players-directory',
             $crawler->filter('.nothing-here a')->attr('href'),
         );
         self::assertSame('Clear all', $crawler->filter('.nothing-here a')->text());
+        self::assertSelectorNotExists('.filter-row .filter-clear', 'never two in view');
 
         $browser->request('GET', '/en/puzzlers/all?scope=cz&instagram=1&swaps=1&events=1');
-        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits all 3 filters');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits all 4 filters');
     }
 
     public function testCardsOpenThePlayerCardAndLinkTheProfile(): void

@@ -338,12 +338,12 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $sheet = $crawler->filter('#board-filters form');
         self::assertSame('/en/ladder/karma', $sheet->attr('action'));
-        self::assertSame(['kind' => 'fixes', 'period' => '12m', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
-        self::assertSame(['country' => 'cz', 'favorites' => '1', 'kind' => 'fixes', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
-        // Nobody fits: the one "Clear all" in view stands in the empty list (the sheet has its own), it keeps the kind and the period
+        self::assertSame(['period' => '12m', 'kind' => 'fixes', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
+        self::assertSame(['kind' => 'fixes', 'country' => 'cz', 'favorites' => '1', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
+        // Nobody fits: the one "Clear all" in view stands in the empty list (the sheet has its own), it keeps the period
         $clear = $crawler->filter('main a, main button')->reduce(static fn (Crawler $link): bool => trim($link->text()) === 'Clear all' && $link->closest('#board-filters') === null);
         self::assertCount(1, $clear);
-        self::assertSame('/en/ladder/karma?kind=fixes&period=12m', $clear->attr('href'));
+        self::assertSame('/en/ladder/karma?period=12m', $clear->attr('href'));
         self::assertNotNull($clear->closest('.nothing-here'));
     }
 

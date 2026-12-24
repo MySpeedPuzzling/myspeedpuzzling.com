@@ -233,7 +233,7 @@
             {# What the last "Don't import" / "Put back" did: said here, in the bar that stays in view inside the
                frame - a notice at the top of the list moved every row under the finger #}
             {% for message in app.request.hasPreviousSession ? app.flashes(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ChangeImportAddListController::FLASH')) : [] %}
-                <p class="fs-sm mb-1" role="status" data-testid="import-add-list-flash"><i class="bi bi-info-circle text-primary me-1" aria-hidden="true"></i>{{ message }}</p>
+                <p class="fs-sm mb-1" role="status" data-testid="import-add-list-flash">{{ own_icon('info', 'line', 'bi text-primary me-1') }}{{ message }}</p>
             {% endfor %}
             {# A sheet whose reading changed (one was just set to "not puzzles", or put back) is read again in the
                background: until it is settled none of its rows is ready, so none is listed - said, so nothing seems
@@ -252,7 +252,7 @@
             {% if left_out_sheet|default(null) is not null %}
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="import-add-list-sheet-left-out">
                     <span class="fs-sm flex-grow-1" style="min-width: 0;" role="status">
-                        <i class="bi bi-info-circle text-primary me-1" aria-hidden="true"></i>
+                        {{ own_icon('info', 'line', 'bi text-primary me-1') }}
                         {{- left_out_sheet.title == '' ? 'data_import.add_list.flash.left_out_file'|trans : 'data_import.add_list.flash.left_out_sheet'|trans({'%title%': left_out_sheet.title}) -}}
                     </span>
                     {% if left_out_sheet.kind is not null %}

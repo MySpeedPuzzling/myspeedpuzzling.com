@@ -93,7 +93,7 @@
             {% endif %}
             <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ registration.isFull ? 'btn-warning' : 'btn-primary' }}" data-registration-action>
                 {% if registration.isFull %}
-                    <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.card.join_waitlist'|trans }}
+                    {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'competition_registration.card.join_waitlist'|trans }}
                 {% else %}
                     <i class="bi bi-person-plus me-1"></i>{{ 'competition_registration.card.register'|trans }}
                 {% endif %}

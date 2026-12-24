@@ -14,7 +14,7 @@ import { withMissing } from '../../official_results_finished_missing.js';
 import { FIELD as LINE_UP, LINE_UPS, lineUpKey, lineUpOf, playedResult } from '../../official_results_line_up.js';
 import { replacedEntries } from '../../official_results_replace.js';
 import { replaceSummary } from '../../replace_results_dialog.js';
-import { escapeHtml } from '../sheet_grid.js';
+import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTableLookup, roundTableText } from '../sheet_model.js';
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
 import { refusalDetails } from '../sheet_changes.js';
@@ -1830,19 +1830,19 @@ export function newPersonLine(texts, entry) {
 
 /** One of the round's pages in its toolbar menu. */
 export function roundLinkHtml(view, url, key, icon) {
-    return `<li><a class="dropdown-item" href="${escapeHtml(url)}" target="_blank" rel="noopener"><i class="bi ${icon} me-2" aria-hidden="true"></i>${escapeHtml(view.t(key))}<span class="visually-hidden"> ${escapeHtml(view.t('new_tab'))}</span></a></li>`;
+    return `<li><a class="dropdown-item" href="${escapeHtml(url)}" target="_blank" rel="noopener">${listLineHtml(icon, view.t(key))}<span class="visually-hidden"> ${escapeHtml(view.t('new_tab'))}</span></a></li>`;
 }
 
 /** The round toolbar's one menu: what the grid shows (results, the order by rank), copying people, the round's pages. */
 export function roundMenuHtml(view, links, copyPeople = false) {
-    const toggle = (attribute, on, key) => `<li><button type="button" class="dropdown-item" ${attribute} aria-pressed="${on ? 'true' : 'false'}"><i class="bi bi-check-lg me-2" aria-hidden="true"></i>${escapeHtml(view.t(key))}</button></li>`;
+    const toggle = (attribute, on, key) => `<li><button type="button" class="dropdown-item" ${attribute} aria-pressed="${on ? 'true' : 'false'}">${listLineHtml('bi-check-lg', view.t(key))}</button></li>`;
 
     return `<div class="dropdown">
             <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-round-menu>${escapeHtml(view.t('round_menu'))}</button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu dropdown-menu-end action-list">
                 ${toggle('data-results', view.showResults, 'results_columns')}
                 ${view.showResults ? toggle('data-rank-sort', view.rankSort, 'sort_by_rank') : ''}
-                ${copyPeople ? `<li><button type="button" class="dropdown-item" data-copy-people aria-haspopup="dialog"><i class="bi bi-people me-2" aria-hidden="true"></i>${escapeHtml(view.t('copy_people'))}</button></li>` : ''}
+                ${copyPeople ? `<li><button type="button" class="dropdown-item" data-copy-people aria-haspopup="dialog">${listLineHtml('bi-people', view.t('copy_people'))}</button></li>` : ''}
                 ${links.length > 0 ? `<li><hr class="dropdown-divider"></li>${links.join('')}` : ''}
             </ul>
         </div>`;

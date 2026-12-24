@@ -4020,3 +4020,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+
+## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
+
+- [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`), with arrow keys inside the list (today only Tab and Escape) and what removes always last, in red ("Clear all marks" under "Qualified" is grey and third, "Clear all" of the seating is red and last).

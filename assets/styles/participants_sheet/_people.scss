@@ -156,14 +156,16 @@ $people-panel-width: 24rem;
 .sheet-columns-item {
     .bi-check-lg {
         visibility: hidden;
+        color: $primary;
     }
 
     &[aria-checked='true'] .bi-check-lg {
         visibility: visible;
     }
 
-    &:disabled {
-        color: $gray-700;
+    // Always shown
+    &:disabled .bi-check-lg {
+        color: inherit;
     }
 }
 
@@ -424,48 +426,72 @@ $people-panel-width: 24rem;
     scroll-padding-bottom: 4.5rem;
 }
 
-// ---------------------------------------------------------------- the small menus at a cell
+// ---------------------------------------------------------------- the small menus at a cell: the look of the shared list
+//     (_action-list.scss), whose own class is for Bootstrap's dropdowns
 
 .sheet-cell-menu {
     position: fixed;
     z-index: $zindex-popover;
-    min-width: 14rem;
-    max-width: min(24rem, calc(100vw - 1rem));
-    padding: .375rem 0;
-    border: 1px solid rgba($black, .15);
-    border-radius: $border-radius;
+    width: max-content;
+    min-width: 200px;
+    max-width: min(320px, calc(100vw - 1rem));
+    padding: .4rem 0;
+    border-radius: $action-list-radius;
     background-color: $white;
-    box-shadow: 0 .5rem 1rem rgba($black, .15);
+    box-shadow: $shadow-action-list;
 
     .dropdown-item {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
         width: 100%;
-        padding: .375rem 1rem;
+        min-height: 38px;
+        padding: .375rem .9rem;
         border: 0;
         background-color: transparent;
         color: $gray-900;
+        font-size: .9375rem;
+        line-height: 1.25;
         text-align: left;
         white-space: normal;
+        transition: none;
+
+        @media (pointer: coarse) {
+            min-height: 44px;
+        }
 
         &:hover,
         &:focus {
-            background-color: $gray-100;
+            background-color: $gray-200;
         }
 
-        &:focus {
-            outline: 2px solid $sheet-focus;
+        &:focus-visible {
+            outline: 2px solid $primary;
             outline-offset: -2px;
         }
 
-        &.text-danger {
-            color: $sheet-danger-text !important;
+        // Its reason stays readable
+        &.disabled {
+            color: $gray-500;
+
+            .action-list-icon {
+                color: inherit;
+            }
+        }
+
+        &.action-list-danger {
+            color: $primary-ink;
+
+            .action-list-icon {
+                color: inherit;
+            }
         }
     }
 
-    .sheet-cell-menu-help {
-        display: block;
-        color: $gray-700;
-        font-size: .75rem;
+    .dropdown-divider {
+        margin: .3rem .9rem;
+        border-top: 1px solid $gray-300;
+        opacity: 1;
     }
 }
 

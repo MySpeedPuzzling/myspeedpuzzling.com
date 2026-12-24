@@ -6,7 +6,6 @@ $evo-muted: $text-soft;
 $evo-line: $gray-300;
 $evo-sunken: $gray-200;
 $evo-coral-ink: $primary-ink;
-$evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 // --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
 
@@ -28,7 +27,11 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 .ev-confirm-body {
     display: grid;
     gap: 8px;
-    padding: 6px 10px 8px;
+    padding: .375rem .9rem .5rem;
+
+    .is-sheet & {
+        padding-inline: 1rem;
+    }
 }
 
 .ev-confirm-label {
@@ -56,10 +59,8 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 // Its items are the organiser pages' own (.mng-menu-item, _organizer.scss)
 .ev-menu-list {
-    display: grid;
-    gap: 2px;
     margin: 0;
-    padding: 6px;
+    padding: .4rem 0;
     list-style: none;
 
     form {
@@ -67,7 +68,8 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     }
 }
 
-// --- The ⋯ menu's layer: a popover from 992 px up, a bottom sheet below (event_manage_menu_controller.js) ----------
+// --- The ⋯ menu's layer: beside its button from 576 px on, from the bottom on a phone (event_manage_menu_controller.js),
+//     with the look of the shared list (DESIGN.md "The List Rule", _action-list.scss)
 
 .ev-menu-layer {
     position: fixed;
@@ -86,8 +88,12 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba($gray-900, .45);
+    background: rgba($gray-900, $window-dim);
     pointer-events: auto;
+
+    html.native-app & {
+        background: rgba($black, .5);
+    }
 
     .is-sheet & {
         display: block;
@@ -101,10 +107,10 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     max-height: calc(100vh - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid $evo-line;
-    border-radius: 12px;
+    border: 0;
+    border-radius: $action-list-radius;
     background: $white;
-    box-shadow: $evo-shadow;
+    box-shadow: $shadow-action-list;
     pointer-events: auto;
 
     &:focus {
@@ -116,27 +122,44 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
         right: 0;
         bottom: 0;
         left: 0;
+        display: flex;
+        flex-direction: column;
         width: auto;
         max-width: none;
-        max-height: 85vh;
-        border: 0;
-        border-radius: 18px 18px 0 0;
-        padding: 0 10px env(safe-area-inset-bottom);
-
-        &::before {
-            content: "";
-            display: block;
-            width: 40px;
-            height: 4px;
-            margin: 10px auto 0;
-            border-radius: 4px;
-            background: $evo-line;
-        }
+        max-height: calc(100vh - 3.5rem);
+        max-height: calc(100dvh - 3.5rem);
+        overflow: hidden;
+        border-radius: $window-radius-phone $window-radius-phone 0 0;
+        padding: 0 0 calc(1rem + env(safe-area-inset-bottom));
+        box-shadow: $shadow-sheet;
 
         .mng-menu-item {
             min-height: 48px;
+            padding: .25rem 1rem;
+            font-size: 1rem;
+        }
+
+        .mng-menu-note {
+            max-width: none;
+            padding-inline: 1rem;
         }
     }
+
+    html.native-app .is-sheet & {
+        border-radius: $window-radius-app $window-radius-app 0 0;
+    }
+
+    html.platform-android .is-sheet & .mng-menu-item {
+        gap: 1rem;
+        min-height: 52px;
+    }
+}
+
+// A long list scrolls under its name and the ×
+.is-sheet .ev-menu-body {
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
 }
 
 // × only on the phone sheet: the popover closes on a tap outside or Escape
@@ -144,11 +167,13 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     display: none;
 
     .is-sheet & {
+        @include window-close;
+
         display: block;
         position: absolute;
-        top: 18px;
-        right: 16px;
-        z-index: 1;
+        top: 1rem;
+        right: 1rem;
+        z-index: 2;
     }
 }
 
@@ -198,13 +223,25 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 .ev-menu-head {
     display: grid;
-    padding: 12px 16px 8px;
+    padding: 12px .9rem 8px;
     border-bottom: 1px solid $evo-line;
     font-size: .8125rem;
+    line-height: 1.25;
     color: $evo-muted;
 
+    // Beside the ×
     .is-sheet & {
-        padding: 12px 48px 10px 8px;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 1rem 3.5rem .5rem 1rem;
+        border-bottom: 0;
+        background: $white;
+    }
+
+    // Beside its button the name stands in the row next to it
+    .ev-menu-layer:not(.is-sheet) & {
+        @include visually-hidden;
     }
 }
 
@@ -215,6 +252,12 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    .is-sheet & {
+        font-size: 1.0625rem;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
 }
 
 // The menu as a page of its own (no JavaScript)

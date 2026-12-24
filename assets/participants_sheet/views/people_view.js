@@ -38,7 +38,7 @@
  * (_texts_people.html.twig).
  */
 
-import { escapeHtml } from '../sheet_grid.js';
+import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import {
     addPerson,
     approveRequest,
@@ -930,7 +930,7 @@ export class PeopleView {
         return offeredFor(COLUMN_OPTIONS, this.competition, [], { onlineLinks: this.onlineLinksOffered() }).map((option) => {
             const checked = option.fixed || this.columnOn(option.key);
 
-            return `<li role="none"><button type="button" class="dropdown-item sheet-columns-item" role="menuitemcheckbox" aria-checked="${checked ? 'true' : 'false'}" data-column="${escapeHtml(option.key)}"${option.fixed ? ' disabled' : ''}><i class="bi bi-check-lg" aria-hidden="true"></i> ${escapeHtml(this.say(`column_${option.key}`))}</button></li>`;
+            return `<li role="none"><button type="button" class="dropdown-item sheet-columns-item" role="menuitemcheckbox" aria-checked="${checked ? 'true' : 'false'}" data-column="${escapeHtml(option.key)}"${option.fixed ? ' disabled' : ''}>${listLineHtml('bi-check-lg', this.say(`column_${option.key}`))}</button></li>`;
         }).join('');
     }
 
@@ -948,7 +948,7 @@ export class PeopleView {
                     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true">
                         <i class="bi bi-layout-three-columns" aria-hidden="true"></i> ${escapeHtml(this.say('columns_button'))}
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end" role="menu" aria-label="${escapeHtml(this.say('columns_label'))}" data-people-columns>${this.columnsMenuHtml()}</ul>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" role="menu" aria-label="${escapeHtml(this.say('columns_label'))}" data-people-columns>${this.columnsMenuHtml()}</ul>
                 </div>
             </div>
             <div class="sheet-people-registration" data-people-registration${this.managed ? '' : ' hidden'}></div>
@@ -2412,13 +2412,13 @@ export class PeopleView {
             parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="in" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_in', { round: round.name }))}</button>`);
             parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="out" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_out', { round: round.name }))}</button>`);
         } else if (active.length > 0 && solo.length > 1) {
-            const items = solo.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="in" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_in', { round: round.name }))}</button></li><li><button type="button" class="dropdown-item" data-bulk="out" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_out', { round: round.name }))}</button></li>`).join('<li><hr class="dropdown-divider"></li>');
-            parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_solo_menu'))}</button><ul class="dropdown-menu">${items}</ul></div>`);
+            const items = solo.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="in" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_in', { round: round.name }))}</button></li><li><button type="button" class="dropdown-item" data-bulk="out" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_out', { round: round.name }))}</button></li>`).join('<li><hr class="dropdown-divider"></li>');
+            parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_solo_menu'))}</button><ul class="dropdown-menu action-list">${items}</ul></div>`);
         }
 
         if (active.length > 0 && teamRounds.length > 0) {
-            const items = teamRounds.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="team" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say(round.category === 'duo' ? 'bulk_make_pair_in' : 'bulk_make_team_in', { round: round.name }))}</button></li>`).join('');
-            parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_make_team'))}</button><ul class="dropdown-menu">${items}</ul></div>`);
+            const items = teamRounds.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="team" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say(round.category === 'duo' ? 'bulk_make_pair_in' : 'bulk_make_team_in', { round: round.name }))}</button></li>`).join('');
+            parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_make_team'))}</button><ul class="dropdown-menu action-list">${items}</ul></div>`);
         }
 
         if (active.length > 0 && this.managed) {
@@ -3143,7 +3143,7 @@ export class PeopleView {
         menu.className = 'sheet-cell-menu';
         menu.setAttribute('role', 'menu');
         menu.setAttribute('aria-label', label);
-        menu.innerHTML = items.map((item, index) => `<button type="button" class="dropdown-item${item.danger ? ' text-danger' : ''}${item.disabled ? ' disabled' : ''}" role="menuitem" data-item="${index}" tabindex="-1"${item.disabled ? ' aria-disabled="true"' : ''}>${item.icon ? `<i class="bi ${escapeHtml(item.icon)} me-2" aria-hidden="true"></i>` : ''}${escapeHtml(item.label)}${item.description ? `<small class="sheet-cell-menu-help">${escapeHtml(item.description)}</small>` : ''}</button>`).join('');
+        menu.innerHTML = items.map((item, index) => `${item.danger && index > 0 ? '<hr class="dropdown-divider">' : ''}<button type="button" class="dropdown-item${item.danger ? ' action-list-danger' : ''}${item.disabled ? ' disabled' : ''}" role="menuitem" data-item="${index}" tabindex="-1"${item.disabled ? ' aria-disabled="true"' : ''}>${listLineHtml(item.icon ?? null, item.label, item.description)}</button>`).join('');
         this.host.append(menu);
 
         const rect = (anchor ?? this.gridRoot).getBoundingClientRect();

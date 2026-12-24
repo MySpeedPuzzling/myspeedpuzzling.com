@@ -438,12 +438,16 @@
         border-top: 0;
     }
 
-    // Beside the name while there is room for both, else under it
+    // The label under the facts on a phone, always, like on "Choose your rounds"; at the right on a computer
     .rr-main {
-        flex: 1 1 9rem;
+        flex: 1 1 100%;
+
+        @include media-breakpoint-up(sm) {
+            flex-basis: 9rem;
+        }
     }
 
-    .mng-pill {
+    > :not(.rr-main) {
         flex: none;
     }
 }

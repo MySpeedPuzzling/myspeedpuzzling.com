@@ -138,6 +138,11 @@ fieldset.field {
   min-width: 0; // a <fieldset> grows with its content otherwise
 }
 
+// "Go to the first one" (_end.html.twig) leaves the name above the box in sight
+.field :is(.form-control, .form-select, .form-check-input) {
+  scroll-margin-top: 3rem;
+}
+
 // The name above a field (_label.html.twig). The class `required` decides: with it the star, without it the word
 // "optional" - scripts of the add form toggle that class
 .field-label {

@@ -12,10 +12,6 @@
     margin: 0 auto;
     padding-bottom: 2rem;
 
-    // What is wrong at a field, readable: the theme's red is 3.5:1 on white
-    .invalid-feedback {
-        color: shade-color($danger, 30%);
-    }
 }
 
 .online-join-head {

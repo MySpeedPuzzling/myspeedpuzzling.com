@@ -18,7 +18,7 @@
 
                     {% if asks_how|default(false) %}
                         <fieldset class="question-choice" data-testid="bulk-sold-how">
-                            <legend class="form-label fs-sm fw-medium mb-1">{{ 'previously_owned.bulk.how'|trans }}</legend>
+                            {{ include('form/_label.html.twig', {tag: 'legend', words: 'previously_owned.bulk.how'|trans}, with_context: false) }}
                             <div class="d-flex flex-wrap gap-3">
                                 {% for how in ['sold', 'swapped'] %}
                                     <div class="form-check">

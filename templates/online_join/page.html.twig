@@ -21,6 +21,9 @@
 {% block content %}
     {% set round = chosen.round %}
     {% set category = round.category.value %}
+    {# Nothing is needed of a signed-in player who joins alone: one line says so, no marks #}
+    {% set all_optional = profile is not null and partner_slots.required == 0 %}
+    {% set marked = all_optional ? 'none' : 'optional' %}
     <div class="online-join" data-online-join>
         <header class="online-join-head">
             <p class="online-join-eyebrow">{{ 'online_join.eyebrow'|trans }}</p>
@@ -77,18 +80,20 @@
                 <div class="alert alert-danger" role="alert" data-join-error="form">{{ errors.form|trans }}</div>
             {% endif %}
 
+            {{ include('form/_fill_in.html.twig', {show: all_optional ? 'all_optional' : 'mixed'}, with_context: false) }}
+
             {# Who joins #}
-            <div class="mb-3">
+            <div class="field">
                 {% if profile is not null %}
-                    <span class="form-label d-block">{{ 'online_join.form.you_label'|trans }}</span>
+                    {{ include('form/_label.html.twig', {tag: 'span', words: 'online_join.form.you_label'|trans}, with_context: false) }}
                     <span class="online-join-you" data-join-you>
                         <span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
                         {{ 'online_join.form.you'|trans({'%name%': viewer_name}) }}
                     </span>
                 {% else %}
-                    <label class="form-label" for="online-join-name">{{ 'online_join.form.name'|trans }}</label>
-                    <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="online-join-name" name="name" value="{{ values.name ?? '' }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-describedby="online-join-name-error"{% endif %}>
-                    {% if errors.name is defined %}<div class="invalid-feedback" id="online-join-name-error">{{ errors.name|trans }}</div>{% endif %}
+                    {{ include('form/_label.html.twig', {words: 'online_join.form.name'|trans, for: 'online-join-name', mark: 'needed'}, with_context: false) }}
+                    <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="online-join-name" name="name" value="{{ values.name ?? '' }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-invalid="true" aria-describedby="online-join-name-error"{% endif %}>
+                    {% if errors.name is defined %}{{ include('form/_error.html.twig', {words: errors.name|trans, id: 'online-join-name-error'}, with_context: false) }}{% endif %}
                 {% endif %}
             </div>
 
@@ -106,6 +111,7 @@
                     co_puzzlers: co_puzzlers,
                     field: 'members',
                     id_prefix: 'online-join-member',
+                    marks: true,
                 }, with_context: false) }}
                 {{ include('online_join/_team_name.html.twig', {
                     is_pair: category == 'duo',
@@ -116,8 +122,8 @@
                 }, with_context: false) }}
             {% endif %}
 
-            <div class="mb-3">
-                <label class="form-label" for="online-join-country">{{ 'online_join.form.country'|trans }}</label>
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'online_join.form.country'|trans, for: 'online-join-country', mark: marked}, with_context: false) }}
                 <select class="form-select" id="online-join-country" name="country" autocomplete="country">
                     <option value="">{{ 'online_join.form.country_none'|trans }}</option>
                     {% for code, label in countries %}
@@ -126,11 +132,14 @@
                 </select>
             </div>
 
-            <div class="mb-3">
-                <label class="form-label" for="online-join-email">{{ 'online_join.form.email'|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
-                <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="online-join-email" name="email" value="{{ values.email ?? '' }}" maxlength="254" autocomplete="email" inputmode="email">
-                {% if errors.email is defined %}<div class="invalid-feedback">{{ errors.email|trans }}</div>{% endif %}
-                <p class="online-join-why">{{ 'online_join.form.email_why'|trans }}</p>
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'online_join.form.email'|trans, for: 'online-join-email', mark: marked}, with_context: false) }}
+                <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="online-join-email" name="email" value="{{ values.email ?? '' }}" maxlength="254" autocomplete="email" inputmode="email"{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="online-join-email-{{ errors.email is defined ? 'error' : 'help' }}">
+                {% if errors.email is defined %}
+                    {{ include('form/_error.html.twig', {words: errors.email|trans, id: 'online-join-email-error'}, with_context: false) }}
+                {% else %}
+                    {{ include('form/_help.html.twig', {words: 'online_join.form.email_why'|trans, id: 'online-join-email-help'}, with_context: false) }}
+                {% endif %}
             </div>
 
             {% if turnstile_site_key %}

@@ -65,9 +65,9 @@
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="show" value="{{ show }}">
             <label class="visually-hidden" for="team-name-{{ team.teamId }}">{{ 'pairs_and_teams.name_label'|trans }}</label>
-            <input type="text" class="form-control form-control-sm" style="max-width: 320px;" id="team-name-{{ team.teamId }}" name="name" maxlength="50" value="{{ team.name }}" placeholder="{{ 'pairs_and_teams.name_placeholder'|trans }}">
-            <button type="submit" class="btn btn-sm btn-primary">{{ 'forms.save'|trans }}</button>
+            <input type="text" class="form-control" style="max-width: 320px;" id="team-name-{{ team.teamId }}" name="name" maxlength="50" value="{{ team.name }}" placeholder="{{ 'pairs_and_teams.name_placeholder'|trans }}" aria-describedby="team-name-{{ team.teamId }}-help">
+            <button type="submit" class="btn btn-primary">{{ 'forms.save'|trans }}</button>
         </form>
-        <div class="form-text">{{ 'pairs_and_teams.name_help'|trans }}</div>
+        {{ include('form/_help.html.twig', {words: 'pairs_and_teams.name_help'|trans, id: 'team-name-' ~ team.teamId ~ '-help'}, with_context: false) }}
     </details>
 </div>

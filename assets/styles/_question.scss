@@ -54,8 +54,9 @@
 // A long text scrolls, the buttons stay; a line where it goes on under them or under the title
 .question-text {
     background:
-        linear-gradient($white, $white) top / 100% 1px no-repeat local,
-        linear-gradient($white, $white) bottom / 100% 1px no-repeat local,
+        // 2px: they cover the lines also where the text starts between two pixels
+        linear-gradient($white, $white) top / 100% 2px no-repeat local,
+        linear-gradient($white, $white) bottom / 100% 2px no-repeat local,
         linear-gradient($gray-300, $gray-300) top / 100% 1px no-repeat scroll,
         linear-gradient($gray-300, $gray-300) bottom / 100% 1px no-repeat scroll;
     flex: 0 1 auto;

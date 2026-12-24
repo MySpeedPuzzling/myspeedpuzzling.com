@@ -108,9 +108,9 @@
                             <summary class="btn btn-sm btn-outline-secondary">{{ 'suspicious_time.review.correct'|trans }}</summary>
                             <form method="post" action="{{ path('review_results_suspicious_correct', {caseId: item.caseId}) }}" class="mt-2">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
-                                <label class="form-label fs-sm" for="verification-message-{{ item.caseId }}">{{ 'suspicious_time.review.correct_message'|trans }}</label>
-                                <textarea class="form-control form-control-sm mb-2" id="verification-message-{{ item.caseId }}" name="message" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Message\\ReplySuspiciousTimeIsCorrect::MAX_TEXT_LENGTH') }}"></textarea>
-                                <button type="submit" class="btn btn-sm btn-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
+                                {{ include('form/_label.html.twig', {words: 'suspicious_time.review.correct_message'|trans, for: 'verification-message-' ~ item.caseId, mark: 'optional'}, with_context: false) }}
+                                <textarea class="form-control mb-2" id="verification-message-{{ item.caseId }}" name="message" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Message\\ReplySuspiciousTimeIsCorrect::MAX_TEXT_LENGTH') }}"></textarea>
+                                <button type="submit" class="btn btn-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
                             </form>
                         </details>
                     {% endif %}

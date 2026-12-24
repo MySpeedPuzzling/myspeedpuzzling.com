@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Tests\Controller\CompetitorPage;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as F;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * "Your competitor page" on the event page (docs/features/competitions-management/spws-demo-ux-leftovers.md §1): a
@@ -36,6 +38,14 @@ final class OwnCompetitorPageLinkTest extends WebTestCase
         self::assertSame(self::OWN_PAGE, $taking->attr('href'));
         self::assertStringContainsString('Your competitor page', $taking->text());
         self::assertSame(self::OWN_PAGE, $page->filter('[data-event-standings] [data-own-competitor-page-link]')->attr('href'));
+        self::assertSame(['Add my time'], $this->solidButtons($page), 'Over: the one solid button is the header\'s');
+
+        // While it runs the header says "You're going!" in white, so their page is the main thing
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " - interval '1 day', date_to = " . TestClock::SQL_NOW . " + interval '1 day' WHERE id = :id",
+            ['id' => F::COMPETITION_RESULTS_CUP],
+        );
+        self::assertSame(['Your competitor page'], $this->solidButtons($browser->request('GET', self::PAGE)));
 
         // The link works
         $browser->request('GET', self::OWN_PAGE);
@@ -67,6 +77,14 @@ final class OwnCompetitorPageLinkTest extends WebTestCase
             self::assertCount(0, $page->filter('[data-own-competitor-page], [data-own-competitor-page-link]'), (string) $viewer);
             self::assertCount(1, $page->filter('[data-event-competitors-link]'), 'the list is there');
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function solidButtons(Crawler $page): array
+    {
+        return $page->filter('.ev-detail .btn-primary')->each(static fn (Crawler $button): string => trim($button->text()));
     }
 
     private function turnOn(KernelBrowser $browser): void

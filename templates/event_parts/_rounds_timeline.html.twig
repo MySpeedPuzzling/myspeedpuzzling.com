@@ -17,8 +17,9 @@
     linked right under the heading - appended to its line, so a page without them renders byte for byte as before.
 
     Results first (detail-pages.md "Results on the event page"): one round with results shows them instead of its row
-    (_round_results_inline.html.twig); with two or more rounds a "Results" block comes first - "Final standings" as the
-    main button when the event has published standings, and the top 3 of the latest finished round with "All results".
+    (_round_results_inline.html.twig); with two or more rounds a "Results" block comes first - "Final standings" when
+    the event has published standings (white; the one solid button for somebody whose header has no "Add my time"), and
+    the top 3 of the latest finished round with "All results".
 #}
 {%- set event_results = event_results|default(null) -%}
 {% if timeline.hasRounds and event_results is not null and event_results.inline is not null %}
@@ -28,7 +29,7 @@
     {% if results_first %}
         <section class="ev-detail-section ev-results-first" aria-labelledby="event-results-title" id="event-results" data-event-results-first>
             <h2 class="ev-detail-section-title" id="event-results-title">{{ 'event_results.title'|trans }}</h2>
-            {% if timeline.standings is not empty %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, primary: true}) }}{% endif %}
+            {% if timeline.standings is not empty %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, final: true, solid: event_title.isPast and not can_add_time}) }}{% endif %}
             {% if event_results is not null and event_results.preview is not null %}{{ include('event_parts/_results_preview.html.twig', {preview: event_results.preview, title_id: 'event-results-preview-title', heading: 'h3'}) }}{% endif %}
         </section>
     {% endif %}

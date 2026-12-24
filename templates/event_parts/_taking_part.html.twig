@@ -15,8 +15,12 @@
 
     A competitor of an event with competitor pages on gets "Your competitor page" (attendance.ownParticipantId,
     docs/features/competitions-management/spws-demo-ux-leftovers.md §1) - also next to "Competitors" above the rounds.
+
+    It is solid only while the page has no other solid button: before and during the event for somebody who is going
+    without managed registration (the header's _going_action is white then), and without "Open my competition page".
 #}
 {% if is_publicly_visible %}
+{%- set header_is_white = not event_title.isPast and attendance.registration is null and (attendance.isGoing or attendance.pendingRequestParticipantName is not null) %}
 <section class="ev-detail-section ev-taking-part" id="taking-part" aria-labelledby="taking-part-title">
     <h2 class="ev-detail-section-title" id="taking-part-title">{{ 'event_rounds.taking_part'|trans }}</h2>
     <div class="ev-taking-part-body">
@@ -27,7 +31,7 @@
         {% endif %}
         {#- A competitor of an event with competitor pages on: their own page (spws-demo-ux-leftovers.md §1) -#}
         {% if attendance.ownParticipantId is not null %}
-            <a href="{{ path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) }}" class="btn btn-sm btn-primary text-wrap" rel="nofollow" data-own-competitor-page>
+            <a href="{{ path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) }}" class="btn btn-sm {{ header_is_white and attendance.onlineToken is null ? 'btn-primary' : 'btn-outline-primary' }} text-wrap" rel="nofollow" data-own-competitor-page>
                 <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'competitor_page.own_link'|trans }}
             </a>
         {% endif %}

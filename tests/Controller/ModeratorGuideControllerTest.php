@@ -108,7 +108,7 @@ final class ModeratorGuideControllerTest extends WebTestCase
         $links = $crawler->filter('#situations li a');
         $found = array_combine($links->each(static fn (Crawler $link): string => substr((string) $link->attr('href'), 1)), $links->each($words));
 
-        $folds = $crawler->filter('.moderator-guide details');
+        $folds = $crawler->filter('.moderator-guide .mg-section details');
         $ids = $folds->each(static fn (Crawler $fold): string => (string) $fold->attr('id'));
         self::assertFolds($ids, $folds);
         self::assertContains('s-not-sure', $ids);

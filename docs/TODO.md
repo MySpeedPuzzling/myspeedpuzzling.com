@@ -13,7 +13,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
-- [ ] The spreadsheet import still has coloured frames: they go once each page says in words what is still open
+- [ ] Import, "Match puzzles": only the yellow frame says that a puzzle still waits for an answer - a label first, then the frame goes
+- [ ] "Is this you?" on an event (`_event_claim_card`) and the import's message over the screen (`_answer_said_message`): decided with the notices
 
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)

@@ -36,7 +36,7 @@
     {# Names answered in an earlier file: offered, never applied by themselves - one tap takes them all #}
     {% set remembered_people = people|filter(person => person.rememberedChoice is not null) %}
     {% if remembered_people|length > 1 %}
-        <div class="card card-body shadow-sm mb-3 border-primary" id="import-people-remembered" data-testid="import-people-remembered" data-import-answers-scope data-people="{{ remembered_people|length }}">
+        <div class="card card-body mb-3" id="import-people-remembered" data-testid="import-people-remembered" data-import-answers-scope data-people="{{ remembered_people|length }}">
             <h2 class="part-title mb-1">{{ 'data_import.people.remembered.all_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.people.remembered.all_hint'|trans }}</p>
             <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" data-import-answer>

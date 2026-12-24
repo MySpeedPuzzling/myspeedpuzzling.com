@@ -20,7 +20,7 @@
 {# A row that was just put back and is not ready again yet: in its place, saying so - the page asks again by itself
    (data_import_times_frame_controller.js) until the row is ready; it never vanishes from under the finger #}
 {% macro coming(row) %}
-    <div class="card card-body shadow-sm p-2 border-primary" id="row-{{ row.rowId }}" data-testid="import-add-list-row" data-row-id="{{ row.rowId }}" data-state="coming-back" data-import-coming-back>
+    <div class="card card-body p-2" id="row-{{ row.rowId }}" data-testid="import-add-list-row" data-row-id="{{ row.rowId }}" data-state="coming-back" data-import-coming-back>
         <div class="d-flex align-items-start gap-2">
             <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0" style="min-width: 44px; min-height: 44px;"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true" data-import-waiting-spinner></span></span>
             <div class="flex-grow-1" style="min-width: 0;">

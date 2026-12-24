@@ -14,7 +14,7 @@
 #}
 {% set managed = registration is not null %}
 {% set register_csrf_id = constant('SpeedPuzzling\\Web\\Controller\\JoinCompetitionController::REGISTER_CSRF_PREFIX') ~ competition_id %}
-<div class="card mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
+<div class="card border-primary shadow-sm mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
     <div class="card-body p-3">
         <h3 class="h6 mb-2">{{ 'participant_linking.find.card_title'|trans }}</h3>
         <p class="mb-0 fw-semibold" data-participant-claim-name>

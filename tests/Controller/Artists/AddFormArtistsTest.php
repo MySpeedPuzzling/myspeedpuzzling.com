@@ -424,7 +424,7 @@ final class AddFormArtistsTest extends WebTestCase
 
     private static function withoutPicker(string $html): string
     {
-        $without = preg_replace('#<div class="mb-3" data-testid="add-form-artists">.*?<div class="form-text">[^<]*</div>\s*</div>#s', '', $html, count: $count);
+        $without = preg_replace('#<div class="field" data-testid="add-form-artists">.*?<div class="form-text">[^<]*</div>\s*</div>#s', '', $html, count: $count);
         self::assertSame(1, $count);
 
         return (string) $without;

@@ -45,12 +45,18 @@ final class UnfinishedResultScriptTest extends TestCase
         self::assertTrue(self::state($asks, 'on')['limitEnabled']);
         self::assertSame(['unfinished', 'piecesPlaced', 'timeLimitMinutes'], self::state($asks, 'on')['posted']);
         self::assertSame("The round's time limit - the event has none for this puzzle yet.", self::state($asks, 'on')['limitHelp']);
-        self::assertSame('Total time, if you finished it afterwards (optional)', self::state($asks, 'on')['timeLabel']);
+        self::assertSame('Total time, if you finished it afterwards', self::state($asks, 'on')['timeLabel']);
+        // The script writes only the words: the star and "optional" of form/_label.html.twig stand beside them, the class
+        // `required` picks one (_result-form.scss)
+        self::assertFalse(self::state($asks, 'on')['timeRequired']);
+        self::assertSame(2, self::state($asks, 'on')['timeMarks']);
 
         // Off again: nothing of it posted - a finished save stays as it was
         self::assertFalse(self::state($asks, 'offAgain')['limitEnabled']);
         self::assertSame(self::NOTHING_POSTED, self::state($asks, 'offAgain')['posted']);
         self::assertSame('Time', self::state($asks, 'offAgain')['timeLabel']);
+        self::assertTrue(self::state($asks, 'offAgain')['timeRequired']);
+        self::assertSame(2, self::state($asks, 'offAgain')['timeMarks']);
 
         // A round without a limit: the help says the limit becomes the round's for everyone
         self::assertSame('Qualification Round has no time limit on MySpeedPuzzling yet - this sets it for everyone in the round.', $ofRound['limitHelp']);

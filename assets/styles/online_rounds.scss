@@ -2508,6 +2508,12 @@ body:has(.online-stage-bar:not([hidden])) {
     &::backdrop {
         background: rgba(27, 33, 48, 0.45);
     }
+
+    // A <dialog> lies above the page's own edge: the strip behind the iPhone app's menu goes on as dimmed (_window.scss)
+    > .bottom-edge {
+        display: block;
+        background: mix(rgb(27, 33, 48), $white, 45%);
+    }
 }
 
 .online-stage-leave__buttons {

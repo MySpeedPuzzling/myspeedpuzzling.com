@@ -333,8 +333,8 @@ before) and the card ⋯ menu "Your copy" of the owner's collection pages (custo
 opened in `modal-frame` with `?context=collection&return=<the page>`. Layout: header (picture, name and other names,
 brand · pieces), facts (solved N× · best, lent to …, also in …, the collection for a non-member, added on), Copies,
 `copy_photos/_section.html.twig` (S2's include point, given `item_id`, `player_id`, `is_modal`), Comment + hint,
-My fields, Collection (members). Title "Your copy"; the modal is `data-modal-scrollable data-modal-sheet` with Save
-pinned in the footer; the page is a card with the same actions at its bottom.
+My fields, Collection (members). Title "Your copy"; the modal is `data-modal-scrollable` with Save pinned in
+the footer, as high as what is in it (until 2026-12-24 `data-modal-sheet`); the page is a card with the same actions at its bottom.
 
 - **One form, controls outside it:** the form `#your-copy-form` holds the comment, the own fields, the collection and
   the hidden `_token` / `return` / `context`; the copies input and Save sit outside it with `form="your-copy-form"`, so

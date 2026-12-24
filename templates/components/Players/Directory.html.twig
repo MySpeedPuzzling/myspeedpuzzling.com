@@ -111,7 +111,7 @@
             {{ include('filters/_sheet.html.twig', {
                 id: 'players-filters',
                 parts: parts,
-                show: 'players.directory.show'|trans,
+                show: 'records.show'|trans,
                 is_filtered: pills_on is not empty,
                 clear_url: this.clearFiltersUrl,
                 clear_words: 'puzzle_search.filters.clear_all'|trans,

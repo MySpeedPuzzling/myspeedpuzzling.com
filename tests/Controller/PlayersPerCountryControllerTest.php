@@ -64,7 +64,8 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertEqualsCanonicalizing(['John Doe', 'Admin User'], $this->names($crawler));
         // The country is the page: no "Where", the filters submit to this page, the way back keeps the country
         self::assertSelectorNotExists('#players-directory-scope');
-        self::assertSame('/en/players-from-country/cz', $crawler->filter('.players-directory-filters')->attr('action'));
+        self::assertSame('/en/players-from-country/cz?swaps=1#players-directory', $crawler->filter('#filter-swaps')->attr('href'));
+        self::assertSelectorNotExists('.filter-sheet');
         self::assertSelectorExists('.players-directory-back a[href="/en/puzzlers?scope=cz"]');
     }
 

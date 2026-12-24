@@ -38,7 +38,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_9000 . '[data-turbo-frame="modal-frame"]'));
         // No collection filter, no wrong pictures
         self::assertCount(0, $crawler->filter('input[name="collection"]'));
-        self::assertCount(0, $crawler->filter('#improvement-missing option[value="wrong-picture"]'));
+        self::assertCount(0, $crawler->filter('#improvement-missing-wrong-picture'));
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_1500_01));
         self::assertCount(0, $crawler->filter('[id^="improvement-wrong-picture-"]'));
     }
@@ -74,7 +74,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('input[name="collection"][checked]'));
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="image"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-image[checked]'));
         self::assertStringNotContainsString('waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000)->text());
         // A new photo of PUZZLE_500_02 waits for review (CHANGE_REQUEST_WITH_IMAGE); the button stays
         self::assertSame('Image suggested, waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_500_02)->text());
@@ -92,7 +92,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=wrong-picture');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="wrong-picture"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-wrong-picture[checked]'));
         self::assertCount(1, $crawler->filter('#improvement-wrong-picture-' . PuzzleFixture::PUZZLE_1500_01));
         self::assertCount(1, $crawler->filter('.list-group-item'));
     }
@@ -105,7 +105,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=ean&brand=' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER . '&collection=1');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="ean"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-ean[checked]'));
         self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER . '"][selected]'));
     }
 

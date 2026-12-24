@@ -78,7 +78,9 @@ is never kept anywhere else.
   `CompetitionParticipantsFilterTest`).
 - Never in the address: what is private (own fields, somebody's collections). On the web Back shows the list without them.
 - A picker (TomSelect) needs `""` for "Any", never null: with null no option is chosen, the browser shows the first one and
-  Live sends it back as a choice.
+  Live sends it back as a choice. A LiveProp that changes from null to `""` breaks the pages that are open during the
+  deploy: a prop whose type must change takes both for one release.
+- A pill can be there without the sheet (a render took it away): a tap on it then does nothing, or follows its link.
 - Two lists with filters on one page (a profile: the average-time card and the results): the second passes its own `ids` to the
   row and to every part, so no id stands on the page twice.
 - A choice that says nothing by itself has the filter's name in front (`FilterPill::$named`): "Difficulty: Unknown". A difficulty's

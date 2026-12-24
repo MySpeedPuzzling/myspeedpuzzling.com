@@ -275,7 +275,7 @@
             <a class="btn btn-primary text-wrap" href="{{ path('data_imports') }}">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a>
         {% else %}
             <a class="btn btn-primary text-wrap" rel="nofollow" href="{{ path('register', {return: path('data_imports')}) }}">{{ 'import_guide.start_guest'|trans }}</a>
-            <a class="btn btn-link text-wrap" rel="nofollow" href="{{ path('login', {return: path('data_imports')}) }}">{{ 'import_guide.sign_in'|trans }}</a>
+            <a class="btn btn-outline-primary text-wrap" rel="nofollow" href="{{ path('login', {return: path('data_imports')}) }}">{{ 'import_guide.sign_in'|trans }}</a>
         {% endif %}
         <span class="fs-sm text-muted">{{ 'import_guide.free'|trans }}</span>
     </div>

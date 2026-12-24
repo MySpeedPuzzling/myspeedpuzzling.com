@@ -273,7 +273,7 @@ three red buttons. It is the landing page of every notification and of "Continue
   **Say who they are** · **Match your puzzles** · **Check and add**. When an Add runs: **See how far it is**. When rows came back
   with questions after an Add: **Answer 2 questions** (to §5.10).
 - **Secondary line** (rule 4), only when a step before 5 is open and something is ready.
-- **Folded / at the bottom:** "I'm done with this import" or "Discard this import" as a plain link with its one
+- **Folded / at the bottom:** "I'm done with this import" or "Discard this import" as a quiet button (discarding: the shared delete button) with its one
   sentence (today's `finish.means` / `discard_help`), below a rule. The sheets table of today moves into "How we
   read your file".
 - **States:** file still being read → §5.2. Finished import: headline "This import is finished.", the lines

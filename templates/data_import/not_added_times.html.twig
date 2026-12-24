@@ -86,11 +86,11 @@
                         <button type="submit" name="action" value="add_anyway" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-group-times-right">
                             {{ 'data_import.group.times.right'|trans({'%number%': summary.rows|format_number}) }}
                         </button>
-                        <button type="submit" name="action" value="leave_out" class="btn btn-link text-wrap" style="min-height: 44px;" data-testid="import-group-times-leave_out" formnovalidate
+                        <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-group-times-leave_out" formnovalidate
                                 formaction="{{ path('data_import_group_answer_start', {importId: import.importId, request: request_ids.leave_out}) }}">
                             {{ 'data_import.group.times.leave_out'|trans({'%number%': summary.rows|format_number}) }}
                         </button>
-                        <a href="{{ path('data_import_not_added', scope) }}" class="btn btn-link text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
+                        <a href="{{ path('data_import_not_added', scope) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
                             {{ 'data_import.group.times.one_by_one'|trans }}
                         </a>
                     </div>

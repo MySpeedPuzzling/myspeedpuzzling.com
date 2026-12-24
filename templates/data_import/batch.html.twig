@@ -188,8 +188,8 @@
                     <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.batch'|trans }}
                     </a>
-                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-link text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
-                        {{ 'data_import.undo.import'|trans }}
+                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
+                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.import'|trans }}
                     </a>
                 </div>
             {% endblock %}{% endembed %}

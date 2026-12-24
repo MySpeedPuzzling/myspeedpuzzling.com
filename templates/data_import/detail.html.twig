@@ -231,7 +231,7 @@
         <div class="mb-4" data-testid="import-kept">
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.kept'|trans, testid: 'import-kept-why'}, with_context = false) }}
             {% if add.hasAdded %}
-                <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-link px-0 text-danger text-start text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
+                <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete" data-testid="import-undo-import" rel="nofollow">
                     <i class="bi bi-arrow-counterclockwise me-1"></i>{{ 'data_import.undo.import'|trans }}
                 </a>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, fold: true, testid: 'import-explain-undo'}, with_context = false) }}
@@ -240,11 +240,11 @@
     {% else %}
         <form action="{{ path('data_import_discard', {importId: import.importId}) }}" method="post" class="mb-4">
             <input type="hidden" name="_token" value="{{ csrf }}">
-            <button type="submit" class="btn btn-link px-0 text-danger text-start text-wrap" style="min-height: 44px;" data-testid="discard-import"
+            <button type="submit" class="btn btn-delete" data-testid="discard-import"
                     data-turbo-confirm="{{ 'data_import.detail.discard_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.detail.discard'|trans }}">
                 <i class="bi bi-trash me-1"></i>{{ 'data_import.detail.discard'|trans }}
             </button>
-            <p class="fs-sm text-muted mb-0">{{ 'data_import.explain.discard'|trans }}</p>
+            <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.explain.discard'|trans }}</p>
         </form>
     {% endif %}
 </div>

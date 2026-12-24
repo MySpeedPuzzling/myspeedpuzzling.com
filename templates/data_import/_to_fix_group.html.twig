@@ -74,12 +74,12 @@
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <input type="hidden" name="group" value="{{ group.key }}">
                     <input type="hidden" name="page" value="{{ page }}">
-                    <button type="submit" name="action" value="leave_out" class="btn btn-link text-wrap" style="min-height: 44px;" data-testid="import-to-fix-leave-out"
+                    <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-to-fix-leave-out"
                             data-turbo-confirm="{{ 'data_import.to_fix.leave_out_confirm'|trans({'%number%': group.rows|format_number}) }}" data-native-confirm-button="{{ 'data_import.to_fix.leave_out'|trans }}">
                         <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.leave_out'|trans }}
                     </button>
                 </form>
-                <a href="{{ path('data_import_row', {importId: import_id, rowId: group.sampleRowId, return: list_url ~ '#group-' ~ group.key}) }}" class="btn btn-link d-inline-flex align-items-center text-wrap" style="min-height: 44px;" data-testid="import-to-fix-open-row">
+                <a href="{{ path('data_import_row', {importId: import_id, rowId: group.sampleRowId, return: list_url ~ '#group-' ~ group.key}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-to-fix-open-row">
                     <i class="bi bi-card-text me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.open_row'|trans }}
                 </a>
             </div>

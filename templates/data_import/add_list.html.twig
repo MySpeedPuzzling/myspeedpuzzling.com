@@ -51,7 +51,7 @@
     {# The list and its bar are one frame: a "Don't import" swaps them and leaves the page where it is #}
     <turbo-frame id="import-add-list" target="_top" style="display: block; padding-bottom: 10rem;" data-testid="import-add-list" data-total="{{ total }}" data-will-add="{{ add.toAdd }}" data-rows-taken="{{ add.rowsTaken }}">
         {# What a row makes #}
-        <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="{{ 'data_import.add_list.title'|trans }}" data-testid="import-add-list-tabs">
+        <nav class="d-flex flex-wrap mb-2 {{ is_android() ? 'filter-pills--android' : 'gap-2' }}" aria-label="{{ 'data_import.add_list.title'|trans }}" data-testid="import-add-list-tabs">
             {% set tabs = [
                 {makes: null, label: 'data_import.add_list.tab.all'|trans, count: add.rowsThatAdd},
                 {makes: 'results', label: 'data_import.add_list.tab.results'|trans, count: add.results},
@@ -62,8 +62,8 @@
                 {% if tab.makes is null or tab.count > 0 or filters.makes|default(null) == tab.makes %}
                     {% set active = filters.makes|default(null) == tab.makes %}
                     {% set target = {importId: import.importId}|merge(filters|filter((value, key) => key != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes}) %}
-                    <a href="{{ path('data_import_add_list', target) }}" class="btn btn-sm {{ active ? 'btn-secondary' : 'btn-outline-secondary' }} d-inline-flex align-items-center" style="min-height: 44px;"
-                       data-testid="import-add-list-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}"{% if active %} aria-current="page"{% endif %}>
+                    <a href="{{ path('data_import_add_list', target) }}" class="filter-pill"
+                       data-testid="import-add-list-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}"{% if active %} aria-current="true"{% endif %}>
                         {{ tab.label }} <span class="ms-1{{ active ? '' : ' text-muted' }}">{{ tab.count|format_number }}</span>
                     </a>
                 {% endif %}
@@ -166,7 +166,7 @@
                         <input type="hidden" name="page" value="{{ page }}">
                         {% for name, value in filters %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
                         {% if item.notImported %}
-                            <button type="submit" name="action" value="put_back" class="btn btn-link p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center text-muted" style="min-width: 44px; min-height: 44px;"
+                            <button type="submit" name="action" value="put_back" class="btn p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center text-muted" style="min-width: 44px; min-height: 44px;"
                                     role="checkbox" aria-checked="false" aria-label="{{ 'data_import.add_list.row.put_back'|trans }}" title="{{ 'data_import.add_list.row.put_back'|trans }}" data-testid="import-add-list-tick">
                                 <i class="bi bi-square fs-4" aria-hidden="true"></i>
                             </button>
@@ -183,7 +183,7 @@
                                 </div>
                             </div>
                         {% else %}
-                            <button type="submit" name="action" value="leave_out" class="btn btn-link p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="min-width: 44px; min-height: 44px;"
+                            <button type="submit" name="action" value="leave_out" class="btn p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center text-primary" style="min-width: 44px; min-height: 44px;"
                                     role="checkbox" aria-checked="true" aria-label="{{ 'data_import.add_list.row.leave_out'|trans }}" title="{{ 'data_import.add_list.row.leave_out'|trans }}" data-testid="import-add-list-leave-out">
                                 <i class="bi bi-check-square-fill fs-4" aria-hidden="true"></i>
                             </button>

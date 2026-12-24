@@ -174,10 +174,28 @@ second rule, they only go along. Codes and artists keep the secrecy rule (`codes
 
 These rows rank after everything the whole text matches, by the longest run of neighbouring typed words a name holds
 (`PuzzleSearchStretch`): whole name, whole words, part - "Summer Time", "Summer Times: The Stone Bridge", "Timeless
-Summer" for "summer time 500". No new key or index: brands are folded by Postgres in the query (~2,500 rows, ~2 ms a
-word). Measured on the dev copy (49,482 puzzles, page query, 299 real titles cut to 2-4 words): median 1.5 → 12 ms,
-p95 2.7 → 19 ms; no row lost, the order of the rows found before unchanged. A search of one word is untouched - a brand alone is the
-site search's Brands group and the brand filter.
+Summer" for "summer time 500". No new key or index: brands are folded by Postgres in the query. Folding all ~2,650 of them takes 10 ms on production, so a
+statement first asks which names hold the letters of the word in their order (`mayHoldLetters()`, 1.4 ms; a name that is not
+plain ASCII is always folded). Measured on the dev copy (49,482 puzzles, page query of searches of several words): median
+7 ms, p95 15 ms (14 / 27 ms before `mayHoldLetters()`).
+
+**A brand alone** (Jan, 2026-12-23): "ravensburger" found 6 puzzles - two named so and four with "RAVENSBURGER" typed into
+their brand code field - while "ravensburger 500" found two thousand. In 90 days about 1,300 searches were nothing but the
+whole name of a brand. A text of one word (3+ characters, no number) that is the **whole name** of a brand now finds the
+brand's puzzles too:
+
+- The whole name is compared as one word of letters and digits, with or without a generic ending or "the"
+  (`PuzzleSearchWord::wholeBrandNames()`): "trefl", "cobblehill", "m.i.c.", "buffalo" = Buffalo Games, "villager" =
+  Villager Puzzles. **Never the start of a name**: "rave", "colo" and "happ" are words of names, half typed - they would
+  list thousands of puzzles nobody asked for. The site search's Brands group offers the brand while its name is typed.
+- Of several brands named so (Arrow Puzzles and Arrow Games, an unapproved double) the one with the most puzzles. One brand
+  and not a list: for a list the planner expects ten brands' puzzles behind every word and reads all of `puzzle_statistics`.
+- They rank last (-1), after names, codes, artists and boxes - "king", "disney", "sunset" are words of many names, those lead.
+  A sort by anything else (API v1's default is the most solved) mixes them, as it does every match.
+- The brand's own name is **no code** of its puzzles (`isNamedLikeItsBrand()`, `SiteSearch::isCodeOfAny()`): it no longer lifts a
+  puzzle to rank 6 or 1.
+
+Cost (dev copy, page query): a word that is no brand +1-2 ms, all 6,543 puzzles of Ravensburger 25 ms. No row lost.
 
 One SQL fragment class next to `HiddenPlayers` (`PuzzleTextSearch::condition('p')` / `::score('p')` + params) is used
 by `SearchPuzzle` (page, count, EAN lookup), `GetMarketplaceListings`, `FindPuzzlesByExactEan` and

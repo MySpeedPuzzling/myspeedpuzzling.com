@@ -80,4 +80,26 @@ final class PuzzleSearchQueryTest extends TestCase
         // Nothing to compare to a code
         self::assertNull(PuzzleSearchQuery::fromUserInput('％')->codeExact);
     }
+
+    public function testAWholeTextMayBeTheNameOfABrand(): void
+    {
+        $query = PuzzleSearchQuery::fromUserInput(' Buffalo ');
+
+        self::assertTrue($query->isBrand('Buffalo'));
+        self::assertTrue($query->isBrand('BUFFALO Games'));
+        self::assertTrue($query->isBrand('The Buffalo'));
+        self::assertFalse($query->isBrand('Buffalo Bills'));
+        self::assertFalse($query->isBrand(null));
+        self::assertTrue(PuzzleSearchQuery::fromUserInput('cobblehill')->isBrand('Cobble Hill'));
+        self::assertTrue(PuzzleSearchQuery::fromUserInput('Pieces and Peace')->isBrand('Pieces and Peace'));
+        self::assertSame('%b%u%f%f%a%l%o%', $query->brandLetters);
+
+        // The start of a name, a generic word, a number and two letters are no brand
+        self::assertFalse(PuzzleSearchQuery::fromUserInput('buff')->isBrand('Buffalo Games'));
+
+        foreach (['', '%', 'puzzle', 'the', '500', '4005556147090', 'ab'] as $typed) {
+            self::assertSame([], PuzzleSearchQuery::fromUserInput($typed)->brandNames, $typed);
+            self::assertNull(PuzzleSearchQuery::fromUserInput($typed)->brandLetters, $typed);
+        }
+    }
 }

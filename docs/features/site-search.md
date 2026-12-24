@@ -118,7 +118,8 @@ puzzle or player match and is the first item of its group - "Ravensburger" → B
 even when a puzzle is named "Ravensburger" too.
 
 - **Puzzles**: `SearchPuzzle::byUserInput()` (PuzzleTextSearch - hidden puzzles stay hidden). A brand, a piece count or a
-  code may be typed with the name ("summer time trefl 500" - puzzle-names README "Word by word").
+  code may be typed with the name ("summer time trefl 500" - puzzle-names README "Word by word"), and the whole name of a brand finds its
+  puzzles after the names ("A brand alone" there), so "ravensburger" lists what its row in Brands counts.
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.

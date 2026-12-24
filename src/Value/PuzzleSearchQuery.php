@@ -84,6 +84,15 @@ readonly final class PuzzleSearchQuery
          * time 500") - it only adds matches after the ones of the whole text. Null for a text of one word.
          */
         public null|PuzzleSearchWords $words = null,
+        /**
+         * The whole typed text as the name of a brand - the names it may be, written as one word of letters and digits
+         * (PuzzleSearchWord::wholeBrandNames()). Empty when it can be none.
+         *
+         * @var list<string>
+         */
+        public array $brandNames = [],
+        /** LIKE: the letters of the text in their order, see PuzzleSearchWord::$brandLetters */
+        public null|string $brandLetters = null,
     ) {
     }
 
@@ -102,6 +111,7 @@ readonly final class PuzzleSearchQuery
         $isNumber = preg_match('/^[0-9 .\-]+$/', $folded) === 1;
         $digits = $isNumber ? ltrim(preg_replace('/[^0-9]+/', '', $folded) ?? '', '0') : '';
         $part = $isNumber ? $digits : $alnum;
+        $brandNames = PuzzleSearchWord::of($folded)->wholeBrandNames();
 
         return new self(
             folded: $folded,
@@ -122,6 +132,8 @@ readonly final class PuzzleSearchQuery
             looseVariants: self::variantPatterns($variants === [] ? [$folded] : $variants),
             nameVariants: self::variantPatterns($variants),
             words: PuzzleSearchWords::fromFolded($folded),
+            brandNames: $brandNames,
+            brandLetters: $brandNames !== [] ? PuzzleSearchWord::lettersInOrder($alnum) : null,
         );
     }
 
@@ -153,6 +165,15 @@ readonly final class PuzzleSearchQuery
             wordStart: '% ' . $escaped . '%',
             wholeWord: self::wholeWordPattern($folded),
         );
+    }
+
+    /**
+     * Whether the whole typed text is the brand's name - its name is then no code of its puzzles, whatever somebody wrote
+     * into their brand code field
+     */
+    public function isBrand(null|string $brandName): bool
+    {
+        return $brandName !== null && in_array(SearchText::code($brandName), $this->brandNames, true);
     }
 
     public function isEmpty(): bool

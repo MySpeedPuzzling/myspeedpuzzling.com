@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Tests\ChangesPuzzleRecords;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LinksPuzzleArtists;
 use SpeedPuzzling\Web\Value\PiecesRange;
@@ -425,6 +426,90 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
         );
         self::assertSame([], $this->search('sand 6000'));
         self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search('bits and pieces 6000'));
+    }
+
+    /**
+     * "ravensburger" found the few puzzles named so or with "RAVENSBURGER" in their brand code field, "ravensburger 500"
+     * two thousand - a brand typed alone finds its puzzles too, after the names.
+     */
+    public function testABrandAloneFindsItsPuzzlesAfterTheNames(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Trefl Museum');                     // Ravensburger, never solved
+        self::linkArtists(PuzzleFixture::PUZZLE_4000, [ArtistFixture::ARTIST_MILO]);           // Ravensburger, never solved
+        $database->executeStatement("UPDATE artist SET name_key = 'jan trefl' WHERE id = :id", ['id' => ArtistFixture::ARTIST_MILO]);
+        // The brand's name as the brand code: no code - by its brand it is one of the others
+        self::changePuzzleBrandCode(PuzzleFixture::PUZZLE_6000, 'TREFL');                   // Trefl
+        /** @var list<string> $ofTrefl by the most solved, as the site's best match orders equal ranks */
+        $ofTrefl = $database->fetchFirstColumn(
+            'SELECT p.id FROM puzzle p LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
+             WHERE p.manufacturer_id = :brand AND p.hide_until IS NULL ORDER BY COALESCE(ps.solved_times_count, 0) DESC, p.name, p.id',
+            ['brand' => ManufacturerFixture::MANUFACTURER_TREFL],
+        );
+        self::assertGreaterThan(1, count($ofTrefl));
+        self::assertContains(PuzzleFixture::PUZZLE_6000, $ofTrefl);
+
+        $expected = [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_4000, ...$ofTrefl];
+
+        foreach (['trefl', 'TREFL', ' Tréfl '] as $typed) {
+            self::assertSame($expected, $this->search($typed), $typed);
+            self::assertSame(count($expected), $this->searchPuzzle->countByUserInput(null, $typed, PiecesRange::any(), null), $typed);
+        }
+
+        // Only the whole name - half of it is still a search for a name
+        self::assertSame([PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_4000], $this->search('tref'));
+        self::assertSame([PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_4000], $this->search('refl'));
+    }
+
+    public function testABrandAloneIsFoundHoweverItsNameIsWritten(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        self::renamePuzzle(PuzzleFixture::PUZZLE_6000, 'Meadow');
+        $cases = [
+            // [found by, not found by]
+            'Buffalo Games' => [['buffalo', 'buffalogames', 'buffalo games'], ['buffal', 'games', 'game']],
+            'Villager Puzzles' => [['villager', 'Villagér'], ['puzzles', 'puzzle']],
+            'The Zorbas' => [['zorbas'], ['the', 'zorba']],
+            'Cobble Hill' => [['cobblehill', 'cobble-hill', 'cobble hill'], ['cobble', 'hill']],
+            "D'Toys" => [['dtoys', 'd’toys', 'd-toys'], ['toys']],
+            'Søstrene' => [['sostrene', 'søstrene'], ['sostren']],
+            'M.I.C.' => [['mic', 'm.i.c.'], ['mi']],
+            'やのまん' => [['やのまん'], ['やのま']],
+            // A number is a piece count or a code, two letters no name
+            '1000' => [[], ['1000 ', '1,000']],
+            'Zq' => [[], ['zq']],
+        ];
+
+        foreach ($cases as $brand => [$finds, $findsNot]) {
+            $database->executeStatement(
+                'UPDATE manufacturer SET name = :name WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)',
+                ['name' => (string) $brand, 'id' => PuzzleFixture::PUZZLE_6000],
+            );
+
+            foreach ($finds as $typed) {
+                self::assertContains(PuzzleFixture::PUZZLE_6000, $this->search($typed), "{$typed} for {$brand}");
+            }
+
+            foreach ($findsNot as $typed) {
+                self::assertNotContains(PuzzleFixture::PUZZLE_6000, $this->search($typed), "{$typed} for {$brand}");
+            }
+        }
+    }
+
+    /**
+     * "Arrow Puzzles" and "Arrow Games", or an unapproved double of a brand: the one with the most puzzles
+     */
+    public function testOfTwoBrandsNamedSoTheBiggerOneIsMeant(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE manufacturer SET name = 'Zorbas Games' WHERE id = :id", ['id' => ManufacturerFixture::MANUFACTURER_UNAPPROVED]);
+        $database->executeStatement("UPDATE manufacturer SET name = 'Zorbas Puzzles' WHERE id = :id", ['id' => ManufacturerFixture::MANUFACTURER_TREFL]);
+        $database->executeStatement('UPDATE puzzle SET manufacturer_id = :brand WHERE id = :id', ['brand' => ManufacturerFixture::MANUFACTURER_UNAPPROVED, 'id' => PuzzleFixture::PUZZLE_9000]);
+
+        $found = $this->search('zorbas');
+
+        self::assertContains(PuzzleFixture::PUZZLE_6000, $found);
+        self::assertNotContains(PuzzleFixture::PUZZLE_9000, $found);
     }
 
     public function testAnArtistMayBeTypedWithThePieceCount(): void

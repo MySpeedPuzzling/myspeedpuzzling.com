@@ -117,7 +117,7 @@ use Symfony\Component\Validator\Constraints\Type;
                 'sort' => new QueryParameter(
                     key: 'sort',
                     schema: ['type' => 'string', 'enum' => PuzzleSearchCriteria::VALID_SORTS, 'default' => 'most-solved'],
-                    description: 'Sort order, most-solved by default (also with a query). best-match: how well "query" matched - the exact barcode or identification number, a whole name, a name starting with it, a word starting with it, a name containing it, a part of a code, then puzzles matched word by word (a name with the brand, piece count or code: "summer time 500") - then most solved; without a query the same as most-solved. easiest and hardest (by difficulty score) are members-only: 403 for a non-member or a client_credentials token.',
+                    description: 'Sort order, most-solved by default (also with a query). best-match: how well "query" matched - the exact barcode or identification number, a whole name, a name starting with it, a word starting with it, a name containing it, a part of a code, then puzzles matched word by word (a name with the brand, piece count or code: "summer time 500"), last the puzzles of a brand when query is its whole name ("trefl") - then most solved; without a query the same as most-solved. easiest and hardest (by difficulty score) are members-only: 403 for a non-member or a client_credentials token.',
                     constraints: [new Choice(choices: PuzzleSearchCriteria::VALID_SORTS)],
                 ),
                 'difficulty' => new QueryParameter(

@@ -97,29 +97,6 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
     outline-offset: -2px;
 }
 
-// --- "Show N more" under a board --------------------------------------------------------------------------------------
-
-.lb-show-more {
-    display: flex;
-    justify-content: center;
-    margin: .75rem 0 2rem;
-
-    .lb-show-more-button {
-        // The coral ink like the gap row's button (#fe696a on white is 2.8:1)
-        --cz-btn-color: #{$lb-window-link};
-        --cz-btn-border-color: #{$lb-window-link};
-        --cz-btn-hover-color: #{$white};
-        --cz-btn-active-color: #{$white};
-        --cz-btn-hover-bg: #{$lb-window-link};
-        --cz-btn-hover-border-color: #{$lb-window-link};
-        --cz-btn-active-bg: #{$lb-window-link};
-        --cz-btn-active-border-color: #{$lb-window-link};
-        min-height: 44px;
-        padding-left: 1.25rem;
-        padding-right: 1.25rem;
-    }
-}
-
 // --- Position line ---------------------------------------------------------------------------------------------------
 
 .lb-position {

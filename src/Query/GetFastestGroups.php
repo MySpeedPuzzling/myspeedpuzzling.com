@@ -172,6 +172,7 @@ player_data AS (
                 'player_code', p.code,
                 'player_country', p.country,
                 'player_avatar', p.avatar,
+                'anonymous_slot', player_elem.player ->> 'anonymous_slot',
                 'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')},
                 'skill_tier', ps_member.skill_tier,
                 'ranking_opted_out', COALESCE(p.ranking_opted_out, false)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -67,9 +68,45 @@ final class RecordsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/pairs/1000-pieces');
 
         self::assertResponseIsSuccessful();
-        $ownRows = $crawler->filter('tr.table-active-player');
+        $ownRows = $crawler->filter('tr.is-own');
         self::assertGreaterThan(0, $ownRows->count());
-        self::assertStringContainsString('/en/result/' . PuzzleSolvingTimeFixture::TIME_12, (string) $ownRows->first()->filter('a.ps-time-value')->attr('href'));
+        self::assertStringContainsString('/en/result/' . PuzzleSolvingTimeFixture::TIME_12, (string) $ownRows->first()->filter('.times-time a')->attr('href'));
+    }
+
+    public function testEveryRowKeepsACellForEveryColumnHead(): void
+    {
+        $browser = self::createClient();
+
+        $table = $browser->request('GET', '/en/ladder/pairs/1000-pieces')->filter('.times-table');
+
+        self::assertSame('table', $table->attr('role'));
+        $heads = $table->filter('[role="columnheader"]')->each(static fn (Crawler $head): string => $head->attr('aria-label') ?? trim($head->text()));
+        self::assertSame(['#', 'Name', 'Puzzle', 'Details', 'Date', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
+
+        $rows = $table->filter('tr.times-row');
+        self::assertGreaterThan(0, $rows->count());
+        $rows->each(static function (Crawler $row) use ($heads): void {
+            self::assertCount(count($heads), $row->filter('[role="cell"]'));
+        });
+    }
+
+    public function testPeopleNobodyHasClaimedYetAreCountedNotShownWithoutAName(): void
+    {
+        $browser = self::createClient();
+        $slot = static fn (int $number): array => ['player_id' => null, 'player_name' => null, 'anonymous_slot' => 'a:018d0000-0000-0000-0000-00000000000' . $number];
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET puzzling_type = 'team', team = :team WHERE id = :id",
+            [
+                'id' => PuzzleSolvingTimeFixture::TIME_12,
+                'team' => json_encode(['team_id' => null, 'puzzlers' => [['player_id' => PlayerFixture::PLAYER_REGULAR, 'player_name' => null], $slot(1), $slot(2)]], JSON_THROW_ON_ERROR),
+            ],
+        );
+
+        $row = $browser->request('GET', '/en/ladder/groups/1000-pieces')->filter('tr.times-row');
+
+        self::assertCount(1, $row);
+        self::assertCount(1, $row->filter('.times-people .lb-name'));
+        self::assertSame('+2', trim($row->filter('[data-testid="anonymous-more"]')->text()));
     }
 
     /**

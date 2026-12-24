@@ -114,6 +114,18 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
      * "Pending proposal" (Jan, 2026-12-04): a guest sees what the catalogue has now. CHANGE_REQUEST_WITH_IMAGE proposes a
      * new photo of PUZZLE_500_02.
      */
+    public function testTheChosenBrandIsNamedWhenNothingOfItIsLeft(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image&brand=' . ManufacturerFixture::MANUFACTURER_TREFL);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('0 puzzles', $crawler->filter('.filter-place')->text());
+        self::assertStringContainsString('Trefl', $crawler->filter('.filter-pill--chosen')->last()->text());
+        self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_TREFL . '"][selected]'));
+    }
+
     public function testASuggestionWaitingForReviewIsShownToSignedInPlayersOnly(): void
     {
         $browser = $this->client();

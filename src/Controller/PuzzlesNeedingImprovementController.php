@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
 use SpeedPuzzling\Web\Results\BrandNeedingImprovement;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -27,6 +28,7 @@ final class PuzzlesNeedingImprovementController extends AbstractController
 {
     public function __construct(
         readonly private GetPuzzlesNeedingImprovement $getPuzzlesNeedingImprovement,
+        readonly private GetManufacturers $getManufacturers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -75,6 +77,13 @@ final class PuzzlesNeedingImprovementController extends AbstractController
         ], static fn (null|string $value): bool => $value !== null && $value !== '');
 
         $brands = $this->getPuzzlesNeedingImprovement->brands($filter);
+
+        // The chosen brand has nothing left under the other filters: its pill and the list still name it
+        if ($brandId !== null && array_all($brands, static fn (BrandNeedingImprovement $brand): bool => $brand->manufacturerId !== $brandId)) {
+            foreach ($this->getManufacturers->namesAndLogosByIds([$brandId]) as $brand) {
+                $brands[] = new BrandNeedingImprovement($brandId, $brand['name'], 0, $brand['logo']);
+            }
+        }
 
         return $this->render('puzzles_needing_improvement.html.twig', [
             'puzzles' => $this->getPuzzlesNeedingImprovement->page($filter, $pagination->perPage, $pagination->offset()),

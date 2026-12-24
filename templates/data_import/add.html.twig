@@ -25,7 +25,7 @@
     {# Nothing is left to add (everything is on the profile, or added): no talk of a button that is not there #}
     {% set nothing_left = add.nothingLeftToAdd and not add.paused and add.runningBatchId is null %}
     {% set all_added = add.rowsReady == 0 and add.hasAdded and not add.hasNotReady and add.runningBatchId is null %}
-    <h1 class="h3 mb-2">{{ 'data_import.add.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.add.title'|trans }}</h1>
     {% if not nothing_left and not all_added %}
         <p class="text-muted fs-sm">{{ 'data_import.add.intro'|trans }}</p>
     {% endif %}
@@ -60,7 +60,7 @@
     {# --- Ready to add: one number a line, zeros left out --- #}
     <div class="card card-body shadow-sm mb-3" data-testid="import-add-counts"
          data-rows="{{ add.rowsToTake }}" data-later="{{ add.later }}" data-results="{{ add.results }}" data-owned="{{ add.owned }}" data-wish-list="{{ add.wishList }}" data-already-yours="{{ add.alreadyYours }}">
-        <h2 class="h5 mb-2">{{ (nothing_left or all_added ? 'data_import.add.rows_title' : 'data_import.add_review.ready_title')|trans }}</h2>
+        <h2 class="part-title mb-2">{{ (nothing_left or all_added ? 'data_import.add.rows_title' : 'data_import.add_review.ready_title')|trans }}</h2>
         {# A sheet the player just changed is read again in the background: none of its rows is ready - or counted in
            the button - until it is settled (DataImportRowRepository::sqlReadyRows()) #}
         {% if add.sheetsNotSetUp > 0 %}
@@ -134,7 +134,7 @@
         {% set names_player = false %}
         {% set has_coarse = false %}
         <div class="card card-body shadow-sm mb-3" data-testid="import-add-how">
-            <h2 class="h5 mb-1">{{ 'data_import.columns.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.columns.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add_review.how.hint'|trans }}</p>
             <ul class="list-unstyled mb-0" data-testid="import-add-sheets">
                 {% for sheet in sheets %}
@@ -261,7 +261,7 @@
     {# --- The first results as they will look: the first open, the others unfold --- #}
     {% if sample is not empty %}
         <div class="card card-body shadow-sm mb-3" data-testid="import-add-sample">
-            <h2 class="h6 mb-1">{{ 'data_import.add.sample.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.add.sample.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.sample.hint'|trans }}</p>
             {{ include('data_import/_add_row.html.twig', {row: sample|first}) }}
             {% if sample|length > 1 %}
@@ -282,7 +282,7 @@
         <div id="unusual-times" data-controller="data-import-times-frame">
             <turbo-frame id="import-add-times" src="{{ path('data_import_add_times', {importId: import.importId}) }}" loading="lazy" data-testid="import-add-times-frame">
                 <div class="card card-body shadow-sm mb-3">
-                    <h2 class="h6 mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
+                    <h2 class="part-title mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
                     <p class="fs-sm text-muted mb-2">{{ 'data_import.add.times.loading'|trans }}</p>
                     <a href="{{ path('data_import_add_times', {importId: import.importId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center align-self-start" style="min-height: 44px;" data-turbo-frame="_top" rel="nofollow">
                         {{ 'data_import.add.times.open'|trans }}
@@ -304,7 +304,7 @@
     {# --- The same result on several rows: one result or three? --- #}
     {% if equal_groups is not empty %}
         <div class="card card-body shadow-sm mb-3" id="equal-rows" data-testid="import-add-equal">
-            <h2 class="h6 mb-1">{{ 'data_import.add.equal.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.add.equal.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.equal.hint'|trans }}</p>
             <div class="d-flex flex-column gap-3">
                 {% for row in equal_groups %}
@@ -336,7 +336,7 @@
     {# Not while its only line would be a sheet that is being read: the card would be empty #}
     {% if add.hasNotReady and add.undecided + add.needLook + add.needsExactDay + add.notAdded + add.later + (add.sheetsNotSetUp - add.sheetsBeingRead) > 0 %}
         <div class="card card-body shadow-sm mb-3" data-testid="import-add-not-ready">
-            <h2 class="h6 mb-1">{{ 'data_import.add.not_ready.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.add.not_ready.title'|trans }}</h2>
             {{ include('data_import/_not_ready.html.twig', {add: add, import_id: import.importId, daily_limit: daily_limit}) }}
             <p class="fs-sm text-muted mt-1 mb-0">{{ 'data_import.add.not_ready.hint'|trans }}</p>
         </div>

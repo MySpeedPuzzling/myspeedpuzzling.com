@@ -23,7 +23,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-added-page" data-import-flow-screen="added_rows" data-rows="{{ counts.added }}" data-total="{{ total }}" data-selecting="{{ selecting ? '1' : '0' }}">
-    <h1 class="h3 mb-2">{{ 'data_import.added.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.added.title'|trans }}</h1>
     <p class="text-muted fs-sm mb-2">{{ (batch_id is null ? 'data_import.added.intro' : 'data_import.added.intro_batch')|trans({'%number%': counts.added|format_number}) }}</p>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
 

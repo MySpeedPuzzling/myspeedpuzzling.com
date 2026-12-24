@@ -9,7 +9,7 @@
     csrf, group, group_title, is_running, continue, back_to_summary.
 #}
 {% set ready = add.canAdd and add.runningBatchId is null and not add.paused ? add.toAdd : 0 %}
-<h1 class="h3 mb-2">{{ group_title }}</h1>
+<h1 class="page-title mb-2">{{ group_title }}</h1>
 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.pick_the_right_one'|trans, testid: 'import-explain-pick'}, with_context = false) }}
 
 <turbo-frame id="import-puzzle-list-live" data-import-live target="_top">

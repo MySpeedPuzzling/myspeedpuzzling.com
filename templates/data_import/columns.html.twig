@@ -38,7 +38,7 @@
         <input type="hidden" name="back" value="check">
         <input type="hidden" name="q" value="{{ question_place }}">
 
-        <h1 class="h4 mb-3 text-break" data-testid="import-check-question-title">
+        <h1 class="page-title mb-3" data-testid="import-check-question-title">
             {{- ('data_import.columns.question.' ~ question.type)|trans({'%column%': column_name, '%title%': question.examples|first|default('')}) -}}
         </h1>
 
@@ -97,7 +97,7 @@
     {{ include('data_import/_flow_footer.html.twig', {import: import, offer_add: true}, with_context = false) }}
 {% else %}
     {# ---------------------------------------------------------------- The summary ---------------------------------------------------------------- #}
-    <h1 class="h3 mb-3">{{ 'data_import.check.headline'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'data_import.check.headline'|trans }}</h1>
 
     {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: summary.working, revision: revision}) }}
 

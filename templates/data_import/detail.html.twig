@@ -26,7 +26,7 @@
     {% set status = import.status.value %}
 
     {% if import_flow.stage == 'file' %}
-        <h1 class="h4 mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>
+        <h1 class="page-title mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>
     {% if status == 'uploading' %}
         <div class="alert alert-warning fs-sm" data-testid="import-not-finished">
             <p class="mb-2">{{ 'data_import.detail.not_finished'|trans }}</p>
@@ -126,7 +126,7 @@
             {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: live.working, revision: live.revision, pairing: live_pairing|default(true)}) }}
         {% endif %}
         <turbo-frame id="import-detail-live" data-import-live target="_top">
-            <h1 class="h4 mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>
+            <h1 class="page-title mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>
 
             {% if import_flow.stage == 'finished' %}
                 {# Finished: read-only - what it added can be undone below, and it can be gone on with #}

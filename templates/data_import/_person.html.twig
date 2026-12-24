@@ -10,7 +10,7 @@
 <div class="card card-body shadow-sm mb-3" id="person-{{ person.personId }}" data-testid="import-person" data-import-answers-scope
      data-name="{{ person.name }}" data-choice="{{ person.choice.value }}" data-how="{{ person.decidedHow.value }}" data-rows="{{ person.rowsCount }}" data-player="{{ person.playerId }}">
     <div class="d-flex justify-content-between align-items-start gap-2">
-        <h2 class="h5 mb-1 text-break">{% if person.writtenAsPlayer and person.name matches '/^[a-zA-Z0-9]{3,8}$/' %}#{% endif %}{{ person.name }}</h2>
+        <h2 class="part-title mb-1">{% if person.writtenAsPlayer and person.name matches '/^[a-zA-Z0-9]{3,8}$/' %}#{% endif %}{{ person.name }}</h2>
         {{ include('_label.html.twig', {label: 'data_import.people.rows'|trans({'%count%': person.rowsCount}), class: 'flex-shrink-0'}, with_context = false) }}
     </div>
 

@@ -18,13 +18,13 @@
 ]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-layouts-page">
-    <h1 class="h3 mb-2">{{ 'data_import.layouts.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.layouts.title'|trans }}</h1>
     <p class="text-muted fs-sm">{{ 'data_import.layouts.intro'|trans }}</p>
 
     {% for layout in layouts %}
         <div class="card shadow-sm mb-3" data-testid="import-layout" data-layout-id="{{ layout.layoutId }}">
             <div class="card-body">
-                <h2 class="h5 mb-1 text-break" data-testid="import-layout-name">
+                <h2 class="part-title mb-1" data-testid="import-layout-name">
                     {%- if layout.name != '' %}{{ layout.name }}{% else %}{{ 'data_import.layouts.unnamed'|trans }}{% endif -%}
                 </h2>
                 <p class="fs-sm text-muted mb-0" data-testid="import-layout-facts">

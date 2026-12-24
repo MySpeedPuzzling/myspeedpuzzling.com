@@ -20,7 +20,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-not-added-page" data-import-flow-screen="not_added_rows" data-rows="{{ counts.notAdded }}">
-    <h1 class="h3 mb-2">{{ 'data_import.not_added.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.not_added.title'|trans }}</h1>
     <p class="text-muted fs-sm mb-2">{{ 'data_import.not_added.intro'|trans({'%number%': counts.notAdded|format_number}) }}</p>
     {% if counts.notAdded > 0 %}
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_after_add'|trans, testid: 'import-explain-wait'}, with_context = false) }}
@@ -30,7 +30,7 @@
         {# One answer for all rows that say pair or team and name nobody - never one tap per row. First: it is the
            question one answer settles for the most rows (guided-flow.md §5.10 "ordered by what the player can do") #}
         <div class="card card-body shadow-sm mb-3" id="import-not-added-people" data-testid="import-not-added-people" data-rows="{{ people_rows }}">
-            <h2 class="h6 mb-1">{{ 'data_import.not_added.people.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.not_added.people.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.not_added.people.hint'|trans({'%number%': people_rows|format_number}) }}</p>
             <form action="{{ path('data_import_not_added_people', {importId: import.importId}) }}" method="post">
                 <input type="hidden" name="_token" value="{{ csrf }}">

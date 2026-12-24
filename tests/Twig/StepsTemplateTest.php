@@ -46,6 +46,26 @@ final class StepsTemplateTest extends KernelTestCase
         self::assertSame('Check: 2 waiting', trim($page->filter('.step-row__waits a')->text()));
     }
 
+    public function testAWizardHasNoLinksButStillShowsWhichStepsAreAhead(): void
+    {
+        $page = new Crawler(self::getContainer()->get(Environment::class)->render('event_wizard/_steps.html.twig', [
+            'items' => [
+                ['label' => 'Basics', 'url' => '/basics', 'done' => true],
+                ['label' => 'Extras', 'url' => '/extras', 'done' => false],
+                ['label' => 'Puzzles', 'url' => '/puzzles', 'done' => false],
+                ['label' => 'Review', 'url' => null, 'done' => false],
+            ],
+            'position' => 3,
+            'hook' => 'event-wizard',
+            'part' => 'progress',
+        ]));
+        $steps = $page->filter('.step-row__step');
+
+        self::assertCount(0, $page->filter('a'), 'A tap beside a field would throw away what was typed');
+        self::assertSame([false, false, false, true], $steps->each(static fn (Crawler $step): bool => str_contains((string) $step->attr('class'), 'is-closed')));
+        self::assertSame('Step 2 of 4, Extras, later', $steps->eq(1)->filter('[role="img"]')->attr('aria-label'));
+    }
+
     private function steps(): Crawler
     {
         return $this->page()->filter('.step-row__step');

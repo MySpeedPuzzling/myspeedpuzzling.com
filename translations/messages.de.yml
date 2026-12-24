@@ -6021,6 +6021,7 @@ round_registration:
         checkbox: "Ich verstehe, dass diese Anmeldungen gelöscht werden"
         who: "wer in dieser Runde ist"
     places_taken: "%taken% von %capacity% Plätzen belegt"
+    full: "Ausgebucht"
 
 competition_registration:
   status:

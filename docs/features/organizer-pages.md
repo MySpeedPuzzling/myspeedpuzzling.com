@@ -392,7 +392,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 | Part | Use it for |
 |---|---|
-| `_steps.html.twig` | the steps: a column from 992 px, "Step 2 of 6" with a bar below it; a done step is a link |
+| `_steps.html.twig` | the steps in the shared look (`docs/design-system/progress.md` "Steps"): a column from 992 px, below it the row of circles with "Step 2 of 6". A step that can be opened is a link in the column; the circles are not links, a tap beside a field would throw away what was typed |
 | `wz-q` (`wz-q-head` > `wz-q-title`, `wz-q-help`; `wz-q-body`) | one question group per card; `wz-q--wide` = its choices need the whole width |
 | `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
@@ -406,7 +406,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 - **No cards inside cards:** choices inside a question card are flat (a border only). Only where the choices are the page
   itself ("What do you want to add?", the ways to bring teams) does each carry the card's shadow.
 - A required answer is marked "* Required" at its label and refused in our words at the field (`novalidate` on the form),
-  all missing ones at once. A step left out on the way says "later" and leaves a gap in the phone's bar.
+  all missing ones at once. A step left out on the way says "later" and has no tick.
 - `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
   with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
 - Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.

@@ -882,6 +882,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-variant-numeric: tabular-nums;
 }
 
+// The bar the Results desk still draws itself; everything else has the shared one (_progress.html.twig)
 .mng-progress-bar {
     display: block;
     height: .3125rem;

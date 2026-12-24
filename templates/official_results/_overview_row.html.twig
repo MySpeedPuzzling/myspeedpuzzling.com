@@ -41,11 +41,10 @@
     <div class="mng-row-work{{ item.toCome and phase in ['empty', 'open'] and not advances ? ' mng-row-work--quiet' }}">
         <div>
             {% if not item.state %}<span class="mng-pill" data-overview-when="empty">{{ 'event_manage.round.state.none'|trans }}</span>{% endif %}
-            {% set percent = item.entries > 0 ? min(100, (item.withResult / item.entries * 100)|round) : 0 %}
             {% set in_progress = item.toCome ? 'partly' : 'open partly' %}
             <span class="mng-progress" data-overview-when="{{ in_progress }}"{{ phase in in_progress|split(' ') ? '' : ' hidden' }}>
                 <span data-overview-field="results">{{ 'league_manage.night.entered'|trans({'%done%': item.withResult, '%total%': item.entries}) }}</span>
-                <span class="mng-progress-bar" aria-hidden="true"><span style="width: {{ percent }}%" data-overview-progress></span></span>
+                {{ include('_progress.html.twig', {percent: item.entries > 0 ? item.withResult / item.entries * 100 : 0, small: true, fill: {'data-overview-progress': ''}}, with_context = false) }}
             </span>
             <span class="mng-pill mng-pill--warn" data-overview-when="entered" data-overview-published="false"{{ phase != 'entered' ? ' hidden' }}>{{ 'event_manage.round.state.entered'|trans }}</span>
             <span class="mng-pill mng-pill--warn" data-overview-when="incomplete" data-overview-field="missing" data-overview-published="true"{{ phase != 'incomplete' ? ' hidden' }}>{{ 'league_manage.night.published_missing'|trans({'%count%': max(1, item.entries - item.withResult)}) }}</span>

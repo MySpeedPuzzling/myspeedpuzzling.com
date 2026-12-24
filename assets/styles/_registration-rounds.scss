@@ -398,9 +398,30 @@
     display: none;
 }
 
+// A round in the list: on a phone its marks stand under its words, the arrow stays at the right edge
+.rr-row {
+    @include media-breakpoint-down(md) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+
+        > .mng-row-aside {
+            grid-row: 2;
+            grid-column: 2;
+        }
+    }
+}
+
+.rr-row-arrow {
+    color: $mng-muted;
+
+    @include media-breakpoint-down(md) {
+        grid-row: 1;
+        grid-column: 3;
+    }
+}
+
 .rr-progress {
     max-width: 16rem;
-    height: 6px;
     margin-top: .375rem;
 }
 

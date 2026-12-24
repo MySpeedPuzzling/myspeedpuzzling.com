@@ -65,7 +65,7 @@ final class LeagueAwardsNightTest extends WebTestCase
 
         return [
             'columns' => $page->filter('table thead th')->count(),
-            'texts' => $page->filter('[data-league-state], .lg-progress-step, [data-league-fact], table, [data-league-phone-rows]')->each(static fn ($node): string => $node->text()),
+            'texts' => $page->filter('[data-league-state], [data-league-fact], table, [data-league-phone-rows]')->each(static fn ($node): string => $node->text()),
             'json' => $json,
             'embed' => $embed->filter('body')->text(),
         ];

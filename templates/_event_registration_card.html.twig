@@ -13,16 +13,14 @@
         <h3 class="h6 mb-2"><i class="bi bi-ticket-perforated me-1"></i>{{ 'competition_registration.card.title'|trans }}</h3>
 
         {% if registration.capacity %}
-            <div class="d-flex flex-wrap justify-content-between gap-1 small text-muted mb-1">
-                <span>{{ 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}) }}</span>
-                {# Where people choose their rounds everybody waits for a round, and is told their place there #}
-                {% if registration.waitlistedCount > 0 and not registration.choice %}
-                    <span>{{ 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) }}</span>
-                {% endif %}
-            </div>
-            <div class="progress mb-2" style="height: 6px;" role="progressbar" aria-label="{{ 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}) }}" aria-valuenow="{{ registration.spotsTaken }}" aria-valuemin="0" aria-valuemax="{{ registration.capacity }}">
-                <div class="progress-bar {{ registration.isFull ? 'bg-danger' : 'bg-success' }}" style="width: {{ registration.takenPercent }}%"></div>
-            </div>
+            {# Where people choose their rounds everybody waits for a round, and is told their place there: no note #}
+            {{ include('_progress.html.twig', {
+                name: 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}),
+                number: registration.isFull ? 'round_registration.full'|trans : '',
+                percent: registration.takenPercent,
+                note: registration.waitlistedCount > 0 and not registration.choice ? 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) : '',
+                class: 'mb-2',
+            }, with_context = false) }}
         {% else %}
             <p class="small text-muted mb-2">{{ 'competition_registration.card.registered_count'|trans({'%count%': registration.spotsTaken}) }}</p>
         {% endif %}

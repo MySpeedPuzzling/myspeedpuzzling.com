@@ -76,19 +76,19 @@
     position: relative;
     padding-bottom: .5rem;
 
-    // The way from one step to the next
+    // The way from one circle (34 px, in the middle of its line of 2.25rem) to the next
     &:not(:last-child)::before {
         position: absolute;
-        top: 2rem;
-        bottom: -.25rem;
-        left: .8125rem;
+        top: calc(1.125rem + 17px);
+        bottom: calc(17px - 1.125rem);
+        left: 16px;
         width: 2px;
-        background: $mng-edge;
+        background: $edge;
         content: '';
     }
 
     &.is-done:not(:last-child)::before {
-        background: $mng-ok;
+        background: $primary;
     }
 }
 
@@ -121,36 +121,6 @@ a.wz-step-line {
     font-weight: 400;
 }
 
-.wz-step-mark {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid $gray-500;
-    border-radius: 50%;
-    background: $white;
-    color: $mng-muted;
-    font-size: .8125rem;
-    font-weight: 600;
-
-    .is-done & {
-        border-color: $mng-ok-soft;
-        background: $mng-ok-soft;
-        color: $mng-ok;
-    }
-
-    .is-current & {
-        border-color: $mng-ink;
-        background: $mng-ink;
-        color: $white;
-    }
-}
-
-// A phone and a tablet: one line and a bar
 .wz-progress {
     margin-bottom: 1rem;
 
@@ -165,39 +135,6 @@ a.wz-step-line {
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
-}
-
-.wz-progress-line {
-    display: flex;
-    gap: .75rem;
-    justify-content: space-between;
-    color: $mng-muted;
-    font-size: .875rem;
-
-    > :last-child {
-        min-width: 0;
-        color: $mng-ink;
-        font-weight: 600;
-        text-align: right;
-        overflow-wrap: anywhere;
-    }
-}
-
-.wz-progress-bar {
-    display: flex;
-    gap: .25rem;
-    margin-top: .5rem;
-
-    > span {
-        flex: 1;
-        height: .3125rem;
-        border-radius: 1rem;
-        background: $gray-400;
-
-        &.is-done {
-            background: $mng-ink;
-        }
-    }
 }
 
 // ---- A question: what is asked, and its answer --------------------------------------------------------------------------

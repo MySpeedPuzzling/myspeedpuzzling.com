@@ -105,9 +105,11 @@ $step-inset: ($step-hit - $step-mark) * .5;
     display: flex;
     flex: 1 1 auto;
     align-items: center;
+    min-width: 0;
 
+    // With seven steps on the smallest phone the targets give way a little, never the circles
     &:last-child {
-        flex: none;
+        flex: 0 1 auto;
     }
 
     // The way to the next step
@@ -128,9 +130,10 @@ $step-inset: ($step-hit - $step-mark) * .5;
 .step-row__hit {
     position: relative;
     display: grid;
-    flex: none;
+    flex: 0 1 auto;
     place-items: center;
     width: $step-hit;
+    min-width: $step-mark;
     height: $step-hit;
     text-decoration: none;
 

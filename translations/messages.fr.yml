@@ -6078,6 +6078,7 @@ round_registration:
         checkbox: "Je comprends que ces inscriptions seront supprimées"
         who: "voir qui est dans cette manche"
     places_taken: "%taken% places prises sur %capacity%"
+    full: "Complet"
 
 competition_registration:
   status:

@@ -9,6 +9,14 @@ paths:
 Loaded when you edit the message catalogues. 6 locales: en (source), cs, de, es, fr, ja. Every key a job introduces
 exists in all six before the PR / feature request is done (skill `missing-translations` checks at scale).
 
+**How we speak to the reader:** in everything a player sees we say **du** in German and **ty** in Czech (Jan, 2026-12): small
+letters ("du", "dein"), the imperative as people say it ("suche", never "such"). Two people and more (a pair, a team, a
+league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader's gender ("puzzle, která máš složená", not
+"jsi složil"); another player's action has both ("půjčil(a)"). **Formal stay** ("Sie" / "vy"): e-mails, legal texts,
+the organisers' and admin pages. A page both use (event page, registration, printed slips) speaks to the player. "Sie" and "Ihr"
+often mean "they" and "their": read the sentence, never search and replace. Not changed yet: online competitions
+(`compete`, `online_*`, `live_results` …), and in Czech the import (`data_import`, `import_guide`, `unlisted_puzzles`).
+
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 
 - **Never "suspicious"** in anything a person reads - "Needs verification" / "Awaiting verification" (results.md, time verification).

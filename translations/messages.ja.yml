@@ -2847,7 +2847,6 @@ badges:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "今年のスピードパズリングイベントが始まります！競争相手を知るための統計をお届けします。提示されるすべての統計は、可能な限り関連性を保つため、過去3か月の500ピースパズルのみです。同じパズルを複数回解いた場合、最速のもののみを取ります！<a href=\"%link%\">設定</a>でWJPCアカウントとプロフィールを接続してください。個人カテゴリーの競技者のみ。"
   "connected_participants": "接続済み参加者"
   "not_connected_participants": "参加者"
   "puzzle_solved": "解いたパズル"
@@ -2855,12 +2854,6 @@ badges:
   "fastest": "最速"
   "no_participant_matches_filters": "検索クエリに一致する参加者がいません"
   "filter_by_name": "名前で検索"
-"competition_connection":
-  "meta":
-    "title": "%competitionName%アカウント接続"
-  "title": "%competitionName%アカウント接続"
-  "back_to_competition": "競技会に戻る"
-  "description": "競技会アカウントをMySpeedPuzzlingプロフィールと接続し、他の参加者と比べてどの位置にいるかを確認しましょう。統計を関連性のあるものにするため、過去3か月の500ピースパズルのみを統計に含めます。同じパズルを複数回解いた場合、最速のもののみを取ります！"
 "added_time_recap":
   title: "パズル完成！"
   "add_time": "新しいタイムを追加"
@@ -2894,7 +2887,6 @@ badges:
   "pieces": "ピース"
   "group_puzzlers": "一緒にパズルした人"
 "global_search":
-  "info": "新しい検索へようこそ！パズル名、ean、またはコードで検索。プレイヤーを名前またはコードで検索。フィードバックをお聞かせください。"
   "no_player_found": "プレイヤーが見つかりません :-("
   "no_puzzle_found": "パズルが見つかりません :-("
   "show_all_puzzles": "%count%件の結果をすべて表示"

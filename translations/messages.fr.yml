@@ -2611,7 +2611,6 @@ competition_referees:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "L'événement Speed Puzzling de l'année est là ! Nous vous apportons quelques statistiques pour que vous puissiez apprendre à connaître contre qui vous allez concourir. Toutes les statistiques présentées sont des puzzles de 500 pièces des 3 derniers mois seulement, pour s'assurer qu'elles sont aussi pertinentes que possible. Si vous avez résolu le même puzzle plusieurs fois, nous ne prenons que le plus rapide ! Connectez votre profil avec votre compte WJPC dans <a href=\"%link%\">les réglages</a>. Seulement pour les concurrents dans la catégorie individuelle."
   "connected_participants": "Participants connectés"
   "not_connected_participants": "Participants"
   "puzzle_solved": "Puzzle résolu"
@@ -2619,12 +2618,6 @@ competition_referees:
   "fastest": "Record"
   "no_participant_matches_filters": "Aucun participant ne correspond à la requête de recherche"
   "filter_by_name": "Rechercher par nom"
-"competition_connection":
-  "meta":
-    "title": "Connexion de compte %competitionName%"
-  "title": "Connexion de compte %competitionName%"
-  "back_to_competition": "Retour à la compétition"
-  "description": "Connectez votre compte de compétition avec le profil MySpeedPuzzling et découvrez votre position contre les autres participants. Pour rendre les statistiques pertinentes, nous ne prenons que les puzzles de 500 pièces des 3 derniers mois dans les statistiques. Si vous avez résolu le même puzzle plusieurs fois, nous ne prenons que le plus rapide !"
 "added_time_recap":
   title: "Puzzle terminé !"
   "add_time": "Ajouter nouveau temps"
@@ -2686,7 +2679,6 @@ competition_referees:
     "skill_progress": "{1}Encore 1 puzzle qualifiant pour votre niveau de compétence|[0,Inf[Encore %count% puzzles qualifiants pour votre niveau de compétence"
     "skill_soon": "Votre niveau de compétence s'affichera d'ici 15 minutes"
 "global_search":
-  "info": "Bienvenue nouvelle recherche ! Recherchez par nom de puzzle, ean ou code. Recherchez un joueur par nom ou code. Veuillez nous faire part de vos commentaires."
   "no_player_found": "Aucun joueur trouvé :-("
   "no_puzzle_found": "Aucun puzzle trouvé :-("
   "show_all_puzzles": "Voir %count% résultat|Voir les %count% résultats"
@@ -8532,7 +8524,7 @@ favorite_puzzlers:
     "title": "Est-ce vous ?"
     "question": "%player% dit que vous êtes « %guest% » - un invité sans compte dans les résultats que vous avez réalisés ensemble."
     "see_profile": "Voir son profil"
-    "explain": "Si vous confirmez, ces %count% résultats font partie de votre historique et « l'invité » devient vous. Si ce n'est pas vous, refusez - rien ne change et personne n'en est informé."
+    "explain": "Si vous confirmez, ce résultat fait partie de votre historique et « l'invité » devient vous. Si ce n'est pas vous, refusez - rien ne change et personne n'en est informé.|Si vous confirmez, ces %count% résultats font partie de votre historique et « l'invité » devient vous. Si ce n'est pas vous, refusez - rien ne change et personne n'en est informé."
     "accept": "Oui, c'est moi"
     "decline": "Non, ce n'est pas moi"
     "already_accepted": "Vous avez confirmé. Les résultats font partie de votre historique."

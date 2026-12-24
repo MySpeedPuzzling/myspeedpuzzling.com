@@ -82,21 +82,6 @@
       opacity: 1;
     }
   }
-
-  // video item
-  &.video-item::after {
-    transform: none;
-    border-radius: 50%;
-    background-color: $gallery-video-indicator-bg;
-    color: $gallery-video-indicator-color;
-    font: {
-      size: $gallery-video-indicator-font-size;
-      weight: 700;
-    }
-    opacity: 1;
-    box-shadow: $gallery-video-indicator-box-shadow;
-    content: '\e969';
-  }
 }
 .lg-backdrop { z-index: $zindex-lightbox-backdrop; }
 .lg-outer { z-index: $zindex-lightbox-content; }

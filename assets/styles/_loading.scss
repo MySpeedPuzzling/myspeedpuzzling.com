@@ -67,6 +67,16 @@ $loading-slow: 10s;
     .ls-bar + .ls-bar { margin-top: .4375rem; }
 }
 
+// A list somebody filters or sorts (rows and their number): the old rows stay and fade once the answer takes a second.
+// The Live component carries aria-busy while it asks; "Show more" only adds rows, so then nothing fades.
+@keyframes ls-fade {
+    to { opacity: .5; }
+}
+
+[data-controller~="live"][aria-busy="true"]:not(:has([data-show-more-wheel]:not(.d-none))) .ls-list {
+    animation: ls-fade .2s $loading-wait forwards;
+}
+
 // Over the last of the shapes, so nothing moves when they come
 .ls-words {
     display: flex;

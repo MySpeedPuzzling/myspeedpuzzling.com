@@ -30,7 +30,7 @@
             {%- if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ difficulty_icon(difficulty_data[puzzle.puzzleId].difficultyTier ?? null, false, 16) }} {% endif -%}
             {{- 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif -%}
             {%- if puzzle.imageHidden %} · <span class="ev-round-puzzle-secret-note">{{ (puzzle.pictureWaitsForResults ? 'event_rounds.picture_after_results' : 'event_rounds.picture_hidden')|trans }}</span>{% endif -%}
-            {%- if results_url|default(null) and not puzzle.imageHidden %} · <a class="ev-round-puzzle-page" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-round-puzzle-page>{{ 'event_results.puzzle_page'|trans }}</a>{% endif -%}
+            {%- if results_url|default(null) and not puzzle.imageHidden %} · <a class="ev-round-puzzle-page text-nowrap" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-round-puzzle-page>{{ 'event_results.puzzle_page'|trans }}</a>{% endif -%}
         </span>
         {%- if not puzzle.imageHidden -%}
             {%- set badges = include('puzzle/_badges.html.twig', {puzzle_id: puzzle.puzzleId})|trim -%}

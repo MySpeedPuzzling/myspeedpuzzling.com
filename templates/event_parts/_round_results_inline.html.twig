@@ -20,7 +20,7 @@
 
     <div id="round-{{ round.id }}" class="ev-results-round" data-round-status="{{ item.status.value }}">
         <p class="ev-round-meta ev-results-round-meta">
-            <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+            {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
             {{ include('_label.html.twig', {label: ('competition.round.category.' ~ round.category.value)|trans, attributes: {'data-round-category': round.category.value}}, with_context = false) }}
             {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
             {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
@@ -61,9 +61,6 @@
                         {{ 'online_broadcast_watch.title'|trans -}}
                     </a>
                 {% endif %}
-                {% if item.analyticsStudioUrl %}
-                    <a href="{{ item.analyticsStudioUrl }}" rel="nofollow" data-analytics-studio-link>{{ 'analytics_studio.link'|trans }}</a>
-                {% endif %}
                 {% if item.addTimeUrl %}
                     <a href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
                 {% endif %}
@@ -71,27 +68,17 @@
                 {% if page.officialResultsLink and not unofficial_label %}
                     <a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener">{{ (page.officialResults is null ? 'round_results.official_results' : 'round_results.official.organiser_results')|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
                 {% endif %}
+                {#- For commentators: quiet, after what everybody comes for -#}
+                {% if item.analyticsStudioUrl %}
+                    <a class="ev-round-link-quiet" href="{{ item.analyticsStudioUrl }}" rel="nofollow" data-analytics-studio-link>{{ 'analytics_studio.link'|trans }}</a>
+                {% endif %}
             </p>
         {% endif %}
         {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id, online: online, round_over: true}) }}
     </div>
 
     <div class="ev-results-body" data-round-results-inline="{{ item.resultsUrl }}">
-        {% if unofficial_label %}
-            <p class="small mb-3 round-results-unofficial" data-round-unofficial>
-                {{ own_icon('info', 'line', 'bi me-1 text-muted') }}<span class="fw-medium">{{ 'series_pages.round_results.unofficial_label'|trans }}</span>
-                {%- if page.officialResultsLink %}
-                    <span class="text-muted mx-1" aria-hidden="true">·</span><a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener" class="text-nowrap" data-round-official-link>{{ 'round_results.official_results'|trans }}<span aria-hidden="true"> ↗</span></a>
-                {%- endif %}
-            </p>
-        {% endif %}
-
-        {% if organizer_results %}
-            <p class="small mb-3" data-round-organizer-results>
-                <i class="bi bi-trophy me-1 text-muted" aria-hidden="true"></i><span class="fw-medium">{{ 'round_results.official.heading'|trans }}</span>
-                <span class="text-muted mx-1" aria-hidden="true">·</span><span class="text-muted">{{ 'round_results.official.source'|trans }}</span>
-            </p>
-        {% endif %}
+        {{ include('round_results/_whose_times.html.twig', {level: 3}) }}
 
         {#- Revealed by this round, but another round keeps the puzzle secret on the whole site longer - left out until then -#}
         {% for still_secret in page.stillSecret %}
@@ -107,7 +94,7 @@
                 {% set puzzle_results = page.results[puzzle.puzzleId] ?? [] %}
                 {{ include('round_results/_puzzle_card.html.twig', {inline_results: true}) }}
                 {% if puzzle_results is empty %}
-                    <p class="text-muted mb-4">{{ 'round_results.no_results'|trans }}</p>
+                    {{ include('round_results/_no_times.html.twig') }}
                 {% else %}
                     {{ include('round_results/_player_times.html.twig') }}
                 {% endif %}

@@ -48,7 +48,7 @@ final class CompetitionRoundAssumedTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/series/euro-jigsaw-jam-series/ejj-68-february-2026/results/main-round');
         $this->assertResponseIsSuccessful();
 
-        self::assertSame('(Central European Time)', $crawler->filter('[data-round-zone]')->text());
+        self::assertSame('Central European Time', $crawler->filter('[data-round-zone]')->text());
         self::assertSame('Solo', $crawler->filter('[data-round-category]')->text());
     }
 

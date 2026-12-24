@@ -16,7 +16,7 @@
     <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
     <p class="ev-results-preview-of">
         {%- if with_event_name|default(false) and preview.eventName %}<span class="ev-results-preview-event">{{ preview.eventName }}</span>{% endif -%}
-        <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+        {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
     </p>
     {% if preview.isOfficial %}{% set explained = false %}{% for ranking in preview.rankings %}{% if ranking.division is not null or ranking.withoutDivision %}
         <h4 class="ev-results-preview-division" data-results-preview-division="{{ ranking.division is not null ? ranking.division.id : 'none' }}">{{ ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans }}</h4>{% endif %}

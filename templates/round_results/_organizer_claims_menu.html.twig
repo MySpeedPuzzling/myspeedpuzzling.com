@@ -16,11 +16,14 @@
     <button class="btn btn-link btn-xs text-muted p-0 px-1" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'event_result_claim.organizer_menu'|trans }}">
         <i class="bi bi-three-dots" aria-hidden="true"></i>
     </button>
-    <ul class="dropdown-menu dropdown-menu-end">
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'event_result_claim.organizer_menu'|trans}, with_context = false) }}>
         {%- for claimer in claimers %}
         <li>
-            <a class="dropdown-item text-danger" href="{{ path('event_result_claim_remove', {timeId: result.timeId, playerId: claimer.playerId}) }}" data-turbo-frame="modal-frame" data-testid="event-result-remove-link" rel="nofollow">
-                {{- (result.players|length == 1 ? 'event_result_solo.remove_button' : 'event_result_claim.remove.button')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}) -}}
+            <a class="dropdown-item action-list-danger" href="{{ path('event_result_claim_remove', {timeId: result.timeId, playerId: claimer.playerId}) }}" data-turbo-frame="modal-frame" data-testid="event-result-remove-link" rel="nofollow">
+                {{- include('action_list/_line.html.twig', {
+                    icon: 'bi-person-x',
+                    label: (result.players|length == 1 ? 'event_result_solo.remove_button' : 'event_result_claim.remove.button')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}),
+                }, with_context = false) -}}
             </a>
         </li>
         {%- endfor %}

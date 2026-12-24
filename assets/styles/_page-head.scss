@@ -273,6 +273,13 @@
     @include heading-hyphens;
 }
 
+// "Participants 6"
+.part-count {
+    color: $text-soft;
+    font-weight: $font-weight-normal;
+    font-variant-numeric: tabular-nums;
+}
+
 .part-head-note {
     margin: .125rem 0 0;
     color: $text-soft;

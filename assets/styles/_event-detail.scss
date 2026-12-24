@@ -166,11 +166,13 @@
     }
 }
 
+// The name of a part, as in _part_head.html.twig
 .ev-detail-section-title {
-    margin: 0 0 .5rem;
+    margin: 0 0 .75rem;
     color: $ev-ink;
-    font-size: 1.125rem;
-    font-weight: 600;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 }
 
 // The facts as a strip on phones; the side column has them from 992 px

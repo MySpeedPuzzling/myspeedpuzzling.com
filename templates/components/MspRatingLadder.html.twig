@@ -135,7 +135,7 @@
             {{ include('_nothing_here.html.twig', {
                 rows: 'people',
                 short: true,
-                title: 'leaderboards.rating.empty_country'|trans({'%country%': this.activeCountry.name|upper|country_name}),
+                title: 'leaderboards.empty_country'|trans({'%country%': this.activeCountry.name|upper|country_name}),
                 button: clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
             }, with_context = false) }}
         {% else %}

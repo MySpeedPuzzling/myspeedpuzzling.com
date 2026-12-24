@@ -37,7 +37,6 @@ final class LabelGuardTest extends TestCase
         'competition/_round_badge_field.html.twig' => [1, self::ROUND],
         'competitor_page/_round.html.twig' => [5, 'the state of a round, changed by the live page'],
         'components/ActivityCalendar.html.twig' => [3, 'the colours of the calendar explained'],
-        'components/CompetitionParticipants.html.twig' => [2, self::ROUND],
         'gallery/select.html.twig' => [1, self::COUNT],
         'marketplace/_listing_card.html.twig' => [1, '"Reserved for you" is not decided yet'],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
@@ -53,7 +52,6 @@ final class LabelGuardTest extends TestCase
         'puzzle_detail.html.twig' => [2, self::LINK],
         'puzzle_intelligence/_macros.html.twig' => [4, self::LEVEL],
         'puzzles.html.twig' => [2, self::LINK],
-        'round_results.html.twig' => [1, self::ROUND],
     ];
 
     /** @var array<string, string> class => what it is */

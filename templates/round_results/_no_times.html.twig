@@ -1,0 +1,9 @@
+{#-
+    A puzzle of the round nobody has a time on: "Add my time" stands on its card right above, so words only. One puzzle: the
+    faint list; several: the quiet line under each. Expects the page context (round).
+-#}
+{% if round.puzzles|length == 1 %}
+    {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'round_results.no_results'|trans, text: 'round_results.no_results_text'|trans}, with_context = false) }}
+{% else %}
+    {{ include('_status_line.html.twig', {icon: 'time', text: 'round_results.no_results'|trans, note: 'round_results.no_results_text'|trans, class: 'mb-4'}, with_context = false) }}
+{% endif %}

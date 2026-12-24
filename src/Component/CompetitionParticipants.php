@@ -119,6 +119,29 @@ final class CompetitionParticipants
         }
     }
 
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->roundsFilter = [];
+        $this->firstTryOnly = false;
+    }
+
+    /**
+     * How many filters are on
+     */
+    public function getFiltersOn(): int
+    {
+        return count($this->roundsFilter) + ($this->firstTryOnly ? 1 : 0);
+    }
+
+    /**
+     * Whether anybody has a time to be ordered by - without one the list has no places and no word about them
+     */
+    public function hasAverages(): bool
+    {
+        return array_any($this->connectedParticipants, static fn (ConnectedCompetitionParticipant $participant): bool => $participant->averageTime !== null);
+    }
+
     /**
      * @return list<FilterPill>
      */

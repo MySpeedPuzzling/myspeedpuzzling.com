@@ -194,7 +194,8 @@ order of divisions; a division nobody is ranked in is left out (its chip too, `d
 filtered to it); entries no division holds come last under "Not in a
 division" with their overall places. Chosen over "the first division's tab first" because nobody has to tap to find
 their own division's podium - at 375 px the sections simply follow each other, on a desktop both podiums are on one
-screen. Chips: **By division** (the bare URL, default) · each division (`?division=`, as before - old links keep
+screen. The choices, a button that says the chosen one and the shared list since 2026-12-24 (`_divisions.html.twig`; the organisers
+write the names, so never a switch): **By division** (the bare URL, default) · each division (`?division=`, as before - old links keep
 working) · **All together** (`?division=all`, the one ranking with the "Dev · 1st" chips, unless a division is called
 "all"). A challenge view (`?challenge=`) is unchanged. A round without divisions renders exactly as before
 (`OfficialRoundResultsGoldenTest`). The event and series page's "Latest results" show the **top 3 of each division**

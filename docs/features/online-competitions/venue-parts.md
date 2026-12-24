@@ -1684,10 +1684,110 @@ The seams the three tracks build on; nobody edits the shared files below after A
 (Stub: PR A1 + A2 write here - the stage window of guests, `voices`, `audience`, the page's call layout, "Hear the
 stage", "Listen to the Lounge".)
 
-### As built: S - Spectators
+### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 
-(Stub: PR S writes here - `online_stage_watch`, its gate, `OnlinePeople::forStageWatch()`, the body of
-`assets/online/stage_public_room.js`, the redirects of `online_watch`.)
+Jan's decisions (design/stage-and-broadcast.md §6.1, §7, §9): "Allow spectators" is a switch per event, off by default.
+On = a public watch-only page of the Stage, its cameras played straight from RealtimeKit next to live results; off = no
+public page. No recording, no livestream, no Cloudflare Stream. A spectator's key never reaches the hall.
+
+**The switch is read** (A0 stored it, nothing read it): `OnlineStageSettingsRepository::switchesOf()->spectatorsAllowed`
+by the gate below, both publishers' keys, the phones' settings (`OnlineParticipantSettings::of($round, $spectatorsAllowed)`
+= `settings.studio`, the link "Watch live" on a compete page - the round's own `studio_enabled` is read no more; the
+settings hash folds it in: `OnlineRoundState`, `OnlineAccessLight`, `OnlineRoundSettingsLiveUpdates`) and "Watch live" on
+the event and edition pages (`GetEditionRounds` selects `spectators_allowed` in its rounds statement - no statement more,
+`OnlineWatchLinkTest`; `RoundsTimelineBuilder` links a round only with video + the switch). A change of it is
+`SpectatorsSwitched` (dispatched by `ChangeOnlineStageSettingsHandler` after its commit, `HandledOutsideTransaction`):
+every online round's phones hear `online.settings`, every day's pages `online.stage` (an open page reads again and
+closes), and off also takes everybody out of each day's public stage meeting (`RemoveFromLiveVideo`, the whole scope).
+Each part alone; a failure is a warning, the pages catch up by polling.
+
+**The page** `online_stage_watch` - `/online-souteze/{competitionId}/scena/sledovat`,
+`/{en,de,es,fr,ja}/online-competitions/{competitionId}/stage/watch` - `?day=` a hall scope (the event's days as chips,
+default the day now or next), `?obs=1` the video alone (no bar, side or curtain; transparent). `no-store`, `noindex`, no
+session for a guest. Its reads `…/state`, `…/people` (GET) and `…/token` (POST), all JSON, `no-store`.
+- **Who** (`OnlineStageWatchGate::open()`): a public event (a draft, pending or rejected one: its editors only, told so on
+  the page), "Allow spectators" on, a media server, a day of the event with a round on live video - otherwise
+  `StageWatchDayNotFound`: the page answers 404 with a polite one-thing page (`closed.html.twig`, reason `off` or
+  `no_video`, "Go to the event"; under OBS an empty page), the reads 404 `not_found`.
+- **State** (`StageWatchState`): `OnlineStageView::forPublic()` (no draft, no ids, `guests` and `quiet` empty) filtered
+  by this viewer's people answer - a guest not named to them leaves, a host they blocked keeps the voice as
+  `{kind: host, video: null, hidden: true}`; `round` = the round now's name + clock (`RoundStopwatchState`); `results` =
+  the live board's official and just-finished rows, ≤ 10, names only (a row with somebody not named is left out, places
+  kept); `serverNowMs`. Signed out = one shared answer for 2 s, forgotten with the stage's and the board's generations
+  (200 spectators after a signal = one build); signed in = built for the viewer.
+- **People** (`OnlinePeople::forStageWatch()`, the one method S added there): the guests standing (keyed by their video
+  id, never a participant id) and the hosts, blocks **either way** left out, and **a public page reveals nobody**: a
+  private player has the organiser's name and no picture for everybody, her friends too (`revealed` emptied; hosts named
+  only to themselves).
+- **Key** (`OnlineStageWatchTokenController`): `LiveVideoKeys::stageWatcher()` = a hidden `viewer` of
+  `stage:{event}:{day}` hearing everybody, `s:` + random, called `Guest`. Limits: `online_watch_ip` per address (429 +
+  Retry-After), `ONLINE_WATCH_MAX_SPECTATORS` per meeting (default 200, RealtimeKit's own count through
+  `StudioSpectators::admitToStage()` - the studio's window and lock under the meeting's key) → 409 `stage_full`,
+  `video_unreachable` 503.
+- **Script** `online_stage_watch_controller.js` (lazy, entry `online_watch`): no video before the page is open and shown;
+  `stage_layout.js` decides what is drawn (grid, or the main picture with the others small), `people.js` names it and
+  subscribes nobody it does not know (fail closed); results by `stage_results.js`; Mercure `online.stage` / `online.board`
+  + a 15 s poll, reads spread over 2 s; hidden 60 s = leaves the meeting, shown again = reads and joins; sound needs a tap
+  ("Sound on"), Mute after. Curtain states: connecting, empty, full, lost, unreachable, reconnecting, closed (a 404 of
+  the state closes the page at once). Texts `online_stage_watch.*` in 6 locales (cs/de ty/du).
+
+**Who publishes there** (`assets/online/stage_public_room.js`, A0's empty seam filled): a host on the Stage page (key
+`POST /online-stage/{competitionId}/public-key` `{day}`, `OnlineStagePublicKeyController`, the stage tab's own rights:
+422 `unknown_day`, 409 `spectators_off`) and a guest standing on the stage (`POST /api/compete/{token}/stage/public-key`,
+`ApiStagePublicKeyController`: 409 `spectators_off` / `not_standing`, 403 `video_banned`; `stage_panel.js` tells
+`standingOnStage()` from the stage answer). `joinPublicRoom()` never throws: it mirrors the hall session's own
+publications (`publish` / `unpublish` / `replaceTrack`, mute and unmute) into a second session limited to 1280×720 for a
+host, 640×360 for a guest (the spike: a 720p copy), subscribes to nobody there, and after a refusal or a lost meeting
+asks again every 30 s. Same ids as in the hall (`h:` / `p:`), so the stage answer's refs match.
+
+**Standing ends = out of the meeting, by the server** (review of #1405: a guest who began solving kept mirroring their
+puzzle camera there, where a spectator's key may subscribe to it directly). The page: `stage_panel.js` says
+`standingOnStage(false)` when it unmounts (their round's countdown and start are no screens of it), and a hidden page
+(`pagehide`) leaves the meeting at once, hosts' too (back from the back/forward cache = asked again). The server, never
+relying on a page: **`StageMeetingRemoval::tidy($round)`** - a reconcile, not "remove X", since standing is derived
+(`StageGuests`: the voice, the lounge, the round's clock): every participant member of the day's stage meeting whom
+StageGuests does not show now is deleted there (`RemoveFromLiveVideo` with the stage scope - the hall keeps them; a stale
+second Thank you never takes out somebody standing again). Called after the commit by a host's Thank you
+(`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
+(`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
+and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute, "Mute
+everyone" and closing the lounge (`OnlineModerationActController`), a control-room mute (`OnlineLiveVideoVoiceController`),
+the guest's own microphone off or "Raise hand" (`ApiLoungeVoiceController`); a Done taken back thanks them
+(`LoungeSolvingAgain`). A ban or a take-out and "Allow spectators" off
+delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
+`StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
+refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked
+again once its participant was made, with the day's rounds and lounge read again from the database
+(`LiveVideoKeys::stageGuest()` → `tidy(asItIsNow: true)` → `NotStandingOnStage`, deleted again - a Thank you or a countdown
+while the key was made). A1's guest lifecycle calls `tidy()` wherever it ends a standing too. `StageMeetingRemovalTest`;
+harness cases for the unmount at the countdown and `pagehide`.
+
+**The studio's old addresses**: `online_watch` (`/online-rounds/{roundId}/watch`) → 302 to the round day's stage page
+(`?obs=1` kept) while spectators are allowed, 404 while not; `online_watch_token` → 404 `watch_moved` always (an old page
+open stops asking); `…/watch/people` and `…/watch/puzzle` stay (the control room's puzzle card reads the latter). The
+old template and script stay until the cleanup (docs/TODO.md).
+
+**Known limits**: two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
+count yet; the compete page's "Watch live" still goes through the 302.
+
+**Tests**: `OnlineStageWatchControllerTest` (page, closed, draft, key + cap, old addresses, both publishers' keys),
+`OnlineWatchControllerTest` / `OnlineWatchTokenControllerTest` (the moved addresses, the cap's env and the address
+limit), `OnlineWatchLinkTest`, `SpectatorsSwitchedHandlerTest`, `StageWatchScene` in the Blocklist (host, guest either
+way, results), PrivateProfile (guest + result, also for her friend), Draft and HtmlEscaping canaries, the stage-slide
+secret in `SecretPuzzleRoutesTest`, harness `tests/online-stage-watch-harness.mjs` (`OnlineStageWatchScriptTest`).
+
+**Walked** (2026-12-24, real RealtimeKit on the local stack, headless Chrome with fake camera and microphone): the page
+closed while the switch was off; the host turned "Allow spectators" on in the Online timing card and joined the Stage;
+two spectators (390 px and 1280 px, not signed in) played the host's camera and voice from the public stage meeting; a
+puzzler finished, was asked to the stage from the moderation page and joined - both spectators played host and guest
+side by side, the stage meeting holding exactly those two; the switch turned off closed both pages within 7 s ("The
+stage is closed"), emptied the stage meeting (the hall kept host and guest, the host stayed on air) and a new visit
+answered 404. Mercure was not reachable from the walk's browsers, so that close came from the removal from the meeting
+and the state's 404, not from the push (its topics are the public stopwatch topics). Found on the way and fixed: the
+page's texts were escaped twice (no script ran; the page test now decodes every value), and the closed page kept a
+ticking clock and the last results (`close()` stops reading and hides them). Note for walks: a walk server shares the dev Redis with other worktrees' walks of the same fixture event -
+give it its own Redis databases (`-e REDIS_CACHE_DSN=…/13 -e REDIS_STATE_DSN=…/13`).
 
 ### As built: B - Broadcast
 

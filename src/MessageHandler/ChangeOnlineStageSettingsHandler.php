@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use SpeedPuzzling\Web\Message\SpectatorsSwitched;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
@@ -65,6 +66,11 @@ readonly final class ChangeOnlineStageSettingsHandler
                     $stage->changed($player, $now);
                 }
             }
+        }
+
+        // "Allow spectators" (PR S): the phones, the watch pages and - off - the public stage meetings hear of it after the commit
+        if ($before->spectatorsAllowed !== $after->spectatorsAllowed) {
+            $this->messageBus->dispatch(new SpectatorsSwitched($message->competitionId, $after->spectatorsAllowed), [new DispatchAfterCurrentBusStamp()]);
         }
 
         if ($before->broadcastEnabled !== $after->broadcastEnabled) {

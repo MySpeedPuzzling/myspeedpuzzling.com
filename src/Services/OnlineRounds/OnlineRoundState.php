@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -152,6 +153,7 @@ readonly final class OnlineRoundState
         private LoggerInterface $logger,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
         private NextRoundTaps $nextRoundTaps,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -234,7 +236,8 @@ readonly final class OnlineRoundState
             return null;
         }
 
-        $settings = OnlineParticipantSettings::of($onlineRound);
+        // `studio` = the event's "Allow spectators" (venue-parts.md §3 "As built: S")
+        $settings = OnlineParticipantSettings::of($onlineRound, $this->onlineStageSettingsRepository->switchesOf($round->competition->id->toString())->spectatorsAllowed);
         $asOf = new DateTimeImmutable('@' . intdiv($context->asOfMs, 1000));
         $puzzle = $this->onlineRoundPuzzle->forRound($round->id->toString(), $asOf);
 

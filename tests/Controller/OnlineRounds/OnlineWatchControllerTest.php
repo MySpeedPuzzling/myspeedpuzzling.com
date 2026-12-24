@@ -13,17 +13,19 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
- * `GET /en/online-rounds/{roundId}/watch` (contract phase-1b.md §5 `online_watch`): the public watch page of a round's
- * studio. Who sees it (OnlineWatchGate): anybody for a public event, only its editors for a draft, a pending or a
- * rejected one; a round without online timing has none. No live video = a page saying so. Never indexed, never
- * cached, `?obs=1` the video alone. The Online Test Cup is a draft with its round's video off (OnlineRoundsFixture) -
- * each test publishes it / turns the video on in its own transaction.
+ * `GET /en/online-rounds/{roundId}/watch` (contract phase-1b.md §5 `online_watch`), the round studio's old public watch
+ * page: since "Watch the stage" (venue-parts.md §3 "As built: S") a 302 to the day's stage page while the event allows
+ * spectators (`?obs=1` kept, a saved OBS source keeps working), a 404 while it does not. Who reaches it
+ * (OnlineWatchGate) as before: anybody for a public event, only its editors for a draft, a pending or a rejected one;
+ * a round without online timing has none. Its puzzle card read stays (the control room's card reads it). The page
+ * itself: OnlineStageWatchControllerTest.
  */
 final class OnlineWatchControllerTest extends WebTestCase
 {
@@ -31,6 +33,8 @@ final class OnlineWatchControllerTest extends WebTestCase
 
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string URL = '/en/online-rounds/' . self::ROUND . '/watch';
+    // The day's stage page: the hall scope of the round's day (in the round's zone)
+    private const string STAGE = '~^/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage/watch\?day=hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':\d{4}-\d{2}-\d{2}';
 
     protected function setUp(): void
     {
@@ -44,107 +48,31 @@ final class OnlineWatchControllerTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAnybodyWatchesAPublicRoundsStudio(): void
+    public function testTheStudiosPageMovedToTheStage(): void
     {
         $browser = self::createClient();
         self::publish($this->connection($browser));
         self::turnRoundVideoOn($this->connection($browser));
 
-        $crawler = $browser->request('GET', self::URL);
+        // "Allow spectators" off (the default): no public page
+        $browser->request('GET', self::URL);
+        self::assertResponseStatusCodeSame(404);
 
-        self::assertResponseIsSuccessful();
+        StageWatchScene::allow($browser->getContainer(), true);
+        foreach ([self::URL, '/online-kola/' . self::ROUND . '/sledovat', '/de/online-rounds/' . self::ROUND . '/watch'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(302, $url);
+        }
+
+        $browser->request('GET', self::URL);
+        self::assertMovedToTheStage($browser, '');
         $response = $browser->getResponse();
         self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        self::assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
-        self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertCount(0, $crawler->filter('link[rel="canonical"]'), 'never indexed - no canonical either');
-        // A guest gets no session for it
-        self::assertSame([], $response->headers->getCookies());
+        self::assertSame([], $response->headers->getCookies(), 'a guest gets no session for it');
 
-        $page = $crawler->filter('[data-controller="online-watch"]');
-        self::assertCount(1, $page);
-        self::assertSame('Online Test Cup', trim($crawler->filter('.online-watch-event')->text()));
-        self::assertSame('Online Round', trim($crawler->filter('h1.online-watch-round')->text()));
-        self::assertCount(1, $crawler->filter('.online-watch-curtain'));
-        self::assertCount(1, $crawler->filter('.online-watch-clock'));
-        self::assertCount(0, $crawler->filter('.online-watch-not-public'));
-        self::assertCount(0, $crawler->filter('.online-watch--obs'));
-
-        $urls = self::jsonAttribute($page->attr('data-online-watch-urls-value'));
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/watch/token', $urls['token']);
-        self::assertSame('/-/time', $urls['time']);
-        self::assertSame('/round-stopwatch-state/' . self::ROUND, $urls['state']);
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/watch/puzzle', $urls['puzzle']);
-        self::assertSame('/round-stopwatch/' . self::ROUND, $page->attr('data-online-watch-topic-value'));
-        self::assertSame('false', $page->attr('data-online-watch-obs-value'));
-
-        $stopwatch = self::jsonAttribute($page->attr('data-online-watch-stopwatch-value'));
-        self::assertSame(self::ROUND, $stopwatch['roundId']);
-        self::assertArrayHasKey('asOfMs', $stopwatch);
-
-        $texts = self::jsonAttribute($page->attr('data-online-watch-texts-value'));
-        self::assertSame('Not live yet', $texts['not_live']);
-        self::assertIsArray($texts['watching']);
-        self::assertSame('Secret puzzle', $texts['puzzle_secret']);
-        self::assertArrayHasKey('puzzle_reveal_at', $texts);
-        self::assertArrayHasKey('puzzle_pieces', $texts);
-
-        // The compete page's puzzle card inside the page's controller, empty and hidden until its read answers
-        $card = $page->filter('.online-watch-puzzle > .compete-puzzle--card[data-puzzle-card="card"]');
-        self::assertCount(1, $card);
-        self::assertNotNull($card->attr('hidden'));
-        self::assertSame('', trim($card->filter('[data-puzzle-card="name"]')->text()));
-        self::assertNull($card->filter('[data-puzzle-card="image"]')->attr('src'));
-
-        // The planned start in the round's own zone, named
-        self::assertStringContainsString('Planned start:', $crawler->filter('.online-watch-planned')->text());
-        self::assertStringContainsString('Central European', $crawler->filter('.online-watch-planned')->text());
-    }
-
-    public function testEveryLanguageHasTheRoute(): void
-    {
-        $browser = self::createClient();
-        self::publish($this->connection($browser));
-        self::turnRoundVideoOn($this->connection($browser));
-
-        foreach (['/online-kola/' . self::ROUND . '/sledovat', '/de/online-rounds/' . self::ROUND . '/watch', '/ja/online-rounds/' . self::ROUND . '/watch'] as $url) {
-            $crawler = $browser->request('GET', $url);
-            self::assertResponseIsSuccessful($url);
-            self::assertCount(1, $crawler->filter('[data-controller="online-watch"]'), $url);
-        }
-    }
-
-    public function testNoLiveVideoIsAPageSayingSo(): void
-    {
-        $browser = self::createClient();
-        self::publish($this->connection($browser));
-
-        // The round's video is off
-        $crawler = $browser->request('GET', self::URL);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'No live video for this round');
-        self::assertCount(0, $crawler->filter('[data-controller="online-watch"]'));
-        self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertSame('/en/events/online-test-cup', $crawler->filter('.online-watch-unavailable a.btn')->attr('href'));
-
-        // Under OBS: an empty transparent page instead of the text
-        $crawler = $browser->request('GET', self::URL . '?obs=1');
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.online-watch--obs[data-watch-state="unavailable"]'));
-        self::assertCount(0, $crawler->filter('h1'));
-
-        // No media server (REALTIMEKIT_* empty), the round's video on
-        self::ensureKernelShutdown();
-        $this->turnLiveVideoOff();
-        $browser = self::createClient();
-        self::publish($this->connection($browser));
-        self::turnRoundVideoOn($this->connection($browser));
-
-        $crawler = $browser->request('GET', self::URL);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'No live video for this round');
-        self::assertCount(0, $crawler->filter('[data-controller="online-watch"]'));
+        $browser->request('GET', self::URL . '?obs=1');
+        self::assertMovedToTheStage($browser, '&obs=1');
     }
 
     /**
@@ -163,6 +91,7 @@ final class OnlineWatchControllerTest extends WebTestCase
         $browser = self::createClient();
         $this->connection($browser)->executeStatement($statement, ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
         self::turnRoundVideoOn($this->connection($browser));
+        StageWatchScene::allow($browser->getContainer(), true);
 
         $browser->request('GET', self::URL);
         self::assertResponseStatusCodeSame(404);
@@ -172,12 +101,10 @@ final class OnlineWatchControllerTest extends WebTestCase
         $browser->request('GET', self::URL);
         self::assertResponseStatusCodeSame(404);
 
-        // Its organiser previews it - told who else can see it
+        // Its organiser previews it - on the stage page, told who else can see it there
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $crawler = $browser->request('GET', self::URL);
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-controller="online-watch"]'));
-        self::assertCount(1, $crawler->filter('.online-watch-not-public'));
+        $browser->request('GET', self::URL);
+        self::assertMovedToTheStage($browser, '');
     }
 
     public function testOnlyARoundWithOnlineTimingHasAWatchPage(): void
@@ -332,51 +259,6 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertSame('round_not_online', self::jsonAttribute((string) $browser->getResponse()->getContent())['error'] ?? null);
     }
 
-    public function testTheObsViewIsTheVideoAlone(): void
-    {
-        $browser = self::createClient();
-        self::publish($this->connection($browser));
-        self::turnRoundVideoOn($this->connection($browser));
-
-        $crawler = $browser->request('GET', self::URL . '?obs=1');
-
-        self::assertResponseIsSuccessful();
-        $page = $crawler->filter('[data-controller="online-watch"]');
-        self::assertCount(1, $page);
-        self::assertStringContainsString('online-watch--obs', (string) $page->attr('class'));
-        self::assertSame('true', $page->attr('data-online-watch-obs-value'));
-        self::assertCount(1, $crawler->filter('.online-watch-stage'));
-
-        // Nothing over or around the video: no bar, no curtain, no buttons, no clock, no site header or footer
-        foreach (['.online-watch-bar', '.online-watch-curtain', '.online-watch-sound', '.online-watch-mute', '.online-watch-clock', '.compete-puzzle', 'header.sticky-top', 'footer.site-footer'] as $selector) {
-            self::assertCount(0, $crawler->filter($selector), $selector);
-        }
-
-        self::assertStringContainsString('background:transparent!important', (string) $browser->getResponse()->getContent());
-    }
-
-    public function testTheOrganisersYoutubeStreamIsOfferedForAFullStudio(): void
-    {
-        $browser = self::createClient();
-        self::publish($this->connection($browser));
-        self::turnRoundVideoOn($this->connection($browser));
-
-        $crawler = $browser->request('GET', self::URL);
-        self::assertCount(0, $crawler->filter('[data-online-watch-target="youtube"]'), 'none set - none offered');
-
-        $this->connection($browser)->update('online_round', ['youtube_url' => 'https://www.youtube.com/live/abc123'], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
-        $crawler = $browser->request('GET', self::URL);
-        $link = $crawler->filter('[data-online-watch-target="youtube"]');
-        self::assertCount(1, $link);
-        self::assertSame('https://www.youtube.com/live/abc123', $link->attr('href'));
-        self::assertSame('noopener noreferrer', $link->attr('rel'));
-
-        // Never anything else than YouTube over https
-        $this->connection($browser)->update('online_round', ['youtube_url' => 'javascript:alert(1)'], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
-        $crawler = $browser->request('GET', self::URL);
-        self::assertCount(0, $crawler->filter('[data-online-watch-target="youtube"]'));
-    }
-
     /**
      * @return iterable<string, array{null|string, null|string}>
      */
@@ -400,6 +282,12 @@ final class OnlineWatchControllerTest extends WebTestCase
     public function testOnlyAYoutubeAddressOverHttpsIsLinked(null|string $stored, null|string $linked): void
     {
         self::assertSame($linked, OnlineWatchController::youtubeLink($stored));
+    }
+
+    private static function assertMovedToTheStage(KernelBrowser $browser, string $rest): void
+    {
+        self::assertResponseStatusCodeSame(302);
+        self::assertMatchesRegularExpression(self::STAGE . preg_quote($rest, '~') . '$~', (string) $browser->getResponse()->headers->get('Location'));
     }
 
     private static function publish(Connection $connection): void

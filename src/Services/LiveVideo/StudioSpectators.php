@@ -65,15 +65,33 @@ final readonly class StudioSpectators
     public function admit(string $roundId, int $limit): bool
     {
         $roundId = strtolower($roundId);
-        $lock = $this->lock($roundId);
+
+        return $this->admitTo(LiveVideoScope::studio($roundId)->value, $roundId, $limit);
+    }
+
+    /**
+     * A place for one more spectator of an event day's public stage meeting (`stage:{event}:{day}`, "Watch the stage" -
+     * OnlineStageWatchTokenController): the same count, window and lock as a studio's, under the meeting's own key
+     */
+    public function admitToStage(LiveVideoScope $scope, int $limit): bool
+    {
+        return $this->admitTo($scope->value, str_replace(':', '_', strtolower($scope->value)), $limit);
+    }
+
+    /**
+     * @param string $name the count's own part of the cache key and the lock (a studio: its round id, as always)
+     */
+    private function admitTo(string $scope, string $name, int $limit): bool
+    {
+        $lock = $this->lock($name);
 
         try {
-            $item = $this->cache->getItem(self::key($roundId));
+            $item = $this->cache->getItem(self::key($name));
             $nowMs = RoundClock::milliseconds($this->clock->now());
             $entry = $item->isHit() ? self::entry($item->get(), $nowMs) : null;
 
             if ($entry === null) {
-                $entry = ['count' => $this->listed($roundId), 'listedAtMs' => $nowMs];
+                $entry = ['count' => $this->listed($scope), 'listedAtMs' => $nowMs];
             }
 
             if ($entry['count'] >= $limit) {
@@ -173,9 +191,9 @@ final readonly class StudioSpectators
      * are not listed apart): a few places fewer than the limit says, never more. 0 for a studio without a meeting yet,
      * and 0 when RealtimeKit cannot say.
      */
-    private function listed(string $roundId): int
+    private function listed(string $scope): int
     {
-        $room = $this->liveVideoRoomRepository->ofScope(LiveVideoScope::studio($roundId)->value);
+        $room = $this->liveVideoRoomRepository->ofScope($scope);
 
         if ($room === null) {
             return 0;
@@ -185,7 +203,7 @@ final readonly class StudioSpectators
             return $this->realtimeKitApi->liveParticipantCount($room->providerMeetingId);
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->warning('Could not count the people in a studio - letting them in', [
-                'round_id' => $roundId,
+                'scope' => $scope,
                 'exception' => $e,
             ]);
 

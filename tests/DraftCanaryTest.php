@@ -843,10 +843,11 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
-     * The watch page of an online round's studio and its token and people (docs/features/online-competitions/contracts/
-     * phase-1b.md §5 `online_watch`, `online_watch_token`, `online_watch_people`, `online_watch_puzzle`) - a page of an event's own, so not a list: open to anybody once the event
-     * is published, a 404 for a guest and a player off its team while it is a draft (or its series is). Both items get
-     * online timing with live video by SQL.
+     * "Watch the stage" and the studio's old watch addresses (venue-parts.md §3 "As built: S"; phase-1b.md §5
+     * `online_watch`, `online_watch_people`, `online_watch_puzzle`): the page, its state, people and key - a page of an
+     * event's own, so not a list: open to anybody once the event is published and allows spectators, a 404 for a guest
+     * and a player off its team while it is a draft (or its series is). Both items get online timing with live video
+     * and "Allow spectators" by SQL.
      */
     public function testTheWatchPageOfADraftIsNotThere(): void
     {
@@ -860,24 +861,32 @@ final class DraftCanaryTest extends WebTestCase
             "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) VALUES (:id, :edition, 'Quiet Pines Round', 60, " . TestClock::SQL_NOW . " + INTERVAL '10 days', 'quiet-pines-round')",
             ['id' => $quietPinesRound, 'edition' => OrganizationFixture::EDITION_QUIET_PINES_1],
         );
-        $quietPines = [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $quietPinesRound, OrganizationFixture::EDITION_QUIET_PINES_1_NAME];
+        $quietPines = [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $quietPinesRound, OrganizationFixture::EDITION_QUIET_PINES_1_NAME, OrganizationFixture::EDITION_QUIET_PINES_1];
 
-        foreach ([$draftNight, $quietPines] as [$table, $id, $roundId, $name]) {
+        foreach ([[...$draftNight, OrganizationFixture::COMPETITION_DRAFT_NIGHT], $quietPines] as [$table, $id, $roundId, $name, $competitionId]) {
             $connection->executeStatement(
                 "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
                  VALUES (:id, :round, " . TestClock::SQL_NOW . ", 'off', true, false, false, false, 'left', 'complete_required')",
                 ['id' => Uuid::uuid7()->toString(), 'round' => $roundId],
             );
+            // "Allow spectators" on: the studio's page moved to "Watch the stage" (venue-parts.md §3 "As built: S")
+            $connection->executeStatement(
+                'INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, changed_at) VALUES (:id, :competition, true, false, false, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'competition' => $competitionId],
+            );
             $page = '/en/online-rounds/' . $roundId . '/watch';
+            $stage = '/en/online-competitions/' . $competitionId . '/stage/watch';
 
             $this->setDraft($table, $id, false);
-            self::assertStringContainsString($name, $this->surface($browser, $page, null), 'No canary: the published event\'s watch page does not show it.');
-            $browser->request('POST', $page . '/token');
-            self::assertResponseIsSuccessful();
-            $browser->request('GET', $page . '/people');
-            self::assertResponseIsSuccessful();
-            $browser->request('GET', $page . '/puzzle');
-            self::assertResponseIsSuccessful();
+            $browser->request('GET', $page);
+            self::assertResponseStatusCodeSame(Response::HTTP_FOUND, 'the old address moves to the stage');
+            self::assertStringContainsString($name, $this->surface($browser, $stage, null), 'No canary: the published event\'s stage page does not show it.');
+            foreach (['GET' => [$stage . '/state', $stage . '/people', $page . '/people', $page . '/puzzle'], 'POST' => [$stage . '/token']] as $method => $urls) {
+                foreach ($urls as $url) {
+                    $browser->request($method, $url);
+                    self::assertResponseIsSuccessful($url);
+                }
+            }
 
             $this->setDraft($table, $id, true);
 
@@ -886,15 +895,23 @@ final class DraftCanaryTest extends WebTestCase
                     TestingLogin::asPlayer($browser, $viewer);
                 }
 
-                $browser->request('GET', $page);
-                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s watch page is public.');
+                foreach ([$page, $stage] as $url) {
+                    $browser->request('GET', $url);
+                    self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s watch page is public: ' . $url);
+                    self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+                }
+
+                $browser->request('GET', $stage . '/state');
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft shows its stage.');
                 self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
 
-                $browser->request('POST', $page . '/token');
-                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s studio hands out tokens.');
+                $browser->request('POST', $stage . '/token');
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s stage hands out keys.');
 
-                $browser->request('GET', $page . '/people');
-                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft says who is in its studio.');
+                foreach ([$stage . '/people', $page . '/people'] as $url) {
+                    $browser->request('GET', $url);
+                    self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft says who is on its stage: ' . $url);
+                }
 
                 $browser->request('GET', $page . '/puzzle');
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft tells its puzzle to the watch page.');

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeParticipantApi;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +29,7 @@ final class ApiLoungeVoiceController extends AbstractController
         private readonly LoungeParticipantApi $lounge,
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeSignal $signal,
+        private readonly StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -59,6 +61,8 @@ final class ApiLoungeVoiceController extends AbstractController
 
             if ($changed === true) {
                 $this->signal->venueChanged($day);
+                // Their microphone off: a guest standing by it is off the Stage - out of the public stage meeting too
+                $this->stageMeetingRemoval->tidy($day->firstRound());
             }
 
             return $this->lounge->json(['done' => true, 'status' => 'off', 'position' => null]);
@@ -84,6 +88,11 @@ final class ApiLoungeVoiceController extends AbstractController
 
         assert($answer instanceof LoungeVoiceAnswer);
         $this->signal->venueChanged($day);
+
+        if ($action === 'hand') {
+            // "Raise hand" gives up an open microphone (AskToSpeakHandler) - and with it the Stage
+            $this->stageMeetingRemoval->tidy($day->firstRound());
+        }
 
         return $this->lounge->json(['done' => true, ...$answer->toArray()]);
     }

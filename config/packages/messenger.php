@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
+use SpeedPuzzling\Web\Message\TidyStageMeeting;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
@@ -214,6 +215,9 @@ return App::config([
                 DeleteLiveVideoPeopleOfDeletedEvent::class => 'async',
                 // Taken out of a live video room while RealtimeKit did not answer: tried again (venue.md §2.6)
                 RetryLiveVideoRemoval::class => 'async',
+                // A scheduled start: who stands on the Stage leaves the public stage meeting when they count as solving
+                // (StageMeetingRemoval, delayed until that moment)
+                TidyStageMeeting::class => 'async',
                 // A removed photo of a player's copy: its objects after the commit, unless still referenced
                 DeleteCopyPhotoObjects::class => 'async',
                 // Hidden results (docs/features/hidden-results.md §5): the precise release, delayed until its moment

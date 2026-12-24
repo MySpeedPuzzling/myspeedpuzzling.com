@@ -47,7 +47,6 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
             'detection on' => ['detectionMode' => OnlineDetectionMode::On],
             'live video' => ['videoEnabled' => true],
             'see each other' => ['participantsSeeEachOther' => true],
-            'the studio' => ['studioEnabled' => true],
             'pieces placed' => ['unfinishedMeasure' => OnlineUnfinishedMeasure::PiecesPlaced],
             ] as $change => $settings
         ) {
@@ -56,6 +55,13 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
             self::assertNotContains($hash, $hashes, $change);
             $hashes[] = $hash;
         }
+
+        // The studio = the event's "Allow spectators" (venue-parts.md §3 "As built: S"), the round's own switch no more
+        $spectators = OnlineParticipantSettings::of($onlineRound, spectatorsAllowed: true);
+        self::assertTrue($spectators->toArray()['studio']);
+        self::assertNotContains($spectators->hash(), $hashes, 'spectators allowed');
+        self::change($onlineRound, ['studioEnabled' => true]);
+        self::assertSame(end($hashes), $this->hash($onlineRound), 'the round\'s studio switch is read no more');
 
         // Back to where it began: the hash it began with
         self::change($onlineRound, [

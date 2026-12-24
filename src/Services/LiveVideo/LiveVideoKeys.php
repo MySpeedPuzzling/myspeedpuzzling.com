@@ -10,10 +10,12 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineBroadcastSeat;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
+use SpeedPuzzling\Web\Exceptions\NotStandingOnStage;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
@@ -44,6 +46,7 @@ final readonly class LiveVideoKeys
         private LiveVideoMemberRepository $liveVideoMemberRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -232,10 +235,14 @@ final readonly class LiveVideoKeys
 
     /**
      * A guest standing on the Stage, in the day's public stage meeting: their `p:` id of the day as in the hall, the
-     * `puzzler` role, everybody heard. Only while their stage invitation is `joined` (the caller); their Thank you / Leave
-     * deletes them there as the studio did (RemoveFromLiveVideo). A ban refuses it like the hall's key
+     * `puzzler` role, everybody heard. Only while StageGuests shows them standing (the caller, ApiStagePublicKeyController:
+     * never while solving, thanked or not asked); wherever standing ends - Thank you, Leave, their round's countdown or
+     * start - StageMeetingRemoval deletes them there (RemoveFromLiveVideo with the stage scope), a ban or a take-out in
+     * every room. A ban refuses it like the hall's key; standing is asked again after the participant was made
+     * (NotStandingOnStage - deleted there again)
      *
      * @throws LiveVideoBanned
+     * @throws NotStandingOnStage
      * @throws RealtimeKitRequestFailed
      */
     public function stageGuest(OnlineAccessContext $context): LiveVideoKey
@@ -256,6 +263,12 @@ final readonly class LiveVideoKeys
             ));
 
             throw new LiveVideoBanned();
+        }
+
+        // Standing is asked again once the participant exists there: a Thank you or their round's countdown while the
+        // key was being made left nobody to delete it - the tidy does, and nobody gets the key
+        if (in_array(strtolower($context->participant->id->toString()), $this->stageMeetingRemoval->tidy($round, asItIsNow: true), true)) {
+            throw new NotStandingOnStage();
         }
 
         return $key;

@@ -141,7 +141,9 @@ readonly final class RoundsTimelineBuilder
                 officialResults: $round->resultsPublished,
                 addTimeUrl: $canAddTime && $started ? $this->addTimeUrl($competitionId, $round) : null,
                 puzzlesAnnounced: $round->puzzles !== [],
-                watchUrl: $videoAvailable && $round->onlineVideo && self::stillWatchable($round, $now)
+                // Only while the event allows spectators: the address moves to the day's "Watch the stage" (venue-parts.md
+                // §3 "As built: S"), off = no public page
+                watchUrl: $videoAvailable && $round->onlineVideo && $round->spectatorsAllowed && self::stillWatchable($round, $now)
                     ? $this->urlGenerator->generate('online_watch', ['roundId' => $round->id])
                     : null,
                 analyticsStudioUrl: $isPublic ? $this->analyticsStudioUrl($event, $round) : null,

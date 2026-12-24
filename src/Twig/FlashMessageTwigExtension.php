@@ -35,6 +35,11 @@ final class FlashMessageTwigExtension extends AbstractExtension
         'online_venue_attendance',
         'online_watch',
         'round_stopwatch',
+        // "Watch the stage" and its JSON (venue-parts.md §3 "As built: S")
+        'online_stage_watch',
+        'online_stage_watch_state',
+        'online_stage_watch_people',
+        'online_stage_watch_token',
     ];
 
     /** In Latin letters - a Japanese character counts as two, it says about as much */

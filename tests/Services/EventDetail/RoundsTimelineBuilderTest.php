@@ -380,6 +380,9 @@ final class RoundsTimelineBuilderTest extends TestCase
             $urls($this->build($rounds, mediaServer: true)),
         );
 
+        // "Allow spectators" off (the default): no public page at all, so no link (venue-parts.md §3 "As built: S")
+        $closed = array_map(static fn (EditionRoundDetail $round): EditionRoundDetail => self::round($round->id, '2026-06-10 13:00', onlineVideo: true, spectatorsAllowed: false), $rounds);
+        self::assertSame([null, null, null, null, null], $urls($this->build($closed, mediaServer: true)));
         // Not public (a draft or a pending event its editors look at): no watch page to link
         self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true)));
         // No media server (REALTIMEKIT_* empty): none either
@@ -432,6 +435,8 @@ final class RoundsTimelineBuilderTest extends TestCase
         bool $onlineVideo = false,
         // in $zone - the round's stopwatch started ahead of its schedule
         null|string $stopwatchStartedAt = null,
+        // The event's "Allow spectators" - on wherever a round has live video, unless a test says otherwise
+        null|bool $spectatorsAllowed = null,
     ): EditionRoundDetail {
         return new EditionRoundDetail(
             id: $id,
@@ -451,6 +456,7 @@ final class RoundsTimelineBuilderTest extends TestCase
             stopwatchStartedAt: $stopwatchStartedAt !== null
                 ? new DateTimeImmutable($stopwatchStartedAt, new DateTimeZone($zone))->setTimezone(new DateTimeZone('UTC'))
                 : null,
+            spectatorsAllowed: $spectatorsAllowed ?? $onlineVideo,
         );
     }
 

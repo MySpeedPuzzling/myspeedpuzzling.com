@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
@@ -45,6 +46,7 @@ trait OnlineAccessLightOnItsOwnCache
             $container->get(OnlineRoundRepository::class),
             $container->get(ClockInterface::class),
             $container->get(OnlineRoundPuzzle::class),
+            $container->get(OnlineStageSettingsRepository::class),
         );
     }
 }

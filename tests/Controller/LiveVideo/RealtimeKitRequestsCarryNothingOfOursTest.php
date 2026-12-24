@@ -8,7 +8,10 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
+use SpeedPuzzling\Web\Message\AskToStage;
+use SpeedPuzzling\Web\Value\StageGuestAnswer;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
@@ -18,10 +21,12 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -108,7 +113,9 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
             self::getContainer()->get(EntityManagerInterface::class)->clear();
         }
 
-        $browser->request('POST', '/en/online-rounds/' . self::ROUND . '/watch/token');
+        // A spectator of "Watch the stage" (venue-parts.md §3 "As built: S")
+        StageWatchScene::allow(self::getContainer(), true);
+        $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/stage/watch/token');
         self::assertResponseIsSuccessful();
 
         // The host (a private profile) in both rooms, letting somebody be heard, keeping somebody out
@@ -132,8 +139,23 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         $stageHost = $keys->stageHost(PlayerFixture::PLAYER_ADMIN, $round);
         self::assertSame($stage, $stageHost->room);
         self::assertStringStartsWith('h:', $stageHost->identity);
-        $stageGuest = $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED));
-        self::assertSame($stage, $stageGuest->room);
+        // The key asks StageGuests again once made: a guest standing there today - the round began half an hour ago
+        // (the lounge is open), they are in today's hall, asked onto the stage and joined
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => self::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::postJson($browser, self::api(self::GUEST_TOKEN, 'video-token'), ['deviceId' => 'phone-1', 'room' => 'hall', 'role' => 'screen']);
+        self::assertResponseIsSuccessful();
+        $today = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $todaysHall = LiveVideoScope::hall($today)->value;
+        $guestVideo = $keys->identityOf($today, self::GUEST);
+        self::assertNotNull($guestVideo);
+        $inviteId = Uuid::uuid7()->toString();
+        $bus->dispatch(new AskToStage($inviteId, self::COMPETITION, $todaysHall, self::ROUND, self::GUEST, $guestVideo, PlayerFixture::PLAYER_ADMIN));
+        $bus->dispatch(new AnswerStageInvite(self::COMPETITION, $todaysHall, $inviteId, self::GUEST, StageGuestAnswer::Join, $guestVideo, self::ROUND, self::GUEST));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($todaysHall);
+        $stageGuest = $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(self::GUEST_TOKEN));
+        self::assertSame(LiveVideoScope::stage($today)->value, $stageGuest->room);
         self::assertStringStartsWith('p:', $stageGuest->identity);
         $program = $keys->program($round, ['*', 'h:abc']);
         self::assertSame($hall, $program->room, 'the program watches the hall');

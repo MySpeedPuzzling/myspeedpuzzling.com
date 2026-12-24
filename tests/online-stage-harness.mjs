@@ -19,6 +19,7 @@ import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets
 import { LEVEL_EVERY_MS, SPEAKING_FOR_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.js';
 import { streamAnalysers } from '../assets/online/lounge_sound.js';
+import { joinPublicRoom, standingOnStage } from '../assets/online/stage_public_room.js';
 
 // ---- fakes
 
@@ -1715,6 +1716,38 @@ const scenarios = {
                 assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${textSelector} ${text} ${colours[text]} on ${background} ${colours[background]}`);
             }
         }
+    },
+
+    // Review of S (venue-parts.md §3 "As built: S"): the panel goes at the guest's round countdown (not in SCREENS), and
+    // standing ended only on a draw - so the guest's puzzle camera kept mirroring into the spectators' meeting
+    'a guest standing on the stage: the panel\'s unmount at their round\'s countdown takes them out of the public meeting': async () => {
+        assert.equal(SCREENS.includes('countdown'), false, 'the panel is unmounted at the countdown');
+        assert.equal(SCREENS.includes('running'), false);
+        standingOnStage(false);
+        const sessions = [];
+        const hall = { async publish() { return {}; }, async unpublish() {}, async replaceTrack() { return {}; } };
+        const doc = { querySelector: (selector) => (selector === '[data-compete-stage-url]' ? { getAttribute: () => '/api/compete/TOKEN/stage' } : null) };
+        const request = async () => ({ ok: true, json: async () => ({ provider: 'realtimekit', token: 'stage-key', identity: 'p:abc', voices: ['*'] }) });
+        const join = async () => {
+            const session = { left: false, async leave() { this.left = true; }, onConnectionState: () => () => {}, async limitCamera() {}, async publish() { return {}; } };
+            sessions.push(session);
+
+            return session;
+        };
+        const room = joinPublicRoom({ role: 'guest', hall, doc, request, join, timers: fakeTimers() });
+        const setup = setUpPanel({ answers: [{ stage: stage({ guests: ['abc'] }), me: { invite: null } }] });
+        setup.context.participantId = 'abc';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        await flush();
+        assert.equal(sessions.length, 1, 'standing on the stage: in the public meeting');
+        assert.equal(sessions[0].left, false);
+
+        // panels.js: the round's countdown is no screen of the stage panel - unmounted
+        setup.panel.unmount();
+        await flush();
+        assert.equal(sessions[0].left, true, 'out of the public meeting with the panel');
+        room.leave();
     },
 };
 

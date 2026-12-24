@@ -51,6 +51,7 @@ use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 
@@ -4193,5 +4194,115 @@ final class BlocklistCanaryTest extends WebTestCase
             $browser->request('GET', OnlineStageScene::READ_GUEST);
             self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, (string) $browser->getResponse()->getContent());
         }
+    }
+
+    /**
+     * "Watch the stage" (venue-parts.md §3 "As built: S"), signed in: a host the viewer blocked keeps the voice but no
+     * picture, id or name - `hidden`, as on the compete pages - in the state and in its people
+     */
+    public function testWatchTheStageShowsNoPictureOfABlockedHost(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        StageWatchScene::open(self::getContainer(), self::BLOCKED);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $before = $this->stageWatch($browser);
+        self::assertStringContainsString('"speaker":{"kind":"host","video":"' . StageWatchScene::HOST_VIDEO . '"', $before, 'No host on the stage - it is no canary.');
+
+        $this->blockBetween(PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
+        $after = $this->stageWatch($browser);
+        self::assertStringContainsString('"speaker":{"kind":"host","video":null,"hidden":true}', $after, 'the blocker is shown a host they blocked');
+        self::assertStringNotContainsString(StageWatchScene::HOST_VIDEO, $after);
+        self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $after);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $after);
+    }
+
+    /**
+     * A person standing on the stage is not on "Watch the stage" of somebody who blocked them, nor of somebody they
+     * blocked: no picture, no name - a guest of the page still sees them
+     */
+    public function testWatchTheStageLeavesOutAGuestEitherWayOfABlock(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        StageWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest($container, PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+
+        $guest = $this->stageWatch($browser);
+        self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, $guest, 'Nobody stands on the stage - it is no canary.');
+        self::assertStringNotContainsStringIgnoringCase(OnlineStageScene::GUEST, $guest, 'never a participant id');
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, self::BLOCKED], [self::BLOCKED, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $content = $this->stageWatch($browser);
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, 'the stage itself stays');
+            self::assertStringNotContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+            $browser->getCookieJar()->clear();
+        }
+    }
+
+    /**
+     * The results beside "Watch the stage": a result of somebody the viewer blocked (or who blocked them) is left out
+     */
+    public function testWatchTheStageResultsLeaveOutABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        StageWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        // Olivia (PLAYER_REGULAR) finished with an official result
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $results = function () use ($browser): array {
+            $this->stageWatch($browser);
+            $browser->request('GET', StageWatchScene::STATE);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertIsArray($answer['results'] ?? null);
+
+            return $answer['results'];
+        };
+
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+        self::assertCount(1, $results(), 'No result on the board - it is no canary.');
+
+        foreach ([[self::BLOCKED, PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_REGULAR, self::BLOCKED]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            self::assertSame([], $results(), "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $this->stageWatch($browser));
+        }
+    }
+
+    /**
+     * `…/stage/watch/state` + `…/people` of the Online Test Cup, read again at once (the people and the stage forgotten)
+     */
+    private function stageWatch(KernelBrowser $browser): string
+    {
+        $container = self::getContainer();
+        $container->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        OnlineStageScene::forget($container);
+        $content = '';
+
+        foreach ([StageWatchScene::STATE, StageWatchScene::PEOPLE] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $content .= (string) $browser->getResponse()->getContent();
+        }
+
+        return $content;
+    }
+
+    private function blockBetween(string $blocker, string $blocked): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b) AND blocked_id IN (:a, :b)', ['a' => $blocker, 'b' => $blocked]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+        );
     }
 }

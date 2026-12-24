@@ -65,7 +65,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         // Online competitions: the Broadcast's director page - on air
         'online_broadcast',
         // Online competitions: the public watch page - full-screen video, also an OBS browser source
-        'online_watch',
+        'online_watch', 'online_stage_watch',
     ];
 
     private bool $resolved = false;

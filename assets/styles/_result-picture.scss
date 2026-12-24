@@ -2,7 +2,7 @@
 // under the toasts. The picture takes whatever height the controls leave, so nothing on the page scrolls
 
 .rpe {
-    --rpe-line: #e3e7ee;
+    --rpe-line: #{$gray-300};
     --rpe-ground: #f3f5f9;
     --rpe-muted: #5f6b80;
     --rpe-ink: #2b3445;
@@ -87,7 +87,7 @@
 }
 
 .rpe-formats {
-    background: #e6eaf1;
+    background: $progress-track;
     border-radius: 12px;
     display: inline-flex;
     padding: 3px;
@@ -119,7 +119,7 @@
 }
 
 .rpe-stage {
-    background: #e9edf3;
+    background: $shape-bar;
     display: grid;
     flex: 1;
     min-height: 0;

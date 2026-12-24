@@ -6,8 +6,8 @@
 
 $lg-ink: #222;
 $lg-muted: #5b616d;
-$lg-line: #dee2e6;
-$lg-soft: #f6f7f9;
+$lg-line: $gray-300;
+$lg-soft: $gray-200;
 // The site's one coral (fillings, lines) and its darker one for words. The embed sets its own (standing_embed.scss)
 $lg-coral: $primary !default;
 $lg-coral-ink: $primary-ink !default;
@@ -15,11 +15,11 @@ $lg-coral-soft: $primary-tint !default;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
-$lg-total-soft: #f6f7f9;
+$lg-total-soft: $gray-200;
 $lg-total-head: $lg-coral !default;
-$lg-stripe: #fafbfc;
-$lg-hover: #f1f4f8;
-$lg-pill: #eef0f4;
+$lg-stripe: $gray-100;
+$lg-hover: $gray-200;
+$lg-pill: $gray-200;
 $lg-pill-ink: #4b5160;
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
@@ -332,7 +332,7 @@ $lg-tabs-max: 13;
     min-height: 2.25rem;
     padding: .125rem .625rem;
     border-color: transparent;
-    background: #eef0f4;
+    background: $gray-200;
     color: #4b5160;
     font-size: .8125rem;
 
@@ -473,7 +473,7 @@ $lg-tabs-max: 13;
 .lg-tab-count {
     padding: 0 .4rem;
     border-radius: 1rem;
-    background: #eef0f4;
+    background: $gray-200;
     color: #4b5160;
     font-size: .75rem;
     font-weight: 500;
@@ -822,7 +822,7 @@ html.native-app .lg-board {
     }
 
     > tbody > tr:hover > .lg-col-total {
-        background-color: #e9edf3;
+        background-color: $shape-bar;
     }
 
     > thead > tr > .lg-col-total {

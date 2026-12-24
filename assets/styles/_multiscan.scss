@@ -168,7 +168,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-unknown-thumb {
     width: 48px;
     height: 48px;
-    background: #f1f3f5;
+    background: $gray-200;
     color: #adb5bd;
     font-size: 1.4rem;
 }
@@ -268,7 +268,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
 .multiscan-teaser-viewfinder {
     height: 180px;
-    background: repeating-linear-gradient(45deg, #f1f3f5, #f1f3f5 10px, #e9ecef 10px, #e9ecef 20px);
+    background: repeating-linear-gradient(45deg, $gray-200, $gray-200 10px, $shape-bar 10px, $shape-bar 20px);
 }
 
 // Compact scanner card: floating controls over the camera (or the corner of the input row)

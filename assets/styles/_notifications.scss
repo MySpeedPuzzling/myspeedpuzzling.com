@@ -113,7 +113,7 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     width: $ntf-avatar;
     height: $ntf-avatar;
     border-radius: 50%;
-    background: #f0f3f7;
+    background: $gray-200;
     color: $gray-700;
     font-size: 1.125rem;
     line-height: 1;
@@ -396,7 +396,7 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     width: $ntf-picture;
     height: $ntf-picture;
     border-radius: 6px;
-    background: #f0f3f7;
+    background: $gray-200;
     color: $gray-500;
     font-size: 1.375rem;
 }

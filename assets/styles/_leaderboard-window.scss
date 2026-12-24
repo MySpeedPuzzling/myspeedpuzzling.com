@@ -41,7 +41,7 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
 // --- Gap row ("⋯ N more · Show ranks 26–75 of 1,289") - plain white, no stripes (design-spec §8.4) ------------------
 
 .lb-gap-row > td {
-    border-top: 1px dashed #cfd6e0;
+    border-top: 1px dashed $edge;
     background: #fff;
 }
 

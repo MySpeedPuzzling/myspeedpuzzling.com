@@ -145,7 +145,7 @@ a.pr-team-link {
     gap: 3px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: #f1f2f6;
+    background: $gray-200;
     font-variant-numeric: tabular-nums;
     font-size: .75rem;
     line-height: 1.4;
@@ -208,7 +208,7 @@ a.pr-team-link {
     width: 28px;
     height: 4px;
     border-radius: 999px;
-    background: #dcdfe7;
+    background: $progress-track;
     overflow: hidden;
 
     > span {
@@ -224,7 +224,7 @@ a.pr-team-link {
     padding: .5rem 0;
 
     & + & {
-        border-top: 1px solid #eceef2;
+        border-top: 1px solid $gray-300;
     }
 }
 

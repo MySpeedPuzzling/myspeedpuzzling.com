@@ -8,7 +8,7 @@
     --ss-faint: #9aa5b5;
     --ss-line: #e3e9ef;
     --ss-soft: #f3f5f9;
-    --ss-hover: #f7f8fb;
+    --ss-hover: #{$gray-100};
     --ss-accent: #{$primary};
     --ss-accent-soft: #fff0f0;
     color: var(--ss-text);
@@ -39,7 +39,7 @@
 
     &:focus-within {
         background: #fff;
-        border-color: #cfd6df;
+        border-color: $edge;
     }
 }
 
@@ -80,7 +80,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #c5cdd8;
+    background: $gray-600;
     color: #fff;
     font-size: .625rem;
 }
@@ -454,7 +454,7 @@
 }
 
 .ss-thumb-letter {
-    background: #eef1f6;
+    background: $shape-bar;
     color: var(--ss-ink);
     font-size: 1rem;
     font-weight: 700;
@@ -670,7 +670,7 @@ body.ss-native-page main#main-content {
 
     .ss-bar {
         padding: .875rem 1rem;
-        border-bottom: 1px solid #eef1f5;
+        border-bottom: 1px solid $gray-300;
     }
 
     .ss-body {

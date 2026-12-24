@@ -1697,7 +1697,8 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 - **Page** `online_broadcast` (`/en/online-competitions/{id}/broadcast`, cs `/online-souteze/{id}/vysilani`, `?day=`,
   `?round=` = that round's day) - the event's hosts only (`COMPETITION_EDIT` + `ONLINE_ROUNDS_MANAGE`), `no-store`,
   `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`; quiet for announcement modals, no pull-to-refresh in the
-  apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". **While the event's "Broadcast" switch is off
+  apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". The way in: "Open the Broadcast" on the
+  Online timing card's Broadcast row while the switch is on (`_stage_card.html.twig`; the Stage's own tab follows in B2). **While the event's "Broadcast" switch is off
   the page is one notice** linking the switch (`online_links#online-stage-card`) and every act is refused 409
   `broadcast_off`. The studio page `online_studio` stays as it is in B1: it is still the hosts' only way into the public
   "Watch live" meeting until S replaces it; B2 makes it a 302 to this page.

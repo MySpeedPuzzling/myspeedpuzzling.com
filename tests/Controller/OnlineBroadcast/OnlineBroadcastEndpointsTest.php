@@ -80,6 +80,13 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         self::assertSame('broadcast_off', $this->json($browser)['error'] ?? null);
         self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_stage'));
 
+        // The way in: the Online timing card's Broadcast row opens the page, only while the switch is on
+        $links = '/en/online-competitions/' . self::COMPETITION . '/links';
+        self::assertCount(0, $browser->request('GET', $links)->filter('[data-online-broadcast-open]'));
+        $this->broadcastOn($browser);
+        $open = $browser->request('GET', $links)->filter('[data-online-stage-switch="broadcast"] [data-online-broadcast-open]');
+        self::assertSame([['Open the Broadcast', self::BASE]], $open->each(static fn ($link): array => [trim($link->text()), $link->attr('href')]));
+
         // A live page: no announcement modal, no pull-to-refresh in the apps
         self::assertContains('online_broadcast', ResolveAnnouncementModal::QUIET_ROUTES);
         self::assertContains('online_broadcast', NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES);

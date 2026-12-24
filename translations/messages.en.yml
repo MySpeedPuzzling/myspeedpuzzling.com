@@ -26391,6 +26391,7 @@ online_stage:
             title: "Broadcast"
             "on": "The broadcast tools are ready for this event."
             "off": "No broadcast for this event."
+            open: "Open the Broadcast"
         screen_share:
             title: "Screen share on the stage"
             "on": "Hosts may share a screen on the stage."

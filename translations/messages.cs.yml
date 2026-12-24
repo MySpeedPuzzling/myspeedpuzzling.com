@@ -26127,6 +26127,7 @@ online_stage:
             title: "Vysílání"
             "on": "Nástroje pro vysílání jsou pro tuhle akci připravené."
             "off": "Tahle akce nemá žádné vysílání."
+            open: "Otevřít vysílání"
         screen_share:
             title: "Sdílení obrazovky na scéně"
             "on": "Pořadatelé můžou na scéně sdílet obrazovku."

@@ -26130,6 +26130,7 @@ online_stage:
             title: "Retransmisión"
             "on": "Las herramientas de retransmisión están listas para este evento."
             "off": "Este evento no tiene retransmisión."
+            open: "Abrir la retransmisión"
         screen_share:
             title: "Compartir pantalla en el escenario"
             "on": "Los anfitriones pueden compartir una pantalla en el escenario."

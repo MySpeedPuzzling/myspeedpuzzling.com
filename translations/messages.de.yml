@@ -26127,6 +26127,7 @@ online_stage:
             title: "Übertragung"
             "on": "Die Werkzeuge für die Übertragung sind für diese Veranstaltung bereit."
             "off": "Keine Übertragung für diese Veranstaltung."
+            open: "Übertragung öffnen"
         screen_share:
             title: "Bildschirm teilen auf der Bühne"
             "on": "Gastgeber dürfen auf der Bühne einen Bildschirm teilen."

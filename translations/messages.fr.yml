@@ -26123,6 +26123,7 @@ online_stage:
             title: "Diffusion"
             "on": "Les outils de diffusion sont prêts pour cet événement."
             "off": "Pas de diffusion pour cet événement."
+            open: "Ouvrir la diffusion"
         screen_share:
             title: "Partage d'écran sur la scène"
             "on": "Les hôtes peuvent partager un écran sur la scène."

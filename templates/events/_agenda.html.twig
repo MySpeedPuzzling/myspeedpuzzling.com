@@ -62,22 +62,18 @@
     </p>
     <p class="ev-note" data-ev-no-match {{ searching and now_rows is empty and month_rows_shown == 0 and tba_rows is empty ? '' : 'hidden' }}>{{ 'events_page.search.no_upcoming'|trans }}</p>
 
-    {# Nothing coming at all in this scope: the honest empty state #}
-    <div class="ev-empty" data-ev-empty {{ not searching and now_rows is empty and month_rows_shown == 0 and tba_rows is empty and running_rows is empty ? '' : 'hidden' }}>
-        <p class="ev-empty-title" data-ev-empty-title>
-            {{- page.scope.isEverywhere ? 'events_page.summary.dates'|trans({'%count%': 0}) : 'events_page.empty.none_in'|trans({'%scope%': scope_name}) -}}
-        </p>
-        <p class="ev-empty-text">
-            <span data-ev-empty-last>
-                {%- if page.scopeLast -%}
-                    {{ 'events_page.empty.last_one'|trans({'%name%': page.scopeLast.title, '%month%': page.scopeLast.from|events_date('yMMMM')}) }}
-                {%- else -%}
-                    {{ 'events_page.empty.none_yet'|trans }}
-                {%- endif -%}
-            </span>
-            {{ 'events_page.empty.know_one'|trans }}
-        </p>
-        <a class="btn btn-sm btn-outline-primary ev-add" href="{{ add_url }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'events_page.add_event'|trans }}</a>
+    {# Nothing coming at all in this scope; the script writes both sentences when the scope changes #}
+    {% set know_one = 'events_page.empty.know_one'|trans %}
+    {% set last_one = page.scopeLast ? 'events_page.empty.last_one'|trans({'%name%': page.scopeLast.title, '%month%': page.scopeLast.from|events_date('yMMMM')}) : 'events_page.empty.none_yet'|trans %}
+    <div data-ev-empty {{ not searching and now_rows is empty and month_rows_shown == 0 and tba_rows is empty and running_rows is empty ? '' : 'hidden' }}>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'events',
+            title: page.scope.isEverywhere ? 'events_page.summary.dates'|trans({'%count%': 0}) : 'events_page.empty.none_in'|trans({'%scope%': scope_name}),
+            title_attributes: {'data-ev-empty-title': true},
+            text: last_one ~ ' ' ~ know_one,
+            text_attributes: {'data-ev-empty-last': know_one},
+            button: {url: add_url, label: 'events_page.add_event'|trans},
+        }, with_context = false) }}
     </div>
 
     {% if page.tba is not empty %}
@@ -93,9 +89,9 @@
     {% endif %}
 
     {% if home_empty %}
-        {# Signed in, nothing coming in the player's own country: Everywhere and that country's view say so #}
+        {# Signed in, nothing coming in the player's own country: Everywhere says so, that country's own view does it above #}
         {% set home = page.homeCountry %}
-        <p class="ev-callout" data-ev-home-callout="{{ home.code.name }}" {{ not searching and (page.scope.isEverywhere or page.scope.key == home.code.name) ? '' : 'hidden' }}>
+        <p class="ev-callout" data-ev-home-callout="{{ home.code.name }}" {{ not searching and page.scope.isEverywhere ? '' : 'hidden' }}>
             <span class="fi fi-{{ home.code.name }}" aria-hidden="true"></span>
             <b>{{ 'events_page.home_callout.nothing_planned'|trans({'%country%': home.name}) }}</b>
             {{ 'events_page.home_callout.know_one'|trans }}

@@ -19,7 +19,7 @@
         </p>
         <p class="ev-org-card-next{{ card.isLive ? ' ev-org-card-next-live' }}" data-org-event-date>
             {%- if card.isLive -%}
-                <span class="live-dot" aria-hidden="true"></span>{{ 'events_page.series.live'|trans }}
+                {{ include('_label.html.twig', {kind: 'live'}, with_context = false) }}
             {%- elseif card.status.value == 'ongoing' -%}
                 {{ card.to ? 'events_page.tag.runs_until'|trans({'%date%': card.to|events_date('yMMMd')}) : 'organization_page.card.ongoing'|trans }}
             {%- elseif card.from -%}

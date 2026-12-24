@@ -47,7 +47,7 @@
 .ev-next {
     position: relative;
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
     grid-template-areas:
         "leaf main side"
         "actions actions actions";
@@ -64,7 +64,6 @@
     }
 
     @include media-breakpoint-up(lg) {
-        grid-template-columns: 64px minmax(0, 1fr) auto;
         gap: 0 1rem;
         padding: 1.125rem 1.25rem;
     }
@@ -373,18 +372,13 @@ a.ev-next-title {
 }
 
 .ev-line-rounds {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: .375rem;
-    min-width: 0;
+    gap: .25rem .375rem;
+    margin-top: .125rem;
     color: $ev-muted;
     font-size: .8125rem;
-
-    .ev-rounds-puzzles {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
 }
 
 // The events page's month roll-up: "+N more" after the sixth date chip, to the series page

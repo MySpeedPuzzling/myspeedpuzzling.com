@@ -1,0 +1,7 @@
+{# "Results" with the cup at the end of a past event's line (owner: workstream A).
+   Variables: url (optional: the results themselves, above the line's stretched link) #}
+{%- if url|default(null) -%}
+    <a class="ev-line-results" href="{{ url }}" data-line-results-link>{{ own_icon('place') }}{{ 'events_page.tag.results'|trans }}</a>
+{%- else -%}
+    <span class="ev-line-results">{{ own_icon('place') }}{{ 'events_page.tag.results'|trans }}</span>
+{%- endif -%}

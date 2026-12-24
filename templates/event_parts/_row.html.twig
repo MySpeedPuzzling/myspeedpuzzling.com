@@ -1,13 +1,18 @@
 {# One agenda row (owner: workstream A). Variables: row (AgendaRow); search_ids from the page (null without a query).
    A month roll-up shows at most 6 date chips, then "+N more" to the series page (high-frequency-series.md).
+   The date tile, then the name (an edition's own name after a comma, never cut), "Kraków, Poland · In 10 days · 64
+   going" - on a computer the days left at the right of the name - and the labels. The viewer's own event is coral (`ev-row-going`).
    No id attributes - the calendar clones rows. One link per row: the name, stretched over the row; the session chips,
    the star and the ⋯ sit above it. No star on a row waiting for approval (admins only).
    Optional: series_rows (bool, the series page: `data-series-edition` = the competition id on the row), show_logo (bool,
    the occurrence's own logo in the side column), row_details (SeriesRowDetails, the series page: its rounds' category
    pills when show_categories, its revealed round puzzles; with filterable the filter bar's `data-categories`,
    `data-search` (+ the date in the page's language), `data-month`). The events page passes none. #}
+{% set going = row.tags|filter(tag => tag.type.value == 'going') is not empty %}
+{% set going_count = row.tags|filter(tag => tag.type.value == 'going_count')|first %}
+{% set live = row.when and row.when.live %}
 {% set shown = row.visible and ((search_ids ?? null) is null or row.indexIds|filter(id => id in search_ids)|length > 0) %}
-<li class="ev-row{{ row.isGroup ? ' ev-row-group' }}{{ row.isPending ? ' ev-row-pending' }}{{ row.place.isOnline ? ' ev-row-online' }}"
+<li class="ev-row{{ row.isGroup ? ' ev-row-group' }}{{ row.isPending ? ' ev-row-pending' }}{{ going ? ' ev-row-going' }}"
     data-ev-ids="{{ row.idsAttribute }}"
     data-ev-scope="{{ row.scopeKey }}"
     data-ev-from="{{ row.from }}"
@@ -24,17 +29,26 @@
                 {%- if row.leaf.to %} – {{ row.leaf.to|events_date('yMMMMEEEEd') }}{% endif -%}
                 {%- if row.isGroup %} ({{ 'events_page.row.sessions'|trans({'%count%': row.datesCount}) }}){% endif %}: </span>
         {% endif %}
+        {% set edition %}{% if row.editionName %}<span class="ev-row-edition">, {{ row.editionName }}</span>{% endif %}{% endset %}
         {% if row.url %}
-            <a class="ev-row-name" href="{{ row.url }}">{{ row.title }}</a>
+            <a class="ev-row-name" href="{{ row.url }}">{{ row.title }}{{ edition }}</a>
         {% else %}
-            <span class="ev-row-name">{{ row.title }}</span>
+            <span class="ev-row-name">{{ row.title }}{{ edition }}</span>
         {% endif %}
-        {% if row.editionName %}<div class="ev-row-edition">{{ row.editionName }}</div>{% endif %}
         {%- if row_details|default(null) %}{{ include('event_parts/_row_rounds.html.twig', {details: row_details, show_categories: show_categories|default(false), class: 'ev-row-rounds'}) }}{% endif %}
-        <div class="ev-row-meta">
-            {{ include('event_parts/_place.html.twig', {place: row.place}) }}
-            {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif %}
-            {%- if row.status.value == 'notset' %}<span class="ev-row-tba" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</span>{% endif %}
+        {#- On a phone one line of facts that wraps between them, on a computer the days left stand at the right -#}
+        <div class="ev-row-facts">
+            <div class="ev-row-meta">
+                {{ include('event_parts/_place.html.twig', {place: row.place, say_in_person: true}) }}
+                {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif %}
+                {%- if row.status.value == 'notset' %}<span class="ev-row-tba" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</span>{% endif %}
+            </div>
+            {% if (row.when and not live) or going_count %}
+                <p class="ev-row-when">
+                    {%- if row.when and not live %}{{ include('event_parts/_when.html.twig', {when: row.when}) }}{% endif -%}
+                    {%- if going_count %}<span class="ev-tag-going_count">{{ going_count.type.translationKey|trans({'%count%': going_count.count}) }}</span>{% endif -%}
+                </p>
+            {% endif %}
         </div>
         {#- A one-time event's publicly visible organization, like the series lines' "by …" (the events page only) -#}
         {% if row.organization %}<span class="ev-series-by ev-row-by" data-ev-row-by="{{ row.organization.id }}">{{ 'organization_page.series_by'|trans({'%name%': '<a class="ev-series-by-link" href="' ~ path('organization_detail', {slug: row.organization.slug})|e ~ '">' ~ row.organization.name|e ~ '</a>'})|raw }}</span>{% endif %}
@@ -62,13 +76,10 @@
                 {% endif %}
             </div>
         {% endif %}
-        {{ include('event_parts/_row_tags.html.twig', {tags: row.tags}) }}
+        {{ include('event_parts/_row_tags.html.twig', {tags: row.tags|filter(tag => tag.type.value != 'going_count'), live: live}) }}
     </div>
     <div class="ev-row-side">
         {% if row.logo and show_logo|default(false) %}<img class="ev-row-logo" src="{{ row.logo|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% endif %}
-        {% if row.when %}
-            {{ include('event_parts/_when.html.twig', {when: row.when}) }}
-        {% endif %}
         {{ include('event_parts/_row_actions.html.twig', {
             follow_target: row.followTarget,
             follow_name: row.followName,

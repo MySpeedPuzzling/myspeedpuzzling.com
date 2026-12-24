@@ -19,9 +19,10 @@
                             <span class="ev-your-name">{{ row.title }}</span>
                         {% endif %}
                         {% if row.editionName %}<span class="ev-your-edition">{{ row.editionName }}</span>{% endif %}
+                        <span class="ev-your-place">{{ include('event_parts/_place.html.twig', {place: row.place, say_in_person: true}) }}</span>
                         <span class="ev-your-meta">
                             {%- if row.when -%}
-                                {{ include('event_parts/_when.html.twig', {when: row.when}) }}
+                                {{- include('event_parts/_when.html.twig', {when: row.when}) -}}
                             {%- elseif row.leaf.from -%}
                                 {{ row.leaf.from|events_date('yMMMd') }}
                             {%- else -%}

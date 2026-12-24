@@ -38,6 +38,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `partner` (looking for a partner) | `pplus` | given |
 | `event` (belongs to an event, somebody goes there) | `event` | given |
 | `extra_time` (a result in an online round's extra time after the limit) | `time` | `extra_time.tag` |
+| `live` (it is happening now) | the pulsing red dot | `events_page.when.live` |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |
 
@@ -60,17 +61,17 @@ colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `ins
 ## A label that leads somewhere
 
 `url` puts a link around the label: an arrow after the words, a line under them on hover, 44px high to hit ("On
-marketplace", "asked", "Results" of a past event). `attributes` and `class` are then the link's. Links under each other
+marketplace", "asked"). `attributes` and `class` are then the link's. Links under each other
 need enough distance for their 44px (`wishlist/_availability_chips.html.twig`).
 
 ## An event
 
 `event_parts/_row_tags.html.twig` (agenda, series, organization) and `_archive_line.html.twig` (past events). "Going" is about
 you: coral with a tick. "Draft", "Waiting for approval" and "looking for a partner" have the kinds above, "Registration
-open" a tick; everything else (Results, Registration, Full, Recurring, who can enter, Solo / Pairs / Teams) is a
-plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "Results" on a
-series or organization page is a label with `url`. `assets/events_index.js` builds an archive line from the same
-partial and only shows or hides its "Results". On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
+open" a tick, "Live now" is `live`; everything else (Registration, Full, Recurring, who can enter, Solo / Pairs / Teams) is a
+plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "Results" of a
+past event is no label: the cup and the word at the end of its line (`event_parts/_line_results.html.twig`), a link on a
+series or organization page. On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
 grey, only "Going" is coral.
 
 ## On a photo and in small places

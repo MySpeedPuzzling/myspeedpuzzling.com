@@ -47,6 +47,15 @@ final class LabelTemplateTest extends KernelTestCase
         ], $looks);
     }
 
+    public function testLiveSaysItsOwnWordsWithThePulsingDotHiddenFromAScreenReader(): void
+    {
+        $label = $this->label(['kind' => 'live', 'class' => 'ev-when-live']);
+
+        self::assertSame('Live now', trim($label->text()));
+        self::assertSame('label-pill ev-when-live', $label->attr('class'));
+        self::assertCount(1, $label->filter('.live-dot[aria-hidden="true"]'));
+    }
+
     public function testTheWordsAreEscapedAndTheAttributesKept(): void
     {
         $label = $this->label(['label' => 'Sold to <b>Jana</b>', 'class' => 'mt-1', 'attributes' => ['data-testid' => 'state', 'title' => '"quoted"']]);

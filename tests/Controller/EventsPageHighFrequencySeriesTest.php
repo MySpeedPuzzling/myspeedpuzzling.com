@@ -94,9 +94,9 @@ final class EventsPageHighFrequencySeriesTest extends WebTestCase
 
         $crawler = $this->page($browser, '/en/events?q=copper+lighthouse');
         $titles = $crawler->filter('[data-ev-search-lines] .ev-line-title')->each(static fn (Crawler $title): string => trim($title->text()));
-        self::assertContains('Lantern Weekly Jam · Jam No. 1', $titles);
-        self::assertContains('Lantern Weekly Jam · Jam No. 3', $titles);
-        self::assertNotContains('Lantern Weekly Jam · Secret Jam', $titles);
+        self::assertContains('Lantern Weekly Jam, Jam No. 1', $titles);
+        self::assertContains('Lantern Weekly Jam, Jam No. 3', $titles);
+        self::assertNotContains('Lantern Weekly Jam, Secret Jam', $titles);
 
         $secret = $this->page($browser, '/en/events?q=velvet+comet');
         self::assertCount(0, $secret->filter('[data-ev-search-lines] .ev-line'));

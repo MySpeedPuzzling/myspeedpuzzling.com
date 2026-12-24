@@ -1,7 +1,9 @@
 {# The tags of an agenda row or an "Ongoing" line (owner: workstream A), each one a label (_label.html.twig): what is about
-   the viewer ("Going") in coral, the rest grey facts. Variables: tags (list<RowTag>) #}
-{% if tags is not empty %}
+   the viewer ("Going") in coral, the rest grey facts. Variables: tags (list<RowTag>), live (optional: "Live now" first) #}
+{% set live = live|default(false) %}
+{% if live or tags is not empty %}
     <ul class="ev-tags">
+        {% if live %}<li>{{ include('_label.html.twig', {kind: 'live', class: 'ev-when-live'}, with_context = false) }}</li>{% endif %}
         {% for tag in tags %}
             {%- set type = tag.type.value -%}
             {%- set words = tag.type.translationKey|trans(tag.date

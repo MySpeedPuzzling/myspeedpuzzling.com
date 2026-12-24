@@ -272,7 +272,6 @@
 
     // Beside the place on a row: it wraps rather than run under "Online" or out of the row (a phone at 360 px, ja)
     .ev-row-meta & {
-        margin-left: .5rem;
         white-space: normal;
     }
 }
@@ -286,6 +285,10 @@
     }
 }
 
+// On a phone a dot stands between them (ev-flow)
+.ev-row-meta > .ev-time,
 .ev-row-tba {
-    margin-left: .5rem;
+    @include media-breakpoint-up(lg) {
+        margin-left: .5rem;
+    }
 }

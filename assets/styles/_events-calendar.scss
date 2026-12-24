@@ -349,15 +349,17 @@ a.ev-cal-run-name:hover {
     color: $ev-cal-muted;
 }
 
-.ev-cal-lines,
-.ev-cal-rows {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+// The month's past events (their dates with the year), then the live and coming ones: one list on a phone
+.ev-cal-lines {
+    --ev-line-date: 5.5rem;
 }
 
 .ev-cal-lines + .ev-cal-rows {
-    margin-top: .5rem;
+    margin-top: -1px;
+
+    @include media-breakpoint-up(sm) {
+        margin-top: .75rem;
+    }
 }
 
 .ev-cal-list {

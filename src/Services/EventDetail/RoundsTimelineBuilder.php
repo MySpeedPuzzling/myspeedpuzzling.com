@@ -131,7 +131,6 @@ readonly final class RoundsTimelineBuilder
                 leaf: new DateLeaf(
                     from: $localDay,
                     to: $round->dayKnown ? null : $localDay->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1)),
-                    tone: $past ? DateLeaf::TONE_MUTED : ($isOnline ? DateLeaf::TONE_ONLINE : DateLeaf::TONE_IN_PERSON),
                 ),
                 status: $status,
                 when: self::when($status, $round, $now),

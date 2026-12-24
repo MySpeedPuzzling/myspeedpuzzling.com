@@ -5,7 +5,7 @@
 #}
 {% set pieces_count = item.puzzle ? item.puzzle.piecesCount : null %}
 <section class="mb-4" data-results-import-differences>
-    <h2 class="h5 mb-2">{{ 'results_import.differences.heading'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'results_import.differences.heading'|trans }}</h2>
 
     {% if item.eventChanges is not empty %}
         <ul class="list-unstyled small mb-3" data-results-import-event-changes>

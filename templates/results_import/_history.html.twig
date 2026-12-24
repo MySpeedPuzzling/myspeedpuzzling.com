@@ -2,7 +2,7 @@
     The latest imports of the source - who, when, how many events and results. Variables: history (list<ResultsImportLog>)
 #}
 <section class="mt-4" data-results-import-history>
-    <h2 class="h5 mb-2">{{ 'results_import.history.heading'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'results_import.history.heading'|trans }}</h2>
     <ul class="list-group shadow-sm small">
         {% for log in history %}
             {% set imported = log.events|filter(event => event.outcome == 'imported') %}

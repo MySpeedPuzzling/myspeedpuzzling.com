@@ -5,7 +5,7 @@
 <div id="organization-collection-off-the-list" data-controller="organization-loan"{% if message|default(null) is not null %} data-organization-loan-message-value="{{ message }}"{% endif %}>
 {% if loans is not empty %}
     <section class="mt-4" data-testid="organization-collection-off-the-list">
-        <h2 class="h6 mb-1">{{ 'organization_collection.lend.off_the_list'|trans }}</h2>
+        <h2 class="part-title mb-1">{{ 'organization_collection.lend.off_the_list'|trans }}</h2>
         <p class="fs-sm text-muted mb-2">{{ 'organization_collection.lend.off_the_list_hint'|trans }}</p>
         <div class="row g-3">
             {% for off in loans %}

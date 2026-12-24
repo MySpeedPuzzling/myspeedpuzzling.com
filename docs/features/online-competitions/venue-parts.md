@@ -2000,17 +2000,22 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `BroadcastLinkToken`, its hash stored). A host's label defaults to their public name - **a private profile's never**:
   the director types one. "Put on air" / "Take off air" = the act `seat_on` / `seat_off` (the broadcast row's `on_air`),
   "Remove" = `online_broadcast_seat_remove` (`RemoveBroadcastSeat`: `removedAt`, out of `on_air`; then
-  `BroadcastSeatKeys::removeFromHall()` deletes its `k:` participant). "Broadcast" off removes every active seat's
-  participant (`removeAllOf()`); the seats stay and answer 404 until it is on again.
+  `BroadcastSeatKeys::removeFromHall()` deletes its `k:` participant). "Broadcast" off **revokes every link seat** (removed,
+  as the program link: the director makes new links once it is on again) and takes the hosts' seats off the air
+  (`ChangeOnlineStageSettingsHandler` - on again, nobody is on air by an old choice); every seat's participant leaves the
+  halls (`removeAllOf()`). A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler`: a `k:` member
+  whose seat is removed, or with "Broadcast" off, is still out). The key asks again once its participant exists
+  (`isOpenNow()`): removed or off meanwhile = deleted there, `CommentatorSeatClosed`, 404.
 - **The seat's page**, two doors (`BroadcastSeatAccess`, same 404 for every refusal): `online_broadcast_seat`
   `/broadcast-seat/{token}` (+ `/state`, `/people`, `/key`; stateless like the program, `ProgramApi` rate limit,
   `OnlineTokenRedactor`, `?lang=`) and a host's own `online_broadcast_host_seat` `…/broadcast/seat` (signed in,
   `ONLINE_ROUNDS_MANAGE`, CSRF on the key). Standalone (`online_broadcast_seat/page.html.twig`, entry `online_program`
   → `seat_page.js` over `ProgramPage`): the program as OBS shows it + "Join the broadcast", Mute, Camera, Leave.
   **State** = `ProgramState::of()` (the public answer, never `forHosts()`) + `me` {video, label, host, onAir}, its own
-  id left out of `voices`; **key** = `LiveVideoKeys::commentator()` (hall, `k:`). **The microphone is muted while the
-  seat is off air** (`me.onAir` = on air and the broadcast live); off air the seat sees the calm frame and hears
-  nobody, like the program. Removed or off: camera and microphone stop, "This commentator seat is closed".
+  id left out of `voices`; **key** = `LiveVideoKeys::commentator()` (hall, `k:`). **Nothing leaves the seat while it is
+  off air** (`me.onAir` = on air and the broadcast live): the microphone muted, the camera held - not even published
+  (`HostPublisher.hold()`, the own preview keeps it); off air the seat sees the calm frame and hears nobody, like the
+  program. Removed or off: camera and microphone stop, "This commentator seat is closed".
 - **Commentators alone** (nobody of the Stage on air): the Host scene shows the seats (the first one speaks) instead of
   the break it falls back to without a host (`OnlineStageView`, Broadcast only). A seat on air that has not joined is an
   empty tile with its name - the director takes it off air. The seat's page draws its own camera from the track itself

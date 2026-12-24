@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineBroadcast;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CommentatorSeatClosed;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Services\Broadcast\BroadcastSeatDoor;
 use SpeedPuzzling\Web\Services\Broadcast\BroadcastSeatState;
@@ -63,6 +64,9 @@ final class OnlineBroadcastSeatKeyController extends AbstractController
 
         try {
             $key = $this->liveVideoKeys->commentator($context->seat, $context->program->day->firstRound(), $this->seatState->voices($context));
+        } catch (CommentatorSeatClosed) {
+            // Removed or "Broadcast" off meanwhile: as the door answers a closed seat
+            return ProgramApi::notFound();
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A commentator seat\'s video key could not be made', ['exception' => $e]);
 

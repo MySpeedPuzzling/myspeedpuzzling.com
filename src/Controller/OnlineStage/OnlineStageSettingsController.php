@@ -92,7 +92,7 @@ final class OnlineStageSettingsController extends AbstractController
             $this->programKeys->removeOf($competitionId, $programTokenHash);
         }
 
-        // The commentator seats stay (their pages answer 404 while it is off), their participants leave the halls now
+        // The handler revoked the link seats and took the hosts' seats off the air: every seat's participant leaves the halls now
         if ($switch === StageSwitch::Broadcast && $on === false) {
             $this->seatKeys->removeAllOf($competitionId);
         }

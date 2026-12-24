@@ -170,6 +170,12 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
             "INSERT INTO online_broadcast_seat (id, competition_id, day, host_id, label, public_id, created_at) VALUES (:id, :c, '2026-10-14', :player, 'Commentator', :public, " . TestClock::SQL_NOW . ')',
             ['id' => $seatId, 'c' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_ADMIN, 'public' => 'a1b2c3d4e5f60718'],
         );
+        // A seat's key is refused while "Broadcast" is off (asked again once its participant exists)
+        $database->executeStatement(
+            'INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, broadcast_enabled_at, changed_at) VALUES (:id, :c, false, true, false, ' . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')
+             ON CONFLICT (competition_id) DO UPDATE SET broadcast_enabled = true, broadcast_enabled_at = ' . TestClock::SQL_NOW,
+            ['id' => Uuid::uuid7()->toString(), 'c' => self::COMPETITION],
+        );
         $seat = self::getContainer()->get(OnlineBroadcastSeatRepository::class)->activeOfCompetition(self::COMPETITION, $seatId);
         self::assertNotNull($seat);
         $commentator = $keys->commentator($seat, $round, ['*', 'h:abc']);

@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineBroadcast;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
+use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
+use SpeedPuzzling\Web\MessageHandler\RetryLiveVideoRemovalHandler;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -19,13 +21,16 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\StageSwitch;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * The Broadcast's commentator seats (venue-parts.md §3 "As built: B" B3): the director adds a host's seat or a seat by
  * link (shown once), at most four a day and one per host; a seat's page shows the program's public answer, its key is a
  * `k:` participant of the day's hall; on air it is heard and named on the program (never on the Stage); removed or
- * "Broadcast" off, its pages 404 and its participant leaves the hall.
+ * "Broadcast" off, its pages 404 and its participant leaves the hall - "Broadcast" off revokes the links for good and takes
+ * a host's seat off the air.
  */
 final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
 {
@@ -225,7 +230,7 @@ final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
         self::assertIsString($identity);
         self::assertStringStartsWith('k:', $identity);
 
-        // "Broadcast" off: every seat's page 404s, their participants leave the halls (the seats stay for later)
+        // "Broadcast" off: every seat's page 404s, their participants leave the halls (the link seats revoked)
         RealtimeKitHttpMock::reset();
         $browser->request('POST', self::STAGE . '/settings', ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '0']);
         self::assertResponseStatusCodeSame(303);
@@ -234,6 +239,111 @@ final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
         $browser->request('GET', self::BASE . '/seat/state?day=' . self::DAY);
         self::assertResponseStatusCodeSame(404);
         self::assertGreaterThanOrEqual(2, count(array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => $request['method'] === 'DELETE')), 'both seats leave the hall');
+    }
+
+    public function testBroadcastOffRevokesTheLinksAndTakesTheHostsSeatOffTheAir(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->hostInTheRooms($browser);
+        $token = self::tokenOf($this->newLinkSeat($browser, 'Anna'));
+        $this->postTo($browser, self::BASE . '/add-seat', ['day' => self::DAY, 'host' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertResponseIsSuccessful();
+        $hostSeat = $this->seatIdOf($browser, 'Admin User');
+
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'go_live', 'day' => self::DAY, 'version' => 0]);
+        self::assertResponseIsSuccessful();
+        foreach ([$this->seatIdOf($browser, 'Anna'), $hostSeat] as $seatId) {
+            $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+            $this->postTo($browser, self::BASE . '/act', ['act' => 'seat_on', 'day' => self::DAY, 'version' => $this->json($browser)['version'] ?? null, 'seatId' => $seatId]);
+            self::assertResponseIsSuccessful();
+        }
+
+        foreach (['0', '1'] as $on) {
+            $browser->request('POST', self::STAGE . '/settings', ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => $on]);
+            self::assertResponseStatusCodeSame(303);
+        }
+
+        // On again: the link is dead for good (a new one from the director), the host's seat is there, off the air
+        $browser->request('GET', '/broadcast-seat/' . $token . '/state');
+        self::assertResponseStatusCodeSame(404);
+        $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+        $list = self::at($this->json($browser), 'seats', 'list');
+        self::assertIsArray($list);
+        self::assertSame([[$hostSeat, false]], array_map(static fn (mixed $seat): array => [self::at($seat, 'id'), self::at($seat, 'onAir')], $list));
+        $program = $this->programOf($browser);
+        self::assertSame([], $program['seats'], 'nobody on air by the choice made before "Broadcast" off');
+        foreach ((array) $program['voices'] as $voice) {
+            self::assertIsString($voice);
+            self::assertStringStartsNotWith('k:', $voice);
+        }
+        $this->postTo($browser, self::BASE . '/seat/key?day=' . self::DAY, []);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testARefusedDeleteOfARemovedSeatIsTriedAgain(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->hostInTheRooms($browser);
+        $token = self::tokenOf($this->newLinkSeat($browser, 'Anna'));
+        $browser->request('POST', '/broadcast-seat/' . $token . '/key');
+        self::assertResponseIsSuccessful();
+        $video = self::at($this->json($browser), 'identity');
+        self::assertIsString($video);
+        $member = $this->connection($browser)->fetchOne('SELECT id FROM live_video_member WHERE custom_participant_id = :id', ['id' => $video]);
+        self::assertIsString($member);
+
+        // A seat still in use: a retry leaves it in the hall
+        RealtimeKitHttpMock::reset();
+        $browser->getContainer()->get(RetryLiveVideoRemovalHandler::class)(new RetryLiveVideoRemoval($member));
+        self::assertSame([], $this->deletes(), 'a seat in use stays');
+
+        // Removed while RealtimeKit refuses the delete: still in the hall, tried again from the queue
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+        $this->postTo($browser, self::BASE . '/remove-seat', ['day' => self::DAY, 'seatId' => $this->seatIdOf($browser, 'Anna')]);
+        self::assertResponseIsSuccessful();
+        $transport = $browser->getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $retries = array_values(array_filter(array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof RetryLiveVideoRemoval));
+        self::assertEquals([new RetryLiveVideoRemoval($member)], $retries);
+        self::assertSame(1, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM live_video_member WHERE id = :id', ['id' => $member]));
+
+        // The retry: a removed seat counts as still out - deleted there and forgotten
+        RealtimeKitHttpMock::reset();
+        $browser->getContainer()->get(RetryLiveVideoRemovalHandler::class)(new RetryLiveVideoRemoval($member));
+        self::assertCount(1, $this->deletes());
+        self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM live_video_member WHERE id = :id', ['id' => $member]));
+    }
+
+    public function testAKeyMadeWhileTheSeatIsRemovedIsDeletedAgainAndRefused(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->hostInTheRooms($browser);
+        $token = self::tokenOf($this->newLinkSeat($browser, 'Anna'));
+        $seatId = $this->seatIdOf($browser, 'Anna');
+        $connection = $this->connection($browser);
+
+        // The director's Remove lands while RealtimeKit makes the participant: the door had let the request in long before
+        RealtimeKitHttpMock::reset();
+        $removed = false;
+        RealtimeKitHttpMock::during('/participants', static function () use ($connection, $seatId, &$removed): void {
+            $connection->executeStatement('UPDATE online_broadcast_seat SET removed_at = :at WHERE id = :id', ['at' => TestClock::now()->format('Y-m-d H:i:s'), 'id' => $seatId]);
+            $removed = true;
+        });
+        $browser->request('POST', '/broadcast-seat/' . $token . '/key');
+
+        self::assertTrue($removed, 'removed while the key was made');
+        self::assertResponseStatusCodeSame(404);
+        self::assertCount(1, $this->deletes(), 'the participant just made is deleted again');
+        self::assertSame(0, $connection->fetchOne("SELECT COUNT(*) FROM live_video_member WHERE custom_participant_id LIKE 'k:%'"));
     }
 
     public function testAMadeUpOrMalformedSeatLinkIsTheSame404(): void
@@ -365,6 +475,17 @@ final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
     private function connection(KernelBrowser $browser): Connection
     {
         return $browser->getContainer()->get(Connection::class);
+    }
+
+    /**
+     * @return list<string> the urls RealtimeKit was asked to delete
+     */
+    private function deletes(): array
+    {
+        return array_values(array_map(
+            static fn (array $request): string => $request['url'],
+            array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => $request['method'] === 'DELETE'),
+        ));
     }
 
     private static function at(mixed $value, string|int ...$path): mixed

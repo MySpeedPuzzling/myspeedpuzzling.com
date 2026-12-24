@@ -3,8 +3,9 @@
  * program as OBS shows it (program_page.js ProgramPage, the seat's own answers: the program's public state + `me`) and
  * the seat's camera and microphone (host_publisher.js) in the day's hall as `k:{publicId}`.
  *
- * - **The microphone is muted while the seat is off air** (`me.onAir` - the director's "On air" and the Broadcast live):
- *   nobody may hear it before; on air it follows the seat's own Mute. The program plays a seat only while it is in the
+ * - **Nothing leaves the seat while it is off air** (`me.onAir` - the director's "On air" and the Broadcast live): the
+ *   microphone muted, the camera held - not even published (HostPublisher.hold(), the own preview keeps it); on air the
+ *   camera goes out and the microphone follows the seat's own Mute. The program plays a seat only while it is in the
  *   state's `voices` anyway.
  * - **Hears** the program's voices but its own (the server leaves it out); off air, like the program, nobody.
  * - Removed, or "Broadcast" turned off: the camera and microphone stop, the page says so (`data-seat-gone`).
@@ -77,7 +78,7 @@ export class SeatPage {
 
     took(state) {
         this.state = state;
-        this.syncMicrophone();
+        this.syncSending();
         this.render();
     }
 
@@ -85,7 +86,7 @@ export class SeatPage {
         this.session = session;
         // A drop and back: what was sent goes out again
         await this.publisher.publish();
-        this.syncMicrophone();
+        this.syncSending();
     }
 
     lost() {
@@ -99,6 +100,8 @@ export class SeatPage {
         }
 
         this.showError(null);
+        // Off air the camera is never published, not for a moment (the microphone: start()'s `muted`)
+        await this.publisher.hold(!this.onAir());
         let started = await this.publisher.start({ muted: this.micMuted(), camera: true });
 
         // No camera here: a voice only
@@ -120,15 +123,16 @@ export class SeatPage {
         this.render();
     }
 
-    syncMicrophone() {
+    syncSending() {
         if (this.joined) {
             this.publisher.setMuted(this.micMuted());
+            this.publisher.hold(!this.onAir());
         }
     }
 
     toggleMute() {
         this.selfMuted = !this.selfMuted;
-        this.syncMicrophone();
+        this.syncSending();
         this.render();
     }
 

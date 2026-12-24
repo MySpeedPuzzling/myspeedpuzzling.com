@@ -16,7 +16,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * A commentator seat's participant in its day's hall (`k:{publicId}`, recorded as a member when its key was made -
  * LiveVideoKeys::commentator()) is deleted at RealtimeKit when the seat is removed (removeFromHall()) and for every seat
- * when "Broadcast" is turned off (removeAllOf() - the seats stay, their pages answer 404 until it is on again). Called
+ * when "Broadcast" is turned off (removeAllOf() - the link seats are revoked, a host's seat stays, off the air). Called
  * after the transaction, as ProgramKeys::removeOf(); a failure is logged, RemoveFromLiveVideo retries by itself.
  */
 final readonly class BroadcastSeatKeys
@@ -58,7 +58,8 @@ final readonly class BroadcastSeatKeys
 
     public function removeAllOf(string $competitionId): void
     {
-        foreach ($this->seatRepository->activeOf($competitionId) as $seat) {
+        // Removed ones too: "Broadcast" off has just revoked the link seats (a seat no longer in the hall is skipped there)
+        foreach ($this->seatRepository->allOf($competitionId) as $seat) {
             $this->removeFromHall($seat);
         }
     }

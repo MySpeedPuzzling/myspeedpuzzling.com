@@ -246,7 +246,7 @@ const scenarios = {
         assert.equal(hostVoices([entry].filter((one) => one.kind === 'moderator'), true).size, 0);
     },
 
-    'a seat\'s microphone is muted until it is on air, then follows its own Mute; removed, everything stops'() {
+    'off air nothing leaves a seat (microphone muted, camera held); on air it follows its own Mute; removed, everything stops'() {
         const root = { getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [] };
         let hooks = null;
         const page = new SeatPage(root, {
@@ -267,21 +267,23 @@ const scenarios = {
                 return { ok: true };
             },
             setMuted: (muted) => calls.push(['muted', muted]),
+            hold: async (held) => calls.push(['held', held]),
             close: () => calls.push(['close']),
             cameraIsOn: () => true,
         };
 
         hooks.onState({ live: true, me: { onAir: false } });
         return page.join().then(() => {
+            assert.deepEqual(calls.shift(), ['held', true], 'joined off air: the camera held before anything starts');
             assert.deepEqual(calls.shift(), ['start', true], 'joined off air: muted from the first moment');
             hooks.onState({ live: true, me: { onAir: true } });
-            assert.deepEqual(calls.shift(), ['muted', false]);
+            assert.deepEqual(calls.splice(0), [['muted', false], ['held', false]], 'on air: heard and seen');
             page.toggleMute();
-            assert.deepEqual(calls.shift(), ['muted', true]);
+            assert.deepEqual(calls.splice(0), [['muted', true], ['held', false]], 'its own Mute: the camera stays');
             page.toggleMute();
-            assert.deepEqual(calls.shift(), ['muted', false]);
+            assert.deepEqual(calls.splice(0), [['muted', false], ['held', false]]);
             hooks.onState({ live: false, me: { onAir: false } });
-            assert.deepEqual(calls.shift(), ['muted', true], 'off air again: muted');
+            assert.deepEqual(calls.splice(0), [['muted', true], ['held', true]], 'off air again: muted and the camera held');
             hooks.onGone();
             assert.deepEqual(calls.shift(), ['close']);
             assert.equal(page.gone, true);

@@ -333,7 +333,8 @@ changing behaviour; update both when behaviour changes.
     `online_broadcast_youtube`. `online_watch` falls back to it without spectators (never `?obs=1`).
     Commentator seats (B3): `AddBroadcastSeat` / `RemoveBroadcastSeat` (4 a day, one per host, a private host's label
     typed); pages `online_broadcast_seat` `/broadcast-seat/{token}` + a host's `online_broadcast_host_seat`
-    (`BroadcastSeatAccess`), state = `ProgramState` + `me`, mic muted off air; removed/off = 404 + `BroadcastSeatKeys`.
+    (`BroadcastSeatAccess`), state = `ProgramState` + `me`, off air nothing sent; removed/off = 404 + `BroadcastSeatKeys`;
+    off revokes the links.
 - **Watch the stage** (venue-parts.md §3 "As built: S" - read it first): the event's "Allow spectators" (off by default)
   is the one switch of the public page `online_stage_watch` (+ `/state`, `/people`, `/token`), gate
   `OnlineStageWatchGate`, answer `StageWatchState` (public stage filtered per viewer, results ≤ 10 by name). It also

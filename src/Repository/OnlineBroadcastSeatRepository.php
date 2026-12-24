@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query\Expr\Join;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineBroadcastSeat;
+use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 
 readonly final class OnlineBroadcastSeatRepository
 {
@@ -90,5 +92,58 @@ readonly final class OnlineBroadcastSeatRepository
             ->getResult();
 
         return $seats;
+    }
+
+    /**
+     * Every seat of the event, removed ones too ("Broadcast" turned off: each one's participant leaves the halls, also of
+     * the link seats the switch has just revoked)
+     *
+     * @return list<OnlineBroadcastSeat>
+     */
+    public function allOf(string $competitionId): array
+    {
+        /** @var list<OnlineBroadcastSeat> $seats */
+        $seats = $this->entityManager->createQueryBuilder()
+            ->select('seat')
+            ->from(OnlineBroadcastSeat::class, 'seat')
+            ->where('seat.competition = :competition')
+            ->setParameter('competition', strtolower($competitionId))
+            ->orderBy('seat.createdAt')
+            ->addOrderBy('seat.id')
+            ->getQuery()
+            ->getResult();
+
+        return $seats;
+    }
+
+    /**
+     * Asked of the database now, past whatever this request loaded: the seat is not removed and its event's "Broadcast" is
+     * on (LiveVideoKeys::commentator() once the participant exists in the hall)
+     */
+    public function isOpenNow(string $seatId): bool
+    {
+        // A scalar answer: never the entities this request holds
+        $open = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(seat.id)')
+            ->from(OnlineBroadcastSeat::class, 'seat')
+            ->join(OnlineStageSettings::class, 'settings', Join::WITH, 'settings.competition = seat.competition')
+            ->where('seat.id = :id')
+            ->andWhere('seat.removedAt IS NULL')
+            ->andWhere('settings.broadcastEnabled = true')
+            ->setParameter('id', strtolower($seatId))
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $open > 0;
+    }
+
+    /**
+     * A seat by its id in the hall (`k:{publicId}`), removed ones too
+     */
+    public function ofPublicId(string $publicId): null|OnlineBroadcastSeat
+    {
+        $seat = $this->entityManager->getRepository(OnlineBroadcastSeat::class)->findOneBy(['publicId' => $publicId]);
+
+        return $seat instanceof OnlineBroadcastSeat ? $seat : null;
     }
 }

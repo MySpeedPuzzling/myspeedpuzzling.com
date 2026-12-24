@@ -62,7 +62,7 @@
                                         <div class="fw-medium text-truncate">{{ listing.puzzleName }} <span class="text-muted fw-normal">· {{ listing.piecesCount }} {{ 'marketplace.pcs'|trans }}</span></div>
                                         {{ include('listing_requests/_listing_terms.html.twig', {listing_type: listing.listingType, price: listing.price, currency: listing.currency, condition: listing.condition}) }}
                                     </div>
-                                    <button type="button" class="btn btn-link btn-sm p-1 text-muted" data-action="listing-ask-sheet#remove"
+                                    <button type="button" class="btn btn-xs btn-icon btn-outline-secondary btn-hit" data-action="listing-ask-sheet#remove"
                                             title="{{ 'listing_request.sheet.leave_out'|trans }}" aria-label="{{ 'listing_request.sheet.leave_out'|trans }}">
                                         <i class="bi bi-x-lg"></i>
                                     </button>

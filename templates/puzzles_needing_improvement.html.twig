@@ -120,7 +120,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ConfirmPuzzlePictureController::CSRF_TOKEN_ID')) }}">
                                 <input type="hidden" name="check" value="{{ puzzle.wrongPicture ? 'shows-puzzle' : 'good-resolution' }}">
                                 <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                <button type="submit" class="btn btn-sm btn-outline-success py-0">
+                                <button type="submit" class="btn btn-xs btn-outline-secondary btn-hit">
                                     <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.picture_is_fine'|trans }}
                                 </button>
                             </form>

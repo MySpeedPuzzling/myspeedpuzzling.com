@@ -55,7 +55,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('partner_listing') }}">
                 <input type="hidden" name="reason" value="withdrawn">
                 <input type="hidden" name="return" value="{{ finder_url }}">
-                <button type="submit" class="btn btn-link btn-sm pf-remove">{{ 'partner_finder.listing.remove'|trans }}</button>
+                <button type="submit" class="btn btn-sm btn-delete btn-hit">{{ 'partner_finder.listing.remove'|trans }}</button>
             </form>
         </div>
     {% else %}

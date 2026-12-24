@@ -223,10 +223,8 @@
 }
 
 // The Android app: Material's chips, 48 dp to touch
-.filter-bar--android {
-    margin-block: -7px;
-    padding-block: 7px;
-
+.filter-bar--android,
+.filter-pills--android { // pills outside the bar: the presets of "What should I solve next?"
     .filter-pill {
         border-radius: 8px;
 
@@ -234,6 +232,15 @@
             inset: -7px 0;
         }
     }
+}
+
+.filter-pills--android {
+    gap: 14px .5rem;
+}
+
+.filter-bar--android {
+    margin-block: -7px;
+    padding-block: 7px;
 
     .filter-pill--chosen > button::after {
         inset-block: -7px;

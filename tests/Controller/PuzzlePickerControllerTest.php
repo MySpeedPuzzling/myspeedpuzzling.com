@@ -338,8 +338,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // The preset chip is highlighted when its filters are active - and only that one
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=before&gap=slower&order=gap_slower');
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="beat_my_record"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('a.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('a.puzzle-picker-preset[data-preset="beat_my_record"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('a.puzzle-picker-preset[aria-current="true"]'));
     }
 
     public function testNonMemberGetsOneLockedPredictionRowPerCardAndALockedInsightsGroup(): void
@@ -517,8 +517,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         });
 
         // The bare default *is* "Surprise me"
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="surprise_me"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('a.puzzle-picker-preset[data-preset="surprise_me"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
 
         self::assertStringContainsString('predicted_max=60', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="quick_one"]')->attr('href'));
         self::assertStringContainsString('since=6', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="dust_off"]')->attr('href'));
@@ -528,16 +528,16 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Following a preset highlights it (and only it)
         $crawler = $browser->click($crawler->filter('a.puzzle-picker-preset[data-preset="dust_off"]')->link());
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('.puzzle-picker-preset[data-preset="dust_off"]')->attr('class'));
-        self::assertCount(1, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertSame('true', $crawler->filter('.puzzle-picker-preset[data-preset="dust_off"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
         self::assertContains('Solved, but not in the last 6 months', self::chipLabels($crawler));
 
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=never&pieces[]=500&community=rated&seed=abcd1234');
-        self::assertStringContainsString('btn-dark', (string) $crawler->filter('.puzzle-picker-preset[data-preset="rating_grind"]')->attr('class'));
+        self::assertSame('true', $crawler->filter('.puzzle-picker-preset[data-preset="rating_grind"]')->attr('aria-current'));
 
         // A tweak on top of a preset switches the highlight off
         $crawler = $browser->request('GET', '/en/what-to-solve-next?solved=never&pieces[]=500&pieces[]=1000&community=rated');
-        self::assertCount(0, $crawler->filter('.puzzle-picker-preset.btn-dark'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-preset[aria-current="true"]'));
     }
 
     public function testTheSeededUrlReproducesTheSameDraw(): void
@@ -582,7 +582,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('.puzzle-picker-intro'));
         self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-card')->count());
-        self::assertCount(1, $crawler->filter('.puzzle-picker-presets .puzzle-picker-preset.btn-dark[data-preset="surprise_me"]'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-presets .puzzle-picker-preset[aria-current="true"][data-preset="surprise_me"]'));
     }
 
     public function testSignedInDrawWithoutSeedRedirectsToTheSeededUrl(): void

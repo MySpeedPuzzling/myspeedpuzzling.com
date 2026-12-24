@@ -35,7 +35,7 @@
                         <form method="post" action="{{ path('gallery_add_items', {galleryId: gallery.galleryId}) }}"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) }}">
                             {% for result_id in result_ids %}<input type="hidden" name="results[]" value="{{ result_id }}">{% endfor %}
-                            <button type="submit" class="btn btn-link text-decoration-none text-body w-100 d-flex align-items-center gap-3 px-3 py-2 text-start" data-testid="gallery-add-to-{{ gallery.galleryId }}">
+                            <button type="submit" class="gallery-add-line d-flex align-items-center gap-3 px-3 py-2" data-testid="gallery-add-to-{{ gallery.galleryId }}">
                                 {{ gallery_line }}
                                 <i class="bi bi-plus-lg text-primary flex-shrink-0" aria-hidden="true"></i>
                             </button>

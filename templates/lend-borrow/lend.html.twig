@@ -23,13 +23,13 @@
                                 {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
                             </a>
                         {% endif %}
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">
                             {{ 'forms.cancel'|trans }}
                         </a>
                     </div>
                 {% elseif is_already_lent %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_lent'|trans}, with_context = false) }}</div>
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
+                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">
                         {{ 'forms.cancel'|trans }}
                     </a>
                 {% else %}

@@ -12,7 +12,7 @@
     </div>
     <div class="form-text">
         {{ 'collections.membership_required.help_text'|trans }}
-        <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if in_modal %} data-bs-dismiss="modal"{% endif %}>
+        <button type="button" class="link-button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if in_modal %} data-bs-dismiss="modal"{% endif %}>
             {{ own_icon('lock', 'line', 'bi') }} {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
         </button>
     </div>

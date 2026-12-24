@@ -127,8 +127,8 @@ final class ApiStageController extends AbstractController
         $standing = in_array(strtolower($participantId), $stage['guests'] ?? [], true);
         $me = [
             'invite' => $invite,
-            // What the prompt tells (§4.1 "The prompt tells the truth"): how many watch - only for whom it is about
-            ...($invite !== null || $standing ? ['audience' => $this->stageAudience->count($day, $this->api->nowMs())] : []),
+            // What the prompt tells (§4.1 "The prompt tells the truth"): how many others watch - only for whom it is about
+            ...($invite !== null || $standing ? ['audience' => $this->stageAudience->count($day, $this->api->nowMs(), $participantId)] : []),
         ];
 
         if (($stage['scene'] ?? null) !== StageScene::Live->value) {

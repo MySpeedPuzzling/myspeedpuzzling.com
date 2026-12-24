@@ -41,7 +41,10 @@ final readonly class StageAudience
         }
     }
 
-    public function count(LoungeDay $day, int $nowMs): int
+    /**
+     * @param null|string $besides a participant left out of the count - the guest's own page: "N watching" are the others
+     */
+    public function count(LoungeDay $day, int $nowMs, null|string $besides = null): int
     {
         try {
             $seen = $this->presence->forRound(self::key($day));
@@ -49,6 +52,10 @@ final readonly class StageAudience
             $this->logger->info('The stage\'s watchers could not be read', ['exception' => $exception]);
 
             return 0;
+        }
+
+        if ($besides !== null) {
+            unset($seen[strtolower($besides)]);
         }
 
         return count(array_filter(

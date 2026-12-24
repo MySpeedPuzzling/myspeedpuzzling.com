@@ -10,7 +10,10 @@
  * Without a guest the layout stays as stageLayout() made it (a host big, two hosts as a pair). The live results stand
  * beside the call on a computer and under it on a phone (the page's CSS); the board's rules (stage_results.js).
  *
- * callView(layout) → null (not a call of people: draw the layout as it is) | {
+ * `without`: the viewer's own video id - a guest's own phone draws the others only (the hall never sends a page its own
+ * camera; alone on the stage they see the results and their line "You're on the stage").
+ *
+ * callView(layout, {without}) → null (not a call of people: draw the layout as it is) | {
  *   ...layout,
  *   main: {kind: 'call', people: [{key, video, guest?}]},   // in this order on the page
  *   tiles: [],
@@ -18,7 +21,7 @@
  * }
  */
 
-export function callView(layout) {
+export function callView(layout, { without = null } = {}) {
     if (layout?.show !== true || layout.layout !== 'call' || layout.scene !== 'host') {
         return null;
     }
@@ -36,7 +39,7 @@ export function callView(layout) {
     const people = [];
 
     for (const person of [...hosts, ...tiles.filter((tile) => tile.guest !== true), ...tiles.filter((tile) => tile.guest === true)]) {
-        if (typeof person?.video === 'string' && !people.some((one) => one.video === person.video)) {
+        if (typeof person?.video === 'string' && person.video !== without && !people.some((one) => one.video === person.video)) {
             people.push({ key: person.key, video: person.video, ...(person.guest === true ? { guest: true } : {}) });
         }
     }

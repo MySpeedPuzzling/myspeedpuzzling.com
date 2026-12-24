@@ -552,7 +552,10 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         });
         // Somebody stands on the Stage: everybody on it as equal tiles of one call, the live results beside (stage_call.js);
         // nobody on it: the event's logo and "The stage is empty" (§4.1)
-        const layout = callView(drawn) ?? (drawn.empty === true ? { ...drawn, show: true, main: { kind: 'empty' } } : drawn);
+        // A guest's own phone: the others only - its own camera is not in the hall's tiles (they see "You're on the stage")
+        const ownId = String(context?.participantId ?? '').toLowerCase();
+        const ownVideo = ownId === '' ? null : ((Array.isArray(stage?.spotlight) ? stage.spotlight : []).find((ref) => ref?.kind === 'participant' && String(ref.id).toLowerCase() === ownId)?.video ?? null);
+        const layout = callView(drawn, { without: ownVideo }) ?? (drawn.empty === true ? { ...drawn, show: true, main: { kind: 'empty' } } : drawn);
         const isCall = layout.main?.kind === 'call';
         callShown = isCall;
         // A device that only films shows no stage: nothing of the wall is asked for there either

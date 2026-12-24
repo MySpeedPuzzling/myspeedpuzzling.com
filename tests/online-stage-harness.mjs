@@ -405,6 +405,11 @@ const scenarios = {
         assert.deepEqual(one.main.people.map((person) => person.video), ['h:anna', 'p:olivia']);
         const pair = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', cameras: [CO_HOST, HOST], spotlight: [guest, { kind: 'participant', id: 'y', video: 'p:pia' }] })), video: IN_HALL }));
         assert.deepEqual(pair.main.people.map((person) => person.video), ['h:anna', 'h:ben', 'p:olivia', 'p:pia']);
+        // The guest's own phone: the others only - the hall never sends a page its own camera, so no empty slot beside the host
+        const own = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', spotlight: [guest] })), video: IN_HALL }), { without: 'p:olivia' });
+        assert.deepEqual([own.main.people.map((person) => person.video), own.videos.cameras], [['h:anna'], ['h:anna']]);
+        const ownAlone = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', speaker: null, cameras: [], spotlight: [guest] })), video: IN_HALL }), { without: 'p:olivia' });
+        assert.deepEqual(ownAlone.main, { kind: 'call', people: [] }, 'alone on the stage: their own phone shows the results, no tile of themselves');
         assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL })), null, 'no guest: the host big as before');
         assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'presentation', scene: 'presentation', slide: { id: 's', url: '/s.png' }, spotlight: [guest] })), video: IN_HALL })), null, 'a slide: the presentation');
         assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: null, spotlight: [guest] })), video: IN_HALL })), null, 'the Broadcast is not a call');

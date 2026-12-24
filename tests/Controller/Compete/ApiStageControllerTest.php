@@ -403,8 +403,11 @@ final class ApiStageControllerTest extends WebTestCase
         $invite = self::at($answer, 'me', 'invite');
         self::assertIsString($invite, 'the invitation reaches the page with the stage');
         self::assertSame([], self::at($answer, 'stage', 'guests'), 'asked is not on the stage yet');
-        // The prompt tells the truth: how many watch - this page is one of them
-        self::assertSame(1, self::at($answer, 'me', 'audience'));
+        // The prompt tells the truth: how many others watch - this page is not one of them, another phone is
+        self::assertSame(0, self::at($answer, 'me', 'audience'), 'only this page reads the stage: nobody else watches');
+        $audience = self::getContainer()->get(StageAudience::class);
+        $audience->seen($day, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, TestClock::timestamp() * 1000);
+        self::assertSame(1, self::at($this->read(), 'me', 'audience'), 'another finisher reads the stage: one watching');
         self::assertSame([self::HALL_ID], $answer['voices'] ?? null);
 
         $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
@@ -419,7 +422,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], self::at($answer, 'stage', 'spotlight'), 'on air: in the spotlight, no player id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
         self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'the guest is heard with the hosts');
-        self::assertSame(1, self::at($answer, 'me', 'audience'), 'standing: still told how many watch');
+        self::assertSame(1, self::at($answer, 'me', 'audience'), 'standing: still told how many others watch');
 
         // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
         $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);

@@ -125,5 +125,17 @@ final class OnlineHeartbeatTest extends TestCase
         foreach ([null, 'a', ['id' => 'a'], ['id' => '', 'sinceMs' => 1], ['id' => "a\n", 'sinceMs' => 1], ['id' => 'a b', 'sinceMs' => 1], ['id' => str_repeat('a', 65), 'sinceMs' => 1], ['id' => 'a', 'sinceMs' => '1'], ['id' => 'a', 'sinceMs' => 0]] as $index => $value) {
             self::assertNull($of($value), (string) $index);
         }
+
+        // "My camera stopped" (A4, a simple timer's talking camera closed): only a literal true, never in the telemetry
+        $off = OnlineHeartbeat::read(['deviceId' => 'phone-1', 'cameraOff' => true]);
+        self::assertNotNull($off);
+        self::assertTrue($off->cameraOff);
+        self::assertArrayNotHasKey('cameraOff', $off->telemetry);
+
+        foreach ([null, false, 1, 'true', []] as $index => $value) {
+            self::assertFalse(OnlineHeartbeat::read(['deviceId' => 'phone-1', 'cameraOff' => $value])?->cameraOff, (string) $index);
+        }
+
+        self::assertFalse(OnlineHeartbeat::read(['deviceId' => 'phone-1'])?->cameraOff);
     }
 }

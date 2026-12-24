@@ -1073,7 +1073,8 @@ export function createLoungePanel({
         busy = false;
 
         if (outcome !== 'ok') {
-            talkingNote = talkingFailureText(outcome);
+            // Closed while the browser asked (the countdown, the page left): nothing went wrong to tell
+            talkingNote = outcome === 'stopped' ? '' : talkingFailureText(outcome);
             draw();
 
             return;

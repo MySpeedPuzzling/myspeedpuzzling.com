@@ -264,7 +264,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 return [];
             }
 
-            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null, bool $cameraOff = false): void
             {
             }
 

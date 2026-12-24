@@ -138,6 +138,15 @@ final class InMemoryOnlinePresenceTest extends TestCase
         $presence->seen('event-1', 'person-a', 'phone', $gone + 2, $said('phone-3', $gone + 3_600_000));
         $presence->seen('event-1', 'person-a', 'phone', $gone + 5_000, $said('phone-4', $gone + 4_000));
         self::assertSame('phone-4', self::connectionOf($presence, 'phone'));
+
+        // The device says its camera stopped (a talking camera closed, A4): forgotten at once - another device keeps its
+        // own, and a beat that reports a connection anyway keeps it
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 6_000, null, true);
+        self::assertNull(self::connectionOf($presence, 'phone'));
+        self::assertNull($presence->devicesOfPeople('event-1', ['person-a'])['person-a']['phone']['connectionAtMs'] ?? null);
+        self::assertSame('laptop-1', self::connectionOf($presence, 'laptop'));
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 7_000, $said('phone-5', $gone + 6_500), true);
+        self::assertSame('phone-5', self::connectionOf($presence, 'phone'));
     }
 
     /**

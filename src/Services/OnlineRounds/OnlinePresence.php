@@ -55,9 +55,10 @@ interface OnlinePresence
      * touches what another one said. Null says nothing new (what is known stays). Of one device the camera that went out
      * last counts: a late report of the one before, or of a second tab, is ignored while the newer one is still reported
      * (GONE_AFTER_MS). `sinceMs` is kept as `$nowMs` at the latest: a page whose clock was never synced can not keep the
-     * next connection of its device out.
+     * next connection of its device out. `$cameraOff` (with no connection): the device says it sends no camera any more
+     * (a simple timer's talking camera closed, A4) - its connection is forgotten at once.
      */
-    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void;
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null, bool $cameraOff = false): void;
 
     /**
      * The devices each of these people was seen() on (one round trip) - nobody without one. `sinceMs`: since when that

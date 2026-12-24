@@ -1776,11 +1776,16 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
 - **The phone joins the hall only for a reason it has now** (`compete_video.js talkingHallPlan()`, `hallOn()` / `talkingHall()`
   in `compete_video_basics.js`; the controller loads the video chunk for it): while solving (countdown, running) only when
   "Hear the stage" plays a live Stage (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound only,
-  never a camera there; on the lobby, Done, time's up and after only while the Stage is live on the page, the person is
-  inside the Lounge, or their talking camera is open. Otherwise no hall connection: 150 quiet phones cost nothing, and the
-  solver with "Hear the stage" off makes no `video-token` request. The device holding the entry only, never a second screen
-  (a pair's partner phone keeps "Watch the stage here"). Until the phone is in the hall the Stage shows its logo, never
-  "Video can't be reached" (`loungeStatus()` says `videoRole: false`).
+  never a camera there; in the lobby (waiting) only with "Hear the stage" switched on while the Stage is live, with their
+  talking camera open, or inside the Lounge between two rounds (state `earlierRounds`: a round of the event has ended) -
+  never because the Stage is live or the Lounge open before the day's first round is over; on Done, time's up and after
+  while the person is inside the Lounge, their talking camera is open, or the Stage is live with "Hear the stage" on.
+  RealtimeKit bills every connection, so what this costs is: nothing for a phone in the lobby or solving with "Hear the
+  stage" off (no hall connection, no `video-token` request); one receiving connection for each finisher in the Lounge and
+  each phone with "Hear the stage" on (sound only while solving); a sending one only for a camera turned on by its tap.
+  The device holding the entry only, never a second screen (a pair's partner phone keeps "Watch the stage here"). Out of
+  the hall the Stage shows its logo and words without the picture, never "Video can't be reached" (`loungeStatus()` says
+  `videoRole: false`).
 - **The talking camera** (`assets/online/talking_camera.js`, in the video chunk, never `camera.js`: no frame grabber,
   evidence or photo consent reads it): the Lounge's Camera on such a round first says "Everybody in the event may see you.
   Not recorded." with "Turn on camera" / "Not now" (`lounge_panel.js`, texts `compete.lounge.talking_camera_*`); only
@@ -1791,13 +1796,18 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   Lounge shows it, or the person stands on the Stage), at the Lounge camera's size. It closes at the countdown of the next
   round, on the Lounge's Camera off (the lens at once), and once nothing has held it for 8 s (`TALKING_RELEASE_MS`; the
   tap holds it 20 s until the Lounge shows it) - never on one look, so the Lounge mounting again on time's up / after, a
-  failed read or a stream that came back keeps it. Shown on the server but not open on this page (a reload): the button says "Show my camera" again.
+  failed read or a stream that came back keeps it. Closed while the browser still asks (the page left, the countdown
+  came): `stop()` starts a new generation and the camera that arrives for the old one is stopped at once (`open()` says
+  `stopped`, the Lounge says nothing) - never a lens left on. Shown on the server but not open on this page (a reload): the button says "Show my camera" again.
   Standing on the Stage after a reload opens it again (their Join was the tap; the permission was given).
 - **Bring to the stage** (Lounge moderation's "Ask to the stage"): `StageGuestRules` `camera_not_ready` asks, for a
   round without a puzzle camera, `talkingCameraIsOut()` - the Lounge camera row is shown, its device beats and reported a
   hall connection within the last 62 s (presence keeps the last one while the device beats, `connectionAtMs` says when
-  it was reported; the page reports one only while it sends a camera, so a closed lens or a reload is refused) - instead of `cameraDeviceIsHere()` (a ready phone
-  proves nothing there). The phone asks its own question on top: Join only while the talking camera is open there
+  it was reported; the page reports one only while it sends a camera) - instead of `cameraDeviceIsHere()` (a ready phone
+  proves nothing there). A camera the page closes is reported at once: one heartbeat right away with `cameraOff: true`
+  (`compete_video_page.js closeTalkingCamera()` / `takeCameraOff()`, `OnlineHeartbeat::$cameraOff`) makes presence forget
+  that device's connection (`OnlinePresence::seen(cameraOff:)`), so Bring and Join are refused from that beat on; a page
+  that cannot say it (a reload, a crash) is refused once its last report is 62 s old. The phone asks its own question on top: Join only while the talking camera is open there
   (`compete_video_page.js canStand()`), else the prompt's "Your camera isn't set up on this phone." The guest then goes out
   with camera and microphone, and Mute, Leave, Thank you and the tidy are the camera round's (the code is shared). A Thank
   you leaves the Lounge camera they turned on themselves.
@@ -1813,9 +1823,10 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   to the Stage then; the control room's console has no camera tiles for such a round, so Bring is in the Lounge
   moderation only.
 - Tests: `tests/online-compete-video-harness.mjs` (the plan per screen and wish, the talking camera from tap to
-  countdown, "Hear the stage" sound only), `tests/online-lounge-panel-harness.mjs` (the line before the browser's
-  question, a refusal sends nothing, a reload), `StageGuestHandlersTest` (refused without a camera going out, standing
-  with one), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
+  countdown, its close told at once, a camera arriving after its stop, "Hear the stage" sound only),
+  `tests/online-lounge-panel-harness.mjs` (the line before the browser's question, a refusal sends nothing, a reload,
+  the own tile "You"), `StageGuestHandlersTest` (refused without a camera going out, right after a `cameraOff` beat,
+  standing with one), `OnlineHeartbeatTest` (`cameraOff`), the presence tests (a `cameraOff` beat forgets the connection), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
   `OnlineStageWatchControllerTest`, `OnlineModerationControllerTest`. Existing assertions changed only for the new
   `connectionAtMs` key of `devicesOfPeople()` (`InMemoryOnlinePresenceTest`, `RedisOnlinePresenceTest`,
   `LoungeVenueQueryCountTest`'s stub); the camera rounds' stage, lounge and token tests are unchanged.

@@ -2403,8 +2403,9 @@ export default class extends Controller {
             startedAtMs: readClock(this.state)?.startedAtMs ?? null,
             ready: this.progress.ready === true,
             screen: this.screen,
-            // {id, sinceMs}, null while this page sends no camera into the video hall
-            connection: this.videoPage?.ownConnection?.() ?? null,
+            // {id, sinceMs}, null while this page sends no camera into the video hall - a simple timer's talking camera just
+            // closed says so once (`cameraOff`: presence forgets the connection, compete_video_page.js takeCameraOff())
+            ...(this.videoPage?.takeCameraOff?.() === true ? { connection: null, cameraOff: true } : { connection: this.videoPage?.ownConnection?.() ?? null }),
         };
     }
 

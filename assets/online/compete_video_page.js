@@ -41,6 +41,7 @@ import {
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
 import { TalkingCamera } from './talking_camera.js';
+import { hearTheTalk } from './round_settings.js';
 import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText, isTeamRound } from './compete_flow.js';
@@ -117,6 +118,9 @@ export class CompeteVideoPage {
         this.talking = talkingCamera ?? new TalkingCamera({ onChange: () => this.requestRender() });
         this.talkingUnheldSinceMs = null;
         this.timers = timers;
+        // A beat at once (compete_controller.js): the connection changed, or the talking camera closed (takeCameraOff())
+        this.onOwnConnection = onOwnConnection;
+        this.cameraOffOwed = false;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
@@ -193,7 +197,11 @@ export class CompeteVideoPage {
             wants: talking ? {
                 stage: this.stageLive,
                 hear: this.stageHeard,
+                // The device's "Hear the stage" switch as set (off by default; the Lounge's toggle writes the same key)
+                hearSetting: hearTheTalk(this.storage, { inLounge: false }),
                 lounge: this.loungeOwnsCameras,
+                // A round of the event has ended: the lobby is "between two rounds" (lounge_panel.js loungeApplies())
+                betweenRounds: input.state?.earlierRounds === true,
                 camera: this.talking.isLive() || this.stageHoldsCamera === true,
             } : null,
         });
@@ -478,7 +486,7 @@ export class CompeteVideoPage {
      */
     releaseTalkingCamera(input, talking) {
         if (!talking || !talkingCameraAllowed(input.screen) || input.preview || input.linkDead || input.takenOver) {
-            this.talking.stop();
+            this.closeTalkingCamera();
             this.talkingUnheldSinceMs = null;
 
             return;
@@ -497,15 +505,38 @@ export class CompeteVideoPage {
             // Looked at again even if nothing else draws the page meanwhile
             this.timers.set(() => this.requestRender(), TALKING_RELEASE_MS + 100);
         } else if (nowMs - this.talkingUnheldSinceMs >= TALKING_RELEASE_MS) {
-            this.talking.stop();
+            this.closeTalkingCamera();
             this.talkingUnheldSinceMs = null;
         }
+    }
+
+    /**
+     * Closes the talking camera; one that was open is told to the server at once (`cameraOff` on a heartbeat right away,
+     * takeCameraOff()): presence forgets its hall connection, so Bring to the stage is refused from that beat on and the
+     * others' Lounge drops the tile - not only once the last report is GONE_AFTER_MS old (StageGuestRules)
+     */
+    closeTalkingCamera() {
+        const wasOpen = this.talking.isLive();
+        this.talking.stop();
+
+        if (wasOpen) {
+            this.cameraOffOwed = true;
+            this.onOwnConnection();
+        }
+    }
+
+    /** The heartbeat's `cameraOff` (compete_controller.js heartbeatBody()): true once after the talking camera closed */
+    takeCameraOff() {
+        const owed = this.cameraOffOwed === true;
+        this.cameraOffOwed = false;
+
+        return owed;
     }
 
     /** The Lounge's Camera turned off: the lens goes off at once, not after the server's answer */
     stopTalkingCamera() {
         if (this.stageHoldsCamera !== true) {
-            this.talking.stop();
+            this.closeTalkingCamera();
             this.requestRender();
         }
     }

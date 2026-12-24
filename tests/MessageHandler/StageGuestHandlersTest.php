@@ -392,6 +392,11 @@ final class StageGuestHandlersTest extends KernelTestCase
         $beat(true);
         $invite = $this->ask(self::OLIVIA);
 
+        // The page closed its camera and said so (`cameraOff`, a beat at once): refused from that beat on
+        $presence->seen(self::COMPETITION, self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds($clock->now()), null, true);
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join), 'no wait for the report to age');
+        $beat(true);
+
         // The phone beats on, but its camera stopped going out (the lens closed, a reload): refused once the last report
         // of it is older than a gone device - presence keeps the connection, not its freshness
         $clock->sleep(30);

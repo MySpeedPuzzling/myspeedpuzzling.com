@@ -71,7 +71,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
         return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
     }
 
-    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null, bool $cameraOff = false): void
     {
         $devices = $this->people[strtolower($competitionId)][strtolower($participantId)] ?? [];
         $before = $devices[$deviceId] ?? null;
@@ -91,6 +91,13 @@ final class InMemoryOnlinePresence implements OnlinePresence
             'connectionAtMs' => $before['connectionAtMs'] ?? null,
         ];
         $key = strtolower($competitionId . ' ' . $participantId) . ' ' . $deviceId;
+
+        // The device sends no camera any more: its connection is forgotten
+        if ($connection === null && $cameraOff) {
+            $devices[$deviceId]['connection'] = null;
+            $devices[$deviceId]['connectionAtMs'] = null;
+            unset($this->connections[$key]);
+        }
         $known = $devices[$deviceId]['connection'] === null ? null : ($this->connections[$key] ?? null);
 
         if (

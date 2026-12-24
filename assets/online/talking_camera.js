@@ -66,6 +66,9 @@ export class TalkingCamera {
         this.track = null;
         this.opening = null;
         this.openedAt = null;
+        // Each stop() starts a new one: a camera the browser hands over for an older one (the page left, the countdown
+        // came while it asked) is stopped on arrival - never a lens left on that nothing holds
+        this.generation = 0;
         // How the last open ended: null, 'denied', 'none', 'failed'
         this.error = null;
     }
@@ -81,9 +84,10 @@ export class TalkingCamera {
     }
 
     /**
-     * The person's tap: the browser asks for the camera now. Resolves 'ok' or the failure (openFailure()); never throws.
+     * The person's tap: the browser asks for the camera now. Resolves 'ok' or the failure (openFailure()), 'stopped' when
+     * stop() came while the browser asked (its camera is stopped on arrival); never throws.
      *
-     * @returns {Promise<'ok'|'denied'|'none'|'failed'>}
+     * @returns {Promise<'ok'|'denied'|'none'|'failed'|'stopped'>}
      */
     open() {
         if (this.isLive()) {
@@ -97,9 +101,23 @@ export class TalkingCamera {
         }
 
         this.error = null;
+        const generation = this.generation;
         this.opening = Promise.resolve()
             .then(() => this.getUserMedia({ video: { ...TALKING_CAMERA_CONSTRAINTS }, audio: false }))
             .then((stream) => {
+                // Stopped while the browser asked: nothing of it is kept
+                if (generation !== this.generation) {
+                    for (const any of stream?.getTracks?.() ?? []) {
+                        try {
+                            any.stop?.();
+                        } catch (e) {
+                            // Stopped already
+                        }
+                    }
+
+                    return 'stopped';
+                }
+
                 const track = stream?.getVideoTracks?.()[0] ?? null;
 
                 // Any other track of the stream is not ours to keep
@@ -140,8 +158,9 @@ export class TalkingCamera {
         return this.opening;
     }
 
-    /** Closes it: the SDK's copies first, then the lens. Nothing to do when it is closed */
+    /** Closes it: the SDK's copies first, then the lens. While the browser still asks, its answer is stopped on arrival */
     stop() {
+        this.generation++;
         const track = this.track;
 
         if (track === null) {

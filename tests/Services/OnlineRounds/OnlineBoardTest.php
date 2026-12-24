@@ -232,7 +232,7 @@ final class OnlineBoardTest extends KernelTestCase
     /**
      * @phpstan-impure
      *
-     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
+     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int, stillGoing?: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int, inExtraTime?: true}>, didNotStart: list<string>}
      */
     private function fresh(): array
     {

@@ -11820,6 +11820,7 @@ compete:
         you: "Vy"
         just_now: "právě teď"
         waiting: "čeká na organizátora"
+        still_going: "{1}1 pokračuje|[2,4]%count% pokračují|[0,Inf[%count% pokračuje"
     stage:
         title: "Scéna"
         slide: "Snímek"
@@ -12418,6 +12419,15 @@ online_rounds:
             enabled: "{0}Online časomíra je pro kolo %round% zapnutá.|{1}Online časomíra je pro kolo %round% zapnutá. 1 účastník dostal osobní odkaz.|[2,4]Online časomíra je pro kolo %round% zapnutá. %count% účastníci dostali osobní odkaz.|[5,Inf[Online časomíra je pro kolo %round% zapnutá. %count% účastníků dostalo osobní odkaz."
             saved: "Nastavení online časomíry kola %round% je uloženo."
             expired: "Stránka byla otevřená příliš dlouho. Zkuste to prosím znovu."
+        extra_time:
+            title: "Prodloužení po limitu"
+            is_off: "Vypnuto"
+            is_on: "{1}Až 1 minuta po limitu|[2,4]Až %count% minuty po limitu|[0,Inf[Až %count% minut po limitu"
+            enabled: "Dát prodloužení po limitu"
+            help: "Kdo v časovém limitu nemá hotovo, může pokračovat a dokončit. Dokončení v prodloužení se počítá s celým časem a řadí se za všechna dokončení v limitu; kdo skončí v limitu, je v pořadí před tím, kdo pokračuje."
+            minutes: "Minuty prodloužení (1-60)"
+            locked: "Od startu kola až do resetu stopek je to zamčené."
+            locked_refused: "Kolo už začalo (nebo má nastavený start), takže prodloužení už nejde změnit. Pro změnu resetuj stopky kola - nic se neuložilo."
     links:
         title: "Online časomíra"
         rounds:
@@ -12507,6 +12517,7 @@ online_rounds:
             finished: "Dokončilo: %count% z %of%"
             offline: "Offline: %count%"
             ahead: "Předem: %count%"
+            still_going: "Pokračuje: %count%"
         row:
             late: "Přišlo pozdě"
             no_pictures: "Bez fotek"
@@ -12528,6 +12539,10 @@ online_rounds:
             solved_ahead: "Složeno předem"
             solving_ahead: "Ještě skládá předem"
             done: "Dokončili nebo nahlásili dílky: %count%"
+            finished_extra: "Dokončeno v prodloužení"
+            stopped_at_limit: "Konec v limitu"
+            stopped_extra: "Konec v prodloužení"
+            still_going: "Pokračuje"
         title: "Velín"
         tools:
             review: "Kontrola"
@@ -12540,6 +12555,7 @@ online_rounds:
                 countdown: "Odpočítávání"
                 running: "Běží"
                 ended: "Skončilo"
+                extra: "Prodloužení"
             limit: "{1}Časový limit: 1 minuta|[2,4]Časový limit: %count% minuty|[0,Inf[Časový limit: %count% minut"
             starts_in: "Start za %time%"
             starts_at: "Začátek: %time% (%zone%)"
@@ -12548,6 +12564,8 @@ online_rounds:
             ended_by_limit: "Čas vypršel - časový limit kolo ukončil po %time%"
             start_reach: "Start má %have% z %present% telefonů, které se ozývají"
             start_missing: "Zatím nemají: %names%"
+            extra_left: "Čas vypršel · prodloužení: zbývá %time%"
+            extra_ended: "Čas vypršel - prodloužení skončilo po %time%"
         pairs_to_confirm: "{1}1 dvojice nebo tým k potvrzení|{2,3,4}%count% dvojice nebo týmy k potvrzení|[0,Inf[%count% dvojic nebo týmů k potvrzení"
         staying:
             line: "{1}%count% člověk si ještě prohlíží svůj výsledek z kola %round%.|{2,3,4}%count% lidé si ještě prohlížejí své výsledky z kola %round%.|[0,Inf[%count% lidí si ještě prohlíží své výsledky z kola %round%."
@@ -12569,10 +12587,14 @@ online_rounds:
             body: "Všechny telefony okamžitě ukážou „Čas vypršel“ a těch, kdo ještě skládají, se zeptají na dílky. Online kolo už pak nepůjde znovu spustit."
             confirm: "Ukončit kolo"
             keep: "Nechat běžet"
+            extra_title: "Ukončit prodloužení?"
+            extra_body: "Kdo ještě pokračuje, hned končí: každý telefon se zeptá na dílky. Prodloužení už nejde obnovit."
+            extra_confirm: "Ukončit prodloužení"
         done:
             scheduled: "Start je naplánovaný."
             cancelled: "Start je zrušený."
             ended: "Kolo skončilo."
+            extra_ended: "Prodloužení skončilo."
         error:
             invalid_csrf: "Stránka byla otevřená příliš dlouho. Načtěte ji znovu a zkuste to ještě jednou."
             scheduling_unavailable: "Naplánovaný start pro vás zatím není k dispozici."
@@ -12621,6 +12643,7 @@ online_rounds:
             finished_detected: "Dokončeno (rozpoznáno) za %time%"
             detected_at: "rozpoznáno %time%"
             tap_at: "klepnutí %time%"
+            finished_extra: "Dokončeno v prodloužení %time%"
         empty: "Do tohoto kola zatím není nikdo zařazen. Zařaďte účastníky v tabulce účastníků."
         empty_filter: "Tomuto filtru nikdo neodpovídá."
         presence_unavailable: "Kdo je online, teď nejde zjistit - dlaždice ukazují, co telefony nahlásily dříve."

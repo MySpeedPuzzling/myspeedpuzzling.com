@@ -17,9 +17,11 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
+use SpeedPuzzling\Web\Value\OnlineExtraTime;
 use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\OnlineTimeUpStop;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -46,6 +48,10 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *
  * - `partnersToConfirm` (only a pair or team round): how many people who checked in at the venue wait for a host's word about
  *   their partners here (PartnersOfEvent, venue-parts.md §9) - the hint beside the start.
+ *
+ * - with extra time (extra-time.md, the clock's `extraEndsAtMs`): `timeUpStop: {momentMs, atLimit}` on a participant whose
+ *   "I have not finished" stands - `atLimit` by OnlineExtraTime's rule (within the grace, told in time), so the page never
+ *   copies it; read in the participants' statement, none of its own.
  *
  * - `staying` (only before the start, and only while there is somebody): `{count, rounds}` - how many people's open page still
  *   stays with the result of an earlier round (README §5.4 "After a round", NextRoundTaps::staying()), and its name. Their
@@ -86,7 +92,8 @@ readonly final class OnlineLiveState
         // With its extra time (extra-time.md): ended stays the limit, `extraEndsAtMs` says who may still be puzzling
         $clock = RoundClock::ofOnlineRound($onlineRound, $asOf);
         // A pair/team round: one row per team (join-link.md §3.3)
-        $rows = $this->getOnlineLiveParticipants->forRound($roundId, $clock->startedAtMs, $round->category !== RoundCategory::Solo);
+        $extraTime = $clock->extraEndsAtMs !== null;
+        $rows = $this->getOnlineLiveParticipants->forRound($roundId, $clock->startedAtMs, $round->category !== RoundCategory::Solo, $extraTime);
 
         $presenceAvailable = true;
 
@@ -122,6 +129,11 @@ readonly final class OnlineLiveState
                 $row['tap_ms'] !== null ? $row['tap_received_ms'] : $row['pieces_received_ms'],
             );
 
+            // Extra time (extra-time.md): the stop that stands, and whether it is a stop at the limit - the server's one rule
+            $stop = $extraTime && isset($row['stop_id'], $row['stop_ms'], $row['stop_received_ms'])
+                ? new OnlineTimeUpStop($row['stop_id'], $row['stop_ms'], $row['stop_received_ms'])
+                : null;
+
             $participants[] = new OnlineLiveParticipant(
                 participantId: $row['participant_id'],
                 entryId: $row['entry_id'],
@@ -156,6 +168,8 @@ readonly final class OnlineLiveState
                 waitsAfterRemoval: $afterRemoval,
                 ahead: $row['ahead'] === null ? null : ($row['ahead'] === OnlineAdvanceRunStatus::Running->value ? 'solving' : 'solved'),
                 staysOn: $staysOn[$row['presence_key']] ?? null,
+                timeUpStopMs: $stop?->momentMs,
+                stoppedAtLimit: $stop !== null && OnlineExtraTime::keptGoing($clock, $stop) === false,
             );
         }
 

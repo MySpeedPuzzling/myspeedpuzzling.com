@@ -5,7 +5,8 @@
     RoundStopwatchRefusal texts) or `error_<code>`; a row's one word as `row_<word>` (assets/online/control_rows.js
     rowState()). Pinned by tests/OnlineRoundsTextsTest.php.
     With live video (video_console, stream VM) the console's texts follow (`video_*`, assets/online/console_video.js);
-    without it the object is exactly the Phase 1 one.
+    without it the object is exactly the Phase 1 one. The extra time's words (`status_extra`, `extra_*`, the rows' and
+    tiles' `*_extra` / `still_going`, docs/features/online-competitions/extra-time.md) are used only in a round with it.
 #}
 {%- set texts = {
     status_waiting: 'online_rounds.control.clock.status.waiting'|trans,
@@ -115,6 +116,16 @@
     row_ready: 'online_rounds.control.row.ready'|trans,
     row_solving: 'online_rounds.control.row.solving'|trans,
     row_done: 'online_rounds.control.row.done'|trans,
+    status_extra: 'online_rounds.control.clock.status.extra'|trans,
+    extra_left: 'online_rounds.control.clock.extra_left'|trans,
+    extra_ended: 'online_rounds.control.clock.extra_ended'|trans,
+    done_extra_ended: 'online_rounds.control.done.extra_ended'|trans,
+    summary_still_going: 'online_rounds.control.summary.still_going'|trans,
+    tile_finished_extra: 'online_rounds.control.tile.finished_extra'|trans,
+    row_finished_extra: 'online_rounds.control.row.finished_extra'|trans,
+    row_stopped_at_limit: 'online_rounds.control.row.stopped_at_limit'|trans,
+    row_stopped_extra: 'online_rounds.control.row.stopped_extra'|trans,
+    row_still_going: 'online_rounds.control.row.still_going'|trans,
 } -%}
 {%- if video_console ?? false -%}
     {%- set texts = texts|merge({

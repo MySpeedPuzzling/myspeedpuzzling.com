@@ -16,7 +16,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 /**
  * Finds the lounge of an event day (LoungeDay): by one of its rounds (a personal link's), by its scope (a host's form),
  * or every day of the event (the moderation page's choice). A round's day is its hall's (LiveVideoScope::day()).
- * The end of a round = its clock's end once started (End now counts), else the planned start + limit.
+ * The end of a round = its clock's end once started (End now counts) - the end of its extra time after the limit when it
+ * has one (extra-time.md) -, else the planned start + limit (+ the extra time).
  */
 final readonly class LoungeDays
 {
@@ -46,10 +47,17 @@ final readonly class LoungeDays
     public function allOf(string $competitionId): array
     {
         $byScope = [];
-        $eventRounds = $this->competitionRoundRepository->withOnlineTimingOf($competitionId);
+        $eventRounds = [];
+        $extraMinutes = [];
 
-        foreach ($eventRounds as $round) {
+        foreach ($this->competitionRoundRepository->withOnlineTimingAndExtraTimeOf($competitionId) as $row) {
+            $round = $row['round'];
+            $eventRounds[] = $round;
             $byScope[LiveVideoScope::hall($round)->value][] = $round;
+
+            if ($row['extraMinutes'] !== null) {
+                $extraMinutes[strtolower($round->id->toString())] = $row['extraMinutes'];
+            }
         }
 
         $lounges = $this->onlineLoungeRepository->ofScopes(array_keys($byScope));
@@ -62,7 +70,7 @@ final readonly class LoungeDays
             $lastEndsAt = null;
 
             foreach ($rounds as $round) {
-                [$startsAt, $endsAt] = self::spanOf($round, $now);
+                [$startsAt, $endsAt] = self::spanOf($round, $now, $extraMinutes[strtolower($round->id->toString())] ?? null);
                 $opensAt = $opensAt === null || $startsAt < $opensAt ? $startsAt : $opensAt;
                 $lastEndsAt = $lastEndsAt === null || $endsAt > $lastEndsAt ? $endsAt : $lastEndsAt;
             }
@@ -75,6 +83,7 @@ final readonly class LoungeDays
                 lastEndsAt: $lastEndsAt,
                 lounge: $lounges[$scope] ?? null,
                 eventRounds: $eventRounds,
+                extraMinutes: $extraMinutes,
             );
         }
 
@@ -91,12 +100,12 @@ final readonly class LoungeDays
      *
      * @return array{DateTimeImmutable, DateTimeImmutable}
      */
-    private static function spanOf(CompetitionRound $round, DateTimeImmutable $now): array
+    private static function spanOf(CompetitionRound $round, DateTimeImmutable $now, null|int $extraMinutes): array
     {
-        $clock = RoundClock::fromRound($round, $now);
+        $clock = RoundClock::fromRound($round, $now, $extraMinutes);
 
         if ($clock->startedAtMs === null) {
-            return [$round->startsAt, $round->startsAt->modify('+' . ($round->minutesLimit ?? 0) . ' minutes')];
+            return [$round->startsAt, $round->startsAt->modify('+' . (($round->minutesLimit ?? 0) + ($round->minutesLimit === null ? 0 : $extraMinutes ?? 0)) . ' minutes')];
         }
 
         $startsAt = self::moment($clock->startedAtMs);
@@ -107,7 +116,7 @@ final readonly class LoungeDays
             return [$startsAt, max($startsAt, $endsAt)];
         }
 
-        return [$startsAt, max($startsAt, self::moment($clock->endsAtMs ?? $clock->startedAtMs))];
+        return [$startsAt, max($startsAt, self::moment($clock->finalEndsAtMs() ?? $clock->startedAtMs))];
     }
 
     private static function moment(int $milliseconds): DateTimeImmutable

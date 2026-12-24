@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineReferenceImageUnreadable;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\FormData\OnlineRoundReferenceImageFormData;
@@ -179,6 +180,8 @@ final class OnlineRoundSettingsController extends AbstractController
                 'video_available' => $videoAvailable,
                 'detection_locked' => $detectionLocked,
                 'has_venue' => $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
+                // "Extra time after the limit" (extra-time.md) - a round's own page only, the season page has none
+                'extra_time' => true,
             ];
             $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $options);
             $form->handleRequest($request);
@@ -207,6 +210,9 @@ final class OnlineRoundSettingsController extends AbstractController
                         publishesItself: $data->publishesItself,
                         unofficialDays: $data->lateTimeDays(),
                         asksReady: $data->asksReady,
+                        // Locked like the camera mode: what a page opened before the start sent goes on (refused when
+                        // another value), a page drawn locked sends nothing of it - kept
+                        extraMinutes: $detectionLocked ? $this->submittedExtraMinutes($request, $form->getName()) : $data->extraTimeMinutes(),
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -216,16 +222,18 @@ final class OnlineRoundSettingsController extends AbstractController
                     $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
 
                     return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
-                } catch (OnlineDetectionModeLocked | OnlineCameraModeLocked $refused) {
+                } catch (OnlineDetectionModeLocked | OnlineCameraModeLocked | OnlineExtraTimeLocked $refused) {
                     // Nothing saved - the form says why (422). It comes back without what the refused change brought along,
                     // else the next save would store that; whatever else was typed stays typed
                     $detectionLocked = true;
                     $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), ['detection_locked' => true] + $options);
                     $form->submit($this->withoutSuggestedConfirmation($request->request->all($form->getName()), $onlineRound));
                     $unsaved = $form->getData() != OnlineRoundSettingsFormData::fromOnlineRound($onlineRound);
-                    [$field, $reason] = $refused instanceof OnlineCameraModeLocked
-                        ? ['cameraMode', OnlineCameraModeLocked::TRANSLATION_KEY]
-                        : ['detectionMode', OnlineDetectionModeLocked::TRANSLATION_KEY];
+                    [$field, $reason] = match (true) {
+                        $refused instanceof OnlineCameraModeLocked => ['cameraMode', OnlineCameraModeLocked::TRANSLATION_KEY],
+                        $refused instanceof OnlineExtraTimeLocked => ['givesExtraTime', OnlineExtraTimeLocked::TRANSLATION_KEY],
+                        default => ['detectionMode', OnlineDetectionModeLocked::TRANSLATION_KEY],
+                    };
                     $form->get($field)->addError(new FormError($this->translator->trans($reason)));
                 }
             }
@@ -323,6 +331,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->asksReady !== $after->asksReady => 'setting-ready-step',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
             $before->lateTimeDays() !== $after->lateTimeDays() => 'setting-unofficial-days',
+            $before->extraTimeMinutes() !== $after->extraTimeMinutes() => 'setting-extra-time',
             default => 'setting-camera-mode',
         };
     }
@@ -347,6 +356,29 @@ final class OnlineRoundSettingsController extends AbstractController
         $submitted = $request->request->all($formName)['cameraMode'] ?? null;
 
         return is_string($submitted) ? OnlineCameraMode::tryFrom($submitted) : null;
+    }
+
+    /**
+     * The extra time a page sent while the row is locked (its fields disabled - the form reads none of them): only a page
+     * drawn before the round's start sends its marker (OnlineRoundSettingsFormType::EXTRA_TIME_SHOWN) - its minutes, 0 =
+     * off, passed on so another value is refused. Null: nothing sent (a page drawn locked, or one from before the row) -
+     * the round keeps its extra time.
+     */
+    private function submittedExtraMinutes(Request $request, string $formName): null|int
+    {
+        $submitted = $request->request->all($formName);
+
+        if (!array_key_exists(OnlineRoundSettingsFormType::EXTRA_TIME_SHOWN, $submitted)) {
+            return null;
+        }
+
+        if (!array_key_exists('givesExtraTime', $submitted)) {
+            return 0;
+        }
+
+        $minutes = $submitted['extraMinutes'] ?? null;
+
+        return is_string($minutes) && ctype_digit($minutes) && (int) $minutes >= 1 && (int) $minutes <= OnlineRound::MAX_EXTRA_MINUTES ? (int) $minutes : null;
     }
 
     /**

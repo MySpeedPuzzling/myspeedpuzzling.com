@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Entity\OnlineLounge;
  * `eventRounds` is every online round of the event, whatever the day: whose topics the open pages follow (LoungeSignal), and
  * where somebody of this lounge may be solving now (LoungeAccess::solvingRoundsOf() - a round after midnight is another
  * day's).
+ * `extraMinutes` (round id, lowercase => minutes) is the extra time after the limit of the event's rounds that have it
+ * (extra-time.md): who keeps going in it is still solving - clockOf() is every clock of the lounge's rules.
  * `scope` is the day's hall (LiveVideoScope::hall()): the voices, hands, chat and switches of the lounge are all keyed by it.
  */
 final readonly class LoungeDay
@@ -25,6 +27,7 @@ final readonly class LoungeDay
     /**
      * @param non-empty-list<CompetitionRound> $rounds the day's online rounds, by start
      * @param list<CompetitionRound> $eventRounds
+     * @param array<string, int> $extraMinutes
      */
     public function __construct(
         public string $scope,
@@ -34,7 +37,16 @@ final readonly class LoungeDay
         public DateTimeImmutable $lastEndsAt,
         public null|OnlineLounge $lounge,
         public array $eventRounds = [],
+        public array $extraMinutes = [],
     ) {
+    }
+
+    /**
+     * The round's clock with its extra time (extra-time.md): ended stays the limit, `isInExtraTime()` while it runs
+     */
+    public function clockOf(CompetitionRound $round, DateTimeImmutable $now): RoundClock
+    {
+        return RoundClock::fromRound($round, $now, $this->extraMinutes[strtolower($round->id->toString())] ?? null);
     }
 
     public function firstRound(): CompetitionRound
@@ -50,9 +62,9 @@ final readonly class LoungeDay
         $started = null;
 
         foreach ($this->rounds as $round) {
-            $clock = RoundClock::fromRound($round, $now);
+            $clock = $this->clockOf($round, $now);
 
-            if ($clock->status === RoundClock::RUNNING) {
+            if ($clock->status === RoundClock::RUNNING || $clock->isInExtraTime()) {
                 return $round;
             }
 
@@ -111,6 +123,8 @@ final readonly class LoungeDay
             array_map($stateOf, $this->rounds),
             array_map($stateOf, $this->eventRounds),
             $this->lounge === null ? null : [$this->lounge->chat->value, $this->lounge->handsForced, $this->lounge->closedAt !== null, $this->lounge->keptOpen],
+            // Only with extra time (extra-time.md) - every other day keeps its hash
+            ...($this->extraMinutes === [] ? [] : [$this->extraMinutes]),
         ], JSON_THROW_ON_ERROR)), 0, 16);
     }
 

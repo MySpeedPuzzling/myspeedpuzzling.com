@@ -36,7 +36,8 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         $used = self::literalKeys(__DIR__ . '/../assets/controllers/online_control_controller.js');
 
         // Built from a value
-        foreach (['waiting', 'scheduled', 'countdown', 'running', 'ended'] as $screen) {
+        // `extra`: the phase while the extra time after the limit runs (control_rows.js extraPhase())
+        foreach (['waiting', 'scheduled', 'countdown', 'running', 'ended', 'extra'] as $screen) {
             $used[] = 'status_' . $screen;
         }
 
@@ -54,7 +55,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         // A row's one word without live video (assets/online/control_rows.js rowState()) and the number beside the clock
         // (summaryOf())
-        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
+        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving', 'finished_extra', 'stopped_at_limit', 'stopped_extra', 'still_going'] as $word) {
             $used[] = 'row_' . $word;
         }
 

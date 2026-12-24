@@ -35,6 +35,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 final class OnlineRoundSettingsFormType extends AbstractType
 {
     public const string LATE_TIMES_SWITCH_SHOWN = 'lateTimesSwitchShown';
+    public const string EXTRA_TIME_SHOWN = 'extraTimeShown';
 
     /**
      * @param mixed[] $options
@@ -140,6 +141,12 @@ final class OnlineRoundSettingsFormType extends AbstractType
             $event->setData($sent);
         });
 
+        // Extra time after the limit (docs/features/online-competitions/extra-time.md) - only on a round's own page
+        // (`extra_time`), locked from the round's start like the camera mode (`detection_locked`)
+        if ($options['extra_time'] === true) {
+            $this->addExtraTime($builder, $options['detection_locked'] === true);
+        }
+
         if ($options['video_available'] === true) {
             $builder->add('videoEnabled', CheckboxType::class, [
                 'required' => false,
@@ -157,6 +164,54 @@ final class OnlineRoundSettingsFormType extends AbstractType
         }
     }
 
+    /**
+     * "Extra time after the limit" and its minutes (1..60). A page from before the row (nothing of it sent, not even
+     * EXTRA_TIME_SHOWN) keeps the round's extra time: an unticked switch sends nothing, so without the marker that page
+     * would turn it off on its next save. Locked, every field of it is disabled, the marker too - nothing of it is read
+     * and the stored value stays; a page opened before the start sends the marker, and the controller passes what it sent
+     * on, so the handler refuses another value (OnlineExtraTimeLocked) instead of dropping it.
+     *
+     * @param FormBuilderInterface<null|OnlineRoundSettingsFormData> $builder
+     */
+    private function addExtraTime(FormBuilderInterface $builder, bool $locked): void
+    {
+        $builder->add('givesExtraTime', CheckboxType::class, [
+            'required' => false,
+            'label' => 'online_rounds.settings.extra_time.enabled',
+            'help' => 'online_rounds.settings.extra_time.help',
+            'label_attr' => ['class' => 'checkbox-switch'],
+            'attr' => ['data-online-round-settings-target' => 'extraTime'],
+            'disabled' => $locked,
+        ]);
+
+        $builder->add('extraMinutes', IntegerType::class, [
+            'required' => true,
+            'label' => 'online_rounds.settings.extra_time.minutes',
+            'attr' => ['min' => 1, 'max' => OnlineRound::MAX_EXTRA_MINUTES, 'inputmode' => 'numeric'],
+            'row_attr' => ['data-online-round-settings-target' => 'extraTimeMinutes'],
+            'disabled' => $locked,
+        ]);
+
+        $builder->add(self::EXTRA_TIME_SHOWN, HiddenType::class, ['mapped' => false, 'data' => '1', 'disabled' => $locked]);
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+            $sent = $event->getData();
+            $stored = $event->getForm()->getData();
+
+            if (is_array($sent) === false || array_key_exists(self::EXTRA_TIME_SHOWN, $sent) || !$stored instanceof OnlineRoundSettingsFormData) {
+                return;
+            }
+
+            unset($sent['givesExtraTime']);
+
+            if ($stored->givesExtraTime) {
+                $sent['givesExtraTime'] = '1';
+            }
+
+            $sent['extraMinutes'] = (string) ($stored->extraMinutes ?? OnlineRoundSettingsFormData::DEFAULT_EXTRA_MINUTES);
+            $event->setData($sent);
+        });
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -164,8 +219,10 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'video_available' => false,
             'detection_locked' => false,
             'has_venue' => false,
+            'extra_time' => false,
         ]);
 
+        $resolver->setAllowedTypes('extra_time', 'bool');
         $resolver->setAllowedTypes('video_available', 'bool');
         $resolver->setAllowedTypes('detection_locked', 'bool');
         $resolver->setAllowedTypes('has_venue', 'bool');

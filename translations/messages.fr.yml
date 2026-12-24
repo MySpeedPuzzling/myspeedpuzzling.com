@@ -11816,6 +11816,7 @@ compete:
         you: "Vous"
         just_now: "à l'instant"
         waiting: "en attente de l'organisateur"
+        still_going: "{0,1}%count% continue|]1,Inf[%count% continuent"
     stage:
         title: "Scène"
         slide: "Diapositive"
@@ -12414,6 +12415,15 @@ online_rounds:
             enabled: "{0}Le chronométrage en ligne est activé pour %round%.|{1}Le chronométrage en ligne est activé pour %round%. 1 participant a reçu un lien personnel.|]1,Inf[Le chronométrage en ligne est activé pour %round%. %count% participants ont reçu un lien personnel."
             saved: "Les paramètres du chronométrage en ligne de %round% sont enregistrés."
             expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
+        extra_time:
+            title: "Temps additionnel après la limite"
+            is_off: "Désactivé"
+            is_on: "[0,1]Jusqu'à %count% minute après la limite|]1,Inf[Jusqu'à %count% minutes après la limite"
+            enabled: "Accorder du temps additionnel après la limite"
+            help: "Qui n'a pas terminé à la limite de temps peut continuer et terminer. Une fin dans le temps additionnel compte avec son temps complet et se classe après toutes les fins dans la limite ; qui s'arrête à la limite se classe devant qui continue."
+            minutes: "Minutes de temps additionnel (1-60)"
+            locked: "Verrouillé du début de la manche jusqu'à la réinitialisation du chronomètre."
+            locked_refused: "La manche a commencé (ou son départ est fixé), son temps additionnel ne peut donc plus changer. Réinitialisez le chronomètre de la manche pour le modifier – rien n'a été enregistré."
     links:
         title: "Chronométrage en ligne"
         rounds:
@@ -12503,6 +12513,7 @@ online_rounds:
             finished: "Ont terminé : %count% sur %of%"
             offline: "Hors ligne : %count%"
             ahead: "À l'avance : %count%"
+            still_going: "Continuent : %count%"
         row:
             late: "Arrivé en retard"
             no_pictures: "Sans photos"
@@ -12524,6 +12535,10 @@ online_rounds:
             solved_ahead: "Fait à l'avance"
             solving_ahead: "Encore en cours, à l'avance"
             done: "Ont terminé ou déclaré leurs pièces : %count%"
+            finished_extra: "Terminé en temps additionnel"
+            stopped_at_limit: "Arrêté à la limite"
+            stopped_extra: "Arrêté en temps additionnel"
+            still_going: "Continue"
         title: "Salle de contrôle"
         tools:
             review: "Vérification"
@@ -12536,6 +12551,7 @@ online_rounds:
                 countdown: "Compte à rebours"
                 running: "En cours"
                 ended: "Terminé"
+                extra: "Temps additionnel"
             limit: "[0,1]Limite de temps : %count% minute|]1,Inf[Limite de temps : %count% minutes"
             starts_in: "Départ dans %time%"
             starts_at: "Départ : %time% (%zone%)"
@@ -12544,6 +12560,8 @@ online_rounds:
             ended_by_limit: "Temps écoulé – fin à la limite de temps, après %time%"
             start_reach: "%have% téléphones sur %present% qui répondent ont le départ"
             start_missing: "Pas encore : %names%"
+            extra_left: "Temps écoulé · temps additionnel : encore %time%"
+            extra_ended: "Temps écoulé – le temps additionnel s'est terminé après %time%"
         pairs_to_confirm: "{1}1 duo ou équipe à confirmer|[0,Inf[%count% duos ou équipes à confirmer"
         staying:
             line: "%count% personne regarde encore son résultat de %round%.|%count% personnes regardent encore leurs résultats de %round%."
@@ -12565,10 +12583,14 @@ online_rounds:
             body: "Tous les téléphones affichent aussitôt « Temps écoulé » et demandent à ceux qui assemblent encore leur nombre de pièces. Une manche en ligne ne peut pas reprendre."
             confirm: "Terminer la manche"
             keep: "Continuer la manche"
+            extra_title: "Terminer le temps additionnel ?"
+            extra_body: "Ceux qui continuent s'arrêtent aussitôt : chaque téléphone leur demande leur nombre de pièces. Le temps additionnel ne peut pas reprendre."
+            extra_confirm: "Terminer le temps additionnel"
         done:
             scheduled: "Le départ est programmé."
             cancelled: "Le départ est annulé."
             ended: "La manche est terminée."
+            extra_ended: "Le temps additionnel est terminé."
         error:
             invalid_csrf: "La page est restée ouverte trop longtemps. Rechargez-la et réessayez."
             scheduling_unavailable: "Les départs programmés ne sont pas encore disponibles pour vous."
@@ -12617,6 +12639,7 @@ online_rounds:
             finished_detected: "Terminé (détecté) en %time%"
             detected_at: "détecté à %time%"
             tap_at: "appui à %time%"
+            finished_extra: "Terminé en temps additionnel %time%"
         empty: "Personne n'est encore dans cette manche. Ajoutez les participants dans le tableau des participants."
         empty_filter: "Personne ne correspond à ce filtre."
         presence_unavailable: "Impossible de savoir pour l'instant qui est en ligne – les vignettes montrent ce que les téléphones ont signalé auparavant."

@@ -116,13 +116,24 @@ readonly final class CompetitionRoundRepository
      */
     public function withOnlineTimingOf(string $competitionId): array
     {
+        return array_map(static fn (array $row): CompetitionRound => $row['round'], $this->withOnlineTimingAndExtraTimeOf($competitionId));
+    }
+
+    /**
+     * The same rounds with each one's extra time after the limit (`online_round.extra_minutes`, extra-time.md) - the same
+     * one statement
+     *
+     * @return list<array{round: CompetitionRound, extraMinutes: null|int}>
+     */
+    public function withOnlineTimingAndExtraTimeOf(string $competitionId): array
+    {
         if (!Uuid::isValid($competitionId)) {
             return [];
         }
 
-        /** @var list<CompetitionRound> $rounds */
-        $rounds = $this->entityManager->createQueryBuilder()
-            ->select('r')
+        /** @var list<array{0: CompetitionRound, extraMinutes: null|int}> $rows */
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('r', 'o.extraMinutes AS extraMinutes')
             ->from(CompetitionRound::class, 'r')
             ->innerJoin(OnlineRound::class, 'o', Join::WITH, 'o.round = r')
             ->where('IDENTITY(r.competition) = :competitionId')
@@ -132,7 +143,7 @@ readonly final class CompetitionRoundRepository
             ->getQuery()
             ->getResult();
 
-        return $rounds;
+        return array_map(static fn (array $row): array => ['round' => $row[0], 'extraMinutes' => $row['extraMinutes']], $rows);
     }
 
     /**

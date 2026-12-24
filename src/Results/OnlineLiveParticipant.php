@@ -63,6 +63,10 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public null|string $ahead = null,
         // The name of the earlier round their open page still stays with (README §5.4 "After a round")
         public null|string $staysOn = null,
+        // Only in a round with extra time (extra-time.md): the "I have not finished" that stands, and whether it counts as
+        // stopping at the limit (OnlineExtraTime::keptGoing() false) - null: no stop
+        public null|int $timeUpStopMs = null,
+        public bool $stoppedAtLimit = false,
     ) {
     }
 
@@ -111,6 +115,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
             ...($this->waitsAfterRemoval ? ['waitsAfterRemoval' => true] : []),
             ...($this->ahead === null ? [] : ['ahead' => $this->ahead]),
             ...($this->staysOn === null ? [] : ['staysOn' => $this->staysOn]),
+            ...($this->timeUpStopMs === null ? [] : ['timeUpStop' => ['momentMs' => $this->timeUpStopMs, 'atLimit' => $this->stoppedAtLimit]]),
         ];
     }
 }

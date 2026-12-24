@@ -228,6 +228,50 @@ final class OnlineControlRoomScriptTest extends WebTestCase
     }
 
     /**
+     * The extra time after the limit (docs/features/online-competitions/extra-time.md): a 60-minute round with 2 more,
+     * a minute past the limit - "Extra time" and how long it still runs, End now and Review as while it runs, never
+     * "Publish results"; End now says it ends the extra time, and after it the page is the ended one
+     */
+    public function testTheExtraTimeIsNoEnd(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE online_round SET extra_minutes = 2 WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['at' => TestClock::now()->modify('-61 minutes')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        $page = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame('End the extra time?', $page->filter('#online-control-end-title')->attr('data-extra-text'));
+
+        $results = self::harness(['extra' => (string) $browser->getResponse()->getContent()]);
+        self::assertSame([], $results['errors']);
+        self::assertSame([
+            'during' => [
+                'screen' => 'extra',
+                'status' => 'Extra time',
+                'line' => 'Time is up · extra time: # left',
+                'shown' => ['running extra', 'running extra'],
+                'endButton' => true,
+                'summary' => ['finished', 'still_going'],
+            ],
+            'dialog' => ['title' => 'End the extra time?', 'confirm' => 'End the extra time'],
+            'ended' => [
+                'screen' => 'ended',
+                'status' => 'Ended',
+                'line' => 'Time is up - the extra time ended after #',
+                'shown' => ['ended'],
+                'endButton' => false,
+                'summary' => ['finished'],
+                'sent' => ['stop'],
+            ],
+        ], $results['extra']);
+    }
+
+    /**
      * One stopwatch action as the control room posts it (JSON)
      *
      * @param array<string, string> $fields

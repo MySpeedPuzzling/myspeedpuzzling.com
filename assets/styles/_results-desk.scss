@@ -108,19 +108,15 @@
 }
 
 // What stands under the words of a cell one can edit - under the words, not under the 44 px around them
-// "Extra time" after a result (online-competitions/extra-time.md): a quiet note, on a line of its own, not underlined
-.results-desk-extra-time {
-  display: block;
-  flex-basis: 100%;
-  color: $gray-700;
-  font-size: .8125rem;
-  font-weight: normal;
-  text-align: start;
-}
-
-// The result button is a flex row: the note wraps under the time
-.results-desk-result:has(.results-desk-extra-time) {
+// "Extra time" after a result (online-competitions/extra-time.md): the shared label (_label.html.twig), on a line of its
+// own under the time - placed here, its look is the label's. The result button is a flex row: the time takes the line
+.results-desk-result:has([data-extra-time]) {
   flex-wrap: wrap;
+  row-gap: .25rem;
+
+  > .results-desk-edit {
+    flex-basis: 100%;
+  }
 }
 
 .results-desk-edit {
@@ -682,13 +678,9 @@
       white-space: normal !important;
     }
 
-    // With "Extra time" under it the time stays at the end of the line
-    .results-desk-result:has(.results-desk-extra-time) {
+    // With "Extra time" under it the time and the label stay at the end of the line
+    .results-desk-result:has([data-extra-time]) {
       justify-content: flex-end;
-    }
-
-    .results-desk-extra-time {
-      text-align: right;
     }
 
     // "43 missing" on a line of its own, without the dot that would end the line above

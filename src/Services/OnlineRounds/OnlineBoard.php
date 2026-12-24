@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetOnlineBoardRows;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineExtraTime;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\OnlineFinishTap;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
@@ -51,16 +52,23 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs). `unit` = what an entry is:
  * `people` (solo), `pairs`, `teams` - the lobby says "Ready: 1 of 6 pairs", never people for pairs.
  *
+ * **Extra time** (docs/features/online-competitions/extra-time.md, only in a round with it): a row's result carries the
+ * mark - the official one's column, else OnlineExtraTime's rule over the events read (a finish after the limit, pieces of
+ * whoever kept going) - so the places are the official ranking's four groups and nothing jumps at the confirmation; the row
+ * says `inExtraTime: true`, only then. While the extra time runs `counts.stillGoing` says how many entries that made
+ * contact have neither a finish, nor pieces, nor an "I have not finished" that stands - only then. Nobody still going
+ * gets a row: every reader of the rows (the lounge, the publishing) takes a row for done.
+ *
  * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: no answer worked out
  * before the commit is given after it (SharedAnswers).
  *
- * @phpstan-type OnlineBoardRow array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}
+ * @phpstan-type OnlineBoardRow array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int, inExtraTime?: true}
  * @phpstan-type OnlineBoardAnswer array{
  *     roundId: string,
  *     asOfMs: int,
  *     status: string,
  *     review: bool,
- *     counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int},
+ *     counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int, stillGoing?: int},
  *     unit: string,
  *     rows: list<OnlineBoardRow>,
  *     didNotStart: list<string>,
@@ -169,6 +177,8 @@ final readonly class OnlineBoard
         $done = 0;
         $didNotStart = [];
         $withoutResult = [];
+        // Only while the extra time runs
+        $stillGoing = $clock->isInExtraTime() ? 0 : null;
 
         foreach ($entries as $entry) {
             if ($entry['ready']) {
@@ -188,6 +198,8 @@ final readonly class OnlineBoard
                 if ($entry['resultDidNotStart']) {
                     $done++;
                     $didNotStart = [...$didNotStart, ...$entry['participantIds']];
+                } elseif ($stillGoing !== null && ($entry['ready'] || $entry['contacted']) && $entry['onlineEntryId'] !== null && $clock->startedAtMs !== null && OnlineExtraTime::standingStop($entry['events'], $clock->startedAtMs) === null) {
+                    $stillGoing++;
                 }
 
                 continue;
@@ -210,7 +222,11 @@ final readonly class OnlineBoard
         }
 
         $counts['puzzling'] = max(0, $counts['total'] - $counts['finished'] - $counts['unfinished'] - $done);
-        /** @var array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int} $counts */
+
+        if ($stillGoing !== null) {
+            $counts['stillGoing'] = $stillGoing;
+        }
+        /** @var array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int, stillGoing?: int} $counts */
 
         // Places by the one ranking of official results - over the rows that get one
         $ranked = [];
@@ -248,19 +264,20 @@ final readonly class OnlineBoard
                 'place' => $places[$index] ?? null,
                 'seconds' => $rows[$index]['result']->seconds,
                 'pieces' => $rows[$index]['result']->piecesPlaced,
+                ...($rows[$index]['result']->inExtraTime ? ['inExtraTime' => true] : []),
             ], $order), ...$withoutResult],
             'didNotStart' => $didNotStart,
         ];
     }
 
     /**
-     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, contacted: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
+     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultInExtraTime: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, contacted: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
      * @param array{confirmation: string, cameraMode: string, piecesTotal: null|int, resultsPublished: bool} $round
      * @return null|array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}
      */
     private static function rowOf(array $entry, array $round, RoundClock $clock, null|int $fromMs, null|int $toMs, bool $review, int $nowMs): null|array
     {
-        $official = RoundEntryResult::fromColumns($entry['resultSeconds'], $entry['resultPiecesPlaced'], $entry['resultDidNotStart']);
+        $official = RoundEntryResult::fromColumns($entry['resultSeconds'], $entry['resultPiecesPlaced'], $entry['resultDidNotStart'], $entry['resultInExtraTime']);
 
         if ($official->isFinished() || $official->isUnfinished()) {
             return ['ids' => $entry['participantIds'], 'state' => self::OFFICIAL, 'result' => $official, 'ranked' => true];
@@ -278,8 +295,10 @@ final readonly class OnlineBoard
         usort($taps, static fn (OnlineFinishTap $a, OnlineFinishTap $b): int => [$a->arrivalMs, $a->momentMs, $a->eventId] <=> [$b->arrivalMs, $b->momentMs, $b->eventId]);
         $rule = OnlineFinishRule::of($taps, keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmed ? $entry['confirmedMomentMs'] : null);
 
+        // The mark as the online confirmation will write it (OnlineExtraTime) - false in a round without extra time
         if ($rule->finish !== null) {
-            $result = RoundEntryResult::finished(intdiv(max(0, $rule->finish->momentMs - $clock->startedAtMs), 1000));
+            $result = RoundEntryResult::finished(intdiv(max(0, $rule->finish->momentMs - $clock->startedAtMs), 1000))
+                ->withExtraTime(OnlineExtraTime::finishedInExtraTime($clock, $rule->finish->momentMs));
         } elseif ($entry['reportedPieces'] !== null && $clock->hasEnded()) {
             $pieces = OnlineReviewAssessment::piecesPlaced($entry['reportedMeasure'], $entry['reportedPieces'], $round['piecesTotal']);
 
@@ -287,7 +306,8 @@ final readonly class OnlineBoard
                 return null;
             }
 
-            $result = RoundEntryResult::unfinished($pieces);
+            $result = RoundEntryResult::unfinished($pieces)
+                ->withExtraTime(OnlineExtraTime::keptGoing($clock, OnlineExtraTime::standingStop($entry['events'], $clock->startedAtMs)));
         } else {
             return null;
         }

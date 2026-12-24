@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVoices;
@@ -49,6 +50,7 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineMessageReportAnswer;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -225,6 +227,37 @@ final class LoungeHandlersTest extends KernelTestCase
         // Without a video identity the page is not in the room yet
         $this->advance('-6 hours');
         $this->assertRefused('not_in_room', fn () => $this->ask(self::NORA, identity: null));
+    }
+
+    /**
+     * The extra time after the limit (docs/features/online-competitions/extra-time.md): who keeps going in it is still
+     * solving - its end, not the limit, lets them in. The fixture round has a 60-minute limit.
+     */
+    public function testWhoKeepsGoingInTheExtraTimeIsStillSolving(): void
+    {
+        $this->connection->executeStatement('UPDATE online_round SET extra_minutes = 10 WHERE round_id = :id', ['id' => self::ROUND]);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :id",
+            ['at' => $this->clock->now()->modify('-65 minutes')->format('Y-m-d H:i:s'), 'id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+
+        $this->assertRefused('still_solving', fn () => $this->ask(self::OLIVIA));
+        self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask(self::NORA)->status);
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->scope);
+        self::assertNotNull($day);
+        $loungeAccess = self::getContainer()->get(LoungeAccess::class);
+        self::assertSame([strtolower(self::ROUND)], $loungeAccess->solvingRoundsOf($day));
+        self::assertSame(
+            RoundClock::milliseconds($this->clock->now()->modify('+5 minutes')),
+            $loungeAccess->nextChangeAt($day),
+            'the end of the extra time is the next change',
+        );
+
+        // The extra time is over: everybody of the round is in
+        $this->advance('+6 minutes');
+        $this->entityManager->clear();
+        self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask(self::OLIVIA)->status);
     }
 
     /**

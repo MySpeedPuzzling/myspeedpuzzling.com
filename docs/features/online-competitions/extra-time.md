@@ -134,11 +134,68 @@ and off, stop / undo / two devices, sound gating, the real `finish()` in the ext
 `ExtraTimeTest::testThePhonesStateCarriesTheExtraTimeEndAndTheStops`,
 `TwoDevicesTest::testAStopAndItsUndoReachTheOtherDevice`. The characterisation tests stay untouched.
 
+## As built: PR 4, the hosts' pages (2026-12-24)
+
+**Settings.** A line "Extra time after the limit" on the round's Online timing settings (`_setting_extra_time.html.twig`,
+after "When time is up"): a switch, off by default, and the minutes (1-60, 10 offered) shown only while on
+(`online_round_settings_controller.js`). The fields exist only on the round's page (form option `extra_time`; the
+season page shares the form type without them). `UpdateOnlineRoundSettings::$extraMinutes`: 0 = off, null = keep -
+a page from before the line sends no `extraTimeShown` marker and keeps what is stored (PRE_SUBMIT fills the fields from
+the data); a page drawn locked (from the round's start until a Reset, `OnlineRound::extraTimeLockedAt()`) has the fields
+disabled, sends nothing and the rest saves; a page opened before the start and sent after it sends the marker, so the
+handler refuses (`OnlineExtraTimeLocked`, 409) and the page answers 422 with the reason - nothing saved.
+
+**Control room.** `control_rows.js` `extraPhase(view)` = `extra` while `view.screen` is `ended` and `view.inExtraTime`
+- a phase beside the screen (the reveal and every screen reader keep `screen`). In it: the badge "Extra time", the clock
+the total time with "Time is up · extra time: 1:48 left" (after its end "Time is up - the extra time ended after …"),
+the running round's parts (`data-online-control-when="running extra"`: End now, Review), no "Publish results", "Hold to
+talk" stays solid. Rows: "Still going" (nobody done, no stop), "Stopped at the limit" / "Stopped in extra time"
+(the stop that stands, from the server: `OnlineLiveState` → participant `timeUpStop: {momentMs, atLimit}` by
+`OnlineExtraTime::keptGoing()`; one LATERAL in the participants' statement, only with extra time -
+`OnlineLiveQueryBudgetTest`), "Finished in extra time" (`participantView()` `finishInExtraTime`; a finish after the
+extra time's end is the one "after the end"). The summary counts "Still going: N" (`summaryOf()` `stillGoing`, only in
+the phase); "Offline" chases nobody who stopped. **End now** in the extra time is the same stop (`CompetitionRound::stop()`
+while the stored status runs): the extra time ends at the click (`extraEndsAtMs` = the stop); its dialog says "End the
+extra time?" (`data-extra-text` swapped in `askToEnd()`), its done line "The extra time has ended."
+(`StopRoundStopwatchHandlerTest::testEndNowInTheExtraTimeEndsIt`). Every new key of the state and of a participant
+exists only in a round with extra time.
+
+**Phases and attendance.** Online timing's row of the round stays Running until the extra time's end
+(`OnlineTimingRounds::phaseOf()`, minutes from `GetOnlineRoundsWaiting`'s statement); the venue's attendance treats a
+team round as running until then (`GetVenueAttendance::teamRounds()`, `changesAtMs` = the extra end).
+
+**Live results.** `OnlineBoard` ranks with the mark: the official row's column (`result_in_extra_time`, also of a team
+via `OnlineTeamEntrants`), else what the confirmation will write (`OnlineExtraTime::finishedInExtraTime()` for a
+finish, `keptGoing()` for pieces) - so the four groups hold before the confirmation and nothing jumps at it. A row says
+`inExtraTime: true` only then; `counts.stillGoing` only while the extra time runs (an entry that made contact without a
+row and without a stop that stands). Nobody still going gets a row: every reader of the rows (the lounge, the
+publishing) takes a row for done. `board_panel.js`: the tag "Extra time" in the row, "2 finished, 1 still going" while it
+runs. The studio's results (`stage_results.js`) read the same answer, so the order comes with it.
+
+**Displays.** `GetCompetitionDisplayState` reads the mark (people and teams) and ranks with it; `DisplayResultRow`
+says `inExtraTime: true` only then; the round is "over" for its board only after the extra time
+(`online_round.extra_minutes` beside the round, one statement as before). `render.js` `resultText()` adds
+" · Extra time" (text `extraTime`).
+
+**Lounge.** `LoungeDays` reads each round's minutes in its one statement
+(`CompetitionRoundRepository::withOnlineTimingAndExtraTimeOf()`), `LoungeDay::clockOf()` is every clock of the lounge's
+rules: a round in its extra time counts as solving (`solvingRoundsOf()`, `isStillSolving()`, `roundNow()`), its end is a
+next change (`nextChangeAt()`) and the day's span ends after it. Who has a board row is done, as ever.
+
+**Results desk.** The row's "Extra time" is the shared label (`_label.html.twig`, new kind `extra_time`: the `time`
+icon, `extra_time.tag`; `labels.md`), drawn by the server as the controller's `extraTimeLabel` value and printed by the
+script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is gone.
+
+**Tests.** `OnlineRoundSettingsControllerTest` (saved, an old page, locked, a stale page), `online-round-settings-harness`,
+`online-review-harness` (phase, words, summary, setting off), `OnlineControlRoomScriptTest::testTheExtraTimeIsNoEnd`
+(the real controller), `ExtraTimeHostsTest` (the control room's stops, the board's ranking and count),
+`online-board-panel-harness`, `display-render-harness`, `LoungeHandlersTest::testWhoKeepsGoingInTheExtraTimeIsStillSolving`,
+`ExtraTimeDeskScriptTest`, `LabelTemplateTest`.
+
 ## Left for later PRs
 
-- **PR 3 left over:** the live board's "still going" state, its tag and ranking with the mark (`OnlineBoard`); a leave
-  guard (the compete page has none today); practice with a short extra time.
-- **PR 4, the hosts' pages:** the settings row (until then the internal API), the control room and review ("Extra time"
-  badge, both moments on the timeline - the timeline already names the two new events), displays, the studio's live
-  results; the lounge's "still solving" during the extra time (`LoungeAccess` still reads the limit).
+- **PR 3 left over:** a leave guard (the compete page has none today); practice with a short extra time.
+- **PR 4 left over:** the review page ("Extra time" badge, both moments on the timeline - the timeline already names the
+  two new events); the hall stopwatch's "Extra time 1:48 · N still going" (its clock says "Time's up" at the limit); the
+  studio's "Extra time" tag beside a result (`stage_panel.js`, the stage builder's files).
 - **PR 5:** solves in advance with the extra time (they keep the hard limit).

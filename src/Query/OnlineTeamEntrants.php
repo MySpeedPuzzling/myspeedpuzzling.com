@@ -17,7 +17,8 @@ namespace SpeedPuzzling\Web\Query;
  * - `name`: the team's display name (RoundResultEntry::displayName(): its name, else its members' names joined by ", "
  *   in the organiser's order) - organiser names only, never a linked player's profile; `country` null;
  * - `presence_key`: the team's id (the heartbeat's key for every member's phone, OnlineAccessLightContext);
- * - `team_id`, and the team's official result (`result_seconds`, `result_pieces_placed`, `result_did_not_start`).
+ * - `team_id`, and the team's official result (`result_seconds`, `result_pieces_placed`, `result_did_not_start`, and its
+ *   extra time mark `result_in_extra_time` - docs/features/online-competitions/extra-time.md).
  * A team without a going member is left out (nobody of it competes).
  */
 final class OnlineTeamEntrants
@@ -38,6 +39,7 @@ SELECT
     ct.result_seconds,
     ct.result_pieces_placed,
     ct.result_did_not_start,
+    ct.result_in_extra_time,
     ct.result_entered_by_id,
     ct.result_entered_at
 FROM competition_team ct

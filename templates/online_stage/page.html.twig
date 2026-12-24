@@ -2,11 +2,12 @@
 
 {#
     The hosts' stage of an event day (docs/features/online-competitions/venue-parts.md §3, OnlineStageController): what
-    every compete page of the day shows. Two tabs - "Stage" (this page) and "Public broadcast" (the round's studio,
-    online_studio) - two pages, so one device is in one meeting. Everything moving is drawn by
+    every compete page of the day shows. Two tabs - "Stage" (this page) and, while the event's Broadcast is on,
+    "Broadcast" (the director's page, online_broadcast) - two pages, so one device is in one meeting. Everything moving is drawn by
     assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
     layout the compete pages use (assets/online/stage_layout.js).
-    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic
+    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic,
+    broadcast_on (the event's Broadcast switch)
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -36,9 +37,12 @@
         {% if day is null %}
             <div class="alert alert-info online-rounds-prose" role="status" data-online-stage-missing="no_rounds">{{ 'online_stage.no_rounds'|trans }}</div>
         {% else %}
-            <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}" data-on-air-new-tab>
+            {#- "Broadcast" beside "Stage" only while the event's Broadcast is on (design §4.2) - the same names as the director's tabs #}
+            <nav class="online-stage-tabs" aria-label="{{ broadcast_on ? 'online_broadcast.tabs_label'|trans : 'online_stage.title'|trans }}" data-on-air-new-tab>
                 <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_stage', {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
-                <a class="online-stage-tab" href="{{ path('online_studio', {roundId: day.firstRound.id.toString}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
+                {% if broadcast_on %}
+                    <a class="online-stage-tab" href="{{ path('online_broadcast', {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="broadcast">{{ 'online_broadcast.title'|trans }}</a>
+                {% endif %}
             </nav>
 
             {% if days|length > 1 %}

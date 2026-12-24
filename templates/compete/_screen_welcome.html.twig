@@ -68,6 +68,9 @@
             <ul class="compete-intro-steps compete-consent-summary">
                 <li><i class="bi bi-camera" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_photos'|trans }}</span></li>
                 <li><i class="bi bi-broadcast" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_video'|trans }}</span></li>
+                {% if broadcast_line ?? false %}
+                    <li><i class="bi bi-youtube" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_broadcast'|trans }}</span></li>
+                {% endif %}
                 <li><i class="bi bi-clock-history" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_how_long'|trans }}</span></li>
             </ul>
             <details class="compete-consent-details">

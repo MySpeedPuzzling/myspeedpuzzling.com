@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
 use SpeedPuzzling\Web\Services\Stage\StageHostView;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
@@ -28,7 +29,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * day shows - a host speaking, slides, a shared screen, the results, a break - set here: scenes, Go live / Off air,
  * Join / Leave the stage, Next / Back, the slides (upload, order, "Not before the start", remove) and the host's own
  * camera, microphone and screen in the day's hall (assets/controllers/online_stage_controller.js). One device is in one
- * meeting: this page and the round's studio ("Public broadcast", online_studio) are two tabs, two pages.
+ * meeting: this page and, while the event's Broadcast is on, its director's page ("Broadcast", online_broadcast) are two
+ * tabs, two pages.
  *
  * The event's hosts only (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE: another event's organiser 403) - a draft event too:
  * its stage is for its hosts only, no compete page shows it. Never cached; the video's SDK gets our host, never the page.
@@ -44,6 +46,7 @@ final class OnlineStageController extends AbstractController
         private readonly StageHostView $stageHostView,
         private readonly GetOnlineHostMessages $getOnlineHostMessages,
         private readonly ClockInterface $clock,
+        private readonly OnlineStageSettingsRepository $settingsRepository,
     ) {
     }
 
@@ -110,6 +113,8 @@ final class OnlineStageController extends AbstractController
             'counts' => $day === null ? null : $this->stageHostView->countsOf($day),
             'messages_round' => $messagesRound,
             'messages' => $messagesRound === null ? null : $this->getOnlineHostMessages->ofRound($messagesRound->id->toString(), RoundClock::fromRound($messagesRound, $this->clock->now())->startedAtMs),
+            // The "Broadcast" tab beside "Stage" (design §4.2)
+            'broadcast_on' => $this->settingsRepository->switchesOf($competitionId)->broadcastEnabled,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

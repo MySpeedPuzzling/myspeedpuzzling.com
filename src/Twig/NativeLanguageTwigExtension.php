@@ -14,7 +14,7 @@ use Twig\TwigFunction;
 final class NativeLanguageTwigExtension extends AbstractExtension
 {
     /** On top of the pages without pull-to-refresh: a reload would stop their clock, their video or a live entry */
-    private const array RUNNING_ROUTES = ['stopwatch', 'stopwatch_puzzle', 'online_watch', 'online_stage_watch', 'online_live', 'live_results_event', 'live_results_scan'];
+    private const array RUNNING_ROUTES = ['stopwatch', 'stopwatch_puzzle', 'online_watch', 'online_stage_watch', 'online_live', 'live_results_event', 'live_results_scan', 'online_broadcast_watch'];
 
     public function __construct(
         private readonly RequestStack $requestStack,

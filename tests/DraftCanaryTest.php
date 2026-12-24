@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
@@ -2300,6 +2301,64 @@ final class DraftCanaryTest extends WebTestCase
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s program answers ' . $path);
                 self::assertStringNotContainsString('Online Test Cup', (string) $browser->getResponse()->getContent());
             }
+        }
+    }
+
+    /**
+     * "Watch the broadcast" (venue-parts.md §3 "As built: B"): the organiser's stream beside the live results - open to
+     * anybody once the event is published with its Broadcast on and a YouTube link, a 404 for a guest and a player off its
+     * team while it is a draft (or its series is), its state too, and the old studio address leads nowhere then. Both items
+     * get online timing with live video, the Broadcast and a link by SQL; spectators are not allowed.
+     */
+    public function testTheBroadcastWatchPageOfADraftIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $draftNight = [self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::ROUND_DRAFT_NIGHT, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, OrganizationFixture::COMPETITION_DRAFT_NIGHT];
+        $quietPinesRound = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) VALUES (:id, :edition, 'Quiet Pines Round', 60, " . TestClock::SQL_NOW . " + INTERVAL '10 days', 'quiet-pines-round')",
+            ['id' => $quietPinesRound, 'edition' => OrganizationFixture::EDITION_QUIET_PINES_1],
+        );
+        $quietPines = [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $quietPinesRound, OrganizationFixture::EDITION_QUIET_PINES_1_NAME, OrganizationFixture::EDITION_QUIET_PINES_1];
+
+        foreach ([$draftNight, $quietPines] as [$table, $id, $roundId, $name, $competitionId]) {
+            $connection->executeStatement(
+                "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+                 VALUES (:id, :round, " . TestClock::SQL_NOW . ", 'off', true, false, false, false, 'left', 'complete_required')",
+                ['id' => Uuid::uuid7()->toString(), 'round' => $roundId],
+            );
+            $connection->executeStatement(
+                "INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, youtube_url, changed_at) VALUES (:id, :competition, false, true, false, :link, " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'competition' => $competitionId, 'link' => BroadcastWatchScene::LINK],
+            );
+            $watch = '/en/online-competitions/' . $competitionId . '/broadcast/watch';
+            $old = '/en/online-rounds/' . $roundId . '/watch';
+
+            $this->setDraft($table, $id, false);
+            self::assertStringContainsString($name, $this->surface($browser, $watch, null), 'No canary: the published event\'s broadcast page does not show it.');
+            $browser->request('GET', $watch . '/state');
+            self::assertResponseIsSuccessful();
+            $browser->request('GET', $old);
+            self::assertResponseStatusCodeSame(Response::HTTP_FOUND, 'the old address moves to the broadcast');
+
+            $this->setDraft($table, $id, true);
+
+            foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                foreach ([$watch, $watch . '/state', $old] as $url) {
+                    $browser->request('GET', $url);
+                    self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s broadcast is public: ' . $url);
+                    self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent(), $url);
+                    // (the constant, never the id itself here: the test page of an error quotes these lines)
+                    self::assertStringNotContainsString(BroadcastWatchScene::VIDEO, (string) $browser->getResponse()->getContent(), $url);
+                }
+            }
+
+            $browser->getCookieJar()->clear();
         }
     }
 }

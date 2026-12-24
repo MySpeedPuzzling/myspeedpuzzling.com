@@ -1,0 +1,98 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Watch the broadcast" (OnlineBroadcastWatchController, venue-parts.md §3 "As built: B", design §6.4): the organiser's
+    YouTube stream of the event's Broadcast beside our live results (under them on a phone). Built like "Watch the stage"
+    (online_stage_watch/page.html.twig, its styles in the online_watch entry). **Nothing of YouTube runs before a tap**:
+    the first paint is the video's still, a Play button, the clock and the results in HTML; the tap puts the player in
+    (assets/controllers/online_broadcast_watch_controller.js). The box is 16:9 from the first paint.
+    Variables: competition, event (CompetitionReference), is_public, day (LoungeDay), video (YoutubeVideoId),
+    state (BroadcastWatchState), urls {state, time}, topics
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set hide_live_event_pill = true %}
+{% set event_url = event.routeName ? path(event.routeName, event.routeParameters) : null %}
+{% set page_title = 'online_broadcast_watch.title'|trans ~ ' - ' ~ event.displayName %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ 'online_broadcast_watch.meta_description'|trans({'%event%': event.displayName}) }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block og_title %}{{ page_title }}{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+{% block page_stylesheets %}
+    {{ encore_entry_link_tags('online_watch') }}
+    <link rel="preconnect" href="https://i.ytimg.com">
+    <style>html,body{background:#0d1017}main{padding-top:0!important}</style>
+{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block full_content %}
+    <div class="online-watch stage-watch broadcast-watch"
+         data-controller="online-broadcast-watch"
+         data-online-broadcast-watch-urls-value="{{ urls|json_encode|e('html_attr') }}"
+         data-online-broadcast-watch-topics-value="{{ topics|json_encode|e('html_attr') }}"
+         data-online-broadcast-watch-mercure-url-value="{{ mercure_public_url }}"
+         data-online-broadcast-watch-video-value="{{ video.id }}"
+         data-online-broadcast-watch-clock-value="{{ state.round.clock|json_encode|e('html_attr') }}"
+         data-online-broadcast-watch-texts-value="{{ include('online_broadcast_watch/_texts.html.twig')|e('html_attr') }}">
+
+        <header class="online-watch-bar">
+            <a class="online-watch-home web-back" href="{{ event_url ?? path('homepage') }}" aria-label="{{ 'online_stage_watch.back'|trans }}" title="{{ 'online_stage_watch.back'|trans }}">
+                <img width="40" height="35" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="">
+            </a>
+            <div class="online-watch-names">
+                {% if event_url %}
+                    <a class="online-watch-event" href="{{ event_url }}">{{ event.displayName }}</a>
+                {% else %}
+                    <span class="online-watch-event">{{ event.displayName }}</span>
+                {% endif %}
+                <h1 class="online-watch-round">{{ 'online_broadcast_watch.title'|trans }}</h1>
+            </div>
+        </header>
+
+        {% if not is_public %}
+            <p class="online-watch-not-public">{{ own_icon('hidden', 'line', 'bi me-2') }}{{ 'online_stage_watch.not_public'|trans }}</p>
+        {% endif %}
+
+        <div class="stage-watch-body">
+            <div class="stage-watch-box broadcast-watch-box" data-online-broadcast-watch-target="box">
+                <button type="button" class="broadcast-watch-facade" data-online-broadcast-watch-target="facade" data-action="online-broadcast-watch#play">
+                    <img class="broadcast-watch-still" src="{{ video.thumbnailUrl }}" alt="" width="480" height="360" fetchpriority="high" decoding="async" data-online-broadcast-watch-target="still">
+                    <span class="broadcast-watch-play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                    <span class="visually-hidden">{{ 'online_broadcast_watch.play'|trans }}</span>
+                </button>
+                <p class="broadcast-watch-gone" data-online-broadcast-watch-target="gone" role="status" hidden>{{ 'online_broadcast_watch.gone'|trans }}</p>
+            </div>
+
+            <aside class="stage-watch-side broadcast-watch-side" data-online-broadcast-watch-target="side">
+                <p class="stage-watch-clock">
+                    <span class="stage-watch-clock-round" data-online-broadcast-watch-target="clockRound">{{ state.round.name }}</span>
+                    <span class="stage-watch-clock-state" data-online-broadcast-watch-target="clockLabel"></span>
+                </p>
+                {% embed '_fold.html.twig' with {fold: {title: 'online_broadcast_watch.results.title'|trans, note: 'online_broadcast_watch.results.ahead'|trans, open: true, wide: true, heading: 2, class: 'broadcast-watch-results'}} %}
+                    {% block body %}
+                        <div class="stage-watch-results" data-online-broadcast-watch-target="results" aria-live="polite">
+                            {% if state.results is empty %}
+                                <p class="stage-watch__empty">{{ 'online_stage_watch.results.empty'|trans }}</p>
+                            {% else %}
+                                <ol class="stage-watch__results">
+                                    {% for row in state.results %}
+                                        <li class="stage-watch__result">
+                                            <span class="stage-watch__place">{{ row.place }}</span>
+                                            <span class="stage-watch__who">{{ row.who }}</span>
+                                            <span class="stage-watch__time">{% if row.seconds is not null %}{{ '%02d:%02d:%02d'|format(row.seconds // 3600, (row.seconds % 3600) // 60, row.seconds % 60) }}{% endif %}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ol>
+                            {% endif %}
+                        </div>
+                    {% endblock %}
+                {% endembed %}
+            </aside>
+        </div>
+    </div>
+{% endblock %}

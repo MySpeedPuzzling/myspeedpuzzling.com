@@ -65,6 +65,7 @@
                      presence: path('online_stage_act', {competitionId: competition_id}),
                      people: path('online_live_people', {roundId: day.firstRound.id.toString}),
                      programLink: path('online_broadcast_program_link', {competitionId: competition_id}),
+                     youtube: path('online_broadcast_youtube', {competitionId: competition_id}),
                  }|json_encode|e('html_attr') }}"
                  data-online-broadcast-day-value="{{ day.scope }}"
                  data-online-broadcast-video-value="{{ video ? 'true' : 'false' }}"
@@ -134,6 +135,24 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary mb-2" data-online-broadcast-target="programMake" data-action="online-broadcast#newProgramLink">{{ 'online_broadcast.program.make'|trans }}</button>
                             <p class="small mb-1" data-online-broadcast-target="programConnected"></p>
                             <p class="small mb-0" data-online-broadcast-target="programCameras"></p>
+                        </section>
+
+                        {#- The organiser's YouTube stream (a watch link, never a stream key): it makes "Watch the broadcast" exist #}
+                        <section class="mb-3" aria-labelledby="online-broadcast-youtube-title">
+                            <h2 class="h6" id="online-broadcast-youtube-title">{{ 'online_broadcast.youtube.title'|trans }}</h2>
+                            <p class="small mb-2">{{ 'online_broadcast.youtube.help'|trans }}</p>
+                            <form class="mb-2" data-action="submit->online-broadcast#saveYoutube" novalidate>
+                                <label class="visually-hidden" for="online-broadcast-youtube">{{ 'online_broadcast.youtube.label'|trans }}</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="url" class="form-control" id="online-broadcast-youtube" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" data-online-broadcast-target="youtubeInput">
+                                    <button type="submit" class="btn btn-outline-secondary">{{ 'online_broadcast.youtube.save'|trans }}</button>
+                                </div>
+                            </form>
+                            <p class="small mb-1" data-online-broadcast-target="youtubeStatus"></p>
+                            <div class="d-flex flex-wrap gap-2 align-items-center" data-online-broadcast-target="youtubeLinks" hidden>
+                                <a class="small" href="#" target="_blank" rel="noopener" data-online-broadcast-target="youtubeWatch">{{ 'online_broadcast.youtube.open_watch'|trans }}</a>
+                                <button type="button" class="btn btn-link btn-sm p-0" data-action="online-broadcast#removeYoutube">{{ 'online_broadcast.youtube.remove'|trans }}</button>
+                            </div>
                         </section>
 
                         <section aria-labelledby="online-broadcast-overlays-title">

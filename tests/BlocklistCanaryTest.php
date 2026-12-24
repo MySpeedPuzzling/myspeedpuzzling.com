@@ -52,6 +52,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
+use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 
@@ -4304,5 +4305,47 @@ final class BlocklistCanaryTest extends WebTestCase
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
         );
+    }
+
+    /**
+     * "Watch the broadcast" (venue-parts.md §3 "As built: B"), signed in: a result of somebody the viewer blocked (or
+     * who blocked them) is not in its live results - neither in the page's first answer nor in its state
+     */
+    public function testWatchTheBroadcastResultsLeaveOutABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        BroadcastWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        // Olivia (PLAYER_REGULAR) finished with an official result
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $read = function () use ($browser, $container): array {
+            $container->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+            OnlineStageScene::forget($container);
+            $browser->request('GET', BroadcastWatchScene::PAGE);
+            self::assertResponseIsSuccessful();
+            $page = (string) $browser->getResponse()->getContent();
+            $browser->request('GET', BroadcastWatchScene::STATE);
+            self::assertResponseIsSuccessful();
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertIsArray($answer['results'] ?? null);
+
+            return [$page, $answer['results']];
+        };
+
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+        [$page, $results] = $read();
+        self::assertCount(1, $results, 'No result on the board - it is no canary.');
+        // Her result carries the name she is entered with (Olivia's participant row)
+        self::assertStringContainsString('Olivia Online', $page, 'No result in the page - it is no canary.');
+
+        foreach ([[self::BLOCKED, PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_REGULAR, self::BLOCKED]] as [$blocker, $blocked]) {
+            $this->blockBetween($blocker, $blocked);
+            [$page, $results] = $read();
+            self::assertSame([], $results, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString('Olivia Online', $page, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page, "{$blocker} blocked {$blocked}");
+        }
     }
 }

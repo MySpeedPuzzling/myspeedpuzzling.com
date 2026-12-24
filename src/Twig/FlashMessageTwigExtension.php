@@ -42,6 +42,9 @@ final class FlashMessageTwigExtension extends AbstractExtension
         'online_stage_watch_token',
         // The Broadcast's program page for OBS (standalone, no flash box drawn - listed as every live page is)
         'online_program',
+        // "Watch the broadcast" (the organiser's YouTube stream beside the live results) and its JSON
+        'online_broadcast_watch',
+        'online_broadcast_watch_state',
     ];
 
     /** In Latin letters - a Japanese character counts as two, it says about as much */

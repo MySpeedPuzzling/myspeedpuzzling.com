@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineWatchGate;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * any more; a saved link of before lands where the event's Stage can be watched:
  * - "Allow spectators" on: 302 to `online_stage_watch` of the round's day (`?obs=1` kept: a saved OBS browser source
  *   shows the Stage's cameras);
- * - off (the default): 404 - no public page at all, as for an event that never had one;
+ * - off, but the Broadcast on with a YouTube stream: 302 to "Watch the broadcast" (`online_broadcast_watch`, venue-parts.md
+ *   §3 "As built: B") - never for `?obs=1`;
+ * - neither (the default): 404 - no public page at all, as for an event that never had one;
  * - a draft for anybody but its editors, a round without online timing: 404 as before (OnlineWatchGate).
  * Never cached, never indexed. The cleanup after the February events deletes it (docs/TODO.md).
  */
@@ -50,15 +53,19 @@ final class OnlineWatchController extends AbstractController
         $round = $this->onlineWatchGate->open($roundId)->round;
         $competitionId = $round->competition->id->toString();
 
-        if ($this->settingsRepository->switchesOf($competitionId)->spectatorsAllowed === false) {
+        $settings = $this->settingsRepository->ofCompetition($competitionId);
+        $day = LiveVideoScope::hall($round)->value;
+        $obs = $request->query->getBoolean('obs');
+
+        if ($settings?->spectatorsAllowed === true) {
+            $response = $this->redirectToRoute('online_stage_watch', ['competitionId' => $competitionId, 'day' => $day, ...($obs ? ['obs' => 1] : [])]);
+        } elseif ($obs === false && $settings?->broadcastEnabled === true && YoutubeVideoId::fromLink($settings->youtubeUrl) !== null) {
+            // No spectators, but the organiser's stream: "Watch the broadcast" (an OBS source never - it shows the stage)
+            $response = $this->redirectToRoute('online_broadcast_watch', ['competitionId' => $competitionId, 'day' => $day]);
+        } else {
             throw new NotFoundHttpException();
         }
 
-        $response = $this->redirectToRoute('online_stage_watch', [
-            'competitionId' => $competitionId,
-            'day' => LiveVideoScope::hall($round)->value,
-            ...($request->query->getBoolean('obs') ? ['obs' => 1] : []),
-        ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 

@@ -63,6 +63,8 @@ import {
     isInTheMiddle,
     isTeamRound,
     loadConsent,
+    loadConsentBroadcast,
+    consentData,
     loadIntroSeen,
     loadProgress,
     markAlive,
@@ -286,6 +288,8 @@ export default class extends Controller {
         connect: Object,
         texts: Object,
         inApp: Boolean,
+        // The consent card carries the Broadcast's line (venue-parts.md §3 "As built: B") - fixed at the page's load
+        broadcastLine: Boolean,
         // Live video's endpoints - only on a page with its video parts (a media server configured)
         video: Object,
         // Finish detection's assets (OnlineDetectorAssets) - only on a page with its detection parts
@@ -340,6 +344,7 @@ export default class extends Controller {
         // The run = the start of the round clock: the Finished taps and the pieces are kept per run (compete_flow.js)
         this.runKey = runKeyOf(this.state);
         this.consent = loadConsent(this.storage, this.participantId);
+        this.consentBroadcast = loadConsentBroadcast(this.storage, this.participantId);
         // The simple timer's welcome was read (join-link.md §3.1) - its own mark, never the photo consent
         this.introSeen = loadIntroSeen(this.storage, this.participantId);
         this.progress = loadProgress(this.storage, this.participantId, this.roundId, this.runKey);
@@ -566,14 +571,24 @@ export default class extends Controller {
     }
 
     acceptPhotos() {
+        // What this card said: with the Broadcast's line only when the page carried it (consentData())
+        const broadcast = this.hasBroadcastLineValue && this.broadcastLineValue === true;
         this.consent = true;
+        this.consentBroadcast = broadcast;
 
         if (!this.preview) {
-            saveConsent(this.storage, this.participantId, Date.now());
+            saveConsent(this.storage, this.participantId, Date.now(), broadcast);
         }
 
         if (isTeamRound(this.state)) {
             this.progress.teamConsent = this.state.team.id;
+
+            if (broadcast) {
+                this.progress.teamConsentBroadcast = true;
+            } else {
+                delete this.progress.teamConsentBroadcast;
+            }
+
             // Recorded for this pair/team, whatever was agreed to for another one
             this.progress.consentSent = false;
             this.saveProgress();
@@ -2715,7 +2730,7 @@ export default class extends Controller {
 
     ensureConsentRecorded() {
         if (this.photosAgreed() && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
-            this.record('consent.given', {});
+            this.record('consent.given', consentData(this.state, this.consentBroadcast, this.progress));
             this.progress.consentSent = true;
             this.saveProgress();
         }

@@ -48,7 +48,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras'];
+    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras', 'youtubeInput', 'youtubeStatus', 'youtubeLinks', 'youtubeWatch'];
 
     static values = {
         urls: Object,
@@ -434,6 +434,7 @@ export default class extends Controller {
         this.renderLineUp(state);
         this.renderSlides(state);
         this.renderProgram(state);
+        this.renderYoutube(state.youtube ?? null);
         this.picture.draw(state);
         this.previewLineTarget.textContent = this.picture.layout?.show === true ? this.picture.line : this.t(state.live ? 'preview_empty' : 'preview_off_air');
     }
@@ -480,6 +481,68 @@ export default class extends Controller {
             this.programLinkBoxTarget.hidden = false;
             this.programCopyTarget.textContent = this.t('program_copy');
             await this.read();
+        } catch (e) {
+            this.showError('error_failed');
+        }
+    }
+
+    /** The YouTube stream's card: the link (the field keeps what is being typed), and "Watch the broadcast" while it exists */
+    renderYoutube(youtube) {
+        if (youtube === null || typeof youtube !== 'object') {
+            return;
+        }
+
+        const url = typeof youtube.url === 'string' ? youtube.url : '';
+
+        if (document.activeElement !== this.youtubeInputTarget && this.youtubeInputTarget.dataset.shown !== url) {
+            this.youtubeInputTarget.value = url;
+            this.youtubeInputTarget.dataset.shown = url;
+        }
+
+        this.youtubeStatusTarget.textContent = this.t(url === '' ? 'youtube_none' : 'youtube_set');
+        this.youtubeLinksTarget.hidden = url === '';
+        this.youtubeWatchTarget.hidden = typeof youtube.watchUrl !== 'string';
+
+        if (typeof youtube.watchUrl === 'string') {
+            this.youtubeWatchTarget.href = youtube.watchUrl;
+        }
+    }
+
+    async saveYoutube(event) {
+        event?.preventDefault();
+        await this.sendYoutube(this.youtubeInputTarget.value.trim());
+    }
+
+    /** "Remove": "Watch the broadcast" goes at once - asked first */
+    async removeYoutube(event) {
+        if (!(await ask(this.t('youtube_confirm_remove'), { yes: this.t('youtube_remove'), danger: true, opener: event.currentTarget }))) {
+            return;
+        }
+
+        await this.sendYoutube('');
+    }
+
+    async sendYoutube(url) {
+        try {
+            const response = await fetch(this.urlsValue.youtube, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify({ url }),
+            });
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || data?.youtube === undefined) {
+                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'));
+
+                return;
+            }
+
+            this.showError(null);
+            this.youtubeInputTarget.dataset.shown = '';
+            this.youtubeInputTarget.blur();
+            this.renderYoutube(data.youtube);
         } catch (e) {
             this.showError('error_failed');
         }

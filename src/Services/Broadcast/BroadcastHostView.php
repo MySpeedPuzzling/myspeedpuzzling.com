@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use SpeedPuzzling\Web\Value\StageSourceKind;
+use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -38,7 +39,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * overlays, the Live wall's puzzle cameras (ids only, the page's `people` names them), the results of the round now,
  * the scene a director most likely wants, and the **line-up**: the hosts who joined the Stage and the guests standing
  * there, each with "Hide from the broadcast" (`hidden`). The director's own id in the hall: they may share a screen
- * from this page, nothing else (no camera, no microphone). The program page's card (`program`): never its link.
+ * from this page, nothing else (no camera, no microphone). The program page's card (`program`): never its link. The
+ * YouTube stream's card (`youtube`).
  *
  * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
  */
@@ -118,6 +120,26 @@ final readonly class BroadcastHostView
             'suggested' => $this->suggested($day)->value,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
             'program' => $this->program($day),
+            'youtube' => $this->youtube($competitionId),
+        ];
+    }
+
+    /**
+     * The YouTube stream's card: the organiser's watch link and, while the Broadcast is on with one, the address of
+     * "Watch the broadcast" (`online_broadcast_watch`) - null for either when there is none
+     *
+     * @return array{url: null|string, watchUrl: null|string}
+     */
+    public function youtube(string $competitionId): array
+    {
+        $settings = $this->settingsRepository->ofCompetition($competitionId);
+        $video = YoutubeVideoId::fromLink($settings?->youtubeUrl);
+
+        return [
+            'url' => $video?->watchUrl(),
+            'watchUrl' => $video !== null && $settings?->broadcastEnabled === true
+                ? $this->urlGenerator->generate('online_broadcast_watch', ['competitionId' => $competitionId])
+                : null,
         ];
     }
 

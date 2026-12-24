@@ -22,6 +22,8 @@ use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
+use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
@@ -1257,6 +1259,42 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
         StageWatchScene::allow($container, true);
         $browser->request('GET', StageWatchScene::STATE);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
+    }
+
+    /**
+     * "Watch the broadcast" (venue-parts.md §3 "As built: B"): the event's and the round's typed names and a typed
+     * participant name in its live results, on the page anybody opens and on its closed page - always as text
+     */
+    public function testWatchTheBroadcast(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        BroadcastWatchScene::open($container, PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $database = $container->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Cup ' . self::PAYLOAD, 'id' => BroadcastWatchScene::COMPETITION]);
+        $database->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement('UPDATE competition_participant SET name = :name, player_id = NULL WHERE id = :id', ['name' => 'Olivia ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+
+        foreach (['the page' => BroadcastWatchScene::LINK, 'the closed page' => null] as $page => $link) {
+            BroadcastWatchScene::stream($container, true, $link);
+            $browser->request('GET', BroadcastWatchScene::PAGE);
+            self::assertResponseStatusCodeSame($link !== null ? 200 : 404, $page);
+            $html = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($html, $page);
+            self::assertStringContainsString('Cup ' . self::ESCAPED, $html, $page);
+
+            if ($link !== null) {
+                self::assertStringContainsString('Round ' . self::ESCAPED, $html, 'the round on the clock');
+                self::assertStringContainsString('Olivia ' . self::ESCAPED, $html, 'a typed name in the results');
+            }
+        }
+
+        BroadcastWatchScene::stream($container, true, BroadcastWatchScene::LINK);
+        $browser->request('GET', BroadcastWatchScene::STATE);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
     }

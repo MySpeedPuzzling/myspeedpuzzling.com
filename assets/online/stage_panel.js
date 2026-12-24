@@ -646,7 +646,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             } else if (kind === 'results') {
                 const title = make('h2', 'compete-live-stage__title');
                 title.textContent = t('stage_results');
-                parts.main.replaceChildren(title, drawStageResults(element.ownerDocument, results, { block: 'compete-live-stage', empty: t('stage_no_results') }));
+                parts.main.replaceChildren(title, drawStageResults(element.ownerDocument, results, { block: 'compete-live-stage', empty: t('stage_no_results'), extraTime: t('stage_extra_time') }));
             } else {
                 const box = make('div', 'compete-live-stage__card');
 
@@ -758,7 +758,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         parts.resultsKey = key;
         const title = make('h2', 'compete-live-stage__title');
         title.textContent = t('stage_results');
-        parts.liveResults.replaceChildren(title, drawStageResults(element.ownerDocument, rows, { block: 'compete-live-stage', empty: t('stage_no_results'), newest }));
+        parts.liveResults.replaceChildren(title, drawStageResults(element.ownerDocument, rows, { block: 'compete-live-stage', empty: t('stage_no_results'), newest, extraTime: t('stage_extra_time') }));
     };
 
     // Which rows this page met in which board - the first board's are nobody's news

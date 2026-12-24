@@ -21,6 +21,7 @@ import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.
 import { streamAnalysers } from '../assets/online/lounge_sound.js';
 import { joinPublicRoom, standingOnStage } from '../assets/online/stage_public_room.js';
 import { callView } from '../assets/online/stage_call.js';
+import { formatClock } from '../assets/online/round_state.js';
 
 // ---- fakes
 
@@ -1289,6 +1290,24 @@ const scenarios = {
         await timers.advance(10_000 + END_READ_AFTER_MS + MIN_BETWEEN_READS_MS + SPREAD_MS);
         assert.equal(log.reads.length, 2);
         panel.unmount();
+    },
+
+    'the results with extra time: the "Extra time" tag, and the four groups of the official ranking whatever order arrives': () => {
+        const names = { a: 'Ann', b: 'Bob', c: 'Cid', d: 'Dee' };
+        const person = (id) => ({ name: names[id] });
+        const board = { rows: [
+            { ids: ['c'], state: 'official', place: 3, seconds: null, pieces: 900 },
+            { ids: ['b'], state: 'official', place: 2, seconds: 3700, inExtraTime: true },
+            { ids: ['d'], state: 'just_now', place: 4, seconds: null, pieces: 990, inExtraTime: true },
+            { ids: ['a'], state: 'official', place: 1, seconds: 3500 },
+        ] };
+        const rows = stageResults(board, person);
+        assert.deepEqual(rows.map((row) => [row.place, row.who, row.extraTime === true]), [['1', 'Ann', false], ['2', 'Bob', true], ['3', 'Cid', false], ['4', 'Dee', true]]);
+        const doc = fakeDocument();
+        const drawn = drawStageResults(doc, rows, { block: 'x', empty: 'none', extraTime: 'Extra time' });
+        assert.deepEqual(drawn.children.map((item) => item.find((node) => node.className === 'x__tag')?.textContent ?? null), [null, 'Extra time', null, 'Extra time']);
+        assert.deepEqual(drawStageResults(doc, rows, { block: 'x', empty: 'none' }).children.map((item) => item.find((node) => node.className === 'x__tag')), [null, null, null, null], 'no word, no tag');
+        assert.deepEqual(stageResults({ rows: [{ ids: ['a'], state: 'official', place: 1, seconds: 3500 }] }, person), [{ place: '1', who: 'Ann', time: formatClock(3500 * 1000) }], 'without extra time: as before');
     },
 
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {

@@ -1722,7 +1722,10 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos), never by itself; it leaves
   when the stage panel goes.
 - Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
-  order (§12.6) is a follow-up of the control room; the extra-time mark on the Stage's results follows #1328.
+  order (§12.6) is a follow-up of the control room.
+- **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
+  "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
+  ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 

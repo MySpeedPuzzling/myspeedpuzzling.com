@@ -42,7 +42,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
 - [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
-- [ ] The Stage's results: the "Extra time" tag and the four groups' order, once the extra time on the hosts' pages is on main
+- [x] The Stage's results: the "Extra time" tag and the four groups' order
 - [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 

@@ -1319,7 +1319,7 @@ export default class extends Controller {
                 title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
                 const list = document.createElement('div');
                 list.className = 'online-stage-preview-call-results';
-                list.append(title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results') }));
+                list.append(title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') }));
 
                 return [call, list];
             }
@@ -1365,7 +1365,7 @@ export default class extends Controller {
                 title.className = 'online-stage-results-title';
                 title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
 
-                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results') })];
+                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') })];
             }
 
             const words = document.createElement('p');

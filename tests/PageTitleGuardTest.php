@@ -41,7 +41,6 @@ final class PageTitleGuardTest extends TestCase
         // Heads that are a component of their own
         'puzzle_detail.html.twig' => 'the puzzle page\'s own head',
         'messaging/conversation_detail.html.twig' => 'the person in the bar of a chat, between Back and ⋯',
-        'messaging/start_conversation.html.twig' => 'the person over a chat that runs already, as on its own page',
         '_one_thing.html.twig' => 'one thing on the page: its own component',
         'organizer/_header.html.twig' => 'the organiser pages\' head, the same size variables',
         'event_wizard/_page.html.twig' => 'the organiser pages\' head, the same size variables',

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetTransactionRatings;
 use SpeedPuzzling\Web\Results\MessagesPage;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
+use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -35,6 +36,7 @@ final class ConversationDetailController extends AbstractController
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private ClockInterface $clock,
         readonly private MessageRecipients $messageRecipients,
+        readonly private AskToBringMessage $askToBringMessage,
     ) {
     }
 
@@ -58,6 +60,12 @@ final class ConversationDetailController extends AbstractController
 
         if (!$isInitiator && !$isRecipient) {
             throw $this->createAccessDeniedException();
+        }
+
+        // "New message" to somebody they already talk to, opened in the window (StartConversationController redirects here):
+        // an empty frame, dynamic_modal_controller.js goes on to this page. Nobody has seen the messages yet
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
+            return new Response('<turbo-frame id="modal-frame"></turbo-frame>');
         }
 
         $otherPlayer = $isInitiator ? $conversation->recipient : $conversation->initiator;
@@ -143,6 +151,17 @@ final class ConversationDetailController extends AbstractController
             }
         }
 
+        // "Ask to bring it" (?event=) on an offer they already talk about - once sent, a reload does not write it again
+        $prefillMessage = $conversation->sellSwapListItem !== null
+            ? $this->askToBringMessage->write($request, $loggedPlayer, $conversation->sellSwapListItem)
+            : null;
+
+        foreach ($messagesPage->messages as $message) {
+            if ($message->isOwnMessage && $message->content === $prefillMessage) {
+                $prefillMessage = null;
+            }
+        }
+
         return $this->render('messaging/conversation_detail.html.twig', [
             'conversation' => $conversation,
             'messages' => $messagesPage->messages,
@@ -154,6 +173,7 @@ final class ConversationDetailController extends AbstractController
             'is_seller' => $isSeller,
             'bring_to_event' => $bringToEvent,
             'rating_info' => $ratingInfo,
+            'prefill_message' => $prefillMessage,
         ]);
     }
 }

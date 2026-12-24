@@ -30,7 +30,7 @@ final class ConversationSecretPuzzleTest extends WebTestCase
     private const array STREAM = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html', 'HTTP_ORIGIN' => 'http://localhost'];
 
     #[DataProvider('providePages')]
-    public function testThePageNamesThePuzzleWithoutItsPictureOrALink(string $status, string $reader, string $url, string $place): void
+    public function testThePageNamesThePuzzleWithoutItsPictureOrALink(string $status, string $reader, string $url, string $place, int $links = 1): void
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
@@ -43,7 +43,7 @@ final class ConversationSecretPuzzleTest extends WebTestCase
         $page = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(self::PICTURE, $page->filter($place)->outerHtml());
-        self::assertCount(1, $page->filter($place . ' a[href$="/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '"]'));
+        self::assertCount($links, $page->filter($place . ' a[href$="/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '"]'));
 
         $this->picture($database, secret: true);
         $page = $browser->request('GET', $url);
@@ -55,7 +55,7 @@ final class ConversationSecretPuzzleTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, string}>
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3: string, 4?: int}>
      */
     public static function providePages(): iterable
     {
@@ -65,7 +65,7 @@ final class ConversationSecretPuzzleTest extends WebTestCase
         yield 'conversation, the buyer' => ['accepted', PlayerFixture::PLAYER_WITH_FAVORITES, self::CONVERSATION, '.conversation-context'];
         yield 'request' => ['pending', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=requests', '#request-' . $id];
         yield 'ignored request' => ['ignored', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=ignored', '#ignored-' . $id];
-        yield 'writing about the listing again' => ['accepted', PlayerFixture::PLAYER_WITH_FAVORITES, self::NEW_MESSAGE, '#main-content'];
+        yield 'writing about the listing' => ['accepted', PlayerFixture::PLAYER_REGULAR, self::NEW_MESSAGE, '#main-content', 0];
     }
 
     /**

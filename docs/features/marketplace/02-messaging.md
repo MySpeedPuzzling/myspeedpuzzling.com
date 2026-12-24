@@ -201,6 +201,9 @@ src/Controller/Messaging/UnblockUserController.php            # POST /en/unblock
 src/Controller/Messaging/ReportConversationController.php     # POST /en/messages/{conversationId}/report
 ```
 
+When the two already have a conversation (about that offer), both start controllers redirect to it, from the page and from
+the window: there is one page for a conversation, never a second copy of it in a window.
+
 ## Real-Time Updates (Mercure)
 
 ### Topics

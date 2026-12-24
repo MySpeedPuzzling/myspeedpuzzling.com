@@ -42,14 +42,12 @@ final class ConversationDetailControllerTest extends WebTestCase
             ['conversation' => ConversationFixture::CONVERSATION_ACCEPTED],
         );
 
-        foreach (['/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, '/en/messages/new/' . PlayerFixture::PLAYER_ADMIN] as $page) {
-            $messages = $browser->request('GET', $page)->filter('#messages-container');
+        $messages = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED)->filter('#messages-container');
 
-            // Last in its list: the first message is added under it, _status-line.scss hides the line then
-            self::assertSame('No messages yet. Write the first one.', $messages->children()->last()->text(), $page);
-            self::assertStringContainsString('chat-empty', (string) $messages->children()->last()->attr('class'), $page);
-            self::assertCount(1, $browser->getCrawler()->filter('textarea[name="message"]'), $page);
-        }
+        // Last in its list: the first message is added under it, _status-line.scss hides the line then
+        self::assertSame('No messages yet. Write the first one.', $messages->children()->last()->text());
+        self::assertStringContainsString('chat-empty', (string) $messages->children()->last()->attr('class'));
+        self::assertCount(1, $browser->getCrawler()->filter('textarea[name="message"]'));
     }
 
     /**
@@ -68,9 +66,10 @@ final class ConversationDetailControllerTest extends WebTestCase
         );
         $unread = $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN);
         self::assertGreaterThan(0, $unread, 'The conversation needs a message to the reader');
+        $browser->followRedirects();
 
         foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch', 'HTTP_X_PURPOSE' => 'preview', 'HTTP_USER_AGENT' => 'okhttp/5.3.2'] as $header => $value) {
-            // "Write a message" to a player one already talks to shows the same conversation
+            // "New message" to a player one already talks to leads to the same conversation, the redirect keeps the headers
             foreach (['/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, '/en/messages/new/' . PlayerFixture::PLAYER_REGULAR] as $page) {
                 $browser->request('GET', $page, server: [$header => $value]);
                 $this->assertResponseIsSuccessful();

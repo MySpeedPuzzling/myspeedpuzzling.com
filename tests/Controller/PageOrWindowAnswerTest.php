@@ -136,24 +136,34 @@ final class PageOrWindowAnswerTest extends WebTestCase
     }
 
     /**
-     * The page of a conversation that already runs is a form too: the message is sent and the page goes on to it
+     * "New message" to somebody they already talk to leads to that conversation, from the page and from the window. A
+     * message written before their conversation began is still sent.
      */
-    public function testAMessageSentFromThePageOfARunningConversationGoesOnToIt(): void
+    public function testANewMessageToSomebodyTheyTalkToLeadsToTheirConversation(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $url = '/en/messages/new/' . PlayerFixture::PLAYER_ADMIN;
+        $conversation = '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED;
         $count = 'SELECT count(*) FROM chat_message';
-        $connection = self::getContainer()->get(Connection::class);
-        $before = $connection->fetchOne($count);
+        $before = self::getContainer()->get(Connection::class)->fetchOne($count);
         self::assertIsInt($before);
 
-        $this->send($browser, $url, '', ['message' => 'One more thing'], self::WINDOW);
-        self::assertResponseStatusCodeSame(200, 'the window shows the conversation in itself');
-        self::assertSelectorExists('#modal-frame');
+        foreach (['the page' => [], 'the window' => self::WINDOW] as $where => $headers) {
+            $browser->request('GET', $url, server: $headers);
+            self::assertResponseRedirects($conversation, message: $where);
+        }
 
-        $this->send($browser, $url, '', ['message' => 'And another'], []);
-        self::assertResponseRedirects('/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
+        // An empty frame: dynamic_modal_controller.js goes on to the conversation's page
+        $browser->request('GET', $conversation, server: self::WINDOW);
+        self::assertSame('<turbo-frame id="modal-frame"></turbo-frame>', $browser->getResponse()->getContent());
+
+        $browser->request('POST', $url, ['message' => 'One more thing'], server: self::WINDOW + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('Sent', (string) $browser->getResponse()->getContent());
+
+        $browser->request('POST', $url, ['message' => 'And another']);
+        self::assertResponseRedirects($conversation);
         self::assertSame($before + 2, self::getContainer()->get(Connection::class)->fetchOne($count));
     }
 

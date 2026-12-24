@@ -2,143 +2,46 @@
 
 {% set hide_comparison_launcher = true %}
 
-{% block title %}
-    {% if conversation is defined and conversation is not null %}
-        {{ 'messaging.conversation_with'|trans({'%name%': recipient.name}) }}
-    {% else %}
-        {{ 'messaging.new_message'|trans }}
-    {% endif %}
-{% endblock %}
+{% block title %}{{ 'messaging.new_message'|trans }}{% endblock %}
 
 {% block content %}
-{% if conversation is defined and conversation is not null %}
-    {# Existing conversation - show chat #}
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
 
-            <div class="card" data-controller="messaging conversation-realtime"
-             data-messaging-today-value="{{ now()|date('Y-m-d') }}"
-             data-messaging-today-label-value="{{ 'messaging.day.today'|trans }}"
-                 data-conversation-realtime-conversation-id-value="{{ conversation.id }}"
-                 data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
-                 data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
-                {# Who it is with: the page's heading, as on the conversation's own page #}
-                <div class="card-body border-bottom py-2 px-3">
-                    <h1 class="conversation-name">
-                        <a href="{{ path('player_profile', {playerId: recipient.playerId}) }}" class="d-flex align-items-center text-reset text-decoration-none">
-                            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
-                            <span class="text-truncate">{{ recipient.name }}</span>
-                            {% if recipient.country %}<span class="fi fi-{{ recipient.country }} shadow-custom flex-shrink-0 ms-2"></span>{% endif %}
-                        </a>
-                    </h1>
-                </div>
+        {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
+                {% if recipient is defined %}
+                    <div class="d-flex align-items-center mb-3">
+                        {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
+                        <div>
+                            <strong>{{ recipient.name }}</strong>
+                            {% if recipient.country %}
+                                <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
 
                 {% if puzzle is defined and puzzle is not null %}
-                    <div class="card-body border-bottom py-2 px-3">
-                        {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item}, with_context = false) }}
+                    <div class="mb-3">
+                        {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
                     </div>
                 {% endif %}
 
-                <div class="card-body" style="max-height: 500px; overflow-y: auto;" id="messages-container"
-                     data-messaging-target="messages"
-                     data-conversation-realtime-target="messages">
-
-                    {% if conversation.status.value in ['pending', 'ignored'] and is_recipient %}
-                        {{ include('messaging/_message_list.html.twig') }}
-
-                        <div class="text-center py-3">
-                            <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
-                            <div class="d-flex justify-content-center gap-2">
-                                <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
-                                    </button>
-                                </form>
-                                {% if conversation.status.value == 'pending' %}
-                                    <form action="{{ path('ignore_conversation', {conversationId: conversation.id}) }}" method="post">
-                                        <button type="submit" class="btn btn-outline-secondary">
-                                            {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
-                                        </button>
-                                    </form>
-                                {% endif %}
-                            </div>
-                        </div>
-                    {% elseif conversation.status.value in ['pending', 'ignored'] and not is_recipient %}
-                        {{ include('messaging/_message_list.html.twig') }}
-
-                        <div class="text-center py-3 text-muted">
-                            {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
-                            <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': recipient.name}) }}</p>
-                        </div>
-                    {% elseif conversation.status.value == 'accepted' %}
-                        {% if messages is empty %}
-                            {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
-                        {% else %}
-                            {{ include('messaging/_message_list.html.twig') }}
-                        {% endif %}
-                    {% endif %}
-                </div>
-
-                {% if conversation.status.value == 'accepted' or (conversation.status.value in ['pending', 'ignored'] and not is_recipient) %}
-                    <div class="card-footer position-relative" style="background-color: var(--cz-gray-200);">
-                        <div class="d-flex align-items-center text-muted small position-absolute d-none" style="top: -24px; left: 16px;"
-                             data-conversation-realtime-target="typingIndicator">
-                            <div class="typing-dots me-2"><span></span><span></span><span></span></div>
-                            <span>{{ 'messaging.typing'|trans }}</span>
-                        </div>
-                        <form action="{{ sell_swap_list_item is defined and sell_swap_list_item is not null ? path('start_marketplace_conversation', {sellSwapListItemId: sell_swap_list_item.id}) : path('start_conversation', {recipientId: recipient.playerId}) }}" method="post" class="d-flex gap-2">
-                            <textarea name="message" class="form-control" rows="{{ prefill_message|default(null) is not null ? 3 : 1 }}" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->conversation-realtime#handleInput">{{ prefill_message|default('') }}</textarea>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-send"></i>
-                            </button>
-                        </form>
-                        <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
+                <form method="post">
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+                        <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
+                        {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
+                        <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                     </div>
-                {% endif %}
+                    {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans}, with_context: false) }}
+                </form>
             </div>
         </div>
     </div>
-{% else %}
-    {# New conversation form #}
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
-
-            {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
-
-            <div class="card">
-                <div class="card-body">
-                    {% if recipient is defined %}
-                        <div class="d-flex align-items-center mb-3">
-                            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
-                            <div>
-                                <strong>{{ recipient.name }}</strong>
-                                {% if recipient.country %}
-                                    <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
-                                {% endif %}
-                            </div>
-                        </div>
-                    {% endif %}
-
-                    {% if puzzle is defined and puzzle is not null %}
-                        <div class="mb-3">
-                            {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
-                        </div>
-                    {% endif %}
-
-                    <form method="post">
-                        <div class="field">
-                            {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
-                            <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
-                            {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
-                            <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
-                        </div>
-                        {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans}, with_context: false) }}
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-{% endif %}
+</div>
 {% endblock %}

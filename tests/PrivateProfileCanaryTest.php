@@ -3626,10 +3626,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, $stranger);
         $browser->request('POST', $url, ['message' => 'Would you like to puzzle together?']);
         self::assertResponseRedirects();
+        // From now on "New message" leads to the conversation (testAnUnansweredRequestDoesNotNameHer)
+        $browser->followRedirects();
         $waiting = $this->get($browser, $url);
         self::assertStringContainsString('Would you like to puzzle together?', $waiting);
         $assertMasked($waiting, 'The page with an unanswered request');
-        $assertMasked($this->get($browser, $url, $window), 'The window with an unanswered request');
+        self::assertSame('<turbo-frame id="modal-frame"></turbo-frame>', $this->get($browser, $url, $window), 'The window goes on to the page');
 
         // She accepts: from now on it is a conversation
         $connection->executeStatement(

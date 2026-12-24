@@ -11,20 +11,22 @@
 <div id="participant-import-plan" class="import-plan">
     <h3 class="mng-section-title">{{ (prefix ~ 'summary_title')|trans }}</h3>
 
-    <div class="d-flex flex-wrap gap-2 mt-2 mb-3" id="participant-import-summary">
-        {% for action in actions %}
-            {% set count = plan.count(action) %}
-            {% if count > 0 %}
-                {{ include('_label.html.twig', (action_labels[action.value] ?? {})|merge({label: ('competition.participants.import.preview.summary.' ~ action.value)|trans({'%count%': count}), attributes: {'data-import-action': action.value}}), with_context = false) }}
-            {% endif %}
+    {# The page's answer, read just before people are added and removed: counts in normal size, not labels #}
+    {% set counts = {} %}
+    {% for action in actions %}
+        {% set counts = counts|merge({(action.value): plan.count(action)}) %}
+    {% endfor %}
+    {% if is_sync %}
+        {% set counts = counts|merge({removed: preview.removedPeople}) %}
+    {% endif %}
+    <p class="facts-line facts-line--auto import-summary" id="participant-import-summary">
+        {% for action, count in counts|filter(count => count > 0) %}
+            <span data-import-action="{{ action }}">{{ ('competition.participants.import.preview.summary.' ~ action)|trans({'%count%': count})|e|replace({(count ~ ''): '<span class="fw-medium">' ~ count ~ '</span>'})|raw }}</span>
         {% endfor %}
-        {% if is_sync and preview.removedPeople > 0 %}
-            {{ include('_label.html.twig', action_labels.remove|merge({label: (prefix ~ 'summary.removed')|trans({'%count%': preview.removedPeople}), attributes: {'data-import-action': 'removed'}}), with_context = false) }}
-        {% endif %}
         {% if plan.rows is empty %}
             <span class="text-muted">{{ (prefix ~ 'no_rows')|trans }}</span>
         {% endif %}
-    </div>
+    </p>
 
     {% if plan.errors is not empty %}
         <div class="alert alert-danger" role="alert">
@@ -145,10 +147,12 @@
                                 {% if row.roundsAdded is not empty or row.roundsRemoved is not empty %}
                                     <div>
                                         {% for round in row.roundsAdded %}
-                                            {{ include('_label.html.twig', {label: '+ ' ~ round}, with_context = false) }}
+                                            {% set added %}<span class="visually-hidden">+ </span>{{ round }}{% endset %}
+                                            {{ include('_label.html.twig', {icon: 'bi-plus-lg', label: added}, with_context = false) }}
                                         {% endfor %}
                                         {% for round in row.roundsRemoved %}
-                                            {{ include('_label.html.twig', {label: '− ' ~ round}, with_context = false) }}
+                                            {% set removed %}<span class="visually-hidden">− </span>{{ round }}{% endset %}
+                                            {{ include('_label.html.twig', {icon: 'bi-dash-lg', label: removed}, with_context = false) }}
                                         {% endfor %}
                                     </div>
                                 {% endif %}

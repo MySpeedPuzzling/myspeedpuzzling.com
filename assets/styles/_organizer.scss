@@ -4884,6 +4884,15 @@ html:has(.has-bar) {
     margin-top: 1.5rem;
 }
 
+// "1 new · 2 updated · 1 skipped": a row left out waits for the organiser
+.import-summary {
+    margin-top: .25rem;
+
+    > [data-import-action='skipped'] {
+        color: $primary-ink;
+    }
+}
+
 .import-table > :not(caption) > * > * {
     padding: .5rem;
 }

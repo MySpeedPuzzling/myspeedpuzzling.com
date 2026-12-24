@@ -80,7 +80,8 @@ The same labels, and coral means **it waits for you**: "2 people waiting", "Reje
 "No puzzles yet", "Not saved", "No division", a row of an import that needs a choice. Everything else is grey, also what waits for
 us ("Waiting for approval", the hourglass), what is a choice of theirs ("Does not count") and what is done ("Published", "Paid",
 the tick). "Today" has the calendar (`icon: 'cal'`), "Not offered", "Hidden" and a secret puzzle the crossed eye (`private`), "New"
-and "Removed" of an import a plus and a minus. The head of a page (`organizer/_header.html.twig`) takes the label's inputs as `pill`.
+and "Removed" of an import a plus and a minus.
+A summary of counts ("1 new · 2 updated") is a line of facts in normal size (`.facts-line`), not labels. The head of a page (`organizer/_header.html.twig`) takes the label's inputs as `pill`.
 
 ## On a photo and in small places
 

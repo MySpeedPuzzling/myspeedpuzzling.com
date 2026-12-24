@@ -44,7 +44,7 @@
                 {% endif %}
             </div>
             {% if entries is empty %}
-                <p class="qa-empty">{{ (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans }}</p>
+                {{ include('_status_line.html.twig', {icon: kind == 'tips' ? 'tip' : 'comment', text: (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans, testid: 'puzzle-qa-empty'}, with_context = false) }}
             {% else %}
                 <ol class="qa-list list-unstyled mb-0{{ kind == 'questions' ? ' qa-questions' }}">
                     {{ include('puzzle_qa/_list_rows.html.twig') }}

@@ -12,22 +12,28 @@ use Twig\TwigFunction;
  * content (DESIGN.md "The Message Rule"). Something short that is done floats; trouble, long words and several lines are to
  * be read. A short message that must stay all the same is added as `stays` (money, the account) or `waiting` (somebody
  * else's turn).
- * `flash_old_look(route)` - the pages of a running online round keep the old box until it is clear that nothing may float
- * over a filmed or broadcast screen.
+ * `flash_old_look(route)` - the pages used live during a round, filmed or shown on a big screen: nothing ever floats there,
+ * a message stays a box in the page. (The displays themselves have a page of their own, without any message.)
  */
 final class FlashMessageTwigExtension extends AbstractExtension
 {
     private const array FLOATING_TYPES = ['success', 'info'];
 
-    /** Compete, the stage, the studio and what is watched live */
+    /** Compete, the stage, the studio, the control room, the screens and what is watched live - a new page of this kind joins */
     private const array OLD_LOOK_ROUTES = [
         'compete_page',
         'compete_advance',
+        'competition_display_control',
+        'manage_round_stopwatch',
+        'online_control_room',
         'online_pair_page',
         'online_stage',
         'online_studio',
         'online_timelapse_watch',
+        // The host at the door answers one person after another: a message would lie over the next one's buttons
+        'online_venue_attendance',
         'online_watch',
+        'round_stopwatch',
     ];
 
     /** In Latin letters - a Japanese character counts as two, it says about as much */

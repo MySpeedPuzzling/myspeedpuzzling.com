@@ -14,6 +14,11 @@
     }
 }
 
+// A conversation without a message: the first one is added under the line by a Turbo Stream, the line goes then
+.chat-empty:not(:last-child) {
+    display: none;
+}
+
 .status-line-icon {
     flex: none;
     color: $text-soft;

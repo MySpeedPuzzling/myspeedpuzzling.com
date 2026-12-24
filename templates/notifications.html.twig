@@ -24,7 +24,7 @@
     {% endif %}
 
     {% if sections is empty and only_about_you %}
-        <p class="text-muted text-center py-5 px-3 mb-0" data-testid="notifications-empty-filter">{{ 'notifications.filter.nothing_about_you'|trans }}</p>
+        {{ include('_status_line.html.twig', {icon: 'bell', text: 'notifications.filter.nothing_about_you'|trans, testid: 'notifications-empty-filter', class: 'mt-3'}, with_context = false) }}
     {% elseif sections is empty %}
         {{ include('_nothing_here.html.twig', {
             rows: 'people',

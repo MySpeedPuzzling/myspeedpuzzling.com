@@ -2432,7 +2432,7 @@ notifications:
     title: "Notifications"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
-    no_notifications: "You have no notifications so far. Subscribe to some players by adding them to favorites."
+    no_notifications: "Your notifications will be here. Add puzzlers to your favorites to see their new times here."
     show_all: "Show all"
     show_new: "Show new"
     show_all_more_new: "Show all, %number% more new"
@@ -5165,7 +5165,7 @@ messaging:
     accept_disclaimer: "When you accept, the sender will see that you are active and have read the messages."
     waiting_for_acceptance: "Waiting for %name% to accept your message request."
     view: "View"
-    no_messages_yet: "No messages yet. Start the conversation!"
+    no_messages_yet: "No messages yet. Write the first one."
     load_older_messages: "Load older messages"
     type_message: "Type a message..."
     shift_enter_hint: "Shift+Enter for a new line"
@@ -5244,7 +5244,7 @@ rating:
 
 marketplace:
     on_your_wishlist: "On your wishlist"
-    no_wishlist_results: "None of your wishlist puzzles are offered right now."
+    no_wishlist_results: "None of your wishlist puzzles are offered right now"
     go_to_wishlist: "Go to my wishlist"
     title: "Marketplace"
     meta:
@@ -5288,7 +5288,6 @@ marketplace:
         not_so_good: "Not So Good"
         missing_pieces: "Missing Pieces"
     offers_count: "{1}1 offer|[0,Inf[%formatted_count% offers"
-    no_results: "No listings found matching your filters."
     reserved: "RESERVED"
     reserved_label: "Reserved"
     swap_too: "Swap too"
@@ -5490,7 +5489,8 @@ feature_requests:
     comment_members_only: "Join as a member to participate in the discussion"
     add_comment_button: "Add Comment"
     no_requests_yet: "No feature suggestions yet. Be the first to share your idea!"
-    no_comments_yet: "No comments yet. Be the first to share your thoughts!"
+    no_comments_yet: "No comments yet."
+    no_comments_yet_write: "No comments yet. Write the first one."
     requested_by: "Suggested by"
     votes: "votes"
     yours: "yours"
@@ -7823,8 +7823,8 @@ activity_calendar:
     meta_description: "%name%'s puzzling activity calendar on MySpeedPuzzling: the days they solved jigsaw puzzles, solo, in pairs or in teams, month by month."
     prev_month: "Previous month"
     next_month: "Next month"
-    no_activity_this_month: "No activity recorded in this month yet."
-    no_solvings_on_day: "No solvings recorded on this day."
+    no_activity_this_month: "No puzzles in the calendar this month."
+    no_solvings_on_day: "No puzzles in the calendar on this day."
     clear_selection: "Clear selection"
     first_attempt_marker: "First attempt"
     legend_solo: "Solo"
@@ -22332,7 +22332,7 @@ result_photos:
         player_title: "Photos of %player%"
         native_title: "Photos"
         count: "1 photo|%count% photos"
-        empty: "No photos to show yet."
+        empty: "No photos yet."
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:
@@ -26863,7 +26863,7 @@ nothing_here:
     ignored: "You don't ignore anybody"
     notifications:
         title: "Your notifications will be here"
-        text: "Add puzzlers to your favorites and their new times are here."
+        text: "Add puzzlers to your favorites to see their new times here."
     blocked:
         title: "You haven't blocked anybody"
         text: "You can block somebody in the menu next to their name."
@@ -26886,10 +26886,14 @@ nothing_here:
         text: "Add the people who should see it."
     others:
         puzzles: "No puzzles here yet."
+    offers:
+        of_puzzle: "Nobody offers this puzzle right now"
+        none: "No offers here right now"
     fits:
         puzzles: "[0,1]No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
         people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
         requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
+        offers: "[0,1]No offer fits this filter|{2}No offer fits both filters|]2,Inf[No offer fits all %count% filters"
     found:
         title: "Nothing found for “%query%”"
         with_filters: "[0,1]Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"

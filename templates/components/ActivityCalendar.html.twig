@@ -104,7 +104,7 @@
                     </div>
 
                     {% if not this.hasActivityThisMonth %}
-                        <p class="mt-3 mb-0 text-muted small">{{ 'activity_calendar.no_activity_this_month'|trans }}</p>
+                        {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_activity_this_month'|trans, testid: 'calendar-month-empty', class: 'mt-3 mb-0'}, with_context = false) }}
                     {% endif %}
                 </div>
             </div>
@@ -128,7 +128,7 @@
                         </div>
 
                         {% if this.selectedDaySolvings is empty %}
-                            <p class="mb-0 text-muted small">{{ 'activity_calendar.no_solvings_on_day'|trans }}</p>
+                            {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
                         {% else %}
                             <ul class="list-unstyled mb-0">
                                 {% for solve in this.selectedDaySolvings %}

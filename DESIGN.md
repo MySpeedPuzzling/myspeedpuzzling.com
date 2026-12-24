@@ -378,6 +378,9 @@ A filter or a search that leaves nothing says so with one row only, so the butto
 3 filters" with "Clear all" (the filters, never the typed words or the order), "Nothing found for “…”" with one hint and the way
 back. Both at once: "Clear all", and "Clear the search" underlined. `_nothing_found.html.twig`.
 
+A small part of a page (comments, photos, a day of the calendar, the bell) says one quiet line with its icon, no drawing, no box:
+`_status_line.html.twig`. A link in it only when the way on is not already beside it.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).
@@ -391,6 +394,7 @@ Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest
   `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
 - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
 
+Nothing floats on a page used live during a round (compete, stage, studio, control room, screens, watch): `FlashMessageTwigExtension::OLD_LOOK_ROUTES`.
 Trouble floats only as "Couldn't save, try again". Never rely on the colour: the icon and the words say it.
 
 **The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under

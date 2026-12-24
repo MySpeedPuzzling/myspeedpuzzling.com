@@ -46,7 +46,7 @@
     }, with_context = false) }}
 
     {% if groups is empty %}
-        <p class="text-muted" data-testid="result-photos-empty">{{ 'result_photos.grid.empty'|trans }}</p>
+        {{ include('_status_line.html.twig', {icon: 'photo', text: 'result_photos.grid.empty'|trans, testid: 'result-photos-empty'}, with_context = false) }}
     {% else %}
         <div class="rp-grid" data-testid="result-photos-grid">
             {{ include('result_photos/_tiles.html.twig', {

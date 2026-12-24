@@ -121,7 +121,7 @@
         </div>
         {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'photo_wall'}, with_context = false) }}
     {% else %}
-        <p class="text-muted" data-testid="photo-wall-preview-empty">{{ 'photo_wall.preview_empty'|trans }}</p>
+        {{ include('_status_line.html.twig', {icon: 'photo', text: 'photo_wall.preview_empty'|trans, testid: 'photo-wall-preview-empty'}, with_context = false) }}
     {% endif %}
 
     {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}

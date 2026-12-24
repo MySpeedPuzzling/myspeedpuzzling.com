@@ -8,7 +8,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CollectionType;
@@ -113,6 +115,48 @@ final class EmptyListsTest extends WebTestCase
             self::assertSame($titles, $lists->filter('.nothing-here-title')->each(static fn (Crawler $title): string => $title->text()), $page);
             self::assertSame($buttons, $lists->filter('a')->extract(['href']), $page);
         }
+    }
+
+    /**
+     * A small part of a page (comments, photos, a day, the bell) says one quiet line (templates/_status_line.html.twig): no
+     * faint list, and a way on only where there is none beside it
+     */
+    public function testASmallPartOfAPageSaysOneQuietLine(): void
+    {
+        $browser = self::createClient();
+        $id = $this->newcomer($browser)->id->toString();
+        $puzzle = PuzzleFixture::PUZZLE_9000;
+        $comments = '/en/feature-requests/' . FeatureRequestFixture::FEATURE_REQUEST_NEW;
+        TestingLogin::asPlayer($browser, $id);
+
+        foreach (
+            [
+            // Only a member can write a comment
+            $comments => ['feature-request-no-comments', 'No comments yet.', []],
+            '/en/puzzle/' . $puzzle . '/photos' => ['result-photos-empty', 'No photos yet.', []],
+            '/en/share-my-photos' => ['photo-wall-preview-empty', 'No photos yet.', []],
+            '/en/player-profile/' . $id => ['profile-galleries-empty', 'Choose “On my profile” for a gallery to show it here.', []],
+            '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
+            '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
+            '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Add puzzlers to your favorites to see their new times here. Find puzzlers', ['/en/puzzlers']],
+            ] as $page => [$testId, $words, $links]
+        ) {
+            $line = $browser->request('GET', $page, server: str_ends_with($page, 'dropdown') ? ['HTTP_TURBO_FRAME' => 'notifications-dropdown'] : [])->filter('[data-testid="' . $testId . '"]');
+
+            self::assertResponseIsSuccessful($page);
+            self::assertCount(1, $line, $page);
+            self::assertSame($words, $line->text(), $page);
+            self::assertSame($links, $line->filter('a')->extract(['href']), $page);
+            self::assertCount(1, $line->filter('.status-line-icon'), $page);
+        }
+
+        // Tips and questions: the buttons to ask and to add one stand under the line. An admin sees them with the switch off too
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertSame('No tips or questions yet.', $browser->request('GET', '/en/puzzle/' . $puzzle)->filter('[data-testid="puzzle-qa-empty"]')->text());
+        self::assertSame('No questions yet.', $browser->request('GET', '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=questions')->filter('[data-testid="puzzle-qa-empty"]')->text());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame('No comments yet. Write the first one.', $browser->request('GET', $comments)->filter('[data-testid="feature-request-no-comments"]')->text());
     }
 
     private function emptyList(KernelBrowser $browser, string $page): Crawler

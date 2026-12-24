@@ -33,6 +33,25 @@ final class ConversationDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testAConversationWithoutAMessageInvitesToWriteTheFirstOne(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'DELETE FROM chat_message WHERE conversation_id = :conversation',
+            ['conversation' => ConversationFixture::CONVERSATION_ACCEPTED],
+        );
+
+        foreach (['/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, '/en/messages/new/' . PlayerFixture::PLAYER_ADMIN] as $page) {
+            $messages = $browser->request('GET', $page)->filter('#messages-container');
+
+            // Last in its list: the first message is added under it, _status-line.scss hides the line then
+            self::assertSame('No messages yet. Write the first one.', $messages->children()->last()->text(), $page);
+            self::assertStringContainsString('chat-empty', (string) $messages->children()->last()->attr('class'), $page);
+            self::assertCount(1, $browser->getCrawler()->filter('textarea[name="message"]'), $page);
+        }
+    }
+
     /**
      * A prefetch (Sec-Purpose / X-Sec-Purpose / Purpose: prefetch) or an app's HTTP client repeating an interrupted load
      * shows the conversation without marking its messages read - only opening it does

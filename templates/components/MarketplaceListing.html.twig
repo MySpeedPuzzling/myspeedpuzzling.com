@@ -4,6 +4,8 @@
     {% set chosen_event = this.chosenEvent %}
     {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set result_count = this.resultCount %}
+    {# Nothing found has its own "Clear all" (_nothing_found.html.twig), so the one by the count goes: never two in view #}
+    {% set mp_clear = result_count == 0 ? null : 'clearFilters' %}
 
     {# The search, then every filter as a pill, then the count and the order (docs/design-system/filters.md) #}
     {% set mp_pills = this.filterPills %}
@@ -20,14 +22,14 @@
         }, with_context = false) }}
 
         <div class="filter-row">
-            {{ include('filters/_bar.html.twig', {pills: mp_pills, action: 'toggleFilter', sheet: 'marketplace-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
+            {{ include('filters/_bar.html.twig', {pills: mp_pills, action: 'toggleFilter', sheet: 'marketplace-filters', remove: 'removeFilter', clear: mp_clear}, with_context = false) }}
 
             <div class="filter-row-end">
                 <div class="filter-count ls-list" id="marketplace-count" role="status">
                     {{- 'marketplace.offers_count'|trans({'%count%': result_count, '%formatted_count%': result_count|plain_number}) -}}
                 </div>
-                {% if mp_chosen is not empty %}
-                    <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+                {% if mp_chosen is not empty and mp_clear is not null %}
+                    <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="{{ mp_clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
                 {% endif %}
 
                 {# By difficulty for members, like the filter; by relevance only while something is searched #}
@@ -282,13 +284,37 @@
 
     {# Results grid #}
     {% if items is empty %}
-        <div class="text-center py-5 ls-list">
-            {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
-            {% if this.onMyWishlist and logged_user.profile is not null %}
-                <p class="text-muted mt-2">{{ 'marketplace.no_wishlist_results'|trans }}</p>
-                <a href="{{ path('wish_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-sm btn-outline-primary">{{ 'marketplace.go_to_wishlist'|trans }}</a>
+        {% set mp_typed = this.search|trim %}
+        {% set mp_clear_filters = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+        <div class="ls-list">
+            {% if mp_chosen|keys == ['wishlist'] and mp_typed == '' and this.puzzleName is null %}
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'offers',
+                    short: true,
+                    title: 'marketplace.no_wishlist_results'|trans,
+                    button: mp_clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
+                    quiet: {label: 'marketplace.go_to_wishlist'|trans, url: path('wish_list_detail', {playerId: logged_user.profile.playerId})},
+                    test_id: 'nothing-found',
+                }, with_context = false) }}
+            {% elseif mp_chosen is not empty or mp_typed != '' %}
+                {{ include('_nothing_found.html.twig', {
+                    rows: 'offers',
+                    fits: 'offers',
+                    filters: this.activeFilters|length,
+                    query: mp_typed,
+                    clear: mp_clear_filters,
+                    clear_search: {
+                        label: 'filters.clear_search'|trans,
+                        attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'marketplace-search', 'data-action': 'search-field#clear'},
+                    },
+                }, with_context = false) }}
             {% else %}
-                <p class="text-muted mt-2">{{ 'marketplace.no_results'|trans }}</p>
+                {# One puzzle nobody offers ("Show all" stands above it), or no offers at all #}
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'offers',
+                    short: true,
+                    title: (this.puzzleName is not null ? 'nothing_here.offers.of_puzzle' : 'nothing_here.offers.none')|trans,
+                }, with_context = false) }}
             {% endif %}
         </div>
     {% else %}

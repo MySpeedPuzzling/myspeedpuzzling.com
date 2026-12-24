@@ -12,7 +12,13 @@
     {% endif %}
 
     {% if sections is empty %}
-        <p class="text-muted fs-sm text-center px-3 py-4 mb-0">{{ 'notifications.no_notifications'|trans }}</p>
+        {{ include('_status_line.html.twig', {
+            icon: 'bell',
+            text: 'notifications.no_notifications'|trans,
+            link: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans},
+            class: 'px-3 py-4 mb-0',
+            testid: 'bell-empty',
+        }, with_context = false) }}
     {% else %}
         {{ include('notifications/_sections.html.twig', {position_offset: 0, only_about_you: false, surface: 'bell'}) }}
     {% endif %}

@@ -20,7 +20,7 @@
                     {{ ('membership.plan_switch.scheduled_' ~ membership.scheduledPlan.name|lower)|trans({'%date%': membership.scheduledPlanChangeAt|format_date('long')}) }}
                 </div>
             {% elseif to_yearly %}
-                <div class="small text-success">{{ 'membership.plan_switch.yearly_offer'|trans }}</div>
+                <div class="small text-dark">{{ 'membership.plan_switch.yearly_offer'|trans }}</div>
             {% endif %}
         </div>
 

@@ -34,7 +34,8 @@ One meaning, one icon ([icons.md](icons.md)); `_numbers.html.twig` has the list.
 | `streak` | a streak |
 | `best` | your best time, on your own line |
 
-A page that needs another one adds it to that list and to this table.
+A page that needs another one adds it to that list and to this table. Numbers without a drawing of their own (supporters and
+money on the referral page) go without: all of a card have an icon, or none.
 
 ## Not this part
 

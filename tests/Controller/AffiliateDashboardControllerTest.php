@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class AffiliateDashboardControllerTest extends WebTestCase
 {
@@ -24,11 +25,18 @@ final class AffiliateDashboardControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $browser->request('GET', '/en/referral-program');
+        $crawler = $browser->request('GET', '/en/referral-program');
 
         $this->assertResponseIsSuccessful();
         // Should show referral link with clipboard controller
         $this->assertSelectorExists('[data-controller="clipboard"]');
+
+        // One card: both payouts of the fixtures, only one of them still to be paid
+        self::assertCount(1, $crawler->filter('main .numbers'));
+        self::assertSame(
+            ['1', '1.20 EUR', '0.60 EUR'],
+            $crawler->filter('main .numbers .numbers__value')->each(static fn(Crawler $value): string => $value->text()),
+        );
     }
 
     public function testASuspendedAffiliateReadsItInsteadOfTheirLink(): void

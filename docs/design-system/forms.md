@@ -67,6 +67,10 @@ codes) and `puzzle/_names_editor.html.twig`. They look like the rest of the form
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
 
+A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
+`pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
+no link and no tooltip in it, a tap on it turns the switch.
+
 A setting that saves at once is not a form: it stays a row with its switch on the right (`settings/_rows.html.twig`).
 
 ## The end of a form

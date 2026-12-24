@@ -305,26 +305,8 @@
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
                     {%- set referral_url = url('homepage', {'_locale': 'en', 'ref': player.code}) %}
-                    <div class="mb-3" style="max-width: 32rem;" data-controller="clipboard copy-link" data-copy-link-url-value="{{ referral_url }}" data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
-                        {{ include('form/_label.html.twig', {words: 'referral.profile.share_link'|trans, for: 'referral-link'}, with_context: false) }}
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <input
-                                id="referral-link"
-                                data-action="click->clipboard#selectInputContent dblclick->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                data-clipboard-target="input"
-                                data-copy-link-target="field"
-                                value="{{ referral_url }}"
-                                class="form-control field-readonly flex-grow-1"
-                                style="flex-basis: 18rem; width: auto;"
-                                type="text"
-                                readonly
-                            >
-                            {% if is_web() %}
-                            <button class="btn btn-outline-primary btn-sm" type="button" data-copy-link-target="button" data-action="copy-link#copy">
-                                <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
-                            </button>
-                            {% endif %}
-                        </div>
+                    <div class="mb-3" style="max-width: 32rem;">
+                        {{ include('_referral_link.html.twig', {url: referral_url, label: 'referral.profile.share_link'|trans}, with_context: false) }}
                         {% if is_native_app() %}
                             {{ include('_share_link_button.html.twig', {url: referral_url, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
                         {% endif %}

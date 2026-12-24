@@ -1,0 +1,28 @@
+{#
+    The player's own referral link to copy: the text field and "Copy link", which stands under the field on a phone, so the code at
+    the end of the address stays in sight. On the own profile and the referral dashboard. The apps have their share sheet instead.
+
+    Inputs: url; label (translated); label_hidden: a heading above says the same; button_class
+#}
+<div data-controller="clipboard copy-link" data-copy-link-url-value="{{ url }}" data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
+    {% if not (label_hidden ?? false) %}{{ include('form/_label.html.twig', {words: label, for: 'referral-link'}, with_context: false) }}{% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <input
+            id="referral-link"
+            data-action="click->clipboard#selectInputContent dblclick->clipboard#selectInputContent focus->clipboard#selectInputContent"
+            data-clipboard-target="input"
+            data-copy-link-target="field"
+            value="{{ url }}"
+            class="form-control field-readonly flex-grow-1"
+            style="flex-basis: 18rem; width: auto;"
+            type="text"
+            {% if label_hidden ?? false %}aria-label="{{ label }}"{% endif %}
+            readonly
+        >
+        {% if is_web() %}
+        <button class="btn {{ button_class ?? 'btn-outline-primary btn-sm' }}" type="button" data-copy-link-target="button" data-action="copy-link#copy">
+            <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
+        </button>
+        {% endif %}
+    </div>
+</div>

@@ -299,6 +299,14 @@ a.field-label-aside {
     display: inline;
   }
 
+  // The pill the result gets, a size up like in the feed; with the space after it .375rem to the words
+  .result-pill {
+    margin-right: .125rem;
+    padding: 2px 8px;
+    font-size: .75rem;
+    vertical-align: baseline;
+  }
+
   > .form-check-input:disabled ~ .field-choice-words .form-check-label {
     cursor: default;
     color: $text-soft;

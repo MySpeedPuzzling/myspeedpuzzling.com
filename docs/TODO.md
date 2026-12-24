@@ -140,7 +140,7 @@ that would otherwise be forgotten. Newest section on top.
   (`online_rounds/watch.html.twig`, `watch_texts`, `watch_unavailable`, `online_watch_controller.js`,
   `OnlineWatchController::youtubeLink()`), `OnlineWatchTokenController` (404 `watch_moved`) and point the compete page's
   "Watch live" straight at `online_stage_watch` (today through the 302)
-- [ ] A guest's Thank you / Leave: delete them from the public stage meeting on the server too (A1; today their page leaves it - §3 "As built: S" "Known limits")
+- [x] A guest's Thank you / Leave / round start: deleted from the public stage meeting by the server too (2026-12-24, `StageMeetingRemoval`, §3 "As built: S")
 - [ ] Two paired devices of one guest on the stage both publish with the same `p:` id into the stage meeting - decide which one does (§3 "As built: S")
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug

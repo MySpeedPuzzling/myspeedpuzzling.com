@@ -30,7 +30,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * `spectators_off` 409 while "Allow spectators" is off, `not_standing` 409 unless the Stage lists them as standing now
  * (StageGuests through OnlineStageView - a Thank you, their Leave, starting to solve end it) or the stage is refused to
  * them (StageAccess), `video_banned` 403, `video_unreachable` 503. A guest who stops standing leaves the meeting by their
- * page; the watch page draws only who the Stage lists, whatever a page publishes.
+ * page and is deleted there by the server all the same (StageMeetingRemoval); the watch page draws only who the Stage
+ * lists, whatever a page publishes.
  */
 final class ApiStagePublicKeyController extends AbstractController
 {

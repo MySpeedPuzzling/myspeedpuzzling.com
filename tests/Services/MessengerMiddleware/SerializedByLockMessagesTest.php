@@ -957,6 +957,7 @@ final class SerializedByLockMessagesTest extends TestCase
         AddLeagueEntrantsFromEntries::class => '"add as a new team": reads entries and their people to reference them, writes only league_entrant / league_entrant_link / league_entry_link under the league\'s lock - never a participant, entry or result',
         UpdateWjpcPlayerId::class => 'writes only remote_id, a column nothing else writes; its handler waits for worldjigsawpuzzle.org, and the event\'s lock held across that call would hold up every registration',
         \SpeedPuzzling\Web\Message\SpectatorsSwitched::class => '"Allow spectators" changed (venue-parts.md §3 "As built: S"): reads the event\'s online rounds to tell their phones, signals the stage and, when off, empties the public stage meeting through RemoveFromLiveVideo - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\TidyStageMeeting::class => 'the planned tidy of the public stage meeting (StageMeetingRemoval): reads the round to know its day, deletes who no longer stands there through RemoveFromLiveVideo - never a participant, entry, team or official result',
     ];
 
     private const string PARTICIPANT_MODEL = '/\\b(CompetitionParticipant|CompetitionParticipantRound|CompetitionTeam|CompetitionRound)(Repository)?\\b'

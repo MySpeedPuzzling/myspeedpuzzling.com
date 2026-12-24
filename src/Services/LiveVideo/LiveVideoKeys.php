@@ -232,8 +232,10 @@ final readonly class LiveVideoKeys
 
     /**
      * A guest standing on the Stage, in the day's public stage meeting: their `p:` id of the day as in the hall, the
-     * `puzzler` role, everybody heard. Only while their stage invitation is `joined` (the caller); their Thank you / Leave
-     * deletes them there as the studio did (RemoveFromLiveVideo). A ban refuses it like the hall's key
+     * `puzzler` role, everybody heard. Only while StageGuests shows them standing (the caller, ApiStagePublicKeyController:
+     * never while solving, thanked or not asked); wherever standing ends - Thank you, Leave, their round's countdown or
+     * start - StageMeetingRemoval deletes them there (RemoveFromLiveVideo with the stage scope), a ban or a take-out in
+     * every room. A ban refuses it like the hall's key
      *
      * @throws LiveVideoBanned
      * @throws RealtimeKitRequestFailed

@@ -1740,14 +1740,28 @@ publications (`publish` / `unpublish` / `replaceTrack`, mute and unmute) into a 
 host, 640×360 for a guest (the spike: a 720p copy), subscribes to nobody there, and after a refusal or a lost meeting
 asks again every 30 s. Same ids as in the hall (`h:` / `p:`), so the stage answer's refs match.
 
+**Standing ends = out of the meeting, by the server** (review of #1405: a guest who began solving kept mirroring their
+puzzle camera there, where a spectator's key may subscribe to it directly). The page: `stage_panel.js` says
+`standingOnStage(false)` when it unmounts (their round's countdown and start are no screens of it), and a hidden page
+(`pagehide`) leaves the meeting at once, hosts' too (back from the back/forward cache = asked again). The server, never
+relying on a page: **`StageMeetingRemoval::tidy($round)`** - a reconcile, not "remove X", since standing is derived
+(`StageGuests`: the voice, the lounge, the round's clock): every participant member of the day's stage meeting whom
+StageGuests does not show now is deleted there (`RemoveFromLiveVideo` with the stage scope - the hall keeps them; a stale
+second Thank you never takes out somebody standing again). Called after the commit by a host's Thank you
+(`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
+(`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
+and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it). A ban or a take-out and
+"Allow spectators" off delete already. The key is refused to anybody StageGuests does not show at that moment
+(`not_standing`: solving, thanked, never asked). A1's guest lifecycle calls `tidy()` wherever it ends a standing too.
+`StageMeetingRemovalTest`; harness cases for the unmount at the countdown and `pagehide`.
+
 **The studio's old addresses**: `online_watch` (`/online-rounds/{roundId}/watch`) → 302 to the round day's stage page
 (`?obs=1` kept) while spectators are allowed, 404 while not; `online_watch_token` → 404 `watch_moved` always (an old page
 open stops asking); `…/watch/people` and `…/watch/puzzle` stay (the control room's puzzle card reads the latter). The
 old template and script stay until the cleanup (docs/TODO.md).
 
-**Known limits**: a guest's Thank you / Leave ends their standing at once on every page (the answer lists them no more)
-but deletes them from the stage meeting only through their own page leaving it - the server-side delete belongs to A1;
-two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
+**Known limits**: an end of standing by a host's mute is noticed by the guest's page only (no tidy runs then); two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
 count yet; the compete page's "Watch live" still goes through the 302.
 
 **Tests**: `OnlineStageWatchControllerTest` (page, closed, draft, key + cap, old addresses, both publishers' keys),

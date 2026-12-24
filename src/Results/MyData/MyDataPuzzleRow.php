@@ -29,6 +29,7 @@ readonly final class MyDataPuzzleRow
         public bool $lentOut,
         // The player's own results on the puzzle - null = never solved
         public null|ExportablePuzzleSolveSummary $solved,
+        public null|float $imageRatio = null,
     ) {
     }
 
@@ -41,6 +42,7 @@ readonly final class MyDataPuzzleRow
          * @var array{
          *     item_id: string,
          *     puzzle_image: null|string,
+         *     image_ratio: null|float|string,
          *     collection_id: null|string,
          *     collection_name: null|string,
          *     added_at: string,
@@ -60,6 +62,7 @@ readonly final class MyDataPuzzleRow
             copies: $row['copies'],
             lentOut: $row['lent_out'],
             solved: $solved,
+            imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
         );
     }
 }

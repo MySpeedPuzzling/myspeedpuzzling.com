@@ -5,22 +5,24 @@
 
     Inputs:
       - puzzle_id, name, brand (null|string), image (null|string), ratio (null|float)
-      - statuses: UserPuzzleStatuses of the VIEWER, never of the list's owner - empty() for a guest
+      - statuses: UserPuzzleStatuses of the VIEWER, never of the list's owner - empty() for a guest; null: a list that marks nothing
       - marks_wish (bool, optional, default true): false beside a visitor's own heart button - the picture then has the tick only
       - with_difficulty (bool): the viewer is a member; tier (null|DifficultyTier, null = not rated yet)
       - place (null|int): the place in a chart; move (null|PopularMove, optional): its change since the window before,
         behind the number in the same pill ("3 ▲ 2", puzzle/_popular_move.html.twig)
       - href (null|string): the picture links the puzzle (null: the row's stretched name link covers it)
+      - small (bool, optional): 56 px, in a .puzzle-row-small
       - position (int): the first 4 of a page load at once; first (bool, optional): the likely LCP picture
 #}
+{%- set size = small|default(false) ? 56 : 84 -%}
 {%- set picture -%}{{- lazy_puzzle_image(
     image,
     'puzzle_small',
     'puzzle_img_alt'|trans({'%puzzle%': (brand is not null ? brand ~ ' ') ~ name}),
     position|default(999),
-    84,
+    size,
     'puzzle-row-image-box',
-    84,
+    size,
     ratio,
     first|default(false),
     true
@@ -34,7 +36,8 @@
         <span class="puzzle-row-place popular-row-place{{ move is not null and move.isVisible ? ' puzzle-row-place-moved' }}{{ place >= 100 ? ' puzzle-row-place-long' }}">{{ place }}{% if move is not null %} {{ include('puzzle/_popular_move.html.twig', {move: move}, with_context = false) }}{% endif %}</span>
     {%- endif -%}
     {#- Always there: the wishlist's stream fills and empties it (puzzle/_row_mark_stream.html.twig) -#}
-    {%- if marks_wish ?? true -%}
+    {%- if statuses is null -%}
+    {%- elseif marks_wish ?? true -%}
         <span class="puzzle-row-mark puzzle-mark-{{ puzzle_id }}">{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: statuses}, with_context = false) }}</span>
     {%- elseif statuses.isSolved(puzzle_id) -%}
         <span class="puzzle-row-mark">{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: statuses}, with_context = false) }}</span>

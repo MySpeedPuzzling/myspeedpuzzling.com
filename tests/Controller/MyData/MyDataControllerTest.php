@@ -256,16 +256,16 @@ final class MyDataControllerTest extends WebTestCase
 
         self::assertCount(MyDataCriteria::PAGE_SIZE, $this->rowIds($first));
         self::assertSame(count($solo), $this->total($first));
-        self::assertCount(0, $first->filter('[data-testid="my-data-previous"]'));
+        self::assertCount(0, $first->filter('.page-numbers a[rel="prev"]'));
 
-        $nextLink = (string) $first->filter('[data-testid="my-data-next"]')->attr('href');
+        $nextLink = (string) $first->filter('.page-numbers a[rel="next"]')->attr('href');
         parse_str((string) parse_url($nextLink, PHP_URL_QUERY), $nextQuery);
         self::assertSame(['sort' => 'time', 'type' => 'solo', 'page' => '2'], $nextQuery, 'the link carries the state and nothing else');
 
         $second = $browser->request('GET', $nextLink);
         self::assertSame(count($solo), $this->total($second), 'the total does not depend on the page');
         self::assertSame([], array_intersect($this->rowIds($first), $this->rowIds($second)), 'no row is on two pages');
-        self::assertCount(1, $second->filter('[data-testid="my-data-previous"]'));
+        self::assertCount(1, $second->filter('.page-numbers a[rel="prev"]'));
 
         // Every page together is every row, once
         $seen = [];

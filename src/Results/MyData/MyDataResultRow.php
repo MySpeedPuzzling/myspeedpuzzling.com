@@ -42,6 +42,7 @@ readonly final class MyDataResultRow
         public null|int $piecesPlaced = null,
         // The event a "Link my results" link waits for (not public yet - creation-wizard.md "Backfill")
         public null|string $waitingEventName = null,
+        public null|float $imageRatio = null,
     ) {
     }
 
@@ -122,6 +123,7 @@ readonly final class MyDataResultRow
          * @var array{
          *     time_id: string,
          *     puzzle_image: null|string,
+         *     image_ratio: null|float|string,
          *     seconds_to_solve: null|int,
          *     pieces_placed?: null|int,
          *     finished_at: null|string,
@@ -160,6 +162,7 @@ readonly final class MyDataResultRow
             onlyRegisteredMember: $row['only_registered_member'],
             piecesPlaced: $row['pieces_placed'] ?? null,
             waitingEventName: $row['waiting_event_name'] ?? null,
+            imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
         );
     }
 }

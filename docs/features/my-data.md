@@ -132,13 +132,16 @@ most 60 per tab. Stateless CSRF `my_data_columns`; always answers with a 303 bac
 
 Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no JavaScript decides.
 
-- **Below 992 px - a list, never a table:** each row is one tap target at least 56 px tall - the picture, the puzzle's
-  name, a second line (brand · pieces · pair/team with whom · first try · "Import"), on the right the time with the
-  date under it (puzzles: "Solved N× · best …" with the day it was added). When the row has own fields filled, a third
-  small line names up to three of them ("Shelf: top"). A tap opens the row sheet as a page (a wish: the puzzle's
+- **Below 992 px - a list, never a table:** each row is one tap target from edge to edge, a puzzle in a list
+  (`_puzzle-row.scss`, `.puzzle-row-small`, `puzzle/_row_picture` without its marks): the picture in the small size, the puzzle's name (two lines), then
+  pieces · brand · day · pair/team with whom · first try · "Import", the time or "No time" at the end of the name's line. Puzzles:
+  pieces · brand · collection · the day it was added, under it the player's best time as in `puzzle/_row_facts` and "Solved 14×" in
+  words (the sign alone means everybody's on other lists), or "Not solved yet". When the row has own
+  fields filled, one more line names up to three of them ("Shelf: top", `_row_own_fields.html.twig`). A tap opens the row sheet as a page (a wish: the puzzle's
   page). The order's name stands beside the count, its list also turns it round
   ("Ascending" / "Descending") - the wide table's headers do both too.
-- **From 992 px - a real `<table>`** inside `.my-data-scroll`: it scrolls both ways inside its own box
+- **From 992 px - a real `<table>`** in the look of the small table (`_small-table.scss`), with one exception: a table of one's own
+  data with many columns may scroll inside its card. In `.my-data-scroll` it scrolls both ways inside its own box
   (`max-height: calc(100vh - 140px)`), so the header row stays in sight (`position: sticky`) and **the page body never
   scrolls sideways** whatever the number of columns. Sortable headers are links (`aria-sort` on the sorted one).
 

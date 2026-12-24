@@ -3,7 +3,8 @@
     per filter, the count and the order. The address carries the state, so every pill, × and line of the order is a link; the sheet
     with all the filters is a GET form that its button sends. On a wide screen the table's headers sort too.
 
-    Variables: criteria, filter_pills (MyDataFilterPills), page, all_rows, years, collections, own_filters, own_counts.
+    Variables: criteria, filter_pills (MyDataFilterPills), page, all_rows, years, collections, own_filters, own_counts,
+    selectable (there are results to tick).
 #}
 {% set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
 {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
@@ -44,6 +45,10 @@
                 {# No room for it beside "Clear all" on a phone #}
                 {%- if page.total != all_rows %}<span{{ page.total > 0 ? ' class="d-none d-lg-inline"' }}>{{ page.total > 0 ? ' · ' }}{{ 'my_data.summary.all'|trans({'%all%': all_rows|format_number}) }}</span>{% endif -%}
             </div>
+            {# Ticking results on a phone (result_selection_controller.js); the table's boxes are always there #}
+            {% if selectable %}
+                <button type="button" class="btn btn-outline-secondary btn-sm my-data-select d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">{{ 'my_data.select.button'|trans }}</button>
+            {% endif %}
             {% if clear_in_row is not null %}
                 <a class="filter-clear d-lg-none" rel="nofollow" href="{{ clear_in_row }}"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %}>{{ 'puzzle_search.filters.clear_all'|trans }}</a>
             {% endif %}

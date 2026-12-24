@@ -1,34 +1,46 @@
 // "My data" (docs/features/my-data.md): a real table from 992 px, a compact list below it. Everything is scoped
 // under .my-data - nothing here styles another page.
 .my-data {
-    .my-data-tap {
-        min-height: 44px;
+    // The small button in the line of the count; its touch area stands out, as with the order beside it
+    .my-data-select {
+        position: relative;
+        flex: none;
+        min-height: 36px;
+        margin-left: .35rem;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -5px 0;
+        }
     }
 
-    // The table scrolls inside this box, both ways: the page itself never scrolls sideways and the header row stays
-    // in sight
+    // The count, "Select", "Clear all" and the order: too long for one line in German
+    .filter-row-end {
+        flex-wrap: wrap;
+    }
+
+    // The small table (_small-table.scss) with many columns: it scrolls inside its card, both ways, so the page itself never
+    // scrolls sideways and the column names stay in sight
     .my-data-scroll {
         max-height: calc(100vh - 140px);
         overflow: auto;
-        border: 1px solid $border-color;
-        border-radius: $border-radius;
 
-        table {
+        > .small-table {
+            --small-table-line: .375rem;
+            --small-table-gap: 1.25rem;
             font-size: $font-size-sm;
         }
 
+        // A line of its own: the cell's stays behind when the names stick
         thead th {
             position: sticky;
             top: 0;
             z-index: 2;
-            background: $gray-100;
+            border-bottom: 0;
+            background: $white;
+            box-shadow: inset 0 -1px 0 $border-color;
             white-space: nowrap;
-            font-weight: 500;
-        }
-
-        td,
-        th {
-            padding: .375rem .625rem;
         }
     }
 
@@ -74,24 +86,19 @@
         }
     }
 
-    .my-data-item {
-        display: flex;
-        align-items: center;
-        gap: .625rem;
-        min-height: 56px;
-        padding: .5rem 0;
-        border-bottom: 1px solid $border-color;
-    }
-
-    .my-data-item-main {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    .my-data-item-side {
-        flex: 0 0 auto;
-        text-align: right;
+    // The time of a result at the end of the name's line
+    .puzzle-row-body > .my-data-side {
+        grid-row: 1;
+        grid-column: 2;
+        padding-left: .75rem;
+        line-height: 1.25;
         white-space: nowrap;
+    }
+
+    // Who it was with, the collection's name: read, not a word per line
+    td[data-column="group"],
+    td[data-column="collection"] {
+        min-width: 8.5rem;
     }
 }
 
@@ -169,10 +176,6 @@
     display: flex;
     flex-direction: column;
     gap: .625rem;
-
-    &.filter-pills--android {
-        gap: 14px;
-    }
 }
 
 .my-data-own-count {
@@ -190,31 +193,20 @@
     white-space: nowrap;
 }
 
-.my-data-own-count-chips {
-    display: flex;
-    gap: .4rem;
-    min-width: 0;
-    // Room for the touch area and the focus ring: a sliding row cuts what stands out
-    margin-block: -5px;
-    padding-block: 5px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    @media (min-width: 992px) {
-        flex-wrap: wrap;
-        row-gap: .625rem;
-        overflow-x: visible;
-    }
-
-    .filter-pills--android & {
+@include media-breakpoint-down(lg) {
+    .filter-pills.my-data-own-count-chips {
+        flex-wrap: nowrap;
+        min-width: 0;
+        // Room for the touch area and the focus ring: a sliding row cuts what stands out
         margin-block: -7px;
         padding-block: 7px;
-        row-gap: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        > .filter-pill {
+            flex: none;
+            white-space: nowrap;
+        }
     }
 }
 
@@ -240,15 +232,21 @@
     }
 
     .my-data-list {
+        // The line under the whole row, under its box too
+        > li {
+            border-bottom: 1px solid $gray-300;
+        }
+
         .my-data-tick {
             display: none;
             width: 44px;
             min-height: 56px;
         }
 
-        .my-data-item {
+        .puzzle-row {
             flex: 1 1 auto;
             min-width: 0;
+            border-bottom: 0;
         }
     }
 

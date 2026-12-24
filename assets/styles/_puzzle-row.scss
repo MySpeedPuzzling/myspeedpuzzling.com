@@ -3,9 +3,10 @@
 // facts. puzzle/_row_picture, _row_mark and _row_facts are its parts; a list's own template keeps its wrapper and menu.
 
 .puzzle-row {
+    --puzzle-row-picture: 84px;
     position: relative;
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-columns: var(--puzzle-row-picture) minmax(0, 1fr);
     column-gap: .875rem;
     align-items: center;
     padding: .75rem 0;
@@ -28,13 +29,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 84px;
+    width: var(--puzzle-row-picture);
     min-height: 42px;
 
     // A shadow of the box, not a filter over the picture: a library holds over a thousand of them
     .puzzle-row-image-box {
         border-radius: 8px;
         box-shadow: $shadow-picture;
+    }
+}
+
+// Many rows to look through (My data): a smaller picture (`small` of puzzle/_row_picture), two lines of the name
+.puzzle-row.puzzle-row-small {
+    --puzzle-row-picture: 56px;
+    column-gap: .75rem;
+    padding-block: .5rem;
+
+    .puzzle-row-name {
+        -webkit-line-clamp: 2;
+    }
+
+    .puzzle-row-facts {
+        margin-top: 0;
     }
 }
 

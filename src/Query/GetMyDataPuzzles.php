@@ -231,6 +231,7 @@ SELECT
     item.added_at,
 {$itemColumns}
     {$puzzleColumns},
+    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
     COUNT(*) OVER () AS total
 FROM {$from}
 INNER JOIN puzzle p ON p.id = item.puzzle_id

@@ -551,18 +551,6 @@
     min-height: 56px;
 }
 
-// My data's totals (Owner tools): the figures side by side with room between them - this Bootstrap build has no
-// column-gap utilities
-.my-data-totals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-
-    > div:first-child dd {
-        font-weight: 600;
-    }
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // S5 - "Previously owned" (templates/previously_owned/) and photos on a listing (templates/sell-swap/_listing_photos*,
 // _listing_photo_picker.html.twig). Thumbnails are squares of a fixed size, so nothing jumps while they load; every

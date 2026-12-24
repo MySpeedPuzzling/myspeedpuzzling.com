@@ -1,8 +1,9 @@
 {#
     The totals of My data's Puzzles tab (OwnCollectionTotals, docs/features/collections/home-collection/README.md
     "Owner tools"): of the collection the filter shows, or of all the player's puzzles - each puzzle once. The
-    puzzles with missing pieces and the sum of "Price paid" only when the player has those fields; the price is a plain number - the field holds no
-    currency. The unsolved pile is folded.
+    puzzles with missing pieces and the sum of "Price paid" only when the player has those fields; the price is a plain number - the
+    field holds no currency. Four numbers at most (_numbers.html.twig), so the copies and the missing pieces stand under theirs. The
+    unsolved pile is folded.
 
     Expects: totals (null|MyCollectionTotalsStrip), criteria, collections
 #}
@@ -17,23 +18,36 @@
         {% endfor %}
     {% endif %}
 
-    <section class="card px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
+    {% set numbers = [
+        {
+            label: 'collection_tools.totals.puzzles_label'|trans,
+            value: sums.puzzles|format_number,
+            testid: 'my-data-totals-puzzles',
+            sub: sums.copies != sums.puzzles ? 'collection_tools.totals.copies'|trans({'%count%': sums.copies, '%formatted%': sums.copies|format_number}) : null,
+            sub_testid: 'my-data-totals-copies',
+        },
+        {
+            label: 'collection_tools.totals.pieces_label'|trans,
+            value: sums.pieces|format_number,
+            testid: 'my-data-totals-pieces',
+            sub: totals.withMissingPieces is not null ? 'collection_tools.totals.missing'|trans({'%count%': totals.withMissingPieces, '%formatted%': totals.withMissingPieces|format_number}) : null,
+            sub_testid: 'my-data-totals-missing',
+        },
+        {
+            label: 'collection_tools.totals.solved_label'|trans,
+            value: sums.solved|format_number,
+            testid: 'my-data-totals-solved',
+            sub: (sums.solvedPercent / 100)|format_percent_number,
+        },
+    ] %}
+    {% if totals.pricePaid is not null %}
+        {% set numbers = numbers|merge([{label: 'collection_tools.totals.price_label'|trans, value: totals.pricePaid|format_number, testid: 'my-data-totals-price'}]) %}
+    {% endif %}
+
+    <section class="mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
         <h2 class="visually-hidden" id="my-data-totals-title">{{ 'collection_tools.totals.title'|trans }}</h2>
-        <p class="fs-xs text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
-        <dl class="my-data-totals mb-0">
-            <div data-testid="my-data-totals-puzzles"><dt class="visually-hidden">{{ 'collection_tools.totals.puzzles_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.puzzles'|trans({'%count%': sums.puzzles, '%formatted%': sums.puzzles|format_number}) }}</dd></div>
-            {% if sums.copies != sums.puzzles %}
-                <div data-testid="my-data-totals-copies"><dt class="visually-hidden">{{ 'collection_tools.totals.copies_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.copies'|trans({'%count%': sums.copies, '%formatted%': sums.copies|format_number}) }}</dd></div>
-            {% endif %}
-            <div data-testid="my-data-totals-pieces"><dt class="visually-hidden">{{ 'collection_tools.totals.pieces_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.pieces'|trans({'%formatted%': sums.pieces|format_number}) }}</dd></div>
-            <div data-testid="my-data-totals-solved"><dt class="visually-hidden">{{ 'collection_tools.totals.solved_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.solved'|trans({'%percent%': sums.solvedPercent, '%solved%': sums.solved|format_number}) }}</dd></div>
-            {% if totals.withMissingPieces is not null %}
-                <div data-testid="my-data-totals-missing"><dt class="visually-hidden">{{ 'collection_tools.totals.missing_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.missing'|trans({'%count%': totals.withMissingPieces, '%formatted%': totals.withMissingPieces|format_number}) }}</dd></div>
-            {% endif %}
-            {% if totals.pricePaid is not null %}
-                <div data-testid="my-data-totals-price"><dt class="visually-hidden">{{ 'collection_tools.totals.price_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.price'|trans({'%formatted%': totals.pricePaid|format_number}) }}</dd></div>
-            {% endif %}
-        </dl>
+        <p class="fs-sm text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
+        {{ include('_numbers.html.twig', {items: numbers}, with_context = false) }}
 
         {% if sums.unsolved > 0 %}
             {% embed '_fold.html.twig' with {fold: {title: 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}), more: true, class: 'fs-sm', test_id: 'my-data-pile'}} %}{% block body %}

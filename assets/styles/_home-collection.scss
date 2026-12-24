@@ -184,11 +184,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: var(--btn-circle, 44px);
-        height: var(--btn-circle, 44px);
+        width: 44px;
+        height: 44px;
         padding: 0;
         border: 0;
         background: none;
+
+        // 48 dp to touch in the Android app
+        html.platform-android & {
+            width: 48px;
+            height: 48px;
+        }
 
         i {
             display: flex;

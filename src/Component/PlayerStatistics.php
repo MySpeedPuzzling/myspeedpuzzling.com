@@ -9,10 +9,12 @@ use IntlDateFormatter;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldCountLine;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterOption;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use SpeedPuzzling\Web\Services\Statistics\PlayerStatisticsReportBuilder;
 use SpeedPuzzling\Web\Value\RoundedDownCount;
@@ -110,8 +112,8 @@ final class PlayerStatistics
     /** @var list<OwnFieldCountLine> the owner's own fields counted for the period - the owner who is a member only */
     public array $ownCounts = [];
 
-    /** How many of the owner's own fields filter the page */
-    public int $ownFilterCount = 0;
+    /** @var array<string, string> the owner's own fields that filter the page: field id => its name and what is chosen */
+    public array $ownChosen = [];
 
     /** @var array<string, int> 'Y-m' => solves, newest first */
     public array $solvesPerMonth = [];
@@ -255,24 +257,79 @@ final class PlayerStatistics
     }
 
     /**
-     * The sheet's one-of choices (where, timing), buttons for the same reason as selectScope()
+     * The × of a chosen filter's pill
      */
     #[LiveAction]
-    public function choose(#[LiveArg] string $filter, #[LiveArg] string $value): void
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
     {
-        $value = $value === '' ? null : $value;
-
-        if ($filter === 'where') {
-            $this->where = $value;
-        } elseif ($filter === 'timing') {
-            $this->timing = $value;
-        }
+        match ($filter) {
+            'pieces' => $this->pieces = array_values(array_diff($this->pieces, [(string) $value])),
+            'brand' => $this->brands = array_values(array_diff($this->brands, [(string) $value])),
+            'where' => $this->where = null,
+            'timing' => $this->timing = null,
+            'own' => $this->own = array_diff_key($this->own, [(string) $value => true]),
+            default => null,
+        };
 
         $this->loaded = false;
     }
 
     /**
-     * "How you puzzled" rows filter the page by themselves (members): a second tap takes the filter off
+     * The filters above the numbers (docs/design-system/filters.md), for members: one that could take nothing away in this
+     * period is not there, a chosen one always is
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        if ($this->isMember === false || $this->report === null) {
+            return [];
+        }
+
+        $filters = $this->report->filters;
+        $counts = $this->report->optionCounts;
+        /** @var array<string, list<FilterPill>> $chosen */
+        $chosen = [];
+
+        foreach ($filters->pieces as $pieces) {
+            $chosen['pieces'][] = FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => (string) $pieces], value: (string) $pieces);
+        }
+
+        foreach ($filters->brands as $brand) {
+            $chosen['brand'][] = FilterPill::chosen('brand', 'brand', $brand, isName: true, value: $brand);
+        }
+
+        if ($filters->where !== null) {
+            $chosen['where'][] = FilterPill::chosen('where', 'event', 'statistics.page.filter.where_' . $filters->where);
+        }
+
+        if ($filters->timing !== null) {
+            $chosen['timing'][] = FilterPill::chosen('timing', 'time', 'statistics.page.filter.timing_' . $filters->timing);
+        }
+
+        foreach ($this->ownChosen as $id => $words) {
+            $chosen['own'][] = FilterPill::chosen('own', 'data', $words, isName: true, value: $id);
+        }
+
+        $offered = [
+            count($this->report->sizeOptions) > 1 ? FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces') : null,
+            count($this->report->brandOptions) > 1 ? FilterPill::opens('brand', 'brand', 'forms.brand') : null,
+            $filters->onlyFirstTries || $counts['first_tries'] > 0 ? new FilterPill('first_tries', 'first', 'only_first_tries_filter', $filters->onlyFirstTries) : null,
+            $filters->onlyUnboxed || $counts['unboxed'] > 0 ? new FilterPill('unboxed', 'unboxed', 'only_unboxed_filter', $filters->onlyUnboxed) : null,
+            $counts['events'] > 0 && $counts['home'] > 0 ? FilterPill::opens('where', 'event', 'statistics.page.filter.where') : null,
+            $counts['timed'] > 0 && $counts['relax'] > 0 ? FilterPill::opens('timing', 'time', 'statistics.page.filter.timing') : null,
+            $this->ownCounts !== [] ? FilterPill::opens('own', 'data', 'own_field_filter.heading') : null,
+        ];
+
+        return [
+            ...array_merge(...array_values($chosen)),
+            ...array_values(array_filter($offered, static fn (null|FilterPill $pill): bool => $pill !== null && isset($chosen[$pill->key]) === false)),
+        ];
+    }
+
+    /**
+     * A tap on a yes/no pill, and "How you puzzled" rows filter the page by themselves (members): a second tap takes the
+     * filter off
      */
     #[LiveAction]
     public function filterBy(#[LiveArg] string $filter): void
@@ -472,7 +529,17 @@ final class PlayerStatistics
         $this->report = $report;
         $this->reflect($period, $scope, $filters);
         $this->own = $ownFilter->specs();
-        $this->ownFilterCount = count($ownFilter->conditions);
+        $this->ownChosen = [];
+
+        foreach ($ownSetup->filters ?? [] as $field) {
+            $condition = $ownFilter->of($field->id());
+
+            if ($condition !== null) {
+                $values = array_filter($field->options, static fn (OwnFilterOption $option): bool => $condition->has($option->token));
+                $this->ownChosen[$field->id()] = $values === [] ? $field->label : $field->label . ': ' . implode(', ', array_column($values, 'label'));
+            }
+        }
+
         $this->ownCounts = [];
 
         if ($ownSetup !== null && $ownSetup->countable() !== [] && $report->resultIdsBeforeOwnFields !== []) {

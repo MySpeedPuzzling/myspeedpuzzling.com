@@ -122,7 +122,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
                 // The address names A's field itself (a page may echo its address): no name, value, option or effect
                 $this->assertCarriesNothingOfA($content, array_slice($secrets, 0, 7), $page);
                 self::assertStringNotContainsString('statistics-own-fields', $content, $page);
-                self::assertStringNotContainsString('statistics-own-pill', $content, $page);
+                self::assertStringNotContainsString('statistics-own-filter', $content, $page);
+                self::assertStringNotContainsString('id="filter-own', $content, $page);
 
                 continue;
             }

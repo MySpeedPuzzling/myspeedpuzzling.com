@@ -98,8 +98,7 @@ the matching-ids statement 6.2 ms, the counts statement 6.5 ms, both from cache 
   the fields + their values (2), + 1 for the matching result ids while a value is chosen.
 - **Statistics**: for the owner who is a member: the fields (1, also without any) + the values of choice/tag fields
   (1), + 1 matching ids while filtered, + 1 counts. Visitors and free owners pay nothing.
-- A filter that leaves no solve keeps the "My fields" card under "Nothing in this period", so a chosen value can be
-  taken away again without "Clear filters".
+- A filter that leaves no solve is still a pill above "Nothing matches these filters": its × takes it away.
 
 ## As built (2026-12-11)
 

@@ -88,7 +88,6 @@ final class LabelGuardTest extends TestCase
         'page-head-badge' => 'its words are labels, the class only places them',
         'pf-members-badge' => 'the filter by a membership',
         'pill' => 'the organisers\' pages',
-        'pstats-pill' => 'a filter that is chosen',
         'puzzle-offers-badge' => 'a fact in the head of the puzzle page, a link',
         'recap-levelup-pill' => 'the new level after a result',
         'recap-row-badge' => 'a medal after a result',

@@ -3,8 +3,8 @@
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
 and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
-and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times, the library's lists and a
-profile's results.
+and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times, the library's lists, a
+profile's results and a player's statistics.
 
 ## The rule
 
@@ -24,8 +24,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 
 - **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
-- **A computer (from 992 px):** a small panel under the pill. It stays where it opened while the chosen pill moves to the
-  front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
+- **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
+  places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
   another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first. A panel that would end
   below the screen moves the page up.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
@@ -37,6 +37,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`,
   and so is a whole yes/no pill (`FilterPill::link()`). On a board (Records, Level) one tap is enough: `at_once` sends a choice
   made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`).
+- A choice can say how many it has (`counts`) and several can be chosen (`multiple`, `_choices.html.twig`). The owner's own fields
+  are `_own_fields.html.twig`.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
   script presses it when the part opens.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).
@@ -48,7 +50,7 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name
-and says "Sort by: ..." to a screen reader. The search can have the barcode scanner (`scanner`).
+and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
 
 ## Back brings them again, a fresh visit starts empty
 

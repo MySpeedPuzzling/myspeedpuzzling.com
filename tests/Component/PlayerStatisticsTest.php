@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 use Twig\Environment;
@@ -42,8 +43,8 @@ final class PlayerStatisticsTest extends WebTestCase
 
         self::assertStringContainsString('data-testid="statistics-tiles"', $html);
         self::assertStringContainsString('data-controller="statistics-activity"', $html);
-        self::assertStringContainsString('id="pstats-filters-modal"', $html);
-        self::assertStringContainsString('data-testid="statistics-filters"', $html);
+        self::assertCount(1, new Crawler($html)->filter('#statistics-filters.filter-sheet'));
+        self::assertStringContainsString('id="filter-first_tries" class="filter-pill" aria-pressed="false"', preg_replace('/\s+/', ' ', $html) ?? '');
         self::assertStringNotContainsString('data-testid="statistics-upsell"', $html);
         $solvesBefore = $this->solvesTile($html);
 
@@ -51,8 +52,10 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertSame(200, $component->response()->getStatusCode());
         $filtered = $component->render()->toString();
 
-        // The filter is shown as a pill, and the numbers answer it
-        self::assertStringContainsString('1st tries only', $filtered);
+        // Its pill is on, "Filters" counts it, and the numbers answer it
+        $row = new Crawler($filtered)->filter('[data-testid="statistics-filters"]');
+        self::assertSame('1st tries only', trim($row->filter('.filter-pill[aria-pressed="true"]')->text()));
+        self::assertSame('1', $row->filter('.filter-pill-count')->text());
         self::assertLessThanOrEqual($solvesBefore, $this->solvesTile($filtered));
     }
 
@@ -89,15 +92,41 @@ final class PlayerStatisticsTest extends WebTestCase
 
         self::assertStringContainsString('data-testid="statistics-tiles"', $html);
         self::assertStringContainsString('data-testid="statistics-upsell"', $html);
-        self::assertStringContainsString('data-testid="statistics-filters-locked"', $html);
+        self::assertStringContainsString('data-testid="filters-locked"', $html);
 
         // None of the members' data is in the page: no chart data, no filter sheet, no personal bests
         self::assertStringNotContainsString('data-statistics-activity-data-value', $html);
-        self::assertStringNotContainsString('id="pstats-filters-modal"', $html);
+        self::assertCount(0, new Crawler($html)->filter('.filter-sheet, .filter-part, [data-filter-opens]'));
         self::assertStringNotContainsString('pstats-best__time', $html);
 
         // The shape above the list of what members see holds no text and no number
         self::assertSame('', trim($component->render()->crawler()->filter('[data-testid="statistics-upsell"] .members-glass__shape[aria-hidden="true"]')->text()));
+    }
+
+    public function testAChosenFilterIsAPillWithItsOwnWayOut(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+        $component->set('showAll', true);
+        $all = $this->solvesTile($component->render()->toString());
+
+        $component->set('pieces', ['500', '1000']);
+        $component->set('brands', ['Ravensburger']);
+        $component->set('where', 'home');
+        self::assertSame(['500 pieces', '1000 pieces', 'Ravensburger', 'At home'], $this->chosen($component));
+
+        $component->call('removeFilter', ['filter' => 'pieces', 'value' => '500']);
+        self::assertSame(['1000 pieces', 'Ravensburger', 'At home'], $this->chosen($component));
+
+        $component->call('removeFilter', ['filter' => 'where']);
+        $component->call('removeFilter', ['filter' => 'brand', 'value' => 'Ravensburger']);
+        self::assertSame(['1000 pieces'], $this->chosen($component));
+
+        $component->call('removeFilter', ['filter' => 'pieces', 'value' => '1000']);
+        self::assertSame([], $this->chosen($component));
+        self::assertSame($all, $this->solvesTile($component->render()->toString()));
     }
 
     public function testFreeViewersFiltersAreStripped(): void
@@ -229,6 +258,14 @@ final class PlayerStatisticsTest extends WebTestCase
         $component->setRouteLocale('en');
 
         return $component;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function chosen(TestLiveComponent $component): array
+    {
+        return $component->render()->crawler()->filter('[data-testid="statistics-filters"] .filter-pill-words')->each(static fn (Crawler $words): string => trim($words->text()));
     }
 
     private function solvesTile(string $html): int

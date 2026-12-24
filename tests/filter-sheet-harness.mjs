@@ -107,6 +107,34 @@ const scenarios = {
         }
     },
 
+    async 'the pills keep their places while the panel is open, and what was chosen moves to the front once it is closed'() {
+        await mount();
+        const row = () => [...$('.filter-bar').children].map((pill) => [pill.id, pill.style.order]);
+        const before = row();
+        tap($('#filter-pieces'));
+        // The server's answer: "500 pieces" stands right after "Filters"
+        const drawAgain = () => {
+            $('#filter-pieces').remove();
+            $('#filter-all').insertAdjacentHTML('afterend', '<span class="filter-pill filter-pill--chosen" id="filter-pieces-500"><button type="button" class="filter-pill-open" data-filter-opens="pieces" data-action="filter-sheet#open">500 pieces</button><button type="button" class="filter-pill-remove">×</button></span>');
+            renders.forEach((rendered) => rendered());
+        };
+        drawAgain();
+        assert.deepEqual(row(), [['filter-all', '0'], ['filter-pieces-500', '3'], ['filter-brand-on', '1'], ['filter-country', '2'], ['filter-first', '4']]);
+        assert.equal(isOpen(), true);
+
+        // Pressed: nothing moves before the press is a click
+        $('#filter-first').dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+        assert.deepEqual([isOpen(), $('#filter-pieces-500').style.order], [false, '3']);
+        $('#filter-first').dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+        assert.deepEqual(row().map(([, order]) => order), before.map(([, order]) => order));
+
+        await mount();
+        tap($('#filter-pieces'));
+        drawAgain();
+        escape();
+        assert.equal($('#filter-pieces-500').style.order, '');
+    },
+
     async 'a panel that ends below the screen moves the page up, its pill never under the header'() {
         const moves = [];
         window.scrollBy = ({ top }) => moves.push(top);

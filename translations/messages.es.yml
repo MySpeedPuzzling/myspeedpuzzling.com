@@ -8350,6 +8350,11 @@ favorite_puzzlers:
   "pair_hidden": "La pareja con %name% ya no aparece en tus sugerencias (Parejas y equipos → Archivados)."
   "hide_failed": "No ha funcionado. Inténtalo de nuevo."
   "add_several": "Añadir a los %count%"
+  "third":
+    "question": "¿Cambiar a %name% o formar un equipo?"
+    "text": "En un equipo, %name% se queda y %new% se suma. Si cambias, sale %name% y entra %new%."
+    "team": "Formar un equipo"
+    "replace": "Cambiar a %name%"
   "pending":
     "text": "«%text%» aún no está añadido: añádelo y vuelve a guardar."
     "add_one": "Añadir a «%name%»"

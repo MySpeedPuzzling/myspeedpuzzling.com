@@ -25,9 +25,11 @@ html.native-app {
     // alone stayed black). 2 px off the edge it is no docked box, and WebKit shows the dimmed page there as it is; its
     // shadow covers those 2 px. The dimming is a translucent colour at full opacity, so the shadow matches it. Android
     // and iOS 17-18 draw the same as before.
+    $native-backdrop: rgba($black, .5);
+    --question-dim: #{$native-backdrop};
+
     .modal-backdrop,
     .offcanvas-backdrop {
-        $native-backdrop: rgba($black, .5);
         top: 2px;
         background-color: $native-backdrop;
         box-shadow: 0 -2px 0 0 $native-backdrop;

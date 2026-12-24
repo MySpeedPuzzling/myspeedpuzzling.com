@@ -8415,6 +8415,11 @@ favorite_puzzlers:
   "pair_hidden": "Dvojice s %name% se už v návrzích nezobrazí (Dvojice a týmy → Archivováno)."
   "hide_failed": "Nepovedlo se. Zkus to prosím znovu."
   "add_several": "Přidat všechny (%count%)"
+  "third":
+    "question": "Vyměnit „%name%“, nebo z toho udělat tým?"
+    "text": "V týmu „%name%“ zůstane a „%new%“ se přidá. Při výměně „%name%“ odejde a „%new%“ přijde."
+    "team": "Udělat tým"
+    "replace": "Vyměnit „%name%“"
   "pending":
     "text": "„%text%“ zatím není přidané - přidej to a pak znovu ulož."
     "add_one": "Přidat „%name%“"

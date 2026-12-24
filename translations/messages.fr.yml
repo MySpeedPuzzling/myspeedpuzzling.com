@@ -8407,6 +8407,11 @@ favorite_puzzlers:
   "pair_hidden": "Le duo avec %name% n’apparaît plus dans vos suggestions (Duos et équipes → Archivés)."
   "hide_failed": "Cela n’a pas fonctionné. Veuillez réessayer."
   "add_several": "Ajouter les %count%"
+  "third":
+    "question": "Remplacer %name% ou former une équipe ?"
+    "text": "En équipe, %name% reste et %new% s’ajoute. Si vous remplacez, %name% part et %new% arrive."
+    "team": "Former une équipe"
+    "replace": "Remplacer %name%"
   "pending":
     "text": "« %text% » n’est pas encore ajouté - ajoutez-le, puis enregistrez à nouveau."
     "add_one": "Ajouter « %name% »"

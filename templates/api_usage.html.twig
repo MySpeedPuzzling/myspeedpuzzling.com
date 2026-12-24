@@ -68,25 +68,26 @@
 
                 {{ include('_part_head.html.twig', {title: 'api_usage.per_request_type'|trans}, with_context = false) }}
                 <div class="small-table-card">
-                    <table class="small-table small-table-numbers">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ 'api_usage.request_type'|trans }}</th>
-                                <th scope="col">{{ 'api_usage.requests'|trans }}</th>
-                                <th scope="col">{{ 'api_usage.failed'|trans }}</th>
-                                <th scope="col">{{ 'api_usage.average_time'|trans }}</th>
+                    <table role="table" class="small-table small-table-numbers small-table-folds">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">{{ 'api_usage.request_type'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.requests'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.failed'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'api_usage.average_time'|trans }}</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody role="rowgroup">
                             {% for operation in operations %}
-                                <tr>
-                                    <td><code class="text-break">{{ operation.operation }}</code></td>
-                                    <td class="fw-medium">{{ operation.requests|plain_number }}</td>
-                                    <td class="text-nowrap">
-                                        {{ operation.failed|plain_number }}
-                                        {% if operation.failed > 0 %}<small class="text-muted">({{ operation.failedPercent }} %)</small>{% endif %}
+                                <tr role="row">
+                                    {# An address is long: it breaks, only the numbers stay on one line #}
+                                    <td role="cell" class="text-wrap"><code class="text-break">{{ operation.operation }}</code></td>
+                                    <td role="cell" class="fw-medium">{{ operation.requests|plain_number }}</td>
+                                    <td role="cell" data-label="{{ 'api_usage.failed'|trans }}">
+                                        {{- operation.failed|plain_number }}
+                                        {%- if operation.failed > 0 %} <small class="text-muted">({{ operation.failedPercent }} %)</small>{% endif -%}
                                     </td>
-                                    <td class="text-nowrap">{{ operation.averageMs is not null ? operation.averageMs ~ ' ms' : '-' }}</td>
+                                    <td role="cell" data-label="{{ 'api_usage.average_time'|trans }}">{{ operation.averageMs is not null ? operation.averageMs ~ ' ms' : '-' }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Every window from the bottom goes on in its own white behind the iPhone app's glass menu (DESIGN.md "The Window Rule",
- * the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
+ * Every window from the bottom goes on in its own white behind the iPhone app's glass menu and Safari's bar (DESIGN.md
+ * "The Window Rule", the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
  * kind includes the mixin with the selector that says it is open. Without it the strip under the menu can stay grey.
  * Something dark over the whole screen says so too, or the strip under it is as white as a window it was opened from.
  */
@@ -20,16 +20,15 @@ final class BottomSheetEdgeTest extends TestCase
     /** A sheet from the bottom: the shared shadow, or 14px and more round at the top only */
     private const string SHEET = '/box-shadow:\s*\$shadow-sheet|border-radius:\s*(1rem|1\.\d+rem|1[4-9]px|[2-9]\dpx|\$window-radius[\w-]*|\$border-radius-lg|var\(--window-corner\))\s+\1\s+0\s+0/';
 
-    /** Not under the menu, or in the browser's top layer where the shared edge cannot say anything */
+    /** Not under the menu, or white without it */
     private const array WITHOUT = [
-        '_league-puzzle-plan.scss' => 'a <dialog>',
         '_native-app.scss' => 'the frame of _window.scss with the keyboard up',
         '_result-picture.scss' => 'the picture editor covers the menu (NativePathConfiguration)',
         '_xp-recap.scss' => 'a dark card that floats over the page, which is not dimmed',
         '_compete-stage.scss' => 'the menu is there, but the prompt is not dimmed and a small box of its own: WebKit takes its colour by itself (iOS 26.1 and 27.2, 2026-12-24)',
         'compete.scss' => 'the menu is there, but its sheet has the colour of the page, and the strip stays in it (iOS 26.1 and 27.2, 2026-12-24)',
         'online_rounds.scss' => 'the stage has its own full screen',
-        'participants_sheet/_round.scss' => 'a <dialog>',
+        'participants_sheet/_round.scss' => 'a <dialog>, but white without it (18 of 18, 2026-12-24)',
     ];
 
     /** Black over the whole screen: a photo at its full size */
@@ -49,7 +48,8 @@ final class BottomSheetEdgeTest extends TestCase
 
             $sheets[] = $file->getRelativePathname();
 
-            if (!str_contains($file->getContents(), '@include sheet-behind-the-menu(') && !array_key_exists($file->getRelativePathname(), self::WITHOUT)) {
+            // A <dialog> lies above the page's own edge and has one inside
+            if (preg_match('/@include sheet-behind-the-menu\(|> \.bottom-edge \{/', $file->getContents()) !== 1 && !array_key_exists($file->getRelativePathname(), self::WITHOUT)) {
                 $missing[] = $file->getRelativePathname();
             }
         }
@@ -86,10 +86,18 @@ final class BottomSheetEdgeTest extends TestCase
             '/html\.lg-on body > \.bottom-edge \{[^}]*display: block; background: \$black;/',
             (string) file_get_contents(self::ROOT . '/assets/styles/components/_gallery.scss'),
         );
-        self::assertMatchesRegularExpression(
-            '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
-            (string) file_get_contents(self::ROOT . '/templates/copy_photos/_section.html.twig'),
-        );
+    }
+
+    /** What has a <dialog> of its own: the edge is its last child */
+    public function testADialogHasAnEdgeOfItsOwn(): void
+    {
+        foreach (['_question.html.twig', 'copy_photos/_section.html.twig', 'league_manage/puzzle_plan/_grid.html.twig'] as $template) {
+            self::assertMatchesRegularExpression(
+                '~<div class="bottom-edge" aria-hidden="true"></div>(\{% endif %\})?\s*</dialog>~',
+                (string) file_get_contents(self::ROOT . '/templates/' . $template),
+                $template,
+            );
+        }
     }
 
     /** What WebKit needs to take the colour of the edge (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */
@@ -108,7 +116,7 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertGreaterThanOrEqual(5, (int) $height[1] - (int) $below[1], 'WebKit looks 4px above the bottom edge');
 
         self::assertStringContainsString(
-            '{% if is_ios() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
+            '{% if not is_android() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
             (string) file_get_contents(self::ROOT . '/templates/base.html.twig'),
         );
     }

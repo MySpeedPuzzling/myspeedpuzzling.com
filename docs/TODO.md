@@ -15,6 +15,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Quiet buttons nobody has seen in a browser yet: "Not now" on the phone notifications question (after a saved time, after a sent message), Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database and a collection, a filter on, open a row, Back
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
+- [ ] iPhone, a photo opened from a window (a result's photo, a photo of "Your copy") and dragged down with a finger: the strip behind the app's menu and behind Safari's bar goes from black to the window's white without a flash
+- [ ] iPhone, the "Customize feed" window: white down to the screen's edge behind the app's menu and behind Safari's bar
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
 - [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field

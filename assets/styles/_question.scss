@@ -28,6 +28,13 @@
     @include media-breakpoint-up(sm) {
         border-radius: $window-radius;
     }
+
+    // A <dialog> lies above the page's own edge: behind Safari's bar the page goes on dimmed (_window.scss)
+    @include media-breakpoint-down(sm) {
+        > .bottom-edge {
+            display: block;
+        }
+    }
 }
 
 .question-card {

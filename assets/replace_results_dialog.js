@@ -119,7 +119,7 @@ export function openReplaceDialog(question, { host = document.body } = {}) {
     }
 
     const back = button('btn-outline-secondary', question.back, null);
-    button(question.other ? 'btn-delete' : 'btn-primary', question.confirm, 'replace');
+    button('btn-delete', question.confirm, 'replace');
     const card = element('div', 'question-card');
     card.append(title, body, actions);
     dialog.append(card);

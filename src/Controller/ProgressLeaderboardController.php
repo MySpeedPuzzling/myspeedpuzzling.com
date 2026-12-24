@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Closure;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetRarestAchievements;
 use SpeedPuzzling\Web\Query\GetXpLeaderboard;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\KarmaGroup;
 use SpeedPuzzling\Web\Value\KarmaPeriod;
 use SpeedPuzzling\Web\Value\XpBoardPeriod;
@@ -167,6 +169,9 @@ final class ProgressLeaderboardController extends AbstractController
             },
         ];
 
+        $address = fn (array $changed): string => $this->generateUrl($request->attributes->getString('_route'), array_filter([...$listParams, ...$changed], static fn (mixed $value): bool => $value !== null));
+        $countryOptions = CountryFilterOptions::fromCodes($this->getXpLeaderboard->countries(), $request->getLocale());
+
         $entries = $board !== null ? $this->entries($board, $window) : [];
 
         // Achievement Points: each shown row's rarest achievement - one statement for the rows on screen
@@ -187,7 +192,9 @@ final class ProgressLeaderboardController extends AbstractController
             'gap_above_window' => $window->revealGapAbove(),
             'more_window' => $window->showMore(),
             'login_required' => $loginRequired,
-            'countries' => CountryFilterOptions::fromCodes($this->getXpLeaderboard->countries(), $request->getLocale()),
+            'countries' => $countryOptions,
+            'filter_pills' => $this->filterPills(CountryCode::fromCode($country), $request->getLocale(), $favoritesOnly, $profile !== null, $address),
+            'filters_clear_url' => $address(['country' => null, 'favorites' => null]),
             'selected_country' => $country,
             'favorites_only' => $favoritesOnly,
             'karma_group' => $karmaGroup,
@@ -204,6 +211,23 @@ final class ProgressLeaderboardController extends AbstractController
         }
 
         return $response;
+    }
+
+    /**
+     * @param Closure(array<string, null|string|int>): string $address of this list with these parameters changed
+     * @return list<FilterPill>
+     */
+    private function filterPills(null|CountryCode $country, string $locale, bool $favoritesOnly, bool $isSignedIn, Closure $address): array
+    {
+        $pills = [$country === null
+            ? FilterPill::opens('country', 'country', 'ladder.country')
+            : FilterPill::chosen('country', 'country', $country->localizedName($locale), isName: true, flag: $country->name, removeUrl: $address(['country' => null]))];
+
+        if ($isSignedIn) {
+            $pills[] = FilterPill::link('favorites', 'fav', 'xp.leaderboard.favorites_only', $favoritesOnly, $address(['favorites' => $favoritesOnly ? null : 1]));
+        }
+
+        return $pills;
     }
 
     /**

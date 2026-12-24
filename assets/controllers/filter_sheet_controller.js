@@ -204,6 +204,15 @@ export default class extends Controller {
     }
 
     /**
+     * A choice under one pill needs no second tap: it sends the form. With every filter open it waits for the button
+     */
+    sendAlone(event) {
+        if (this.sheetTarget.classList.contains('is-one-part') && event.target.closest('[data-filter-waits]') === null) {
+            event.currentTarget.requestSubmit();
+        }
+    }
+
+    /**
      * The browser refuses a number: it can point at the field only where it is seen, so its line opens
      */
     showInvalid(event) {
@@ -350,6 +359,11 @@ export default class extends Controller {
         const target = event.target;
 
         if (!(target instanceof Element) || this.sheetTarget.contains(target)) {
+            return;
+        }
+
+        // The calendar of a date field in the panel lies on the page's body
+        if (target.closest('.flatpickr-calendar') !== null) {
             return;
         }
 

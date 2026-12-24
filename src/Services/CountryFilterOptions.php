@@ -37,4 +37,18 @@ final class CountryFilterOptions
 
         return $options;
     }
+
+    /**
+     * The same with how many players each country has, for the number behind its name
+     *
+     * @param array<string, int> $playersByCode
+     * @return list<array{code: string, name: string, count: int}>
+     */
+    public static function withCounts(array $playersByCode, string $locale): array
+    {
+        return array_map(
+            static fn (array $option): array => [...$option, 'count' => $playersByCode[$option['code']] ?? 0],
+            self::fromCodes(array_keys($playersByCode), $locale),
+        );
+    }
 }

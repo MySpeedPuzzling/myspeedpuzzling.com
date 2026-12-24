@@ -94,6 +94,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testFilteredLeaderboardIsSlicedFromItsTopAgain(): void
     {
         $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         // 150 first attempts: the "first attempts only" filter keeps all of them
         $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 150, firstAttempt: true);
         $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_1000_04, 1000);
@@ -123,6 +124,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testChangingAnyFilterResetsTheLimit(string $filter, bool|string $value): void
     {
         $client = self::createClient();
+        // The filters are for members. With a row of their own further down "Show more" would continue after it, so this one leads
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_ADMIN);
         $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500, limit: 2);
 
         $component->call('showMore');
@@ -164,6 +167,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testAllCountriesAgainStartsFromTheTop(): void
     {
         $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500, limit: 2);
 
         $component->set('country', 'cz')->call('showMore');
@@ -496,8 +500,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500, limit: 2)->render()->crawler();
 
         self::assertCount(1, $crawler->filter('div.puzzle-category-types[data-nosnippet]'));
-        // The filters row (the members' "Filters" button for guests)
-        self::assertCount(1, $crawler->filter('div[data-nosnippet] .bi-filter'));
+        // The filters row (one locked "Filters" for guests)
+        self::assertCount(1, $crawler->filter('div[data-nosnippet] [data-testid="filters-locked"]'));
         self::assertCount(1, $crawler->filter('div[data-nosnippet] > button[data-live-action-param="showMore"]'));
     }
 

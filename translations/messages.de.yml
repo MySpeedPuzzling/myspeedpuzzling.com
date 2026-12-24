@@ -307,6 +307,8 @@ loading_place:
     records: "Rekorde"
 "filters":
   "button": "Filter"
+  "show_players": "{0}Keine Puzzler gefunden|{1}1 Puzzler anzeigen|]1,Inf[%count% Puzzler anzeigen"
+  "show_results": "{0}Keine Ergebnisse gefunden|{1}1 Ergebnis anzeigen|]1,Inf[%count% Ergebnisse anzeigen"
   "filter_by": "Filtern nach"
   "pieces_placeholder": "- Teile -"
   "manufacturer_placeholder": "- Hersteller -"
@@ -23369,8 +23371,6 @@ records:
     type: "Einzel, Paare oder Teams"
     pieces: "Teilezahl"
     period: "Zeitraum"
-    members: "Filter für Mitglieder"
-    button: "Filter"
   type:
     solo: "Einzel"
     pairs: "Paare"
@@ -23388,12 +23388,8 @@ records:
     from: "Von"
     to: "Bis"
   first_try_only: "Erste Versuche"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "Land"
-    first_try: "Erste Versuche"
-    unboxed: "Unboxed"
-  locked_note: "Land, erste Versuche, Unboxed und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."
+  unboxed_only: "Blind gelegt"
+  locked_note: "Land, erste Versuche, blind gelegt und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."
   locked_note_link: "Über die Mitgliedschaft"
 event_day_hint:
     round: "%event% hatte dieses Puzzle am %day%. Hast du es an dem Tag gepuzzelt?"

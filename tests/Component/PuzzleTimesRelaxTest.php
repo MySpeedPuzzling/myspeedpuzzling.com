@@ -96,6 +96,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
 
     public function testFiltersNarrowTheRelaxList(): void
     {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, daysAgo: 2);
         $this->seedRelaxSolve(PlayerFixture::PLAYER_WITH_FAVORITES, self::PUZZLE, daysAgo: 5, firstAttempt: true);
 

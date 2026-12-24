@@ -13,6 +13,7 @@
       - clear_url (string), clear_words (string): where the filters are the page's address, a link instead
       - locked (bool): every filter of this list is for members and the viewer is none - one "Filters" pill with the padlock,
         which opens the members-only window. The pills are not printed then
+      - free (list<FilterPill>): beside `locked`, the yes/no filters everybody has
       - class (string): of the page around it: a margin, a place - never a colour or a size
 #}
 {%- set sheet = sheet|default(null) -%}
@@ -24,6 +25,9 @@
             {{ own_icon('lock', 'line', 'filter-pill-lock') }}
             <span class="visually-hidden">{{ 'membership.members_exclusive_short'|trans }}</span>
         </button>
+        {%- for pill in free|default([]) -%}
+            {{ include('filters/_pill.html.twig', {pill: pill, action: action}, with_context = false) }}
+        {%- endfor -%}
     {%- else -%}
         {%- set pills_on = pills|filter(pill => pill.isOn) -%}
         {%- if sheet is not null -%}

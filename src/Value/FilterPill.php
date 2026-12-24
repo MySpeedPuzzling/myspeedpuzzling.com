@@ -8,6 +8,7 @@ namespace SpeedPuzzling\Web\Value;
  * One filter in the row above a list (templates/filters/_bar.html.twig, docs/design-system/filters.md):
  *
  * - `new FilterPill(...)`: yes or no, a tap switches it
+ * - `FilterPill::link(...)`: the same where the filters are the page's address
  * - `FilterPill::opens(...)`: opens its part of the sheet, nothing chosen yet
  * - `FilterPill::chosen(...)`: what is chosen there, with its own × - one pill per value where several can be chosen
  */
@@ -22,6 +23,7 @@ readonly final class FilterPill
      * @param null|string $level the difficulty level's own picture instead of the icon
      * @param null|string $flag a chosen country's code: its flag instead of the icon
      * @param null|string $removeUrl where the filters are the page's address: the address without this choice, its × is a link
+     * @param null|string $toggleUrl there a yes/no pill is a link too: the address with it switched
      */
     public function __construct(
         public string $key,
@@ -35,7 +37,13 @@ readonly final class FilterPill
         public null|string $level = null,
         public null|string $flag = null,
         public null|string $removeUrl = null,
+        public null|string $toggleUrl = null,
     ) {
+    }
+
+    public static function link(string $key, string $icon, string $label, bool $isOn, string $toggleUrl): self
+    {
+        return new self($key, $icon, $label, $isOn, toggleUrl: $toggleUrl);
     }
 
     public static function opens(string $key, string $icon, string $label): self

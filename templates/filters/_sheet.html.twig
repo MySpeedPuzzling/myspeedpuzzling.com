@@ -10,12 +10,14 @@
       - show (string): the words of the button that closes it on a phone ("Show 128 puzzles")
       - clear (string): the Live action of "Clear all"
       - is_filtered (bool): something is on, "Clear all" can be used
-      - form ({action, hidden}): the filters are the page's address: a GET form that `show` sends, on a computer too - nothing
-        counts before that. `hidden`: name: value, null = left out. Then `clear_url` and `clear_words` instead of `clear`
+      - form ({action, hidden, at_once}): the filters are the page's address: a GET form that `show` sends, on a computer too - nothing
+        counts before that. `hidden`: name: value, null = left out. Then `clear_url` and `clear_words` instead of `clear`.
+        `at_once`: a choice in the panel of one pill sends it already, only the sheet with all of them waits for its button. A field
+        that needs more than one tap (own dates) stands in `data-filter-waits`
 #}
 {%- set in_app = is_native_app() -%}
 {%- set form = form|default(null) -%}
-<div class="{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom filter-sheet{{ form is not null ? ' filter-sheet--form' }}{{ in_app ? ' filter-sheet--app' }}{{ is_android() ? ' filter-sheet--android' }}"
+<div class="{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom filter-sheet{{ form is not null ? ' filter-sheet--form' ~ (form.at_once|default(false) ? ' filter-sheet--at-once') }}{{ in_app ? ' filter-sheet--app' }}{{ is_android() ? ' filter-sheet--android' }}"
      id="{{ id }}"
      tabindex="-1"
      aria-labelledby="{{ id }}-title"
@@ -30,7 +32,7 @@
     </div>
 
     {% if form is not null -%}
-    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top" data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent">
+    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top" data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent{{ form.at_once|default(false) ? ' change->filter-sheet#sendAlone' }}">
         {% for name, value in form.hidden|filter(value => value is not null) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {%- endif %}
     <div class="filter-sheet-body" data-filter-sheet-target="body">

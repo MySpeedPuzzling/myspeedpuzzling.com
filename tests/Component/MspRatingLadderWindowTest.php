@@ -49,6 +49,23 @@ final class MspRatingLadderWindowTest extends WebTestCase
         $this->rate($database, PlayerFixture::PLAYER_REGULAR, 1.1);
     }
 
+    public function testTheFiltersAreAPillEachForMembersAndOneLockForEverybodyElse(): void
+    {
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $board = $this->client->request('GET', '/en/msp-rating?country=cz')->filter('[data-live-name-value="MspRatingLadder"]');
+
+        self::assertSame('Czechia', trim($board->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertCount(1, $board->filter('button#filter-favorites[aria-pressed="false"]'));
+        self::assertSame('Show 1 player', trim($board->filter('.filter-sheet-show')->text()));
+
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
+        $board = $this->client->request('GET', '/en/msp-rating?country=cz')->filter('[data-live-name-value="MspRatingLadder"]');
+
+        self::assertCount(1, $board->filter('.filter-bar .filter-pill'));
+        self::assertCount(1, $board->filter('[data-testid="filters-locked"]'));
+        self::assertCount(0, $board->filter('.filter-sheet, #rating-country'));
+    }
+
     public function testTheViewerFarDownSeesTheTopTheGapRowTheirRowsAndTheirPositionLine(): void
     {
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -59,7 +76,7 @@ final class MspRatingLadderWindowTest extends WebTestCase
         // Top 25 + #149 #150 above the viewer (#151) + #152 below
         self::assertSame([...range(1, 25), 149, 150, 151, 152], $this->ranks($board));
         self::assertCount(1, $board->filter('.ls-list .lb-gap-row'));
-        self::assertCount(0, $board->filter('.ls-list .lb-rating-filters'), 'The rows fade, the filters stay');
+        self::assertCount(0, $board->filter('.ls-list .filter-bar'), 'The rows fade, the filters stay');
         // At most 50 rows per tap, the buttons name them: down from the top rows, or up from the viewer's rows
         self::assertStringContainsString('⋯ 123 more of 152', $board->filter('.lb-gap-row')->text());
         self::assertSame(['Show ranks 26–75', 'Show ranks 99–148'], $board->filter('.lb-gap-row button')->each(static fn (Crawler $button): string => trim($button->text())));

@@ -1,11 +1,18 @@
 {#
     One filter of the row (_bar.html.twig):
-      - yes or no: the whole pill is the switch, so its × is a drawing, not a second button
+      - yes or no: the whole pill is the switch, so its × is a drawing, not a second button. A link where the filters are the
+        page's address: aria-current says it is on, a link is no button and does not listen to the space bar
       - one that opens its part of the sheet: a button while nothing is chosen; then the words open it again and the × beside
         them takes the choice away - two buttons side by side in one frame, never one inside the other
 #}
 {%- set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) -%}
-{%- if not pill.opens -%}
+{%- if pill.toggleUrl is not null -%}
+<a id="filter-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}>
+    {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
+    <span>{{ words }}</span>
+    {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
+</a>
+{%- elseif not pill.opens -%}
 <button
     type="button"
     id="filter-{{ pill.key }}"

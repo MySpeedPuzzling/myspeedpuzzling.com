@@ -34,23 +34,23 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
 - **Paths.** The preset boards keep their own indexed paths: `ladder_{solo|pairs|groups}_{500|1000}_pieces[_country]`,
   plus the new solo presets **300** and **2000** (`RecordsFilter::PRESETS`). Any other state is
   `/records?type=&pieces=&…` (cs `/rekordy`, de `/rekorde`, ja `/記録`). A `/records` URL that names a preset board with
-  no filters redirects to that board's path.
+  redirects to that board's path, its filters as the query (the filters' sheet is a form sent to `/records`).
 - **Filters** (all links, every state is a URL):
   - Solo · Pairs · Teams (the shared `_seg_switch.html.twig` with icons).
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).
   - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
-  - Members only: country (the country typeahead), first tries only, unboxed only.
+  - Members only: country, first tries only, unboxed only.
 
   **Layout per width** (Jan 2026-12-11: on a phone the filters took a whole screen): phones get no card, compact
   chips (36 px), the piece counts as one line scrolling sideways (`scroll_tabs_controller.js` scrolls the chosen count
-  into view, `data-scroll-tabs-current` on the "Other" form, the hidden edge fades), and period + members' filters fold
-  into one "Filters · All time · Czechia · First tries" line (`<details class="records-more">`). From md up: the card,
-  every row wrapping and in sight - the line hidden and the content shown through `::details-content`, older browsers
-  get it opened by `open_when_wide_controller.js`.
+  into view, `data-scroll-tabs-current` on the "Other" form, the hidden edge fades). From md up: the card, the piece counts
+  wrapping. Period and the members' filters are pills with the shared sheet (`docs/design-system/filters.md`,
+  `RecordsFilterPills`): a choice under one pill counts at once, the sheet with all of them has "Show"; the members' dates
+  appear once "Dates" is chosen.
 - **Lenient query.** `RecordsFilter::fromRequest()` reads every value leniently: an empty or odd value is the default,
   never a 400 (the "Other" count submitted empty gave an error page, 2026-12-11; the field is `required` too).
 
-  Members' filters are locks for everybody else, opening the members modal. A members' filter asked by a URL is dropped
+  Members' filters are lines with a padlock for everybody else, opening the members modal. A members' filter asked by a URL is dropped
   for a non-member, and the page says so (`lockedAsked` → `records.locked_note`). **Exception:** a preset board's country
   path stays public, as those pages always were.
 - **SEO.** Only a preset board without filters is indexed. Every other state answers `X-Robots-Tag: noindex, follow`,
@@ -102,7 +102,7 @@ The three boards share one template (`templates/xp_leaderboard.html.twig`) and n
 - **The period is a segmented switch** (`leaderboards/_segmented.html.twig` on the shared `_seg_switch.html.twig`: radio buttons in the board's GET form,
   auto-submitted like the select it replaces, works without JavaScript): Level All time · This month, Karma All time ·
   Last 12 months. Two short choices belong in sight; the country
-  picker and Favorites only follow on the same row (`.lb-board-filters`). Karma's kind pills are the small size.
+  and Favorites only are pills under it with the shared sheet. Karma's kind pills are the small size.
 - **Medals for the top 3 on every board:** the progress boards had them; the MSP Rating (`MspRatingLadder`) and the
   Records rows (`leaderboards/_times_board_row.html.twig`) now use the same `lb-rank-podium` circles.
 - **Achievements: each row shows the player's rarest achievement** right after the name (28 px seal, its name, tier and

@@ -43,7 +43,7 @@
         <div data-controller="data-import-times-frame" data-testid="import-group-times" data-rows="{{ times }}">
             <turbo-frame id="import-group-times" src="{{ path('data_import_not_added_times', scope) }}" loading="lazy">
                 <div class="card card-body shadow-sm mb-3">
-                    <h2 class="h6 mb-1">{{ 'data_import.group.times.title'|trans({'%number%': times|format_number}) }}</h2>
+                    <h2 class="part-title mb-1">{{ 'data_import.group.times.title'|trans({'%number%': times|format_number}) }}</h2>
                     <p class="fs-sm text-muted mb-2">{{ 'data_import.group.times.loading'|trans }}</p>
                     <a href="{{ path('data_import_not_added_times', scope) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center align-self-start" style="min-height: 44px;" data-turbo-frame="_top" rel="nofollow">
                         {{ 'data_import.group.times.open'|trans }}
@@ -60,7 +60,7 @@
             <p class="mb-1">{{ 'data_import.after.done.card.said'|trans({'%count%': said, '%number%': said|format_number}) }}</p>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.said_already'|trans, testid: 'import-explain-said'}, with_context = false) }}
         {% else %}
-            <h2 class="h6 mb-1">{{ 'data_import.group.said.title'|trans({'%number%': said|format_number}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.group.said.title'|trans({'%number%': said|format_number}) }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.group.said.hint'|trans }}</p>
         {% endif %}
         <div class="d-flex flex-wrap gap-2">

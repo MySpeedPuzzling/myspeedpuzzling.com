@@ -25,7 +25,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 2}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-sheet-page" data-import-flow-screen="sheet">
-    <h1 class="h3 mb-2 text-break"><i class="bi bi-table me-2"></i>{{ sheet_name }}</h1>
+    <h1 class="page-title mb-2">{{ sheet_name }}</h1>
     {% if sheet.hidden %}
         {{ include('_label.html.twig', {kind: 'private', label: 'data_import.sheets.hidden'|trans, class: 'mb-2'}, with_context = false) }}
     {% endif %}
@@ -110,7 +110,7 @@
 
         {# ---- The questions only this sheet needs ---- #}
         {% if questions is not empty %}
-            <h2 class="h5 mt-4 mb-2"><i class="bi bi-question-circle me-1 text-warning"></i>{{ 'data_import.columns.sheet.questions_title'|trans }}</h2>
+            <h2 class="part-title mt-4 mb-2">{{ 'data_import.columns.sheet.questions_title'|trans }}</h2>
         {% endif %}
         {% for question in questions %}
             <div class="card card-body shadow-sm mb-3 border-warning" role="group" aria-labelledby="question-title-{{ loop.index }}" data-testid="import-question" data-question="{{ question.id }}">
@@ -172,7 +172,7 @@
 
         {# ---- What the sheet is, what a row is ---- #}
         <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="kind-title" data-testid="import-sheet-kind">
-                <h3 class="h6 mb-2" id="kind-title">{{ 'data_import.columns.sheet.kind_title'|trans }}</h3>
+                <h2 class="part-title mb-2" id="kind-title">{{ 'data_import.columns.sheet.kind_title'|trans }}</h2>
             <div class="d-grid gap-2">
                 {% for choice in kinds %}
                     <input type="radio" class="btn-check" name="kind" id="kind-{{ choice }}" value="{{ choice }}" autocomplete="off" {% if kind == choice %}checked{% endif %}>
@@ -183,7 +183,7 @@
 
         {% if mapping.imported %}
             <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="row-meaning-title" data-testid="import-sheet-row-meaning">
-                <h3 class="h6 mb-2" id="row-meaning-title">{{ 'data_import.columns.sheet.row_title'|trans }}</h3>
+                <h2 class="part-title mb-2" id="row-meaning-title">{{ 'data_import.columns.sheet.row_title'|trans }}</h2>
                 <div class="d-grid gap-2">
                     {% for choice in row_meanings %}
                         <input type="radio" class="btn-check" name="row_meaning" id="row-meaning-{{ choice }}" value="{{ choice }}" autocomplete="off" {% if row_meaning == choice %}checked{% endif %}>
@@ -197,7 +197,7 @@
 
             {% if kind == 'results' %}
                 <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="solving-type-title" data-testid="import-sheet-solving-type">
-                <h3 class="h6 mb-2" id="solving-type-title">{{ 'data_import.columns.sheet.solving_title'|trans }}</h3>
+                <h2 class="part-title mb-2" id="solving-type-title">{{ 'data_import.columns.sheet.solving_title'|trans }}</h2>
                     <div class="d-grid gap-2">
                         {% for choice in ['']|merge(solving_types) %}
                             <input type="radio" class="btn-check" name="solving_type" id="solving-type-{{ choice|default('rows') }}" value="{{ choice }}" autocomplete="off" {% if solving_type == choice %}checked{% endif %}>
@@ -212,7 +212,7 @@
             {% endif %}
 
             {# ---- The columns ---- #}
-            <h2 class="h5 mt-4 mb-2">{{ 'data_import.columns.sheet.columns_title'|trans }}</h2>
+            <h2 class="part-title mt-4 mb-2">{{ 'data_import.columns.sheet.columns_title'|trans }}</h2>
             {% if layout is not null %}
                 <p class="fs-sm text-muted" data-testid="import-sheet-known-export"><i class="bi bi-patch-check me-1"></i>{{ ('data_import.columns.sheet.known_export.' ~ layout)|trans }}</p>
             {% endif %}
@@ -283,7 +283,7 @@
     {# ---- The first rows, as they were understood ---- #}
     <turbo-frame id="import-sheet-preview" data-import-live target="_top">
         {% if state in ['parsed', 'waiting'] %}
-            <h2 class="h5 mt-2 mb-2">{{ 'data_import.columns.sheet.preview_title'|trans }}</h2>
+            <h2 class="part-title mt-2 mb-2">{{ 'data_import.columns.sheet.preview_title'|trans }}</h2>
             <div data-testid="import-sheet-preview">
                 {% for row in preview %}
                     {{ include('data_import/_parsed_row.html.twig', {row: row}) }}

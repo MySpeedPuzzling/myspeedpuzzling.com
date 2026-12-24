@@ -24,7 +24,7 @@
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-batch-page" data-import-flow-screen="batch" data-state="{{ batch.running ? 'running' : 'finished' }}">
     {# An "Add" that only kept rows just for the player put nothing on the profile - its heading does not say it did #}
     {% set only_kept = not batch.running and batch.unlisted > 0 and batch.results + batch.collectionItems + batch.wishListItems == 0 %}
-    <h1 class="h3 mb-3">{{ (batch.running ? (batch.onlyKeeps ? 'data_import.batch.title_keeping' : 'data_import.batch.title') : (only_kept ? 'data_import.batch.title_kept' : 'data_import.batch.title_done'))|trans }}</h1>
+    <h1 class="page-title mb-3">{{ (batch.running ? (batch.onlyKeeps ? 'data_import.batch.title_keeping' : 'data_import.batch.title') : (only_kept ? 'data_import.batch.title_kept' : 'data_import.batch.title_done'))|trans }}</h1>
 
     {% if batch.running %}
         {{ include('data_import/_adding_live.html.twig', {
@@ -75,7 +75,7 @@
 
         {# ---- What waits for an answer: question cards, ordered by what the player can do ---- #}
         {% if batch.notAdded > 0 %}
-            <h2 class="h5 mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|format_number}) }}</h2>
+            <h2 class="part-title mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|format_number}) }}</h2>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_after_add'|trans, testid: 'import-explain-wait'}, with_context = false) }}
             {{ include('data_import/_group_cards.html.twig', {
                 import_id: import.importId,

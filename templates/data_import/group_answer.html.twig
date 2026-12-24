@@ -17,7 +17,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-group-answer-page" data-import-flow-screen="group_answer" data-state="{{ answer.running ? 'running' : 'finished' }}">
-    <h1 class="h3 mb-3">{{ (answer.running ? 'data_import.group.title' : 'data_import.group.done.title')|trans }}</h1>
+    <h1 class="page-title mb-3">{{ (answer.running ? 'data_import.group.title' : 'data_import.group.done.title')|trans }}</h1>
 
     {% if answer.running %}
         {{ include('data_import/_adding_live.html.twig', {

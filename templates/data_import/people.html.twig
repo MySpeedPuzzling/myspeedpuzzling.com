@@ -21,7 +21,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-people-page" data-import-flow-screen="people"
      {{ include('data_import/_answers_controller.html.twig', with_context = false) }}>
-    <h1 class="h3 mb-2">{{ 'data_import.people.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.people.title'|trans }}</h1>
     <p class="text-muted fs-sm">{{ 'data_import.people.intro'|trans }}</p>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.guest'|trans, testid: 'import-explain-guest'}, with_context = false) }}
 
@@ -40,7 +40,7 @@
     {% set remembered_people = people|filter(person => person.rememberedChoice is not null) %}
     {% if remembered_people|length > 1 %}
         <div class="card card-body shadow-sm mb-3 border-primary" id="import-people-remembered" data-testid="import-people-remembered" data-import-answers-scope data-people="{{ remembered_people|length }}">
-            <h2 class="h6 mb-1">{{ 'data_import.people.remembered.all_title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.people.remembered.all_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.people.remembered.all_hint'|trans }}</p>
             <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" data-import-answer>
                 <input type="hidden" name="_token" value="{{ csrf }}">

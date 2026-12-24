@@ -16,7 +16,7 @@
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) %}
 {% set waiting_cards = in_progress|filter(card => not card.quiet) %}
 <div class="mx-auto" style="max-width: 720px;" data-testid="data-imports-page">
-    <h1 class="h3 mb-2">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.home.title'|trans }}</h1>
     <p class="text-muted">{{ 'data_import.after.home.lead'|trans }} <a href="{{ path('import_guide') }}" class="text-nowrap" data-testid="import-guide-link">{{ 'import_guide.to_guide'|trans }}</a></p>
 
     {% if places_taken %}

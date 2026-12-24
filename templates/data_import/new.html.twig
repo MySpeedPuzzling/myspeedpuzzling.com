@@ -17,7 +17,7 @@
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="data-import-new-page">
-    <h1 class="h3 mb-2">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.new.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.new.title'|trans }}</h1>
     <p class="text-muted">{{ 'data_import.new.intro'|trans }}</p>
 
     {% if held is not empty %}
@@ -26,7 +26,7 @@
     {% endif %}
 
     <div class="card card-body shadow-sm mb-3" data-testid="import-google-card">
-        <h2 class="h5"><i class="bi bi-link-45deg me-1"></i>{{ 'data_import.google.title'|trans }}</h2>
+        <h2 class="part-title mb-2">{{ 'data_import.google.title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
 
@@ -52,7 +52,7 @@
     </div>
 
     <div class="card card-body shadow-sm mb-3">
-        <h2 class="h5"><i class="bi bi-file-earmark-arrow-up me-1"></i>{{ 'data_import.new.file_title'|trans }}</h2>
+        <h2 class="part-title mb-2">{{ 'data_import.new.file_title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post" enctype="multipart/form-data"
               data-controller="data-import-upload"
               data-action="submit->data-import-upload#submit"

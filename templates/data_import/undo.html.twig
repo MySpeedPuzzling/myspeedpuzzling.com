@@ -18,7 +18,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 5}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-undo-page" data-import-flow-screen="undo" data-state="{{ undo.running ? 'running' : 'finished' }}">
-    <h1 class="h3 mb-3">{{ (undo.running ? 'data_import.undo.running' : 'data_import.undo.done')|trans }}</h1>
+    <h1 class="page-title mb-3">{{ (undo.running ? 'data_import.undo.running' : 'data_import.undo.done')|trans }}</h1>
 
     {% if undo.running %}
         {{ include('data_import/_adding_live.html.twig', {
@@ -52,7 +52,7 @@
         {% set kept_moved = kept|filter(row => kept_matched[row.rowId] is defined) %}
         {% if kept_edited is not empty %}
             <div class="card card-body shadow-sm mb-3" data-testid="import-undo-kept">
-                <h2 class="h6 mb-1">{{ 'data_import.undo.kept.title'|trans }}</h2>
+                <h2 class="part-title mb-1">{{ 'data_import.undo.kept.title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-2">{{ 'data_import.undo.kept.hint'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_edited %}
@@ -85,7 +85,7 @@
            remove it - the match's own Undo can (docs/features/data-import/unlisted-puzzles.md) #}
         {% if kept_moved is not empty %}
             <div class="card card-body shadow-sm mb-3" data-testid="import-undo-kept-moved">
-                <h2 class="h6 mb-1">{{ 'data_import.undo.kept.matched_title'|trans }}</h2>
+                <h2 class="part-title mb-1">{{ 'data_import.undo.kept.matched_title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-2" data-testid="import-undo-kept-matched">{{ 'data_import.undo.kept.matched'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_moved %}
@@ -101,7 +101,7 @@
         {% endif %}
 
         <div class="card card-body shadow-sm mb-3 fs-sm" data-testid="import-undo-wrong-puzzle">
-            <h2 class="h6 mb-1">{{ 'data_import.undo.wrong_puzzle.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.undo.wrong_puzzle.title'|trans }}</h2>
             {% if row_pairing is not null and row_pairing.decided and row_id is not null %}
                 <p class="text-muted mb-2">{{ 'data_import.undo.wrong_puzzle.row_hint'|trans }}</p>
                 <form action="{{ path('data_import_forget_pairing', {importId: import.importId, rowId: row_id}) }}" method="post">

@@ -22,7 +22,7 @@
 {% set more = before + tiles|length < waiting %}
 {% set here = {importId: import.importId, group: 'probably', part: part} %}
 
-<h1 class="h3 mb-1">{{ group_title }}</h1>
+<h1 class="page-title mb-1">{{ group_title }}</h1>
 {% if tiles is not empty %}
     <p class="fs-sm fw-medium mb-2" data-testid="import-grid-position" data-part="{{ part }}" data-waiting="{{ waiting }}">
         {{- 'data_import.puzzles.bulk.grid.position'|trans({'%from%': (before + 1)|format_number, '%to%': (before + tiles|length)|format_number, '%total%': waiting|format_number}) -}}
@@ -93,7 +93,7 @@
 
     {{ include('data_import/_flow_footer.html.twig', {import: import, offer_add: true, back: back_to_summary}, with_context = false) }}
 {% else %}
-    <h2 class="h6 mb-1" data-testid="import-grid-closer-title">{{ 'data_import.puzzles.bulk.grid.closer_title'|trans }}</h2>
+    <h2 class="part-title mb-1" data-testid="import-grid-closer-title">{{ 'data_import.puzzles.bulk.grid.closer_title'|trans }}</h2>
     <p class="fs-sm text-muted mb-1">{{ 'data_import.puzzles.bulk.grid.closer_intro'|trans }}</p>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.another_brand_or_pieces'|trans, fold: true, summary: 'data_import.explain.another_brand_summary'|trans, testid: 'import-explain-another-brand'}, with_context = false) }}
 

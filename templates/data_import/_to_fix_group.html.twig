@@ -23,7 +23,7 @@
                 <p class="alert alert-success fs-sm py-2" role="status" data-testid="import-to-fix-done">{{ notice }}</p>
             {% endif %}
             <div class="d-flex justify-content-between align-items-start gap-2">
-                <h2 class="h6 mb-1">
+                <h2 class="part-title mb-1">
                     {%- if group.field != '' %}{{ ('data_import.columns.field.' ~ group.field)|trans }}{% else %}{{ 'data_import.to_fix.no_field'|trans }}{% endif -%}
                 </h2>
                 <span class="badge bg-faded-warning text-warning flex-shrink-0" data-testid="import-to-fix-rows">{{ 'data_import.puzzles.card.rows'|trans({'%number%': group.rows|format_number}) }}</span>

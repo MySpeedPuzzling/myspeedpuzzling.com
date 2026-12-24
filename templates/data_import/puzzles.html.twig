@@ -20,7 +20,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 4}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-puzzles-page" data-import-flow-screen="puzzles">
-    <h1 class="h3 mb-2">{{ 'data_import.puzzles.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'data_import.puzzles.title'|trans }}</h1>
 
     {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: live.working, revision: live.revision, pairing: true}) }}
 

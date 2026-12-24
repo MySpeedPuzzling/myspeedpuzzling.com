@@ -25,7 +25,7 @@
 
 <div id="import-chooser" class="mx-auto" style="max-width: 560px;" data-testid="import-puzzle-chooser" data-import-answers-url="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: card.importPuzzleId}|merge(flow is not null ? {flow: flow, done: done} : {})|merge(last is not null ? {last: last} : {})) }}"{% if fresh|default(false) %} data-import-answers-show{% endif %} data-choice="{{ card.choice }}" data-version="{{ card.decisionVersion }}">
     <div class="d-flex justify-content-between align-items-baseline gap-2 mb-2">
-        <h1 class="h5 mb-0">{{ 'data_import.puzzles.chooser.title'|trans }}</h1>
+        <h1 class="page-title mb-0">{{ 'data_import.puzzles.chooser.title'|trans }}</h1>
         {% if flow is not null %}
             <span class="fs-sm text-muted text-nowrap" data-testid="import-chooser-portion">{{ 'data_import.puzzles.chooser.portion'|trans({'%done%': done|format_number, '%portion%': portion|format_number}) }}</span>
         {% endif %}
@@ -82,7 +82,7 @@
     {% endif %}
 
     {# What it could be: the whole card is the button - a tap is the answer, nothing is chosen beforehand #}
-    <h2 class="h6 mt-3 mb-0">{{ 'data_import.puzzles.chooser.candidates_title'|trans }}</h2>
+    <h2 class="part-title mt-3 mb-0">{{ 'data_import.puzzles.chooser.candidates_title'|trans }}</h2>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.pick_the_right_one'|trans, fold: true, summary: 'data_import.explain.pick_summary'|trans, testid: 'import-explain-pick'}, with_context = false) }}
     {% if card.candidates|filter(puzzle => puzzle.piecesDiffer or puzzle.brandDiffers)|length > 0 %}
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.another_brand_or_pieces'|trans, fold: true, summary: 'data_import.explain.another_brand_summary'|trans, testid: 'import-explain-another-brand'}, with_context = false) }}
@@ -116,7 +116,7 @@
         </summary>
         {# The search: a POST into its own frame - the typed text never stands in an address #}
         <div class="mb-3" data-testid="import-chooser-search">
-            <h2 class="h6">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h2>
             <form action="{{ path('data_import_puzzle_search', {importId: import.importId, importPuzzleId: card.importPuzzleId}) }}" method="post" data-turbo-frame="import-puzzle-search" role="search">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 {% if flow is not null %}

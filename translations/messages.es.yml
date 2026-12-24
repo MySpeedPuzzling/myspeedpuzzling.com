@@ -3864,11 +3864,10 @@ badges:
   "system_name": "Colección de Puzzles"
   "export_button": "Exportar"
   "barcodes_hint":
-    "text": "{1}1 puzzle de tu colección aún no tiene código de barras.|[0,Inf[%count% puzzles de tu colección aún no tienen código de barras."
+    "text": "{1}1 puzzle de tu colección aún no tiene código de barras|[0,Inf[%count% puzzles de tu colección aún no tienen código de barras"
     "help": "Escanea las cajas para que todos los encuentren más rápido."
     "karma": "Ganas karma por cada uno."
     "link": "Escanearlos"
-    "dismiss": "Ocultar"
   "in_your_collection": "En tu colección"
   "title": "Biblioteca de puzzles"
   "title_other": "Biblioteca de puzzles de %name%"
@@ -4119,11 +4118,12 @@ badges:
   "reservation_removed.success": "El puzzle ya no está reservado y está disponible de nuevo."
   "reserved.success": "La oferta fue marcada como reservada."
   "settings_alert":
+    "title":
+      "currency": "Indica tu moneda"
+      "countries": "Elige a qué países envías"
+      "both": "Indica tu moneda y a qué países envías"
+    "text": "Quien te compra lo ve en cada una de tus ofertas."
     "cta": "Completar configuración"
-    "missing_currency": "Configurar moneda"
-    "missing_shipping_countries": "Agregar países de envío"
-    "subtitle": "Si deseas publicar ofertas en el Marketplace, por favor completa estos pasos primero."
-    "title": "¡Ya casi!"
 "puzzler_offers":
   "badge": "{1}%count% oferta|[0,Inf[%count% ofertas"
   "badge_from": "{1}%count% oferta desde %price%|[0,Inf[%count% ofertas desde %price%"

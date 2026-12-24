@@ -76,18 +76,3 @@ $mpe-muted-dark: #c5ccd8;
     border-top: 1px dashed $gray-400;
   }
 }
-
-// The banner on the marketplace and on the seller's own sell/swap list
-.mpe-banner {
-  padding: .75rem 1rem;
-  border: 1px solid $mpe-dark;
-  border-left-width: .25rem;
-  border-radius: $border-radius-lg;
-  background-color: $white;
-  font-size: $font-size-sm;
-}
-
-.mpe-banner-title {
-  font-weight: $font-weight-semibold;
-  color: $mpe-dark;
-}

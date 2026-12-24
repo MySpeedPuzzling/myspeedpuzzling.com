@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HintType;
+use SpeedPuzzling\Web\Value\MissingSellSwapSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -63,11 +64,13 @@ final class SellSwapListDetailController extends AbstractController
         $items = $this->getSellSwapListItems->byPlayerId($player->playerId);
         $isOwnProfile = $playerId === $loggedPlayerProfile?->playerId;
 
-        // "Marketplace at events" banner - the owner's own list only, until dismissed
+        // The owner's one notice: an address our e-mails don't reach, what their offers miss, "Confirm your e-mail", then
+        // "Marketplace at events" until closed
+        $missingSettings = $isOwnProfile && $loggedPlayerProfile->emailUndeliverable === null ? MissingSellSwapSettings::in($player->sellSwapListSettings) : null;
         $eventsHintState = null;
         $eventsBanner = null;
 
-        if ($isOwnProfile && ($this->isHintDismissed)($loggedPlayerProfile->playerId, HintType::MarketplaceAtEvents) === false) {
+        if ($isOwnProfile && $missingSettings === null && $loggedPlayerProfile->emailNeedsAttention() === false && ($this->isHintDismissed)($loggedPlayerProfile->playerId, HintType::MarketplaceAtEvents) === false) {
             $eventsHintState = $this->getMarketplaceEventsHintState->forPlayer($loggedPlayerProfile->playerId);
             $eventsBanner = $eventsHintState->banner($loggedPlayerProfile->activeMembership);
         }
@@ -77,6 +80,8 @@ final class SellSwapListDetailController extends AbstractController
             'player' => $player,
             'isOwnProfile' => $isOwnProfile,
             'settings' => $player->sellSwapListSettings,
+            'missing_settings' => $missingSettings,
+            'page_notice_first' => $missingSettings !== null,
             'events_banner' => $eventsBanner,
             'events_hint_state' => $eventsHintState,
             // "Requests (2 waiting)" - only on the owner's own list (docs/features/marketplace/12-listing-requests.md)

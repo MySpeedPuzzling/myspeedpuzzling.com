@@ -3887,11 +3887,10 @@ recap_progress:
   "system_name": "Sbírka puzzle"
   "export_button": "Export"
   "barcodes_hint":
-    "text": "{1}Ve tvé sbírce je 1 puzzle bez čárového kódu.|[2,4]Ve tvé sbírce jsou %count% puzzle bez čárového kódu.|[0,Inf[Ve tvé sbírce je %count% puzzlí bez čárového kódu."
+    "text": "{1}Ve tvé sbírce je 1 puzzle bez čárového kódu|[2,4]Ve tvé sbírce jsou %count% puzzle bez čárového kódu|[0,Inf[Ve tvé sbírce je %count% puzzlí bez čárového kódu"
     "help": "Naskenuj krabice, ať je všichni najdou rychleji."
     "karma": "Za každou získáš karmu."
     "link": "Naskenovat"
-    "dismiss": "Skrýt"
   "in_your_collection": "Ve vaší sbírce"
   "already_in_system": "Puzzle je již ve vaší sbírce"
   "already_in_system_message": "Toto puzzle již máte ve Sbírce puzzle. Chcete organizovat puzzle do více sbírek? Odemkněte tuto funkci s členstvím!"
@@ -4280,11 +4279,12 @@ recap_progress:
   "reservation_removed.success": "Puzzle již není rezervované a je opět dostupné."
   "reserved.success": "Nabídka byla označena jako rezervovaná."
   "settings_alert":
+    "title":
+      "currency": "Nastav si měnu"
+      "countries": "Vyber země, kam posíláš"
+      "both": "Nastav si měnu a země, kam posíláš"
+    "text": "Kupující to uvidí u každé tvé nabídky."
     "cta": "Dokončit nastavení"
-    "missing_currency": "Nastavte měnu"
-    "missing_shipping_countries": "Přidejte země pro zasílání"
-    "subtitle": "Pokud chcete přidávat nabídky na tržiště, nejprve prosím dokončete tyto kroky."
-    "title": "Už to bude!"
 "solved_puzzles":
   "meta":
     "title": "Složené puzzle"
@@ -4702,7 +4702,7 @@ recap_progress:
     "normal": "Normální"
     "not_so_good": "Nedobrý stav"
   "contact_seller": "Kontaktovat prodejce"
-  "disclaimer": "MySpeedPuzzling není prodejce a nenese odpovědnost za transakce. Pouze propojujeme lidi. Buďte vždy opatrní a neposílejte peníze předem."
+  "disclaimer": "MySpeedPuzzling není prodejce a nenese odpovědnost za transakce. Pouze propojujeme lidi. Vždy si dávej pozor a neposílej peníze předem."
   "filter":
     "on_my_wishlist": "Na mém seznamu přání"
     "brand": "Značka"
@@ -9342,14 +9342,14 @@ marketplace_events:
         only_bringing: "Jen to, co přivezou"
         divider: "Zatím nezabaleno · tito prodejci tam jdou, požádejte je, ať to přivezou (%count%)"
     banner:
-        seller_title: "Jdete na puzzle událost? Vezměte svá puzzle s sebou!"
-        seller_text: "Na stránce události klikněte na „Jdu na to!“ a vyberte, co zabalíte. Účastníci od vás pak mohou puzzle osobně koupit nebo s vámi vyměnit – a požádat vás, ať přivezete i cokoli dalšího z vašeho seznamu."
+        seller_title: "Jdeš na puzzle událost? Vezmi svá puzzle s sebou!"
+        seller_text: "Na stránce události klikni na „Jdu na to!“ a vyber, co zabalíš. Účastníci od tebe pak mohou puzzle osobně koupit nebo s tebou vyměnit – a požádat tě, ať přivezeš i cokoli dalšího ze svého seznamu."
         seller_button: "Nadcházející události"
-        going_title: "Jdete na %event% (%date%)."
-        going_text: "Balíte nějaká puzzle? Vyberte nabídky, které přivezete, ať je ostatní uvidí ještě před událostí."
+        going_title: "Jdeš na %event% (%date%)."
+        going_text: "Balíš nějaká puzzle? Vyber nabídky, které přivezeš, ať je ostatní uvidí ještě před událostí."
         going_button: "Vybrat puzzle"
-        buyer_title: "Sháníte puzzle na %event%?"
-        buyer_text: "Puzzleři, kteří tam jdou, přivezou %count% puzzle. Podívejte se na něj, ještě než vyrazíte.|Puzzleři, kteří tam jdou, přivezou %count% puzzle. Podívejte se na ně, ještě než vyrazíte.|Puzzleři, kteří tam jdou, přivezou %count% puzzlí. Podívejte se na ně, ještě než vyrazíte."
+        buyer_title: "Sháníš puzzle na %event%?"
+        buyer_text: "Puzzleři, kteří tam jdou, přivezou %count% puzzle. Podívej se na něj, ještě než vyrazíš.|Puzzleři, kteří tam jdou, přivezou %count% puzzle. Podívej se na ně, ještě než vyrazíš.|Puzzleři, kteří tam jdou, přivezou %count% puzzlí. Podívej se na ně, ještě než vyrazíš."
         buyer_button: "Podívat se, co přivezou"
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
@@ -14548,11 +14548,11 @@ wishlist_availability:
         ships_to_me: "Pošlou ke mně"
         favorites: "Má ho někdo z oblíbených"
     banner:
-        marketplace: "{1}<strong>1 z vašich %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z vašich %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z vašich %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
+        marketplace: "{1}<strong>1 z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
         marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
-        shipped: "{0}Žádné z nich k vám neposílají.|{1}1 z nich pošlou k vám.|[2,Inf[%count% z nich pošlou k vám."
+        shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
         see_on_marketplace: "Ukázat na tržišti"
-        borrow: "{1}Vaši oblíbení by vám mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Vaši oblíbení by vám mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Vaši oblíbení by vám mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
+        borrow: "{1}Tví oblíbení by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Tví oblíbení by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Tví oblíbení by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
         ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí"
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."

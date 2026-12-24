@@ -96,13 +96,22 @@
         {% endif %}
     {% endif %}
     {% if own_collection_page %}
+        {# Favorites could lend some of these wishes: the first button. Beside Share there is no room for Edit then #}
+        {% set asks = wishlist_availability is not null and wishlist_availability.canAskSomebody %}
+        {% set edit_in_menu = asks and collection.visibility.value == 'public' %}
+        {% if asks %}
+            {% set ask_to_borrow %}{{ include('wishlist/_ask_to_borrow_button.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endset %}
+            {% set buttons = buttons|merge([{html: ask_to_borrow}]) %}
+        {% endif %}
         {% set buttons = buttons|merge([{label: 'collections.add_puzzle_here.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection&collection=' ~ (collection.collectionId ?? system_collection_id)}]) %}
         {% if collection.visibility.value == 'public' %}
             {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
             {% set buttons = buttons|merge([{html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'}]) %}
         {% endif %}
-        {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
-        {% set more %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
+        {% if not edit_in_menu %}
+            {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
+        {% endif %}
+        {% set more %}{% if asks %}{{ include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) }}{% endif %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
     {% endif %}
 
     {{ include('_page_head.html.twig', {
@@ -131,7 +140,7 @@
     {% endif %}
 
     {% if wishlist_availability is not null %}
-        {{ include('wishlist/_availability_banner.html.twig', {marketplace_text: 'wishlist_availability.banner.marketplace_list'}) }}
+        {{ include('wishlist/_offers_notice.html.twig', {offers_text: 'wishlist_availability.banner.marketplace_list'}) }}
     {% endif %}
 
     {% if items|length > 3 %}

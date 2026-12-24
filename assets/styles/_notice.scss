@@ -112,6 +112,12 @@
     gap: .25rem .875rem;
     margin-top: .5rem;
 
+    // A long button takes a second line on the narrowest phones instead of leaving the card
+    .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+
     // The 44 px of a link are mostly air: they reach into the card's own room
     &.is-link-only {
         margin: 0 0 -.625rem;

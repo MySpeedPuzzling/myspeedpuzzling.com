@@ -3825,11 +3825,10 @@ badges:
   "system_name": "Puzzle-Sammlung"
   "export_button": "Exportieren"
   "barcodes_hint":
-    "text": "{1}1 Puzzle in deiner Sammlung hat noch keinen Barcode.|[0,Inf[%count% Puzzles in deiner Sammlung haben noch keinen Barcode."
+    "text": "{1}1 Puzzle in deiner Sammlung hat noch keinen Barcode|[0,Inf[%count% Puzzles in deiner Sammlung haben noch keinen Barcode"
     "help": "Scanne die Schachteln, damit alle sie schneller finden."
     "karma": "Für jedes bekommst du Karma."
     "link": "Jetzt scannen"
-    "dismiss": "Ausblenden"
   "in_your_collection": "In Ihrer Sammlung"
   "already_in_system": "Puzzle bereits in Ihrer Sammlung"
   "already_in_system_message": "Dieses Puzzle ist bereits in Ihrer Puzzle-Sammlung. Möchten Sie Ihre Puzzles in mehrere Sammlungen organisieren? Schalten Sie diese Funktion mit einer Mitgliedschaft frei!"
@@ -4118,11 +4117,12 @@ badges:
   "reservation_removed.success": "Das Puzzle ist nicht mehr reserviert und wieder verfügbar."
   "reserved.success": "Das Angebot wurde als reserviert markiert."
   "settings_alert":
+    "title":
+      "currency": "Stell deine Währung ein"
+      "countries": "Wähle deine Versandländer"
+      "both": "Stell deine Währung und deine Versandländer ein"
+    "text": "Wer bei dir kauft, sieht das bei jedem deiner Angebote."
     "cta": "Einrichtung abschließen"
-    "missing_currency": "Währung festlegen"
-    "missing_shipping_countries": "Versandländer hinzufügen"
-    "subtitle": "Falls Sie Angebote auf dem Marktplatz einstellen möchten, führen Sie bitte zuerst diese Schritte aus."
-    "title": "Fast geschafft!"
 "puzzler_offers":
   "badge": "{1}%count% Angebot|[0,Inf[%count% Angebote"
   "badge_from": "{1}%count% Angebot ab %price%|[0,Inf[%count% Angebote ab %price%"
@@ -4636,7 +4636,7 @@ badges:
     "normal": "Normal"
     "not_so_good": "Nicht so gut"
   "contact_seller": "Verkäufer kontaktieren"
-  "disclaimer": "MySpeedPuzzling ist kein Verkäufer und übernimmt keine Verantwortung für Transaktionen. Wir verbinden nur Menschen. Seien Sie immer vorsichtig und senden Sie kein Geld im Voraus."
+  "disclaimer": "MySpeedPuzzling ist kein Verkäufer und übernimmt keine Verantwortung für Transaktionen. Wir verbinden nur Menschen. Sei immer vorsichtig und sende kein Geld im Voraus."
   "filter":
     "on_my_wishlist": "Auf meiner Wunschliste"
     "brand": "Marke"
@@ -9261,14 +9261,14 @@ marketplace_events:
         only_bringing: "Nur mitgebrachte Puzzles"
         divider: "Noch nicht eingepackt · diese Verkäufer sind dabei – einfach ums Mitbringen bitten (%count%)"
     banner:
-        seller_title: "Sie besuchen eine Puzzle-Veranstaltung? Bringen Sie Ihre Puzzles mit!"
-        seller_text: "Klicken Sie auf der Seite der Veranstaltung auf „Ich bin dabei!“ und wählen Sie aus, was Sie einpacken. Vor Ort kann man direkt bei Ihnen kaufen oder tauschen – und Sie bitten, noch etwas anderes von Ihrer Liste mitzubringen."
+        seller_title: "Gehst du zu einer Puzzle-Veranstaltung? Bring deine Puzzles mit!"
+        seller_text: "Klicke auf der Seite der Veranstaltung auf „Ich bin dabei!“ und wähle aus, was du einpackst. Vor Ort kann man direkt bei dir kaufen oder tauschen – und dich bitten, noch etwas anderes von deiner Liste mitzubringen."
         seller_button: "Kommende Veranstaltungen"
-        going_title: "Sie sind am %date% bei %event% dabei."
-        going_text: "Packen Sie Puzzles ein? Wählen Sie die Angebote aus, die Sie mitbringen – dann sieht man sie schon vor der Veranstaltung."
+        going_title: "Du bist am %date% bei %event% dabei."
+        going_text: "Packst du Puzzles ein? Wähle die Angebote aus, die du mitbringst – dann sieht man sie schon vor der Veranstaltung."
         going_button: "Puzzles auswählen"
-        buyer_title: "Suchen Sie ein Puzzle bei %event%?"
-        buyer_text: "Puzzler, die dabei sind, bringen %count% Puzzle mit. Werfen Sie vorab einen Blick darauf.|Puzzler, die dabei sind, bringen %count% Puzzles mit. Werfen Sie vorab einen Blick darauf."
+        buyer_title: "Suchst du ein Puzzle bei %event%?"
+        buyer_text: "Puzzler, die dabei sind, bringen %count% Puzzle mit. Wirf vorab einen Blick darauf.|Puzzler, die dabei sind, bringen %count% Puzzles mit. Wirf vorab einen Blick darauf."
         buyer_button: "Ansehen, was mitkommt"
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)

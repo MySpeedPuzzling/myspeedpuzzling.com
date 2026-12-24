@@ -17,10 +17,11 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The "Marketplace at events" banner (HintType::MarketplaceAtEvents) on the marketplace and on the player's own
- * sell/swap list. States in GetMarketplaceEventsHintStateTest.
+ * sell/swap list, once it is its turn (OneNoticeOnSellingPagesTest). States in GetMarketplaceEventsHintStateTest.
  */
 final class MarketplaceEventsBannerTest extends WebTestCase
 {
+    use NothingBeforeTheEvents;
     use QueryCountAssertions;
 
     private const string STATE_SQL = 'AS has_published_listing';
@@ -31,7 +32,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
 
         $banner = $this->banner($browser->request('GET', '/en/marketplace'));
 
-        self::assertSame('buyer', $banner->attr('data-banner'));
+        self::assertSame('marketplace-events-buyer', $banner->attr('data-testid'));
         self::assertStringContainsString('Looking for a puzzle at Puzzle Swap Fair?', $banner->text());
         self::assertStringContainsString('2 are coming with puzzlers who are going.', $banner->text());
         self::assertSame('/en/marketplace?event=' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR, $banner->filter('a')->attr('href'));
@@ -44,7 +45,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/marketplace?event=' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="marketplace-events-banner"]'));
+        self::assertCount(0, $crawler->filter('[data-testid^="marketplace-events-"]'));
     }
 
     public function testASellerGoingSomewhereIsAskedToChooseWhatToBring(): void
@@ -53,7 +54,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
 
         $banner = $this->banner($browser->request('GET', '/en/marketplace'));
 
-        self::assertSame('going', $banner->attr('data-banner'));
+        self::assertSame('marketplace-events-going', $banner->attr('data-testid'));
         self::assertStringContainsString("You're going to Puzzle Meetup Prague · Puzzle Meetup #1 on ", $banner->text());
         self::assertSame('/en/events/' . CompetitionSeriesFixture::EDITION_OFFLINE_1 . '/what-i-bring', $banner->filter('a')->attr('href'));
     }
@@ -68,7 +69,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
 
         $banner = $this->banner($browser->request('GET', '/en/marketplace'));
 
-        self::assertSame('seller', $banner->attr('data-banner'));
+        self::assertSame('marketplace-events-seller', $banner->attr('data-testid'));
         self::assertSame('/en/events', $banner->filter('a')->attr('href'));
     }
 
@@ -81,17 +82,15 @@ final class MarketplaceEventsBannerTest extends WebTestCase
 
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', '/en/marketplace');
-        self::assertCount(0, $crawler->filter('[data-testid="marketplace-events-banner"]'));
-        // The disclaimer is untouched
-        self::assertCount(1, $crawler->filter('.alert-warning'));
+        self::assertCount(0, $crawler->filter('[data-testid^="marketplace-events-"]'));
         // ... and the banner's state is not even asked for
         self::assertSame([], array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, self::STATE_SQL)));
 
         $crawler = $browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('[data-testid="marketplace-events-banner"]'));
+        self::assertCount(0, $crawler->filter('[data-testid^="marketplace-events-"]'));
     }
 
-    public function testBothHintsOfTheMarketplaceAreReadInOneQuery(): void
+    public function testAllHintsOfTheMarketplaceAreReadInOneQuery(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
 
@@ -111,7 +110,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', '/en/marketplace');
 
-        self::assertCount(0, $crawler->filter('[data-testid="marketplace-events-banner"]'));
+        self::assertCount(0, $crawler->filter('[data-testid^="marketplace-events-"]'));
         self::assertSame([], array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, self::STATE_SQL) || str_contains($sql, 'dismissed_hint')));
     }
 
@@ -120,13 +119,13 @@ final class MarketplaceEventsBannerTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
 
         $banner = $this->banner($browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE));
-        self::assertSame('going', $banner->attr('data-banner'));
+        self::assertSame('marketplace-events-going', $banner->attr('data-testid'));
 
         // Someone else's list: no banner, no state query
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_ADMIN);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="marketplace-events-banner"]'));
+        self::assertCount(0, $crawler->filter('[data-testid^="marketplace-events-"]'));
         self::assertSame([], array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, self::STATE_SQL) || str_contains($sql, 'dismissed_hint')));
     }
 
@@ -134,6 +133,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $playerId);
+        $this->nothingBeforeTheEvents($this->database($browser), $playerId);
 
         return $browser;
     }
@@ -141,7 +141,7 @@ final class MarketplaceEventsBannerTest extends WebTestCase
     private function banner(Crawler $crawler): Crawler
     {
         self::assertResponseIsSuccessful();
-        $banner = $crawler->filter('[data-testid="marketplace-events-banner"]');
+        $banner = $crawler->filter('[data-testid^="marketplace-events-"]');
         self::assertCount(1, $banner);
 
         return $banner;

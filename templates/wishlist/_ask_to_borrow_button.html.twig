@@ -1,0 +1,6 @@
+{# "Ask to borrow" in the head of the owner's wishes (docs/features/wishlist-availability.md): ticks the puzzles favorites could
+   lend, chosen so that the fewest people are asked; the bar of the selection does the rest. From the page: wishlist_availability #}
+<button type="button" class="btn btn-outline-secondary" data-testid="ask-to-borrow"
+        title="{{ 'wishlist_availability.banner.borrow'|trans({'%count%': wishlist_availability.suggestedPuzzleIds|length})|striptags }} {{ 'wishlist_availability.banner.ask_fewest'|trans }}"
+        data-action="collection-selection#selectSuggested"
+        data-collection-selection-puzzles-param="{{ wishlist_availability.suggestedPuzzleIds|json_encode }}"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i><span class="page-head-word"><span class="d-inline d-sm-none">{{ 'borrow_request.ask_action_short'|trans }}</span><span class="d-none d-sm-inline">{{ 'borrow_request.ask_action'|trans }}</span> <span class="page-head-count">{{ wishlist_availability.suggestedPuzzleIds|length }}</span></span></button>

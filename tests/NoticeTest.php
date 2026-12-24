@@ -148,7 +148,6 @@ final class NoticeTest extends WebTestCase
         'live_results/live_results.html.twig',
         'login.html.twig',
         'manage_page_sections.html.twig',
-        'marketplace/index.html.twig',
         'membership/_store_notices.html.twig',
         'membership/_subscription_plans.html.twig',
         'membership/native.html.twig',
@@ -224,7 +223,6 @@ final class NoticeTest extends WebTestCase
         'suspicious_time/_form_notice.html.twig',
         'two_factor/manage.html.twig',
         'unsolved_puzzles/detail.html.twig',
-        'wishlist/_availability_banner.html.twig',
         'wishlist/detail.html.twig',
     ];
 

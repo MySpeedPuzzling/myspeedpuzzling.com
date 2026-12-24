@@ -4434,11 +4434,10 @@ collections:
     system_name: "Puzzle Collection"
     export_button: "Export"
     barcodes_hint:
-        text: "{1}1 puzzle in your collection has no barcode yet.|[0,Inf[%count% puzzles in your collection have no barcode yet."
+        text: "{1}1 puzzle in your collection has no barcode yet|[0,Inf[%count% puzzles in your collection have no barcode yet"
         help: "Scan the boxes so everyone finds them faster."
         karma: "You earn karma for each one."
         link: "Scan them"
-        dismiss: "Hide"
     in_your_collection: "In your collection"
     already_in_system: "Puzzle Already in Your Collection"
     already_in_system_message: "This puzzle is already in your Puzzle Collection. Want to organize your puzzles into multiple collections? Unlock this feature with membership!"
@@ -4639,11 +4638,11 @@ sell_swap_list:
     description_other: "Puzzles %name% is selling or swapping"
     items_count: "%count% puzzles"
     settings_alert:
-        title: "Almost there!"
-        subtitle: "In case you want to put offers to the Marketplace, please complete these steps first."
-
-        missing_currency: "Set your currency"
-        missing_shipping_countries: "Add shipping countries"
+        title:
+            currency: "Set your currency"
+            countries: "Choose the countries you ship to"
+            both: "Set your currency and where you ship"
+        text: "Buyers see it with every puzzle you offer."
         cta: "Complete setup"
     edit_settings:
         title: "Edit Sell/Swap List Settings"

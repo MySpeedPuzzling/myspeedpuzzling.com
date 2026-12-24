@@ -127,12 +127,12 @@ anybody: no extra click, nothing that blocks**.
   toast names the code (+ "+1 karma" while karma is visible); a refusal is only a red toast with 422 - the row stays.
 - **The banner** `<twig:Collections:BarcodesHint />` on the owner's own puzzle library (the hub where the shelf is
   managed; never another player's page, never guests - not on the collection pages: their statement budget is spent,
-  `YourCopyTest`): one small line "12 puzzles in your collection have no barcode yet. Scan the boxes so
-  everyone finds them faster. You earn karma for each one. **Scan them ›**" → this list with `missing=ean&collection=1`.
+  `YourCopyTest`): a tip "12 puzzles in your collection have no barcode yet" / "Scan the boxes so
+  everyone finds them faster. You earn karma for each one." / **Scan them** → this list with `missing=ean&collection=1`.
   The number is `GetPuzzlesNeedingImprovement::countBarcodesToScanInCollections()`: the EAN filter's puzzles in any
   of the player's collections **minus those with an EAN (or "no barcode") suggestion waiting** - the player may have
-  suggested it already. Shown only while > 0; × dismisses it **for good** (`HintType::CollectionBarcodes`, the usual
-  `dismiss-hint`): a nudge that comes back would be the bother Jan ruled out. **One statement**: the dismissal is a
+  suggested it already. Shown only while > 0 and no e-mail notice of the account stands above; × dismisses
+  it **for good** (`HintType::CollectionBarcodes`, the usual `dismiss-hint`): a nudge that comes back would be the bother Jan ruled out. **One statement**: the dismissal is a
   `NOT EXISTS` inside the count (`countBarcodesToScanInCollections($playerId, HintType::CollectionBarcodes)`), on the
   owner's library only.
 - **The add form's new puzzle** (`_solving_time_form.html.twig`, add page and collection mode alike): a muted line

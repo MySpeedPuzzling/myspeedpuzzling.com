@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
@@ -123,10 +124,21 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         // the Broadcast's program (a hidden viewer of the hall) and a commentator's seat (`k:`)
         $keys = self::getContainer()->get(LiveVideoKeys::class);
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
-        $keys->stageWatcher($round);
-        $keys->stageHost(PlayerFixture::PLAYER_ADMIN, $round);
-        $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED));
-        $keys->program($round, ['*']);
+        $stage = LiveVideoScope::stage($round)->value;
+        $hall = LiveVideoScope::hall($round)->value;
+        $watcher = $keys->stageWatcher($round);
+        self::assertSame([$stage, ['*']], [$watcher->room, $watcher->voices], 'a stage watcher hears everybody on the stage');
+        self::assertStringStartsWith('s:', $watcher->identity);
+        $stageHost = $keys->stageHost(PlayerFixture::PLAYER_ADMIN, $round);
+        self::assertSame($stage, $stageHost->room);
+        self::assertStringStartsWith('h:', $stageHost->identity);
+        $stageGuest = $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::assertSame($stage, $stageGuest->room);
+        self::assertStringStartsWith('p:', $stageGuest->identity);
+        $program = $keys->program($round, ['*', 'h:abc']);
+        self::assertSame($hall, $program->room, 'the program watches the hall');
+        self::assertNotContains('*', $program->voices, 'the program hears only whom it is told, never everybody');
+        self::assertStringStartsWith('s:', $program->identity);
         $seatId = Uuid::uuid7()->toString();
         $database->executeStatement(
             "INSERT INTO online_broadcast_seat (id, competition_id, day, host_id, label, public_id, created_at) VALUES (:id, :c, '2026-10-14', :player, 'Commentator', :public, " . TestClock::SQL_NOW . ')',
@@ -134,7 +146,9 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         );
         $seat = self::getContainer()->get(OnlineBroadcastSeatRepository::class)->activeOfCompetition(self::COMPETITION, $seatId);
         self::assertNotNull($seat);
-        $keys->commentator($seat, $round, ['*']);
+        $commentator = $keys->commentator($seat, $round, ['*']);
+        self::assertSame($hall, $commentator->room, 'a commentator sits in the hall');
+        self::assertStringStartsWith('k:', $commentator->identity);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         // RealtimeKit lost the hall: it is asked about the meeting and everything is made again

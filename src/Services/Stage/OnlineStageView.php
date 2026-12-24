@@ -126,11 +126,16 @@ final readonly class OnlineStageView
 
         $stage = self::withoutPlayers($stage, []);
         $stage['guests'] = [];
-        $stage['spotlight'] = array_map(static function (array $ref): array {
+        // No id of ours in any reference (a participant's, a lounge camera's, a seat's): the video id is all a page needs
+        $withoutId = static function (array $ref): array {
             unset($ref['id']);
 
             return $ref;
-        }, $stage['spotlight']);
+        };
+        $stage['spotlight'] = array_map($withoutId, $stage['spotlight']);
+        $stage['cameras'] = array_map($withoutId, $stage['cameras']);
+        $stage['speaker'] = $stage['speaker'] === null ? null : $withoutId($stage['speaker']);
+        $stage['screen'] = $stage['screen'] === null ? null : $withoutId($stage['screen']);
 
         return $stage;
     }

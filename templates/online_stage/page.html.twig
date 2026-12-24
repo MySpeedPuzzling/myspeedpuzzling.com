@@ -101,6 +101,9 @@
                             {% if stage_kind|default('stage') == 'broadcast' %}
                             <button type="button" class="btn {{ video ? 'btn-outline-primary' : 'btn-primary' }}" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
                             <button type="button" class="btn btn-outline-danger" data-online-stage-target="offAir" data-action="online-stage#offAir" hidden>{{ 'online_stage.controls.off_air'|trans }}</button>
+                            {% else %}
+                            {#- The Stage: a slide shown - back to the call (Slide off, venue-parts.md §3 "As built: A0") #}
+                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="slideOff" data-action="online-stage#slideOff" hidden>{{ 'online_stage.controls.slide_off'|trans }}</button>
                             {% endif %}
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back" hidden>{{ 'online_stage.controls.back'|trans }}</button>
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next" hidden>{{ 'online_stage.controls.next'|trans }}</button>

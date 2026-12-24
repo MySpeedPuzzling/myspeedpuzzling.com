@@ -25987,6 +25987,7 @@ online_stage:
         off_air: "Retirer les animateurs de l'antenne"
         back: "Précédent"
         next: "Suivant"
+        slide_off: "Retour à l'appel"
     me:
         start: "Démarrer caméra et micro"
         join_co_host: "Rejoindre en co-animateur"

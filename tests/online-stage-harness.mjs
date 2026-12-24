@@ -702,6 +702,25 @@ const scenarios = {
         assert.deepEqual(away.acts, ['tap']);
     },
 
+    'the Stage page: "Back to the call" only while a slide is on, Share only with its switch (a screen shared stays stoppable)': async () => {
+        const { slideOffShown, shareShown, default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: { id: 's1' } } }), true);
+        assert.equal(slideOffShown({ stage: { layout: 'call', slide: null } }), false);
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: null } }), false, 'a shared screen: Stop sharing says it');
+        assert.equal(slideOffShown({}), false);
+        assert.equal(shareShown(true, false, { screenShare: false }), false, 'switch off: no Share');
+        assert.equal(shareShown(true, false, { screenShare: true }), true);
+        assert.equal(shareShown(true, true, { screenShare: false }), true, 'sharing when it went off: Stop sharing stays');
+        assert.equal(shareShown(true, false, {}), true, 'an answer of before: as before');
+        assert.equal(shareShown(false, false, { screenShare: true }), false, 'a browser that cannot share');
+
+        const acts = [];
+        const controller = Object.create(OnlineStageController.prototype);
+        controller.act = (act) => acts.push(act);
+        controller.slideOff();
+        assert.deepEqual(acts, ['slide_off']);
+    },
+
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
         const source = readFileSync(new URL('../assets/online/stage_layout.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         for (const word of ['document', 'window', 'fetch', 'localStorage', 'import ', 'Date', 'Math.random', 'setTimeout']) {

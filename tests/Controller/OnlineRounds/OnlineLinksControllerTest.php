@@ -305,7 +305,11 @@ final class OnlineLinksControllerTest extends WebTestCase
             ['spectators' => 'false', 'broadcast' => 'false', 'screen_share' => 'false'],
             array_combine($card->filter('[data-online-stage-switch]')->each(static fn (Crawler $row): string => (string) $row->attr('data-online-stage-switch')), $card->filter('[data-online-stage-switch]')->each(static fn (Crawler $row): string => (string) $row->attr('data-on'))),
         );
-        self::assertSame('Allow spectators Off Only the event\'s participants see the stage.', $card->filter('[data-online-stage-switch="spectators"] .mng-setting')->text());
+        $spectators = $card->filter('[data-online-stage-switch="spectators"]');
+        self::assertSame('Allow spectators', $spectators->filter('.mng-setting-name')->text());
+        // The value keeps line breaks (white-space: pre-line): no white space of the template around its words
+        self::assertSame('OffOnly the event\'s participants see the stage.', $spectators->filter('.mng-setting-value')->text(normalizeWhitespace: false));
+        self::assertSame('Only the event\'s participants see the stage.', $spectators->filter('.mng-row-sub')->text());
 
         $settings = '/en/online-competitions/' . self::COMPETITION . '/stage/settings';
         $browser->request('POST', $settings, ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '1']);

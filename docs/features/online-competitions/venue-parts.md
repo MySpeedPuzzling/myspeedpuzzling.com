@@ -1655,7 +1655,8 @@ The seams the three tracks build on; nobody edits the shared files below after A
   `call`. `scene` stays in the old words (`host` / `presentation` / null) so phones open at the deploy draw it as before;
   nobody there = `scene: null` - never "We'll be right back". `changesAtMs` while live. `StageHostView` takes `live` from
   the answer. Answer fields `kind`, `layout`; cache keys per kind (`online_stage.v3.`). `OnlineStageView::forPublic()`
-  = the answer for spectators (no draft, no player, no guests, ids stripped) - S calls it.
+  = the answer for spectators (no draft, no player, no guests, no `id` in any reference - only video ids) - S calls it
+  (pinned in `StageGuestHandlersTest`).
 - **Video.** `LiveVideoScope::stage()` = `stage:{event}:{day}`, read back by `fromValue()`; `LiveVideoRoomKind::Stage`
   is never asked for by a page (`askable()` in both token controllers). `LiveVideoKeys`: `stageWatcher()` (hidden viewer),
   `stageHost()`, `stageGuest()` (the ban checks as in the hall), `program()` (hidden viewer of the hall, no `*`),
@@ -1667,7 +1668,9 @@ The seams the three tracks build on; nobody edits the shared files below after A
 - **Pages.** `stage_layout.js` returns `layout` and `empty` (a call nobody is in) beside the old fields. The scene
   buttons are `online_stage/_scenes.html.twig` and their code `assets/online/stage_scenes_host.js` (scenes, suggestion,
   Go live / Off air, the Live preview and wall - B's); the Stage page prints neither, so its one solid button after the
-  camera is none. `assets/online/stage_public_room.js` is empty, called once a page is in the hall (hosts' page,
+  camera is none. Instead it has "Back to the call" while a slide is on (`slide_off`, `slideOffShown()`), and Share
+  only while "Screen share on the stage" is on (`StageHostView` `screenShare`, `shareShown()`; a screen already shared
+  stays stoppable; an answer without the field = as before). `assets/online/stage_public_room.js` is empty, called once a page is in the hall (hosts' page,
   `compete_video_runtime.js`) - S's.
 - **What the Stage page has lost until B1**: the Live scene (puzzle wall), Results and Break, Go live / Off air. The
   stage answer of `/api/compete/{token}/stage` carries no `wall`; the canaries say so (Blocklist, PrivateProfile, Draft)

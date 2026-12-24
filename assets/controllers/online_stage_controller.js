@@ -92,8 +92,21 @@ function pageDevice() {
     }
 }
 
+/** The Stage's "Back to the call": shown while a slide is on (layout presentation) */
+export function slideOffShown(state) {
+    return state?.stage?.layout === 'presentation' && state.stage.slide !== null && state.stage.slide !== undefined;
+}
+
+/**
+ * Share: the browser can, and "Screen share on the stage" is on (StageHostView `screenShare`; missing = an older
+ * answer, allowed as before); a screen already shared stays stoppable
+ */
+export function shareShown(canShare, sharing, state) {
+    return canShare && (state?.screenShare !== false || sharing);
+}
+
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'slideOff', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
 
     static values = {
         urls: Object,
@@ -855,6 +868,11 @@ export default class extends Controller {
         offAirAct(this);
     }
 
+    /** The Stage's way back from a slide to the call */
+    slideOff() {
+        this.act('slide_off');
+    }
+
     next() {
         this.act('next');
     }
@@ -956,6 +974,12 @@ export default class extends Controller {
         const hasSlides = (state.slides ?? []).length > 0;
         this.backTarget.hidden = !hasSlides;
         this.nextTarget.hidden = !hasSlides;
+
+        // The Stage: a slide on - "Back to the call"
+        if (this.hasSlideOffTarget) {
+            this.slideOffTarget.hidden = !slideOffShown(state);
+        }
+
         const suggesting = renderScenes(this, state);
 
         // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene. The
@@ -1054,8 +1078,10 @@ export default class extends Controller {
         this.drawBarButton(this.hideTarget, { off: !listed, label: listed ? 'hide' : (this.hidden ? 'show' : 'join'), tip: listed ? 'tip_hide' : (this.hidden ? 'tip_show' : 'tip_join') });
         this.drawBarButton(this.leaveTarget, { off: false, label: 'leave', tip: 'tip_leave' });
 
-        const canShare = this.publisher.canShare();
+        // The Stage shares a screen only with "Screen share on the stage" on (StageHostView `screenShare`); a screen
+        // shared already stays stoppable
         const sharing = this.publisher.has('screen');
+        const canShare = shareShown(this.publisher.canShare(), sharing, state);
         this.shareTarget.hidden = !canShare;
         this.drawBarButton(this.shareTarget, { off: false, on: sharing, label: sharing ? 'stop_share' : 'share', tip: sharing ? 'tip_stop_share' : 'tip_share' });
         this.shareNoteTarget.hidden = !canShare || !started;

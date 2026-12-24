@@ -21,8 +21,10 @@
                     <div class="mng-row-main mng-setting">
                         <div class="mng-setting-name">{{ (key ~ name ~ '.title')|trans }}</div>
                         <div class="mng-setting-value">
-                            {{- (key ~ (on ? 'is_on' : 'is_off'))|trans }}
+                            {#- no white space around the words: the value keeps line breaks (white-space: pre-line) #}
+                            {{- (key ~ (on ? 'is_on' : 'is_off'))|trans -}}
                             <span class="mng-row-sub">{{ (key ~ name ~ (on ? '.on' : '.off'))|trans }}</span>
+                            {#- -#}
                         </div>
                     </div>
                     <form method="post" action="{{ action }}">

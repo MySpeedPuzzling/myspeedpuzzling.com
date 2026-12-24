@@ -26255,6 +26255,7 @@ online_stage:
         off_air: "Take hosts off air"
         back: "Back"
         next: "Next"
+        slide_off: "Back to the call"
     me:
         start: "Start camera and microphone"
         join_co_host: "Join as co-host"

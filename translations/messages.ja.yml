@@ -25955,6 +25955,7 @@ online_stage:
         off_air: "主催者をオフエアにする"
         back: "前へ"
         next: "次へ"
+        slide_off: "通話に戻る"
     me:
         start: "カメラとマイクを開始"
         join_co_host: "2人目の主催者として参加"

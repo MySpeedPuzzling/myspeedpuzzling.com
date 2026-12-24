@@ -25991,6 +25991,7 @@ online_stage:
         off_air: "Stáhnout pořadatele z vysílání"
         back: "Zpět"
         next: "Další"
+        slide_off: "Zpět do hovoru"
     me:
         start: "Zapnout kameru a mikrofon"
         join_co_host: "Přidat se jako druhý pořadatel"
@@ -26138,7 +26139,7 @@ online_stage:
         turn_off: "Vypnout"
         spectators:
             title: "Pustit diváky"
-            "on": "Scénu se můžou dívat i lidé bez osobního odkazu."
+            "on": "Na scénu se můžou dívat i lidé bez osobního odkazu."
             "off": "Scénu vidí jen účastníci akce."
         broadcast:
             title: "Vysílání"

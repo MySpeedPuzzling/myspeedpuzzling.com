@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
@@ -53,6 +54,7 @@ final readonly class StageHostView
         private ClockInterface $clock,
         private StudioInviteRepository $studioInviteRepository,
         private TranslatorInterface $translator,
+        private OnlineStageSettingsRepository $stageSettingsRepository,
     ) {
     }
 
@@ -99,6 +101,8 @@ final readonly class StageHostView
                 'sharing' => $stage?->screen()?->equals($me) === true,
             ],
             'screenTaken' => $stage?->screen() !== null && $stage->screen()->equals($me) === false,
+            // "Screen share on the stage" (the event's switch, venue-parts.md §3 "As built: A0"): off = no Share button
+            'screenShare' => $this->stageSettingsRepository->switchesOf($competitionId)->stageScreenShare,
             'hostsOnAir' => count($onAir),
             // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
             // how long ago it was built - the page plays nobody by one too old

@@ -25991,6 +25991,7 @@ online_stage:
         off_air: "Gastgeber aus der Sendung nehmen"
         back: "Zurück"
         next: "Weiter"
+        slide_off: "Zurück zum Gespräch"
     me:
         start: "Kamera und Mikrofon starten"
         join_co_host: "Als zweiter Gastgeber beitreten"

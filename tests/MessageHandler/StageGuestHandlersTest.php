@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\StageGuestAnswer;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
@@ -99,6 +100,22 @@ final class StageGuestHandlersTest extends KernelTestCase
         // No host there: the Stage still shows the guest who stands on it (venue-parts.md §3 "As built: A0")
         self::assertTrue($stage['live']);
         self::assertSame([['participant', self::OLIVIA]], array_map(static fn (array $ref): array => [$ref['kind'], $ref['id'] ?? null], $stage['spotlight']));
+
+        // The answer of a page without a viewer (S's "Watch the stage", B's program): the guest stands there by the video
+        // id only - no participant or player id anywhere; nothing at all of a draft event
+        $views = self::getContainer()->get(OnlineStageView::class);
+        $competition = $this->entityManager->find(Competition::class, self::COMPETITION) ?? self::fail('no competition');
+        $whileDraft = $views->forPublic($this->day, $competition);
+        $competition->isDraft = false;
+        $public = $views->forPublic($this->day, $competition, StageKind::Stage);
+        self::assertNull($whileDraft, 'the fixture\'s draft event: no public stage');
+        self::assertNotNull($public);
+        self::assertSame([], $public['guests']);
+        self::assertCount(1, $public['spotlight']);
+        $publicJson = json_encode($public, JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString(self::OLIVIA, $publicJson);
+        self::assertStringNotContainsString('_player', $publicJson);
+        $competition->isDraft = true;
 
         // A double tap answers the same
         $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);

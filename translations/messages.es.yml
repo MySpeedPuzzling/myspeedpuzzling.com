@@ -25994,6 +25994,7 @@ online_stage:
         off_air: "Sacar a los anfitriones del aire"
         back: "Atrás"
         next: "Siguiente"
+        slide_off: "Volver a la llamada"
     me:
         start: "Encender cámara y micrófono"
         join_co_host: "Unirte como coanfitrión"

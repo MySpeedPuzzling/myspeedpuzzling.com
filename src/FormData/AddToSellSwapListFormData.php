@@ -10,13 +10,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class AddToSellSwapListFormData
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.listing_type')]
     public null|ListingType $listingType = null;
 
-    #[Assert\PositiveOrZero]
+    #[Assert\PositiveOrZero(message: 'form_message.price')]
     public null|float $price = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.puzzle_condition')]
     public null|PuzzleCondition $condition = null;
 
     #[Assert\Length(max: 500)]

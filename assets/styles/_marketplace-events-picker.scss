@@ -158,15 +158,6 @@ $event-offers-success-soft: #e8faf2;
     border-radius: .5rem;
 }
 
-.event-offers-picker-footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: .875rem;
-}
-
 // ---- The listing form field (templates/sell-swap/_event_fields.html.twig) ----
 
 .marketplace-events-form-check {

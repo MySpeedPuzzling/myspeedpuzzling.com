@@ -1,0 +1,20 @@
+{# The fields of an offer, the same when it is added (page and window) and when it is edited. Variables: those of the two parts below, form #}
+{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+
+<div data-controller="conditional-field" data-conditional-field-trigger-value="swap,free" data-conditional-field-hide-on-value="true">
+    {{ form_row(form.listingType) }}
+
+    <div data-conditional-field-target="conditionalElement">
+        {{ form_row(form.price) }}
+    </div>
+</div>
+
+{{ form_row(form.condition) }}
+
+{{ form_row(form.comment) }}
+
+{{ form_row(form.publishedOnMarketplace) }}
+
+{{ include('sell-swap/_event_fields.html.twig') }}
+
+{{ include('sell-swap/_listing_photo_picker.html.twig') }}

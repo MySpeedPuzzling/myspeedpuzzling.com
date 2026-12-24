@@ -5,6 +5,7 @@
 {% block title %}{{ 'sell_swap_list.edit_item.title'|trans }}{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {% include '_return_back_button.html.twig' with {fallbackUrl: cancelUrl, fallbackTitle: 'sell_swap_list.title'|trans} %}
 
     <div class="row justify-content-center">
@@ -36,40 +37,9 @@
 
                     {{ form_start(form) }}
 
-                    <div data-controller="conditional-field" data-conditional-field-trigger-value="swap,free" data-conditional-field-hide-on-value="true">
-                        <div class="mb-3">
-                            {{ form_row(form.listingType) }}
-                        </div>
+                    {{ include('sell-swap/_offer_fields.html.twig') }}
 
-                        <div class="mb-3" data-conditional-field-target="conditionalElement">
-                            {{ form_row(form.price) }}
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        {{ form_row(form.condition) }}
-                    </div>
-
-                    <div class="mb-3">
-                        {{ form_row(form.comment) }}
-                    </div>
-
-                    <div class="mb-4">
-                        {{ form_row(form.publishedOnMarketplace) }}
-                    </div>
-
-                    {{ include('sell-swap/_event_fields.html.twig') }}
-
-                    {{ include('sell-swap/_listing_photo_picker.html.twig') }}
-
-                    <div class="d-flex justify-content-between gap-2">
-                        <a href="{{ cancelUrl }}" class="btn btn-secondary">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary text-wrap">
-                            <i class="bi bi-check-lg me-1"></i>{{ 'forms.save'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
 
                     {{ form_end(form) }}
                 </div>

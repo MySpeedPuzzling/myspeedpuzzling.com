@@ -251,7 +251,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/what-to-solve-next?collections%5B0%5D=' . CollectionFixture::COLLECTION_STRIPE_TREFL);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('of 3 matching puzzles', (string) $browser->getResponse()->getContent());
-        self::assertCount(1, $crawler->filter('.puzzle-picker-filter-bar a[title="Remove this filter"]:contains("My Trefl Collection")'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-filter-bar .filter-pill--chosen:contains("My Trefl Collection")'));
     }
 
     public function testDisplayControlIsOfferedToSignedInViewersOnly(): void

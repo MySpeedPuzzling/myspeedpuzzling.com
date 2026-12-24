@@ -2,7 +2,8 @@
 
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
-and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database and the marketplace (2026-12-24).
+and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
+and "What should I solve next?" (2026-12-24).
 
 ## The rule
 
@@ -26,7 +27,11 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away.
-- A yes/no filter is a line with a switch (`switch: {id, model, on}`), the same one that is a whole pill in the row.
+- A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form
+  `{id, name, on}`), the same one that is a whole pill in the row.
+- **Filters that are the page's address without a Live component** ("What should I solve next?"): the sheet is a GET form
+  (`form`), its button sends it and stays in sight in the panel on a computer too, because nothing counts before that. A chosen
+  pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).
 - A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
   values are not in the page.

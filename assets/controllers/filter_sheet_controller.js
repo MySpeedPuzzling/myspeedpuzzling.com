@@ -193,6 +193,34 @@ export default class extends Controller {
     }
 
     /**
+     * The sheet is a form (the filters are the page's address) and it was sent: it closes, the next page comes
+     */
+    sent() {
+        if (this.isSheet()) {
+            this.offcanvas?.hide();
+        } else {
+            this.closePanel(false);
+        }
+    }
+
+    /**
+     * The browser refuses a number: it can point at the field only where it is seen, so its line opens
+     */
+    showInvalid(event) {
+        const part = event.target.closest('[data-filter-part]');
+
+        if (part === null || event.target.offsetParent !== null) {
+            return;
+        }
+
+        if (this.sheetTarget.classList.contains('is-one-part') && !part.classList.contains('is-only')) {
+            this.showPart('');
+        }
+
+        part.querySelector(':scope > .filter-line')?.setAttribute('aria-expanded', 'true');
+    }
+
+    /**
      * A line that opens a window (members only): a window lies under the sheet, so the sheet closes first
      */
     openWindow(event) {

@@ -55,7 +55,6 @@ final class LabelGuardTest extends TestCase
         'puzzle/pieces_hub.html.twig' => [1, self::LINK],
         'puzzle_detail.html.twig' => [2, self::LINK],
         'puzzle_intelligence/_macros.html.twig' => [4, self::LEVEL],
-        'puzzle_picker/_filter_bar.html.twig' => [2, self::COUNT . '; a chosen filter that is taken off'],
         'puzzle_picker/landing.html.twig' => [1, self::STEP],
         'puzzles.html.twig' => [2, self::LINK],
         'round_results.html.twig' => [1, self::ROUND],

@@ -10,9 +10,12 @@
       - show (string): the words of the button that closes it on a phone ("Show 128 puzzles")
       - clear (string): the Live action of "Clear all"
       - is_filtered (bool): something is on, "Clear all" can be used
+      - form ({action, hidden}): the filters are the page's address: a GET form that `show` sends, on a computer too - nothing
+        counts before that. `hidden`: name: value, null = left out. Then `clear_url` and `clear_words` instead of `clear`
 #}
 {%- set in_app = is_native_app() -%}
-<div class="{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom filter-sheet{{ in_app ? ' filter-sheet--app' }}{{ is_android() ? ' filter-sheet--android' }}"
+{%- set form = form|default(null) -%}
+<div class="{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom filter-sheet{{ form is not null ? ' filter-sheet--form' }}{{ in_app ? ' filter-sheet--app' }}{{ is_android() ? ' filter-sheet--android' }}"
      id="{{ id }}"
      tabindex="-1"
      aria-labelledby="{{ id }}-title"
@@ -26,14 +29,24 @@
         <button type="button" class="btn-close" data-action="filter-sheet#close" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
 
+    {% if form is not null -%}
+    <form method="get" action="{{ form.action }}" class="filter-sheet-form" data-turbo-frame="_top" data-action="invalid->filter-sheet#showInvalid:capture submit->filter-sheet#sent">
+        {% for name, value in form.hidden|filter(value => value is not null) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {%- endif %}
     <div class="filter-sheet-body" data-filter-sheet-target="body">
         {{ parts }}
     </div>
 
     <div class="filter-sheet-foot">
-        <button type="button" class="filter-clear" data-action="live#action" data-live-action-param="{{ clear }}"{{ is_filtered ? '' : ' disabled' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-        {#- No spinner: the count changes when the new one is there - a spinner popping in for a moment pushed the words
-            aside and showed as a thin line (tester report 2026-12-09, Android) -#}
-        <button type="button" class="btn btn-primary rounded-pill filter-sheet-show" data-action="filter-sheet#close" data-testid="filters-show">{{ show }}</button>
+        {% if form is not null %}
+            {% if is_filtered %}<a class="filter-clear" rel="nofollow" href="{{ clear_url }}">{{ clear_words }}</a>{% endif %}
+            <button type="submit" class="btn btn-primary rounded-pill filter-sheet-show" data-testid="filters-show">{{ show }}</button>
+        {% else %}
+            <button type="button" class="filter-clear" data-action="live#action" data-live-action-param="{{ clear }}"{{ is_filtered ? '' : ' disabled' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {#- No spinner: the count changes when the new one is there - a spinner popping in for a moment pushed the words
+                aside and showed as a thin line (tester report 2026-12-09, Android) -#}
+            <button type="button" class="btn btn-primary rounded-pill filter-sheet-show" data-action="filter-sheet#close" data-testid="filters-show">{{ show }}</button>
+        {% endif %}
     </div>
+    {% if form is not null %}</form>{% endif %}
 </div>

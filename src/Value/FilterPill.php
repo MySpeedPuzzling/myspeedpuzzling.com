@@ -21,6 +21,7 @@ readonly final class FilterPill
      * @param array<string, string> $parameters of the translation
      * @param null|string $level the difficulty level's own picture instead of the icon
      * @param null|string $flag a chosen country's code: its flag instead of the icon
+     * @param null|string $removeUrl where the filters are the page's address: the address without this choice, its × is a link
      */
     public function __construct(
         public string $key,
@@ -33,6 +34,7 @@ readonly final class FilterPill
         public bool $isName = false,
         public null|string $level = null,
         public null|string $flag = null,
+        public null|string $removeUrl = null,
     ) {
     }
 
@@ -53,7 +55,8 @@ readonly final class FilterPill
         null|string $value = null,
         null|string $level = null,
         null|string $flag = null,
+        null|string $removeUrl = null,
     ): self {
-        return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level, $flag);
+        return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level, $flag, $removeUrl);
     }
 }

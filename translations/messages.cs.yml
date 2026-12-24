@@ -6409,7 +6409,7 @@ live_results:
   table: "Stůl %number%"
   no_table: "Bez stolu"
   entrant_not_in_round: "%name% není v kole %round%."
-  leave_unsent: "Některé výsledky ještě nebyly odeslány. Přesto odejít? Zůstanou v tomto zařízení a odešlou se, až tuto stránku znovu otevřeš."
+  leave_unsent: "Některé výsledky ještě nebyly odeslány. Přesto odejít? Zůstanou v tomto zařízení a odešlou se, až tuto stránku znovu otevřete."
   stopwatch:
     running: "Běží"
     stopped: "Zastaveno"
@@ -6833,7 +6833,7 @@ results_desk:
       solo: "1 z %total% lidí ještě nemá čas: %names%.|%count% z %total% lidí ještě nemají čas: %names%.|%count% z %total% lidí ještě nemá čas: %names%."
       duo: "1 z %total% dvojic ještě nemá čas: %names%.|%count% z %total% dvojic ještě nemají čas: %names%.|%count% z %total% dvojic ještě nemá čas: %names%."
       team: "1 z %total% týmů ještě nemá čas: %names%.|%count% z %total% týmů ještě nemají čas: %names%.|%count% z %total% týmů ještě nemá čas: %names%."
-    missing_later: "Na seznamu se objeví, jakmile zadáš čas."
+    missing_later: "Na seznamu se objeví, jakmile zadáte čas."
     at_table: "%name% (stůl %table%)"
     more_names: "a 1 další|a %count% další|a %count% dalších"
     confirm_missing: "Zveřejnit %done% z %total%"
@@ -6940,7 +6940,7 @@ results_desk:
     preview_unfinished: "chybí %missing% → položeno %placed% z %pieces%"
     league_counts: "v lize se počítá jako %time%"
     league_counts_in: "v lize %league% se počítá jako %time%"
-    did_you_mean: "%placed% složeno = %missing% chybí. Myslíš %placed% chybějících?"
+    did_you_mean: "%placed% složeno = %missing% chybí. Myslíte %placed% chybějících?"
     did_you_mean_yes: "Ano, %placed% chybí"
   status:
     saving: "Ukládání…"
@@ -6990,7 +6990,7 @@ results_desk:
       balanced: "Rozdělit rovnoměrně podle výsledků"
       balanced_help: "U dvou kol: 1. do prvního kola, 2. a 3. do druhého, 4. do prvního a tak dále."
       by_source: "Podle kola, ze kterého pocházejí"
-      by_source_help: "Postupující z každého kola půjdou do kola, které pro něj vybereš."
+      by_source_help: "Postupující z každého kola půjdou do kola, které pro něj vyberete."
     map_label: "Kolo pro postupující z kola %round%"
     map_choose: "Vyberte kolo…"
     plan:
@@ -8074,8 +8074,6 @@ puzzle_picker:
     menu_label: "Co dál?"
     pick_from_collection: "Vybrat z této sbírky"
     filters:
-        button: "Filtry"
-        title: "Filtry"
         apply: "Vybrat puzzle"
         reset: "Zrušit filtry"
         guest_note: "Přihlas se a vybírej z vlastní sbírky a historie."
@@ -8087,7 +8085,6 @@ puzzle_picker:
             include_lent_out: "Včetně puzzlí, které jsem někomu půjčil/a"
             collections_label: "Jen tyto sbírky"
             collections_note: "Nic nezaškrtnuto = celá polička."
-            collections_locked: "Výběr z konkrétních sbírek – pro členy."
         solved:
             count_toggle: "Omezit počet složení"
             label: "Moje historie"
@@ -8140,7 +8137,6 @@ puzzle_picker:
             engine_personal: "Podle tvého předpokládaného času na každé puzzle."
             engine_community: "Podle průměrného sólo času komunity."
         insights:
-            label: "Statistiky (pro členy)"
             difficulty_note: "Obtížnost mají jen puzzle s dostatkem dat – tento filtr výběr hodně zúží."
             gap:
                 label: "V porovnání s mojí predikcí"
@@ -8193,7 +8189,6 @@ puzzle_picker:
             few: "Málo výsledků (≤ %count%)"
             rated: "Hodnocené (%count%+ složení)"
             popular: "Oblíbené (%count%+ složení)"
-        remove: "Odebrat tento filtr"
         predicted_max: "Do %minutes% min"
         gap:
             slower: "Pomalejší než predikce"

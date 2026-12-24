@@ -1582,6 +1582,72 @@ nobody in the event saw them. Jan: the control room brings people to **the parti
   (the row ended, the tile back to Bring), on the stage, on the stage unseen and full from a rewritten state answer (a
   guest standing needs a phone in the hall), German at 390 px.
 
+### Stage (A) and Broadcast (B): the model from 2026-12-24
+
+The design of record for what follows is the Stage and Broadcast design (2026-12-24, builders' copy). (A) Stage = a
+Meet-like room of the event day, joining it is going on air; (B) Broadcast = the pro show with scenes, the Live wall,
+overlays and the program page for OBS, off until an organiser turns it on. Nothing is recorded, exported or streamed
+by us. Both are two states of one day: `online_stage.kind` = `stage` | `broadcast`. The sections below are written by
+the PR that builds each part; the stubs say who fills them.
+
+### Spike: two RealtimeKit meetings on one page (PR A0, 2026-12-24)
+
+**Result: go.** One page can be in the hall and in a second meeting (the public stage meeting
+`stage:{competitionId}:{day}`) at the same time, and publish the same camera into both.
+
+How it was measured: our SDK 2.2.0 built through `realtimekit-navigator-loader.js`, our own adapter
+(`realtimekit_session.js` `joinRoom()`) called twice on one page, the dev app (`msp-spike-test`), headless Chrome on the
+Mac with fake camera and microphone, four browsers: a host (1080p camera) and a guest (390×844 window, iPhone user
+agent, 640×360 camera, `limitCamera()` as the Lounge camera) each in both meetings, a host-role watcher in the hall only,
+a hidden `viewer` in the stage meeting only. Runs of 90-160 s, one after another.
+
+| What | Hall only | Hall + stage meeting |
+|---|---|---|
+| Guest (phone-sized) CPU, whole browser, median | 8 % | 12 % |
+| Guest memory (RSS of the browser, max) / JS heap | 1,054 MB / 10 MB | 1,136 MB / 12 MB (+82 MB / +2 MB) |
+| Guest upload (both layers) | 567 kbit/s | 1,098 kbit/s (exactly twice) |
+| Host CPU, 1080p into both | 26 % | 165 % |
+| Host CPU, the stage copy held to 720p (`limitCamera({1280, 720})` on the stage session only) | - | 45-65 % |
+
+- **Both meetings work at once**: the hall watcher saw the host at 1920×1080 and the guest, the hidden viewer of the
+  stage meeting saw both, each meeting with its own peer connections (2 per meeting).
+- **Leave and rejoin one meeting without the other**: the guest left the stage meeting at 75 s and joined it again at
+  117 s. The hall watcher kept receiving the guest's camera the whole time (no gap); the stage viewer got the guest back
+  on the rejoin. Each session publishes its own clone of the page's track (`track_copies.js`), so `leave()` of one stops
+  only its clone.
+- **Hidden viewers are billed**: the stage meeting's session reported `minutes_consumed` 8.2394 = host 2.9566 + guest
+  2.2912 + the hidden `viewer` 2.9916 (RealtimeKit `GET /sessions/{id}/participants`). So a hidden viewer counts in the
+  consumed minutes like any participant, as §6.2 of the design assumed. (The `meeting_id` filter of `GET /sessions`
+  returned the app's sessions of every meeting.)
+- **For S (spectators) to check on real devices**: with two meetings, receivers in **both** meetings saw the host's
+  camera drop from the large to the small layer for about 10 s several times (hall watcher at 116 and 146 s, spectator at
+  43, 73 and 103 s); the hall-only run never did. Whether the cause is the host's CPU (two 1080p encodes) or the
+  module-level maps of `realtimekit_layers.js` (`rooms`, `senders`, one per page, not per meeting) is not known. The
+  720p stage copy (design §6.1) is the first thing to try; it also takes the host's CPU from 165 % to about 55 %.
+- **Caveats**: a desktop CPU without throttling, not a phone - a real iPhone and Android walk stays for S on the
+  sandbox. The fake camera sent 1080p at about 1.0 Mbit/s, not our 2.5 Mbit/s cap (`cameraLayers()`), so a real host's
+  upload into both meetings is up to 2 × 2.65 Mbit/s at 1080p, or 2.65 + 0.6 Mbit/s with the 720p copy (its bitrate
+  is the Lounge's 450 kbit/s + 150). Audio was published into both meetings but not checked at a receiver.
+
+### As built: A0 - foundation (2026-12-24, branch `online-stage-foundation`)
+
+(Filled by PR A0 below.)
+
+### As built: A - Stage
+
+(Stub: PR A1 + A2 write here - the stage window of guests, `voices`, `audience`, the page's call layout, "Hear the
+stage", "Listen to the Lounge".)
+
+### As built: S - Spectators
+
+(Stub: PR S writes here - `online_stage_watch`, its gate, `OnlinePeople::forStageWatch()`, the body of
+`assets/online/stage_public_room.js`, the redirects of `online_watch`.)
+
+### As built: B - Broadcast
+
+(Stub: PRs B1-B3 write here - the director page, the program page, "Watch the broadcast", the wall's consent rule, the
+commentator seats.)
+
 ## 4. Part F - lounge, chat, tables, moderation
 
 ### Who gets in

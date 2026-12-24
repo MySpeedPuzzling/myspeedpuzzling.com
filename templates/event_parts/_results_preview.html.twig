@@ -2,7 +2,9 @@
     The top 3 of a finished round with "All results" (docs/features/events-page/detail-pages.md "Results on the event
     page"): on an event or edition page with two or more rounds its latest finished round, on a series page the latest
     finished edition's. Variables: preview (RoundResultsPreview), title_id (string - the heading's id), heading ('h2' or
-    'h3' - inside the event page's Results block), with_event_name (bool, optional - the series page says which edition).
+    'h3' - inside the event page's Results block), with_event_name (bool, optional - the series page says which edition:
+    "Season One · Sprint 3", as in its Next card and its lines. No round has its colour on that page, so the name has none
+    here either; on an event page the coloured name is the same as in the rounds below).
 
     The rows are the round results page's first rows and are drawn by its own partials: player times by
     round_results/_player_times.html.twig (private players masked, anonymous teams + claim buttons; places only where the
@@ -15,8 +17,11 @@
     {%- set heading = heading|default('h2') %}
     <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
     <p class="ev-results-preview-of">
-        {%- if with_event_name|default(false) and preview.eventName %}<span class="ev-results-preview-event">{{ preview.eventName }}</span>{% endif -%}
-        {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
+        {%- if with_event_name|default(false) and preview.eventName -%}
+            <span class="facts-line"><span class="ev-results-preview-event">{{ preview.eventName }}</span><span data-results-preview-round><span class="facts-dot">·</span>{{ round.name }}</span></span>
+        {%- else -%}
+            {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
+        {%- endif -%}
     </p>
     {% if preview.isOfficial %}{% set explained = false %}{% for ranking in preview.rankings %}{% if ranking.division is not null or ranking.withoutDivision %}
         <h4 class="ev-results-preview-division" data-results-preview-division="{{ ranking.division is not null ? ranking.division.id : 'none' }}">{{ ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans }}</h4>{% endif %}

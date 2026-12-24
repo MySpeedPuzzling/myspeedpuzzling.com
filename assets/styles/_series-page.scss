@@ -20,6 +20,11 @@
     }
 }
 
+// Whatever comes after the latest results: the Next card and the filters are no .ev-detail-section
+.ev-detail-series .ev-results-preview + * {
+    margin-top: 1.75rem;
+}
+
 // The organiser's sections sit between Upcoming and Past
 .ev-detail-series [data-page-sections] {
     margin-top: 1.75rem;

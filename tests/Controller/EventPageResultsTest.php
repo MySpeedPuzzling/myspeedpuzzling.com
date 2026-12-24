@@ -106,6 +106,9 @@ final class EventPageResultsTest extends WebTestCase
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $edition->filter('[data-event-results-inline]')->text());
         $series = $this->get($browser, '/en/series/' . $slugs['series_slug']);
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $series->filter('[data-results-preview]')->text());
+        // The round in plain words, as in the page's other lines: no round has its colour there
+        self::assertCount(1, $series->filter('[data-results-preview-round]'));
+        self::assertCount(0, $series->filter('[data-results-preview] .ev-round-name'));
     }
 
     public function testSeveralRoundsOfferFinalStandingsAndTheLatestRoundsTopThreeFirst(): void

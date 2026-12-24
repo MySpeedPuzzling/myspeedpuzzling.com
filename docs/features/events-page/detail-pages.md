@@ -436,7 +436,7 @@ once the round has results.** Leagues are unchanged.
   puzzle's list - drawn by `_player_times.html.twig` (places only where the organizer's results rank them; times
   players logged have none, as on the round page). The timeline folding stays.
 - **Series page** (`SeriesPodiumResolver`): the latest finished edition's top 3 on top (above the Next card), named by
-  the edition and its round, "All results" leading to the round's results page - only on a public series, only a
+  the edition and its round in plain words ("Season One · Sprint 3", as in the Next card and the lines), "All results" leading to the round's results page - only on a public series, only a
   public edition (never a draft or one waiting for approval, which its team sees there too), picked from the
   occurrences' per-round `hasResults` so a series without results reads nothing. Its past lines' "Results" tag is a
   link (`_archive_line.html.twig` `results_link`, also on the organization page's past lines): to the line's page

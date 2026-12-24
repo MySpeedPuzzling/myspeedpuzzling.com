@@ -389,7 +389,8 @@ first line; what it sums up stays seen while closed: quiet words (`note`), a bar
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
 sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:
 those say "still loading". The words invite ("Which puzzle would you love to have?"), they never say "empty". Somebody else's
-list says one sentence, no button. `_nothing_here.html.twig`.
+list says one sentence, no button. Where other lists follow on the same page the drawing is one row (`short`).
+`_nothing_here.html.twig`.
 
 A filter or a search that leaves nothing says so with one row only, so the button stays above the keyboard: "Nobody fits all
 3 filters" with "Clear all" (the filters, never the typed words or the order), "Nothing found for “…”" with one hint and the way

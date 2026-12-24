@@ -19,7 +19,4 @@
 {{ form_row(form.shippingCost) }}
 
 {{ form_row(form.contactInfo) }}
-<div class="alert alert-warning small">
-    <i class="bi bi-exclamation-triangle me-1"></i>
-    {{ 'sell_swap_list.settings.contact_info_warning'|trans }}
-</div>
+{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'sell_swap_list.settings.contact_info_warning'|trans}, with_context = false) }}

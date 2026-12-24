@@ -2590,7 +2590,6 @@ xp:
         meta_title: "My XP history"
         title: "My XP history"
         subtitle: "Every point, accounted for: each solve with every line of its XP, newest changes first."
-        empty: "No XP yet — your first solve changes that."
         note: "Wondering about a line?"
     launch_modal:
         title: "Your puzzling history has a level"
@@ -8280,7 +8279,6 @@ email_preferences:
 account_activity:
     title: "Recent account activity"
     description: "The last 50 security events on your account — sign-ins, failed attempts, and password changes."
-    no_events: "No account activity recorded yet."
     footer_hint: "Seeing a sign-in you don't recognize? Change your password right away."
     column_event: "Event"
     column_when: "When"
@@ -11664,7 +11662,6 @@ karma:
         title: "What did I get my karma for?"
         total_label: "karma"
         breakdown_label: "Your karma by kind"
-        empty: "No karma yet. Add a puzzle with its EAN, or suggest a fix to one - each accepted contribution is 1 karma."
         what_counts: "What counts"
         undated: "Earlier"
         not_counted: "not counted"
@@ -19479,9 +19476,7 @@ artists:
         brands_title: "Published by"
         all_puzzles: "Puzzles with pictures by %name%"
         pieces_label: "Filter by piece count"
-        no_puzzles: "No puzzle in our database names this artist yet."
-        no_puzzles_pieces: "No puzzle of this piece count."
-        show_all: "Show all puzzles"
+        no_puzzles: "No puzzle in our database names this artist yet"
         about_pages: "Is this your page? About artist pages"
     for_artists:
         meta:
@@ -23389,7 +23384,6 @@ result_comments:
     mine:
         title: "Your comments"
         intro: "Every comment you wrote on other players' results. You can delete any of them here - also while comments are hidden for you."
-        empty: "You haven't written any comments yet."
         on_result: "On a finish of %puzzle% (%date%)"
         unavailable: "On a result you can no longer see"
         reply: "Your reply"
@@ -23530,7 +23524,6 @@ puzzle_qa:
         asked_intro: "Questions about puzzles you solved, sent to you in the last 30 days - the ones you put off too. Your answers are under \"What you wrote\"."
         asked_empty: "No questions for you from the last 30 days."
         own_title: "What you wrote"
-        empty: "You haven't asked a question, answered one or added a tip yet."
         open: "Open"
         kind:
             question: "Your question about"
@@ -26871,6 +26864,21 @@ nothing_here:
         title: "Your teams will be here"
         text: "Add a time with two or more co-puzzlers."
     gallery: "Your photos will be here"
+    comments:
+        title: "Your comments will be here"
+        text: "Write one under somebody's result."
+        button: "See the latest times"
+    questions:
+        title: "Your questions and tips will be here"
+        text: "Ask or share a tip on a puzzle's page."
+    xp:
+        title: "Your XP will be here"
+        text: "You get it for the puzzles you finish."
+    karma:
+        title: "Your karma will be here"
+        text: "Add a puzzle with its EAN or suggest a fix. Each accepted one is 1 karma."
+    sign_ins: "Sign-ins to your account will be here"
+    no_more: "Nothing more here."
     finish_photos:
         title: "Photos of your finished puzzles will be here"
         text: "Add a photo to a result first."

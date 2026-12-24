@@ -2081,7 +2081,6 @@ xp:
         meta_title: "Mi historial de XP"
         title: "Mi historial de XP"
         subtitle: "Cada punto, contabilizado — tu registro completo de XP."
-        empty: "Aún no hay XP — tu primera resolución lo cambiará."
         note: "¿Te intriga alguna línea?"
         deleted_solve_title: "Resolución eliminada"
         relax: "Relax"
@@ -7783,7 +7782,6 @@ email_preferences:
 account_activity:
     title: "Actividad reciente de la cuenta"
     description: "Los últimos 50 eventos de seguridad de tu cuenta: inicios de sesión, intentos fallidos y cambios de contraseña."
-    no_events: "Todavía no hay actividad registrada en la cuenta."
     footer_hint: "¿Ves un inicio de sesión que no reconoces? Cambia tu contraseña de inmediato."
     column_event: "Evento"
     column_when: "Cuándo"
@@ -11419,7 +11417,6 @@ karma:
         title: "¿Por qué he recibido mi karma?"
         total_label: "karma"
         breakdown_label: "Tu karma por tipo"
-        empty: "Aún no tienes karma. Añade un puzzle con su EAN o sugiere una corrección: cada contribución aceptada vale 1 de karma."
         what_counts: "Qué cuenta"
         undated: "Antes"
         not_counted: "no contabilizado"
@@ -19226,9 +19223,7 @@ artists:
         brands_title: "Publicado por"
         all_puzzles: "Puzles con imágenes de %name%"
         pieces_label: "Filtrar por número de piezas"
-        no_puzzles: "Todavía ningún puzle de nuestra base de datos menciona a este artista."
-        no_puzzles_pieces: "Ningún puzle con este número de piezas."
-        show_all: "Ver todos los puzles"
+        no_puzzles: "Todavía ningún puzle de nuestra base de datos menciona a este artista"
         about_pages: "¿Es tu página? Sobre las páginas de artista"
     for_artists:
         meta:
@@ -23132,7 +23127,6 @@ result_comments:
   mine:
     title: "Tus comentarios"
     intro: "Todos los comentarios que escribiste en resultados de otros. Puedes eliminar cualquiera aquí, también mientras tienes los comentarios ocultos."
-    empty: "Todavía no has escrito ningún comentario."
     on_result: "En un resultado de %puzzle% (%date%)"
     unavailable: "En un resultado que ya no puedes ver"
     reply: "Tu respuesta"
@@ -23273,7 +23267,6 @@ puzzle_qa:
         asked_intro: "Preguntas sobre puzzles que has completado, enviadas en los últimos 30 días, también las que dejaste para luego. Tus respuestas están en «Lo que escribiste»."
         asked_empty: "No hay preguntas para ti de los últimos 30 días."
         own_title: "Lo que escribiste"
-        empty: "Todavía no has hecho ninguna pregunta, ni respondido ninguna, ni añadido un consejo."
         open: "Abrir"
         kind:
             question: "Tu pregunta sobre"
@@ -26610,6 +26603,21 @@ nothing_here:
         title: "Aquí estarán tus equipos"
         text: "Añade un tiempo con dos o más co-puzzleros."
     gallery: "Aquí estarán tus fotos"
+    comments:
+        title: "Aquí estarán tus comentarios"
+        text: "Escribe uno en el resultado de alguien."
+        button: "Ver los últimos tiempos"
+    questions:
+        title: "Aquí estarán tus preguntas y consejos"
+        text: "Pregunta o comparte un consejo en la página de un puzzle."
+    xp:
+        title: "Aquí estarán tus XP"
+        text: "Los consigues con los puzzles que terminas."
+    karma:
+        title: "Aquí estará tu karma"
+        text: "Añade un puzzle con su EAN o sugiere una corrección. Cada contribución aceptada vale 1 de karma."
+    sign_ins: "Aquí estarán los inicios de sesión de tu cuenta"
+    no_more: "No hay nada más aquí."
     finish_photos:
         title: "Aquí estarán las fotos de tus puzzles terminados"
         text: "Primero añade una foto a un resultado."

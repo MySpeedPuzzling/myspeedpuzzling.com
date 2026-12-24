@@ -2115,7 +2115,6 @@ xp:
         meta_title: "Moje XP historie"
         title: "Moje XP historie"
         subtitle: "Každý bod má své místo — kompletní přehled tvých XP."
-        empty: "Zatím žádné XP — tvoje první složení to změní."
         note: "Vrtá ti hlavou některý řádek?"
         deleted_solve_title: "Smazané složení"
         relax: "Relax"
@@ -7848,7 +7847,6 @@ email_preferences:
 account_activity:
     title: "Nedávná aktivita na účtu"
     description: "Posledních 50 bezpečnostních událostí na tvém účtu — přihlášení, neúspěšné pokusy a změny hesla."
-    no_events: "Zatím není zaznamenaná žádná aktivita na účtu."
     footer_hint: "Vidíš přihlášení, které nepoznáváš? Ihned si změň heslo."
     column_event: "Událost"
     column_when: "Kdy"
@@ -11418,7 +11416,6 @@ karma:
         title: "Za co mám karmu?"
         total_label: "karma"
         breakdown_label: "Tvoje karma podle druhu"
-        empty: "Zatím žádná karma. Přidej puzzle s jeho EAN kódem, nebo navrhni opravu – každý přijatý příspěvek je 1 bod karmy."
         what_counts: "Co se počítá"
         undated: "Dříve"
         not_counted: "nezapočítáno"
@@ -19222,9 +19219,7 @@ artists:
         brands_title: "Vydali"
         all_puzzles: "Puzzle s obrázky od autora %name%"
         pieces_label: "Filtrovat podle počtu dílků"
-        no_puzzles: "Zatím žádné puzzle v naší databázi neuvádí tohoto autora."
-        no_puzzles_pieces: "Žádné puzzle s tímto počtem dílků."
-        show_all: "Zobrazit všechna puzzle"
+        no_puzzles: "Zatím žádné puzzle v naší databázi neuvádí tohoto autora"
         about_pages: "Je to tvoje stránka? O stránkách autorů"
     for_artists:
         meta:
@@ -23129,7 +23124,6 @@ result_comments:
   mine:
     title: "Tvoje komentáře"
     intro: "Všechny komentáře, které jsi napsal(a) k výsledkům ostatních. Kterýkoli tu můžeš smazat - i když máš komentáře skryté."
-    empty: "Zatím jsi nenapsal(a) žádný komentář."
     on_result: "Ke složení puzzle %puzzle% (%date%)"
     unavailable: "K výsledku, který už nevidíš"
     reply: "Tvoje odpověď"
@@ -23270,7 +23264,6 @@ puzzle_qa:
         asked_intro: "Otázky k puzzle, která jsi složil(a), poslané ti za posledních 30 dní - i ty, které jsi odložil(a). Tvoje odpovědi najdeš v části „Co jsi napsal(a)“."
         asked_empty: "Za posledních 30 dní pro tebe nejsou žádné otázky."
         own_title: "Co jsi napsal(a)"
-        empty: "Zatím ses na nic nezeptal(a), nic jsi neodpověděl(a) ani nepřidal(a) tip."
         open: "Otevřít"
         kind:
             question: "Tvoje otázka k"
@@ -26607,6 +26600,21 @@ nothing_here:
         title: "Tady budou tvoje týmy"
         text: "Přidej čas se dvěma nebo více spolupuzzlery."
     gallery: "Tady budou tvoje fotky"
+    comments:
+        title: "Tady budou tvoje komentáře"
+        text: "Napiš nějaký k výsledku někoho jiného."
+        button: "Podívat se na nejnovější časy"
+    questions:
+        title: "Tady budou tvoje otázky a tipy"
+        text: "Zeptej se nebo přidej tip na stránce puzzle."
+    xp:
+        title: "Tady budou tvoje XP"
+        text: "Získáš je za puzzle, která složíš."
+    karma:
+        title: "Tady bude tvoje karma"
+        text: "Přidej puzzle s jeho EAN kódem nebo navrhni opravu. Za každý přijatý příspěvek je 1 bod karmy."
+    sign_ins: "Tady budou přihlášení k tvému účtu"
+    no_more: "Nic dalšího tu není."
     finish_photos:
         title: "Tady budou fotky tvých složených puzzle"
         text: "Nejdřív přidej fotku k výsledku."

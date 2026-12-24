@@ -10,9 +10,7 @@
             <p class="page-intro">{{ 'account_activity.description'|trans }}</p>
 
             {% if events is empty %}
-                <div class="card card-body my-3">
-                    <p class="text-muted mb-0">{{ 'account_activity.no_events'|trans }}</p>
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'results', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
             {% else %}
                 <div class="card my-3">
                     <div class="table-responsive">

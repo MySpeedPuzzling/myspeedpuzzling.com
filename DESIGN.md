@@ -389,7 +389,8 @@ A filter or a search that leaves nothing says so with one row only, so the butto
 back. Both at once: "Clear all", and "Clear the search" underlined. `_nothing_found.html.twig`.
 
 A small part of a page (comments, photos, a day of the calendar, the bell) says one quiet line with its icon, no drawing, no box:
-`_status_line.html.twig`. A link in it only when the way on is not already beside it.
+`_status_line.html.twig`. A link in it only when the way on is not already beside it. A later page
+whose entries are all gone says it the same way: "Nothing more here."
 
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.

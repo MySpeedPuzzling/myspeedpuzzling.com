@@ -344,6 +344,7 @@ filters:
     more_than: "More than %count%"
     text_search_placeholder: "Puzzle name or code..."
     clear_search: "Clear the search"
+    first_tries: "First tries"
     nothing_found: "No puzzle found"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"

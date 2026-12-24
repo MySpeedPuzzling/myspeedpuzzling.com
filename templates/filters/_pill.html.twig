@@ -1,0 +1,14 @@
+{# One yes/no filter of the row (_bar.html.twig). The whole pill is the switch, so its × is a drawing, not a second button #}
+<button
+    type="button"
+    id="filter-{{ pill.key }}"
+    class="filter-pill"
+    aria-pressed="{{ pill.isOn ? 'true' : 'false' }}"
+    data-action="live#action"
+    data-live-action-param="{{ action }}"
+    data-live-filter-param="{{ pill.key }}"
+>
+    {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
+    <span>{{ pill.label|trans }}</span>
+    {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
+</button>

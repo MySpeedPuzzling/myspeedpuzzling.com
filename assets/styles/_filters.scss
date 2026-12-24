@@ -1,0 +1,100 @@
+// The filters above a list, each a pill (templates/filters/_bar.html.twig, docs/design-system/filters.md). One line that
+// slides sideways on a phone, wrapping lines on a computer.
+
+.filter-bar {
+    display: flex;
+    gap: .4rem;
+    // Room for the touch area and the focus ring: a sliding row cuts what stands out
+    margin-block: -5px;
+    padding-block: 5px;
+
+    @include media-breakpoint-down(md) {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        flex-wrap: wrap;
+        row-gap: .6rem;
+    }
+}
+
+.filter-pill {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .35rem;
+    min-height: 36px;
+    padding: 0 .75rem 0 .65rem;
+    border: 1px solid $edge;
+    border-radius: 50rem;
+    background: $white;
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.2;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    @include transition(background-color .15s ease, border-color .15s ease);
+
+    // 44 px to the finger
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
+    }
+
+    > .own-icon {
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    > .bi {
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    > .filter-pill-x {
+        margin-left: .1rem;
+        font-size: 12px;
+    }
+
+    > .filter-pill-lock {
+        color: $text-soft;
+        font-size: 12px;
+    }
+
+    &:hover {
+        border-color: $gray-500;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    &[aria-pressed="true"] {
+        border-color: mix($primary, $white, 50%);
+        background: $primary-tint;
+    }
+}
+
+// The Android app: Material's chips, 48 dp to touch
+.filter-bar--android {
+    margin-block: -7px;
+    padding-block: 7px;
+
+    .filter-pill {
+        border-radius: 8px;
+
+        &::after {
+            inset: -7px 0;
+        }
+    }
+}

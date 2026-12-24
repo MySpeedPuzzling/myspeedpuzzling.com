@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\ConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\NotConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\CompetitionRoundInfo;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -18,6 +19,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 #[AsLiveComponent]
@@ -28,11 +30,14 @@ final class CompetitionParticipants
     #[LiveProp]
     public string $competitionId = '';
 
+    private const string FILTER_FIRST_TRIES = 'first_tries';
+
     /** @var array<string> */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'rounds'))]
     public array $roundsFilter = [];
 
-    #[LiveProp(writable: true)]
+    /** For members: dropped for everybody else, whatever a request or an address carries */
+    #[LiveProp(writable: true, url: new UrlMapping(as: self::FILTER_FIRST_TRIES))]
     public bool $firstTryOnly = false;
 
     /**
@@ -71,6 +76,14 @@ final class CompetitionParticipants
         $this->competitionRounds = $this->getCompetitionRounds->hasParticipantsAssignedToRounds($this->competitionId)
             ? $this->getCompetitionRounds->ofCompetition($this->competitionId)
             : [];
+
+        // Both filters also come from the address
+        $this->roundsFilter = array_values(array_intersect($this->roundsFilter, array_keys($this->competitionRounds)));
+
+        if ($this->isMember() === false) {
+            $this->firstTryOnly = false;
+        }
+
         $this->participantsRounds = $this->getCompetitionRounds->forAllCompetitionParticipants($this->competitionId, $this->roundsFilter);
         $this->connectedParticipants = $this->getCompetitionParticipants->getConnectedParticipants(
             $this->competitionId,
@@ -97,15 +110,27 @@ final class CompetitionParticipants
         }
     }
 
-    public function getActiveFiltersCount(): int
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
     {
-        $count = 0;
-
-        if ($this->firstTryOnly !== false) {
-            $count++;
+        if ($filter === self::FILTER_FIRST_TRIES) {
+            $this->firstTryOnly = !$this->firstTryOnly;
         }
+    }
 
-        return $count;
+    /**
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        return [
+            new FilterPill(self::FILTER_FIRST_TRIES, 'first', 'filters.first_tries', $this->firstTryOnly),
+        ];
+    }
+
+    public function isMember(): bool
+    {
+        return $this->retrieveLoggedUserProfile->getProfile()?->activeMembership === true;
     }
 
     public function getChart(): Chart

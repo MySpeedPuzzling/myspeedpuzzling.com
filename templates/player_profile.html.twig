@@ -345,12 +345,12 @@
                                class="d-flex align-items-center gap-2 text-decoration-none">
                                 {{ include('_player_avatar.html.twig', {
                                     player_id: supporter.player_id,
-                                    name: supporter.player_name ?? 'Secret Puzzler',
+                                    name: player_display_name(supporter.player_name, supporter.player_code),
                                     avatar: supporter.player_avatar,
                                     country_code: null,
                                     size: 'sm',
                                 }, with_context = false) }}
-                                <small class="text-body">{{ supporter.player_name ?? 'Secret Puzzler' }}</small>
+                                <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>
                             </a>
                         {% endfor %}
                     </div>

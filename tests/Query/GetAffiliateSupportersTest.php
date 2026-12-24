@@ -64,7 +64,8 @@ final class GetAffiliateSupportersTest extends KernelTestCase
         );
 
         $result = $this->getAffiliateSupporters->byPlayerId(PlayerFixture::PLAYER_REGULAR);
-        self::assertSame([PlayerFixture::PLAYER_PRIVATE], array_column($result['public_supporters'], 'player_id'));
+        // The code is the name of a player without one (#PLAYER2)
+        self::assertSame([PlayerFixture::PLAYER_PRIVATE => 'player2'], array_column($result['public_supporters'], 'player_code', 'player_id'));
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
         $result = $this->getAffiliateSupporters->byPlayerId(PlayerFixture::PLAYER_REGULAR);

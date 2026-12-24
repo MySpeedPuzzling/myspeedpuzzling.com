@@ -245,6 +245,19 @@
     display: none;
 }
 
+// A browser without :has() cannot hide it: there the words stand alone, so nothing is left when they are hidden
+@supports not selector(:has(*)) {
+    .notice-by-script > .notice.is-inside {
+        margin: 0;
+        padding: 0;
+        background: none;
+
+        > .notice-icon {
+            display: none;
+        }
+    }
+}
+
 // Codes to write down: they are read one by one, so each has its own line
 .notice-codes {
     margin: .5rem 0 0;

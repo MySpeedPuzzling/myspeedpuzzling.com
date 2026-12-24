@@ -1,10 +1,11 @@
 {#
     What a visitor can do with an event's collection: add to it (or say "I'm going" first, where attendees add), and let the
-    Puzzle Picker choose. Variables: collection (EventCollectionView), total, size (the buttons' class).
+    Puzzle Picker choose. Never solid: the one solid button of an event's page is in its header.
+    Variables: collection (EventCollectionView), total, size (the buttons' class).
 #}
 {% set home = collection.home %}
 {% if collection.offersAdding %}
-    <a class="btn {{ collection.canAdd ? 'btn-primary' : 'btn-outline-primary' }} {{ size|default('') }}" href="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" rel="nofollow"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_collection.add.button'|trans }}</a>
+    <a class="btn btn-outline-primary {{ size|default('') }}" href="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" rel="nofollow"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_collection.add.button'|trans }}</a>
 {% endif %}
 {% if total > 1 %}
     {# A signed-in draw carries its seed from the start: without one it is redirected to it, which the apps render twice #}

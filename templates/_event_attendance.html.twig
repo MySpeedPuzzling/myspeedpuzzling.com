@@ -48,7 +48,8 @@
         </button>
     </form>
 {% elseif attendance.pendingRequestParticipantName is null and attendance.claimCandidate is null %}
-    <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-primary">
+    {# The header's "I'm going" is the page's one solid button (event_parts/_going_action.html.twig) #}
+    <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-primary">
         <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.im_going'|trans }}
     </a>
 {% endif %}

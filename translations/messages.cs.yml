@@ -26698,6 +26698,21 @@ extra_time:
   desk_unmark: "Odebrat označení prodloužení"
   desk_none: "Bez prodloužení"
 online_broadcast:
+    program:
+        title: "Program pro OBS"
+        help: "Přidejte tento odkaz do OBS jako zdroj prohlížeče, 1920 × 1080, a z OBS vysílejte na YouTube. Nic nenahráváme a nic nevysíláme."
+        no_link: "Zatím žádný odkaz."
+        has_link: "Odkaz je vytvořený. Zobrazí se jen jednou: pokud se ztratí, vytvořte nový."
+        make: "Vytvořit odkaz"
+        make_new: "Vytvořit nový odkaz"
+        confirm_new: "Vytvořit nový odkaz? Starý přestane hned fungovat, OBS bude potřebovat nový."
+        shown_once: "Zobrazený jen teď - zkopírujte ho do OBS."
+        copy: "Kopírovat"
+        copied: "Zkopírováno"
+        connected: "Otevřené stránky programu: %count%"
+        cameras: "Kamery u puzzlí, které program smí ukázat: %count% z %total% (jen ti, kdo souhlasili po zapnutí vysílání)"
+        page_title: "Program"
+        gone_title: "Tento odkaz na program už nefunguje"
     title: "Vysílání"
     tabs_label: "Scéna a vysílání"
     off:

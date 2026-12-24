@@ -159,10 +159,12 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         $stageGuest = $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(self::GUEST_TOKEN));
         self::assertSame(LiveVideoScope::stage($today)->value, $stageGuest->room);
         self::assertStringStartsWith('p:', $stageGuest->identity);
-        $program = $keys->program($round, ['*', 'h:abc']);
+        $program = $keys->program($round, ['*', 'h:abc'], str_repeat('a', 64), $round->startsAt);
         self::assertSame($hall, $program->room, 'the program watches the hall');
         self::assertNotContains('*', $program->voices, 'the program hears only whom it is told, never everybody');
         self::assertStringStartsWith('s:', $program->identity);
+        self::assertSame(LiveVideoKeys::programIdentity(str_repeat('a', 64)), $program->identity, 'one id per program link, known when it is replaced');
+        self::assertStringNotContainsString(str_repeat('a', 16), $program->identity, 'never the link\'s hash itself');
         $seatId = Uuid::uuid7()->toString();
         $database->executeStatement(
             "INSERT INTO online_broadcast_seat (id, competition_id, day, host_id, label, public_id, created_at) VALUES (:id, :c, '2026-10-14', :player, 'Commentator', :public, " . TestClock::SQL_NOW . ')',

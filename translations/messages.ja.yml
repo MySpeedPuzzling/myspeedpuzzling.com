@@ -26662,6 +26662,21 @@ extra_time:
   desk_unmark: "延長時間のマークを外す"
   desk_none: "延長時間なし"
 online_broadcast:
+    program:
+        title: "OBS用のプログラム"
+        help: "このリンクをOBSにブラウザソース（1920 × 1080）として追加し、OBSからYouTubeに配信してください。私たちは何も録画せず、何も配信しません。"
+        no_link: "まだリンクはありません。"
+        has_link: "リンクは作成済みです。表示されるのは一度だけです。なくした場合は新しく作成してください。"
+        make: "リンクを作成"
+        make_new: "新しいリンクを作成"
+        confirm_new: "新しいリンクを作成しますか？古いリンクはすぐに使えなくなるため、OBSには新しいリンクが必要です。"
+        shown_once: "表示されるのは今だけです。OBSにコピーしてください。"
+        copy: "コピー"
+        copied: "コピーしました"
+        connected: "開いているプログラムページ: %count%"
+        cameras: "プログラムで表示できるパズルカメラ: %total%台中%count%台（配信をオンにした後に同意した人のみ）"
+        page_title: "プログラム"
+        gone_title: "このプログラムリンクは使えなくなりました"
     title: "配信"
     tabs_label: "ステージと配信"
     off:

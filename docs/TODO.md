@@ -168,6 +168,8 @@ that would otherwise be forgotten. Newest section on top.
   "Watch live" straight at `online_stage_watch` (today through the 302)
 - [x] A guest's Thank you / Leave / round start: deleted from the public stage meeting by the server too (2026-12-24, `StageMeetingRemoval`, §3 "As built: S")
 - [ ] Two paired devices of one guest on the stage both publish with the same `p:` id into the stage meeting - decide which one does (§3 "As built: S")
+- [ ] The program page's Live wall stays empty until the phones' consent line sends `broadcast: true` (after S, with the `OnlineParticipantSettings` broadcast field and the privacy policy's line) - venue-parts.md §3 "As built: B" B2
+- [ ] B2's watch page (YouTube facade: thumbnail + play, the iframe only after a tap; only while a YouTube URL is set) after S
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"

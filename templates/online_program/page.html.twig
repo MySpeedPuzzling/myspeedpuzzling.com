@@ -1,0 +1,38 @@
+{#
+    The Broadcast's program page for OBS (OnlineProgramController, venue-parts.md §3 "As built: B") - standalone on purpose:
+    no base.html.twig, so no site chrome, no service worker registration, no self-heal scripts, no Turbo, no analytics.
+    assets/online_program.js (Encore entry `online_program`) draws the director's picture and overlays into the fixed
+    1920×1080 box and keeps them live. Variables: locale, competition_name, urls (state, people, key), topics, video (live video available).
+#}
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1920, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    {# The link is in the address: its requests tell only our own site where they come from #}
+    <meta name="referrer" content="same-origin">
+    <title>{{ competition_name }} · {{ 'online_broadcast.program.page_title'|trans }}</title>
+    {# Set here, not in the stylesheet: an OBS browser source may run an old Chromium #}
+    <style>html,body{background:transparent!important;margin:0;padding:0;overflow:hidden}</style>
+    {{ encore_entry_link_tags('online_program') }}
+    {{ encore_entry_script_tags('online_program') }}
+</head>
+<body class="online-program-body">
+    <div id="msp-program"
+         class="online-program"
+         data-urls="{{ urls|json_encode|e('html_attr') }}"
+         data-topics="{{ topics|json_encode|e('html_attr') }}"
+         data-hub="{{ mercure_public_url }}"
+         data-video="{{ video ? 'true' : 'false' }}"
+         data-texts="{{ include('online_program/_texts.html.twig')|e('html_attr') }}">
+        <div class="online-program-scaler">
+            <div class="online-broadcast-frame online-program-frame">
+                <div class="online-stage-preview" data-program-picture></div>
+                <div class="online-broadcast-overlays" data-program-overlays aria-hidden="true"></div>
+            </div>
+        </div>
+        <div data-program-sounds hidden></div>
+    </div>
+</body>
+</html>

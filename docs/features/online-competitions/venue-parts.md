@@ -1883,7 +1883,7 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 - **State** `online_broadcast_state` = `BroadcastHostView`: the broadcast row's preview (`OnlineStageView::preview(…,
   Broadcast)`), its own `version`, the chosen `scene`, `live`, the day's slide deck (the Stage's one deck, read-only here:
   added and ordered on the Stage tab), `overlays`, `clock` (the round now, `ofOnlineRound()`), `results` (Results / Live
-  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - B2 moves the program to `forProgram()`),
+  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - the program's own is `forProgram()`, B2),
   `suggested`, `screenTaken`, `me.sharing`, and the **line-up**: the Stage's hosts on air and standing guests, each with
   `hidden`.
 - **Acts** `online_broadcast_act`: the Broadcast's StageActs through `SetOnlineStage` with `kind: broadcast` and the
@@ -1908,6 +1908,38 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   the picker, a beat to the Stage's act with its own device id (`msp:broadcast:device`, StagePresence `screen`), then the
   Broadcast's `share`; Stop or the page going = `left` for that device only. Pure parts:
   `tests/online-broadcast-harness.mjs`.
+
+**B2 - the program page for OBS (2026-12-24).** The watch page with the YouTube facade, the studio's 302, the Stage
+tab's "Broadcast" and the consent line on the phones follow after Spectators (S).
+- **The link**: "Make the link" on the director page's "Program for OBS" card (`online_broadcast_program_link`, POST,
+  the event's hosts, StageHostApi write) = `RegenerateProgramToken` with a new `BroadcastLinkToken` (43 characters
+  base64url; only its hash is stored). The answer carries `programUrl` once (`no-store`, `?lang=` the director's
+  language) - the director state only says `hasLink`. A new link or "Broadcast" off (`OnlineStageSettingsController`)
+  kills the old one at once: its pages 404 and its participant is deleted from every day's hall
+  (`ProgramKeys::removeOf()` → `RemoveFromLiveVideo` with the day's scope, never `everybody`).
+- **The page** `online_program` (`/program/{token}`, locale-free, `?lang=`, `?day=`) - stateless firewall, no session,
+  no cookie, no analytics, `private, no-store`, `noindex`, `Referrer-Policy: same-origin`; 1920 × 1080, transparent,
+  nothing but the picture and the overlays (`online_program.js` → `assets/online/program_page.js`, the director's
+  `ProgramPicture` + `OverlayLayer`; never an operator text). A 404 anywhere (a new link, Broadcast off, a draft) =
+  the page leaves the hall and goes blank (`data-gone`). Rate limit `online_program` 180/min per link (`ProgramApi`).
+- **Its reads**: `/state` (`ProgramState`) = `forPublic(…, Broadcast)` + `voices` + overlays + clock + results (top 10,
+  ids only) + `wall`; `/people` = `OnlinePeople::forProgram()` - only whom the answer may show, public forms (a private
+  player under the event's name, no card, no following); `/key` (POST) = `LiveVideoKeys::program()`: a hidden viewer in
+  the hall, one participant per link (`s:` + 16 hex of the link's hash, recorded as a member so it can be deleted),
+  hearing exactly `voices`, valid until the day's last round + 1 h, at most 6 h. **Its signal**: the hosts' topic
+  (`stage.signal`, `broadcastChanged()` now forgets the shared answer first) and the day's stopwatch topics; any message
+  = one read (debounced, jittered), else a poll every 10 s; each read with `?page=` beats "Program pages open: N" on
+  the director's card (`ProgramKeys::connected()`, 25 s).
+- **Who is heard** (`OnlineStageView` broadcast `voices`): while on air only - the Stage's hosts on air and its guests
+  standing, each not hidden from the Broadcast, and the seats on air; exact ids, never `*` (`<audio autoplay>` per
+  voice; OBS needs "Control audio via OBS").
+- **The Live wall on the program** = `LoungeWall::forProgram()` with `GetBroadcastWallConsents`: only a participant of
+  the round whose `consent.given` carries `broadcast: true` and was both received and stamped on the phone after the
+  switch went on (`broadcastEnabledAt`), whose media consent is not withdrawn and who has no live video ban (a take-out
+  is one). **Phones send no `broadcast` yet, so the wall stays empty until the consent line ships** (after S); the
+  director's preview keeps `forHosts()` and the card says "Puzzle cameras the program may show: N of M".
+- Tests: `OnlineProgramEndpointsTest`, `DraftCanaryTest`, `PrivateProfileCanaryTest`, `OnlineTokenRedactorTest`
+  (`/program/<token>` in every shape), `RealtimeKitRequestsCarryNothingOfOursTest`.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

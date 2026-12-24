@@ -62,7 +62,7 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * participant id, no player.
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, cameraOff?: bool, away?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
+ * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, voices?: list<string>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
 final readonly class OnlineStageView
 {
@@ -267,6 +267,9 @@ final readonly class OnlineStageView
             'live' => $live,
             // The overlays alone - never whom the director hid (ids of ours, BroadcastOverlays::answer())
             ...($kind === StageKind::Broadcast ? ['overlays' => $show->answer()] : []),
+            // Whom the program page plays (its hall key hears exact ids only, never the hall's list): while on air, the
+            // Stage's hosts on air and its guests standing, each not hidden from the Broadcast, and the seats on air
+            ...($kind === StageKind::Broadcast ? ['voices' => $live ? $this->voicesOf($stage, $day, [...$hosts, ...$spotlight, ...$seats]) : []] : []),
             'fallback' => $onAir->fallback,
             'slide' => $shownSlide === null ? null : [
                 'id' => $shownSlide->id->toString(),
@@ -290,6 +293,27 @@ final readonly class OnlineStageView
             // The Stage's `live` is derived: it ends by itself when its last host counts as gone - the same moment
             'changesAtMs' => $live ? self::changesAtMs($present) : null,
         ];
+    }
+
+    /**
+     * The video ids of these sources in the day's hall, each once - a source without one (no live video yet) is left out
+     *
+     * @param list<StageSource> $sources
+     * @return list<string>
+     */
+    private function voicesOf(OnlineStage $stage, LoungeDay $day, array $sources): array
+    {
+        $voices = [];
+
+        foreach ($sources as $source) {
+            $video = $this->ref($stage, $day, $source)['video'];
+
+            if (is_string($video) && $video !== '') {
+                $voices[$video] = true;
+            }
+        }
+
+        return array_keys($voices);
     }
 
     /**

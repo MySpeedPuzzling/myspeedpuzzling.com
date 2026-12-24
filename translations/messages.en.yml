@@ -26962,6 +26962,21 @@ extra_time:
     desk_unmark: "Remove the extra time mark"
     desk_none: "No extra time"
 online_broadcast:
+    program:
+        title: "Program for OBS"
+        help: "Add this link to OBS as a browser source, 1920 × 1080, and stream to YouTube from OBS. We record nothing and stream nothing."
+        no_link: "No link yet."
+        has_link: "The link is made. It is shown only once: if it is lost, make a new one."
+        make: "Make the link"
+        make_new: "Make a new link"
+        confirm_new: "Make a new link? The old one stops working at once, so OBS needs the new one."
+        shown_once: "Shown only now - copy it into OBS."
+        copy: "Copy"
+        copied: "Copied"
+        connected: "Program pages open: %count%"
+        cameras: "Puzzle cameras the program may show: %count% of %total% (only who agreed after you turned the broadcast on)"
+        page_title: "Program"
+        gone_title: "This program link no longer works"
     title: "Broadcast"
     tabs_label: "Stage and broadcast"
     off:

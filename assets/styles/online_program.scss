@@ -1,0 +1,38 @@
+// The Broadcast's program page for OBS (templates/online_program/page.html.twig): the director's picture and overlays
+// (online_rounds.scss, the Broadcast block) in a fixed 1920×1080 box. The picture is laid out at 960×540 - the size the
+// director's preview is drawn for - and scaled 2×, so OBS shows exactly what the director sees, text and tiles sharp.
+// Transparent around everything; the stylesheet of the organiser's pages comes along whole (one page, a few devices).
+@import 'online_rounds';
+
+.online-program {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+}
+
+.online-program-scaler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 540px;
+    transform: scale(2);
+    transform-origin: 0 0;
+}
+
+.online-program-frame,
+.online-program-frame .online-stage-preview {
+    width: 100%;
+    height: 100%;
+}
+
+.online-program-frame .online-stage-preview,
+.online-program-frame .online-broadcast-overlays {
+    border-radius: 0;
+}
+
+// Nothing of ours in a stream once the link stopped opening
+.online-program[data-gone] .online-program-scaler {
+    display: none;
+}

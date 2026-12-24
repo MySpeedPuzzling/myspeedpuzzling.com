@@ -923,6 +923,37 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The Broadcast's program page for OBS (venue-parts.md §3 "As built: B", `online_program*`): its link opens it once the
+     * event is published; while it is a draft every part of it is a 404 - the page, its state, its people and its key
+     */
+    public function testTheProgramPageOfADraftIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $competition = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $this->setDraft(self::COMPETITION, $competition, false);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ChangeOnlineStageSettings($competition, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageSwitch::Broadcast, true));
+        $link = \SpeedPuzzling\Web\Value\BroadcastLinkToken::generate();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\RegenerateProgramToken($competition, PlayerFixture::PLAYER_ADMIN, $link->hash));
+        $page = '/program/' . $link->token;
+
+        self::assertStringContainsString('Online Test Cup', $this->surface($browser, $page, 'title'), 'No canary: the published event\'s program does not name it.');
+        $browser->request('GET', $page . '/state');
+        self::assertResponseIsSuccessful();
+
+        $this->setDraft(self::COMPETITION, $competition, true);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+
+        foreach (['GET' => ['', '/state', '/people'], 'POST' => ['/key']] as $method => $paths) {
+            foreach ($paths as $path) {
+                $browser->request($method, $page . $path);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s program answers ' . $path);
+                self::assertStringNotContainsString('Online Test Cup', (string) $browser->getResponse()->getContent());
+            }
+        }
+    }
+
+    /**
      * The partner finder of a draft is not there - for its team neither (PartnerFinderEligibility leaves drafts out).
      */
     public function testThePartnerFinderOfADraftIsNotThere(): void

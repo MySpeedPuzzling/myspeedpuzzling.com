@@ -26694,6 +26694,21 @@ extra_time:
   desk_unmark: "Retirer la marque de temps additionnel"
   desk_none: "Sans temps additionnel"
 online_broadcast:
+    program:
+        title: "Programme pour OBS"
+        help: "Ajoutez ce lien dans OBS comme source navigateur, 1920 × 1080, et diffusez sur YouTube depuis OBS. Nous n'enregistrons rien et ne diffusons rien."
+        no_link: "Pas encore de lien."
+        has_link: "Le lien est créé. Il n'est affiché qu'une fois : s'il est perdu, créez-en un nouveau."
+        make: "Créer le lien"
+        make_new: "Créer un nouveau lien"
+        confirm_new: "Créer un nouveau lien ? L'ancien cesse de fonctionner aussitôt, OBS aura besoin du nouveau."
+        shown_once: "Affiché seulement maintenant - copiez-le dans OBS."
+        copy: "Copier"
+        copied: "Copié"
+        connected: "Pages du programme ouvertes : %count%"
+        cameras: "Caméras de puzzle que le programme peut montrer : %count% sur %total% (seulement ceux qui ont accepté après l'activation de la diffusion)"
+        page_title: "Programme"
+        gone_title: "Ce lien de programme ne fonctionne plus"
     title: "Diffusion"
     tabs_label: "Scène et diffusion"
     off:

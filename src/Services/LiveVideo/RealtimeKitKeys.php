@@ -97,6 +97,7 @@ final readonly class RealtimeKitKeys
     /**
      * @param list<string> $voices
      * @param null|string $participantId whose number $identity is, with $day - null for a host
+     * @param null|DateTimeImmutable $expiresOn sooner than the round's own expiry (the program page's key) - null: expiryFor()
      *
      * @throws RealtimeKitRequestFailed
      */
@@ -108,8 +109,9 @@ final readonly class RealtimeKitKeys
         array $voices,
         null|string $participantId = null,
         null|string $day = null,
+        null|DateTimeImmutable $expiresOn = null,
     ): LiveVideoKey {
-        $expiresOn = $this->expiryFor($round);
+        $expiresOn ??= $this->expiryFor($round);
         $token = $this->inRoom(
             $round->competition,
             $scope,

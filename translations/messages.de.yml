@@ -26698,6 +26698,21 @@ extra_time:
   desk_unmark: "Markierung Nachspielzeit entfernen"
   desk_none: "Keine Nachspielzeit"
 online_broadcast:
+    program:
+        title: "Programm für OBS"
+        help: "Fügen Sie diesen Link in OBS als Browserquelle hinzu, 1920 × 1080, und streamen Sie aus OBS zu YouTube. Wir zeichnen nichts auf und streamen nichts."
+        no_link: "Noch kein Link."
+        has_link: "Der Link ist erstellt. Er wird nur einmal angezeigt: Wenn er verloren ist, erstellen Sie einen neuen."
+        make: "Link erstellen"
+        make_new: "Neuen Link erstellen"
+        confirm_new: "Einen neuen Link erstellen? Der alte funktioniert sofort nicht mehr, OBS braucht dann den neuen."
+        shown_once: "Nur jetzt angezeigt - kopieren Sie ihn in OBS."
+        copy: "Kopieren"
+        copied: "Kopiert"
+        connected: "Geöffnete Programmseiten: %count%"
+        cameras: "Puzzle-Kameras, die das Programm zeigen darf: %count% von %total% (nur wer nach dem Einschalten der Übertragung zugestimmt hat)"
+        page_title: "Programm"
+        gone_title: "Dieser Programm-Link funktioniert nicht mehr"
     title: "Übertragung"
     tabs_label: "Bühne und Übertragung"
     off:

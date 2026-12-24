@@ -26701,6 +26701,21 @@ extra_time:
   desk_unmark: "Quitar la marca de tiempo extra"
   desk_none: "Sin tiempo extra"
 online_broadcast:
+    program:
+        title: "Programa para OBS"
+        help: "Añada este enlace en OBS como fuente de navegador, 1920 × 1080, y retransmita a YouTube desde OBS. No grabamos ni retransmitimos nada."
+        no_link: "Todavía no hay enlace."
+        has_link: "El enlace está creado. Se muestra solo una vez: si se pierde, cree uno nuevo."
+        make: "Crear el enlace"
+        make_new: "Crear un enlace nuevo"
+        confirm_new: "¿Crear un enlace nuevo? El anterior deja de funcionar al instante, así que OBS necesitará el nuevo."
+        shown_once: "Se muestra solo ahora: cópielo en OBS."
+        copy: "Copiar"
+        copied: "Copiado"
+        connected: "Páginas del programa abiertas: %count%"
+        cameras: "Cámaras de puzle que el programa puede mostrar: %count% de %total% (solo quien aceptó después de activar la retransmisión)"
+        page_title: "Programa"
+        gone_title: "Este enlace del programa ya no funciona"
     title: "Retransmisión"
     tabs_label: "Escenario y retransmisión"
     off:

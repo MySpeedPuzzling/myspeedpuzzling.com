@@ -5,6 +5,7 @@ import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
+import { ask } from '../question.js';
 import { patchSlideList, shareScreen } from '../online/stage_host_draw.js';
 import { goLiveAct, offAirAct, renderScenes, sceneAct, suggestedSceneAct } from '../online/stage_scenes_host.js';
 import { ProgramPicture, speakerName } from '../online/broadcast_program.js';
@@ -47,7 +48,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error'];
+    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras'];
 
     static values = {
         urls: Object,
@@ -432,8 +433,65 @@ export default class extends Controller {
 
         this.renderLineUp(state);
         this.renderSlides(state);
+        this.renderProgram(state);
         this.picture.draw(state);
         this.previewLineTarget.textContent = this.picture.layout?.show === true ? this.picture.line : this.t(state.live ? 'preview_empty' : 'preview_off_air');
+    }
+
+    /** The program page's card: never the link itself (shown once, in the answer of its making) */
+    renderProgram(state) {
+        const program = state.program ?? null;
+
+        if (program === null) {
+            return;
+        }
+
+        this.programStatusTarget.textContent = this.programLinkBoxTarget.hidden ? this.t(program.hasLink ? 'program_made' : 'program_none') : '';
+        this.programMakeTarget.textContent = this.t(program.hasLink ? 'program_make_new' : 'program_make');
+        this.programConnectedTarget.textContent = program.hasLink ? this.t('program_connected').replace('%count%', String(program.connected ?? 0)) : '';
+        const cameras = program.cameras ?? null;
+        this.programCamerasTarget.textContent = cameras === null ? '' : this.t('program_cameras').replace('%count%', String(cameras.count)).replace('%total%', String(cameras.total));
+    }
+
+    /** "Make a new link": the old one stops at once - asked first when there is one */
+    async newProgramLink(event) {
+        if (this.state?.program?.hasLink === true && !(await ask(this.t('program_confirm_new'), { yes: this.t('program_make_new'), danger: true, opener: event.currentTarget }))) {
+            return;
+        }
+
+        try {
+            const response = await fetch(this.urlsValue.programLink, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify({ lang: document.documentElement.lang }),
+            });
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || typeof data?.programUrl !== 'string') {
+                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'));
+
+                return;
+            }
+
+            this.showError(null);
+            this.programLinkTarget.value = data.programUrl;
+            this.programLinkBoxTarget.hidden = false;
+            this.programCopyTarget.textContent = this.t('program_copy');
+            await this.read();
+        } catch (e) {
+            this.showError('error_failed');
+        }
+    }
+
+    async copyProgramLink() {
+        try {
+            await navigator.clipboard.writeText(this.programLinkTarget.value);
+            this.programCopyTarget.textContent = this.t('program_copied');
+        } catch (e) {
+            this.programLinkTarget.select();
+        }
     }
 
     renderLineUp(state) {

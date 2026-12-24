@@ -733,5 +733,20 @@ return App::config([
                 '$keyPrefix' => 'online_rate_limit:',
             ],
         ],
+        // The Broadcast's program page (OnlineProgram*Controller), per program link (its stored hash, never the link): a page
+        // reads its state every 10 s and at a signal (spaced 2 s apart by the page), its names at most every 3 s and a key
+        // every few hours - a dozen reads a minute, a few pages (OBS + a check in a browser) far below; a script with a
+        // leaked link is not
+        'online_rate_limiter.online_program' => [
+            'class' => \SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory::class,
+            'autowire' => true,
+            'arguments' => [
+                '$redis' => service('online_rate_limiter.redis'),
+                '$id' => 'online_program',
+                '$limit' => 180,
+                '$intervalSeconds' => 60,
+                '$keyPrefix' => 'online_rate_limit:',
+            ],
+        ],
     ],
 ]);

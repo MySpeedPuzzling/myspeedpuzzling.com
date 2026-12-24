@@ -40,6 +40,8 @@ final class FlashMessageTwigExtension extends AbstractExtension
         'online_stage_watch_state',
         'online_stage_watch_people',
         'online_stage_watch_token',
+        // The Broadcast's program page for OBS (standalone, no flash box drawn - listed as every live page is)
+        'online_program',
     ];
 
     /** In Latin letters - a Japanese character counts as two, it says about as much */

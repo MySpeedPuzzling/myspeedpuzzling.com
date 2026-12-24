@@ -393,6 +393,8 @@
     }
 
     // A picker's list opens under it: with the room there from the start the sheet does not grow under the finger
+    // In a form a line can hold a switch and a number instead, with nothing to open under them
+    &.is-one-part:not(.filter-sheet--form) .filter-sheet-body:has(.filter-part--line.is-only),
     &.is-one-part .filter-sheet-body:has(.filter-part--line.is-only select[data-controller]) {
         min-height: 19rem;
     }
@@ -628,7 +630,8 @@
 }
 
 .filter-line-value {
-    flex: 0 100 auto;
+    // So much more than the name that the name gives nothing before: half a pixel less and it would wrap
+    flex: 0 100000 auto;
     min-width: 3rem;
     overflow: hidden;
     color: $text-soft;

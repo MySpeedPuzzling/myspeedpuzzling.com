@@ -197,7 +197,8 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 - **Icon above the word** where it pictures the thing: `icon` for our own set (`one`, `pair`, `team`, `time`, `relax`, `list`);
   the stylesheet makes the chosen one solid red, `icon_look` is the look of the others (plain line, or `off` = soft filling);
   `glyph` for a Bootstrap icon our set has no drawing of. All parts are equally wide. Time periods have none.
-- An option with nothing in it is dimmed; its count stays readable as 0
+- An option with nothing in it is dimmed; its count stays readable as 0. `waiting` = how many wait for you behind it, white on
+  coral like in the tabs
 - On a phone it takes the whole line, `fit: true` keeps it as wide as its words. `wide: true` (the add and edit form)
   takes the whole line on a computer too. Words wrap when they must, they are never cut.
 - The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-checked`, `aria-selected`,

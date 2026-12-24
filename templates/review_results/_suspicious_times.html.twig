@@ -34,8 +34,8 @@
             {% set puzzle = item.puzzle %}
             {% if item.importBatchId is not null and import_results[item.importBatchId] >= 2 and item.importBatchId not in import_groups_said %}
                 {% set import_groups_said = import_groups_said|merge([item.importBatchId]) %}
-                <div class="alert alert-info fs-sm" data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
-                    {{ own_icon('import', 'line', 'bi me-1') }}{{ 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number}) }}
+                <div data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
+                    {{ include('_notice.html.twig', {kind: 'info', icon: 'import', text: 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number})}, with_context = false) }}
                 </div>
             {% endif %}
             {% set edit_params = {timeId: item.timeId, context: 'review-results'} %}
@@ -66,12 +66,9 @@
                 {% endif %}
 
                 {% if item.isAwaitingModerator %}
-                    <div class="alert alert-info fs-sm py-2 mb-0" data-testid="suspicious-time-waiting">
-                        {{ 'suspicious_time.review.waiting'|trans }}
-                        {% if item.responseText is not null %}
-                            <span class="d-block text-muted mt-1">{{ 'suspicious_time.review.your_message'|trans({'%message%': item.responseText}) }}</span>
-                        {% endif %}
-                    </div>
+                    {% embed '_notice.html.twig' with {kind: 'info', icon: 'wait', inside: true, text: 'suspicious_time.review.waiting'|trans, message: item.responseText, testid: 'suspicious-time-waiting'} only %}
+                        {% block body %}{% if message is not null %}<p class="text-muted mt-1">{{ 'suspicious_time.review.your_message'|trans({'%message%': message}) }}</p>{% endif %}{% endblock %}
+                    {% endembed %}
                 {% else %}
                     {% if item.answer is not null %}
                         <p class="fs-sm mb-2" data-testid="suspicious-time-kept">

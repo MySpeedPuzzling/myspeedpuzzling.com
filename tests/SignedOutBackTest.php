@@ -29,14 +29,16 @@ final class SignedOutBackTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/en/faq');
         self::assertStringContainsString(self::SCRIPT, (string) $browser->getResponse()->getContent());
+        $madeAt = (int) $browser->getCrawler()->filter('meta[name="msp-rendered-at"]')->attr('content');
+        self::assertGreaterThan(0, $madeAt);
 
-        $before = time();
         $browser->request('GET', '/logout');
         $mark = $browser->getCookieJar()->get(SignedOutMarkSubscriber::COOKIE_NAME);
         self::assertNotNull($mark);
         self::assertFalse($mark->isHttpOnly());
-        self::assertGreaterThanOrEqual($before, (int) $mark->getValue());
-        self::assertLessThanOrEqual(time(), (int) $mark->getValue());
+        // Both by the same clock: the page made before is older than the mark
+        self::assertGreaterThanOrEqual($madeAt, (int) $mark->getValue());
+        self::assertLessThan($madeAt + 3600, (int) $mark->getValue());
     }
 
     public function testTheAppsHaveNeither(): void

@@ -469,6 +469,15 @@ final class ComparisonTest extends WebTestCase
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->mount($client, ['kind' => 'solo'])->call('changeTab', ['tab' => 'charts'])->render()->crawler();
         self::assertCount(0, $crawler->filter('[data-testid="comparison-charts-locked"]'));
+
+        // No chart follows the order, so it is not offered there; the list has it again as it was
+        $component = $this->mount($client, ['kind' => 'solo', 'sort' => 'name', 'show' => 'all'])->call('changeTab', ['tab' => 'charts']);
+        $crawler = $component->render()->crawler();
+        self::assertCount(0, $crawler->filter('.filter-sort'));
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-total"]'));
+        self::assertGreaterThan(0, $crawler->filter('.filter-row .filter-clear')->count());
+        $crawler = $component->call('changeTab', ['tab' => 'puzzles'])->render()->crawler();
+        self::assertSame('Name', $crawler->filter('.filter-sort-words')->text());
     }
 
     public function testEmptyResultOffersAllPuzzlesInOneTap(): void
@@ -484,6 +493,7 @@ final class ComparisonTest extends WebTestCase
         self::assertSame('showAll', $way->attr('data-live-action-param'));
         // The pieces may be the reason too
         self::assertCount(1, $crawler->filter('[data-testid="comparison-empty-results"] [data-live-action-param="clearFilters"]'));
+        self::assertCount(0, $crawler->filter('.filter-row .filter-clear'), 'one "Clear all" in view');
 
         $component->call('showAll');
         $comparison = $component->component();

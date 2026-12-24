@@ -11,8 +11,10 @@
     {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
     {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
 {% endfor %}
-{# Nothing found has its own "Clear all", so the one by the count goes: never two in view #}
-{% set clear = chosen is empty or (this.nothingFits and not this.isCharts) ? null : 'clearFilters' %}
+{# The empty place (_results.html.twig) has its own "Clear all" once a filter besides "Puzzles to show" is on, so the one by the
+   count goes: never two in view #}
+{% set cleared_below = not this.isCharts and result.isEmpty and chosen|filter((words, key) => key != 'show') is not empty %}
+{% set clear = chosen is empty or cleared_below ? null : 'clearFilters' %}
 {# `this.period`, not the criteria: right after "Custom range" no day is picked yet, but the fields must be there #}
 {% set own_dates = is_member and this.period == 'custom' %}
 <div class="filter-place cmp-filters" data-controller="filter-sheet" data-testid="comparison-filters">
@@ -37,18 +39,21 @@
                 <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
             {% endif %}
 
-            {# Lead / lag say whose: "Biggest lead: You" (the first of the highlighted pair) #}
-            {% set sort_parameters = {'%name%': result.highlightA ? this.labelOf(result.highlightA) : ''} %}
-            {{ include('filters/_sort.html.twig', {
-                id: 'comparison-sort',
-                chosen: ('comparison.sort.' ~ criteria.sort.value)|trans(sort_parameters),
-                choices: ['recent', 'lead', 'lag', 'name', 'pieces', 'difficulty']|map(sort => {
-                    label: ('comparison.sort.' ~ sort)|trans(sort_parameters),
-                    chosen: criteria.sort.value == sort,
-                    attributes: {'data-action': 'live#action', 'data-live-action-param': 'chooseSort', 'data-live-value-param': sort},
-                    locked: sort == 'difficulty' and not is_member,
-                }),
-            }, with_context = false) }}
+            {# Not above the charts: none of them follows the order. It is kept for the list #}
+            {% if not this.isCharts %}
+                {# Lead / lag say whose: "Biggest lead: You" (the first of the highlighted pair) #}
+                {% set sort_parameters = {'%name%': result.highlightA ? this.labelOf(result.highlightA) : ''} %}
+                {{ include('filters/_sort.html.twig', {
+                    id: 'comparison-sort',
+                    chosen: ('comparison.sort.' ~ criteria.sort.value)|trans(sort_parameters),
+                    choices: ['recent', 'lead', 'lag', 'name', 'pieces', 'difficulty']|map(sort => {
+                        label: ('comparison.sort.' ~ sort)|trans(sort_parameters),
+                        chosen: criteria.sort.value == sort,
+                        attributes: {'data-action': 'live#action', 'data-live-action-param': 'chooseSort', 'data-live-value-param': sort},
+                        locked: sort == 'difficulty' and not is_member,
+                    }),
+                }, with_context = false) }}
+            {% endif %}
         </div>
     </div>
 

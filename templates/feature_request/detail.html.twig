@@ -134,11 +134,7 @@
                 {{ form_start(comment_form) }}
                     {{ include('form/_label.html.twig', {words: 'feature_requests.add_comment_button'|trans, for: comment_form.content.vars.id, class: 'visually-hidden'}, with_context: false) }}
                     {{ form_row(comment_form.content) }}
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-send me-1" aria-hidden="true"></i>{{ 'feature_requests.add_comment_button'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'feature_requests.add_comment_button'|trans}, with_context: false) }}
                 {{ form_end(comment_form) }}
             </div>
         </div>

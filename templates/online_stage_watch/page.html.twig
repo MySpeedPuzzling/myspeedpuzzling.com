@@ -74,7 +74,7 @@
             {% endif %}
 
             {% if not is_public %}
-                <p class="online-watch-not-public"><i class="bi bi-eye-slash me-2" aria-hidden="true"></i>{{ 'online_stage_watch.not_public'|trans }}</p>
+                <p class="online-watch-not-public">{{ own_icon('hidden', 'line', 'bi me-2') }}{{ 'online_stage_watch.not_public'|trans }}</p>
             {% endif %}
         {% endif %}
 

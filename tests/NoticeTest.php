@@ -28,8 +28,6 @@ final class NoticeTest extends WebTestCase
         '_event_claim_card.html.twig',
         '_event_registration_card.html.twig',
         '_solving_time_form.html.twig',
-        '_unfinished_result_fields.html.twig',
-        'added_tracking_recap.html.twig',
         'admin/_escalation.html.twig',
         'admin/_moderation_presence.html.twig',
         'admin/_picture_proposal_card.html.twig',
@@ -99,12 +97,9 @@ final class NoticeTest extends WebTestCase
         'data_import/row.html.twig',
         'data_import/sheet.html.twig',
         'data_import/sheet_rows.html.twig',
-        'duplicate_check/_notice.html.twig',
-        'edit-time.html.twig',
         'event_parts/_round_results_inline.html.twig',
         'event_photos/page.html.twig',
         'event_result_claim/_error.html.twig',
-        'first_try/_notice.html.twig',
         'join_competition.html.twig',
         'live_results/live_results.html.twig',
         'official_results/_advance_dialog.html.twig',
@@ -132,7 +127,6 @@ final class NoticeTest extends WebTestCase
         'review_results/index.html.twig',
         'round_results.html.twig',
         'seating/_table_labels.html.twig',
-        'suspicious_time/_form_notice.html.twig',
     ];
 
     /**

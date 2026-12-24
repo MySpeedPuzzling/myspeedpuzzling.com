@@ -24,10 +24,17 @@
             }}) }}
         </div>
 
-        <div class="alert alert-info small py-2 px-3 mt-2 mb-0 {{ unfinished.suggests ? '' : 'd-none' }}" role="status" data-unfinished-result-target="nudge" data-testid="unfinished-nudge">
-            {%- if unfinished.suggests -%}
-                {{ 'unfinished_result.form.over_limit'|trans({'%time%': unfinished.typedSeconds|puzzlingTime, '%minutes%': unfinished.round.minutesLimit, '%round%': unfinished.round.name}) }}
-            {%- endif -%}
+        {# The script writes the words and shows or hides them (`d-none`), the notice around them follows (_notice.scss) #}
+        <div class="notice-by-script">
+            {% embed '_notice.html.twig' with {kind: 'info', inside: true, unfinished: unfinished} only %}
+                {% block body %}
+                    <p class="{{ unfinished.suggests ? '' : 'd-none' }}" role="status" data-unfinished-result-target="nudge" data-testid="unfinished-nudge">
+                        {%- if unfinished.suggests -%}
+                            {{ 'unfinished_result.form.over_limit'|trans({'%time%': unfinished.typedSeconds|puzzlingTime, '%minutes%': unfinished.round.minutesLimit, '%round%': unfinished.round.name}) }}
+                        {%- endif -%}
+                    </p>
+                {% endblock %}
+            {% endembed %}
         </div>
 
         <div class="mt-3 {{ unfinished.on ? '' : 'd-none' }}" data-unfinished-result-target="details" data-testid="unfinished-details">

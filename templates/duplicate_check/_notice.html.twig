@@ -34,57 +34,41 @@
 {%- endmacro -%}
 
 {% if duplicates is not null and not duplicates.isEmpty %}
+    {% set same_day_list %}
+        <ul>
+            {% for line in duplicates.sameDayLines %}
+                <li>{{ _self.line(line, true) }}</li>
+            {% endfor %}
+        </ul>
+    {% endset %}
+
     <div class="duplicate-notice mt-2 mb-3">
         {% if duplicates.needsConfirmation and confirmed %}
             {# The player said it is another solve - saved next to the other one #}
-            <div class="alert alert-success small mb-2" role="status">
-                <p class="fw-semibold mb-1"><i class="bi bi-check2-circle me-1"></i>{{ 'duplicate_check.confirmed.title'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in duplicates.sameDayLines %}
-                        <li>{{ _self.line(line, true) }}</li>
-                    {% endfor %}
-                </ul>
-                <p class="mb-2">{{ 'duplicate_check.confirmed.body'|trans }}</p>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#undoDuplicate">
-                    {{ 'duplicate_check.action.undo'|trans }}
-                </button>
-            </div>
+            {% set words %}{{ same_day_list }}<p>{{ 'duplicate_check.confirmed.body'|trans }}</p>{% endset %}
+            {% set buttons %}<button type="button" class="notice-link" data-action="first-try-check#undoDuplicate">{{ 'duplicate_check.action.undo'|trans }}</button>{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'done', title: 'duplicate_check.confirmed.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% elseif duplicates.needsConfirmation %}
             {# The same time from the same day: most likely saved twice - saving needs a confirmation #}
-            <div class="alert alert-warning small mb-2" role="alert">
-                <p class="fw-semibold mb-1"><i class="bi bi-files me-1"></i>{{ 'duplicate_check.same_day.title'|trans }}</p>
-                <ul class="mb-2 ps-3">
-                    {% for line in duplicates.sameDayLines %}
-                        <li>{{ _self.line(line, true) }}</li>
-                    {% endfor %}
-                </ul>
-                <p class="mb-2">{{ 'duplicate_check.same_day.body'|trans }}</p>
-                <button type="button" class="btn btn-sm btn-primary" data-action="first-try-check#confirmDuplicate">
-                    {{ 'duplicate_check.action.confirm'|trans }}
-                </button>
-            </div>
+            {% set words %}{{ same_day_list }}<p>{{ 'duplicate_check.same_day.body'|trans }}</p>{% endset %}
+            {% set buttons %}<button type="button" class="btn btn-outline-secondary" data-action="first-try-check#confirmDuplicate">{{ 'duplicate_check.action.confirm'|trans }}</button>{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'waiting', icon: 'bi-files', title: 'duplicate_check.same_day.title'|trans, words: words, buttons: buttons}, with_context = false) }}
         {% elseif duplicates.sameDayLines is not empty %}
             {# An edit that changes neither the time, the day nor the people: it did not create the twin #}
-            <div class="alert alert-info small mb-2" role="status">
-                <p class="mb-1">{{ 'duplicate_check.tolerated.body'|trans }}</p>
-                <ul class="mb-0 ps-3">
-                    {% for line in duplicates.sameDayLines %}
-                        <li>{{ _self.line(line, true) }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
+            {% set words %}<p>{{ 'duplicate_check.tolerated.body'|trans }}</p>{{ same_day_list }}{% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'info', words: words}, with_context = false) }}
         {% endif %}
 
         {% if duplicates.otherDayLines is not empty %}
             {# The same time from another day - mostly a genuine repeat, only a heads-up #}
-            <div class="alert alert-secondary small mb-2" role="status">
-                <p class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>{{ 'duplicate_check.other_day.title'|trans }}</p>
-                <ul class="mb-0 ps-3">
+            {% set words %}
+                <ul>
                     {% for line in duplicates.otherDayLines %}
                         <li>{{ _self.line(line, false) }}</li>
                     {% endfor %}
                 </ul>
-            </div>
+            {% endset %}
+            {{ include('first_try/_check.html.twig', {kind: 'info', title: 'duplicate_check.other_day.title'|trans, words: words}, with_context = false) }}
         {% endif %}
     </div>
 {% endif %}

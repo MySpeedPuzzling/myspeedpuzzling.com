@@ -18,27 +18,31 @@
     <div class="puzzle-box-page">
         {{ include('_return_back_button.html.twig', {fallbackUrl: path('puzzles'), fallbackTitle: 'puzzle_detail.breadcrumb.database'|trans}) }}
 
-        <div class="puzzle-box-page-head{{ box.image is not null ? ' has-photo' }}">
+        {% set share %}
+            {{ include('_share_link_button.html.twig', {
+                url: url('puzzle_box', {boxId: box.boxId}),
+                title: 'puzzle_box.page.meta_title'|trans({'%name%': box.name}),
+                label: 'share'|trans,
+                class: 'btn btn-outline-secondary',
+            }, with_context = false) }}
+        {% endset %}
+        <div class="puzzle-box-page-head">
             {% if box.image is not null %}
-                <div class="gallery puzzle-box-page-head-photo">
+                <div class="gallery flex-shrink-0">
                     <a class="gallery-item puzzle-box-photo" href="{{ box.image|thumbnail('puzzle_large') }}" data-testid="box-photo">
                         <img src="{{ box.image|thumbnail('puzzle_medium') }}" alt="{{ 'puzzle_box.page.picture'|trans({'%name%': box.name}) }}">
                     </a>
                 </div>
             {% endif %}
-            <div class="flex-grow-1 min-w-0">
-                <h1 class="h3 mb-1 text-break">{{ box.name }}</h1>
-                <p class="text-muted mb-0">
-                    {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}
-                    {%- if box.piecesEach is not null %} • {{ 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) }}{% endif %}
-                    {%- if box.brandName is not null %} • {{ box.brandName }}{% endif %}
-                </p>
-            </div>
-            {{ include('_share_link_button.html.twig', {
-                url: url('puzzle_box', {boxId: box.boxId}),
-                title: 'puzzle_box.page.meta_title'|trans({'%name%': box.name}),
-                label: 'share'|trans,
-                class: 'btn btn-outline-secondary btn-sm flex-shrink-0',
+            {{ include('_page_head.html.twig', {
+                title: box.name,
+                facts: [
+                    'puzzle_box.count'|trans({'%count%': box.count}),
+                    box.piecesEach is not null ? 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) : null,
+                    box.brandName,
+                ],
+                buttons: [{html: share}],
+                class: 'flex-grow-1 min-w-0 mb-0',
             }, with_context = false) }}
         </div>
 

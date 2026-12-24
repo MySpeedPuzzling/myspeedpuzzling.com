@@ -9,7 +9,7 @@
 
 {% block content %}
     <div class="container {{ is_web() ? 'py-3' : 'pt-2 pb-3' }}">
-        {% if is_web() %}<h1 class="h4 mb-3 text-center">{{ 'share_card.title'|trans }}</h1>{% endif %}
+        {% if is_web() %}<h1 class="page-title mb-3 text-center">{{ 'share_card.title'|trans }}</h1>{% endif %}
         {{ include('result_social/_share_sheet.html.twig') }}
     </div>
 {% endblock %}

@@ -283,8 +283,7 @@ $puzzle-head-gap: .75rem;
         outline: 0;
 
         .puzzle-status-toggle-disc {
-            outline: 2px solid $gray-900;
-            outline-offset: 2px;
+            @include focus-ring;
         }
     }
 
@@ -485,6 +484,11 @@ $puzzle-head-gap: .75rem;
     line-height: 1.2;
     white-space: nowrap;
     text-decoration: none;
+
+    // The row scrolls on a phone and would cut a ring outside
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
 
     // 44 px for a thumb
     &::after {

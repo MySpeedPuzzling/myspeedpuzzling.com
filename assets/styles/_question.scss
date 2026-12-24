@@ -141,6 +141,7 @@
     color: var(--#{$prefix}btn-color);
     background-color: var(--#{$prefix}btn-bg);
     border-color: var(--#{$prefix}btn-border-color);
+    outline: 0;
     box-shadow: none;
 }
 

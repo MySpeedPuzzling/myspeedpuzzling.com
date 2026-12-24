@@ -105,8 +105,7 @@
 
     // The sheet gives the focus back here: no ring after a tap (filter_sheet_controller.js)
     &:focus-visible:not(.is-quiet-focus) {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     &.is-quiet-focus {
@@ -189,8 +188,7 @@
         }
 
         &:focus-visible:not(.is-quiet-focus) {
-            outline: 2px solid $primary;
-            outline-offset: 2px;
+            @include focus-ring;
         }
 
         &.is-quiet-focus {
@@ -251,7 +249,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
+        @include focus-ring;
         border-radius: 8px;
     }
 
@@ -429,7 +427,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
+        @include focus-ring;
         border-radius: 8px;
     }
 }
@@ -842,7 +840,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
+        @include focus-ring;
         border-radius: 8px;
     }
 }
@@ -955,8 +953,7 @@
     }
 
     .form-check-input:focus-visible ~ .form-option-label {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 

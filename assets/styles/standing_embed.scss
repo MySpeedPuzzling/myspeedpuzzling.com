@@ -8,6 +8,8 @@
 // Shown on other sites: it keeps the grey it has
 $text-muted: $gray-600;
 $blockquote-footer-color: $gray-600;
+// An organiser's website keeps the look it was embedded with
+$focus-ring-color: $primary;
 @import 'mixins';
 @import 'utilities';
 

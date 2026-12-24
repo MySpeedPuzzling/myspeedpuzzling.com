@@ -168,10 +168,6 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-disabled-color: #{$primary-ink};
   --#{$prefix}btn-disabled-bg: #{$white};
   --#{$prefix}btn-disabled-border-color: #{$edge};
-
-  &:focus-visible {
-    box-shadow: 0 0 0 .2rem rgba($primary-ink, .3);
-  }
 }
 
 // 44 px to hit, 48 in the Android app, whatever it looks like. Never on two that stand closer than that
@@ -215,10 +211,6 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-active-bg: #{$gray-200};
   --#{$prefix}btn-disabled-color: #{$gray-700};
   @include button-hit-area;
-
-  &:focus-visible {
-    box-shadow: 0 0 0 .2rem rgba($primary, .35);
-  }
 }
 
 // A word in a sentence or a row that does something: it looks like a link, whether it is an <a> or a <button>.
@@ -240,8 +232,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 
   &:focus-visible {
     border-radius: 4px;
-    outline: 2px solid $primary;
-    outline-offset: 2px;
+    @include focus-ring;
   }
 
   &.small {
@@ -263,8 +254,50 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   }
 }
 
-// The theme has no focus ring ($input-btn-focus-width: 0): the keyboard's focus gets one of its own, on this button
-// only - a mouse never shows it
+// The keyboard's focus. The theme leaves Bootstrap's shadows empty, one empty one hides them all.
+// The organiser pages and the pages around a live round keep the coral rings they were walked with (docs/TODO.md)
+
+$focus-kept-pages: '.mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
+$focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
+
+:where(#{$focus-kept-pages}) {
+  --focus-ring: #{$primary};
+}
+
+.btn:not(#{$focus-kept}) {
+  &:focus-visible,
+  .btn-check:focus-visible + & {
+    --#{$prefix}btn-box-shadow: 0 0 transparent;
+    --#{$prefix}btn-active-shadow: 0 0 transparent;
+    --#{$prefix}btn-focus-box-shadow: 0 0 0 2px #{$white};
+    @include focus-ring-white;
+  }
+}
+
+// Joined to a field or to another button: inside, never over the neighbour
+:is(.btn-group, .btn-group-vertical, .input-group, .your-copy-stepper) {
+  > .btn:not(#{$focus-kept}):focus-visible,
+  > .btn-check:focus-visible + .btn:not(#{$focus-kept}) {
+    --#{$prefix}btn-focus-box-shadow: 0 0 transparent;
+    @include focus-ring($inside: true);
+    box-shadow: none;
+  }
+}
+
+// A white button: a white line outside as well, seen on the camera's dark picture
+.btn-light:not(#{$focus-kept}):focus-visible {
+  --#{$prefix}btn-focus-box-shadow: 0 0 0 6px #{$white};
+  box-shadow: 0 0 0 6px $white;
+}
+
+// A <button> with a look of its own: the ring as well, unless it draws another one
+button:not(#{$focus-kept}):focus-visible {
+  @include focus-ring;
+}
+
+// What has this ring everywhere, also on the event pages, whose links have another one
+$focus-ring-own: '.btn, .link-button, .filter-pill, .filter-pill *, .seg-switch-option, .puzzle-row-menu-button';
+
 .btn-outline-primary {
   $focus-ring: 0 0 0 .2rem rgba($primary, .35);
   // The kept pages' soft coral lift, none where buttons are joined or disabled
@@ -275,8 +308,8 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
     box-shadow: $soft-lift;
   }
 
-  &:focus-visible,
-  .btn-check:focus-visible + & {
+  &#{$focus-kept}:focus-visible,
+  .btn-check:focus-visible + &#{$focus-kept} {
     box-shadow: $focus-ring;
   }
 
@@ -286,9 +319,15 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   }
 }
 
+.btn-quiet#{$focus-kept}:focus-visible {
+  box-shadow: 0 0 0 .2rem rgba($primary, .35);
+}
 
-// The white button of a coral ground and of the camera's picture: a dark ring in a white one is seen on both
-.btn-light:not(#{$btn-kept}):focus-visible {
+.btn-delete#{$focus-kept}:focus-visible {
+  box-shadow: 0 0 0 .2rem rgba($primary-ink, .3);
+}
+
+.btn-light#{$focus-kept}:not(#{$btn-kept}):focus-visible {
   box-shadow: 0 0 0 .125rem $gray-900, 0 0 0 .25rem $white;
 }
 

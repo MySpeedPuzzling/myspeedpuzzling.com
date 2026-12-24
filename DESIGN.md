@@ -286,7 +286,15 @@ not fit on a phone is a round button with only its icon. The label says what hap
 - The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are
   left, their numbers only fall.
 - On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
-- Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
+- Hover, pressed, disabled and loading are not drawn yet: keep today's.
+
+**The Focus Rule.** Who uses the keyboard sees where they are: 2px in `ink` with 2px between it and the button, the same for every
+button, pill, switch and ×, only for the keyboard (`:focus-visible`), never after a tap or a click. The 2px are white around a button, so
+it is seen on coral and on a photo; a white button has a white line outside as well; around words on a dark ground (footer) the line
+itself is white. Inside where it would be cut off or lie over a neighbour (a line of a list, ⋯ on a card, the ×). `focus-ring` and
+`focus-ring-white` in `_mixins.scss`, a real `outline`; nothing moves. The clap
+and the comment under a result have no ring, they turn coral (Jan, 10 December 2026: a ring is too close to them). The organiser pages and those of a live online round follow in March
+2027 (`docs/TODO.md`).
 
 **The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our
 dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.

@@ -169,7 +169,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
+        outline: 2px solid $gray-900;
         outline-offset: -8px;
     }
 }
@@ -401,7 +401,7 @@ form.ns-row-action {
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
+        outline: 2px solid $gray-900;
         outline-offset: 3px;
     }
 }
@@ -602,8 +602,7 @@ form.ns-row-action {
 
     // The file field is the label's: shown focused there
     div:has(> :focus-visible) > .btn {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 

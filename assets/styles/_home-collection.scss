@@ -197,8 +197,7 @@
             outline: none;
 
             i {
-                outline: 3px solid var(--#{$prefix}primary);
-                outline-offset: 1px;
+                @include focus-ring-white;
             }
         }
     }

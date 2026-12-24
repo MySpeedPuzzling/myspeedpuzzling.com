@@ -56,8 +56,7 @@ $players-countries-muted: $text-soft;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     &.is-current {

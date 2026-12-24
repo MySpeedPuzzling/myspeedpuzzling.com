@@ -407,6 +407,10 @@
     &.show {
         color: $gray-900;
     }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
 }
 
 .library-collections-header {

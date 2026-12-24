@@ -33,8 +33,7 @@ $fold-column: 720px;
 
   &:focus-visible {
     border-radius: $border-radius-sm;
-    outline: 2px solid $primary;
-    outline-offset: 2px;
+    @include focus-ring;
   }
 }
 

@@ -17,12 +17,12 @@ $footer-rule-color:    rgba($white, .12);
   background-color: $footer-bg;
   color: $footer-muted-color;
   font-size: $font-size-sm;
+  --focus-ring: #{$white};
 
   a:focus-visible,
-  button:focus-visible,
+  button:where(:not(.btn)):focus-visible,
   summary:focus-visible {
-    outline: 2px solid $footer-accent-color;
-    outline-offset: 2px;
+    @include focus-ring;
     border-radius: 2px;
   }
 }

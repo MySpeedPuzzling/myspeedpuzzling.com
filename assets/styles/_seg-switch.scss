@@ -65,8 +65,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 
     &:focus-visible,
     .btn-check:focus-visible + & {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     // Nothing in it

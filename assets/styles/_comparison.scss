@@ -223,8 +223,7 @@ $cmp-bleed: 1rem;
 
     &:focus-visible,
     &__remove:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 
@@ -497,8 +496,7 @@ $cmp-bleed: 1rem;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 
     &__lock {
@@ -883,8 +881,7 @@ $cmp-bleed: 1rem;
     -webkit-overflow-scrolling: touch;
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 
     @include media-breakpoint-up(sm) {
@@ -1140,8 +1137,7 @@ $cmp-bleed: 1rem;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 
@@ -1180,8 +1176,7 @@ $cmp-bleed: 1rem;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 
     // Already in the line-up: listed where it was, says so, cannot be picked twice

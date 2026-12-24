@@ -15,11 +15,9 @@ final class CardFrameGuardTest extends TestCase
 {
     private const string ERROR = 'the red frame of an error';
     private const string NOTICE = 'a message, becomes a notice';
-    private const string CLAIM = '"Is this you?" asks for an answer: decided with the notices of the join and claim pages';
 
     /** @var array<string, array{int, string}> template => [how many, why it is coloured] */
     private const array COLOURED = [
-        '_event_claim_card.html.twig' => [1, self::CLAIM],
         'data_import/_answer_said_message.html.twig' => [1, self::NOTICE],
         'data_import/_to_fix_group.html.twig' => [1, self::ERROR],
         'data_import/sheet.html.twig' => [1, self::ERROR],

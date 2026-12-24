@@ -102,6 +102,20 @@
   }
 }
 
+// Hours, minutes, seconds: three boxes in half a column, as narrow as 50 px in the edit window. Three digits must be whole,
+// so the browser's number arrows go and the room at the sides is small
+.time-input.form-control {
+  padding-right: .25rem;
+  padding-left: .25rem;
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+}
+
 // The chosen puzzle: picture, name and facts, the cross at the end
 .result-form-puzzle {
   display: flex;

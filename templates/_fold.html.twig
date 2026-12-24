@@ -15,6 +15,7 @@
     fold.card: bool - a whole card that folds: its first line opens it
     fold.note: null|string - quiet words under the title, on a computer beside it
     fold.id: null|string - its anchor, never renamed: it is linked from elsewhere
+    fold.title_id: null|string - for a stream that brings a new title
     fold.open: bool, closed when left out
     fold.heading: null|2|3 - the title is a heading of the page
     fold.class: null|string - its place on the page, never another look
@@ -27,7 +28,7 @@
 <details class="{{ fold.more|default(false) ? 'fold-more' : 'fold' }}{{ fold.card|default(false) ? ' fold--card' }}{{ fold.wide|default(false) ? ' fold--wide' }}{{ fold.class|default('') ? ' ' ~ fold.class }}"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% for name, value in fold.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}{% if fold.open|default(false) %} open{% endif %}>
     <summary class="fold-line">
         {% block lead %}{% endblock %}
-        <{{ fold_tag }} class="fold-title">
+        <{{ fold_tag }} class="fold-title"{% if fold.title_id|default(null) %} id="{{ fold.title_id }}"{% endif %}>
             {%- if fold.less|default(null) -%}
                 <span class="fold-when-closed">{{ fold.title }}</span><span class="fold-when-open">{{ fold.less }}</span>
             {%- else -%}

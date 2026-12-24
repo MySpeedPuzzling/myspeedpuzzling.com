@@ -1157,7 +1157,7 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertStringContainsString('<turbo-stream action="replace" target="group-' . $piecesKey . '">', $leftOut);
         self::assertStringContainsString('Rows not imported: 1', $leftOut);
         self::assertStringContainsString('id="left-out-row-' . $row5 . '"', $leftOut);
-        self::assertStringContainsString('<span id="import-to-fix-left-out-title">Rows you chose not to import: 1</span>', $leftOut);
+        self::assertStringContainsString('<span class="fold-title" id="import-to-fix-left-out-title">Rows you chose not to import: 1</span>', $leftOut);
         self::assertStringContainsString('Nothing to do here.', $leftOut);
         self::assertSame('left_out', $this->database->fetchOne('SELECT state FROM data_import_row WHERE id = :id', ['id' => $row5]));
 

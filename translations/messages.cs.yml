@@ -15100,7 +15100,6 @@ data_import:
         tell_us: "Říct nám to"
         and_more: "%names% a další: %number%"
         not_imported: "Nejsou to puzzle - neimportuje se."
-        show: "Zobrazit"
         holds_puzzles: "Jsou v něm puzzle"
         continue_one: "Pokračovat - na „%sheet%“ se podívám později"
         continue_many: "Pokračovat - podívám se na ně později"

@@ -15092,7 +15092,6 @@ data_import:
         tell_us: "教える"
         and_more: "%names% ほか %number% 枚"
         not_imported: "パズルではありません - インポートしません。"
-        show: "表示"
         holds_puzzles: "パズルが入っています"
         continue_one: "続ける - 「%sheet%」はあとで見ます"
         continue_many: "続ける - あとで見ます"

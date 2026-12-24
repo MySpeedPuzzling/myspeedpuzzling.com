@@ -102,7 +102,7 @@
     {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: summary.working, revision: revision}) }}
 
     <turbo-frame id="import-sheets-live" data-import-live target="_top">
-        <ul class="list-unstyled mb-3" data-testid="import-check-sheets" data-ready="{{ summary.ready }}" data-look="{{ summary.look }}" data-waiting="{{ summary.waiting }}" data-left-out="{{ summary.left_out }}">
+        <ul class="list-unstyled {{ not_imported is empty ? 'mb-3' : 'mb-0' }}" data-testid="import-check-sheets" data-ready="{{ summary.ready }}" data-look="{{ summary.look }}" data-waiting="{{ summary.waiting }}" data-left-out="{{ summary.left_out }}">
             {% for sheet in sheets %}
                 {% set state = sheet.state %}
                 {% set sheet_name = sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans %}
@@ -110,7 +110,7 @@
                 {% set added_as = sheet.addedAs %}
                 {% set rows = sheet.puzzleRows %}
                 {% set mark = state in ['recognising', 'parsing'] ? 'working' : (sheet.asksThePlayer or sheet.failed or sheet.isUnsure ? 'check' : 'ok') %}
-                <li class="d-flex gap-2 py-2 border-bottom" data-testid="check-sheet" data-sheet-state="{{ state }}" data-mark="{{ mark }}" data-added-as="{{ added_as }}">
+                <li class="d-flex gap-2 py-2{{ loop.last and not_imported is empty ? '' : ' border-bottom' }}" data-testid="check-sheet" data-sheet-state="{{ state }}" data-mark="{{ mark }}" data-added-as="{{ added_as }}">
                     <span class="flex-shrink-0 pt-1" style="width: 1.25rem;">
                         {% if mark == 'working' %}
                             <span class="spinner-border spinner-border-sm text-muted" aria-hidden="true"></span>
@@ -178,24 +178,17 @@
 
             {% if not_imported is not empty %}
                 {# The sheets that are not puzzles: one folded line #}
-                <li class="py-2 border-bottom" data-testid="check-not-imported" data-sheets="{{ not_imported|length }}">
-                    <details>
-                        <summary class="d-flex gap-2" style="min-height: 44px; cursor: pointer;">
-                            <span class="flex-shrink-0 pt-1" style="width: 1.25rem;"><i class="bi bi-dash-lg text-muted" aria-hidden="true"></i></span>
-                            <span class="flex-grow-1" style="min-width: 0;">
-                                <span class="d-block text-break" data-testid="check-not-imported-names">
-                                    {%- set names = not_imported|slice(0, 2)|map(sheet => 'data_import.add_review.quoted'|trans({'%text%': sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans}))|join(', ') -%}
-                                    {%- if not_imported|length > 2 -%}
-                                        {{ 'data_import.check.and_more'|trans({'%names%': names, '%count%': not_imported|length - 2, '%number%': (not_imported|length - 2)|format_number}) }}
-                                    {%- else -%}
-                                        {{ names }}
-                                    {%- endif -%}
-                                </span>
-                                <span class="d-block fs-sm text-muted">{{ 'data_import.check.not_imported'|trans }}</span>
-                            </span>
-                            <span class="flex-shrink-0 fs-sm text-primary pt-1">{{ 'data_import.check.show'|trans }}</span>
-                        </summary>
-                        <ul class="list-unstyled mb-0 ps-4">
+                <li data-testid="check-not-imported" data-sheets="{{ not_imported|length }}">
+                    {%- set names = not_imported|slice(0, 2)|map(sheet => 'data_import.add_review.quoted'|trans({'%text%': sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans}))|join(', ') %}
+                    {% embed '_fold.html.twig' with {fold: {
+                        title: not_imported|length > 2 ? 'data_import.check.and_more'|trans({'%names%': names, '%count%': not_imported|length - 2, '%number%': (not_imported|length - 2)|format_number}) : names,
+                        note: 'data_import.check.not_imported'|trans,
+                        wide: true,
+                        class: 'border-0',
+                    }} %}
+                        {% block lead %}<i class="bi bi-dash-lg text-muted" aria-hidden="true"></i>{% endblock %}
+                        {% block body %}
+                        <ul class="list-unstyled mb-0" style="padding-left: 1.75rem;">
                             {% for sheet in not_imported %}
                                 <li class="d-flex flex-wrap align-items-center justify-content-between column-gap-2" data-testid="check-not-imported-sheet">
                                     <span class="text-break">{{ sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans }}</span>
@@ -203,7 +196,8 @@
                                 </li>
                             {% endfor %}
                         </ul>
-                    </details>
+                        {% endblock %}
+                    {% endembed %}
                 </li>
             {% endif %}
         </ul>

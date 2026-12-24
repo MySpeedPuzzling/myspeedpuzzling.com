@@ -3,8 +3,8 @@
     each sheet for and how its rows fared - read only, folded. It lives in "How we read your file"; a finished
     import, whose sheets can not be opened any more, shows it at the bottom of its page. Variable: sheets.
 #}
-<details class="mb-3" data-testid="import-sheets">
-    <summary class="d-flex align-items-center fw-medium" style="min-height: 44px; cursor: pointer;">{{ 'data_import.sheets.title'|trans }}</summary>
+<div class="fold-list mb-3">
+    {% embed '_fold.html.twig' with {fold: {title: 'data_import.sheets.title'|trans, wide: true, test_id: 'import-sheets'}} %}{% block body %}
     <div class="card shadow-sm">
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
@@ -61,4 +61,5 @@
             </table>
         </div>
     </div>
-</details>
+    {% endblock %}{% endembed %}
+</div>

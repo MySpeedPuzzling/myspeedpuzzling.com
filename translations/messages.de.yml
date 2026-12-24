@@ -15101,7 +15101,6 @@ data_import:
         tell_us: "Sag es uns"
         and_more: "%names% + %number% weitere"
         not_imported: "Keine Puzzles - nicht importiert."
-        show: "Anzeigen"
         holds_puzzles: "Es enthält doch Puzzles"
         continue_one: "Weiter - „%sheet%“ sehe ich mir später an"
         continue_many: "Weiter - ich sehe sie mir später an"

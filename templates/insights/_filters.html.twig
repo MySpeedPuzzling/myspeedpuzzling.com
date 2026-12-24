@@ -41,13 +41,14 @@
            days from the server bring a fresh box. #}
         {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
         {# The date pickers are kept away from re-renders (data-live-ignore: flatpickr adds its own inputs); Live never removes
-           an ignored element, so a plain wrapper keyed by the values goes when they change on the server #}
+           an ignored element, so a plain wrapper keyed by the values goes when they change on the server. No id on the fields:
+           Live would carry a field with the same id over into the fresh box, hidden and without its picker #}
         <div class="date-picker-keyed" id="insights-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="filter-period-dates" data-live-ignore data-controller="datepicker">
             {% for bound in ['from', 'to'] %}
-                <div class="filter-period-date">
-                    <label for="insights-{{ bound }}">{{ ('insights.filters.' ~ bound)|trans }}</label>
-                    <input type="text" id="insights-{{ bound }}" class="form-control form-control-sm date-picker" data-model="{{ bound }}" value="{{ attribute(this, bound) }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-                </div>
+                <label class="filter-period-date">
+                    <span>{{ ('insights.filters.' ~ bound)|trans }}</span>
+                    <input type="text" class="form-control form-control-sm date-picker" data-model="{{ bound }}" value="{{ attribute(this, bound) }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
+                </label>
             {% endfor %}
         </div></div>
     {% endif %}

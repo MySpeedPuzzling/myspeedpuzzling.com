@@ -54,6 +54,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringNotContainsString('puzzle-stopwatch/', $content);
         self::assertStringNotContainsString('/en/puzzle-add/', $content);
         self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-card a[href="/login?return=/en/what-to-solve-next"]')->count(), 'Guest cards lead to sign-in');
+        self::assertCount(1, $crawler->filter('.puzzle-picker-card .btn-primary'), 'One coral button per screen: the first card has it');
+        self::assertCount(1, $crawler->filter('[data-puzzle-picker-reveal-target="card"]:not(.d-none) .btn-primary'));
         self::assertCount(2, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="personal"][disabled]'), 'Shelf and history groups are disabled for guests');
     }
 
@@ -145,6 +147,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Personal CTAs + personal history on every card of a fully solved shelf
         self::assertCount(6, $crawler->filter('.puzzle-picker-card a[href*="/en/puzzle-stopwatch/"]'));
         self::assertCount(6, $crawler->filter('.puzzle-picker-card a[href*="/en/puzzle-add/"]'));
+        self::assertCount(1, $crawler->filter('.puzzle-picker-card .btn-primary[href*="/en/puzzle-stopwatch/"]'), 'Only the first card has the coral button');
+        self::assertCount(5, $crawler->filter('.puzzle-picker-card .btn-outline-primary[href*="/en/puzzle-stopwatch/"]'));
         self::assertStringContainsString('solved', $content);
         self::assertStringContainsString('In Collection', $content);
 

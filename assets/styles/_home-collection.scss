@@ -628,15 +628,14 @@
         color: $gray-600;
     }
 
-    // The switch and its label are one comfortable tap
-    .form-check-label {
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
+    // A switch has its own space above and below, the whole line is one tap
+    &:has(> .field-choice) {
+        padding-block: 0.125rem;
     }
 
-    .form-check-input {
-        margin-top: 0.75rem;
+    > .field-choice {
+        flex: 1;
+        min-width: 0;
     }
 }
 

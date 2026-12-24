@@ -43,9 +43,8 @@
                             {% endfor %}
                         </div>
 
-                        <label class="visually-hidden" for="borrow-note-{{ owner_id }}">{{ 'borrow_request.sheet.note_label'|trans({'%name%': owner.ownerDisplayName}) }}</label>
-                        <input type="text" class="form-control form-control-sm" id="borrow-note-{{ owner_id }}" name="notes[{{ owner_id }}]"
-                               maxlength="200" placeholder="{{ 'borrow_request.sheet.note_placeholder'|trans }}">
+                        {{ include('form/_label.html.twig', {words: 'borrow_request.sheet.note_label'|trans({'%name%': owner.ownerDisplayName}), for: 'borrow-note-' ~ owner_id, mark: 'optional'}, with_context: false) }}
+                        <input type="text" class="form-control" id="borrow-note-{{ owner_id }}" name="notes[{{ owner_id }}]" maxlength="200">
                     </div>
                 {% endfor %}
 
@@ -64,12 +63,7 @@
 
                 <p class="fs-sm text-muted">{{ 'borrow_request.sheet.what_happens'|trans }}</p>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary" data-borrow-ask-sheet-target="submit" data-loading-text="{{ 'forms.saving'|trans }}">
-                        {{ 'borrow_request.sheet.send'|trans({'%count%': sheet.askedPeopleCount}) }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'borrow_request.sheet.send'|trans({'%count%': sheet.askedPeopleCount}), main_attributes: {'data-borrow-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         {% endif %}
 

@@ -7,16 +7,11 @@
     <form method="post" action="{{ path('ask_owner_to_lend', {playerId: owner_id, puzzleId: puzzle.puzzleId}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('borrow_request') }}">
         <input type="hidden" name="sendId" value="{{ send_id }}">
-        <div class="mb-3">
-            <label class="form-label" for="ask-owner-note">{{ 'borrow_request.sheet.note_label'|trans({'%name%': owner_name}) }}</label>
-            <textarea class="form-control" id="ask-owner-note" name="note" rows="3" maxlength="200" placeholder="{{ 'borrow_request.sheet.note_placeholder'|trans }}"></textarea>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'borrow_request.sheet.note_label'|trans({'%name%': owner_name}), for: 'ask-owner-note', mark: 'optional'}, with_context: false) }}
+            <textarea class="form-control" id="ask-owner-note" name="note" rows="3" maxlength="200"></textarea>
         </div>
-        <div class="d-grid gap-2 d-sm-flex">
-            <button type="submit" class="btn btn-primary flex-grow-1" data-testid="ask-owner-submit">{{ 'borrow_request.sheet.send'|trans({'%count%': 1}) }}</button>
-            {% if in_modal %}
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-            {% endif %}
-        </div>
+        {{ include('form/_end.html.twig', {main: 'borrow_request.sheet.send'|trans({'%count%': 1}), main_attributes: {'data-testid': 'ask-owner-submit'}, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : null}, with_context: false) }}
     </form>
 {% elseif asked is not null %}
     <p class="mb-3">{{ 'borrow_request.from_collection.already_asked'|trans({'%name%': owner_name}) }}</p>

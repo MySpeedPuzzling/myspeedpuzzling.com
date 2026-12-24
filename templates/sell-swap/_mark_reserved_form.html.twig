@@ -1,3 +1,4 @@
+{% form_theme form 'form/fields.html.twig' %}
 {{ form_start(form, {
     'action': path('sell_swap_mark_reserved', {itemId: item_id}),
     'attr': {
@@ -10,50 +11,8 @@
 <input type="hidden" name="collection_id" value="{{ collection_id|default('') }}">
 <input type="hidden" name="other_player_id" value="{{ other_player_id|default('') }}">
 
-<div class="mb-4" data-controller="favorite-player-select">
-    {{ form_label(form.reservedForInput) }}
-    <div class="input-group input-group-sm">
-        {{ form_widget(form.reservedForInput, {'attr': {'data-favorite-player-select-target': 'input', 'class': 'form-control form-control-sm'}}) }}
-        <select class="form-select form-select-sm"
-                data-favorite-player-select-target="select"
-                data-action="change->favorite-player-select#selectChanged">
-            <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
-            {% for favorite in favorite_players %}
-                <option value="{{ favorite.playerCode }}">
-                    {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if (favorite.playerName ?? '')|trim is not empty %} ({{ favorite.playerCode|upper }}){% endif %}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    {% if conversation_partners is defined and conversation_partners is not empty %}
-        <div class="mt-2">
-            <select class="form-select form-select-sm"
-                    data-favorite-player-select-target="select"
-                    data-action="change->favorite-player-select#selectChanged">
-                <option value="">{{ 'messaging.conversation_partners'|trans }}</option>
-                {% for partner in conversation_partners %}
-                    <option value="{{ partner.playerCode }}">
-                        {{ player_display_name(partner.playerName, partner.playerCode) }}{% if (partner.playerName ?? '')|trim is not empty %} ({{ partner.playerCode|upper }}){% endif %}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-    {% endif %}
-</div>
+{{ include('form/_player_or_name.html.twig', {field: form.reservedForInput, favorite_players: favorite_players, conversation_partners: conversation_partners|default([])}, with_context: false) }}
 
-<div class="d-grid gap-2 d-sm-flex">
-    <button type="submit" class="btn btn-warning flex-grow-1">
-        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.confirm'|trans }}
-    </button>
-    {% if in_modal|default(false) %}
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-            {{ 'forms.cancel'|trans }}
-        </button>
-    {% else %}
-        <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-secondary">
-            {{ 'forms.cancel'|trans }}
-        </a>
-    {% endif %}
-</div>
+{{ include('form/_end.html.twig', {main: 'sell_swap_list.mark_reserved.confirm'|trans, cancel: in_modal|default(false) ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId})}, form: form}, with_context: false) }}
 
 {{ form_end(form) }}

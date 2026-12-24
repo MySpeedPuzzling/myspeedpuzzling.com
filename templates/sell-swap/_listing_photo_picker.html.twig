@@ -10,8 +10,8 @@
     Variables: listing_photos (ListingPhotoChoices)
 #}
 {% if listing_photos is defined and listing_photos is not null and not listing_photos.isEmpty %}
-    <fieldset class="listing-photo-picker mb-4" data-testid="listing-photo-picker">
-        <legend class="form-label fs-sm fw-medium mb-1">{{ 'listing_photos.picker.legend'|trans }}</legend>
+    <fieldset class="field listing-photo-picker" data-testid="listing-photo-picker">
+        {{ include('form/_label.html.twig', {tag: 'legend', words: 'listing_photos.picker.legend'|trans}, with_context: false) }}
         <p class="form-text mt-0 mb-2" id="listing-photo-picker-help">{{ 'listing_photos.picker.help'|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ListingPhotoLimits::MAX_PER_LISTING')}) }}</p>
         <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Results\\ListingPhotos\\ListingPhotoChoices::INPUT_SHOWN') }}" value="1">
 

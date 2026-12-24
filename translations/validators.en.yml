@@ -118,3 +118,8 @@ form_message:
     gallery_title: "Give the gallery a title."
     custom_field_name: "Give the field a name."
     borrower: "Write who you lend to: a player code or a name."
+    puzzle_owner: "Write who lends it to you: a player code or a name."
+    new_holder: "Write who gets it next: a player code or a name."
+    listing_type: "Choose how you offer the puzzle."
+    puzzle_condition: "Choose the condition of the puzzle."
+    price: "The price cannot be less than 0."

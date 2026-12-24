@@ -1,0 +1,22 @@
+{# What stands above the player's offers: currency, where they ship, how to reach them - on its page and in its window. Variables: form #}
+{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+
+<div class="row" data-controller="conditional-field" data-conditional-field-trigger-value="custom">
+    <div class="col-md-6">
+        {{ form_row(form.currency, {attr: {'data-action': 'change->conditional-field#toggle'}}) }}
+    </div>
+    <div class="col-md-6 d-none" data-conditional-field-target="conditionalElement">
+        {{ form_row(form.customCurrency, {help: 'sell_swap_list.settings.custom_currency_help'}) }}
+    </div>
+</div>
+
+{{ form_row(form.shippingCountries, {row_attr: {'data-controller': 'country-autocomplete'}}) }}
+
+{{ form_row(form.description) }}
+
+{{ form_row(form.shippingInfo) }}
+
+{{ form_row(form.shippingCost) }}
+
+{{ form_row(form.contactInfo) }}
+{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'sell_swap_list.settings.contact_info_warning'|trans}, with_context = false) }}

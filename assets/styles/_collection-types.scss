@@ -87,6 +87,7 @@
     background: var(--#{$prefix}body-bg);
     cursor: pointer;
     line-height: 1.3;
+    hyphens: auto; // two columns at 320 px: a long German word breaks where the language breaks it
 
     .form-check-input {
         flex: none;

@@ -1,6 +1,6 @@
 // The default collection inside a collection picker (templates/collections/_collection_quick_pick.html.twig,
 // docs/features/collections/default-collection.md): an input with `data-default-collection` gets that option listed
-// first and marked with a "Default" badge (`data-default-label`), in the dropdown and as the chosen item.
+// first and marked with the "Default" label (`data-default-label`, the look of _label.html.twig), in the dropdown and as the chosen item.
 // Every collection picker also shows each collection's look - an option with `icon` and `color`
 // (CollectionLook::pickerLooks(), docs/features/collections/types-and-look.md) gets its small tile.
 export const installDefaultOptionBadges = (root = document) => {
@@ -29,7 +29,7 @@ export const installDefaultOptionBadges = (root = document) => {
         }
 
         const badge = (data, escape) => (hasDefault && data.value === defaultId
-            ? ` <span class="badge bg-primary rounded-pill fs-xs fw-normal align-middle ms-1">${escape(label)}</span>`
+            ? ` <span class="label-pill"><span>${escape(label)}</span></span>`
             : '');
 
         // A colour is a hex of our fixed set, the icon a name of it - still escaped
@@ -39,6 +39,7 @@ export const installDefaultOptionBadges = (root = document) => {
 
         options.render = options.render || {};
         options.render.option = (data, escape) => `<div>${tile(data, escape)}${escape(data.text)}${badge(data, escape)}</div>`;
-        options.render.item = (data, escape) => `<div>${tile(data, escape)}${escape(data.text)}${badge(data, escape)}</div>`;
+        // Name and label are one box between the tile and the ×: on a narrow phone the label goes under the name
+        options.render.item = (data, escape) => `<div>${tile(data, escape)}<span>${escape(data.text)}${badge(data, escape)}</span></div>`;
     });
 };

@@ -118,3 +118,8 @@ form_message:
     gallery_title: "ギャラリーにタイトルを付けてください。"
     custom_field_name: "項目に名前を付けてください。"
     borrower: "貸す相手のプレイヤーコードか名前を入力してください。"
+    puzzle_owner: "貸してくれる人のプレイヤーコードか名前を入力してください。"
+    new_holder: "次に渡す相手のプレイヤーコードか名前を入力してください。"
+    listing_type: "パズルの出し方を選んでください。"
+    puzzle_condition: "パズルの状態を選んでください。"
+    price: "価格は0以上にしてください。"

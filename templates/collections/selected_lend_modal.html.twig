@@ -24,26 +24,7 @@
                 {{ include('collections/_selected_hidden_inputs.html.twig') }}
                 {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 
-                <div class="field" data-controller="favorite-player-select">
-                    {{ form_label(form.borrowerCode) }}
-                    <div class="input-group">
-                        {{ form_widget(form.borrowerCode, {attr: {'data-favorite-player-select-target': 'input', 'aria-describedby': 'selected-lend-borrower-help'}}) }}
-                        {% if favorite_players is not empty %}
-                            <select class="form-select"
-                                    data-favorite-player-select-target="select"
-                                    data-action="change->favorite-player-select#selectChanged">
-                                <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
-                                {% for favorite in favorite_players %}
-                                    <option value="{{ favorite.playerCode }}">
-                                        {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if (favorite.playerName ?? '')|trim is not empty %} ({{ favorite.playerCode|upper }}){% endif %}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        {% endif %}
-                    </div>
-                    {{ include('form/_help.html.twig', {words: 'lend_borrow.form.borrower_code_help'|trans, id: 'selected-lend-borrower-help'}, with_context: false) }}
-                    {{ form_errors(form.borrowerCode) }}
-                </div>
+                {{ include('form/_player_or_name.html.twig', {field: form.borrowerCode, favorite_players: favorite_players, help: 'lend_borrow.form.borrower_code_help'|trans}, with_context: false) }}
 
                 {{ form_row(form.notes) }}
 

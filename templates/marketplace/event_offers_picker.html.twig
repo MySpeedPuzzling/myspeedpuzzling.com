@@ -135,14 +135,7 @@
                         {{ 'marketplace_events.picker.no_match'|trans }}
                     </p>
 
-                    <div class="event-offers-picker-footer">
-                        <a href="{{ event_url }}" class="btn btn-link px-0">
-                            {{ (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'marketplace_events.picker.save'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'marketplace_events.picker.save'|trans, cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans}}, with_context: false) }}
                 </form>
             </div>
         {% endif %}

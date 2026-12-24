@@ -219,10 +219,10 @@ final class PassPuzzleController extends AbstractController
         }
 
         // Handle GET - show modal/form
-        // Context, tab, and collection_id come from query string for initial modal load
-        $context = $request->query->getString('context', 'detail');
-        $tab = $request->query->getString('tab', '');
-        $collectionId = $request->query->getString('collection_id', '');
+        // Context, tab, and collection_id come from query string for initial modal load, a refused form sends them itself
+        $context = $request->request->getString('context', $request->query->getString('context', 'detail'));
+        $tab = $request->request->getString('tab', $request->query->getString('tab', ''));
+        $collectionId = $request->request->getString('collection_id', $request->query->getString('collection_id', ''));
 
         $templateParams = [
             'lentPuzzleId' => $lentPuzzleId,

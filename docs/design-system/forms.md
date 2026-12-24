@@ -22,7 +22,8 @@ the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's
 ## Star or "optional"
 
 Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You
-can leave anything empty". `FieldMarkExtension` works it out:
+can leave anything empty". **Adding and editing look the same**: a needed field keeps its star when it is already filled in.
+`FieldMarkExtension` works it out:
 
 | Field | Mark |
 |---|---|
@@ -37,7 +38,7 @@ can leave anything empty". `FieldMarkExtension` works it out:
 | `field_mark: FieldMark::Optional` | the other way round |
 | `field_mark: FieldMark::Changes` | both are in the label, a script picks one with the label's class `required` |
 | `field_mark: FieldMark::None` | it starts with an answer |
-| `field_marks: true` (of the form) | the page has more fields, written by hand: marks always |
+| `field_marks: true` (of the form) | marks always: the page has more fields, written by hand, or the fields beside the needed one are ticks |
 | `help_stays: true` | the help says how to write the value, so it stays beside an error |
 
 `{{ form_row(form.password, {password_toggle: true}) }}` adds the eye that shows a password.
@@ -57,6 +58,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
 | `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
+| `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:

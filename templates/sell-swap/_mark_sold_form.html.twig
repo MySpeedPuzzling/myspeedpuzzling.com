@@ -1,3 +1,4 @@
+{% form_theme form 'form/fields.html.twig' %}
 {{ include('sell-swap/_borrow_asks.html.twig', {borrow_asks: borrow_asks|default([])}, with_context = false) }}
 
 {{ form_start(form, {
@@ -14,9 +15,8 @@
 {# What the sale does at home (docs/features/collections/home-collection/README.md "Selling and swapping"):
    owned_copies = the most copies over the seller's items of the puzzle (0 = none) #}
 {% set owned_copies = owned_copies|default(0) %}
-<div class="alert alert-warning mb-3">
-    <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
-    {{ 'previously_owned.dialog.leaves_list'|trans }}
+<div class="mb-3">
+    {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'previously_owned.dialog.leaves_list'|trans}, with_context = false) }}
 </div>
 
 {% if owned_copies > 1 %}
@@ -29,20 +29,23 @@
     </div>
 {% elseif owned_copies == 1 %}
     <div class="sold-at-home mb-3">
-        <div class="form-check form-switch mb-0">
-            {# Unticked sends "0" (the hidden input), ticked sends "1" after it #}
-            <input type="hidden" name="remove_from_collection" value="0">
-            <input class="form-check-input" type="checkbox" role="switch" id="sold-remove-{{ item_id }}" name="remove_from_collection" value="1" checked
-                   aria-describedby="sold-remove-{{ item_id }}-help" data-testid="sold-remove-switch">
-            <label class="form-check-label fw-medium" for="sold-remove-{{ item_id }}">{{ 'previously_owned.dialog.remove'|trans }}</label>
-            <div class="form-text mt-0" id="sold-remove-{{ item_id }}-help">{{ 'previously_owned.dialog.remove_help'|trans }}</div>
-        </div>
+        {# Unticked sends "0" (the hidden input), ticked sends "1" after it #}
+        <input type="hidden" name="remove_from_collection" value="0">
+        {{ include('form/_choice.html.twig', {
+            kind: 'switch',
+            id: 'sold-remove-' ~ item_id,
+            name: 'remove_from_collection',
+            checked: true,
+            words: 'previously_owned.dialog.remove'|trans,
+            help: 'previously_owned.dialog.remove_help'|trans,
+            input_attributes: {'data-testid': 'sold-remove-switch'},
+        }, with_context: false) }}
     </div>
 {% endif %}
 
 {% if asks_how|default(false) and owned_copies > 0 %}
-    <fieldset class="mb-3" data-testid="sold-how">
-        <legend class="form-label fs-sm fw-medium mb-1">{{ 'previously_owned.dialog.how'|trans }}</legend>
+    <fieldset class="field" data-testid="sold-how">
+        {{ include('form/_label.html.twig', {tag: 'legend', words: 'previously_owned.dialog.how'|trans}, with_context: false) }}
         <div class="d-flex gap-3">
             {% for how in ['sold', 'swapped'] %}
                 <div class="form-check">
@@ -60,14 +63,19 @@
     <div class="sold-at-home mb-3" data-testid="sold-list">
         {% if sold_lists|length == 1 %}
             {% set sold_list_id = sold_lists|keys|first %}
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="sold-list-{{ item_id }}" name="sold_list" value="{{ sold_list_id }}" data-testid="sold-list-switch">
-                <label class="form-check-label fw-medium text-break" for="sold-list-{{ item_id }}">{{ 'collections.sold.add_to'|trans({'%collection%': sold_lists[sold_list_id]}) }}</label>
-            </div>
+            {{ include('form/_choice.html.twig', {
+                kind: 'switch',
+                id: 'sold-list-' ~ item_id,
+                name: 'sold_list',
+                value: sold_list_id,
+                words: 'collections.sold.add_to'|trans({'%collection%': sold_lists[sold_list_id]}),
+                label_class: 'text-break',
+                input_attributes: {'data-testid': 'sold-list-switch'},
+            }, with_context: false) }}
         {% else %}
             <div class="flex-grow-1 min-w-0">
-                <label class="form-label fw-medium mb-1" for="sold-list-{{ item_id }}">{{ 'collections.sold.add_to_list'|trans }}</label>
-                <select class="form-select form-select-sm" id="sold-list-{{ item_id }}" name="sold_list">
+                {{ include('form/_label.html.twig', {words: 'collections.sold.add_to_list'|trans, for: 'sold-list-' ~ item_id}, with_context: false) }}
+                <select class="form-select" id="sold-list-{{ item_id }}" name="sold_list">
                     <option value="">{{ 'collections.sold.no_list'|trans }}</option>
                     {% for id, name in sold_lists %}
                         <option value="{{ id }}">{{ name }}</option>
@@ -78,50 +86,8 @@
     </div>
 {% endif %}
 
-<div class="mb-4" data-controller="favorite-player-select">
-    {{ form_label(form.buyerInput) }}
-    <div class="input-group input-group-sm">
-        {{ form_widget(form.buyerInput, {'attr': {'data-favorite-player-select-target': 'input', 'class': 'form-control form-control-sm'}}) }}
-        <select class="form-select form-select-sm"
-                data-favorite-player-select-target="select"
-                data-action="change->favorite-player-select#selectChanged">
-            <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
-            {% for favorite in favorite_players %}
-                <option value="{{ favorite.playerCode }}">
-                    {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if (favorite.playerName ?? '')|trim is not empty %} ({{ favorite.playerCode|upper }}){% endif %}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    {% if conversation_partners is defined and conversation_partners is not empty %}
-        <div class="mt-2">
-            <select class="form-select form-select-sm"
-                    data-favorite-player-select-target="select"
-                    data-action="change->favorite-player-select#selectChanged">
-                <option value="">{{ 'messaging.conversation_partners'|trans }}</option>
-                {% for partner in conversation_partners %}
-                    <option value="{{ partner.playerCode }}">
-                        {{ player_display_name(partner.playerName, partner.playerCode) }}{% if (partner.playerName ?? '')|trim is not empty %} ({{ partner.playerCode|upper }}){% endif %}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-    {% endif %}
-</div>
+{{ include('form/_player_or_name.html.twig', {field: form.buyerInput, favorite_players: favorite_players, conversation_partners: conversation_partners|default([])}, with_context: false) }}
 
-<div class="d-grid gap-2 d-sm-flex">
-    <button type="submit" class="btn btn-success flex-grow-1">
-        <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.confirm'|trans }}
-    </button>
-    {% if in_modal|default(false) %}
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-            {{ 'forms.cancel'|trans }}
-        </button>
-    {% else %}
-        <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-secondary">
-            {{ 'forms.cancel'|trans }}
-        </a>
-    {% endif %}
-</div>
+{{ include('form/_end.html.twig', {main: 'sell_swap_list.mark_sold.confirm'|trans, cancel: in_modal|default(false) ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId})}, form: form}, with_context: false) }}
 
 {{ form_end(form) }}

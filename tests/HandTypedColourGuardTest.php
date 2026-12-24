@@ -129,7 +129,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_seating.scss' => 1,
         'assets/styles/_settings.scss' => 1, // its own: the switch of Android
         'assets/styles/_tom-select.scss' => 2, // its own: the library's own list
-        'assets/styles/_user.scss' => 25, // its own: the skill and difficulty tiers
+        'assets/styles/_user.scss' => 23, // its own: the skill and difficulty tiers
         'assets/styles/_xp-recap.scss' => 3, // its own: the levels
         'assets/styles/app.scss' => 17,
         'assets/styles/components/_forms.scss' => 3, // its own: the switches of iOS and Android

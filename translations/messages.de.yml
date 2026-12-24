@@ -1457,7 +1457,6 @@ competition_referees:
     "small":
       "title": "Eine kleine Community."
       "active": "{0}Jedes hier eingetragene Puzzle bringt %country% auf die Karte.|{1}1 Puzzler hat in den letzten 30 Tagen ein Puzzle gelöst.|]1,Inf[%count% Puzzler haben in den letzten 30 Tagen ein Puzzle gelöst."
-    "show_more": "Mehr anzeigen"
     "full_list": "Ganze Liste ansehen"
     "followed":
       "title": "Am meisten gefolgt"
@@ -13933,7 +13932,6 @@ insights:
         question: "Mit wem puzzle ich?"
         title: "Paare und Teams"
         none: "Keine Paar- oder Team-Ergebnisse in dieser Auswahl."
-        show_more: "%count% weitere anzeigen"
         show_fewer: "Weniger anzeigen"
         how_counted: "Wie wird das berechnet?"
         find:
@@ -24493,7 +24491,6 @@ event_collection:
     native_title: "Puzzles"
     see_all: "Alle ansehen"
     open: "Liste öffnen"
-    show_more: "Mehr anzeigen"
     pick: "Wähl eins für uns aus"
     picking_from: "Auswahl aus den Puzzles bei"
     shuffling: "Die Puzzles werden gemischt…"

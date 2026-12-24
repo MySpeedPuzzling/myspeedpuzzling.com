@@ -1952,7 +1952,6 @@ players:
         small:
             title: "A small community."
             active: "{0}Every puzzle logged here puts %country% on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
-        show_more: "Show more"
         full_list: "See the full list"
         followed:
             title: "Most followed"
@@ -14179,7 +14178,6 @@ insights:
         question: "Who do I puzzle with?"
         title: "Pairs and teams"
         none: "No pair or team results in this selection."
-        show_more: "Show %count% more"
         show_fewer: "Show fewer"
         how_counted: "How is this counted?"
         find:
@@ -24756,7 +24754,6 @@ event_collection:
     native_title: "Puzzles"
     see_all: "See all"
     open: "Open the list"
-    show_more: "Show more"
     pick: "Pick one for us"
     picking_from: "Picking from the puzzles at"
     shuffling: "Shuffling the puzzles…"

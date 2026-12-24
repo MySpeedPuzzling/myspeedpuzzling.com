@@ -92,6 +92,11 @@ $loading-slow: 10s;
     min-height: min(5.75rem, 100%);
 }
 
+// A long list that did not load keeps room, so the foot of the page does not jump up
+.ls-long > .ls-words {
+    min-height: 40vh;
+}
+
 .ls-again {
     min-height: 44px;
     padding: 0 .25rem;

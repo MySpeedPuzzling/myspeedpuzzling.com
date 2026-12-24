@@ -265,6 +265,8 @@ and "Show all" while the whole list has at most 500 rows. When everything is sho
 not said, and never counted for this. In code: `_show_more.html.twig`, however the list grows.
 
 - On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
+- A short list on a page, whose other rows are here already: a quiet line as wide as the list, "Show 17 more" with an arrow down
+  (`_show_rest.html.twig`), no count under it.
 - After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
 
 **The Loading Rule.** A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes

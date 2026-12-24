@@ -62,6 +62,8 @@ best the lightning.
   in "Solved in relax mode".
 - The feed's fact line (`home_feed/_facts.html.twig`): pills first (1st try, Unboxed), then the facts as text; its Relax
   in place of the time (`home_feed/_time.html.twig`).
+- The switches of the forms that ask for them (`form/_choice.html.twig`, `docs/design-system/forms.md`): add and edit a result, a
+  hidden result, the first try of a My data row. The pill stands before the words, at the feed's size.
 - Notifications, "Review your results" (`review_results/_set`, the first-try conflicts `first_try/_conflicts`), My activity, Compare (`comparison/_cell_meta`), the
   pair/team page.
 - A team's name on event results and standings (`round_results/*`, `standing/*`, `event_parts/_results_preview`) is the

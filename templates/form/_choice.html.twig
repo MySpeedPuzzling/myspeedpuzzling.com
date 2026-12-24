@@ -7,6 +7,8 @@
     Inputs:
       - kind: 'switch' or 'tick' (default)
       - words: translated; id: of the field
+      - pill: 'first_try', 'unboxed' … = the pill the result gets when this is on (_result_pill.html.twig), before the words. It
+        says what the line is about: the same whether it is on or off
       - help: a grey sentence below the words; it gets the id `<id>_help`
       - error: what is wrong, id `<id>_error`
       - mark: 'needed' for a tick the form is refused without, only in a form that shows marks
@@ -37,7 +39,7 @@
         }, input_attributes ?? {}) }}>
     {%- endif %}
     <div class="field-choice-words">
-        <label {{ html_attr({class: ['form-check-label', label_class ?? '', (mark ?? 'none') == 'needed' ? 'required' : '']|filter(name => name), for: id}, label_attributes ?? {}) }}>{{ words }}{% if (mark ?? 'none') == 'needed' %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</label>
+        <label {{ html_attr({class: ['form-check-label', label_class ?? '', (mark ?? 'none') == 'needed' ? 'required' : '']|filter(name => name), for: id}, label_attributes ?? {}) }}>{% if pill ?? null %}{{ include('_result_pill.html.twig', {kind: pill}, with_context: false) }}<span class="visually-hidden">.</span> {% endif %}{{ words }}{% if (mark ?? 'none') == 'needed' %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</label>
         {% if choice_help %}{{ include('form/_help.html.twig', {words: choice_help, id: id ~ '_help'}, with_context: false) }}{% endif %}
         {% if choice_error %}{{ include('form/_error.html.twig', {words: choice_error, id: id ~ '_error'}, with_context: false) }}{% endif %}
     </div>

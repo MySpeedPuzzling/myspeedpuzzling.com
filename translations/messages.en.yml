@@ -7778,7 +7778,6 @@ referral:
         suspended_title: "Account suspended"
         suspended_description: "Your Referral Program account has been suspended. Please contact us for more information."
         your_referral_link: "Your referral link"
-        copy_link: "Copy"
         your_code: "Your code"
         supporters: "Supporters"
         total_earned: "Total earned"

@@ -28,4 +28,21 @@ final class ResultPillTemplateTest extends KernelTestCase
             self::assertCount($kind === 'first_try' ? 1 : 0, OwnIconFinder::find($pill, 'first'), $kind);
         }
     }
+
+    /** The switches "1st try" and "Unboxed" of the forms: the pill is a part of the label, so a tap on it turns the switch */
+    public function testASwitchShowsThePillOfItsResultInsideItsLabel(): void
+    {
+        self::bootKernel();
+        $twig = self::getContainer()->get(Environment::class);
+
+        foreach ([true, false] as $checked) {
+            $switch = new Crawler($twig->render('form/_choice.html.twig', ['kind' => 'switch', 'id' => 'first', 'name' => 'first', 'words' => 'Your first time', 'pill' => 'first_try', 'checked' => $checked]));
+
+            self::assertCount(1, $switch->filter('label[for="first"] > span.result-pill-first-try'));
+            self::assertCount(0, $switch->filter('label a, label button, label [data-bs-toggle], label [title]'));
+            self::assertSame('1st try . Your first time', $switch->filter('label')->text());
+        }
+
+        self::assertCount(0, (new Crawler($twig->render('form/_choice.html.twig', ['id' => 'other', 'words' => 'Something else'])))->filter('.result-pill'));
+    }
 }

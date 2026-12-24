@@ -58,7 +58,7 @@
     {%- endif -%}
 {%- endblock password_widget -%}
 
-{# A tick of a group and one that is a button keep Bootstrap's markup #}
+{# A tick of a group and one that is a button keep Bootstrap's markup. `result_pill: 'first_try'` = the pill the result gets #}
 {%- block checkbox_widget -%}
     {%- if parent_label_class is defined or 'btn-check' in attr.class|default('') -%}
         {{- parent() -}}
@@ -75,6 +75,7 @@
             id: id,
             input: input,
             words: words,
+            pill: result_pill ?? null,
             help: help_words,
             mark: field_mark ?? 'none',
             label_class: label_attr.class|default('')|replace({'checkbox-switch': ''})|trim,

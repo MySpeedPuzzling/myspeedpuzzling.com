@@ -590,7 +590,7 @@
 
                     {# First attempt - Speed Puzzling only #}
                     <div data-puzzle-add-form-target="firstAttemptSection">
-                        {{ form_row(solving_time_form.firstAttempt, {'attr': {'data-first-try-check-target': 'checkbox'}, 'label_attr': {'class': 'checkbox-switch'}}) }}
+                        {{ form_row(solving_time_form.firstAttempt, {'attr': {'data-first-try-check-target': 'checkbox'}, 'label_attr': {'class': 'checkbox-switch'}, 'result_pill': 'first_try'}) }}
 
                         {# docs/features/first-try-integrity.md + duplicate-results.md - filled by first-try-check, or by a refused submit #}
                         <input type="hidden" name="first_try_resolution" value="{{ first_try_resolution|default('') }}" data-first-try-check-target="resolution">
@@ -606,7 +606,7 @@
 
                     {# Unboxed - Speed Puzzling + Relax #}
                     <div data-puzzle-add-form-target="unboxedSection">
-                        {{ form_row(solving_time_form.unboxed, {'label_attr': {'class': 'checkbox-switch'}}) }}
+                        {{ form_row(solving_time_form.unboxed, {'label_attr': {'class': 'checkbox-switch'}, 'result_pill': 'unboxed'}) }}
                     </div>{% if hidden_until|default(null) is not null %}{{ include('hidden_results/_add_form_field.html.twig') }}{% endif %}
                 </div>
 

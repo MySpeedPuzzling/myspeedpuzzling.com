@@ -274,12 +274,13 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $traits = $crawler->filter('#puzzleInsights .progress-line');
         self::assertSame([
-            ['Memorability', 'Somewhat easier on repeat 1.2x', 'width: 42%'],
-            ['Skill Sensitivity', 'Skill matters a lot 1.8x', 'width: 100%'],
-            ['Predictability', 'Somewhat predictable 0.71', 'width: 58.6%'],
-            ['Box Dependence', 'Box barely matters 0.7x', 'width: 2%'],
+            ['Memorability', 'Somewhat easier on repeat', '1.2x', 'width: 42%'],
+            ['Skill Sensitivity', 'Skill matters a lot', '1.8x', 'width: 100%'],
+            ['Predictability', 'Somewhat predictable', '0.71', 'width: 58.6%'],
+            ['Box Dependence', 'Box barely matters', '0.7x', 'width: 2%'],
         ], $traits->each(static fn (Crawler $trait): array => [
             $trait->filter('.progress-line__name')->text(),
+            $trait->filter('.progress-line__words')->text(),
             $trait->filter('.progress-line__number')->text(),
             (string) $trait->filter('.progress-line__fill')->attr('style'),
         ]));

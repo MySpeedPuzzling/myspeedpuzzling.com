@@ -14,8 +14,8 @@ beside it.
 - 10 px high; `small` (6 px) only in a cell or in a row of a list, where the number stands under it or beside it.
 - A page that already says the number right there passes only `percent`: a number is never printed twice.
 - A small grey `icon` before the name only where the same thing has it elsewhere too. Today: a puzzle's five traits.
-- Words that already say how much come first, their figure quietly after them (`progress-line__figure`, never broken): "Skill
-  matters somewhat 1.5x".
+- `words` say what the number means ("Skill matters somewhat"): a line of their own under the name on every width, the number
+  quietly at its end.
 
 ## For screen readers
 

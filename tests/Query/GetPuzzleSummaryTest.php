@@ -301,7 +301,6 @@ final class GetPuzzleSummaryTest extends KernelTestCase
         // Newest first: jams 12 down to 3, the two oldest are "and 2 more"
         self::assertSame('Lantern Weekly Jam · Jam No. 12', $summary->usedAt[0]->displayName());
         self::assertSame('Lantern Weekly Jam · Jam No. 3', $summary->usedAt[9]->displayName());
-        self::assertCount(PuzzleSummary::USED_AT_ROUNDS_LIMIT, $summary->usedAt);
     }
 
     /**

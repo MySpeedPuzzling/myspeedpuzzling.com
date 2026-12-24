@@ -65,8 +65,8 @@
     </span>
 {% endmacro %}
 
-{# One trait of a puzzle (docs/design-system/progress.md): its name, what the score means in words with the figure behind
-   them, a grey bar within the range that is usual for this trait, one sentence that explains it #}
+{# One trait of a puzzle (docs/design-system/progress.md): its name, what the score means in words with the figure at
+   the end, a grey bar within the range that is usual for this trait, one sentence that explains it #}
 {% macro puzzle_trait(trait, value) %}
     {% set scale = {
         memorability: {icon: 'bi-arrow-repeat', words: 'memorability', high: 1.4, medium: 1.15, from: 0.8, to: 1.8},
@@ -77,11 +77,11 @@
     }[trait] %}
     {% set level = value >= scale.high ? 'high' : (value >= scale.medium ? 'medium' : 'low') %}
     {# Predictability is a score from 0 to 1, the others say how many times #}
-    {% set figure = trait == 'predictability' ? value|number_format(2) : value|number_format(1) ~ 'x' %}
-    {% set number %}{{ ('puzzle_intelligence.human.' ~ scale.words ~ '_' ~ level)|trans }} <span class="progress-line__figure">{{ figure }}</span>{% endset %}
+    {% set number = trait == 'predictability' ? value|number_format(2) : value|number_format(1) ~ 'x' %}
     {{ include('_progress.html.twig', {
         icon: scale.icon,
         name: ('puzzle_intelligence.personality.' ~ trait)|trans,
+        words: ('puzzle_intelligence.human.' ~ scale.words ~ '_' ~ level)|trans,
         number: number,
         percent: max(2, (value - scale.from) / (scale.to - scale.from) * 100),
         note: ('puzzle_intelligence.info.' ~ trait)|trans,

@@ -122,7 +122,7 @@ final class PlayersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#players-scope-select option[selected][value="world"]'));
-        self::assertSame(['World'], $crawler->filter('.community-scope-menu .community-scope-item:not([hidden])')->each(static fn ($item): string => trim($item->text())));
+        self::assertSame(['World'], $crawler->filter('.community-scope-menu .dropdown-item:not([hidden])')->each(static fn ($item): string => trim($item->text())));
 
         $crawler = $browser->request('GET', '/en/puzzlers?scope=gb');
         self::assertResponseIsSuccessful();

@@ -3926,3 +3926,4 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
+- [ ] Android Chrome: Community, the country button, "Another country…": the list stands on the keyboard and shows the countries it finds.

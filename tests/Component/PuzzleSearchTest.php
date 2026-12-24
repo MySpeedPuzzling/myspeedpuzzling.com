@@ -377,7 +377,7 @@ final class PuzzleSearchTest extends WebTestCase
 
     private function activeSort(Crawler $crawler): null|string
     {
-        return $crawler->filter('[data-live-action-param="changeSortBy"].active')->attr('data-live-sort-param');
+        return $crawler->filter('[data-live-action-param="changeSortBy"][aria-current="true"]')->attr('data-live-sort-param');
     }
 
     /**

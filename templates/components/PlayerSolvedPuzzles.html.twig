@@ -364,91 +364,34 @@
                 {% if this.sortBy in constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') or this.predictionSort %}{{ (this.category == 'solo' ? 'sorting.' ~ this.sortBy : 'sorting.fastest_times')|trans }}{% endif %}
             </button>
 
-            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="sortingDropdown">
-                <button type="button" class="dropdown-item {% if this.sortBy == 'fastest' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="fastest">
-                    {{ 'sorting.fastest_times'|trans }}
-                </button>
-                <button type="button" class="dropdown-item {% if this.sortBy == 'slowest' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="slowest">
-                    {{ 'sorting.slowest_times'|trans }}
-                </button>
-                <button type="button" class="dropdown-item {% if this.sortBy == 'newest' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="newest">
-                    {{ 'sorting.newest_times'|trans }}
-                </button>
-                <button type="button" class="dropdown-item {% if this.sortBy == 'oldest' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="oldest">
-                    {{ 'sorting.oldest_times'|trans }}
-                </button>
-                <div class="dropdown-divider"></div>
-                <button type="button" class="dropdown-item {% if this.sortBy == 'fastest_ppm' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="fastest_ppm">
-                    {{ 'sorting.fastest_ppm'|trans }}
-                </button>
-                <button type="button" class="dropdown-item {% if this.sortBy == 'slowest_ppm' %}active{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="changeSortBy"
-                        data-live-sort-param="slowest_ppm">
-                    {{ 'sorting.slowest_ppm'|trans }}
-                </button>
-                {% if this.category == 'solo' %}
-                    <div class="dropdown-divider"></div>
-                    {% for sort in constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
-                        <button type="button" class="dropdown-item {% if this.sortBy == sort %}active{% endif %}"
-                                data-action="live#action"
-                                data-live-action-param="changeSortBy"
-                                data-live-sort-param="{{ sort }}">
-                            {{ ('sorting.' ~ sort)|trans }}
-                        </button>
-                    {% endfor %}
-                {% endif %}
-                <div class="dropdown-divider"></div>
-                {% for sort in ['easiest', 'hardest'] %}
-                    {% if isMember %}
-                        <button type="button" class="dropdown-item {% if this.sortBy == sort %}active{% endif %}"
-                                data-action="live#action"
-                                data-live-action-param="changeSortBy"
-                                data-live-sort-param="{{ sort }}">
-                            {{ ('sorting.' ~ sort)|trans }}
-                        </button>
-                    {% else %}
-                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-muted" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                            <i class="ci-locked"></i>{{ ('sorting.' ~ sort)|trans }}
-                            <span class="badge bg-primary ms-auto">{{ 'membership.members_exclusive_short'|trans }}</span>
-                        </button>
-                    {% endif %}
-                {% endfor %}
-                {# The latest attempt against its prediction - solo only, and not on the profile of a player who turned
-                   predictions off #}
-                {% if this.category == 'solo' and not this.predictionsOptedOut %}
-                    {% for sort in constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
-                        {% if isMember %}
-                            <button type="button" class="dropdown-item {% if this.sortBy == sort %}active{% endif %}"
-                                    data-action="live#action"
-                                    data-live-action-param="changeSortBy"
-                                    data-live-sort-param="{{ sort }}">
-                                {{ ('sorting.' ~ sort)|trans }}
-                            </button>
+            {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
+                turned predictions off. For members: difficulty and predictions -#}
+            {% set solo = this.category == 'solo' %}
+            {% set placing_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
+            {% set prediction_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'sorting.sort_by'|trans}, with_context = false) }}>
+                {% for group in [
+                    {sorts: {fastest: 'fastest_times', slowest: 'slowest_times', newest: 'newest_times', oldest: 'oldest_times'}},
+                    {sorts: {fastest_ppm: 'fastest_ppm', slowest_ppm: 'slowest_ppm'}},
+                    {sorts: solo ? placing_sorts|reduce((all, sort) => all|merge({(sort): sort}), {}) : {}},
+                    {sorts: ['easiest', 'hardest']|merge(solo and not this.predictionsOptedOut ? prediction_sorts : [])|reduce((all, sort) => all|merge({(sort): sort}), {}), members: true},
+                ]|filter(group => group.sorts is not empty) %}
+                    {% if not loop.first %}<li><hr class="dropdown-divider"></li>{% endif %}
+                    {% for sort, text in group.sorts %}
+                        {% if isMember or not (group.members ?? false) %}
+                            {{ include('action_list/_choice.html.twig', {
+                                label: ('sorting.' ~ text)|trans,
+                                chosen: this.sortBy == sort,
+                                attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': sort},
+                            }, with_context = false) }}
                         {% else %}
-                            <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-muted" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                <i class="ci-locked"></i>{{ ('sorting.' ~ sort)|trans }}
-                                <span class="badge bg-primary ms-auto">{{ 'membership.members_exclusive_short'|trans }}</span>
-                            </button>
+                            <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                                {{- include('action_list/_line.html.twig', {chosen: false, label: ('sorting.' ~ text)|trans, members: true}, with_context = false) -}}
+                            </button></li>
                         {% endif %}
                     {% endfor %}
-                {% endif %}
-            </div>
+                {% endfor %}
+            </ul>
         </div>
     </div>
 

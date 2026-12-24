@@ -16,10 +16,12 @@
 
     width: max-content;
     max-width: 280px;
-    max-height: 60vh; // ten people can bring the same puzzle
+    max-height: 75vh; // ten people can bring the same puzzle
     overflow: hidden auto;
     box-shadow: $shadow-action-list;
     outline: 0;
+    text-align: start;
+    white-space: normal; // it may stand in a pill, whose words never wrap
 
     @media (min-width: 576px) {
         max-width: 320px;
@@ -29,7 +31,7 @@
         --list-line-height: 44px;
     }
 
-    > li {
+    li {
         margin: 0; // the theme gives a list inside a list one
     }
 
@@ -61,6 +63,18 @@
             outline-offset: -2px;
         }
 
+        &[hidden] {
+            display: none;
+        }
+
+        // The one that is chosen has a tick (action_list/_choice)
+        &[aria-current] {
+            font-weight: $font-weight-medium;
+
+            .action-list-icon {
+                color: $primary;
+            }
+        }
     }
 
     li:hover > .dropdown-item,
@@ -165,12 +179,12 @@
     --list-line-height: 48px;
 
     position: fixed !important;
-    inset: auto 0 0 !important;
+    inset: auto 0 var(--window-keyboard-room, 0) !important; // on a browser's keyboard (window_keyboard.js)
     display: block;
     width: 100%;
     max-width: none;
     max-height: calc(100vh - 3.5rem);
-    max-height: calc(100dvh - 3.5rem);
+    max-height: calc(100dvh - 3.5rem - var(--window-keyboard-room, 0px));
     margin: 0 !important;
     padding: 0 0 calc(1rem + env(safe-area-inset-bottom));
     overflow: hidden auto;

@@ -72,6 +72,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
 - A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
   `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
+- One of many is chosen (an order, a country): each line is `action_list/_choice.html.twig` (tick, `aria-current`), no icons.
 - A stream that draws a list again passes the same title, second line and picture as the page (`ActionListTest`).
 
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)

@@ -34,8 +34,11 @@ export default class extends Controller {
         }
 
         event.currentTarget.closest('[data-borrow-ask-sheet-target~="chip"]')?.remove();
-        group.querySelector('[data-borrow-ask-sheet-target~="chips"]').appendChild(template.content.cloneNode(true));
+        const chips = group.querySelector('[data-borrow-ask-sheet-target~="chips"]');
+        chips.appendChild(template.content.cloneNode(true));
         this.update();
+        // The button that had opened the list is gone with the old chip
+        chips.lastElementChild.querySelector('[data-bs-toggle]')?.focus({ preventScroll: true });
     }
 
     update() {

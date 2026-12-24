@@ -76,19 +76,15 @@
                     {% endfor %}
                 </button>
 
-                <div class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="sortingDropdown">
-                    {% for option in this.sortOptions %}
-                        {% if not option.premium or ps_member %}
-                            <button type="button"
-                                    class="dropdown-item {{ this.activeSort == option.value ? 'active' }}"
-                                    data-action="live#action"
-                                    data-live-action-param="changeSortBy"
-                                    data-live-sort-param="{{ option.value }}">
-                                {{ option.label|trans }}
-                            </button>
-                        {% endif %}
+                <ul class="dropdown-menu dropdown-menu-lg-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'sorting.sort_by'|trans}, with_context = false) }}>
+                    {% for option in this.sortOptions|filter(option => not option.premium or ps_member) %}
+                        {{ include('action_list/_choice.html.twig', {
+                            label: option.label|trans,
+                            chosen: this.activeSort == option.value,
+                            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': option.value},
+                        }, with_context = false) }}
                     {% endfor %}
-                </div>
+                </ul>
             </div>
             {% endif %}
         </div>

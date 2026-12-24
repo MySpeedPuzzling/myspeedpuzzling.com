@@ -89,8 +89,8 @@
     max-width: 7rem;
 }
 
-// A small phone: the team size gets a line of its own, "Personen pro Team" is wider than the × above it
-@media (max-width: 400px) {
+// A phone: the team size gets a line of its own, "Personen pro Team" is wider than the × above it
+@media (max-width: 575.98px) {
     .ev-round-row-team {
         grid-area: auto;
         grid-column: 1 / -1;

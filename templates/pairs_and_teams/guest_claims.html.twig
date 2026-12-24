@@ -80,11 +80,11 @@
     <summary class="fw-medium">{{ 'pairs_and_teams.guest_claims.search_title'|trans }}</summary>
     <form method="get" action="{{ path('guest_claims') }}" class="row g-2 mt-2" data-turbo-action="replace">
         <div class="col-sm-6">
-            <label class="form-label fs-sm" for="guest-claims-name">{{ 'pairs_and_teams.guest_claims.search_name'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'pairs_and_teams.guest_claims.search_name'|trans, for: 'guest-claims-name'}, with_context: false) }}
             <input type="text" class="form-control" id="guest-claims-name" name="name" maxlength="160" value="{{ typed_names|join(', ') }}" placeholder="{{ 'pairs_and_teams.guest_claims.search_name_placeholder'|trans }}" autocomplete="off">
         </div>
         <div class="col-sm-6">
-            <label class="form-label fs-sm" for="guest-claims-person">{{ 'pairs_and_teams.guest_claims.search_person'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'pairs_and_teams.guest_claims.search_person'|trans, for: 'guest-claims-person'}, with_context: false) }}
             <input type="text" class="form-control" id="guest-claims-person" name="person" maxlength="50" value="{{ person_code }}" placeholder="#ABC123" autocapitalize="off" autocomplete="off">
         </div>
         <div class="col-12">

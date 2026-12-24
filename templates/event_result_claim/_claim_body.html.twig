@@ -21,20 +21,19 @@
         <p class="fs-sm">{{ (context.isSolo ? 'event_result_solo.intro' : 'event_result_claim.claim.intro')|trans }}</p>
 
         {% if context.asksFirstTry %}
-            <div class="form-check form-switch mb-3">
-                <input class="form-check-input" type="checkbox" role="switch" id="event-result-first-try" name="first_try" value="1">
-                <label class="form-check-label" for="event-result-first-try">{{ 'event_result_claim.claim.first_try'|trans }}</label>
+            <div class="field">
+                {{ include('form/_choice.html.twig', {kind: 'switch', id: 'event-result-first-try', name: 'first_try', words: 'event_result_claim.claim.first_try'|trans}, with_context: false) }}
             </div>
         {% endif %}
 
         {% if context.sameResultCandidates is not empty %}
-            <fieldset class="mb-3" data-testid="event-result-same-result">
-                <legend class="fs-sm fw-semibold mb-1">{{ 'event_result_claim.claim.same_result'|trans }}</legend>
-                <p class="fs-xs text-muted mb-2">{{ 'event_result_claim.claim.same_result_help'|trans }}</p>
+            <fieldset class="field" data-testid="event-result-same-result" aria-describedby="same-result-help">
+                {{ include('form/_label.html.twig', {tag: 'legend', words: 'event_result_claim.claim.same_result'|trans}, with_context: false) }}
+                {{ include('form/_help.html.twig', {words: 'event_result_claim.claim.same_result_help'|trans, id: 'same-result-help', class: 'mt-0 mb-2'}, with_context: false) }}
                 {% for candidate in context.sameResultCandidates %}
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="same_result" id="same-result-{{ candidate.timeId }}" value="{{ candidate.timeId }}">
-                        <label class="form-check-label fs-sm" for="same-result-{{ candidate.timeId }}">
+                        <label class="form-check-label" for="same-result-{{ candidate.timeId }}">
                             {{ candidate.solvedAt|format_date('medium') }}
                             {% if candidate.seconds is not null %}· <span class="tabular-nums">{{ candidate.seconds|puzzlingTime }}</span>{% endif %}
                             {% if candidate.puzzlersCount > 1 %}· {{ 'event_result_claim.claim.puzzlers'|trans({'%count%': candidate.puzzlersCount}) }}{% endif %}
@@ -43,16 +42,14 @@
                 {% endfor %}
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="same_result" id="same-result-none" value="" checked>
-                    <label class="form-check-label fs-sm" for="same-result-none">{{ 'event_result_claim.claim.same_result_no'|trans }}</label>
+                    <label class="form-check-label" for="same-result-none">{{ 'event_result_claim.claim.same_result_no'|trans }}</label>
                 </div>
             </fieldset>
         {% endif %}
 
-        <div class="d-flex flex-wrap gap-2 justify-content-end">
-            {% if in_modal %}
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{{ 'event_result_claim.cancel'|trans }}</button>
-            {% endif %}
-            <button type="submit" class="btn btn-primary btn-sm">{{ (context.isSolo ? 'event_result_solo.submit' : 'event_result_claim.claim.submit')|trans }}</button>
-        </div>
+        {{ include('form/_end.html.twig', {
+            main: (context.isSolo ? 'event_result_solo.submit' : 'event_result_claim.claim.submit')|trans,
+            cancel: in_modal ? {words: 'event_result_claim.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}} : null,
+        }, with_context: false) }}
     </form>
 {% endif %}

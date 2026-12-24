@@ -29,6 +29,8 @@ final class FinishProfileControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/finish-profile');
         self::assertResponseIsSuccessful();
+        self::assertSame('You can leave anything empty', $crawler->filter('.field-legend')->text());
+        self::assertCount(0, $crawler->filter('.field-star, .field-optional'));
 
         $form = $crawler->selectButton('Save')->form();
         $browser->submit($form, [
@@ -62,6 +64,7 @@ final class FinishProfileControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'Please try another one.');
+        self::assertSelectorTextContains('.form-end-wrong', 'One field needs another look.');
         self::assertNotSame('Renamed Puzzler', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->name);
     }
 

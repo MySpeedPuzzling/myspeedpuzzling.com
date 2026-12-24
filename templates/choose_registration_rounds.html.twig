@@ -100,20 +100,19 @@
 
             {% if asks_division and registration.isOpen %}
                 <div class="rr-division">
-                    <label class="form-label" for="round-division">{{ 'round_registration.page.division'|trans }}{% if not division_required %} <span class="text-muted fw-normal">({{ 'round_registration.page.optional'|trans }})</span>{% endif %}</label>
-                    <select class="form-select" name="division" id="round-division" data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
+                    {{ include('form/_label.html.twig', {words: 'round_registration.page.division'|trans, for: 'round-division', mark: division_required ? 'none' : 'optional'}, with_context: false) }}
+                    <select class="form-select" name="division" id="round-division" aria-describedby="round-division-help" data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
                         <option value="">{{ 'round_registration.page.division_empty'|trans }}</option>
                         {% for division in divisions %}<option value="{{ division.id }}"{{ division.id == division_id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
                     </select>
-                    <div class="form-text">{{ 'round_registration.page.division_help'|trans }}</div>
+                    {{ include('form/_help.html.twig', {words: 'round_registration.page.division_help'|trans, id: 'round-division-help'}, with_context: false) }}
                 </div>
             {% endif %}
 
             <div class="rr-bar">
                 {% if choice.hasPaid %}
-                    <div class="rr-bar-question form-check" data-round-choice-target="paid" data-release-paid="unticked">
-                        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid">
-                        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid'|trans }}</label>
+                    <div class="rr-bar-question" data-round-choice-target="paid" data-release-paid="unticked">
+                        {{ include('form/_choice.html.twig', {id: 'rr-release-paid', name: 'release_paid', words: 'round_registration.page.release_paid'|trans}, with_context: false) }}
                     </div>
                 {% endif %}
                 <span class="rr-bar-text">

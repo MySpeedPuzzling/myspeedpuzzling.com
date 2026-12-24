@@ -45,6 +45,10 @@ $pf-goal-ink: #8a5a00;
     margin: 0;
     color: $gray-700;
     font-size: $font-size-sm;
+
+    .pf-form-page & {
+        margin-bottom: 1rem;
+    }
 }
 
 // "N found a partner here" (closed with Found my partner) - quiet social proof under the lead
@@ -537,19 +541,6 @@ a.pf-listing-name {
     font-size: .8125rem;
 }
 
-.pf-contact-label {
-    margin: 0;
-    color: $pf-ink;
-    font-size: .75rem;
-    font-weight: 600;
-}
-
-.pf-contact-help {
-    margin: 0;
-    color: $pf-muted;
-    font-size: .6875rem;
-}
-
 // "Who did you team up with?" under the own row's Found my partner (a .pf-contact-panel)
 .pf-found-panel fieldset {
     display: grid;
@@ -679,11 +670,6 @@ a.pf-listing-name {
 }
 
 // The listing form
-.pf-form {
-    display: grid;
-    gap: 1.125rem;
-}
-
 .pf-form-wrap {
     // Lets Bootstrap's scrollable modal reach header / body / footer through the form
     display: contents;
@@ -694,41 +680,6 @@ a.pf-listing-name {
     color: $pf-muted;
     font-size: .8125rem;
     font-weight: 400;
-}
-
-.pf-form-field {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.pf-form-label {
-    display: block;
-    width: 100%;
-    margin-bottom: .375rem;
-    color: $pf-ink;
-    font-size: .875rem;
-    font-weight: 500;
-}
-
-.pf-form-sublabel {
-    display: block;
-    margin: .625rem 0 .25rem;
-    color: $gray-700;
-    font-size: .8125rem;
-}
-
-.pf-form-optional {
-    color: #9aa3b5;
-    font-size: .75rem;
-    font-weight: 400;
-}
-
-.pf-form-help {
-    margin: .25rem 0 0;
-    color: $pf-muted;
-    font-size: .75rem;
 }
 
 .pf-choices {
@@ -786,28 +737,28 @@ a.pf-listing-name {
 }
 
 .pf-form-group-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem 1rem;
-    margin-top: .625rem;
+    margin-top: 1rem;
+
+    > .field:last-child {
+        margin-bottom: 0;
+    }
 
     &[hidden] {
         display: none;
     }
 }
 
-.pf-form-inline {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    margin: 0;
-    color: $gray-700;
-    font-size: .8125rem;
+// Two short numbers beside each other: the boxes stand in one line also when one name takes two
+.pf-numbers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 1rem;
+    max-width: 22rem;
 }
 
-.pf-number {
-    width: 4.5rem;
+.pf-custom {
+    margin-top: 1rem;
 }
 
 .pf-custom-chips {
@@ -823,6 +774,7 @@ a.pf-listing-name {
 
 .pf-custom-entry {
     display: flex;
+    align-items: center;
     gap: .375rem;
 
     &[hidden] {
@@ -836,7 +788,7 @@ a.pf-listing-name {
 }
 
 .pf-counter {
-    color: #9aa3b5;
+    color: $pf-muted;
     font-size: .75rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;

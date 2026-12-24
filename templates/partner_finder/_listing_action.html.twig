@@ -80,10 +80,10 @@
 
                     {% if row.lookingFor|length > 1 %}
                         <fieldset class="pf-contact-kinds">
-                            <legend class="pf-contact-label">{{ 'partner_finder.listing.contact_as'|trans }}</legend>
+                            {{ include('form/_label.html.twig', {tag: 'legend', words: 'partner_finder.listing.contact_as'|trans}, with_context: false) }}
                             {% for kind in row.lookingFor %}
                                 <label class="pf-contact-kind">
-                                    <input type="radio" name="kind" value="{{ kind.value }}"{{ loop.first ? ' checked' }}>
+                                    <input type="radio" class="form-check-input" name="kind" value="{{ kind.value }}"{{ loop.first ? ' checked' }}>
                                     <span>{{ ('partner_finder.listing.contact_as_' ~ kind.value)|trans }}</span>
                                 </label>
                             {% endfor %}
@@ -92,11 +92,12 @@
                         <input type="hidden" name="kind" value="{{ (row.lookingFor|first).value }}">
                     {% endif %}
 
-                    <label class="pf-contact-label" for="pf-note-{{ row.listingId }}">{{ 'partner_finder.listing.contact_note'|trans }}</label>
-                    <textarea class="form-control form-control-sm" id="pf-note-{{ row.listingId }}" name="note" rows="2" maxlength="200" placeholder="{{ 'partner_finder.listing.contact_note_placeholder'|trans }}"></textarea>
-
-                    <p class="pf-contact-help">{{ 'partner_finder.listing.contact_help'|trans }}</p>
-                    <button type="submit" class="btn btn-primary btn-sm w-100">{{ 'partner_finder.listing.contact_send'|trans }}</button>
+                    <div>
+                        {{ include('form/_label.html.twig', {words: 'partner_finder.listing.contact_note'|trans, for: 'pf-note-' ~ row.listingId, mark: 'optional'}, with_context: false) }}
+                        <textarea class="form-control" id="pf-note-{{ row.listingId }}" name="note" rows="2" maxlength="200" placeholder="{{ 'partner_finder.listing.contact_note_placeholder'|trans }}" aria-describedby="pf-note-{{ row.listingId }}-help"></textarea>
+                        {{ include('form/_help.html.twig', {words: 'partner_finder.listing.contact_help'|trans, id: 'pf-note-' ~ row.listingId ~ '-help'}, with_context: false) }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">{{ 'partner_finder.listing.contact_send'|trans }}</button>
                 </form>
             </details>
         {% endif %}

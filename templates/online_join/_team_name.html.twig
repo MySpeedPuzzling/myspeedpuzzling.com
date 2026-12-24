@@ -1,6 +1,6 @@
 {# The pair's/team's own name, optional (see _partners.html.twig). Variables: is_pair, value, error (translation key, null), field, id. #}
-<div class="mb-3">
-    <label class="form-label" for="{{ id }}">{{ ('online_join.form.team_name_' ~ (is_pair ? 'pair' : 'team'))|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
-    <input type="text" class="form-control{% if error %} is-invalid{% endif %}" id="{{ id }}" name="{{ field }}" value="{{ value }}" maxlength="255" autocomplete="off">
-    {% if error %}<div class="invalid-feedback">{{ error|trans }}</div>{% endif %}
+<div class="field">
+    {{ include('form/_label.html.twig', {words: ('online_join.form.team_name_' ~ (is_pair ? 'pair' : 'team'))|trans, for: id, mark: 'optional'}, with_context: false) }}
+    <input type="text" class="form-control{% if error %} is-invalid{% endif %}" id="{{ id }}" name="{{ field }}" value="{{ value }}" maxlength="255" autocomplete="off"{% if error %} aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}>
+    {% if error %}{{ include('form/_error.html.twig', {words: error|trans, id: id ~ '-error'}, with_context: false) }}{% endif %}
 </div>

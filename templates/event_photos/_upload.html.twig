@@ -51,10 +51,13 @@
              }|json_encode }}"
         >
             {% if not rights_confirmed %}
-                <div class="form-check ep-upload-rights">
-                    <input class="form-check-input" type="checkbox" id="ep-upload-rights-{{ competition_id }}" data-event-photos-upload-target="rights" data-action="change->event-photos-upload#rightsChanged" data-testid="event-photos-rights">
-                    <label class="form-check-label small" for="ep-upload-rights-{{ competition_id }}">{{ (community ? 'event_photos.community.rights' : 'event_photos.upload.rights')|trans }}</label>
-                    <p class="ep-upload-rights-error small text-danger mb-0" data-event-photos-upload-target="rightsError" hidden>{{ 'event_photos.upload.rights_needed'|trans }}</p>
+                <div class="ep-upload-rights">
+                    {{ include('form/_choice.html.twig', {
+                        id: 'ep-upload-rights-' ~ competition_id,
+                        words: (community ? 'event_photos.community.rights' : 'event_photos.upload.rights')|trans,
+                        input_attributes: {'data-event-photos-upload-target': 'rights', 'data-action': 'change->event-photos-upload#rightsChanged', 'data-testid': 'event-photos-rights'},
+                    }, with_context: false) }}
+                    <div data-event-photos-upload-target="rightsError" hidden>{{ include('form/_error.html.twig', {words: 'event_photos.upload.rights_needed'|trans}, with_context: false) }}</div>
                 </div>
             {% endif %}
             <label class="ep-dropzone" data-event-photos-upload-target="dropzone" data-action="dragover->event-photos-upload#dragOver dragleave->event-photos-upload#dragLeave drop->event-photos-upload#drop">

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\PartnerListing;
 use SpeedPuzzling\Web\FormData\PartnerListingFormData;
 use SpeedPuzzling\Web\Results\PartnerFinderOffer;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\PartnerGoal;
 use SpeedPuzzling\Web\Value\PartnerKind;
 use SpeedPuzzling\Web\Value\PartnerStrength;
@@ -42,6 +43,7 @@ final class PartnerListingFormType extends AbstractType
         if ($offer->offers(PartnerKind::Team)) {
             $builder->add('iAm', ChoiceType::class, [
                 'label' => 'partner_finder.form.i_am',
+                'field_mark' => FieldMark::None, // starts with an answer
                 'expanded' => true,
                 'choices' => [
                     'partner_finder.form.i_am_alone' => PartnerListingFormData::ALONE,
@@ -51,6 +53,7 @@ final class PartnerListingFormType extends AbstractType
 
             $builder->add('groupSize', IntegerType::class, [
                 'label' => 'partner_finder.form.group_size',
+                'field_mark' => FieldMark::None, // starts with an answer, empty counts as two
                 'required' => false,
                 'attr' => ['min' => 2, 'max' => PartnerListing::GROUP_SIZE_MAX, 'inputmode' => 'numeric'],
             ]);
@@ -61,6 +64,7 @@ final class PartnerListingFormType extends AbstractType
 
             $builder->add('needed', IntegerType::class, [
                 'label' => 'partner_finder.form.needed',
+                'field_mark' => FieldMark::Needed, // of a group, the only one who sees it (PartnerListing refuses it empty)
                 'required' => false,
                 'attr' => ['min' => 1, 'max' => PartnerListing::GROUP_SIZE_MAX - 2, 'inputmode' => 'numeric'],
             ]);
@@ -74,6 +78,7 @@ final class PartnerListingFormType extends AbstractType
 
         $builder->add('lookingFor', ChoiceType::class, [
             'label' => 'partner_finder.form.looking_for',
+            'field_mark' => FieldMark::Needed, // PartnerListing refuses none
             'expanded' => true,
             'multiple' => true,
             'choices' => $kindChoices,
@@ -82,6 +87,7 @@ final class PartnerListingFormType extends AbstractType
         $builder->add('goal', EnumType::class, [
             'class' => PartnerGoal::class,
             'label' => 'partner_finder.form.goal',
+            'field_mark' => FieldMark::Optional,
             'expanded' => true,
             'required' => false,
             'placeholder' => false,
@@ -96,6 +102,7 @@ final class PartnerListingFormType extends AbstractType
 
         $builder->add('strengths', ChoiceType::class, [
             'label' => 'partner_finder.form.strengths',
+            'field_mark' => FieldMark::Optional,
             'expanded' => true,
             'multiple' => true,
             'choices' => $strengthChoices,
@@ -103,12 +110,14 @@ final class PartnerListingFormType extends AbstractType
 
         $builder->add('customStrengths', TextType::class, [
             'label' => 'partner_finder.form.custom_strengths',
+            'field_mark' => FieldMark::None, // a part of the strengths, which say it
             'required' => false,
             'attr' => ['maxlength' => 200, 'autocomplete' => 'off'],
         ]);
 
         $builder->add('languages', ChoiceType::class, [
             'label' => 'partner_finder.form.languages',
+            'field_mark' => FieldMark::Optional,
             'multiple' => true,
             'required' => false,
             'choices' => self::languageChoices($options['locale']),

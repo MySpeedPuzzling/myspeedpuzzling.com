@@ -22,11 +22,13 @@
         </header>
 
         {# One column on a phone, two on a desktop - the numbers keep the reading order #}
+        {# One solid button: the first step not done yet (a guest: the first step). All done: only the one at the end #}
+        {% set next_step = progress is null ? 'log_puzzle' : progress.nextStep() %}
         <div class="guide-steps-grid">
         {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-primary" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
+                <a class="btn {{ next_step == 'log_puzzle' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('stopwatch') }}">{{ 'onboarding.guide.track.button_stopwatch'|trans }}</a>
             </div>
             {% endblock %}
@@ -47,7 +49,7 @@
         {% embed 'onboarding/_guide_step.html.twig' with {number: 2, anchor: 'profile', key: 'profile', done: progress is not null and progress.hasFinishedProfile} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" rel="nofollow" href="{{ path(signed_in ? 'finish_profile' : 'register') }}">{{ 'onboarding.guide.profile.button'|trans }}</a>
+                <a class="btn {{ next_step == 'finish_profile' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path(signed_in ? 'finish_profile' : 'register') }}">{{ 'onboarding.guide.profile.button'|trans }}</a>
             </div>
             {% endblock %}
             {% block more %}
@@ -69,7 +71,7 @@
         {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
+                <a class="btn {{ next_step == 'add_to_library' ? 'btn-primary' : 'btn-outline-primary' }}" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
                 <a class="btn btn-outline-primary" href="{{ path('puzzles') }}">{{ 'onboarding.guide.library.button'|trans }}</a>
             </div>
             {% endblock %}
@@ -118,7 +120,7 @@
         {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
             {% block actions %}
             <div class="d-grid gap-2">
-                <a class="btn btn-outline-primary" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>
+                <a class="btn {{ next_step == 'add_favorite' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>
             </div>
             {% endblock %}
         {% endembed %}

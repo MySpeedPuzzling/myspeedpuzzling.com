@@ -87,11 +87,11 @@
                                 </span>
                             {% endif %}
                             {% if see_who %}
-                                <a href="{{ finder_url }}" class="btn btn-sm btn-primary">{{ 'partner_finder.card.see_who'|trans }}</a>
+                                <a href="{{ finder_url }}" class="btn btn-sm btn-outline-primary">{{ 'partner_finder.card.see_who'|trans }}</a>
                             {% endif %}
                             {% if list_me %}
-                                {#- Nobody listed yet: listing is the one thing to do here -#}
-                                <a href="{{ form_url }}" data-turbo-frame="modal-frame" class="{{ see_who ? 'pf-card-link' : 'btn btn-sm btn-primary' }}">
+                                {#- Nobody listed yet: a button instead of the quiet link; white, the page's solid one is in its header -#}
+                                <a href="{{ form_url }}" data-turbo-frame="modal-frame" class="{{ see_who ? 'pf-card-link' : 'btn btn-sm btn-outline-primary' }}">
                                     {{- 'partner_finder.card.list_me'|trans -}}
                                 </a>
                             {% endif %}

@@ -291,7 +291,9 @@
                     </span>
                 </a>
             {% endfor %}
-            <a class="btn btn-outline-primary mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
+            {# The solid one, unless the page already has one: "Add time" of an empty period, "Become a member" above #}
+            {% set has_main_button = activity.results is empty or (activity.achievementsEarned is not empty and not activity.isMember and sells_membership()) %}
+            <a class="btn {{ has_main_button ? 'btn-outline-primary' : 'btn-primary' }} mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
         </section>
 
         {% if activity.hadActivity() and not profile.isPrivateProfile %}

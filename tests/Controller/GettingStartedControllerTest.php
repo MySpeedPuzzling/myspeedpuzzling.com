@@ -61,6 +61,14 @@ final class GettingStartedControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // The regular fixture player has solving times
         self::assertCount(1, $crawler->filter('#track .guide-step-marker.is-done'));
+
+        // One solid button among the steps: the first one still to do
+        $solid = $crawler->filter('.guide-steps-grid .btn-primary');
+        self::assertCount(1, $solid);
+        $step = $solid->closest('.guide-step');
+        self::assertNotNull($step);
+        self::assertNotSame('track', $step->attr('id'));
+        self::assertCount(0, $step->filter('.guide-step-marker.is-done'));
     }
 
     public function testStepsThatLeaveNoTraceAreTickedOnceOpenedFromTheGuide(): void

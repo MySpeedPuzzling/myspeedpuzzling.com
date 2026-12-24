@@ -9,7 +9,7 @@
     {% else %}
         {% if this.notConnectedParticipants|length > 0 %}
             <p class="mt-5">
-                <a href="{{ path('join_competition', {'competitionId': competitionId}) }}" class="btn btn-sm btn-primary">
+                <a href="{{ path('join_competition', {'competitionId': competitionId}) }}" class="btn btn-sm btn-outline-primary">
                     <i class="bi-people"></i>
                     {{ 'my_profile.wjpc_connection'|trans }}
                 </a>

@@ -22,7 +22,7 @@
 
     {% if summary.puzzles == 0 %}
         <p class="text-muted" data-testid="unlisted-empty">{{ 'unlisted_puzzles.empty'|trans }}</p>
-        <a href="{{ path('data_imports') }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;">
+        <a href="{{ path('data_imports') }}" class="btn btn-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;">
             {{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.title'|trans }}
         </a>
     {% else %}

@@ -94,6 +94,13 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $director = $crawler->filter('[data-controller="online-broadcast"]');
         self::assertCount(1, $director);
+        // One name: "Broadcast" in the title, the breadcrumb and the tabs - never "Studio" (B4)
+        self::assertStringStartsWith('Broadcast - ', trim($crawler->filter('title')->text()));
+        self::assertSame('Broadcast', trim($crawler->filter('.breadcrumb li')->last()->text()));
+        self::assertSame([['Stage', self::STAGE], ['Broadcast', self::BASE]], $crawler->filter('.online-stage-tabs a')->each(static fn ($tab): array => [trim($tab->text()), parse_url((string) $tab->attr('href'), PHP_URL_PATH)]));
+        self::assertSame('Broadcast', trim($crawler->filter('.online-stage-tabs a[aria-current="page"]')->text()));
+        self::assertSame('Stage and broadcast', $crawler->filter('.online-stage-tabs')->attr('aria-label'));
+        self::assertStringNotContainsString('Studio', $crawler->filter('title')->text() . ' ' . $crawler->filter('.breadcrumb')->text());
         $urls = json_decode((string) $director->attr('data-online-broadcast-urls-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($urls);
         self::assertSame(self::BASE . '/act', $urls['act'] ?? null);

@@ -1699,8 +1699,8 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`; quiet for announcement modals, no pull-to-refresh in the
   apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". **While the event's "Broadcast" switch is off
   the page is one notice** linking the switch (`online_links#online-stage-card`) and every act is refused 409
-  `broadcast_off`. The retired studio page `online_studio` answers 302 to the round's day here (its JSON for the control
-  room's console stays); its template is unused now.
+  `broadcast_off`. The studio page `online_studio` stays as it is in B1: it is still the hosts' only way into the public
+  "Watch live" meeting until S replaces it; B2 makes it a 302 to this page.
 - **State** `online_broadcast_state` = `BroadcastHostView`: the broadcast row's preview (`OnlineStageView::preview(…,
   Broadcast)`), its own `version`, the chosen `scene`, `live`, the day's slide deck (the Stage's one deck, read-only here:
   added and ordered on the Stage tab), `overlays`, `clock` (the round now, `ofOnlineRound()`), `results` (Results / Live

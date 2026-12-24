@@ -314,7 +314,7 @@ changing behaviour; update both when behaviour changes.
   - Stage (A): (stub - A1/A2)
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
-    `broadcast_off`; `online_studio` 302s here). Its hosts/guests = the Stage's minus `overlays.hidden`
+    `broadcast_off`; `online_studio` stays until B2). Its hosts/guests = the Stage's minus `overlays.hidden`
     (`BroadcastOverlays`, never in an answer - `answer()` only); own `on_air` = seats. Picture `broadcast_program.js`
     (seat as host), overlays `broadcast_overlays.js` (HTML, never in video). Director publishes a screen only.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,

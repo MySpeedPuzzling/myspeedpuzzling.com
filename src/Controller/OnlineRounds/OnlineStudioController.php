@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Query\GetStudioInvites;
@@ -27,10 +28,14 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The host's studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow", contract
- * phase-1b.md §5 `online_studio`) - **the page is retired** (design stage-and-broadcast.md §5.3, venue-parts.md §3 "As
- * built: B"): it redirects 302 to the round's day on the Broadcast (`online_broadcast`, which says so and links the
- * switch while the event's Broadcast is off). Organisers of the event for whom online rounds are on (COMPETITION_EDIT +
- * ONLINE_ROUNDS_MANAGE), rounds with online timing only, like the control room.
+ * phase-1b.md §5 `online_studio`): the host joins the studio room with their camera and
+ * microphone (a moderator may share a screen too), sees the guests on air - the finishers the console invited -, thanks
+ * them ("Thank you" = `online_studio_end`), and sees how many watch (the room's hidden spectators,
+ * assets/controllers/online_studio_controller.js). Without live video - none on this server (LiveVideoSettings) or the
+ * round's video off - the page says so, nothing more.
+ *
+ * Organisers of the event for whom online rounds are on (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE), rounds with online
+ * timing only, like the control room. Never cached.
  *
  * Asked with `Accept: application/json` it answers the round's invitations (`{serverNowMs, invites}`, GetStudioInvites:
  * every participant's latest one, its status as of now) - read by the studio page and by the control room's console
@@ -78,11 +83,26 @@ final class OnlineStudioController extends AbstractController
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
-        $this->onlineRoundRepository->ofRound($round->id->toString()) ?? throw new OnlineRoundNotFound();
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString()) ?? throw new OnlineRoundNotFound();
 
-        // The "Public broadcast" page is retired (design stage-and-broadcast.md §5.3): its round's day on the Broadcast -
-        // a saved link or an old tab still leads somewhere useful
-        return $this->redirectToRoute('online_broadcast', ['competitionId' => $competitionId, 'round' => $round->id->toString()]);
+        $response = $this->render('online_rounds/studio.html.twig', [
+            'competition' => $round->competition,
+            'round' => $round,
+            'online_round' => $onlineRound,
+            // Why there is no studio: no media server, or the round's live video is off - null: there is one
+            'video_missing' => match (true) {
+                $this->liveVideoSettings->isAvailable() === false => 'unavailable',
+                $onlineRound->videoEnabled === false => 'off',
+                default => null,
+            },
+            // The placeholder of the end address - the page puts the invitation's id in its place
+            'invite_placeholder' => Uuid::NIL,
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        // The video's SDK calls another company: it gets our host, never the address of the page (venue.md §2.7)
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        return $response;
     }
 
     private function invites(Request $request, string $roundId): JsonResponse

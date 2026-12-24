@@ -292,6 +292,8 @@ export class ProgramPage {
             extraTime: inExtraTime(state.clock?.clock ?? null, nowMs),
             rows: on.includes('results') ? stripRows(this.picture.resultRows()) : [],
             logo: state.stage?.logo ?? null,
+            // Off air: the neutral frame, never what the director left on (ProgramState sends no stage then)
+            offAir: state.live === true ? null : (state.offAir ?? null),
         });
         // The speaker's tile steps back its own name while the pill names them - a class, not the shared `:has()` rule
         // (an OBS browser source may run a Chromium without it)

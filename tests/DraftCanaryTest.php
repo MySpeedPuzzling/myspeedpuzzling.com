@@ -2335,14 +2335,30 @@ final class DraftCanaryTest extends WebTestCase
             $watch = '/en/online-competitions/' . $competitionId . '/broadcast/watch';
             $old = '/en/online-rounds/' . $roundId . '/watch';
 
+            $eventPage = $table === self::COMPETITION ? '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG : null;
+
             $this->setDraft($table, $id, false);
             self::assertStringContainsString($name, $this->surface($browser, $watch, null), 'No canary: the published event\'s broadcast page does not show it.');
+
+            // The event page's "Watch the broadcast" (RoundsTimelineBuilder): on the published page, never on a draft's
+            if ($eventPage !== null) {
+                self::assertStringContainsString('data-round-watch-broadcast', $this->surface($browser, $eventPage, null), 'No canary: the published event page has no "Watch the broadcast".');
+            }
+
             $browser->request('GET', $watch . '/state');
             self::assertResponseIsSuccessful();
             $browser->request('GET', $old);
             self::assertResponseStatusCodeSame(Response::HTTP_FOUND, 'the old address moves to the broadcast');
 
             $this->setDraft($table, $id, true);
+
+            if ($eventPage !== null) {
+                TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+                $browser->request('GET', $eventPage);
+                self::assertResponseIsSuccessful('the team sees its draft');
+                self::assertStringNotContainsString('data-round-watch-broadcast', (string) $browser->getResponse()->getContent(), 'A draft\'s page links its broadcast');
+                $browser->getCookieJar()->clear();
+            }
 
             foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
                 if ($viewer !== null) {

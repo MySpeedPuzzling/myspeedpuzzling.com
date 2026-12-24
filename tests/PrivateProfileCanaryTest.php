@@ -4484,6 +4484,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('POST', '/en/online-competitions/' . $competition . '/broadcast/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/', 'HTTP_X_CSRF_TOKEN' => 'csrf-token'], content: '{"act":"scene","scene":"live","version":0,"day":"hall:' . $competition . ':2026-10-14"}');
         self::assertResponseIsSuccessful();
+        // On air - off air the program shows only its neutral frame
+        $director = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($director);
+        $version = $director['version'] ?? 0;
+        self::assertIsInt($version);
+        $browser->request('POST', '/en/online-competitions/' . $competition . '/broadcast/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/', 'HTTP_X_CSRF_TOKEN' => 'csrf-token'], content: '{"act":"go_live","version":' . $version . ',"day":"hall:' . $competition . ':2026-10-14"}');
+        self::assertResponseIsSuccessful();
         $browser->getCookieJar()->clear();
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
         self::assertIsString($code);

@@ -106,4 +106,13 @@ final readonly class LiveVideoScope
     {
         return new self(self::STUDIO . ':' . strtolower($roundId), self::STUDIO);
     }
+
+    /**
+     * hall() of a round known only by its start and its zone (EditionRoundDetail: the resolved display zone) - the same
+     * `hall:{competitionId}:{Y-m-d}`, for a page that links a day (the event page's "Watch the broadcast")
+     */
+    public static function hallOn(string $competitionId, \DateTimeImmutable $startsAt, string $timezone): string
+    {
+        return self::HALL . ':' . strtolower($competitionId) . ':' . $startsAt->setTimezone(new \DateTimeZone($timezone))->format('Y-m-d');
+    }
 }

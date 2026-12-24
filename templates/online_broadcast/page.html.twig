@@ -140,7 +140,8 @@
                         {#- The organiser's YouTube stream (a watch link, never a stream key): it makes "Watch the broadcast" exist #}
                         <section class="mb-3" aria-labelledby="online-broadcast-youtube-title">
                             <h2 class="h6" id="online-broadcast-youtube-title">{{ 'online_broadcast.youtube.title'|trans }}</h2>
-                            <p class="small mb-2">{{ 'online_broadcast.youtube.help'|trans }}</p>
+                            <p class="small mb-1">{{ 'online_broadcast.youtube.help'|trans }}</p>
+                            <p class="small text-muted mb-2">{{ 'online_broadcast.youtube.embedding'|trans }}</p>
                             <form class="mb-2" data-action="submit->online-broadcast#saveYoutube" novalidate>
                                 <label class="visually-hidden" for="online-broadcast-youtube">{{ 'online_broadcast.youtube.label'|trans }}</label>
                                 <div class="input-group input-group-sm">

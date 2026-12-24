@@ -17,8 +17,10 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - their phone recorded `consent.given` with the broadcast line on the consent card (`{"broadcast": true}` in its data),
  *   received **and** stamped on the phone's synced clock after the Broadcast was turned on - events queue offline and a
  *   phone's clock drifts, so both moments must be later;
- * - they have not withdrawn their media consent (CompetitionParticipant::hasWithdrawnOnlineMediaConsent());
- * - no ban of the event keeps them or their player out now (a ban is also the lounge's "take out", LoungeAccess::isTakenOut()).
+ * - nobody the camera films has withdrawn their media consent (CompetitionParticipant::hasWithdrawnOnlineMediaConsent())
+ *   or is kept out now by a ban of the event, of them or their player (a ban is also the lounge's "take out",
+ *   LoungeAccess::isTakenOut()) - the entry's own participant, and in a pair/team round every member of its team in
+ *   that round: one phone films the whole table, so a teammate's withdrawal takes the camera off the program too.
  *
  * Phones without the broadcast line send `{}`: nobody counts - the wall stays empty until the consent line is out.
  */
@@ -41,18 +43,27 @@ readonly final class GetBroadcastWallConsents
             FROM online_entry_event event
             INNER JOIN online_entry entry ON entry.id = event.online_entry_id
             INNER JOIN competition_participant_round cpr ON cpr.id = entry.entry_id
-            INNER JOIN competition_participant participant ON participant.id = cpr.participant_id
             WHERE cpr.round_id = :roundId
               AND event.type = :consent
               AND event.received_at_ms > :sinceMs
               AND event.client_ms > :sinceMs
               AND event.payload ->> 'broadcast' = 'true'
-              AND participant.online_media_consent_withdrawn_at IS NULL
+              -- Nobody the camera films withdrew or is banned: the entry's own participant, and in a pair/team round
+              -- everybody of its team in that round (one phone films the whole table)
               AND NOT EXISTS (
-                  SELECT 1 FROM live_video_ban ban
-                  WHERE ban.competition_id = participant.competition_id
-                    AND (ban.until IS NULL OR ban.until > :now)
-                    AND (ban.participant_id = participant.id OR (participant.player_id IS NOT NULL AND ban.player_id = participant.player_id))
+                  SELECT 1
+                  FROM competition_participant_round filmed_round
+                  INNER JOIN competition_participant filmed ON filmed.id = filmed_round.participant_id
+                  WHERE (filmed_round.id = cpr.id OR (cpr.team_id IS NOT NULL AND filmed_round.team_id = cpr.team_id AND filmed_round.round_id = cpr.round_id))
+                    AND (
+                        filmed.online_media_consent_withdrawn_at IS NOT NULL
+                        OR EXISTS (
+                            SELECT 1 FROM live_video_ban ban
+                            WHERE ban.competition_id = filmed.competition_id
+                              AND (ban.until IS NULL OR ban.until > :now)
+                              AND (ban.participant_id = filmed.id OR (filmed.player_id IS NOT NULL AND ban.player_id = filmed.player_id))
+                        )
+                    )
               )
             SQL, [
             'roundId' => strtolower($roundId),

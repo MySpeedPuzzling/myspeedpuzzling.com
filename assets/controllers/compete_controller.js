@@ -2951,7 +2951,10 @@ export default class extends Controller {
     }
 
     photosAgreed() {
-        return photosAgreed(this.state, this.consent, this.progress);
+        // Agreed before the Broadcast's line: asked again once, in the next round (askedAgainForBroadcast())
+        const broadcast = { line: this.hasBroadcastLineValue && this.broadcastLineValue === true, agreed: this.consentBroadcast === true };
+
+        return photosAgreed(this.state, this.consent, this.progress, broadcast);
     }
 
     measure() {

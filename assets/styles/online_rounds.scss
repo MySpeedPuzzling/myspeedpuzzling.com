@@ -2642,6 +2642,37 @@ body:has(.online-stage-bar:not([hidden])) {
     transform: translate(-50%, -50%);
 }
 
+// The program off air (broadcast_overlays.js offAirFrame()): one calm frame over the whole picture
+.online-broadcast-overlay.is-off_air {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    max-width: none;
+    padding: 2rem;
+    border-radius: 0;
+    background: $gray-900;
+    text-align: center;
+
+    img {
+        display: block;
+        max-width: 8rem;
+        max-height: 5rem;
+        object-fit: contain;
+    }
+}
+
+.online-broadcast-off-air-soon {
+    font-size: 2rem;
+}
+
+.online-broadcast-off-air-name {
+    color: $gray-300;
+    font-weight: 400;
+}
+
 .online-broadcast-overlay.is-results {
     right: 0.75rem;
     bottom: 0.75rem;

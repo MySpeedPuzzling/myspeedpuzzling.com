@@ -12,10 +12,12 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Value\BroadcastOverlays;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\BroadcastProgram;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageScene;
+use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 
 /**
  * What the program page for OBS reads (`online_program_state`, venue-parts.md §3 "As built: B", design
@@ -28,6 +30,7 @@ use SpeedPuzzling\Web\Value\StageScene;
  *   RESULTS_ROWS rows (ids only - names from `…/people`), only while a scene or the strip shows them;
  * - `wall`: the Live scene's puzzle cameras - LoungeWall::forProgram() (only whose camera may be broadcast);
  * - `serverNowMs`, `day`.
+ * Off air only the frame: no stage, voices, results or wall, but `offAir` {name, logo} for the neutral card.
  * Never the link (the page has it in its own address), never a player id.
  *
  * people(): the names for it - OnlinePeople::forProgram() of whom this answer may show.
@@ -47,7 +50,16 @@ final readonly class ProgramState
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlinePeople $onlinePeople,
         private ClockInterface $clock,
+        private ImageThumbnailTwigExtension $thumbnails,
     ) {
+    }
+
+    /** The event's logo before the director's first click (the stage answer carries it after) */
+    private function logoOf(BroadcastProgram $program): null|string
+    {
+        $logo = EventLogo::ofCompetition($program->competition)?->path;
+
+        return $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small');
     }
 
     /**
@@ -57,6 +69,28 @@ final readonly class ProgramState
     {
         $stage = $this->onlineStageView->forPublic($program->day, $program->competition, StageKind::Broadcast);
         $overlays = $stage['overlays'] ?? BroadcastOverlays::fromStored([])->answer();
+        $live = ($stage['live'] ?? false) === true;
+
+        // Off air the stream shows a calm neutral frame - never the scene, a slide, the results or a camera the director
+        // left on (design §4.2): "Starting soon", or the event's name and logo with that overlay off (program_page.js)
+        if ($live === false) {
+            return [
+                'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
+                'day' => $program->day->scope,
+                'stage' => null,
+                'live' => false,
+                'voices' => [],
+                'overlays' => $overlays,
+                'results' => null,
+                'wall' => [],
+                'clock' => $this->hostView->clockNow($program->day),
+                'offAir' => [
+                    'name' => $program->competition->name,
+                    'logo' => is_string($stage['logo'] ?? null) ? $stage['logo'] : $this->logoOf($program),
+                ],
+            ];
+        }
+
         $scene = $stage['scene'] ?? null;
         $showsResults = in_array($scene, [StageScene::Results->value, StageScene::Live->value], true) || ($overlays['results'] ?? false) === true;
 
@@ -64,7 +98,7 @@ final readonly class ProgramState
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
             'day' => $program->day->scope,
             'stage' => $stage,
-            'live' => ($stage['live'] ?? false) === true,
+            'live' => true,
             'voices' => $stage['voices'] ?? [],
             'overlays' => $overlays,
             'results' => $showsResults ? $this->results($program) : null,
@@ -80,9 +114,15 @@ final readonly class ProgramState
     {
         $round = $program->day->roundNow($this->clock->now());
         $stage = $this->onlineStageView->of($program->day, StageKind::Broadcast);
+
+        // Off air the program shows nobody (of())
+        if ($stage === null || $stage['live'] === false) {
+            return $this->onlinePeople->forProgram($round, []);
+        }
+
         $ids = [
             // The guests standing - on air only while the broadcast is (the answer's `spotlight`)
-            ...($stage !== null && $stage['live'] ? $stage['guests'] : []),
+            ...$stage['guests'],
             ...array_column($this->wall($program), 'id'),
         ];
 

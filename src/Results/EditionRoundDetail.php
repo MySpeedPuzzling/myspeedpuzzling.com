@@ -62,6 +62,9 @@ readonly final class EditionRoundDetail
         // The event's "Allow spectators" (online_stage_settings, venue-parts.md §3 "As built: S") - with $onlineVideo the
         // round's "Watch live" leads to "Watch the stage"; off = no public page, so no link
         public bool $spectatorsAllowed = false,
+        // The event's Broadcast on, this round with online timing: the organiser's stored YouTube link ("Watch the
+        // broadcast", venue-parts.md §3 "As built: B") - null otherwise
+        public null|string $broadcastYoutubeUrl = null,
     ) {
     }
 

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
@@ -88,7 +89,7 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         self::assertStringNotContainsString('_guestPlayers', $raw);
         self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, $raw);
         $state = $this->json($browser);
-        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock'], array_keys($state));
+        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock', 'offAir'], array_keys($state));
         self::assertSame([], $state['voices']);
 
         // The director sees the page connected, never the link
@@ -181,6 +182,53 @@ final class OnlineProgramEndpointsTest extends WebTestCase
     }
 
     /**
+     * Off air the program shows one calm frame (design §4.2): no scene, slide, results, wall, voice or camera the director
+     * left on - only what the frame needs, the event's name and logo; on air the director's scene again
+     */
+    public function testOffAirTheProgramShowsOnlyTheNeutralFrame(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $token = self::tokenOf($this->newLink($browser));
+        // (a broadcast another test put on air is not this one's - the day's shared answer forgotten)
+        self::getContainer()->get(OnlineStageView::class)->forget(self::DAY);
+
+        // Before the director's first click
+        $before = $this->programState($browser, $token);
+        self::assertFalse($before['live']);
+        self::assertNull($before['stage']);
+        self::assertSame(['name' => 'Online Test Cup', 'logo' => null], $before['offAir']);
+
+        // The Results scene chosen off air: still only the frame
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'scene', 'day' => self::DAY, 'version' => 0, 'scene' => 'results']);
+        self::assertResponseIsSuccessful();
+        $version = $this->json($browser)['version'] ?? null;
+        self::assertIsInt($version);
+        $offAir = $this->programState($browser, $token);
+        self::assertNull($offAir['stage']);
+        self::assertNull($offAir['results']);
+        self::assertSame([], $offAir['wall']);
+        self::assertSame([], $offAir['voices']);
+        self::assertArrayHasKey('offAir', $offAir);
+        $browser->request('GET', '/program/' . $token . '/people');
+        self::assertResponseIsSuccessful();
+        $people = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($people);
+        self::assertSame([], $people['people'] ?? null, 'off air the program names nobody');
+
+        // On air: the director's scene, no frame
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'go_live', 'day' => self::DAY, 'version' => $version]);
+        self::assertResponseIsSuccessful();
+        $onAir = $this->programState($browser, $token);
+        self::assertTrue($onAir['live']);
+        self::assertIsArray($onAir['stage']);
+        self::assertSame('results', $onAir['stage']['scene']);
+        self::assertArrayNotHasKey('offAir', $onAir);
+    }
+
+    /**
      * A guest standing on the Stage is heard and named on the program while the broadcast is on air - by the video id
      * only (no participant id in the picture's answer); hidden from the broadcast, neither heard nor named
      */
@@ -236,6 +284,9 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         $this->postTo($browser, self::BASE . '/act', ['act' => 'scene', 'day' => self::DAY, 'version' => 0, 'scene' => 'live']);
         self::assertResponseIsSuccessful();
         self::assertContains(OnlineRoundsFixture::PARTICIPANT_CONNECTED, array_column((array) ($this->json($browser)['wall'] ?? []), 'id'), 'the director\'s preview shows the camera');
+        // On air - off air the program shows only its neutral frame
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'go_live', 'day' => self::DAY, 'version' => $this->json($browser)['version'] ?? 0]);
+        self::assertResponseIsSuccessful();
 
         // The fixture's consent came before the switch and without the broadcast line: not on the program
         self::assertSame([], $this->programState($browser, $token)['wall']);

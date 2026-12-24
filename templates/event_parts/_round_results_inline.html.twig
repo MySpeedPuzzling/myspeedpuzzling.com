@@ -46,12 +46,19 @@
             </div>
         {% endfor %}
 
-        {% if item.watchUrl or item.analyticsStudioUrl or item.addTimeUrl or (page.officialResultsLink and not unofficial_label) %}
+        {% if item.watchUrl or item.broadcastWatchUrl or item.analyticsStudioUrl or item.addTimeUrl or (page.officialResultsLink and not unofficial_label) %}
             <p class="ev-round-links ev-results-links">
                 {% if item.watchUrl %}
                     <a href="{{ item.watchUrl }}" data-round-watch-live>
                         {%- if item.status.value == 'live' %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_rounds.watch.title'|trans -}}
+                    </a>
+                {% endif %}
+                {#- The organiser's YouTube stream (venue-parts.md §3 "As built: B"), next to "Watch live" when both exist -#}
+                {% if item.broadcastWatchUrl %}
+                    <a href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
+                        {%- if item.status.value == 'live' and not item.watchUrl %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
+                        {{ 'online_broadcast_watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {% if item.analyticsStudioUrl %}

@@ -79,6 +79,9 @@ export default class extends Controller {
         frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
         frame.allowFullscreen = true;
         frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        // As tight as YouTube's player still plays in: its own scripts and origin, fullscreen - no popups, no forms, no
+        // navigating our page
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
         this.boxTarget.querySelector('.broadcast-watch-player')?.remove();
         this.facadeTarget.hidden = true;
         this.boxTarget.append(frame);

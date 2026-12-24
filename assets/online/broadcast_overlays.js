@@ -74,6 +74,26 @@ export function stripRows(rows) {
 }
 
 /**
+ * The program off air (design §4.2): never the scene the director left - one neutral frame, "Starting soon" while that
+ * overlay is on, else the event's logo; the event's name on both. Null while on air or without the facts (the preview).
+ *
+ * @returns {{soon: string|null, name: string, logo: string|null}|null}
+ */
+export function offAirFrame({ live, wanted, offAir, soon }) {
+    if (live || offAir === null || typeof offAir !== 'object' || typeof offAir.name !== 'string') {
+        return null;
+    }
+
+    const on = wanted instanceof Set ? wanted : new Set(wanted);
+
+    return {
+        soon: on.has('soon') ? soon : null,
+        name: offAir.name,
+        logo: !on.has('soon') && typeof offAir.logo === 'string' && offAir.logo !== '' ? offAir.logo : null,
+    };
+}
+
+/**
  * The layer: one element per overlay, made once, filled again only when its words change (no flicker on a 1 s clock)
  */
 export class OverlayLayer {
@@ -110,18 +130,23 @@ export class OverlayLayer {
      * @param {string|null} facts.clock      clockText()
      * @param {{place: string, who: string, time: string}[]} facts.rows   stripRows()
      * @param {string|null} facts.logo       the event's logo
+     * @param {{name: string, logo: string|null}|null} facts.offAir   the program page off air (ProgramState `offAir`): one
+     *                                       calm frame over everything - "Starting soon" while that overlay is on, else the
+     *                                       event's name and logo; the director's preview passes none
      */
-    draw({ on, live, speaker = null, clock = null, extraTime = false, rows = [], logo = null }) {
+    draw({ on, live, speaker = null, clock = null, extraTime = false, rows = [], logo = null, offAir = null }) {
         const wanted = new Set(on);
+        const frame = offAirFrame({ live, wanted, offAir, soon: this.t('soon') });
         const words = {
             name: live && wanted.has('name') && typeof speaker === 'string' && speaker !== '' ? speaker : null,
             clock: live && wanted.has('clock') && clock !== null ? (extraTime ? `${this.t('extra_time')} · ${clock}` : clock) : null,
             results: live && wanted.has('results') && rows.length > 0 ? JSON.stringify(rows) : null,
-            logo: wanted.has('logo') && typeof logo === 'string' && logo !== '' ? logo : null,
+            logo: frame === null && wanted.has('logo') && typeof logo === 'string' && logo !== '' ? logo : null,
             soon: live && wanted.has('soon') ? this.t('soon') : null,
+            off_air: frame === null ? null : JSON.stringify(frame),
         };
 
-        for (const name of OVERLAYS) {
+        for (const name of [...OVERLAYS, 'off_air']) {
             const value = words[name];
             const part = value === null && !this.parts.has(name) ? null : this.part(name);
 
@@ -149,6 +174,31 @@ export class OverlayLayer {
 
     fill(part, name, value, rows) {
         const document = part.ownerDocument;
+
+        if (name === 'off_air') {
+            const frame = JSON.parse(value);
+            const children = [];
+
+            if (frame.soon !== null) {
+                const soon = document.createElement('span');
+                soon.className = 'online-broadcast-off-air-soon';
+                soon.textContent = frame.soon;
+                children.push(soon);
+            } else if (frame.logo !== null) {
+                const img = document.createElement('img');
+                img.src = frame.logo;
+                img.alt = '';
+                children.push(img);
+            }
+
+            const event = document.createElement('span');
+            event.className = 'online-broadcast-off-air-name';
+            event.textContent = frame.name;
+            children.push(event);
+            part.replaceChildren(...children);
+
+            return;
+        }
 
         if (name === 'logo') {
             const img = document.createElement('img');

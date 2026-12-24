@@ -1932,7 +1932,9 @@ tab's "Broadcast" and the consent line on the phones follow after Spectators (S)
   the director's card (`ProgramKeys::connected()`, 25 s).
 - **Who is heard** (`OnlineStageView` broadcast `voices`): while on air only - the Stage's hosts on air and its guests
   standing, each not hidden from the Broadcast, and the seats on air; exact ids, never `*` (`<audio autoplay>` per
-  voice; OBS needs "Control audio via OBS").
+  voice, each asked for with `setSubscribed(true)` - the page receives only what it asks for; OBS needs "Control audio
+  via OBS"). Off air the program follows `StageOnAir::of()` as the director's preview does: no host, no voice, but a
+  Results / Live / Break scene or a slide stays. The name pill's tile rule is a class there (`is-named`), not `:has()`.
 - **The Live wall on the program** = `LoungeWall::forProgram()` with `GetBroadcastWallConsents`: only a participant of
   the round whose `consent.given` carries `broadcast: true` and was both received and stamped on the phone after the
   switch went on (`broadcastEnabledAt`), whose media consent is not withdrawn and who has no live video ban (a take-out

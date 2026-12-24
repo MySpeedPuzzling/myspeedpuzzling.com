@@ -26,7 +26,8 @@
     font-family: $font-family-sans-serif;
 }
 
-// The whole box, not the director's 18rem preview: the picture fills 960×540 (×2)
+// The whole box, not the director's 18rem preview: the picture fills 960×540 (×2), the main picture takes what a row of
+// tiles under it leaves, and nothing ever scrolls in a stream
 .online-program-frame,
 .online-program-frame .online-stage-preview {
     width: 100%;
@@ -34,15 +35,33 @@
     max-height: none;
 }
 
+.online-program-frame .online-stage-preview {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.online-program-frame .online-stage-preview > * {
+    flex: 0 0 auto;
+}
+
 .online-program-frame .online-stage-preview-main:not(.is-results) {
+    flex: 1 1 auto;
+    min-height: 0;
     max-width: none;
     max-height: none;
-    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
 }
 
 .online-program-frame .online-stage-preview,
 .online-program-frame .online-broadcast-overlays {
     border-radius: 0;
+}
+
+// The name pill names the speaker (program_page.js sets `is-named`; online_rounds' own rule needs `:has()`)
+.online-program-frame.is-named .online-stage-preview-host[data-speaker] .online-stage-preview-host-name {
+    display: none;
 }
 
 // Nothing of ours in a stream once the link stopped opening

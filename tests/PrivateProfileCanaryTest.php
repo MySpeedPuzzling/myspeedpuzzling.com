@@ -346,55 +346,6 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
-     * The Broadcast's program page for OBS (venue-parts.md §3 "As built: B"): her puzzle camera on its Live wall - she
-     * agreed to the broadcast - and its people name her under the event's name only, with no card, id, code or picture
-     */
-    public function testTheProgramPageCarriesNothingOfAPrivatePlayer(): void
-    {
-        $browser = self::createClient();
-        $database = self::getContainer()->get(Connection::class);
-        $competition = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
-        $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
-        $database->executeStatement("UPDATE player SET avatar = 'avatars/private-owner.jpg' WHERE id = :id", ['id' => self::OWNER]);
-        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competition]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $database->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget($competition);
-        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
-        $bus->dispatch(new \SpeedPuzzling\Web\Message\ChangeOnlineStageSettings($competition, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageSwitch::Broadcast, true));
-        $link = \SpeedPuzzling\Web\Value\BroadcastLinkToken::generate();
-        $bus->dispatch(new \SpeedPuzzling\Web\Message\RegenerateProgramToken($competition, PlayerFixture::PLAYER_ADMIN, $link->hash));
-        // She agreed to the broadcast after it was turned on (the consent line on her card)
-        $atMs = \SpeedPuzzling\Web\Value\RoundClock::milliseconds(TestClock::now()) + 1_000;
-        $database->insert('online_entry_event', ['id' => \Ramsey\Uuid\Uuid::uuid7()->toString(), 'online_entry_id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'device_id' => 'device-program', 'type' => 'consent.given', 'client_ms' => $atMs, 'received_at_ms' => $atMs, 'payload' => '{"broadcast": true}']);
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $browser->request('POST', '/en/online-competitions/' . $competition . '/broadcast/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/', 'HTTP_X_CSRF_TOKEN' => 'csrf-token'], content: '{"act":"scene","scene":"live","version":0,"day":"hall:' . $competition . ':2026-10-14"}');
-        self::assertResponseIsSuccessful();
-        $browser->getCookieJar()->clear();
-        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
-        self::assertIsString($code);
-
-        $browser->request('GET', '/program/' . $link->token . '/state');
-        self::assertResponseIsSuccessful();
-        $state = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $state, 'Her camera is not on the wall - no canary.');
-        $browser->request('GET', '/program/' . $link->token . '/people');
-        self::assertResponseIsSuccessful();
-        $people = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('Olivia Online', $people, 'Not named under the event\'s name - no canary.');
-        self::assertStringContainsString('"card":false', $people, 'a masked row opens no card');
-
-        foreach (['state' => $state, 'people' => $people] as $surface => $content) {
-            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
-            self::assertStringNotContainsString(self::OWNER, $content, $surface);
-            self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $surface);
-            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
-            self::assertStringNotContainsString('private-owner.jpg', $content, $surface);
-        }
-    }
-
-    /**
      * A team request from the join link (docs/features/online-competitions/join-link.md D5): the private player who
      * picked is named - the reader puzzled with them - but neither the bell row nor the answer page carries their
      * picture, profile link, id or code
@@ -4504,5 +4455,54 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $checked($read(), 'Olivia Online', 'a guest, her result');
         TestingLogin::asPlayer($browser, self::FRIEND);
         $checked($read(), 'Olivia Online', 'her friend, her result');
+    }
+
+    /**
+     * The Broadcast's program page for OBS (venue-parts.md §3 "As built: B"): her puzzle camera on its Live wall - she
+     * agreed to the broadcast - and its people name her under the event's name only, with no card, id, code or picture
+     */
+    public function testTheProgramPageCarriesNothingOfAPrivatePlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $competition = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement("UPDATE player SET avatar = 'avatars/private-owner.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competition]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget($competition);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ChangeOnlineStageSettings($competition, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageSwitch::Broadcast, true));
+        $link = \SpeedPuzzling\Web\Value\BroadcastLinkToken::generate();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\RegenerateProgramToken($competition, PlayerFixture::PLAYER_ADMIN, $link->hash));
+        // She agreed to the broadcast after it was turned on (the consent line on her card)
+        $atMs = \SpeedPuzzling\Web\Value\RoundClock::milliseconds(TestClock::now()) + 1_000;
+        $database->insert('online_entry_event', ['id' => \Ramsey\Uuid\Uuid::uuid7()->toString(), 'online_entry_id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'device_id' => 'device-program', 'type' => 'consent.given', 'client_ms' => $atMs, 'received_at_ms' => $atMs, 'payload' => '{"broadcast": true}']);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('POST', '/en/online-competitions/' . $competition . '/broadcast/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/', 'HTTP_X_CSRF_TOKEN' => 'csrf-token'], content: '{"act":"scene","scene":"live","version":0,"day":"hall:' . $competition . ':2026-10-14"}');
+        self::assertResponseIsSuccessful();
+        $browser->getCookieJar()->clear();
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $browser->request('GET', '/program/' . $link->token . '/state');
+        self::assertResponseIsSuccessful();
+        $state = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $state, 'Her camera is not on the wall - no canary.');
+        $browser->request('GET', '/program/' . $link->token . '/people');
+        self::assertResponseIsSuccessful();
+        $people = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Olivia Online', $people, 'Not named under the event\'s name - no canary.');
+        self::assertStringContainsString('"card":false', $people, 'a masked row opens no card');
+
+        foreach (['state' => $state, 'people' => $people] as $surface => $content) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
+            self::assertStringNotContainsString('private-owner.jpg', $content, $surface);
+        }
     }
 }

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -134,10 +135,15 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         $this->connection($browser)->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
         $browser->getContainer()->get(EntityManagerInterface::class)->clear();
 
-        // "Broadcast" off: the link is gone
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, PlayerFixture::PLAYER_ADMIN, StageSwitch::Broadcast, false));
+        // "Broadcast" off on the Online timing card: the link is gone, its participant leaves the hall
+        $browser->request('POST', '/program/' . self::tokenOf($second) . '/key');
+        self::assertResponseIsSuccessful();
+        RealtimeKitHttpMock::reset();
+        $browser->request('POST', self::STAGE . '/settings', ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '0']);
+        self::assertResponseStatusCodeSame(303);
         $browser->request('GET', '/program/' . self::tokenOf($second) . '/state');
         self::assertResponseStatusCodeSame(404);
+        self::assertNotSame([], array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => $request['method'] === 'DELETE'), 'Broadcast off takes the link\'s participant out of the hall');
     }
 
     public function testAProgramPlaysOnlyTheHostsOnAirNotHidden(): void
@@ -172,6 +178,39 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         $state = $this->programState($browser, $token);
         self::assertSame([], $state['voices']);
         self::assertStringNotContainsString('abcdef0123456789', (string) json_encode($state, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A guest standing on the Stage is heard and named on the program while the broadcast is on air - by the video id
+     * only (no participant id in the picture's answer); hidden from the broadcast, neither heard nor named
+     */
+    public function testAGuestOnTheStageIsHeardAndNamedUntilHidden(): void
+    {
+        $browser = self::createClient();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $token = self::tokenOf($this->newLink($browser));
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'go_live', 'day' => self::DAY, 'version' => 0]);
+        self::assertResponseIsSuccessful();
+        $browser->getCookieJar()->clear();
+
+        $state = $this->programState($browser, $token);
+        self::assertContains(OnlineStageScene::GUEST_VIDEO, (array) $state['voices'], 'the guest is heard');
+        self::assertStringNotContainsString(OnlineStageScene::GUEST, (string) json_encode($state, JSON_THROW_ON_ERROR), 'by the video id only');
+        $browser->request('GET', '/program/' . $token . '/people');
+        $people = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Nora Notoken', $people, 'the guest is named');
+        self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, $people);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->postTo($browser, self::BASE . '/act', ['act' => 'hide', 'day' => self::DAY, 'kind' => 'participant', 'id' => OnlineStageScene::GUEST]);
+        self::assertResponseIsSuccessful();
+        $browser->getCookieJar()->clear();
+        self::assertNotContains(OnlineStageScene::GUEST_VIDEO, (array) $this->programState($browser, $token)['voices'], 'hidden: not heard');
+        $browser->request('GET', '/program/' . $token . '/people');
+        self::assertStringNotContainsString('Nora Notoken', (string) $browser->getResponse()->getContent(), 'hidden: not named');
     }
 
     /**

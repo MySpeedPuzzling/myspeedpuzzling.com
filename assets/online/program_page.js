@@ -247,6 +247,7 @@ export class ProgramPage {
         for (const [key, view] of this.sounds) {
             if (!wanted.has(key)) {
                 view.detach?.();
+                view.publication?.setSubscribed?.(false);
                 view.element.remove();
                 this.sounds.delete(key);
             }
@@ -265,6 +266,9 @@ export class ProgramPage {
 
             if (view.publication !== sound.publication) {
                 view.detach?.();
+                view.publication?.setSubscribed?.(false);
+                // The page receives only what it asks for (autoSubscribe off): a voice is asked for, then played
+                sound.publication?.setSubscribed?.(true);
                 view.detach = this.session?.attach?.(sound.publication, view.element) ?? null;
                 view.publication = sound.publication;
             }
@@ -289,6 +293,9 @@ export class ProgramPage {
             rows: on.includes('results') ? stripRows(this.picture.resultRows()) : [],
             logo: state.stage?.logo ?? null,
         });
+        // The speaker's tile steps back its own name while the pill names them - a class, not the shared `:has()` rule
+        // (an OBS browser source may run a Chromium without it)
+        this.overlayLayer.layer.parentElement?.classList.toggle('is-named', this.overlayLayer.layer.dataset.named !== undefined);
     }
 
     /** The link stopped opening: out of the video, no sound, nothing drawn, nothing asked any more */

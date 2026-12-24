@@ -8008,8 +8008,6 @@ puzzle_picker:
     menu_label: "Was als Nächstes?"
     pick_from_collection: "Aus dieser Sammlung wählen"
     filters:
-        button: "Filter"
-        title: "Filter"
         apply: "Puzzle auswählen"
         reset: "Filter zurücksetzen"
         guest_note: "Melde dich an, um aus deinem eigenen Regal und deiner Historie zu wählen."
@@ -8021,7 +8019,6 @@ puzzle_picker:
             include_lent_out: "Auch Puzzles, die ich verliehen habe"
             collections_label: "Nur diese Sammlungen"
             collections_note: "Nichts angehakt = das ganze Regal."
-            collections_locked: "Aus bestimmten Sammlungen wählen – für Mitglieder."
         solved:
             count_toggle: "Anzahl der Lösungen eingrenzen"
             label: "Meine Historie"
@@ -8074,7 +8071,6 @@ puzzle_picker:
             engine_personal: "Basierend auf deiner eigenen vorhergesagten Zeit für jedes Puzzle."
             engine_community: "Basierend auf der durchschnittlichen Solo-Zeit der Community."
         insights:
-            label: "Einblicke (Mitglieder)"
             difficulty_note: "Nur Puzzles mit genügend Daten haben eine Schwierigkeitsstufe – dieser Filter verkleinert die Auswahl stark."
             gap:
                 label: "Im Vergleich zu meiner Vorhersage"
@@ -8127,7 +8123,6 @@ puzzle_picker:
             few: "Wenige Ergebnisse (≤ %count%)"
             rated: "Bewertet (%count%+ Legungen)"
             popular: "Beliebt (%count%+ Legungen)"
-        remove: "Diesen Filter entfernen"
         predicted_max: "Bis %minutes% Min."
         gap:
             slower: "Langsamer als vorhergesagt"

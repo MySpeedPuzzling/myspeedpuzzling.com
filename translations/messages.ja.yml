@@ -7998,8 +7998,6 @@ puzzle_picker:
     menu_label: "次は何を？"
     pick_from_collection: "このコレクションから選ぶ"
     filters:
-        button: "フィルター"
-        title: "フィルター"
         apply: "パズルを選ぶ"
         reset: "フィルターをリセット"
         guest_note: "サインインすると、自分の棚と履歴から選べます。"
@@ -8011,7 +8009,6 @@ puzzle_picker:
             include_lent_out: "貸出中のパズルも含める"
             collections_label: "このコレクションだけ"
             collections_note: "何もチェックしなければ棚全体から選びます。"
-            collections_locked: "特定のコレクションから選ぶ – メンバー限定。"
         solved:
             count_toggle: "完成回数で絞り込む"
             label: "自分の履歴"
@@ -8064,7 +8061,6 @@ puzzle_picker:
             engine_personal: "各パズルのあなたの予測タイムに基づきます。"
             engine_community: "コミュニティのソロ平均タイムに基づきます。"
         insights:
-            label: "インサイト（メンバー）"
             difficulty_note: "難易度があるのは十分なデータのあるパズルだけです – このフィルターで候補はかなり絞られます。"
             gap:
                 label: "自分の予測との比較"
@@ -8117,7 +8113,6 @@ puzzle_picker:
             few: "結果が少ない（%count%件以下）"
             rated: "レーティング対象（%count%件以上）"
             popular: "人気（%count%件以上）"
-        remove: "このフィルターを外す"
         predicted_max: "%minutes%分以内"
         gap:
             slower: "予測より遅い"

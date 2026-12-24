@@ -8074,8 +8074,6 @@ puzzle_picker:
     menu_label: "Co dál?"
     pick_from_collection: "Vybrat z této sbírky"
     filters:
-        button: "Filtry"
-        title: "Filtry"
         apply: "Vybrat puzzle"
         reset: "Zrušit filtry"
         guest_note: "Přihlas se a vybírej z vlastní sbírky a historie."
@@ -8087,7 +8085,6 @@ puzzle_picker:
             include_lent_out: "Včetně puzzlí, které jsem někomu půjčil/a"
             collections_label: "Jen tyto sbírky"
             collections_note: "Nic nezaškrtnuto = celá polička."
-            collections_locked: "Výběr z konkrétních sbírek – pro členy."
         solved:
             count_toggle: "Omezit počet složení"
             label: "Moje historie"
@@ -8140,7 +8137,6 @@ puzzle_picker:
             engine_personal: "Podle tvého předpokládaného času na každé puzzle."
             engine_community: "Podle průměrného sólo času komunity."
         insights:
-            label: "Statistiky (pro členy)"
             difficulty_note: "Obtížnost mají jen puzzle s dostatkem dat – tento filtr výběr hodně zúží."
             gap:
                 label: "V porovnání s mojí predikcí"
@@ -8193,7 +8189,6 @@ puzzle_picker:
             few: "Málo výsledků (≤ %count%)"
             rated: "Hodnocené (%count%+ složení)"
             popular: "Oblíbené (%count%+ složení)"
-        remove: "Odebrat tento filtr"
         predicted_max: "Do %minutes% min"
         gap:
             slower: "Pomalejší než predikce"

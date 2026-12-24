@@ -10,6 +10,7 @@
       - remove (string): the Live action of a chosen pill's ×, with `filter` and `value`
       - clear (string): the Live action of "Clear all" at the end of the row on a computer; a phone has it beside the count.
         None while nothing is found: the empty place has its own (_nothing_found.html.twig)
+      - clear_url (string), clear_words (string): where the filters are the page's address, a link instead
       - locked (bool): every filter of this list is for members and the viewer is none - one "Filters" pill with the padlock,
         which opens the members-only window. The pills are not printed then
       - class (string): of the page around it: a margin, a place - never a colour or a size
@@ -38,7 +39,9 @@
         {%- for pill in pills_on|merge(pills|filter(pill => not pill.isOn)) -%}
             {{ include('filters/_pill.html.twig', {pill: pill, action: action|default(null), sheet: sheet, remove: remove|default(null)}, with_context = false) }}
         {%- endfor -%}
-        {%- if clear|default(null) is not null and pills_on is not empty -%}
+        {%- if clear_url|default(null) is not null -%}
+            <a class="filter-clear d-none d-lg-inline-flex" rel="nofollow" href="{{ clear_url }}">{{ clear_words }}</a>
+        {%- elseif clear|default(null) is not null and pills_on is not empty -%}
             <button type="button" class="filter-clear d-none d-lg-inline-flex" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
         {%- endif -%}
     {%- endif -%}

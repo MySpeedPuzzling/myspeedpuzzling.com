@@ -36,8 +36,14 @@
         {%- endif %}
         <span class="filter-pill-words">{{ words }}</span>
     </button>
-    <button type="button" class="filter-pill-remove" data-action="live#action" data-live-action-param="{{ remove }}" data-live-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-live-value-param="{{ pill.value }}"{% endif %} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
-        <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
-    </button>
+    {% if pill.removeUrl is not null %}
+        <a class="filter-pill-remove" rel="nofollow" href="{{ pill.removeUrl }}" aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
+            <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
+        </a>
+    {% else %}
+        <button type="button" class="filter-pill-remove" data-action="live#action" data-live-action-param="{{ remove }}" data-live-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-live-value-param="{{ pill.value }}"{% endif %} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
+            <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
+        </button>
+    {% endif %}
 </span>
 {%- endif -%}

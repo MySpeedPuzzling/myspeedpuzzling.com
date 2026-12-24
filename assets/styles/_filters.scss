@@ -125,7 +125,8 @@
         content: none;
     }
 
-    > button {
+    > button,
+    > a {
         position: relative;
         display: inline-flex;
         align-items: center;
@@ -198,6 +199,7 @@
     color: $gray-900;
     font-size: .875rem;
     font-weight: $font-weight-medium;
+    text-decoration: none;
     white-space: nowrap;
 
     &:hover {
@@ -391,7 +393,7 @@
     }
 
     // A picker's list opens under it: with the room there from the start the sheet does not grow under the finger
-    &.is-one-part .filter-sheet-body:has(.filter-part--line.is-only) {
+    &.is-one-part .filter-sheet-body:has(.filter-part--line.is-only select[data-controller]) {
         min-height: 19rem;
     }
 
@@ -444,8 +446,13 @@
         padding-block: .5rem 1rem;
     }
 
-    .filter-sheet-foot {
+    &:not(.filter-sheet--form) .filter-sheet-foot {
         display: none;
+    }
+
+    // Nothing counts before the form is sent: its button stays in sight
+    .filter-sheet-foot {
+        padding-bottom: .75rem;
     }
 }
 
@@ -495,6 +502,13 @@
     height: 5px;
     border-radius: 1rem;
     background: $gray-300;
+}
+
+.filter-sheet-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .filter-sheet-title {
@@ -608,14 +622,17 @@
     }
 }
 
+// A long name takes a second line, but only once what is chosen is as short as it can be read
 .filter-line-name {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
 }
 
 .filter-line-value {
-    min-width: 0;
+    flex: 0 100 auto;
+    min-width: 3rem;
     overflow: hidden;
     color: $text-soft;
+    text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -670,7 +687,9 @@
 }
 
 // The choices lie open as pills of the same look as the row's
-.filter-part > .d-flex {
+.filter-part > .d-flex,
+.filter-part fieldset > .d-flex,
+.filter-line-field .d-flex:has(> .form-option) {
     gap: .5rem .4rem !important;
 }
 
@@ -705,6 +724,17 @@
     .form-check-input:focus-visible ~ .form-option-label {
         outline: 2px solid $primary;
         outline-offset: 2px;
+    }
+}
+
+// A switch or a tick inside a part: the whole line is the target, 44 px high, ending above the field it opens
+.filter-sheet .form-check:not(.form-option) > .form-check-label {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -14px 0 -6px -3rem;
     }
 }
 

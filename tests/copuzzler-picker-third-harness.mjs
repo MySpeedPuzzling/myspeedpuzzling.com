@@ -31,6 +31,9 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Elem
     Object.defineProperty(globalThis, name, { value: typeof value === 'function' && name[0] === name[0].toLowerCase() ? value.bind(window) : value, configurable: true, writable: true });
 }
 window.HTMLElement.prototype.scrollIntoView = () => {};
+// While the focus moves from one element to another, jsdom says that the page has none. Tom Select then takes it for
+// another browser tab, believes its box still has the focus and takes it back once the search answers
+window.document.hasFocus = () => true;
 
 const person = (code, label) => ({ key: `code:${code.toLowerCase()}`, value: `#${code}`, label, code, guest: false, country: null, avatar: null, count: 3, pairCount: 3 });
 const TOM = person('TOM', 'Tom %new%');

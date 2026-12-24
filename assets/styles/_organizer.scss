@@ -1804,16 +1804,6 @@ html:has(.has-bar) {
     }
 }
 
-// ---- A page's own button for what goes for good --------------------------------------------------------------------
-
-.mng-danger-button,
-.mng-danger-button:hover,
-.mng-danger-button:focus-visible {
-    border-color: $mng-danger;
-    background: $mng-danger;
-    color: $white;
-}
-
 // ---- Small pictures on demand ------------------------------------------------------------------------------------
 
 .mng-thumb {

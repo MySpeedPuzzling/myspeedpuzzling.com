@@ -11,6 +11,6 @@
         <input type="hidden" name="_token" value="{{ token }}">
         {% if return|default %}<input type="hidden" name="return" value="{{ return }}">{% endif %}
         <p>{{ question }} {{ text }}</p>
-        <button type="submit" class="btn mng-danger-button">{{ label }}</button>
+        <button type="submit" class="btn btn-delete">{{ label }}</button>
     </form>
 </details>

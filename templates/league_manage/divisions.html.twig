@@ -53,7 +53,7 @@
                                     </ul>
                                 {% endif %}
                                 <div class="mng-edit-actions">
-                                    <button type="submit" class="btn {{ first ? 'btn-primary' : 'mng-danger-button' }}" name="confirm_clearing" value="1" data-league-divisions-confirm>{{ (first ? 'league_manage.divisions.yes_add' : 'league_manage.divisions.yes_remove')|trans }}</button>
+                                    <button type="submit" class="btn {{ first ? 'btn-primary' : 'btn-delete' }}" name="confirm_clearing" value="1" data-league-divisions-confirm>{{ (first ? 'league_manage.divisions.yes_add' : 'league_manage.divisions.yes_remove')|trans }}</button>
                                     <button type="button" class="mng-quiet" data-action="organizer-edit-form#undo">{{ 'organizer.cancel'|trans }}</button>
                                 </div>
                             {% endblock %}

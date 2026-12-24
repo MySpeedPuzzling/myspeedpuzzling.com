@@ -5,6 +5,6 @@
     </div>
 
     <div class="modal-body">
-        {{ component('LendPuzzleForm', {puzzleId: puzzle.puzzleId}) }}
+        {{ component('LendPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context|default('detail'), collectionId: collection_id|default('')}) }}
     </div>
 </turbo-frame>

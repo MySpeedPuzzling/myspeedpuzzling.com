@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class BorrowPuzzleFormData
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.puzzle_owner')]
     #[Assert\Length(min: 2, max: 100)]
     public null|string $ownerCode = null;
 

@@ -1,3 +1,4 @@
+{% form_theme form 'form/fields.html.twig' %}
 <div {{ attributes }}>
     {% if this.isLoggedIn %}
         {% if not this.hasMembership %}
@@ -26,39 +27,14 @@
                 action: path('lend_puzzle', {puzzleId: this.puzzleId}),
                 attr: {'data-turbo': 'true'}
             }) }}
-            <input type="hidden" name="context" value="{{ app.request.query.get('context', 'detail') }}">
-            <input type="hidden" name="collection_id" value="{{ app.request.query.get('collection_id', '') }}">
+            <input type="hidden" name="context" value="{{ this.context }}">
+            <input type="hidden" name="collection_id" value="{{ this.collectionId }}">
 
-            <div class="mb-3" data-controller="favorite-player-select">
-                {{ form_label(form.borrowerCode) }}
-                <div class="input-group">
-                    {{ form_widget(form.borrowerCode, {'attr': {'data-favorite-player-select-target': 'input'}}) }}
-                    <select class="form-select"
-                            data-favorite-player-select-target="select"
-                            data-action="change->favorite-player-select#selectChanged">
-                        <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
-                        {% for favorite in this.favoritePlayers %}
-                            <option value="{{ favorite.playerCode }}">
-                                {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if (favorite.playerName ?? '')|trim is not empty %} ({{ favorite.playerCode|upper }}){% endif %}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <small class="form-text text-muted">{{ 'lend_borrow.form.borrower_code_help'|trans }}</small>
-            </div>
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+            {{ include('form/_player_or_name.html.twig', {field: form.borrowerCode, favorite_players: this.favoritePlayers, help: 'lend_borrow.form.borrower_code_help'|trans}, with_context: false) }}
+            {{ form_row(form.notes) }}
 
-            <div class="mb-4">
-                {{ form_row(form.notes) }}
-            </div>
-
-            <div class="d-grid gap-2 d-sm-flex">
-                <button type="submit" class="btn btn-primary flex-grow-1" data-loading-text="{{ 'forms.saving'|trans }}">
-                    <i class="bi bi-box-arrow-right me-1"></i> {{ 'lend_borrow.lend.button'|trans }}
-                </button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    {{ 'forms.cancel'|trans }}
-                </button>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'lend_borrow.lend.button'|trans, main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
 
             {{ form_end(form) }}
         {% endif %}

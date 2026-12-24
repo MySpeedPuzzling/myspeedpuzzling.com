@@ -184,6 +184,9 @@ final class LendPuzzleController extends AbstractController
             'puzzle' => $puzzle,
             'form' => $form,
             'is_already_lent' => $isAlreadyLent,
+            // A refused form sends them itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id')),
         ];
 
         // Turbo Frame request - return frame content only

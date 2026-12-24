@@ -32,6 +32,13 @@ final class LendPuzzleForm extends AbstractController
     #[LiveProp]
     public string $puzzleId = '';
 
+    #[LiveProp]
+    public string $context = 'detail';
+
+    // The collection page the modal was opened from - its card is replaced after lending (context collection-detail)
+    #[LiveProp]
+    public string $collectionId = '';
+
     public function __construct(
         readonly private GetLentPuzzles $getLentPuzzles,
         readonly private GetFavoritePlayers $getFavoritePlayers,

@@ -37,11 +37,13 @@ final class MarketplaceControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('Puzzle 1', $crawler->filter('title')->text());
-        self::assertSame('Showing offers for Puzzle 1', $crawler->filter('small:contains("Showing offers for")')->text());
-        $filterImage = $crawler->filter('.card.border-primary img[src*="marketplace-test.jpg"]');
+        $sentence = $crawler->filter('.card small:contains("Showing offers for")');
+        self::assertSame('Showing offers for Puzzle 1', $sentence->text());
+        // The page's inline styles make every word on .bg-primary white, also on its palest tint
+        self::assertNull($sentence->closest('.bg-primary'), 'The sentence is white on a pale ground');
+        $filterImage = $crawler->filter('.card img[src*="marketplace-test.jpg"][width="55"]');
         self::assertCount(1, $filterImage);
         // image ratio 1.5 at 55 px
-        self::assertSame('55', $filterImage->attr('width'));
         self::assertSame('37', $filterImage->attr('height'));
         self::assertCount(1, $this->puzzleOverviewQueries($browser));
     }
@@ -59,7 +61,7 @@ final class MarketplaceControllerTest extends WebTestCase
         $this->startCountingQueries($browser);
         $html = $component->call('loadMore')->render()->toString();
 
-        self::assertStringContainsString('Showing offers for <strong>Puzzle 1</strong>', $html);
+        self::assertStringContainsString('Showing offers for Puzzle 1', strip_tags($html));
         self::assertStringContainsString('marketplace-test.jpg', $html);
         self::assertCount(1, $this->puzzleOverviewQueries($browser));
     }

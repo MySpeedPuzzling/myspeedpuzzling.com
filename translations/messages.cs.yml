@@ -23032,6 +23032,12 @@ recap_prediction:
             message_pair:
                 "1": "Dvě hlavy, jeden stůl."
                 "2": "Poslední dílek má dva svědky."
+christmas_2026:
+    title: "Veselé Vánoce, puzzlaři!"
+    thanks: "Děkujeme za úžasný rok a za to, že jste s námi."
+    design: "I my máme na stole rozdělané puzzle: nový vzhled MySpeedPuzzling, který skládáme dílek po dílku. Nechali jsme si ho na 24. prosince a doufali, že většina z vás bude mít plné ruce cukroví, a ne dílků."
+    patience: "Když tedy něco vypadá jinak nebo úplně nesedí, mějte s námi prosím trpělivost. Žádný dílek se neztratil pod gaučem, jen ještě není na svém místě."
+    button: "Zpátky k puzzlím"
 gift_voucher:
     promo:
         title: "Dokonalý dárek pro puzzlaře neexistuje…"

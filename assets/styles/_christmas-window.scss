@@ -1,0 +1,124 @@
+// The Christmas 2026 window (templates/modals/announcements/_christmas_2026.html.twig, docs/features/announcement-modals.md).
+// The frame is _window.scss; here only the picture and the words. The last piece of the tree glides into its place, then the
+// lights, the glow and the star come on; snow keeps falling. Reduced motion = the finished tree and still flakes.
+.xmas-window {
+  overflow: hidden;
+
+  .modal-body { padding: .25rem 1.75rem 1.75rem; }
+
+  @media (max-width: 575.98px) {
+    .modal-body { padding: 0 1.25rem 1.5rem; }
+  }
+}
+
+.xmas-title {
+  margin-bottom: .5rem;
+  font-size: 1.625rem;
+  font-weight: $font-weight-bold;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.xmas-thanks {
+  color: $gray-900;
+  font-size: 1.125rem;
+  font-weight: $font-weight-medium;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.xmas-picture {
+  --xmas-height: 17.5rem;
+  position: relative;
+  overflow: hidden;
+  height: var(--xmas-height);
+
+  // A short screen (a phone on its side): the words and the button matter more
+  @media (max-height: 40rem) { --xmas-height: 12rem; }
+}
+
+.xmas-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: $white;
+    opacity: var(--o);
+    animation: xmas-snow var(--d) linear infinite;
+    animation-delay: calc(var(--w) * -1);
+  }
+}
+
+.xmas-close {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+
+  span {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    background: rgba(#101d42, .4) escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='#{$white}' stroke-width='1.75' stroke-linecap='round'><path d='M1.5 1.5l11 11M12.5 1.5l-11 11'/></svg>")) center / .875rem no-repeat;
+  }
+
+  &:hover span { background-color: rgba(#101d42, .65); }
+  &:focus-visible { outline: 2px solid $white; outline-offset: -4px; }
+}
+
+.xmas-piece { animation: xmas-piece 3.4s cubic-bezier(.45, .05, .25, 1) both; }
+.xmas-piece-shadow, .xmas-piece-edge { animation: xmas-piece-frame .5s 3.1s both; }
+.xmas-glow { animation: xmas-on 1.4s 3.3s both; }
+.xmas-lights { animation: xmas-on 1s 3.3s both; }
+.xmas-star { animation: xmas-on .8s 3.5s both; }
+
+.xmas-light {
+  animation: xmas-twinkle 3.6s 4.6s ease-in-out infinite;
+
+  &:nth-child(2) { animation-delay: 5.8s; }
+  &:nth-child(3) { animation-delay: 7s; }
+}
+
+@keyframes xmas-snow {
+  0% { transform: translate(0, -1rem); }
+  50% { transform: translate(.75rem, calc(var(--xmas-height) * .5)); }
+  100% { transform: translate(0, var(--xmas-height)); }
+}
+
+@keyframes xmas-piece {
+  0% { transform: translate(92px, -74px) rotate(24deg) scale(1.3); }
+  30% { transform: translate(88px, -64px) rotate(16deg) scale(1.3); }
+  55% { transform: translate(92px, -72px) rotate(22deg) scale(1.3); }
+  92% { transform: translate(0, -3px) rotate(0) scale(1.06); }
+  100% { transform: none; }
+}
+
+@keyframes xmas-piece-frame { to { opacity: 0; } }
+@keyframes xmas-on { from { opacity: .3; } to { opacity: 1; } }
+@keyframes xmas-twinkle { 50% { opacity: .4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-picture :is(i, g, path) { animation: none; }
+  .xmas-piece-shadow, .xmas-piece-edge { opacity: 0; }
+  .xmas-snow i { transform: translateY(calc(var(--xmas-height) * var(--y))); }
+}

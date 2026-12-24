@@ -86,8 +86,8 @@
                 </div>
 
                 {% if is_seller and puzzle_context.itemId is defined %}
-                    <div class="d-flex flex-wrap gap-1">
-                        <div class="d-flex flex-wrap gap-1" id="conversation-listing-actions-{{ puzzle_context.itemId }}">
+                    <div class="btn-hit-row">
+                        <div class="btn-hit-row" id="conversation-listing-actions-{{ puzzle_context.itemId }}">
                             {{ include('messaging/_conversation_listing_actions.html.twig') }}
                         </div>
                         {# Its own target: the reserve / sold streams re-render the actions above without the seller's events #}
@@ -135,7 +135,7 @@
                 <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
                 <div class="d-flex justify-content-center gap-2">
                     <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                        <button type="submit" class="btn btn-success">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                         </button>
                     </form>
@@ -166,7 +166,7 @@
 
     {# Shown while the reader is scrolled up; counts messages that arrived meanwhile (messaging_controller.js) #}
     <div class="chat-jump-anchor">
-        <button type="button" class="chat-jump btn btn-light" hidden
+        <button type="button" class="chat-jump btn btn-icon btn-outline-secondary" hidden
                 data-messaging-target="jump" data-action="messaging#jumpToLatest"
                 aria-label="{{ 'messaging.jump_to_latest'|trans }}" title="{{ 'messaging.jump_to_latest'|trans }}">
             <i class="bi bi-chevron-down" aria-hidden="true"></i>

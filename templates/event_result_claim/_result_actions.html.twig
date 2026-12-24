@@ -11,12 +11,12 @@
 {%- set viewer_claimed = viewer_id is not null and viewer_id in players|map(p => p.playerId) -%}
 {%- set other_claimers = players|filter(p => p.playerId is not null and p.playerId != viewer_id) -%}
 {%- set may_remove = viewer_id is not null and other_claimers is not empty and (viewer_claimed or (attempt.competitionId is not null and is_granted('COMPETITION_EDIT', attempt.competitionId))) -%}
-<div class="pr-claim-actions d-flex flex-wrap align-items-center gap-1 mt-1" data-testid="event-result-actions">
+<div class="pr-claim-actions d-flex flex-wrap align-items-center column-gap-2 mt-1" data-testid="event-result-actions">
     {{- include('event_result_claim/_claim_button.html.twig', {time_id: attempt.timeId, players: players, competition_id: attempt.competitionId}) -}}
 
     {%- if viewer_claimed -%}
         <a href="{{ path('event_result_release', {timeId: attempt.timeId}) }}"
-           class="btn btn-link btn-xs text-danger p-0 ms-1"
+           class="link-button link-button--quiet ms-1"
            data-turbo-frame="modal-frame"
            data-testid="event-result-release-link"
            rel="nofollow"
@@ -26,7 +26,7 @@
     {%- if may_remove -%}
         {%- for claimer in other_claimers -%}
             <a href="{{ path('event_result_claim_remove', {timeId: attempt.timeId, playerId: claimer.playerId}) }}"
-               class="btn btn-link btn-xs text-muted p-0 ms-1"
+               class="link-button link-button--quiet ms-1"
                data-turbo-frame="modal-frame"
                data-testid="event-result-remove-link"
                rel="nofollow"

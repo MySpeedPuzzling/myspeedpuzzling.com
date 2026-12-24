@@ -258,7 +258,8 @@ Places 1 to 3 are gold, silver and bronze on the leaderboards only; the cup is f
 **The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with an `edge`
-line, dark words and at most a coral icon; the quietest is plain text. Round ends, room left and right, always one row: what does
+line, dark words and at most a coral icon; the quietest is plain text (`.btn-quiet`, only a way out that changes nothing). A word
+in a sentence or a row that does something is a link (`.link-button`). Round ends, room left and right, always one row: what does
 not fit on a phone is a round button with only its icon. The label says what happens.
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.

@@ -12,7 +12,7 @@
         {% else %}
             <span class="ev-org-card-name">{{ card.name }}</span>
         {% endif %}
-        <p class="ev-org-card-line">
+        <p class="ev-org-card-line facts-line facts-line--auto">
             {{- include('event_parts/_place.html.twig', {place: card.place}) -}}
             {%- if card.eventTypes is not empty %}<span class="ev-org-card-eligibility" data-org-event-types>{{ card.eventTypes|map(type => type.translationKey|trans)|join(' · ') }}</span>{% endif -%}
             {%- if card.eligibility %}<span class="ev-org-card-eligibility" data-org-eligibility><span class="visually-hidden">{{ 'events_page.tag.eligibility'|trans }}: </span>{{ card.eligibility }}</span>{% endif -%}

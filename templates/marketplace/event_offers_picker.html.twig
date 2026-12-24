@@ -45,11 +45,7 @@
                 </a>
             </div>
 
-            <div class="mt-3">
-                <a href="{{ event_url }}" class="btn btn-link px-0">
-                    {{ (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans }}
-                </a>
-            </div>
+            {{ include('form/_end.html.twig', {cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans}}, with_context = false) }}
         {% else %}
             <div data-controller="event-offers-picker"
                  data-event-offers-picker-selected-text-value="{{ browser_translation('marketplace_events.picker.selected')|json_encode }}">

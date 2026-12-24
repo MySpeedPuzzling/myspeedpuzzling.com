@@ -65,6 +65,14 @@
     }
 }
 
+// The dots of a .facts-line look the same, whatever colour or weight the fact beside them has. It is here, not in
+// _facts-line.scss: a table embedded in another site can be dark, there the dot takes the colour of its text
+.facts-dot,
+.facts-line--auto > *:not(:first-child)::before {
+    color: $text-soft;
+    font-weight: 400;
+}
+
 // ---- The sentence or two under it --------------------------------------------------------------------------------------
 
 // Words like the page's own, never bigger than its name (not Bootstrap's thin .lead)

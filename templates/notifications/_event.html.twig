@@ -67,20 +67,20 @@
     {%- set who = target_who|merge({icon: 'bi-star'}) -%}
     {%- set rate_url = path('rate_transaction', {soldSwappedItemId: n.soldSwappedItemId, return: path('notifications')}) -%}
     {%- set text -%}{{ 'native_app.push.rate_transaction'|trans({'%player%': m.person(n.ratingOtherPlayerId, n.ratingOtherPlayerName, linked), '%puzzle%': m.puzzle(n.ratingPuzzleName)})|raw }}{%- endset -%}
-    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ rate_url }}" data-row-link-target="link">{{ 'messaging.rate_pending'|trans }}</a>{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ rate_url }}" data-row-link-target="link">{{ 'messaging.rate_pending'|trans }}</a>{%- endset -%}
     {%- set image = n.ratingPuzzleImage -%}
 {%- elseif n.isConversationRequestNotification -%}
     {%- set about_puzzle = n.conversationIsMarketplace and n.conversationPuzzleName is not null -%}
     {%- set who = target_who -%}
     {%- set text -%}{{ ('notifications.conversation_request.' ~ (about_puzzle ? 'marketplace' : 'general'))|trans({'%player%': m.person(n.conversationInitiatorId, n.conversationInitiatorName, linked), '%puzzle%': m.puzzle(n.conversationPuzzleName)})|raw }}{%- endset -%}
-    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('conversation_detail', {conversationId: n.conversationId}) }}" data-row-link-target="link">{{ 'partner_finder.notification.open_chat'|trans }}</a>{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('conversation_detail', {conversationId: n.conversationId}) }}" data-row-link-target="link">{{ 'partner_finder.notification.open_chat'|trans }}</a>{%- endset -%}
     {%- set image = about_puzzle ? n.conversationPuzzleImage : null -%}
 {%- elseif n.isModeratorRoleNotification -%}
     {%- set who = {name: null, icon: type == 'ModeratorRoleRevoked' ? 'bi-shield-x' : (type == 'ModeratorInvitationReceived' ? 'bi-shield-plus' : 'shield'), tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
     {%- set words = {ModeratorInvitationReceived: 'invited', ModeratorRoleGranted: 'granted', ModeratorRoleRevoked: 'revoked'}[type] -%}
     {%- set text = ('notifications.moderator_role.' ~ words)|trans -%}
     {%- if type == 'ModeratorInvitationReceived' -%}
-        {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('moderator_guide') }}" data-row-link-target="link">{{ 'notifications.moderator_role.open_guide'|trans }}</a>{%- endset -%}
+        {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('moderator_guide') }}" data-row-link-target="link">{{ 'notifications.moderator_role.open_guide'|trans }}</a>{%- endset -%}
     {%- elseif type == 'ModeratorRoleGranted' and is_granted('PUZZLE_MODERATION_ACCESS') -%}
         {%- set text = m.sentence(path('admin_puzzle_change_requests'), text) -%}
     {%- endif -%}
@@ -105,7 +105,7 @@
     {%- set actions -%}
         <form method="post" action="{{ path('partner_request_reply', {requestId: n.partnerRequestId}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
-            <button type="submit" class="btn btn-sm {{ n.partnerRequestReplied ? 'btn-outline-secondary' : 'btn-dark' }}">{{ (n.partnerRequestReplied ? 'partner_finder.notification.open_chat' : 'partner_finder.notification.reply')|trans }}</button>
+            <button type="submit" class="btn btn-sm btn-hit {{ n.partnerRequestReplied ? 'btn-outline-secondary' : 'btn-outline-primary' }}">{{ (n.partnerRequestReplied ? 'partner_finder.notification.open_chat' : 'partner_finder.notification.reply')|trans }}</button>
         </form>
         {%- if finder_url is not null -%}
             <a class="ntf-quiet" href="{{ finder_url }}" data-row-link-target="link">{{ 'partner_finder.notification.see_listings'|trans }}</a>
@@ -122,7 +122,7 @@
     {%- endset -%}
     {%- set finder_url = partner_finder_url(n.partnerCompetitionSlug, n.partnerSeriesSlug) -%}
     {%- if finder_url is not null -%}
-        {%- set actions -%}<a class="{{ n.partnerReaderListed ? 'btn btn-sm btn-dark' : 'ntf-quiet' }}" href="{{ finder_url }}" data-row-link-target="link">{{ (n.partnerReaderListed ? 'partner_finder.notification.open_listing' : 'partner_finder.notification.see_listings')|trans }}</a>{%- endset -%}
+        {%- set actions -%}<a class="{{ n.partnerReaderListed ? 'btn btn-sm btn-outline-primary btn-hit' : 'ntf-quiet' }}" href="{{ finder_url }}" data-row-link-target="link">{{ (n.partnerReaderListed ? 'partner_finder.notification.open_listing' : 'partner_finder.notification.see_listings')|trans }}</a>{%- endset -%}
     {%- endif -%}
 {%- elseif n.isBorrowRequestNotification or n.isListingRequestNotification -%}
     {#- "Could I borrow these?" (docs/features/wishlist-availability.md) and "Could I have these?" (docs/features/
@@ -139,7 +139,7 @@
     {#- an organization's ask (organization-collections.md O13): its team reads which organization was asked -#}
     {%- set club_asked = asked and not listing and n.borrowOrganizationName is not null -%}
     {%- set text -%}{{ (texts ~ (club_asked ? 'requested_club' : state))|trans({'%player%': target_html, '%count%': state in ['answered', 'unavailable'] ? yes : total, '%total%': total, '%organization%': club_asked ? n.borrowOrganizationName|e : ''})|raw }}{%- endset -%}
-    {%- set actions -%}<a class="{{ asked ? 'btn btn-sm btn-dark' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (asked ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
+    {%- set actions -%}<a class="{{ asked ? 'btn btn-sm btn-outline-primary btn-hit' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (asked ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
 {%- elseif n.isImportPartnerNotification -%}
     {#- "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per "Add" of
         somebody's import that put results on the reader's profile - nothing of the import itself -#}
@@ -178,7 +178,7 @@
     {%- set testid = 'join-invite-notification' -%}
     {%- set who = {name: null, icon: 'team'} -%}
     {%- set text -%}{{ 'online_join.notification.invited'|trans({'%name%': '<b>' ~ (n.targetPlayerName ?? '')|e ~ '</b>', '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
-    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('competition_join_invite', {participantId: n.participantLinkParticipantId}) }}" data-row-link-target="link" data-testid="join-invite-notification-answer">{{ 'online_join.notification.answer'|trans }}</a>{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('competition_join_invite', {participantId: n.participantLinkParticipantId}) }}" data-row-link-target="link" data-testid="join-invite-notification-answer">{{ 'online_join.notification.answer'|trans }}</a>{%- endset -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the
@@ -198,7 +198,7 @@
     {%- set text = asked ? sentence : m.sentence(event_url, sentence) -%}
     {%- set actions -%}
         {%- if asked -%}
-            <a class="btn btn-sm btn-dark" href="{{ path('participants_sheet', {competitionId: n.participantLinkCompetitionId, tab: 'people', filter: 'asks'}) }}" data-row-link-target="link" data-testid="participant-link-notification-review">{{ 'participant_linking.notification.review'|trans }}</a>
+            <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('participants_sheet', {competitionId: n.participantLinkCompetitionId, tab: 'people', filter: 'asks'}) }}" data-row-link-target="link" data-testid="participant-link-notification-review">{{ 'participant_linking.notification.review'|trans }}</a>
         {%- elseif type == 'ParticipantListedYou' and n.participantLinkNotMe -%}
             <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-turbo="false" data-testid="participant-link-not-me">
                 <input type="hidden" name="not_me" value="1">

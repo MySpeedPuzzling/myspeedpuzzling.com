@@ -39,7 +39,7 @@
             <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" class="ep-team-action" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.official.delete_confirm'|trans }}">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="return" value="{{ back }}">
-                <button type="submit" class="btn btn-link btn-sm p-0 text-danger" data-testid="event-photos-delete">
+                <button type="submit" class="btn btn-xs btn-delete btn-hit" data-testid="event-photos-delete">
                     <i class="bi bi-trash3 me-1" aria-hidden="true"></i>{{ 'event_photos.official.delete'|trans }}
                 </button>
             </form>

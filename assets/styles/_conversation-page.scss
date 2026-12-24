@@ -81,19 +81,12 @@ body.conversation-page {
     right: .75rem;
     bottom: .75rem;
     z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: 1px solid $gray-300;
-    border-radius: 50%;
-    background-color: $white;
     box-shadow: $shadow-disc;
     font-size: 1.125rem;
 
     &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
         box-shadow: $shadow-disc;
     }
 
@@ -169,7 +162,8 @@ body.conversation-page {
 
         // Listing actions: small enough to share one line on a phone, the messages keep the screen
         .btn-sm {
-            padding: .1875rem .75rem;
+            min-height: 36px;
+            padding: .4375rem .75rem;
             font-size: .75rem;
         }
     }

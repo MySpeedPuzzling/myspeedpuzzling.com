@@ -11,12 +11,7 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: competition_url},
-        {label: over ? 'competition.join.i_was_there'|trans : 'competition.join.title'|trans({'%competitionName%': ''})},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
     <div class="pb-4">
         <h1 class="page-title">{{ page_title }}</h1>

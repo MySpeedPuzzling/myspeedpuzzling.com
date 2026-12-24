@@ -13,12 +13,7 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: competition_url},
-        {label: title},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
     <div class="rr-page pb-4">
         {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}

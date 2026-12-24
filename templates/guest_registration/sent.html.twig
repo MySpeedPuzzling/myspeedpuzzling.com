@@ -12,15 +12,10 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: competition_url},
-        {label: title},
-    ]}) }}
-    {{ include('_back_button.html.twig', {url: competition_url, title: competition.name}, with_context = false) }}
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
     <div class="rr-page pb-4" data-guest-registration-sent>
-        {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}
+        {{ include('_page_head.html.twig', {title: title}, with_context: false) }}
         {% if refusal %}<div role="alert" tabindex="-1" autofocus data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>{% endif %}
 
         <p>{{ 'guest_registration.sent.text'|trans }} <strong class="text-break">{{ email }}</strong></p>

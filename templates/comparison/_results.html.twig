@@ -30,27 +30,35 @@
 </div>
 
 <div class="ls-list">
-{% if this.nothingFits %}
+{% if result.isEmpty %}
+    {% set clear = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+    {% set criteria = result.criteria %}
+    {% set period_words = criteria.period.value == 'custom'
+        ? (criteria.customFrom ? criteria.customFrom|format_date('medium') : '…') ~ ' – ' ~ (criteria.customTo ? criteria.customTo|format_date('medium') : '…')
+        : ('comparison.period.' ~ criteria.period.value)|trans %}
+    {% set period_note = criteria.period.value == 'all' ? null : 'nothing_here.period'|trans({'%period%': period_words}) %}
+    {% set filters_count = this.filterPills|filter(pill => pill.isOn and pill.key != 'show')|length %}
     <div class="mt-3">
-        {{ include('_nothing_found.html.twig', {
-            rows: 'puzzles',
-            filters: this.filterPills|filter(pill => pill.isOn)|length,
-            clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},
-            test_id: 'comparison-nothing-fits',
-        }, with_context = false) }}
-    </div>
-{% elseif result.isEmpty %}
-    <div class="cmp-empty-list" data-testid="comparison-empty-results">
-        {% if result.criteria.show.value != 'all' %}
-            <p class="mb-2">{{ (subjects_count == 2 ? 'comparison.list.none_shared_both' : 'comparison.list.none_shared')|trans }}</p>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-action="live#action" data-live-action-param="showAll" data-testid="comparison-empty-show-all">
-                {{ 'comparison.list.show_all'|trans }}
-            </button>
-        {% elseif result.criteria.period.value != 'all' %}
-            <p class="mb-2">{{ 'comparison.list.none_filtered'|trans }}</p>
-            <a class="btn btn-outline-primary btn-sm" href="{{ path('comparison', this.isPreview ? {kind: this.activeKind.value, with: this.with} : {kind: this.activeKind.value}) }}">{{ 'comparison.filters.reset'|trans }}</a>
+        {% if this.nothingFits %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'puzzles',
+                filters: this.filterPills|filter(pill => pill.isOn)|length,
+                note: period_note,
+                clear: clear,
+                test_id: 'comparison-nothing-fits',
+            }, with_context = false) }}
+        {% elseif result.criteria.show.value != 'all' %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'puzzles',
+                short: true,
+                title: (subjects_count == 2 ? 'comparison.list.none_shared_both' : 'comparison.list.none_shared')|trans,
+                text: period_note,
+                button: {label: 'comparison.list.show_all'|trans, attributes: {'data-action': 'live#action', 'data-live-action-param': 'showAll'}, test_id: 'comparison-empty-show-all'},
+                quiet: filters_count > 0 ? {label: 'puzzle_search.filters.clear_all'|trans}|merge(clear) : null,
+                test_id: 'comparison-empty-results',
+            }, with_context = false) }}
         {% else %}
-            <p class="mb-0">{{ 'comparison.list.none_at_all'|trans }}</p>
+            {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'comparison.list.none_at_all'|trans, text: period_note, test_id: 'comparison-empty-results'}, with_context = false) }}
         {% endif %}
     </div>
 {% else %}

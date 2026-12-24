@@ -829,10 +829,7 @@ comparison:
     filters:
         period: "Období"
         show: "Jaké puzzle"
-        from: "Od"
-        to: "Do"
         brand_placeholder: "Přidat značku…"
-        reset: "Zrušit"
         apply: "{0}Zobrazit výsledky|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|[5,Inf[Zobrazit %count% puzzlí"
     times:
         first: "Jen první pokusy"
@@ -858,7 +855,6 @@ comparison:
         none_shared_both: "Zatím žádné puzzle složené oběma."
         none_shared: "Zatím žádné puzzle, které by složili aspoň dva ze sestavy."
         show_all: "Zobrazit všechna puzzle"
-        none_filtered: "Těmto filtrům nic neodpovídá."
         none_at_all: "Zatím žádné časy k porovnání."
         explain_best: "U každého je jeho nejlepší čas na daném puzzle."
         explain_first: "U každého je jeho první pokus na daném puzzle."
@@ -1802,8 +1798,6 @@ competition_referees:
     "whole_year": "Celý rok %year%"
     "own_dates": "Vlastní datum"
     "own_dates_help": "Vyber obě data - stránka pak počítá přesně tyto dny."
-    "date_from": "Od"
-    "date_to": "Do"
     "scope": "Které výsledky"
     "scope_all": "Vše"
     "scope_solo": "Jednotlivci"
@@ -1836,7 +1830,6 @@ competition_referees:
       "up": "Více"
       "down": "Méně"
       "same": "Stejně"
-    "empty_period": "Období: %period%. Zkus i jiné."
     "tiles":
       "solves": "Složených puzzlí"
       "pieces": "Dílků"
@@ -13410,8 +13403,6 @@ insights:
     filters:
         period: "Složeno"
         count: "{0}Žádné výsledky|{1}1 výsledek|[2,4]%count% výsledky|[5,Inf[%count% výsledků"
-        from: "Od"
-        to: "do"
         stripped: "Některé filtry tohoto odkazu jsou pro členy. Vidíš bezplatnou část: poslední 3 nebo 6 měsíců a počet dílků."
         older_than_free_window: "Všechny tvoje výsledky jsou starší než toto období. Zdarma vidíš poslední 3 nebo 6 měsíců, členové si mohou vybrat jakákoli data."
         older_than_free_window_link: "Zobrazit členství"
@@ -26577,6 +26568,7 @@ nothing_here:
         text: "Přidej si puzzlera do oblíbených a bude tady."
     followers: "Tady uvidíš, kdo si tě přidá do oblíbených"
     conversations: "Tady budou tvoje konverzace"
+    period: "Období: %period%. Zkus i jiné."
     message_requests: "Nikdo nečeká na tvou odpověď"
     ignored: "Nikoho neignoruješ"
     notifications:

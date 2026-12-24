@@ -315,6 +315,7 @@ final class ComparisonControllerTest extends WebTestCase
         $block = $crawler->filter('[data-controller="comparison-table"]');
         self::assertCount(1, $block);
         $float = $block->filter('[data-comparison-table-target="float"]');
+        self::assertNotNull($block->attr('id'), 'Live keeps an ignored element: without an id around it, the empty place after the table was left out');
         self::assertSame('true', $float->attr('aria-hidden'));
         self::assertNotNull($float->attr('data-live-ignore'));
         self::assertSame('', trim($float->html()));

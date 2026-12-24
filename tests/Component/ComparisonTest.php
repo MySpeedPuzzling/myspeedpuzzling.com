@@ -436,12 +436,12 @@ final class ComparisonTest extends WebTestCase
 
         $component = $this->mount($client, ['kind' => 'solo']);
         $crawler = $component->set('period', 'custom')->render()->crawler();
-        self::assertCount(2, $crawler->filter('.filter-period-dates .date-picker'));
+        self::assertCount(2, $crawler->filter('.filter-row-dates .date-picker'));
         self::assertCount(1, $crawler->filter('#comparison-period option[value="custom"][selected]'));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->mount($client, ['kind' => 'solo'])->set('period', 'custom')->render()->crawler();
-        self::assertCount(0, $crawler->filter('.filter-period-dates, #comparison-period option[value="custom"]'));
+        self::assertCount(0, $crawler->filter('.filter-row-dates, #comparison-period option[value="custom"]'));
         self::assertCount(4, $crawler->filter('#comparison-filters [data-bs-target="#membersExclusiveModal"]'));
     }
 
@@ -469,7 +469,11 @@ final class ComparisonTest extends WebTestCase
         // Nothing of 2000+ pieces solved by two of them
         $component = $this->mount($client, ['kind' => 'solo', 'pieces' => '5000-6000']);
         $crawler = $component->render()->crawler();
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-empty-show-all"]'));
+        $way = $crawler->filter('[data-testid="comparison-empty-show-all"]');
+        self::assertCount(1, $way);
+        self::assertSame('showAll', $way->attr('data-live-action-param'));
+        // The pieces may be the reason too
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-empty-results"] [data-live-action-param="clearFilters"]'));
 
         $component->call('showAll');
         $comparison = $component->component();

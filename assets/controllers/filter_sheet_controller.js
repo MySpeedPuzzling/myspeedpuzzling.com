@@ -9,6 +9,8 @@ const FLICK_MIN = 24;
 // Where `.offcanvas-lg` is no sheet any more
 const WIDE = '(min-width: 992px)';
 const PANEL_GAP = 8;
+// So much (px) of the first filter that no longer fits is seen at the panel's lower edge
+const PEEK = 30;
 // What the site's header covers while a page is scrolled, and a little air
 const HEADER_ROOM = 140;
 
@@ -349,6 +351,7 @@ export default class extends Controller {
         sheet.setAttribute('role', 'dialog');
         // As high as the screen below the pill, but never less than a few filters: then the page moves up (intoView())
         sheet.style.setProperty('--filter-panel-room', `${Math.max(320, Math.round(window.innerHeight - box.bottom - PANEL_GAP * 3))}px`);
+        this.letTheNextPeek(sheet);
         this.hang(box);
         this.syncExpanded();
 
@@ -361,6 +364,26 @@ export default class extends Controller {
         }
 
         this.intoView(sheet, box);
+    }
+
+    // More filters than fit: the lower edge goes through one of them, never between two, so it is seen that more follow
+    letTheNextPeek(sheet) {
+        const body = this.bodyElement();
+
+        if (!body || body.scrollHeight <= body.clientHeight + 1) {
+            return;
+        }
+
+        const edge = body.getBoundingClientRect().bottom;
+        const cuts = [...body.querySelectorAll('.filter-part-name, .filter-line, .form-option-label, .form-control')]
+            .map((row) => row.getBoundingClientRect())
+            .filter((row) => row.height > 0)
+            .map((row) => row.top + Math.min(row.height, PEEK))
+            .filter((cut) => cut <= edge);
+
+        if (cuts.length > 0) {
+            sheet.style.setProperty('--filter-panel-room', `${Math.floor(sheet.offsetHeight - (edge - Math.max(...cuts)))}px`);
+        }
     }
 
     // The panel under its pill

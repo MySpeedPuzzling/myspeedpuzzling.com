@@ -27,7 +27,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 - **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
   places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
   another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first. A panel that would end
-  below the screen moves the page up.
+  below the screen moves the page up. With more filters than fit, the lower edge goes
+  through one of them and fades (`letTheNextPeek()`).
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away. Where
   one always holds (the comparison's "Puzzles to show"), there is no "Any" and the usual one has the empty value.
@@ -42,8 +43,10 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   are `_own_fields.html.twig`.
 - Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind
   "Show 9 more brands".
-- **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills, its own days
-  under the row (`.filter-period-dates`). "Clear all" leaves it.
+- **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills. Its own days
+  stand right under it on a phone, before the pills, and under the row on a computer. "Clear all" leaves it.
+- From one day to another is always `filters/_dates.html.twig`: each day under its small word, side by side where both fit, our
+  calendar icon while the field is empty.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
   script presses it when the part opens.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).

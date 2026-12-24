@@ -624,30 +624,6 @@ $cmp-bleed: 1rem;
     color: $cmp-muted;
 }
 
-.cmp-empty,
-.cmp-empty-list {
-    margin-top: .75rem;
-    padding: 1.25rem 1rem;
-    text-align: center;
-}
-
-.cmp-empty {
-    border: 1px dashed $gray-400;
-    border-radius: 10px;
-    box-shadow: none;
-
-    &__icon {
-        font-size: 2rem;
-        color: $primary;
-    }
-}
-
-.cmp-empty-list {
-    border-radius: 10px;
-    background: $gray-100;
-    font-size: .875rem;
-}
-
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
 .cmp-time {
     display: inline-block;

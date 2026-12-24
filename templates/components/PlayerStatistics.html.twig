@@ -202,7 +202,7 @@
     {% if nothing %}
         {# --- Nothing in this period --------------------------------------------------------------------------- #}
         {% if pills_on is not empty or report.scope.value != 'all' %}
-            {% set period_note = period.kind == 'all' ? null : 'statistics.page.empty_period'|trans({'%period%': period_label}) %}
+            {% set period_note = period.kind == 'all' ? null : 'nothing_here.period'|trans({'%period%': period_label}) %}
             {% if pills_on is not empty %}
                 {{ include('_nothing_found.html.twig', {
                     rows: 'puzzles',

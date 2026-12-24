@@ -81,15 +81,13 @@
     {% endfor %}
 
     {% set field %}
-        {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a phone); Live
-           never removes an ignored element, so a wrapper keyed by the values goes when they change #}
-        <div class="date-picker-keyed" id="pstats-dates-{{ from ?: 'none' }}-{{ to ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
-            {% for model, date in {from: {words: 'statistics.page.date_from', value: from}, to: {words: 'statistics.page.date_to', value: to}} %}
-                <label class="form-label fs-sm mb-0">{{ date.words|trans }}
-                    <input type="text" data-model="on(change)|{{ model }}" class="form-control date-picker" value="{{ date.value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01', maxDate: today}|json_encode }}">
-                </label>
-            {% endfor %}
-        </div></div>
+        {{ include('filters/_dates.html.twig', {
+            id_prefix: 'statistics',
+            from: from,
+            to: to,
+            min: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01',
+            max: today,
+        }, with_context = false) }}
         <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
     {% endset %}
     {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}

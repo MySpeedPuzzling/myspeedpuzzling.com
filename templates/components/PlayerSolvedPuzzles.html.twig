@@ -113,15 +113,7 @@
                 {% endif %}
 
                 {% set field %}
-                    {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a
-                       phone); Live never removes an ignored element, so a wrapper keyed by the values goes when they change #}
-                    <div class="date-picker-keyed" id="solved-dates-{{ this.dateFrom ?: 'none' }}-{{ this.dateTo ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
-                        {% for model, words in {dateFrom: 'filters.date_from', dateTo: 'filters.date_to'} %}
-                            <label class="form-label fs-sm mb-0">{{ words|trans }}
-                                <input type="text" data-model="{{ model }}" class="form-control date-picker" value="{{ attribute(this, model) }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: 'today'}|json_encode }}">
-                            </label>
-                        {% endfor %}
-                    </div></div>
+                    {{ include('filters/_dates.html.twig', {id_prefix: 'solved', from: this.dateFrom, to: this.dateTo, model_from: 'dateFrom', model_to: 'dateTo'}, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'filters.date_range'|trans, field: field}, with_context = false) }}
 

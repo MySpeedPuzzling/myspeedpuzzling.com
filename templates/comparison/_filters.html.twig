@@ -25,6 +25,9 @@
                 {% endfor %}
             </select>
         </div>
+        {% if own_dates %}
+            {{ include('filters/_dates.html.twig', {id_prefix: 'comparison', from: this.from, to: this.to, period: true}, with_context = false) }}
+        {% endif %}
 
         {{ include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'comparison-filters', remove: 'removeFilter', clear: clear}, with_context = false) }}
 
@@ -48,19 +51,6 @@
             }, with_context = false) }}
         </div>
     </div>
-
-    {% if own_dates %}
-        {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a phone); Live never
-           removes an ignored element, so a wrapper keyed by the values goes when they change #}
-        <div class="date-picker-keyed" id="comparison-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="filter-period-dates" data-live-ignore data-controller="datepicker">
-            {% for bound in ['from', 'to'] %}
-                <div class="filter-period-date">
-                    <label for="comparison-{{ bound }}">{{ ('comparison.filters.' ~ bound)|trans }}</label>
-                    <input type="text" id="comparison-{{ bound }}" class="form-control form-control-sm date-picker" data-model="on(change)|{{ bound }}" value="{{ attribute(this, bound) }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'}|json_encode }}">
-                </div>
-            {% endfor %}
-        </div></div>
-    {% endif %}
 
     {% set parts %}
         {# One of them always holds, the usual one for this many players is the empty value #}

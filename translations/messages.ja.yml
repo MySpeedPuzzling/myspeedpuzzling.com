@@ -1462,10 +1462,7 @@ competition_referees:
   "filters":
     "period": "解いた時期"
     "show": "表示するパズル"
-    "from": "開始日"
-    "to": "終了日"
     "brand_placeholder": "ブランドを追加…"
-    "reset": "リセット"
     "apply": "{0}結果を表示|]0,Inf[%count%個のパズルを表示"
   "times":
     "first": "初回のみ"
@@ -1491,7 +1488,6 @@ competition_referees:
     "none_shared_both": "両方が解いたパズルはまだありません。"
     "none_shared": "比較リストの複数が解いたパズルはまだありません。"
     "show_all": "すべてのパズルを表示"
-    "none_filtered": "このフィルターに一致するものはありません。"
     "none_at_all": "比較できるタイムはまだありません。"
     "explain_best": "各タイムはそのパズルでのそれぞれのベストです。"
     "explain_first": "各タイムはそのパズルでのそれぞれの初回です。"
@@ -2123,8 +2119,6 @@ competition_referees:
     "whole_year": "%year%年全体"
     "own_dates": "日付を指定"
     "own_dates_help": "両方の日付を選ぶと、その期間の日だけを数えます。"
-    "date_from": "開始"
-    "date_to": "終了"
     "scope": "対象の記録"
     "scope_all": "すべて"
     "scope_solo": "ソロ"
@@ -2157,7 +2151,6 @@ competition_referees:
       "up": "増加"
       "down": "減少"
       "same": "変化なし"
-    "empty_period": "期間：%period%。別の期間も試してみてください。"
     "tiles":
       "solves": "完成したパズル"
       "pieces": "ピース"
@@ -13402,8 +13395,6 @@ insights:
     filters:
         period: "完成した期間"
         count: "{0}結果なし|[1,Inf[%count%件の結果"
-        from: "開始"
-        to: "終了"
         stripped: "このリンクのフィルターの一部はメンバー向けです。無料の部分（過去3か月または6か月とピース数）を表示しています。"
         older_than_free_window: "すべての結果がこの期間より前のものです。無料版では過去3か月または6か月を表示します。メンバーは任意の期間を選べます。"
         older_than_free_window_link: "メンバーシップを見る"
@@ -26541,6 +26532,7 @@ nothing_here:
         text: "パズラーをお気に入りに追加すると、ここに表示されます。"
     followers: "あなたをお気に入りに追加したパズラーがここに表示されます"
     conversations: "会話がここに並びます"
+    period: "期間：%period%。別の期間も試してみてください。"
     message_requests: "返事を待っている人はいません"
     ignored: "無視している人はいません"
     notifications:

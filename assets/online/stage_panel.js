@@ -416,7 +416,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         parts.guestKey = key;
         // The truth, from the server (§4.1): everybody watching sees and hears them - and how many that is now
-        const truth = audience === null ? '' : t('stage_truth', { watching: tc('stage_watching', audience) });
+        // Nobody else reads the stage yet (the hosts are not counted): the truth without "0 watching"
+        const truth = audience === null ? '' : (audience === 0 ? t('stage_truth_alone') : t('stage_truth', { watching: tc('stage_watching', audience) }));
 
         if (place?.kind === 'asked') {
             parts.promptInvite = place.inviteId;
@@ -445,7 +446,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             return;
         }
 
-        parts.guestWords.textContent = audience === null ? t('stage_on_stage') : `${t('stage_on_stage')} · ${tc('stage_watching', audience)}`;
+        parts.guestWords.textContent = audience === null || audience === 0 ? t('stage_on_stage') : `${t('stage_on_stage')} · ${tc('stage_watching', audience)}`;
         const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));
         leave.disabled = answering;
         parts.guestActions.replaceChildren(leave);
@@ -552,7 +553,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         });
         // Somebody stands on the Stage: everybody on it as equal tiles of one call, the live results beside (stage_call.js);
         // nobody on it: the event's logo and "The stage is empty" (§4.1)
-        // A guest's own phone: the others only - its own camera is not in the hall's tiles (they see "You're on the stage")
+        // A guest's own phones: the others only - their own camera is not drawn (they see "You're on the stage"); keyed by the
+        // person, so a second device of theirs leaves that tile out too
         const ownId = String(context?.participantId ?? '').toLowerCase();
         const ownVideo = ownId === '' ? null : ((Array.isArray(stage?.spotlight) ? stage.spotlight : []).find((ref) => ref?.kind === 'participant' && String(ref.id).toLowerCase() === ownId)?.video ?? null);
         const layout = callView(drawn, { without: ownVideo }) ?? (drawn.empty === true ? { ...drawn, show: true, main: { kind: 'empty' } } : drawn);

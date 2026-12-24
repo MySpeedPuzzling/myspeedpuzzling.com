@@ -11825,6 +11825,7 @@ compete:
         live_puzzles: "パズル中"
         invited: "ホストがあなたをステージに招待しています。"
         truth: "見ている全員にあなたの姿と声が届きます · %watching%"
+        truth_alone: "見ている全員にあなたの姿と声が届きます。"
         watching: "%count%人が視聴中"
         public: "ステージは公開されています。イベント外の人も見られます。"
         watch_here: "ここでステージを見る"

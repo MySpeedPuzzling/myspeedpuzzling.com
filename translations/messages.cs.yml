@@ -11833,6 +11833,7 @@ compete:
         live_puzzles: "Ještě skládají"
         invited: "Pořadatelé tě zvou na scénu."
         truth: "Všichni, kdo se dívají, tě uvidí a uslyší · %watching%"
+        truth_alone: "Všichni, kdo se dívají, tě uvidí a uslyší."
         watching: "{1}1 divák|[2,4]%count% diváci|[0,Inf[%count% diváků"
         public: "Scéna je veřejná: dívat se můžou i lidé mimo akci."
         watch_here: "Sledovat scénu tady"

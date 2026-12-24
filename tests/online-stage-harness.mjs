@@ -1373,6 +1373,21 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    'nobody else watches yet: the truth without "0 watching", and the guest line without a count': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 0 } };
+        const setup = setUpPanel({ answers: [invited, invited] });
+        setup.context.participantId = 'abc';
+        setup.element.ownerDocument.querySelector = () => null;
+        setup.context.tc = (key, count) => `${key}:${count}`;
+        setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt.find((node) => node.textContent === 'stage_truth_alone'), 'the truth, no count');
+        assert.equal(prompt.find((node) => String(node.textContent ?? '').includes('stage_watching')), null, 'never "0 watching"');
+        setup.panel.unmount();
+    },
+
     // Walk of E2: a camera the guest had on before the Join is theirs - Leave the stage never turned it off before
     'a guest whose lounge camera was on before the Join: the stage neither turns it on nor off': async () => {
         const invited = { stage: stage(), me: { invite: 'inv-2' } };

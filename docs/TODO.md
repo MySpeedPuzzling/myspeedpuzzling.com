@@ -44,6 +44,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
 - [x] The Stage's results: the "Extra time" tag and the four groups' order
 - [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
+- [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting
+- [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
+- [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)

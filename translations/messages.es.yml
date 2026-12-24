@@ -11834,6 +11834,7 @@ compete:
         live_puzzles: "Siguen montando"
         invited: "Los anfitriones te invitan al escenario."
         truth: "Todos los que miran te ven y te oyen · %watching%"
+        truth_alone: "Todos los que miran te ven y te oyen."
         watching: "{1}1 mirando|[0,Inf[%count% mirando"
         public: "El escenario es público: también puede verlo gente de fuera del evento."
         watch_here: "Ver el escenario aquí"

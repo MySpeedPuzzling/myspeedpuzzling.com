@@ -1701,14 +1701,17 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   (`stageHoldsCamera`).
 - **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
   every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
-  standing) and the hosts' counts line "… · 23 watching" (`compete.stage.watching`, plural in 6 locales). A presence
-  error counts 0, logged at info.
+  standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
+  (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. Nobody else yet =
+  "Everyone watching sees and hears you." without a count (`compete.stage.truth_alone`), the guest line without one.
+  A presence error counts 0, logged at info.
 - **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
   above the result's window (z-index 1075 over 1070): "The hosts ask you to the stage." + "Everyone watching sees and
   hears you · 23 watching", Join / Not now; Escape and Android's Back = Not now. iPhone app: a bottom sheet; Android:
   a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
 - **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
-  Stage and no slide or shared screen = everybody as equal tiles (hosts first, then guests; one column for one person,
+  Stage and no slide or shared screen = everybody as equal tiles - on a guest's own phones the others only
+  (`callView(…, {without})`, keyed by the person; alone there: the results and their line) (hosts first, then guests; one column for one person,
   two otherwise), the live results beside it on a computer and under it on a phone (`[data-main="call"]`). Without a
   guest the layout stays (`stage_layout.js`). The hosts' preview draws the same call inside "What everybody sees",
   each tile named (a guest by `people.person()`); an empty Stage shows the event's logo above "The stage is empty".
@@ -1723,6 +1726,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   when the stage panel goes.
 - Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
   order (§12.6) is a follow-up of the control room.
+- **A draft event has no Stage**: `OnlineStageView` answers `stage: null` for a competition hidden as a draft (A0), so an
+  organiser's test run on a draft sees none - walked 2026-12-24, left as it is (docs/TODO.md).
 - **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.

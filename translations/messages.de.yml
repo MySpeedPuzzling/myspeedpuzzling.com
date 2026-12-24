@@ -11834,6 +11834,7 @@ compete:
         live_puzzles: "Puzzeln noch"
         invited: "Die Gastgeber bitten dich auf die Bühne."
         truth: "Alle, die zuschauen, sehen und hören dich · %watching%"
+        truth_alone: "Alle, die zuschauen, sehen und hören dich."
         watching: "{1}1 schaut zu|[0,Inf[%count% schauen zu"
         public: "Die Bühne ist öffentlich: Auch Leute außerhalb der Veranstaltung können zuschauen."
         watch_here: "Bühne hier ansehen"

@@ -11829,6 +11829,7 @@ compete:
         live_puzzles: "Encore en plein puzzle"
         invited: "Les hôtes vous invitent sur la scène."
         truth: "Tous ceux qui regardent vous voient et vous entendent · %watching%"
+        truth_alone: "Tous ceux qui regardent vous voient et vous entendent."
         watching: "{0,1}%count% spectateur|]1,Inf[%count% spectateurs"
         public: "La scène est publique : des personnes extérieures à l'événement peuvent la regarder."
         watch_here: "Regarder la scène ici"

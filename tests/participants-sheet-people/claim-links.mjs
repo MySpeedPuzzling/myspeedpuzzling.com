@@ -98,6 +98,38 @@ export default function (test) {
         assert.equal(closed, 1);
     });
 
+    test('"copied" becomes "copy" again after 2.5 s, counted from the last click', async () => {
+        setupDom();
+        const real = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
+        const timers = new Map();
+        const settled = () => new Promise((resolve) => real.setTimeout(resolve, 0));
+        let id = 0;
+        globalThis.setTimeout = (run, delay) => { timers.set(++id, { run, delay }); return id; };
+        globalThis.clearTimeout = (timer) => { timers.delete(timer); };
+
+        try {
+            const dialog = openClaimLinkDialog(document.body, { name: 'Ana', url: 'https://example.test/claim/Tok', qr: '', ...LABELS, clipboard: { writeText: async () => {} } });
+            const copy = dialog.querySelector('[data-claim-link-copy]');
+
+            copy.click();
+            await settled();
+            copy.click();
+            await settled();
+            assert.equal(copy.textContent, 'copied');
+            assert.deepEqual([...timers.values()].map((timer) => timer.delay), [2500]);
+
+            [...timers.values()][0].run();
+            assert.equal(copy.textContent, 'copy');
+
+            copy.click();
+            await settled();
+            dialog.querySelector('[data-claim-link-close]').click();
+            assert.ok(!timers.has(id), 'closing the window stops the timer');
+        } finally {
+            Object.assign(globalThis, real);
+        }
+    });
+
     test('the clipboard refusing: the link is selected for the system\'s own copy', async () => {
         setupDom();
         const dialog = openClaimLinkDialog(document.body, { name: 'Ana', url: 'https://example.test/claim/Tok', qr: '', ...LABELS, clipboard: undefined });

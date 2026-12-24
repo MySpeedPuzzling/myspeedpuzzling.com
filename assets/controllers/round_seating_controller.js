@@ -28,6 +28,7 @@ import {
     withFrom,
     copyRequestTargets,
 } from '../seating.js';
+import { ask } from '../question.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 const RESYNC_EVERY_MS = 60000;
@@ -849,10 +850,18 @@ export default class extends Controller {
         await this.assign(seatRestAssignments(this.unseated, this.byRef), this.t('toastSeatedRest'));
     }
 
-    async clearAll() {
-        const count = [...this.byRef.values()].filter((entry) => entry.tableNumber !== null).length;
+    async clearAll(event) {
+        const seated = () => [...this.byRef.values()].filter((entry) => entry.tableNumber !== null).length;
+        const question = this.t('clearAllConfirm', { '%count%': seated() });
 
-        if (count === 0 || !window.confirm(this.t('clearAllConfirm', { '%count%': count }))) {
+        if (seated() === 0 || !await ask(question, { yes: this.t('clearAll'), danger: true, opener: event.currentTarget })) {
+            return;
+        }
+
+        // Others may have seated or moved somebody meanwhile
+        const count = seated();
+
+        if (count === 0) {
             return;
         }
 

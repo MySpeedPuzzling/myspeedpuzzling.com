@@ -41,7 +41,7 @@
 
     {% if entry.photos is not empty %}
         <section class="mb-3" aria-labelledby="previously-owned-photos-{{ row.entryId }}">
-            <h2 class="h6 mb-2" id="previously-owned-photos-{{ row.entryId }}">{{ 'previously_owned.sheet.photos'|trans }}</h2>
+            {{ include('_part_head.html.twig', {title: 'previously_owned.sheet.photos'|trans, id: 'previously-owned-photos-' ~ row.entryId}, with_context = false) }}
             <div class="previously-owned-photos">
                 {% for photo in entry.photos %}
                     <figure class="mb-0">
@@ -52,10 +52,11 @@
                     </figure>
                 {% endfor %}
             </div>
-            <p class="fs-xs text-muted mt-2 mb-0">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'previously_owned.sheet.private'|trans }}</p>
         </section>
     {% elseif row.photoCount > 0 %}
         {# The flag is off: the photos are kept, not shown #}
         <p class="fs-sm text-muted">{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</p>
     {% endif %}
+
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'previously_owned.sheet.private'|trans}, with_context = false) }}
 </div>

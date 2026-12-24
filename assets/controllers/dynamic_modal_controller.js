@@ -45,7 +45,8 @@ const TITLE_ID = 'dynamic-modal-title';
  * Layout, read from the content's [data-modal-size] element like the size:
  * - data-modal-scrollable: header (and footer) stay pinned, only the body scrolls (modal-dialog-scrollable)
  * - data-modal-sheet: on phones a near full screen sheet (a strip of the page stays visible above it); always
- *   scrollable too - the sheet has a fixed height, so a body that doesn't scroll would be clipped
+ *   scrollable too - the sheet has a fixed height, so a body that doesn't scroll would be clipped. Not for a new window:
+ *   a window is as high as what is in it
  * The element must carry data-modal-size (even empty), or these attributes are never read.
  * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *

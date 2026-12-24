@@ -394,6 +394,62 @@
     }
 }
 
+// ---- The period of a page's numbers: a select before the pills, its own days under the row ----
+
+.form-select.filter-period {
+    width: auto;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 2rem 0 .75rem;
+    border-color: $edge;
+    border-radius: 999px;
+    background-position: right .625rem center;
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+}
+
+// Beside each other on a phone, each under its small word (one above the other at 320 px, where a day would be cut); in
+// one line from there on
+.filter-period-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: .5rem;
+    margin-top: .5rem;
+    color: $text-soft;
+    font-size: .8125rem;
+
+    .form-control {
+        border-radius: 999px;
+    }
+
+    @include media-breakpoint-up(sm) {
+        display: flex;
+
+        .form-control {
+            width: auto;
+        }
+
+        // The device's own picker (a tablet): an empty date input has no text to size it, Android drew it as a 29 px pill
+        .form-control.flatpickr-mobile {
+            min-width: 8.5rem;
+        }
+    }
+}
+
+.filter-period-date {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    min-width: 0;
+
+    @include media-breakpoint-up(sm) {
+        flex-direction: row;
+        align-items: center;
+        gap: .5rem;
+    }
+}
+
 // ---- The sheet from the bottom, and the panel under a pill ----
 
 // The same dim as the modals' backdrop (in the iOS app both darken the area under the glass bars alike)

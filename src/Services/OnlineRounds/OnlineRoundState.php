@@ -100,7 +100,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     endsAtMs: null|int,
  *     extraEndsAtMs?: int,
  *     stateHash: string,
- *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int},
+ *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int, hall?: true},
  *     settingsHash: string,
  *     heldForEnd?: true,
  *     awaits?: 'to_confirm'|'nobody',

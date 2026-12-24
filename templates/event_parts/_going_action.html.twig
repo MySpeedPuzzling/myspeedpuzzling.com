@@ -2,11 +2,11 @@
     The header's "I'm going" (owner: foundation): not past and registration not managed - "I'm going!"
     (join_competition) or "✓ You're going!" linking down to Taking part; managed registration - "Registration" linking
     down to the registration card. Nothing once the event is over or on a page that is not public (Taking part is not
-    there either). Variables: competition_id, attendance (EventAttendance), is_past, is_public
+    there either). Variables: competition_id, attendance (EventAttendance), is_past, is_public, own_round_open (white then)
 #}
 {% if not is_past and is_public %}
     {% if attendance.registration is not null %}
-        <a class="btn btn-primary" href="#registration">{{ 'event_detail.going.registration'|trans }}</a>
+        <a class="btn {{ own_round_open ? 'btn-outline-secondary' : 'btn-primary' }}" href="#registration">{{ 'event_detail.going.registration'|trans }}</a>
     {% elseif attendance.isGoing %}
         <a class="btn btn-outline-secondary" href="#taking-part"><span aria-hidden="true">✓ </span>{{ 'competition.join.you_are_going'|trans }}</a>
     {% elseif attendance.pendingRequestParticipantName is not null %}

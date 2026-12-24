@@ -44,7 +44,7 @@ import {
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
-import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
+import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
 const TEXT_FIELDS = ['name', 'externalId', 'note'];
@@ -464,8 +464,8 @@ export class PersonEditor {
             html = `<div class="sheet-person-mark sheet-person-mark-conflict" role="alert">
                     <span><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.say('editor_changed_meanwhile', { value: current ?? this.t('value_empty') }))}</span>
                     <span class="sheet-person-mark-actions">
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-meanwhile-keep="${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-meanwhile-theirs="${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-keep="${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-theirs="${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>
                     </span>
                 </div>`;
         }
@@ -499,10 +499,10 @@ export class PersonEditor {
         let buttons = '';
 
         if (mark.problemId && mark.state === 'conflict') {
-            buttons = `<button type="button" class="btn btn-sm btn-outline-danger" data-problem-keep="${escapeHtml(mark.problemId)}" data-focus-key="keep-${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="theirs-${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>`;
+            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-keep="${escapeHtml(mark.problemId)}" data-focus-key="keep-${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="theirs-${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>`;
         } else if (mark.problemId && mark.state === 'refused') {
-            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="ok-${escapeHtml(key)}">${escapeHtml(this.t('problem_dismiss'))}</button>`;
+            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="ok-${escapeHtml(key)}">${escapeHtml(this.t('problem_dismiss'))}</button>`;
         }
 
         return `<div class="sheet-person-mark sheet-person-mark-${escapeHtml(mark.state)}" role="${mark.state === 'saving' ? 'status' : 'alert'}">
@@ -609,8 +609,8 @@ export class PersonEditor {
             return `<li class="sheet-person-request" data-link-request="${escapeHtml(request.id)}">
                     <span class="sheet-request-chip">${escapeHtml(text)}</span>
                     <span class="sheet-person-request-actions">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
+                        <button type="button" class="btn btn-sm btn-delete btn-hit" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
                     </span>
                 </li>`;
         });
@@ -807,6 +807,41 @@ export class PersonEditor {
 
     builderOptions() {
         return { countries: this.context.countryCodes };
+    }
+
+    /** Asked first; others may have answered the request, or linked the person to another profile, before the answer */
+    async decline(requestId, anchor) {
+        const pending = () => {
+            const request = this.model.request(requestId);
+
+            return request?.status === 'pending' ? request : null;
+        };
+
+        if (pending() === null || !await askDecline(this, pending(), anchor) || pending() === null) {
+            return;
+        }
+
+        const error = this.perform(declineRequest(this.model, pending(), this.builderOptions()));
+
+        if (error !== null) {
+            this.notify(error, anchor.isConnected ? anchor : null);
+        }
+    }
+
+    async notThem(person, anchor) {
+        const player = person.player?.id;
+
+        if (!await askNotThisPerson(this, person.id, anchor) || player === undefined || this.model.person(person.id)?.player?.id !== player) {
+            return;
+        }
+
+        const error = this.perform(linkProfile(this.model, person.id, null, { ...this.builderOptions(), notThem: true }));
+
+        if (error !== null) {
+            this.notify(error, anchor.isConnected ? anchor : null);
+        } else {
+            this.context.announce(this.say('editor_unlinked'));
+        }
     }
 
     /** [Link] on a suggestion: the dialog's group for this one person (a merge = remove the self-joined row + link). */
@@ -1113,15 +1148,7 @@ export class PersonEditor {
         const decline = target.closest('[data-decline-request]');
 
         if (decline) {
-            const request = this.model.request(decline.dataset.declineRequest);
-
-            if (request !== null && window.confirm(this.t('link_request_decline_confirm', { player: requestedBy(request), name: person.name }))) {
-                const error = this.perform(declineRequest(this.model, request, this.builderOptions()));
-
-                if (error !== null) {
-                    this.notify(error, decline);
-                }
-            }
+            this.decline(decline.dataset.declineRequest, decline);
 
             return;
         }
@@ -1137,19 +1164,7 @@ export class PersonEditor {
         const notThem = target.closest('[data-not-them]');
 
         if (notThem) {
-            const who = person.player?.visible === true ? (person.player.name ?? `#${String(person.player.code ?? '').toUpperCase()}`) : this.t('people_profile_hidden');
-
-            if (!window.confirm(this.t('not_this_person_confirm', { player: who }))) {
-                return;
-            }
-
-            const error = this.perform(linkProfile(this.model, person.id, null, { ...this.builderOptions(), notThem: true }));
-
-            if (error !== null) {
-                this.notify(error, notThem);
-            } else {
-                this.context.announce(this.say('editor_unlinked'));
-            }
+            this.notThem(person, notThem);
 
             return;
         }

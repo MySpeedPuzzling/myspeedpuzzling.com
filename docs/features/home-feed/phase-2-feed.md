@@ -1560,6 +1560,19 @@ the card's full width, a person moves to the next line whole, a name wraps insid
   same). Open, the row stays above the rows with a hairline under it. 6 locales with plurals
   (`home_feed.card.show_all_puzzles` / `show_all_finishes`).
 
+**Follow-ups 2026-12-24 (the chips row trembled in the iOS app).** "The sticky panel in the feed is jumping by 1 pixel
+during scrolling", with a thin line of the card behind above it.
+- **Cause:** two boxes that clip sideways, one inside the other: `<main>` (`overflow-x: clip` below 576 px, `app.scss`) and
+  `.hf-page` in it (since 2026-12-09, against Home panning sideways). A sticky row inside both is placed up to 2 px off in
+  most frames while the page scrolls. Measured in the real shell (simulator, iPhone 17 Pro, iOS 27.2, a red page behind the
+  row), the same walk: with both, the row moves there and back between frames 515 times and a line stands above it in
+  1,178 of 1,677 docked frames; with one, 9 times and 82 of 1,821 (only while the row arrives at the top or leaves). The
+  sticky bars of other pages have one clip around them and stand still (leaderboards, events, comparison).
+- **Fix:** `<main>` does not clip on Home (`main:has(.hf-page)`); Home's own clip stays at every width. That one and not
+  `<main>`'s, because the iPhone panned sideways on 2026-12-09, three days after `<main>`'s clip was merged. In the simulator
+  either clip alone holds an animated element wider than the page (without any the page pans), so it cannot tell which
+  one the phone needs. Guard: `HomeFeedOneClipTest`.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

@@ -149,7 +149,7 @@ import {
     withoutEndedPairs,
 } from '../online/compete_flow.js';
 import { DEFAULT_SECONDS as BUFFER_SECONDS } from '../online/frame_buffer.js';
-import { LOAD_RETRY_MS as VIDEO_RETRY_MS, loadSecondScreen, saveSecondScreen, videoOn } from '../online/compete_video_basics.js';
+import { hallOn, LOAD_RETRY_MS as VIDEO_RETRY_MS, loadSecondScreen, saveSecondScreen } from '../online/compete_video_basics.js';
 import { LeftStudios } from '../online/studio_left.js';
 import {
     detectionLoadWanted,
@@ -2418,8 +2418,9 @@ export default class extends Controller {
             startedAtMs: readClock(this.state)?.startedAtMs ?? null,
             ready: this.progress.ready === true,
             screen: this.screen,
-            // {id, sinceMs}, null while this page sends no camera into the video hall
-            connection: this.videoPage?.ownConnection?.() ?? null,
+            // {id, sinceMs}, null while this page sends no camera into the video hall - a simple timer's talking camera just
+            // closed says so once (`cameraOff`: presence forgets the connection, compete_video_page.js takeCameraOff())
+            ...(this.videoPage?.takeCameraOff?.() === true ? { connection: null, cameraOff: true } : { connection: this.videoPage?.ownConnection?.() ?? null }),
         };
     }
 
@@ -4230,9 +4231,18 @@ export default class extends Controller {
         this.secondScreen = this.videoConfig !== null && !this.preview && loadSecondScreen(this.storage, this.participantId);
     }
 
+    /**
+     * The video chunk is wanted (compete_video_basics.js hallOn()): the round's puzzle cameras stream, or a simple timer's
+     * hall (venue-parts.md §3 "As built: A4") - beside cameraIsWanted(), which stays the puzzle camera's alone: a simple
+     * timer's talking camera is the video chunk's own, never camera.js
+     */
+    hallWanted() {
+        return hallOn(this.state);
+    }
+
     /** The host's voice plays through this page's own AudioContext - created and resumed inside a tap (page_voice.js) */
     voiceUnlock() {
-        if (this.videoConfig === null || !videoOn(this.state)) {
+        if (this.videoConfig === null || !this.hallWanted()) {
             return;
         }
 
@@ -4279,7 +4289,7 @@ export default class extends Controller {
         };
 
         if (this.videoPage === null) {
-            if (videoOn(this.state)) {
+            if (this.hallWanted()) {
                 this.loadVideo();
             }
 

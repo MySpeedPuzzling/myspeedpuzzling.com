@@ -531,7 +531,7 @@ UI (desktop; phones = the same in the person editor and list cards):
   participant of the event has it? - no: families share addresses; allowed), "Invited" (date · count).
 - **Row ⋯ menu** (unlinked rows): Copy claim link · Show claim QR (dialog with the SVG from §7.4's service, for the desk)
   · Send invitation (needs an e-mail; disabled with the reason when `mayBeInvited()` is false) · New link. Linked rows:
-  Unlink · **Not this person** (confirm text: "Jan M. will not be able to link this name again by themselves").
+  Unlink · **Not this person** (asked first: "Unlink the profile from Kim Example?").
 - **Bulk bar** (selection): Approve N requests · Send invitations to N (confirmation: "N e-mails go out; M skipped:
   no e-mail / invited in the last 24 h / said no / 3 sent") · Download claim links (CSV of the selection).
 - **Request decisions** are sheet changes (§5.3): undo works (undo of Approve = unlink; undo of Decline is refused -

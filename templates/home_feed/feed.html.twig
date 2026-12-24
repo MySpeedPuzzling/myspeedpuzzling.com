@@ -27,7 +27,8 @@
 
     {# The page's sideways guard (Jan 2026-12-09, his iPhone "allows scrolling all the ways"): nothing on Home may pan the page
        sideways - each strip scrolls inside its own box. `overflow-x: clip` (no scroll container, so the sticky chips keep
-       working) over the container's padding too, so the chips bar's full-bleed edges are not cut #}
+       working) over the container's padding too, so the chips bar's full-bleed edges are not cut. <main> does not clip on Home:
+       two clips, one inside the other, made the sticky chips tremble in the iOS app (_home-feed.scss) #}
     <div class="hf-page">
     {# home_feed_controller.js on the layout: the desktop left rail's chips are in its scope; #home-feed below is the
        apps' held block #}

@@ -46,7 +46,7 @@
 
             <div class="d-flex flex-column gap-2 mb-3">
                 {% for item in request_overview.items %}
-                    <div class="card card-body p-2 shadow-sm" data-testid="listing-request-item">
+                    <div class="card card-body p-2" data-testid="listing-request-item">
                         <div class="d-flex gap-2 align-items-center">
                             {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
                             <div class="flex-grow-1 min-width-0">
@@ -74,10 +74,14 @@
                                         {% endfor %}
                                     </div>
                                     {% if item.listingId is not null %}
-                                        <div class="form-check mt-1">
-                                            <input type="checkbox" class="form-check-input" id="remove-{{ item.itemId }}" form="listing-request-answer-form" name="removeFromList[]" value="{{ item.itemId }}" checked>
-                                            <label class="form-check-label fs-xs text-muted" for="remove-{{ item.itemId }}">{{ 'listing_request.answer.remove_from_list'|trans }}</label>
-                                        </div>
+                                        {{ include('form/_choice.html.twig', {
+                                            id: 'remove-' ~ item.itemId,
+                                            name: 'removeFromList[]',
+                                            value: item.itemId,
+                                            checked: true,
+                                            words: 'listing_request.answer.remove_from_list'|trans,
+                                            input_attributes: {form: 'listing-request-answer-form'},
+                                        }, with_context: false) }}
                                     {% endif %}
                                 {% else %}
                                     <div class="mt-1 d-flex flex-wrap align-items-center gap-2">

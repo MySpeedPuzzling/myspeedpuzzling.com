@@ -29,7 +29,6 @@ final class LabelGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
     private const array NOT_A_LABEL = [
-        '_solving_time_form.html.twig' => [3, self::EXAMPLE],
         '_unfinished_result_badge.html.twig' => [1, 'stands where the time stands'],
         'artist/detail.html.twig' => [2, self::LINK],
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
@@ -37,7 +36,6 @@ final class LabelGuardTest extends TestCase
         'competition/_round_badge_field.html.twig' => [1, self::ROUND],
         'competitor_page/_round.html.twig' => [5, 'the state of a round, changed by the live page'],
         'components/ActivityCalendar.html.twig' => [3, 'the colours of the calendar explained'],
-        'components/CompetitionParticipants.html.twig' => [2, self::ROUND],
         'gallery/select.html.twig' => [1, self::COUNT],
         'marketplace/_listing_card.html.twig' => [1, '"Reserved for you" is not decided yet'],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
@@ -45,7 +43,7 @@ final class LabelGuardTest extends TestCase
         'methodology/index.html.twig' => [2, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
         'my_data/_toolbar.html.twig' => [1, self::COUNT],
-        'puzzle-report/_propose_changes_form.html.twig' => [3, self::EXAMPLE],
+        'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
         'puzzle/brand_hub.html.twig' => [1, self::LINK],
         'puzzle/brand_pieces_hub.html.twig' => [1, self::LINK],
         'puzzle/difficulty_ranking.html.twig' => [2, self::LINK],
@@ -53,7 +51,6 @@ final class LabelGuardTest extends TestCase
         'puzzle_detail.html.twig' => [2, self::LINK],
         'puzzle_intelligence/_macros.html.twig' => [4, self::LEVEL],
         'puzzles.html.twig' => [2, self::LINK],
-        'round_results.html.twig' => [1, self::ROUND],
     ];
 
     /** @var array<string, string> class => what it is */
@@ -72,7 +69,6 @@ final class LabelGuardTest extends TestCase
         'hf-pill' => 'the button to newer posts of the feed',
         'hf-tag' => 'the event of a post, a link',
         'home-hero-pill' => 'the numbers on the homepage',
-        'ins-pill' => 'a filter that is chosen',
         'is-new' => 'marks what the player has not seen yet, no pill',
         'lb-move-new' => 'new on the board, beside the arrows up and down',
         'leaderboards-nav-pill' => 'a button of the boards\' navigation',

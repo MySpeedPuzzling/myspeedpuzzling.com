@@ -34,30 +34,41 @@
     <div class="card card-body mb-3" data-testid="first-try-conflict">
         {{ _self.puzzle_heading(conflict.puzzle) }}
 
-        <p class="fs-sm mb-2">{{ 'first_try.page.question'|trans({'%count%': conflict.times|length}) }}</p>
+        <p class="fs-sm mb-2" id="first-try-question-{{ conflict.puzzle.puzzleId }}">{{ 'first_try.page.question'|trans({'%count%': conflict.times|length}) }}</p>
 
         <form method="post" action="{{ path('first_try_conflict_resolve', {puzzleId: conflict.puzzle.puzzleId}) }}">
             <input type="hidden" name="_token" value="{{ csrf }}">
 
-            {% for time in conflict.times %}
-                <label class="d-flex align-items-start gap-2 border rounded-3 p-2 mb-2 fs-sm" style="cursor: pointer;">
-                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="keep" value="{{ time.timeId }}" required {{ time.timeId == conflict.suggestedTimeId ? 'checked' }}>
-                    <span>
+            <fieldset aria-labelledby="first-try-question-{{ conflict.puzzle.puzzleId }}">
+                {% for time in conflict.times %}
+                    {% set result_words %}
                         <strong>{{ result_date(time.solvedAt, time.datePrecision) }}</strong>
                         {% if time.secondsToSolve is not null %}· {{ time.secondsToSolve|puzzlingTime }}{% endif %}
                         · {{ _self.result_label(time, player_id) }}
-                        <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}</span>
-                        {% if time.timeId == conflict.suggestedTimeId %}
-                            <span class="d-block text-muted small">{{ 'first_try.page.oldest_hint'|trans }}</span>
-                        {% endif %}
-                    </span>
-                </label>
-            {% endfor %}
+                    {% endset %}
+                    {{ include('form/_choice.html.twig', {
+                        kind: 'circle',
+                        id: 'keep-' ~ time.timeId,
+                        name: 'keep',
+                        value: time.timeId,
+                        required: true,
+                        checked: time.timeId == conflict.suggestedTimeId,
+                        words: result_words,
+                        help: time.timeId == conflict.suggestedTimeId ? 'first_try.page.oldest_hint'|trans : null,
+                        class: 'border rounded-3 px-2 mb-2',
+                    }, with_context: false) }}
+                {% endfor %}
 
-            <label class="d-flex align-items-start gap-2 border rounded-3 p-2 mb-2 fs-sm" style="cursor: pointer;">
-                <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="keep" value="none" required>
-                <span>{{ 'first_try.page.none'|trans }}</span>
-            </label>
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle',
+                    id: 'keep-none-' ~ conflict.puzzle.puzzleId,
+                    name: 'keep',
+                    value: 'none',
+                    required: true,
+                    words: 'first_try.page.none'|trans,
+                    class: 'border rounded-3 px-2 mb-2',
+                }, with_context: false) }}
+            </fieldset>
 
             {% if conflict.earlierUnmarkedSolvedAt is not null %}
                 <p class="fs-sm text-muted mb-2" data-testid="first-try-earlier-unmarked">

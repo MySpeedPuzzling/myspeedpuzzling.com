@@ -114,7 +114,8 @@ local before = devices[device]
 local since = ARGV[2]
 if type(before) == 'table' and not isGone(tonumber(before[2]) or 0) then since = before[1] end
 local entry = { since, ARGV[2] }
-if type(before) == 'table' and before[3] then entry[3], entry[4], entry[5] = before[3], before[4], before[5] end
+-- ARGV[13]: the device sends no camera any more - its connection is forgotten
+if type(before) == 'table' and before[3] and ARGV[13] ~= '1' then entry[3], entry[4], entry[5] = before[3], before[4], before[5] end
 if ARGV[11] ~= '' and (not entry[3] or entry[3] == ARGV[11] or tonumber(ARGV[12]) >= (tonumber(entry[4]) or 0)
     or now - (tonumber(entry[5]) or 0) > gone) then
     entry[3], entry[4], entry[5] = ARGV[11], ARGV[12], ARGV[2]
@@ -225,7 +226,7 @@ LUA;
         return $lastSeen;
     }
 
-    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null, bool $cameraOff = false): void
     {
         $this->run(self::SEEN_SCRIPT, [
             ...$this->signsArguments($competitionId, $nowMs),
@@ -235,6 +236,7 @@ LUA;
             (string) self::MAX_DEVICES,
             $connection === null ? '' : $connection->id,
             $connection === null ? '' : (string) min($connection->sinceMs, $nowMs),
+            $connection === null && $cameraOff ? '1' : '',
         ]);
     }
 
@@ -284,6 +286,8 @@ LUA;
                         'sinceMs' => (int) $seen[0],
                         'lastMs' => (int) $seen[1],
                         'connection' => is_string($seen[2] ?? null) ? $seen[2] : null,
+                        // SEEN_SCRIPT's entry[5]: the beat that last reported the connection
+                        'connectionAtMs' => is_string($seen[2] ?? null) && is_numeric($seen[4] ?? null) ? (int) $seen[4] : null,
                     ];
                 }
             }

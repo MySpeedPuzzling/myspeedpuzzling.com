@@ -44,14 +44,14 @@
         {% endif %}
         <label class="pr-note" for="round-choice-{{ attempt.timeId }}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>{{ current_round is not null ? 'shared_round.change'|trans({'%round%': current_round}) : 'shared_round.not_identified'|trans }}</label>
         <div class="d-flex gap-2">
-            <select class="form-select form-select-sm" name="round_id" id="round-choice-{{ attempt.timeId }}" required>
+            <select class="form-select" name="round_id" id="round-choice-{{ attempt.timeId }}" required>
                 {% for choice in attempt.roundChoices %}
                     <option value="{{ choice.id }}"{% if choice.current %} selected{% endif %}>{{ choice.name }}</option>
                 {% endfor %}
             </select>
             <input type="hidden" name="back" value="{{ path('puzzle_result_detail', {timeId: result.focusTimeId}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ attempt.timeId) }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">{{ 'shared_round.choose'|trans }}</button>
+            <button type="submit" class="btn btn-outline-secondary text-nowrap">{{ 'shared_round.choose'|trans }}</button>
         </div>
     </form>
 {% endif %}

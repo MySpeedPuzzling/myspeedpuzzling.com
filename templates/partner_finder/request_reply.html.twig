@@ -12,7 +12,7 @@
         <div class="col-lg-7 col-md-9">
             <h1 class="page-title mb-3">{{ 'partner_finder.request.reply_page.title'|trans({'%name%': sender_name}) }}</h1>
 
-            <div class="card card-body shadow-sm mb-3">
+            <div class="card card-body mb-3">
                 <p class="mb-2">
                     {{ ('partner_finder.notification.text_' ~ partner_request.kind.value)|trans({
                         '%player%': '<strong>' ~ (sender.isPrivate ? sender_name|e : '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: sender.id.toString}) ~ '"' ~ player_card(sender.id.toString, hidden: sender.isPrivate) ~ '>' ~ sender_name|e ~ '</a>') ~ '</strong>',

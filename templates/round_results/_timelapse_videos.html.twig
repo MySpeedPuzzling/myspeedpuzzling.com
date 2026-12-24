@@ -4,10 +4,10 @@
 {%- set timelapse_videos = online_timelapse_videos(round.id) -%}
 {%- if timelapse_videos is not empty -%}
 <section class="mt-4" data-testid="round-timelapse-videos">
-    <h2 class="h5">{{ 'online_timelapse.results.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'online_timelapse.results.title'|trans}, with_context = false) }}
     <ul class="list-unstyled d-flex flex-wrap gap-2">
         {%- for video in timelapse_videos %}
-        <li><a class="btn btn-outline-primary btn-sm" href="{{ path('online_timelapse_watch', {videoId: video.videoId}) }}" rel="nofollow"><i class="bi bi-camera-video me-1"></i>{{ video.participantName }}</a></li>
+        <li><a class="btn btn-outline-secondary btn-sm" href="{{ path('online_timelapse_watch', {videoId: video.videoId}) }}" rel="nofollow"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>{{ video.participantName }}</a></li>
         {%- endfor %}
     </ul>
 </section>

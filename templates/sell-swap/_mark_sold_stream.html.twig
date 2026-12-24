@@ -56,7 +56,7 @@
     {# Update the collection count #}
     {% if remaining_count is defined %}
     <turbo-stream action="update" target="collection-count">
-        <template>{{ remaining_count }}</template>
+        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
     </turbo-stream>
     {% endif %}
 {% elseif context|default('detail') == 'unsolved-detail' %}
@@ -69,7 +69,7 @@
 
     {# Update the unsolved count #}
     <turbo-stream action="update" target="unsolved-count">
-        <template>{{ remaining_count }}</template>
+        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
     </turbo-stream>
 {% elseif context|default('detail') == 'solved-detail' %}
     {# Solved puzzles page: replace the card (puzzle stays - based on solving time, not ownership) #}
@@ -91,7 +91,7 @@
 
     {# Update the count #}
     <turbo-stream action="update" target="sellswap-count">
-        <template>{{ remaining_count }}</template>
+        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
     </turbo-stream>
 
     {# Show empty state if no items remaining #}

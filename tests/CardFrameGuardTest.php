@@ -26,7 +26,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/sheet.html.twig' => [1, self::ERROR],
     ];
 
-    private const string CHOICE = 'an answer to pick: a choice keeps its line';
     private const string TRIAL = 'the free trial offer, decided together with the membership page';
     private const string PICTURE = 'a picture or the place of a missing one';
 
@@ -39,7 +38,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/_puzzle_tile.html.twig' => [1, self::PICTURE],
         'data_import/add_list.html.twig' => [1, 'a row that is not imported lies flat among the cards'],
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
-        'first_try/_conflicts.html.twig' => [2, self::CHOICE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
         'membership/native_store.html.twig' => [1, self::TRIAL],
         'messaging/_system_message_bubble.html.twig' => [1, 'a line of the conversation, not decided yet'],
@@ -53,17 +51,11 @@ final class CardFrameGuardTest extends TestCase
         '_event_claim_card.html.twig' => 1,
         '_event_registration_card.html.twig' => 1,
         '_solving_time_form.html.twig' => 2,
-        'copy_photos/page.html.twig' => 1,
         'first_try/_conflicts.html.twig' => 1,
         'hidden_results/_profile_block.html.twig' => 1,
-        'hidden_results/change_time.html.twig' => 1,
-        'hidden_results/edit.html.twig' => 1,
-        'listing_requests/detail.html.twig' => 1,
-        'organization_collection/_lent_off_the_list.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,
         'organization_collection/manage.html.twig' => 3,
         'participant_claim/page.html.twig' => 1,
-        'partner_finder/request_reply.html.twig' => 1,
         'round_results/_puzzle_card.html.twig' => 1,
         'sell-swap/detail.html.twig' => 1,
         'sell-swap/history.html.twig' => 1,

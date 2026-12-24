@@ -91,10 +91,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
   The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
-  bare `confirm()`. Without the verb the browser's box asks: organiser and admin pages until they get theirs
-  (`DestructiveActionsAskFirstTest` lists them).
+  bare `confirm()`. Without the verb the browser's box asks: admin pages and the few places that `DestructiveActionsAskFirstTest`
+  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` or as here; leaving with unsaved changes still asks with
+  the browser's box (`turbo:before-visit` needs its answer at once).
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
-- A script: `await ask(question, { yes, danger: true, opener })`.
+- A button a script listens to (a Live Component's action): the same attributes + the `onclick` of
+  `RoundTableManager.html.twig` (`askFirstOnClick`, with the browser's box for a cached older script).
+- A script: `await ask(question, { yes, danger: true, opener })`. The answer comes later: read again what it acts on.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
 - Only a question that needs a count from the server, a small choice, a third answer or a script's words is a Bootstrap window:
   `_question_window.html.twig` in a `.modal-dialog.modal-question`; in `modal-frame` its wrapper and the button that opens it both

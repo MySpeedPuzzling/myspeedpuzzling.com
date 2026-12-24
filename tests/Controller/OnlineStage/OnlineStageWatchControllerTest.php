@@ -122,6 +122,24 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         self::assertSame([], RealtimeKitHttpMock::requests(), 'nothing asked of RealtimeKit for a closed page');
     }
 
+    /**
+     * A simple-timer day (venue-parts.md §3 "As built: A4"): no puzzle camera, but its hall has the hosts and the guests'
+     * talking cameras - spectators watch the Stage as on a camera day
+     */
+    public function testASimpleTimerDayIsWatchedToo(): void
+    {
+        $browser = self::createClient();
+        StageWatchScene::open($browser->getContainer(), self::HOST);
+        $this->connection($browser)->executeStatement("UPDATE online_round SET camera_mode = 'none', video_enabled = false WHERE round_id = :id", ['id' => self::ROUND]);
+
+        $crawler = $browser->request('GET', StageWatchScene::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-controller="online-stage-watch"]'));
+        $browser->request('GET', StageWatchScene::STATE);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->json($browser)['live'] ?? null);
+    }
+
     public function testADraftIsWatchedOnlyByItsEditors(): void
     {
         $browser = self::createClient();

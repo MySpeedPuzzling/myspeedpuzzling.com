@@ -1,58 +1,55 @@
 {#
-    The filter row, Compare-style: when (period / past year / exact dates), pieces - free - and "More filters" (the
-    members' sheet; a free player gets the members' modal). The URL holds the state (Insights live component).
+    When (a period / past year / exact dates) is a select, every other filter a pill (docs/design-system/filters.md). Free: the
+    period and the pieces. The address holds the state (Insights live component).
 #}
 {% set criteria = this.criteria %}
-{% set more_count = this.moreFiltersCount %}
-<div class="ins-filters" data-testid="insights-filters">
-    <div class="ins-filters__row">
-        <label class="visually-hidden" for="insights-when">{{ 'insights.filters.period'|trans }}</label>
-        <select id="insights-when" class="form-select ins-pill ins-pill--select" data-model="when" data-testid="insights-filter-when">
-            {% for option in this.whenOptions %}
-                <option value="{{ option.value }}" {{ this.when == option.value ? 'selected' }}>{{ option.label|trans(option.parameters) }}</option>
-            {% endfor %}
-        </select>
+{% set is_member = this.isMember %}
+{% set pills = this.filterPills %}
+{% set pill_keys = pills|map(pill => pill.key) %}
+{% set chosen = {} %}
+{% for pill in pills|filter(pill => pill.isOn) %}
+    {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
+    {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
+{% endfor %}
+{% set results_count = this.report.summary.resultCount %}
+<div class="filter-place ins-filters" data-controller="filter-sheet" data-testid="insights-filters">
+    <div class="filter-row">
+        <div>
+            <label class="visually-hidden" for="insights-when">{{ 'insights.filters.period'|trans }}</label>
+            <select id="insights-when" class="form-select filter-period" data-model="when" data-testid="insights-filter-when">
+                {% for option in this.whenOptions %}
+                    <option value="{{ option.value }}" {{ this.when == option.value ? 'selected' }}>{{ option.label|trans(option.parameters) }}</option>
+                {% endfor %}
+            </select>
+        </div>
 
-        <label class="visually-hidden" for="insights-pieces">{{ 'insights.filters.pieces'|trans }}</label>
-        <select id="insights-pieces" class="form-select ins-pill ins-pill--select{{ criteria.pieces.toParam != '' ? ' is-on' }}" data-model="pieces" data-testid="insights-filter-pieces">
-            <option value="">{{ 'insights.filters.any_pieces'|trans }}</option>
-            {% for param, label in this.piecesOptions %}
-                <option value="{{ param }}" {{ criteria.pieces.toParam == param ? 'selected' }}>{{ 'insights.filters.pieces_value'|trans({'%pieces%': label}) }}</option>
-            {% endfor %}
-        </select>
+        {{ include('filters/_bar.html.twig', {pills: pills, sheet: 'insights-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
 
-        {% if this.isMember %}
-            <button type="button" class="ins-pill{{ more_count > 0 ? ' is-on' }}" data-bs-toggle="modal" data-bs-target="#insights-filters-modal" data-testid="insights-more-filters">
-                <i class="bi bi-sliders" aria-hidden="true"></i>{{ 'insights.filters.more'|trans }}
-                {%- if more_count > 0 %} <span class="ins-pill__count">{{ more_count }}</span>{% endif %}
-            </button>
-        {% else %}
-            <button type="button" class="ins-pill ins-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="insights-more-filters-locked">
-                {{ own_icon('lock', 'line', 'bi') }}{{ 'insights.filters.more'|trans }}
-            </button>
-        {% endif %}
-
-        <span class="ins-filters__count ls-list">{{ 'insights.filters.count'|trans({'%count%': this.report.summary.resultCount}) }}</span>
-
-        {% if this.hasActiveFilters %}
-            <button type="button" class="btn btn-link btn-sm ins-filters__clear" data-action="live#action" data-live-action-param="clearFilters">{{ 'insights.filters.clear'|trans }}</button>
-        {% endif %}
+        <div class="filter-row-end">
+            <div class="filter-count ls-list" role="status" data-testid="insights-count">{{ 'insights.filters.count'|trans({'%count%': results_count}) }}</div>
+            {% if chosen is not empty %}
+                <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {% endif %}
+        </div>
     </div>
 
     {# `this.period`, not the criteria: right after "Exact dates…" the range is still empty and the report shows the
        default period, but the fields must be there to pick the days in #}
-    {% if this.isMember and this.period == 'custom' %}
+    {% if is_member and this.period == 'custom' %}
         {# Date pickers (datepicker_controller.js): our calendar with a mouse, the device's own picker on a phone. Live
            leaves the box alone (flatpickr's inputs are not in the server's HTML); its id carries the chosen days, so new
            days from the server bring a fresh box. #}
         {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
         {# The date pickers are kept away from re-renders (data-live-ignore: flatpickr adds its own inputs); Live never removes
-           an ignored element, so a plain wrapper keyed by the values goes when they change on the server (Clear filters) #}
-        <div class="date-picker-keyed" id="insights-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="ins-filters__dates" data-live-ignore data-controller="datepicker">
-            <label for="insights-from">{{ 'insights.filters.from'|trans }}</label>
-            <input type="text" id="insights-from" class="form-control form-control-sm date-picker" data-model="from" value="{{ this.from }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-            <label for="insights-to">{{ 'insights.filters.to'|trans }}</label>
-            <input type="text" id="insights-to" class="form-control form-control-sm date-picker" data-model="to" value="{{ this.to }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
+           an ignored element, so a plain wrapper keyed by the values goes when they change on the server. No id on the fields:
+           Live would carry a field with the same id over into the fresh box, hidden and without its picker #}
+        <div class="date-picker-keyed" id="insights-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="filter-period-dates" data-live-ignore data-controller="datepicker">
+            {% for bound in ['from', 'to'] %}
+                <label class="filter-period-date">
+                    <span>{{ ('insights.filters.' ~ bound)|trans }}</span>
+                    <input type="text" class="form-control form-control-sm date-picker" data-model="{{ bound }}" value="{{ attribute(this, bound) }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
+                </label>
+            {% endfor %}
         </div></div>
     {% endif %}
 
@@ -70,4 +67,86 @@
     {% if criteria.strippedForMembers is not empty %}
         <p class="ins-filters__stripped" role="status">{{ 'insights.filters.stripped'|trans }}</p>
     {% endif %}
+
+    {% set parts %}
+        {% set field %}
+            {{ include('filters/_choices.html.twig', {id_prefix: 'insights-pieces', model: 'pieces', current: criteria.pieces.toParam, choices: this.piecesOptions}, with_context = false) }}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field}, with_context = false) }}
+
+        {% if not is_member %}
+            {% for key, locked in this.membersFilters %}
+                {{ include('filters/_part.html.twig', {key: key, icon: locked.icon, label: locked.label|trans, locked: true}, with_context = false) }}
+            {% endfor %}
+        {% else %}
+            {% for key, words in {
+                results: {first: 'insights.filters.results_first', repeat: 'insights.filters.results_repeat'},
+                events: {only: 'insights.filters.events_only', exclude: 'insights.filters.events_exclude'},
+                unboxed: {only: 'insights.filters.unboxed_only', exclude: 'insights.filters.unboxed_exclude'},
+                shelf: {only: 'insights.filters.shelf_only', exclude: 'insights.filters.shelf_exclude'},
+            } %}
+                {% set current = attribute(criteria, key).value %}
+                {% set field %}
+                    {{ include('filters/_choices.html.twig', {id_prefix: 'insights-' ~ key, model: key, current: words[current] is defined ? current : '', choices: words|map(word => word|trans)}, with_context = false) }}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: key, icon: this.membersFilters[key].icon, label: this.membersFilters[key].label|trans, field: field}, with_context = false) }}
+            {% endfor %}
+
+            {% set field %}
+                {{ include('_difficulty_filter_live.html.twig', {id_prefix: 'insights-difficulty', model: 'difficulty', options: this.difficultyOptions, selected: criteria.difficultyTiers, locked: false}, with_context = false) }}
+            {% endset %}
+            {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field}, with_context = false) }}
+
+            {% for key, choice in {
+                weekdays: {current: criteria.weekdays, choices: (1..7)|reduce((all, day) => all + {(day): ('insights.weekday_short.' ~ day)|trans}, {})},
+                personality: {
+                    current: criteria.personalities|map(option => option.value),
+                    choices: this.personalityOptions|reduce((all, option) => all + {(option.value): ('insights.personality.' ~ option.value)|trans}, {}),
+                    hints: this.personalityOptions|reduce((all, option) => all + {(option.value): ('insights.personality_hint.' ~ option.value)|trans}, {}),
+                },
+                timeOfDay: {
+                    current: criteria.timesOfDay|map(option => option.value),
+                    choices: this.report.hasTimezone ? this.timeOfDayOptions|reduce((all, option) => all + {(option.value): ('insights.time_of_day.' ~ option.value)|trans}, {}) : {},
+                    note: this.report.hasTimezone ? 'insights.filters.time_of_day_hint'|trans : null,
+                },
+                traits: {
+                    current: criteria.imageTraits|map(option => option.value),
+                    choices: this.traitOptions|reduce((all, option) => all + {(option.value): option.labelKey|trans}, {}),
+                    note: 'insights.filters.traits_hint'|trans,
+                    line: true,
+                },
+            } %}
+                {% set field %}
+                    {% if choice.choices is not empty %}
+                        {{ include('filters/_choices.html.twig', {id_prefix: 'insights-' ~ key, model: key, multiple: true, current: choice.current, choices: choice.choices, hints: choice.hints|default({})}, with_context = false) }}
+                        {% if choice.note|default(null) is not null %}<p class="filter-part-hint mt-2 mb-0">{{ choice.note }}</p>{% endif %}
+                    {% else %}
+                        <p class="filter-part-hint mb-0">{{ 'insights.habits.note_no_zone'|trans }} <a href="{{ path('edit_profile') }}#timezone">{{ 'insights.habits.set_zone'|trans }}</a></p>
+                    {% endif %}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {
+                    key: key,
+                    icon: this.membersFilters[key].icon,
+                    label: this.membersFilters[key].label|trans,
+                    line: choice.line|default(false),
+                    chosen: chosen[key]|default(null),
+                    field: field,
+                }, with_context = false) }}
+            {% endfor %}
+
+            {% if 'brand' in pill_keys %}
+                {% set field %}
+                    {{ include('filters/_many_choices.html.twig', {id_prefix: 'insights-brand', model: 'brands', current: criteria.brandIds, choices: this.report.filterOptions.brands, more: 'filters.more_brands'}, with_context = false) }}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
+            {% endif %}
+        {% endif %}
+    {% endset %}
+    {{ include('filters/_sheet.html.twig', {
+        id: 'insights-filters',
+        parts: parts,
+        show: 'filters.show_results'|trans({'%count%': results_count}),
+        clear: 'clearFilters',
+        is_filtered: chosen is not empty,
+    }, with_context = false) }}
 </div>

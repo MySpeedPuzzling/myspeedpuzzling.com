@@ -155,6 +155,30 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertRefused($this->browser, 409, 'video_unavailable');
     }
 
+    /**
+     * A simple-timer round (venue-parts.md §3 "As built: A4"): no puzzle camera, but a hall for talking - the Stage heard
+     * while solving, the Lounge after Done, a guest on the Stage - with the device holding the entry as the camera. Never
+     * the old studio: that one is the puzzle camera's
+     */
+    public function testASimpleTimerRoundHasAHallButNoStudio(): void
+    {
+        $this->connection()->update('online_round', ['camera_mode' => 'none', 'video_enabled' => false], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean']);
+
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall', 'role' => 'camera']);
+        self::assertResponseIsSuccessful();
+        $answer = self::json($this->browser);
+        self::assertIsString($answer['identity']);
+        self::assertMatchesRegularExpression('/^p:[0-9a-f]{16}$/', $answer['identity']);
+        self::assertIsString($answer['room']);
+        self::assertStringStartsWith('hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':', $answer['room']);
+
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'camera']);
+        self::assertRefused($this->browser, 409, 'not_active_device');
+
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio', 'role' => 'camera']);
+        self::assertRefused($this->browser, 409, 'video_unavailable');
+    }
+
     public function testWithoutAMediaServerNothingIsMinted(): void
     {
         self::ensureKernelShutdown();

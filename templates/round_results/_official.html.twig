@@ -22,11 +22,10 @@
 {% endfor %}
 
 <section class="mt-4 mb-3" aria-labelledby="official-results-heading" data-official-results>
-    <h2 class="h5 mb-1" id="official-results-heading"><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'round_results.official.heading'|trans }}</h2>
-    <p class="small text-muted mb-2">{{ 'round_results.official.source'|trans }}</p>{{ round.challengeSlots is not empty and (official.entries is not empty or official.division is not null) ? include('round_results/_challenge_nav.html.twig') }}{{ official.divisions is not empty and official.challenge is null ? include('round_results/_divisions.html.twig') : '' }}
+    {{ include('_part_head.html.twig', {title: 'round_results.official.heading'|trans, note: 'round_results.official.source'|trans, id: 'official-results-heading'}, with_context = false) }}{{ round.challengeSlots is not empty and (official.entries is not empty or official.division is not null) ? include('round_results/_challenge_nav.html.twig') }}{{ official.divisions is not empty and official.challenge is null ? include('round_results/_divisions.html.twig') : '' }}
 
     {% if official.entries is empty %}
-        <p class="text-muted">{{ 'round_results.official.nothing_to_show'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'round_results.official.nothing_to_show'|trans}, with_context = false) }}
     {% else %}{% if official.challenge is not null %}{{ include('round_results/_challenge_table.html.twig') }}{% else %}{# The two signs are explained once, above the first list with a gap #}{% set explained = false %}{% for ranking in official.rankingGroups %}{% set by_division = official.division is not null or ranking.division is not null %}{% if official.bySections %}{{ include('round_results/_division_heading.html.twig') }}{% endif %}
         {% set own_entry = ranking.viewersEntry %}{% if own_entry is not null and ranking.rankOf(own_entry) > 10 %}
             {{ include('times/_my_place.html.twig', {rank: ranking.rankOf(own_entry), total: ranking.rankedCount, row_id: 'entry-' ~ own_entry.ref.toString()|replace({':': '-'}), with_share: false}, with_context = false) }}
@@ -84,7 +83,7 @@
 
             {% if puzzle_results is not empty %}
                 {% if round.puzzles|length > 1 %}
-                    <h3 class="h6 mb-2">{{ puzzle.puzzleName }}</h3>
+                    {{ include('_part_head.html.twig', {title: puzzle.puzzleName, level: 3}, with_context = false) }}
                 {% endif %}
 
                 {{ include('round_results/_player_times.html.twig') }}

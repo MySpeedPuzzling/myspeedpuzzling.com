@@ -28,6 +28,15 @@ final class ForDevelopersEndpointsTableTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertFolds(['authPat', 'authCode', 'authClient'], $crawler->filter('.fold-list > details'));
 
+        // Who may ask stands above every group of addresses, also above one without a title
+        $groups = $crawler->filter('.api-list-addresses');
+        self::assertGreaterThan(5, $groups->count());
+        self::assertCount($groups->count(), $crawler->filter('[data-api-access] + .api-list-addresses'));
+        self::assertSame(
+            ['PAT No', 'Auth Code Yes', 'Client Credentials Yes'],
+            $crawler->filterXPath('//ul[@data-api-access][following-sibling::ul[1][contains(., "/players/{id}/library")]]/li')->each(static fn (Crawler $way): string => trim((string) preg_replace('/[\s—]+/u', ' ', $way->text()))),
+        );
+
         $listed = $crawler->filter('[data-api-endpoint]')->each(
             static fn (Crawler $code): string => self::normalize(trim($code->text())),
         );

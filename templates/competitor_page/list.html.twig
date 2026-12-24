@@ -86,7 +86,7 @@
                             <li data-search="{{ lineup.search }}" data-competitor-list-row="g">
                                 <a class="competitor-list-row" href="{{ path('competitor_page', {competitionId: view.competitionId, kind: 'g', id: lineup.lineupId}) }}">
                                     <span class="competitor-list-name">
-                                        <i class="bi {{ lineup.isTeam ? 'bi-people-fill' : 'bi-person-fill-add' }} text-muted me-1" aria-hidden="true"></i><span data-competitor-list-name>{{ lineup.displayName }}</span>
+                                        {{ own_icon(lineup.isTeam ? 'team' : 'pair', 'line', 'bi text-muted me-1') }}<span data-competitor-list-name>{{ lineup.displayName }}</span>
                                         {%- if lineup.teamName is not null %}<span class="competitor-list-members small text-muted">{{ lineup.membersNames }}</span>{% endif -%}
                                         {%- if lineup.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: lineup.tables}) }}{% endif -%}
                                     </span>

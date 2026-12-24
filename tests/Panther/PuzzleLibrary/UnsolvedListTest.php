@@ -62,7 +62,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#unsolved-count')->text();
-        self::assertEquals($expectedCount, $newCount, 'Unsolved count should decrease after removing from collection');
+        self::assertEquals($expectedCount, (int) $newCount, 'Unsolved count should decrease after removing from collection');
     }
 
     public function testOwnerCanRemoveItemFromOneOfTwoCollectionsViaTurboStream(): void

@@ -747,15 +747,13 @@
 }
 
 // One set of columns for all rows: every bar starts and can end at the same place, whatever its date and time
-.rp-try:not(.collapse:not(.show)) {
+.rp-try {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: 5.75rem minmax(0, 1fr) 4.5rem 1.75rem;
   column-gap: inherit;
   align-items: center;
   min-height: 2.5rem;
-
-  &.collapsing { min-height: 0; }
 
   @supports (grid-template-columns: subgrid) { grid-template-columns: subgrid; }
 }
@@ -807,7 +805,7 @@
   .rp-tries { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
 
   @supports not (grid-template-columns: subgrid) {
-    .rp-try:not(.collapse:not(.show)) { grid-template-columns: 4.25rem minmax(0, 1fr) 4.5rem; }
+    .rp-try { grid-template-columns: 4.25rem minmax(0, 1fr) 4.5rem; }
   }
 
   .rp-try__edit { display: none; }
@@ -928,12 +926,10 @@
   .rp-next > :nth-child(odd):last-child { grid-column: 1 / -1; }
 }
 
-.recap-tries-more {
-  min-height: 2.75rem;
-
-  &.collapsed .recap-tries-more__fewer,
-  &:not(.collapsed) .recap-tries-more__all { display: none; }
-}
+// The tries behind "Show 7 more"
+.rp-box:not(.is-expanded) .recap-try-more,
+.rp-box.is-expanded > .show-rest { display: none; }
+.rp-box > .show-rest { border-bottom: 0; } // the last thing in its card
 
 // ------------------------------------------------------------------ level and month side by side
 

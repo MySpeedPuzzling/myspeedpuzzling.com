@@ -185,7 +185,8 @@ round_results:
     add_my_time: "Add my time"
     not_started: "This round starts %when%. Results appear here as soon as puzzlers add their times."
     not_started_week: "This round is played in the week of %date%. Results appear here as soon as puzzlers add their times."
-    no_results: "No results yet. Did you compete in this round? Add your time and it will show up here."
+    no_results: "No results yet"
+    no_results_text: "Did you compete in this round? Add your time and it will show up here."
     no_puzzle_yet: "The puzzle for this round has not been revealed yet."
     no_puzzles_yet: "The puzzles of this round have not been revealed yet."
     column_result: "Result"
@@ -346,6 +347,7 @@ filters:
     first_tries: "First tries"
     event: "Event"
     any: "Any"
+    more_brands: "Show 1 more brand|Show %count% more brands"
     own_range: "Or your own range"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
@@ -1043,7 +1045,8 @@ events:
     edition_date: "Date"
     no_editions_yet: "No editions yet."
     add_my_time: "Add my time from this event"
-    no_participants_message: "No participants list available yet. Would you love to see how you compare with other competitors? Kindly ask the event organizer to upload the participants list — it makes the experience so much better for everyone!"
+    no_participants_message: "No participants list available yet"
+    no_participants_text: "The organiser can add it, then you can compare yourself with the others."
 
 # Events page - list (workstream A, docs/features/events-page/)
 events_page:
@@ -1394,7 +1397,6 @@ for_developers:
     scope_auth_code_only: "auth code only"
     endpoints_title: "Available Endpoints"
     endpoints_subtitle: "Which endpoints you can use depends on your authentication method."
-    table_endpoint: "Endpoint"
     table_section_me: "Your own data (/me)"
     table_section_players: "Other players' public data"
     table_section_puzzles: "Puzzle catalog"
@@ -2259,10 +2261,6 @@ statistics:
     all_brands: "All Brands"
     timed_count: "%count% timed"
     relax_count: "%count% relax"
-    no_results: |
-        We know you love solving puzzles — you're basically a puzzle whisperer. But for the selected time period… nothing. Zero. Zilch. Nada.<br>
-        Either you didn't solve any, or you forgot to add them to the platform (which is even more puzzling, honestly).<br>
-        Time to grab a puzzle and fix this tragic plot twist! Your stats are crying in the corner — go show them some love.
     page:
         period: "Period"
         period_month: "Month"
@@ -2290,7 +2288,6 @@ statistics:
             timing: "Time"
             timing_timed: "Timed only"
             timing_relax: "Relax only"
-            more_brands: "Show 1 more brand|Show %count% more brands"
         pieces_short: "%pieces% pc"
         pieces_count: "%number% piece|%number% pieces"
         puzzles_count: "%number% puzzle|%number% puzzles"
@@ -2310,7 +2307,6 @@ statistics:
             up: "Up"
             down: "Down"
             same: "Same"
-        empty_filtered: "Nothing matches these filters in this period."
         tiles:
             solves: "Puzzles solved"
             pieces: "Pieces"
@@ -3097,9 +3093,10 @@ wjpc2024:
     title: "WJPC 2024"
     connected_participants: "Connected participants"
     not_connected_participants: "Participants"
-    puzzle_solved: "Puzzle solved"
-    average: "Avg"
-    fastest: "Top"
+    order_note: "Ordered by their average solo time on 500 pieces in the last 3 months."
+    average: "Average"
+    best: "Best %time%"
+    solved: "%count% solved"
     no_participant_matches_filters: "No participant matches search query"
     filter_by_name: "Search by name"
 
@@ -3119,9 +3116,6 @@ added_time_recap:
         prediction_unavailable_baseline: "Complete more first-attempt solves on %pieces%-piece puzzles to unlock time predictions."
         prediction_unavailable_difficulty: "Not enough solvers have completed this puzzle yet to generate predictions."
         prediction_unavailable_opted_out: "Ranking is disabled in your settings."
-    history:
-        show_all: "Show all %count% tries"
-        show_fewer: "Show fewer"
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"
@@ -4444,7 +4438,7 @@ collections:
     remove_confirm_button: "Remove"
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
-    items_count: "%count% puzzles"
+    items_count: "%count% puzzle|%count% puzzles"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
@@ -4554,7 +4548,6 @@ unsolved_puzzles:
     title_other: "Unsolved Puzzles of %name%"
     description: "Puzzles in your collection, but haven't solved yet"
     description_other: "Puzzles %name% owns but hasn't solved yet"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Unsolved Puzzles Visibility"
         meta:
@@ -4574,7 +4567,6 @@ solved_puzzles:
     title_other: "Solved Puzzles of %name%"
     description: "All puzzles you have completed"
     description_other: "All puzzles %name% has completed"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Solved Puzzles Visibility"
         meta:
@@ -4594,7 +4586,6 @@ wish_list:
     title_other: "Wish List of %name%"
     description: "Puzzles you want to get"
     description_other: "Puzzles %name% wants to get"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Wish List Visibility"
         meta:
@@ -4630,7 +4621,6 @@ sell_swap_list:
     title: "Sell/Swap List"
     title_other: "Sell/Swap List of %name%"
     description_other: "Puzzles %name% is selling or swapping"
-    items_count: "%count% puzzles"
     settings_alert:
         title:
             currency: "Set your currency"
@@ -4916,7 +4906,6 @@ puzzle_report:
         artists_invalid: "One of the artists is no longer here (perhaps merged into another), or a name is too long. Pick the artists again."
         photo: "New Photo"
         photo_help_toggle: "Tips for a good photo"
-        photo_help_title: "Photo Guidelines:"
         photo_help_1: "Use the image from the puzzle box, not the completed puzzle."
         photo_help_2: "Ensure good lighting and focus."
         photo_help_3: "Crop to show just the puzzle image, not the entire box."
@@ -11928,14 +11917,13 @@ leaderboards:
         level: "Lv %level%"
         achievements: "1 achievement|%count% achievements"
         karma_total: "%count% in total"
-    empty_country: "Nobody from %country% here yet. Be the first!"
+    empty_country: "Nobody from %country% here yet"
     rating:
         gap: "%value% rating points"
         private_note: "Your profile is private, so you are not listed on the leaderboards."
-        empty_country: "Nobody from %country% has an MSP Rating yet. Yours could be the first."
     times:
         empty: "No times yet. Add yours and be the first on this board."
-        empty_country: "No times from %country% yet. Add yours and be the first from %country% on this board."
+        empty_country: "No times from %country% yet"
         around_you: "See the full board around you"
         goal: "%gap% faster for the top %rank%"
         private_note: "Your profile is private, so your solo times are not listed on the leaderboards."
@@ -12088,6 +12076,13 @@ compete:
         camera_on: "Show my camera"
         camera_off: "Turn my camera off"
         camera_stopped: "A host turned your camera off for the lounge."
+        talking_camera_ask: "Everybody in the event may see you. Not recorded."
+        talking_camera_yes: "Turn on camera"
+        talking_camera_no: "Not now"
+        talking_camera_on: "Your camera is on. Everybody in the event may see you. Not recorded."
+        talking_camera_denied: "The camera is blocked. Allow it for this site in your browser's settings, then try again."
+        talking_camera_none: "No camera found on this device."
+        talking_camera_failed: "The camera didn't start. Try again."
         camera_solved_ahead: "You have solved %round% in advance. Your camera stays off in the lounge until that round is over."
         camera_as_it_was: "Your camera stays on in the lounge as it was - it shows your finished puzzle. Turn it off any time."
         camera_again: "The round you solved in advance is over. Your camera can be turned on again."
@@ -12106,6 +12101,7 @@ compete:
         page_next: "Next"
         page: "Page %page% of %pages%"
         tile_speaking: "Speaking"
+        tile_you: "You"
         tables_title: "Tables"
         tables_empty: "No tables yet. Open one and others can sit down with you."
         table_open: "Open a table"
@@ -13763,37 +13759,23 @@ insights:
         custom: "Exact dates…"
     filters:
         period: "Solved in"
-        pieces: "Pieces"
-        any_pieces: "All piece counts"
-        pieces_value: "%pieces% pieces"
-        more: "More filters"
-        title: "Filters"
         count: "{0}No results|{1}1 result|]1,Inf[%count% results"
-        clear: "Clear filters"
-        done: "Done"
         from: "From"
         to: "to"
         stripped: "Some filters of this link are for members. You see the free part: the last 3 or 6 months and the piece count."
         older_than_free_window: "Your results are all from before this period. Free insights cover the last 3 or 6 months; members can look at any dates."
         older_than_free_window_link: "See membership"
         results: "Results"
-        results_all: "All results"
         results_first: "First tries"
         results_repeat: "Repeat solves"
         events: "Events"
-        events_any: "Any"
         events_only: "Only at events"
         events_exclude: "Without events"
-        unboxed: "Solved without the box"
-        unboxed_any: "Include"
         unboxed_only: "Only these"
         unboxed_exclude: "Leave out"
         shelf: "Your shelf"
-        shelf_any: "Any"
         shelf_only: "Still on my shelf"
         shelf_exclude: "Not on my shelf"
-        difficulty: "Difficulty"
-        brands: "Brand"
         weekdays: "Weekday"
         personality: "Puzzle personality"
         traits: "Picture"
@@ -16942,7 +16924,7 @@ previously_owned:
         my_fields: "My fields"
         owned_since: "In your collection since"
         photos: "Photos"
-        private: "Only you see these photos."
+        private: "Only you see this."
         title: "Previously owned"
     sold:
         kept: "Marked as sold/swapped. The puzzle stays in your collection."
@@ -19390,6 +19372,7 @@ participant_linking:
         not_this_person: "Not this person"
         not_this_person_help: "Unlink - and they cannot link this name again by themselves"
         not_this_person_confirm: "%player% will not be able to link this name again by themselves."
+        not_this_person_question: "Unlink the profile from %name%? Its owner will not be able to link this name again by themselves."
         undo_irreversible: "%action% cannot be undone - it stays on the person's record. You can still link the profile by hand in the Profile column."
         action_approve: "Approve"
         action_decline: "Decline"
@@ -27004,6 +26987,10 @@ nothing_here:
         text: "Add the people who should see it."
     others:
         puzzles: "No puzzles here yet."
+    period:
+        title: "No puzzles in this period"
+        text: "One missing? Add it with its date."
+        show_all: "Show all time"
     offers:
         of_puzzle: "Nobody offers this puzzle right now"
         none: "No offers here right now"

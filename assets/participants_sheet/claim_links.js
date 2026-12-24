@@ -115,15 +115,19 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
             <p class="fw-semibold mb-2" data-claim-link-name>${escape(name)}</p>
             <div class="claim-link-dialog__qr mx-auto mb-2" data-claim-link-qr>${qr}</div>
             <p class="small text-muted mb-2">${escape(help)}</p>
-            <div class="input-group input-group-sm mb-3">
-                <input type="text" class="form-control" readonly value="${escape(url)}" aria-label="${escape(title)}" data-claim-link-url>
-                <button type="button" class="btn btn-outline-primary" data-claim-link-copy>${escape(copyLabel)}</button>
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <input type="text" class="form-control form-control-sm field-readonly" readonly value="${escape(url)}" aria-label="${escape(title)}" data-claim-link-url>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-hit flex-shrink-0" data-claim-link-copy><i class="bi bi-copy me-1" aria-hidden="true"></i><span>${escape(copyLabel)}</span></button>
             </div>
             <div class="text-end"><button type="button" class="btn btn-outline-secondary btn-sm btn-hit" data-claim-link-close>${escape(closeLabel)}</button></div>
         </div>`;
     host.append(dialog);
 
+    let copiedTimer;
+
     const close = () => {
+        clearTimeout(copiedTimer);
+
         if (dialog.open && typeof dialog.close === 'function') {
             dialog.close();
         }
@@ -136,7 +140,12 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
 
     copy.addEventListener('click', async () => {
         if (await copyText(url, clipboard)) {
-            copy.textContent = copiedLabel;
+            const label = copy.querySelector('span');
+
+            // Its own word again after a while, like the shared Copy button (copy_link_controller.js)
+            label.textContent = copiedLabel;
+            clearTimeout(copiedTimer);
+            copiedTimer = setTimeout(() => { label.textContent = copyLabel; }, 2500);
         } else {
             // Refused or missing: the field selected, the system's own copy menu takes over
             field.focus();

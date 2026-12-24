@@ -46,9 +46,9 @@
             button: {url: path('karma_explainer'), label: 'karma.history.what_counts'|trans},
         }, with_context = false) }}
     {% else %}
-        <ul class="list-group list-group-flush mb-3" id="karma-items">
+        <ul class="card table-bleed list-group list-group-flush mb-3" id="karma-items">
             {% for item in items %}
-                <li class="list-group-item px-0 d-flex align-items-start gap-3 {{ item.counts ? '' : 'karma-item-not-counted' }}">
+                <li class="list-group-item px-3 d-flex align-items-start gap-3 {{ item.counts ? '' : 'karma-item-not-counted' }}">
                     <span class="text-body-secondary fs-sm text-nowrap" style="min-width: 5.5rem;">
                         {% if item.at is not null %}{{ item.at|format_date('medium') }}{% else %}{{ 'karma.history.undated'|trans }}{% endif %}
                     </span>

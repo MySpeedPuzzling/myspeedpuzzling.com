@@ -5,8 +5,7 @@
     organiser's name on a host's row (as the official results), "Hidden Puzzler" on a row the player sent. -#}
 {%- if page.unofficialResults is not empty -%}
 <section class="mt-4 mb-3" aria-labelledby="unofficial-results-heading" data-unofficial-results>
-    <h2 class="h5 mb-1" id="unofficial-results-heading"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'unofficial_results.public.heading'|trans }}</h2>
-    <p class="small text-muted mb-2">{{ 'unofficial_results.public.explanation'|trans }}</p>
+    {{ include('_part_head.html.twig', {title: 'unofficial_results.public.heading'|trans, note: 'unofficial_results.public.explanation'|trans, id: 'unofficial-results-heading'}, with_context = false) }}
     <div class="times-list times-list-event times-list-unranked mb-2">
         <table class="times-table" role="table">
             <caption class="visually-hidden">{{ 'unofficial_results.public.caption'|trans({'%round%': round.name}) }}</caption>

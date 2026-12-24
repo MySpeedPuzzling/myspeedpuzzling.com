@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
-use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
@@ -136,7 +135,7 @@ readonly final class RoundsTimelineBuilder
                 ),
                 status: $status,
                 when: self::when($status, $round, $now),
-                time: $round->startTimeKnown ? EventTime::fromRound($round) : null,
+                time: $round->startTime(),
                 folded: in_array($round->id, $foldedIds, true),
                 resultsUrl: ($isPublic || $draftPreview) && $hasResults ? $this->resultsUrl($event, $round) : null,
                 officialResults: $round->resultsPublished,

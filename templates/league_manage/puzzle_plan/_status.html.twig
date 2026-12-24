@@ -50,20 +50,17 @@
     </div>
 
     {% if planned %}
-        <dialog class="mng-dialog" data-league-puzzle-plan-target="shuffle" aria-labelledby="lpp-shuffle-title">
-            <form method="post" action="{{ path('league_puzzle_plan_make', {leagueId: league_id}) }}">
+        <dialog class="question" data-league-puzzle-plan-target="shuffle" aria-labelledby="lpp-shuffle-title" aria-describedby="lpp-shuffle-text">
+            <form class="question-card" method="post" action="{{ path('league_puzzle_plan_make', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="shuffle" value="1">
-                <h3 class="mng-dialog-title" id="lpp-shuffle-title">{{ 'league_manage.puzzle_plan.shuffle_title'|trans }}</h3>
-                <p class="mng-dialog-text">{{ 'league_manage.puzzle_plan.shuffle_help'|trans }}</p>
+                <h3 class="question-title" id="lpp-shuffle-title">{{ 'league_manage.puzzle_plan.shuffle_title'|trans }}</h3>
+                <p class="question-text" id="lpp-shuffle-text">{{ 'league_manage.puzzle_plan.shuffle_help'|trans }}</p>
                 {% if by_hand %}
-                    <label class="mng-check mt-3">
-                        <input type="checkbox" class="form-check-input" name="also_by_hand" value="1">
-                        <span>{{ 'league_manage.puzzle_plan.shuffle_by_hand'|trans }}</span>
-                    </label>
+                    {{ include('form/_choice.html.twig', {id: 'lpp-shuffle-by-hand', name: 'also_by_hand', words: 'league_manage.puzzle_plan.shuffle_by_hand'|trans, class: 'mt-3'}, with_context: false) }}
                 {% endif %}
-                <div class="mng-dialog-actions">
-                    <button type="button" class="btn btn-outline-secondary" autofocus data-action="league-puzzle-plan#close">{{ 'league_manage.puzzle_plan.cancel'|trans }}</button>
+                <div class="question-buttons">
+                    <button type="button" class="btn btn-outline-secondary question-no" autofocus data-action="league-puzzle-plan#close">{{ 'league_manage.puzzle_plan.cancel'|trans }}</button>
                     <button type="submit" class="btn btn-primary">{{ 'league_manage.puzzle_plan.shuffle'|trans }}</button>
                 </div>
             </form>

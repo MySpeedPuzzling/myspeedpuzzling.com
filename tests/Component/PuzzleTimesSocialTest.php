@@ -86,7 +86,7 @@ final class PuzzleTimesSocialTest extends WebTestCase
 
             self::assertCount(1, $controls, 'A row without the control');
             self::assertSame('sc-lb-' . $timeId, $controls->attr('id'), 'A row carries another result\'s control');
-            self::assertNotNull($controls->attr('data-live-ignore'));
+            self::assertCount(1, $controls->children('[data-live-ignore]'));
             self::assertCount(1, $controls->filter('.rx-' . $timeId . '.rx-sheet button.rx-clap'));
         });
     }

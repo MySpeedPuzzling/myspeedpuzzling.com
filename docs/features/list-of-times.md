@@ -98,6 +98,21 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
 - Pieces placed stand where the time would, what is missing, PPM and the estimate are facts.
 - Not here: the organiser's preview of an import, standings, displays, embeds and prints.
 
+## Participants of an event
+
+"Connected participants" and "Participants" on the event page (`components/CompetitionParticipants.html.twig`, `.times-list-people`),
+the same rows as a round's results.
+
+- **The time is no result of the event.** It is the average of somebody's solo times on 500 pieces in the last 3 months, so a sentence
+  under the heading says so, the column is called "Average" on a phone too, and the first three have plain numbers, no medals
+  (`_place.html.twig` with `medals: false`).
+- Nobody without such a time gets a place or a dash: their right side is empty. A private player looks exactly like that.
+- The name used at the event stands among the facts, only where it differs from the profile's.
+- A round is a dot of its colour and dark words (`event_parts/_round_dot.html.twig`); with one round only it is left out.
+- "This is me" stands where a time would, beside the name and the rounds.
+- A chosen round with nobody in it keeps the heading and the row of rounds, "Clear all" brings everybody back
+  (`CompetitionParticipantsFilterTest`).
+
 ## Rules for the code
 
 - `times/_row.html.twig` is one markup for all looks. The cells give up their table boxes, so **every row, cell and head carries

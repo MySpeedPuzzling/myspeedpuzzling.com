@@ -28,7 +28,7 @@ final class BottomSheetEdgeTest extends TestCase
         '_xp-recap.scss' => 'a dark card that floats over the page, which is not dimmed',
         '_compete-stage.scss' => 'the menu is there, but the prompt is not dimmed and a small box of its own: WebKit takes its colour by itself (iOS 26.1 and 27.2, 2026-12-24)',
         'compete.scss' => 'the menu is there, but its sheet has the colour of the page, and the strip stays in it (iOS 26.1 and 27.2, 2026-12-24)',
-        'online_rounds.scss' => 'the stage has its own full screen',
+        'online_rounds.scss' => 'the stage\'s bar with Leave: dark, part of the page, which is not dimmed',
         'participants_sheet/_round.scss' => 'a <dialog>',
     ];
 
@@ -86,10 +86,35 @@ final class BottomSheetEdgeTest extends TestCase
             '/html\.lg-on body > \.bottom-edge \{[^}]*display: block; background: \$black;/',
             (string) file_get_contents(self::ROOT . '/assets/styles/components/_gallery.scss'),
         );
+
+        // A <dialog> lies above the page's own edge, so it has one inside
+        foreach (['copy_photos/_section', 'online_stage/_leave_dialog'] as $dialog) {
+            self::assertMatchesRegularExpression(
+                '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
+                (string) file_get_contents(self::ROOT . "/templates/{$dialog}.html.twig"),
+                $dialog,
+            );
+        }
+
         self::assertMatchesRegularExpression(
-            '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
-            (string) file_get_contents(self::ROOT . '/templates/copy_photos/_section.html.twig'),
+            '/^\.online-stage-leave \{[^}]*\}[^}]*> \.bottom-edge \{\s*display: block;/m',
+            (string) file_get_contents(self::ROOT . '/assets/styles/online_rounds.scss'),
         );
+    }
+
+    /** DESIGN.md "The Window Rule": a window is as high as what is in it, `data-modal-sheet` (always the whole phone) is an exception */
+    public function testAWindowIsAsHighAsWhatIsInIt(): void
+    {
+        $tall = [];
+
+        foreach (new Finder()->files()->in(self::ROOT . '/templates')->name('*.twig')->contains('data-modal-sheet')->sortByName() as $file) {
+            $tall[] = $file->getRelativePathname();
+        }
+
+        self::assertSame([], array_values(array_diff($tall, [
+            // Opened by a fold line, which stays under the finger
+            'unlisted_puzzles/_add_to_catalogue_modal.html.twig',
+        ])), 'A window with `data-modal-sheet` covers the whole phone, however little is in it');
     }
 
     /** What WebKit needs to take the colour of the edge (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */

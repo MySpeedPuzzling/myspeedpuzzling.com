@@ -259,11 +259,13 @@ final class EventsListUiTest extends WebTestCase
         self::assertNull($callout->attr('hidden'));
         self::assertStringContainsString('Nothing planned in United Kingdom yet.', $callout->text());
 
-        // Its own view: the honest empty state and the callout
+        // Its own view says it in the empty place alone
         $crawler = $this->page($browser, '/en/events?country=gb');
         self::assertNull($crawler->filter('[data-ev-empty]')->attr('hidden'));
-        self::assertStringContainsString('No upcoming events in United Kingdom', $crawler->filter('[data-ev-empty]')->text());
-        self::assertNull($crawler->filter('[data-ev-home-callout]')->attr('hidden'));
+        self::assertSame('No upcoming events in United Kingdom', $crawler->filter('[data-ev-empty] .nothing-here-title')->text());
+        self::assertSame('None on MySpeedPuzzling yet. Know about one?', $crawler->filter('[data-ev-empty] .nothing-here-text')->text());
+        self::assertSame('Add event', $crawler->filter('[data-ev-empty] a')->text());
+        self::assertNotNull($crawler->filter('[data-ev-home-callout]')->attr('hidden'));
 
         // A player with something coming at home gets no callout
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

@@ -7,8 +7,7 @@
 #}
 {% set challenge_name = official.challenge.label ~ (official.challenge.puzzle is not null ? ' - ' ~ official.challenge.puzzle.puzzleName : '') %}
 <div data-official-challenge="{{ official.challenge.position }}">
-    <h3 class="h6 mb-1">{{ 'round_results.challenge.heading'|trans({'%challenge%': challenge_name}) }}</h3>
-    <p class="small text-muted mb-2">{{ 'round_results.challenge.source'|trans }}</p>
+    {{ include('_part_head.html.twig', {title: 'round_results.challenge.heading'|trans({'%challenge%': challenge_name}), note: 'round_results.challenge.source'|trans, level: 3}, with_context = false) }}
     {% set gaps = official.challengeGaps %}
     <div class="times-list times-list-event mb-2">
         <table class="times-table" role="table" style="--times-digits: {{ official.challengeRows|length|plain_number|length }}">

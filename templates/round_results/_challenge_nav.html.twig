@@ -1,19 +1,45 @@
 {#
     The rankings of a solve-all block (real events W4, world-series-rules.md "Review amendments"): the whole round, and
     one per puzzle shown to everybody of a pick round of K ≥ 2 (EditionRoundDetail::challengeSlots() - a hidden puzzle
-    gets no ranking). Part of round_results/_official.html.twig, only for such a round. Expects: round, official,
+    gets no ranking). Up to three are "one of a few" - only the letter, which stands on the puzzle's card above too; a
+    screen reader hears the name as well -, more a button and the shared list. Part of round_results/_official.html.twig, only for such a round. Expects: round, official,
     round_route, round_route_params.
 #}
-<nav class="mb-2" aria-label="{{ 'round_results.challenge.nav_label'|trans }}" data-official-challenge-nav>
-    <ul class="nav nav-pills small gap-1">
-        <li class="nav-item">
-            <a class="nav-link py-1 px-2{{ official.challenge is null ? ' active' }}" href="{{ path(round_route, round_route_params|merge({roundSlug: round.slug})) }}"{% if official.challenge is null %} aria-current="page"{% endif %} data-official-challenge-link="">{{ 'round_results.challenge.overall'|trans }}</a>
-        </li>
-        {% for slot in round.challengeSlots %}
-            {% set current = official.challenge is not null and official.challenge.roundPuzzleId == slot.roundPuzzleId %}
-            <li class="nav-item">
-                <a class="nav-link py-1 px-2{{ current ? ' active' }}" rel="nofollow" href="{{ path(round_route, round_route_params|merge({roundSlug: round.slug, challenge: slot.position})) }}"{% if current %} aria-current="page"{% endif %} data-official-challenge-link="{{ slot.position }}">{{ slot.label }}{% if slot.puzzle is not null %} <span class="opacity-75">{{ slot.puzzle.puzzleName }}</span>{% endif %}</a>
-            </li>
-        {% endfor %}
-    </ul>
-</nav>
+{% set choices = [{
+    label: 'round_results.challenge.overall'|trans,
+    note: null,
+    selected: official.challenge is null,
+    href: path(round_route, round_route_params|merge({roundSlug: round.slug})),
+    attributes: {'data-official-challenge-link': ''},
+}] %}
+{% for slot in round.challengeSlots %}
+    {% set choice_label %}{{ slot.label }}{% if slot.puzzle is not null and round.challengeSlots|length <= 2 %} <span class="visually-hidden">{{ slot.puzzle.puzzleName }}</span>{% endif %}{% endset %}
+    {% set choices = choices|merge([{
+        label: choice_label,
+        note: slot.puzzle is not null ? slot.puzzle.puzzleName : null,
+        selected: official.challenge is not null and official.challenge.roundPuzzleId == slot.roundPuzzleId,
+        href: path(round_route, round_route_params|merge({roundSlug: round.slug, challenge: slot.position})),
+        attributes: {rel: 'nofollow', 'data-official-challenge-link': slot.position},
+    }]) %}
+{% endfor %}
+{% if choices|length <= 3 %}
+    {{ include('_seg_switch.html.twig', {
+        options: choices,
+        label: 'round_results.challenge.nav_label'|trans,
+        tag: 'nav',
+        chosen: {'aria-current': 'page'},
+        class: 'mb-3',
+        attributes: {'data-official-challenge-nav': ''},
+    }, with_context = false) }}
+{% else %}
+    <nav class="dropdown mb-3" aria-label="{{ 'round_results.challenge.nav_label'|trans }}" data-official-challenge-nav>
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center mw-100" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="text-truncate">{{ (choices|filter(choice => choice.selected)|first).label }}</span>
+        </button>
+        <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'round_results.challenge.nav_label'|trans}, with_context = false) }}>
+            {% for choice in choices %}
+                {{ include('action_list/_choice.html.twig', {label: choice.label, note: choice.note, chosen: choice.selected, url: choice.href, attributes: choice.attributes}, with_context = false) }}
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

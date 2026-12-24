@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Services\EventCollection\EventCollectionOnPage;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosEntry;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
+use SpeedPuzzling\Web\Services\OnlineRounds\CompetitorsOpenRound;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderCardResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTitle;
@@ -67,6 +68,7 @@ final class EventDetailController extends AbstractController
         readonly private EventPageResultsResolver $eventPageResultsResolver,
         readonly private EventPhotosEntry $eventPhotosEntry,
         readonly private EventCollectionOnPage $eventCollectionOnPage,
+        readonly private CompetitorsOpenRound $competitorsOpenRound,
     ) {
     }
 
@@ -212,6 +214,8 @@ final class EventDetailController extends AbstractController
             'puzzle_statuses' => $puzzleStatuses,
             'attendance' => $attendance,
             'can_add_time' => $canAddTime,
+            // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
+            'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             // A one-time event's star follows itself - not once it is over, only on a public page
             'follow_target' => $isPubliclyVisible && $eventTitle->isPast === false ? FollowTarget::competition($competitionId) : null,
             'following' => $attendance->isFollowing,

@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['item', 'count'];
+    static targets = ['item'];
 
     connect() {
         document.addEventListener('collection:itemRemoved', this._handleItemRemoved.bind(this));
@@ -22,14 +22,6 @@ export default class extends Controller {
 
         if (itemElement) {
             itemElement.remove();
-            this._updateCount();
-        }
-    }
-
-    _updateCount() {
-        if (this.hasCountTarget) {
-            const currentCount = this.itemTargets.length;
-            this.countTarget.textContent = currentCount;
         }
     }
 }

@@ -54,6 +54,8 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
     {
         $browser = $this->member();
         $selection = ['_token' => 'csrf-token', 'puzzleIds' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_3000]];
+        $browser->request('GET', '/en/wish-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSelectorTextSame('#wishlist-count', '3 puzzles');
 
         $browser->request('POST', '/en/my-lists/wishlist/selected/remove', $selection, server: self::FRAME);
         self::assertResponseIsSuccessful();
@@ -67,7 +69,8 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('target="library-wishlist-' . PuzzleFixture::PUZZLE_9000 . '"', $content);
-        self::assertStringContainsString('target="wishlist-count"', $content);
+        // The whole words come with the change: "3 puzzles" on the page becomes "1 puzzle", never "1 puzzles"
+        self::assertMatchesRegularExpression('~target="wishlist-count">\s*<template>1 puzzle</template>~', $content);
         self::assertStringContainsString('2 puzzles removed from your wishlist.', $content);
         self::assertSame(0, $this->rows('wish_list_item', PuzzleFixture::PUZZLE_9000));
     }

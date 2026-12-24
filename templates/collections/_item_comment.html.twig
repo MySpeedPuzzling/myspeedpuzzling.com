@@ -6,13 +6,12 @@
     Variables: item_id (the collection item's id), comment (null|string)
 #}
 {% if comment %}
-    <div id="collection-item-{{ item_id }}-comment" class="mt-1" data-controller="expandable-text"
-         data-expandable-text-truncated-class="collection-comment-truncated">
-        <em class="text-muted fs-sm collection-comment-truncated"
-            data-expandable-text-target="text">{{ comment }}</em>
-        <a href="#" class="fs-sm"
-           data-expandable-text-target="toggle"
-           data-action="click->expandable-text#expand:prevent">{{ 'show_more'|trans }}</a>
+    <div id="collection-item-{{ item_id }}-comment" class="collection-comment mt-1" data-controller="expandable-text">
+        <em class="collection-comment-text text-muted fs-sm" data-expandable-text-target="text">{{ comment }}</em>
+        {# The fold has no text of its own: open, it lets the comment above show whole (app.scss) #}
+        <div data-expandable-text-target="toggle">
+            {{ include('_fold.html.twig', {fold: {title: 'show_more'|trans, less: 'show_less'|trans, more: true}}, with_context = false) }}
+        </div>
     </div>
 {% else %}
     <div id="collection-item-{{ item_id }}-comment"></div>

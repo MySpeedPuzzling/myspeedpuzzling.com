@@ -25,7 +25,7 @@
     {% if preview %}
         {{ include('league/_preview_banner.html.twig', {head: head}) }}
         {% set hidden_lists = ranking_to_do(head.id).hiddenLists %}
-        {% if hidden_lists > 0 %}<p class="rk-own" data-ranking-hidden-names><i class="bi bi-eye-slash" aria-hidden="true"></i><span>{{ 'league_ranking.preview.hidden_names'|trans({'%count%': hidden_lists}) }} <a href="{{ path('ranking_import', {leagueId: head.id}) }}">{{ 'league_ranking.preview.hidden_names_link'|trans }}</a></span></p>{% endif %}
+        {% if hidden_lists > 0 %}<p class="rk-own" data-ranking-hidden-names>{{ own_icon('hidden', 'line', 'bi') }}<span>{{ 'league_ranking.preview.hidden_names'|trans({'%count%': hidden_lists}) }} <a href="{{ path('ranking_import', {leagueId: head.id}) }}">{{ 'league_ranking.preview.hidden_names_link'|trans }}</a></span></p>{% endif %}
     {% endif %}
 
     {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}

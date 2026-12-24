@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\StageGuestAnswer;
@@ -358,6 +359,60 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds($clock->now()));
         $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
         self::assertSame([self::OLIVIA], $this->shown());
+    }
+
+    /**
+     * A simple-timer round (venue-parts.md §3 "As built: A4"): "I'm ready" opens no camera there, so their ready phone
+     * beating proves nothing - a real camera is their Lounge camera, turned on by their own tap, going out in the hall
+     * from the device it was turned on from (its heartbeat reports a connection). Without it: `camera_not_ready` for the
+     * ask and the Join; with it they stand, and a host's Thank you leaves the camera they had on.
+     */
+    public function testASimpleTimerGuestNeedsTheirOwnCameraGoingOut(): void
+    {
+        $this->connection->executeStatement("UPDATE online_round SET camera_mode = 'none', video_enabled = false WHERE round_id = :id", ['id' => self::ROUND]);
+        $this->entityManager->clear();
+        $clock = $this->clock;
+        assert($clock instanceof MockClock);
+        $presence = self::getContainer()->get(OnlinePresence::class);
+        $beat = fn (bool $withConnection) => $presence->seen(
+            self::COMPETITION,
+            self::OLIVIA,
+            OnlineRoundsFixture::DEVICE_CONNECTED,
+            RoundClock::milliseconds($clock->now()),
+            $withConnection ? OnlineVideoConnection::read(['id' => 'connection-1', 'sinceMs' => RoundClock::milliseconds($clock->now())]) : null,
+        );
+
+        $beat(false);
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->ask(self::OLIVIA), 'a ready phone that beats is no camera here');
+
+        $this->dispatch(new ShowLoungeCamera(self::COMPETITION, $this->day->scope, self::ROUND, self::OLIVIA, 'p:' . self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED));
+        self::assertTrue($this->loungeCameraShown(self::OLIVIA));
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->ask(self::OLIVIA), 'shown, but nothing goes out from the device yet');
+
+        $beat(true);
+        $invite = $this->ask(self::OLIVIA);
+
+        // The page closed its camera and said so (`cameraOff`, a beat at once): refused from that beat on
+        $presence->seen(self::COMPETITION, self::OLIVIA, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds($clock->now()), null, true);
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join), 'no wait for the report to age');
+        $beat(true);
+
+        // The phone beats on, but its camera stopped going out (the lens closed, a reload): refused once the last report
+        // of it is older than a gone device - presence keeps the connection, not its freshness
+        $clock->sleep(30);
+        $beat(false);
+        $clock->sleep(40);
+        $beat(false);
+        $this->assertRefused(StageGuestRules::CAMERA_NOT_READY, fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join));
+
+        // It goes out again: the Join goes through
+        $beat(true);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+        self::assertSame([self::OLIVIA], $this->shown());
+
+        $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+        self::assertSame([], $this->shown());
+        self::assertTrue($this->loungeCameraShown(self::OLIVIA), 'the camera they turned on stays theirs');
     }
 
     /**

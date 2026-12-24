@@ -1,6 +1,8 @@
 {#
     The header actions of the edition and event pages (owner: workstream B, docs/features/events-page/detail-pages.md
     "The shared header"), in this order - they wrap on phones, 44 px targets:
+    0. While an online round of the competitor is open (own_round_open, CompetitorsOpenRound): "Open my competition page" -
+       whoever lost the tab finds the way back at once.
     1. "I'm going!" / "✓ You're going!" / managed: "Registration" (_going_action); once it is over "Add my time" instead.
        An event without rounds that has started also gets "Add my time" here (its rounds carry their own otherwise).
     2. The labelled follow star (an edition follows its series, an event itself), then Share (publicly visible only).
@@ -10,11 +12,14 @@
     The first one is the page's one solid button; "I'm going!" further down, the partner card, the marketplace card and the
     collection's "Add puzzles" are white.
     Variables: the page's event, attendance, event_title, is_publicly_visible, timeline, can_add_time, follow_target,
-    following, manage, delete_return; follow_kind ('series'|'event'), follow_name
+    following, manage, delete_return, own_round_open; follow_kind ('series'|'event'), follow_name
 #}
-{{ include('event_parts/_going_action.html.twig', {competition_id: event.id, attendance: attendance, is_past: event_title.isPast, is_public: is_publicly_visible}) }}
+{% if own_round_open %}
+    <a class="btn btn-primary" href="{{ online_link_url(attendance.onlineToken) }}" data-turbo="false" data-header-competition-page><i class="bi bi-phone me-1" aria-hidden="true"></i>{{ 'online_rounds.links.open_my_page'|trans }}</a>
+{% endif %}
+{{ include('event_parts/_going_action.html.twig', {competition_id: event.id, attendance: attendance, is_past: event_title.isPast, is_public: is_publicly_visible, own_round_open: own_round_open}) }}
 {% if can_add_time and (event_title.isPast or not timeline.hasRounds) %}
-    <a class="btn {{ event_title.isPast ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('puzzle_add', {competition: event.id}) }}" data-header-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
+    <a class="btn {{ event_title.isPast and not own_round_open ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('puzzle_add', {competition: event.id}) }}" data-header-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
 {% endif %}
 {{ include('event_parts/_follow_action.html.twig', {follow_target: follow_target, following: following, kind: follow_kind, follow_name: follow_name}) }}
 {{ include('event_parts/_share_action.html.twig', {is_public: is_publicly_visible, title: event_title.label}) }}

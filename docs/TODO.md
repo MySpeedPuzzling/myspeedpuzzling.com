@@ -14,6 +14,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
+- [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
@@ -69,7 +70,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
 - [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
-
+- [x] The Stage and the Lounge video for simple-timer rounds: "Hear the stage" while solving, a talking camera after Done by the person's tap, Bring to the stage (2026-12-24, §3 "As built: A4")
+- [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
+- [ ] Simple-timer rounds (A4): a real iPhone and Android walk of the talking camera's permission prompt (Safari asks per page load; the Android app's WebView permission)
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
   the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
@@ -189,7 +192,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
 - [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
-- [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
+- [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug - answered by A4 (2026-12-24): a talking camera by their own tap (venue-parts.md §3 "As built: A4")
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
 - [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
 - [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
@@ -4006,3 +4009,12 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] "Add to collection" from the page after a saved result, opened in a new tab: the page still gets the stream (context `recap`) and stays on its form.
 - [ ] Read the answers of OrganizationCollectionReturn, SendBorrowRequests, SetFieldOnSelectedPuzzles, AddSelectedPuzzlesToEvent, AbstractEventResultClaim, Feedback, LinkScannedBarcode and SendListingRequests: a stream only for the window, the page redirects.
+
+## Questions still in the browser's box (DESIGN.md "The Question Rule", 2026-12-24)
+
+After 28 February 2027 (a live online event uses these pages until then), with `ask()` of `assets/question.js`:
+
+- [ ] Round stopwatch: "show the puzzle at the start" (`round_stopwatch_reveal_controller.js`).
+- [ ] Display editor: leave without saving (`display_editor_controller.js`).
+- [ ] Live results entry (`live_results_controller.js`, three places).
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.

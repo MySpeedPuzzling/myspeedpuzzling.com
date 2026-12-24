@@ -103,8 +103,8 @@ final readonly class LoungeModerationView
     }
 
     /**
-     * Whether a round of the day has video - without it nobody's camera can be in the lounge (a simple-timer day:
-     * `not_in_room`), so the page leaves the Cameras section out
+     * Whether a round of the day has a hall - without it nobody's camera can be in the lounge (a camera round with live
+     * video off: `not_in_room`), so the page leaves the Cameras section out
      */
     private function hasVideo(LoungeDay $day): bool
     {
@@ -130,9 +130,13 @@ final readonly class LoungeModerationView
         return null;
     }
 
+    /**
+     * A hall for its people: puzzle cameras, or a simple timer's talking cameras (OnlineRound::hasHall(), venue-parts.md
+     * §3 "As built: A4") - the Lounge's cameras, listening and "Ask to the stage" are there on both
+     */
     private function roundHasVideo(CompetitionRound $round): bool
     {
-        return $this->onlineRoundRepository->ofRound($round->id->toString())?->videoEnabled === true;
+        return $this->onlineRoundRepository->ofRound($round->id->toString())?->hasHall() === true;
     }
 
     /**

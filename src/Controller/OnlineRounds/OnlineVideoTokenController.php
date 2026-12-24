@@ -67,7 +67,9 @@ final class OnlineVideoTokenController extends AbstractController
             return $access;
         }
 
-        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
+        // The hall of a simple-timer round too (OnlineRound::hasHall(), venue-parts.md §3 "As built: A4"): the hosts' Stage
+        // and Lounge on a day that starts with one
+        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->hasHall() === false) {
             return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 
@@ -75,6 +77,11 @@ final class OnlineVideoTokenController extends AbstractController
 
         if ($body instanceof JsonResponse) {
             return $body;
+        }
+
+        // The old studio only where puzzle cameras stream
+        if (($body['room'] ?? null) === LiveVideoRoomKind::Studio->value && $access['onlineRound']->videoEnabled === false) {
+            return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 
         // A lounge table (F3): only while this host visits it - the visit is written first (OnlineModerationActController),

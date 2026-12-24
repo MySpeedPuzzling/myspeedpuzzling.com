@@ -36,7 +36,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * `{serverNowMs, provider, …}` (LiveVideoKeys::participant(): `token, identity, room, voices` - venue.md
  * §2.4). The personal link is the access right
  * (OnlineParticipantApi: rate limits, unknown links, JSON errors), then:
- * - live video must be available and on for the round - `video_unavailable` 409 (LiveVideoSettings, OnlineRound::$videoEnabled);
+ * - live video must be available and the round have a hall - `video_unavailable` 409 (LiveVideoSettings,
+ *   OnlineRound::hasHall(): puzzle cameras on, or a simple timer - its phones publish a talking camera only, never a
+ *   puzzle); the studio only with `videoEnabled`;
  * - the link's current round (`round_not_online` 409), the participant entered in it (`not_entered` 409);
  * - the camera role only for the device holding the entry (the last `device.ready`, OnlineEntry::$activeDeviceId) -
  *   any other device asks as a screen (`not_active_device` 409);
@@ -110,7 +112,9 @@ final class ApiVideoTokenController extends AbstractController
             return $this->api->error('round_not_online', JsonResponse::HTTP_CONFLICT);
         }
 
-        if ($access->onlineRound->videoEnabled === false) {
+        // The hall of a simple-timer round too (a talking camera, venue-parts.md §3 "As built: A4"); the old studio only
+        // where puzzle cameras stream
+        if ($room === LiveVideoRoomKind::Studio ? $access->onlineRound->videoEnabled === false : $access->onlineRound->hasHall() === false) {
             return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

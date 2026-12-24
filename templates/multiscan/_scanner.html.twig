@@ -48,14 +48,14 @@
 
     {# Typed / hardware-scanner entry: hidden until asked for - a camera read lands in the tray by itself #}
     <div class="card-body p-2 multiscan-input-row d-none" data-multiscan-target="typedRow">
-        <div class="input-group input-group-sm">
+        {{ include('form/_label.html.twig', {words: 'multiscan.scanner.type_placeholder'|trans, for: 'multiscan-typed-ean'}, with_context: false) }}
+        <div class="input-group">
             <span class="input-group-text"><i class="bi-upc"></i></span>
             <input type="text"
+                   id="multiscan-typed-ean"
                    class="form-control"
                    inputmode="numeric"
                    autocomplete="off"
-                   placeholder="{{ 'multiscan.scanner.type_placeholder'|trans }}"
-                   aria-label="{{ 'multiscan.scanner.type_placeholder'|trans }}"
                    data-multiscan-target="eanInput"
                    data-action="keydown.enter->multiscan#submitTyped">
             <button type="button" class="btn btn-outline-secondary" data-action="click->multiscan#submitTyped" aria-label="+">

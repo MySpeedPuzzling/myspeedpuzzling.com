@@ -59,7 +59,7 @@
         <p class="competitor-round-entrant text-muted" data-competitor-unpaired>{{ 'competitor_page.round.unpaired'|trans }}</p>
     {% elseif is_table or (entry.isTeam and view.kind.value == 'p') %}
         <div class="competitor-round-entrant" data-competitor-entrant>
-            {% if entry.isTeam and entry.teamName is not null %}<div class="small fw-medium"><i class="bi bi-people-fill me-1" aria-hidden="true"></i>{{ entry.teamName }}</div>{% endif %}
+            {% if entry.isTeam and entry.teamName is not null %}<div class="small fw-medium">{{ own_icon(round.category.value == 'duo' ? 'pair' : 'team', 'line', 'bi me-1') }}{{ entry.teamName }}</div>{% endif %}
             {% for entrant in entry.entrants %}
                 {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
             {% endfor %}
@@ -87,7 +87,7 @@
                 {% endfor %}
             </ul>
         {% elseif not round.published %}
-            <p class="small text-muted mb-0" data-competitor-puzzle-secret><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'competitor_page.round.puzzle_hidden'|trans }}</p>
+            <p class="small text-muted mb-0" data-competitor-puzzle-secret>{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'competitor_page.round.puzzle_hidden'|trans }}</p>
         {% endif %}
     </div>
 
@@ -101,7 +101,7 @@
                 {%- if entry.qualified %} {{ include('_label.html.twig', {kind: 'done', label: 'official_results.qualified'|trans, attributes: {'data-competitor-qualified': ''}}, with_context = false) }}{% endif -%}{% if entry.division is not null %} {{ include('_label.html.twig', {label: 'round_results.division.place'|trans({'%division%': entry.division.name, '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}), attributes: {'data-competitor-division': entry.division.id}}, with_context = false) }}{% endif -%}
             </div>
             <div class="small {{ state == 'official' ? 'text-success' : 'text-muted' }}">{{ ('competitor_page.result.' ~ state)|trans }}</div>
-            {% if entry.result.inExtraTime %}<div>{{ include('_label.html.twig', {icon: 'bi-clock', label: 'extra_time.tag'|trans, attributes: {'data-competitor-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false) }}</div>{% endif %}
+            {% if entry.result.inExtraTime %}<div>{{ include('_label.html.twig', {icon: 'time', label: 'extra_time.tag'|trans, attributes: {'data-competitor-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false) }}</div>{% endif %}
             {% if entry.puzzleChips is not empty %}
                 <ol class="official-entry-puzzle-list mt-1" data-competitor-chips>
                     {% for chip in entry.puzzleChips %}

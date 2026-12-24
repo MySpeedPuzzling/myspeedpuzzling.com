@@ -57,6 +57,9 @@ final class ChallengeTimesTest extends WebTestCase
         self::assertSame(['', '1', '2'], $links->each(static fn (Crawler $link): string => (string) $link->attr('data-official-challenge-link')));
         self::assertSame(self::URL . '?challenge=2', $links->eq(2)->attr('href'));
         self::assertSame('page', $links->eq(0)->attr('aria-current'));
+        // The switch says a letter only: the puzzles' cards above it say whose, a screen reader hears the name
+        self::assertSame(['A', 'B'], $crawler->filter('[data-puzzle-challenge]')->each(static fn (Crawler $letter): string => $letter->text()));
+        self::assertSame('Puzzle 14', $links->eq(1)->filter('.visually-hidden')->text());
         // The round's own ranking is the table
         $this->assertSelectorNotExists('[data-official-challenge]');
         self::assertSame(['1', '2', '3'], $crawler->filter('[data-official-results] tbody tr')->each(static fn (Crawler $row): string => (string) $row->attr('data-official-rank')));

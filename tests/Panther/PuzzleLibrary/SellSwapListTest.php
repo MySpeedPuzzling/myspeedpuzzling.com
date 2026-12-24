@@ -33,7 +33,7 @@ final class SellSwapListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#sellswap-count')->text();
-        self::assertEquals('7', $initialCount, 'Initial sell/swap count should be 7');
+        self::assertEquals('7 puzzles', $initialCount, 'Initial sell/swap count should be 7');
 
         // Find the puzzle card for PUZZLE_500_01 (SELLSWAP_01 - Sell only)
         $puzzleCardSelector = '#library-sell-swap-' . PuzzleFixture::PUZZLE_500_01;
@@ -59,7 +59,7 @@ final class SellSwapListTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#sellswap-count')->text();
-        self::assertEquals('6', $newCount, 'Sell/swap count should decrease to 6 after removing');
+        self::assertEquals('6 puzzles', $newCount, 'Sell/swap count should decrease to 6 after removing');
     }
 
     public function testOwnerCanMarkItemAsSoldViaTurboStream(): void
@@ -88,7 +88,7 @@ final class SellSwapListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#sellswap-count')->text();
-        self::assertEquals('7', $initialCount, 'Initial sell/swap count should be 7');
+        self::assertEquals('7 puzzles', $initialCount, 'Initial sell/swap count should be 7');
 
         // Find the puzzle card for PUZZLE_500_02 (SELLSWAP_02 - Swap only)
         $puzzleCardSelector = '#library-sell-swap-' . PuzzleFixture::PUZZLE_500_02;

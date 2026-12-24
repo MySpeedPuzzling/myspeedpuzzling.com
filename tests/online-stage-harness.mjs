@@ -528,6 +528,21 @@ const scenarios = {
         panel.unmount();
         assert.deepEqual(watched, [true, false], 'the stage gone: the phone leaves the hall again');
 
+        const words = (root) => root.find(byClass('compete-live-stage__watch-words'));
+        const partner = await mounted({ video });
+        assert.equal(words(partner.element).hidden, false, 'a partner\'s phone: the line says where the stage shows');
+        partner.panel.unmount();
+
+        // A simple timer's own phone in the lobby (A4): the same tap, no line about a partner's phone
+        const lobbyVideo = fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } });
+        lobbyVideo.watchStage = (on) => watched.push(on);
+        lobbyVideo.stageWatchOffered = () => true;
+        lobbyVideo.stageWatchInLobby = () => true;
+        const lobby = await mounted({ video: lobbyVideo });
+        assert.equal(lobby.element.find(byClass('compete-live-stage__watch')).hidden, false);
+        assert.equal(words(lobby.element).hidden, true);
+        lobby.panel.unmount();
+
         const camera = await mounted({});
         assert.equal(camera.element.find(byClass('compete-live-stage__watch')).hidden, true, 'a page with its part in the video: nothing offered');
         camera.panel.unmount();

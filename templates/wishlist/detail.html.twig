@@ -20,7 +20,7 @@
     {% set is_own = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
     {% set own_path = path('wish_list_detail', {playerId: player.playerId}) %}
     {% set edit_path = path('edit_wish_list', {playerId: player.playerId, 'return': own_path, 'return_title': collection.name}) %}
-    {% set count %}{{ 'wish_list.items_count'|trans({'%count%': '<span id="wishlist-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
+    {% set count %}<span id="wishlist-count">{{ 'collections.items_count'|trans({'%count%': items|length}) }}</span>{% endset %}
     {% set who_sees_it %}{% if is_own %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endif %}{% endset %}
     {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
     {# Favorites could lend some of them: the first button. Beside Share there is no room for Edit then (three at most) #}

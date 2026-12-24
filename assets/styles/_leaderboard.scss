@@ -770,10 +770,17 @@ a.lb-event-link:focus-visible {
     color: $gray-700;
 }
 
-// The parts get the whole width - "All my times" sits under them, so "Latest time … (date)" never breaks for it
-.lb-mine-row {
-    .my-attempts-toggle {
-        margin-top: .125rem;
+// The parts get the whole width - "All my times" sits under them (44 px to tap, close to them), so "Latest time … (date)" never breaks for it
+.my-attempts-fold {
+    margin-top: -.625rem;
+    pointer-events: none; // it reaches over the pencil in the line above
+
+    > * {
+        pointer-events: auto;
+    }
+
+    &:not([open]) {
+        margin-bottom: -.75rem;
     }
 }
 

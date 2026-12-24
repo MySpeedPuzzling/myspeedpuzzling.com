@@ -1,0 +1,23 @@
+{#
+    Several of many choices (brands), in a part of the sheet (_part.html.twig): up to 20 lie open. Of more, the first 12 and
+    every chosen one, the rest behind "Show 9 more brands".
+
+    Inputs:
+      - id_prefix (string), model (string): the Live property, an array
+      - current (list<string>)
+      - choices (array<string, string>): value: words, the most used first
+      - counts (array<string, int>): value: how many the choice has
+      - more (string): translation key of the words that open the rest, with %count%
+#}
+{% set first = choices|length <= 20 ? choices : choices|slice(0, 12, true) + choices|filter((words, value) => value in current) %}
+{% set rest = choices|filter((words, value) => first[value] is not defined) %}
+{% set shared = {id_prefix: id_prefix, model: model, multiple: true, current: current, counts: counts|default({})} %}
+{{ include('filters/_choices.html.twig', shared|merge({choices: first}), with_context = false) }}
+{% if rest is not empty %}
+    <details class="show-rest-list" data-controller="show-rest">
+        {{ include('_show_rest.html.twig', {count: rest|length, words: more|trans({'%count%': rest|length}), summary: true}, with_context = false) }}
+        <div class="mt-2" data-show-rest-target="rows">
+            {{ include('filters/_choices.html.twig', shared|merge({choices: rest}), with_context = false) }}
+        </div>
+    </details>
+{% endif %}

@@ -1098,7 +1098,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a
   question, alone or over the window it dims. Pages that are a native sheet have no menu under them and no such box. Black for the photo viewer
   (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
-  not reached: the full-size photo of a copy has a black one of its own inside. What does not work (walked on 26.1 and 27.2,
+  not reached: the full-size photo of a copy has a black one of its own inside, the stage's "Leave?" question a dimmed one. What does not work (walked on 26.1 and 27.2,
   some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
   a tall window, a shorter backdrop.
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is

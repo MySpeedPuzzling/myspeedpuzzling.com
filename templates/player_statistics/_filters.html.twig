@@ -62,27 +62,15 @@
     {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}
 
     {% if 'brand' in pill_keys %}
-        {# Many brands: the most solved and every chosen one, the rest behind "Show 9 more brands" #}
-        {% set many = report.brandOptions|length > 20 %}
-        {% set first = report.brandOptions|filter((option, index) => not many or index < 12 or option.name in filters.brands) %}
-        {% set rest = many ? report.brandOptions|filter((option, index) => index >= 12 and option.name not in filters.brands) : [] %}
-        {% set brands = {id_prefix: 'statistics-brand', model: 'brands', multiple: true, current: filters.brands} %}
         {% set field %}
-            {{ include('filters/_choices.html.twig', brands|merge({
-                choices: first|reduce((all, option) => all + {(option.name): option.name}, {}) + filters.brands|reduce((all, brand) => all + {(brand): brand}, {}),
-                counts: first|reduce((all, option) => all + {(option.name): option.solves}, {}) + filters.brands|reduce((all, brand) => all + {(brand): 0}, {}),
-            }), with_context = false) }}
-            {% if rest is not empty %}
-                <details class="show-rest-list" data-controller="show-rest">
-                    {{ include('_show_rest.html.twig', {count: rest|length, words: 'statistics.page.filter.more_brands'|trans({'%count%': rest|length}), summary: true}, with_context = false) }}
-                    <div class="mt-2" data-show-rest-target="rows">
-                        {{ include('filters/_choices.html.twig', brands|merge({
-                            choices: rest|reduce((all, option) => all + {(option.name): option.name}, {}),
-                            counts: rest|reduce((all, option) => all + {(option.name): option.solves}, {}),
-                        }), with_context = false) }}
-                    </div>
-                </details>
-            {% endif %}
+            {{ include('filters/_many_choices.html.twig', {
+                id_prefix: 'statistics-brand',
+                model: 'brands',
+                current: filters.brands,
+                choices: report.brandOptions|reduce((all, option) => all + {(option.name): option.name}, {}) + filters.brands|reduce((all, brand) => all + {(brand): brand}, {}),
+                counts: report.brandOptions|reduce((all, option) => all + {(option.name): option.solves}, {}) + filters.brands|reduce((all, brand) => all + {(brand): 0}, {}),
+                more: 'filters.more_brands',
+            }, with_context = false) }}
         {% endset %}
         {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
     {% endif %}

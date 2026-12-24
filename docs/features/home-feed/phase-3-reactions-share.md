@@ -1312,8 +1312,9 @@ there". No switch of its own ("you do not need to add the switch, do it for ever
   hands sign in, the count opens who applauded); the viewer's own result counts only, nothing at 0; nothing for a result
   `ReactionCounts::$reactable` refuses (needs verification, unfinished, relay, tracker-less, secret puzzle) and nothing on
   a masked row - the partial takes the row's `people` and derives own, the hands' label ("Applaud Anna's finish" - names
-  shown to the viewer only) and masked (nobody of them shown). The wrapper is `data-live-ignore` + `data-row-link-ignore`
-  with the id `sc-<surface>-<time>`, so a Live morph never keeps one row's control on another row; every caller passes
+  shown to the viewer only) and masked (nobody of them shown). The wrapper has `data-row-link-ignore`
+  and the id `sc-<surface>-<time>`, the element inside it `data-live-ignore` - on the wrapper itself Live would never
+  remove it, and a row that shows another attempt kept both controls (2026-12-24); every caller passes
   the page as the guest's return address (never a component's or a fragment's endpoint). Carries the time id only.
 - **Data**: `result_social_for(timeIds)` (`ResultSocialTwigExtension::listSocial()`) = `GetResultReactions::countsFor()`
   + `GetResultComments::summariesFor(…, max: null)` - one statement each per list, no id cap (the counts endpoint keeps

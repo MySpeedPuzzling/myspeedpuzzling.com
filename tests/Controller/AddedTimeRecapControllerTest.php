@@ -519,8 +519,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             'newest first: this one, the one before, the fastest, the first',
         );
         $more = $crawler->filter('[data-testid="recap-history-more"]');
-        self::assertStringContainsString('Show all 25 tries', $more->text());
-        self::assertSame('.recap-try-more', $more->attr('data-bs-target'));
+        self::assertSame('Show 21 more', $more->text());
+        self::assertCount(21, $crawler->filter('[data-controller="show-rest"] [data-show-rest-target="row"]'));
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void

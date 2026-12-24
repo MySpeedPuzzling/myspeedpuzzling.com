@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { officialResultsRequest } from '../official_results_api.js';
+import { ask } from '../question.js';
 import { generate, labelChanges, parseList, validate } from '../table_labels_editor.js';
 
 /**
@@ -141,7 +142,7 @@ export default class extends Controller {
     async removeLabels(event) {
         event.preventDefault();
 
-        if (!window.confirm(this.t('remove_confirm'))) {
+        if (!await ask(this.t('remove_confirm'), { yes: this.t('remove'), opener: event.currentTarget })) {
             return;
         }
 

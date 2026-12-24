@@ -114,7 +114,7 @@ final class YourCopyTest extends WebTestCase
         self::assertCount(1, $form->filter('select[name="collection"]'));
     }
 
-    public function testInTheModalItIsAScrollableSheetWithSavePinnedBelow(): void
+    public function testInTheModalItIsAsHighAsItsContentWithSavePinnedBelow(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::OWNER);
@@ -122,7 +122,7 @@ final class YourCopyTest extends WebTestCase
         $crawler = $browser->request('GET', self::IN_COLLECTION, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
         self::assertResponseIsSuccessful();
-        $sheet = $crawler->filter('turbo-frame#modal-frame > [data-modal-scrollable][data-modal-sheet]');
+        $sheet = $crawler->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet])');
         self::assertCount(1, $sheet);
         self::assertSame('Your copy', trim($sheet->filter('.modal-title')->text()));
         self::assertCount(1, $sheet->filter('.modal-footer [data-testid="my-data-row-save"][form="your-copy-form"]'));
@@ -283,7 +283,7 @@ final class YourCopyTest extends WebTestCase
 
         $stream = new Crawler((string) $browser->getResponse()->getContent());
         self::assertCount(1, $stream->filter('turbo-stream[action="remove"][target="library-collection-' . PuzzleFixture::PUZZLE_500_01 . '"]'));
-        self::assertSame((string) ($before - 1), trim((string) $stream->filter('turbo-stream[target="collection-count"] template')->html()));
+        self::assertSame(($before - 1) . ($before - 1 === 1 ? ' puzzle' : ' puzzles'), trim((string) $stream->filter('turbo-stream[target="collection-count"] template')->html()));
         self::assertStringContainsString('Saved. The puzzle is in My Trefl Collection now.', (string) $stream->filter('turbo-stream[target="toast-container"] template')->html());
         self::assertCount(0, $stream->filter('turbo-stream[target^="collection-item-"]'));
     }

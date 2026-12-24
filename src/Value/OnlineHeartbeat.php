@@ -29,6 +29,8 @@ final readonly class OnlineHeartbeat
         public string $deviceId,
         public array $telemetry,
         public null|OnlineVideoConnection $connection,
+        // The page's talking camera just closed (A4, compete_video_page.js takeCameraOff()): presence forgets the connection
+        public bool $cameraOff = false,
     ) {
     }
 
@@ -74,7 +76,7 @@ final readonly class OnlineHeartbeat
                 'media' => self::count($outbox['media'] ?? null),
             ],
             ...$start,
-        ], OnlineVideoConnection::read($body['connection'] ?? null));
+        ], OnlineVideoConnection::read($body['connection'] ?? null), ($body['cameraOff'] ?? null) === true);
     }
 
     /**

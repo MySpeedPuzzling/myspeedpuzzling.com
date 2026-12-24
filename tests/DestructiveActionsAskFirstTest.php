@@ -88,7 +88,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
      */
     public function testEveryQuestionOfAPlayersPageNamesItsVerb(): void
     {
-        $browsersBox = ['event_photos/_official_team_tiles.html.twig', 'unofficial_results/_desk_section.html.twig', 'competition/participant_import_preview.html.twig'];
+        $browsersBox = ['event_photos/_official_team_tiles.html.twig', 'unofficial_results/_desk_section.html.twig'];
         $named = 0;
         $problems = [];
 

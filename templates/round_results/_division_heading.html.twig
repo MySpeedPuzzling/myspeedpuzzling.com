@@ -1,3 +1,8 @@
 {#- One division's own ranking on a round with divisions (round-results.md "Divisions", PublishedRoundResults::rankingGroups()):
     its name over its table - each division its own 1st, 2nd and 3rd; the entries no division holds last. Expects `ranking` -#}
-<h3 class="h6 mt-3 mb-2 official-division-heading" data-official-division-section="{{ ranking.division is not null ? ranking.division.id : 'none' }}">{{ ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans }}</h3>
+{{ include('_part_head.html.twig', {
+    title: ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans,
+    level: 3,
+    class: 'mt-3',
+    attr: {'data-official-division-section': ranking.division is not null ? ranking.division.id : 'none'},
+}, with_context = false) }}

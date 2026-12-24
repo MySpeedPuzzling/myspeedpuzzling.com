@@ -6,11 +6,11 @@
     {% set title = shows_faster ? 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) : 'result_page.history.yours'|trans %}
     {# Its width in em (about .55 em a letter, a whole one in Japanese, the arrow): one line on a phone, smaller where it must be #}
     <h2 class="rp-section__title rp-section__title--line"><span style="--em: {{ (title|length * (app.request.locale == 'ja' ? 1 : 0.55) + (shows_faster ? 1.25 : 0))|round(2) }}">{% if shows_faster %}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{% endif %}{{ title }}</span></h2>
-    <div class="rp-box">
+    <div class="rp-box"{% if tries.hasMore %} data-controller="show-rest"{% endif %}>
         <ol class="rp-tries">
             {% for try in tries.tries %}
                 {% set on = try.result.finishedAt ?? try.result.trackedAt %}
-                <li class="rp-try{{ try.isCurrent ? ' is-current' }}{{ try.shownFirst ? '' : ' recap-try-more collapse' }}" data-testid="recap-try">
+                <li class="rp-try{{ try.isCurrent ? ' is-current' }}{{ try.shownFirst ? '' : ' recap-try-more' }}"{% if not try.shownFirst %} data-show-rest-target="row"{% endif %} data-testid="recap-try">
                     <span class="rp-try__date">{{ result_date(on, try.result.finishedAt is null ? null : try.result.datePrecision, 'medium') }}</span>
                     <span class="rp-try__bar" aria-hidden="true"><i style="width: {{ try.share }}%"></i>{% if try.savedShare > 0 %}<s style="width: calc({{ try.savedShare }}% - 2px)"></s>{% endif %}</span>
                     <span class="rp-try__time tabular-nums">{% if try.isBest %}<span title="{{ 'result_page.history.fastest'|trans }}">{{ own_icon('best', 'line', 'bi') }}<span class="visually-hidden">{{ 'result_page.history.fastest'|trans }}</span></span>{% endif %}{{ try.seconds|plainTime }}</span>
@@ -21,10 +21,7 @@
         </ol>
         {% if tries.savesTime %}<p class="rp-tries__key" aria-hidden="true"><s></s>{{ 'result_page.history.saved'|trans }}</p>{% endif %}
         {% if tries.hasMore %}
-            <button type="button" class="recap-tries-more btn btn-outline-secondary w-100 mt-3 collapsed" data-bs-toggle="collapse" data-bs-target=".recap-try-more" aria-expanded="false" data-testid="recap-history-more">
-                <span class="recap-tries-more__all">{{ 'added_time_recap.history.show_all'|trans({'%count%': tries.tries|length}) }}</span>
-                <span class="recap-tries-more__fewer">{{ 'added_time_recap.history.show_fewer'|trans }}</span>
-            </button>
+            {{ include('_show_rest.html.twig', {count: tries.waiting, button: {'data-action': 'show-rest#open', 'data-testid': 'recap-history-more'}}, with_context = false) }}
         {% endif %}
     </div>
 </section>

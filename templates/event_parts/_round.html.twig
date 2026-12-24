@@ -27,7 +27,7 @@
                 {%- if status == 'next' %}{{ 'event_rounds.next_round'|trans }} {% endif -%}
                 {{- round.dayKnown ? item.leaf.from|events_date('yMMMMEEEEd') : week_of(round.startsAt, round.timezone, 'yMMMMd') }}: </span>
             {%- if item.resultsUrl %}<a class="ev-round-card-link" href="{{ item.resultsUrl }}" data-round-card-link>{% endif -%}
-            <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+            {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
             {%- if item.resultsUrl %}</a>{% endif %}
         </h{{ round_heading }}>
         <p class="ev-round-meta">
@@ -67,15 +67,16 @@
                 {% if item.resultsUrl %}
                     <a href="{{ item.resultsUrl }}" data-round-results-link>{{ (item.officialResults ? 'event_rounds.official_results' : 'round_results.link')|trans }}</a>
                 {% endif %}
-                {#- Commentators prepare before the round: every slugged round of a public page (analytics-studio.md §8) -#}
-                {% if item.analyticsStudioUrl %}
-                    <a href="{{ item.analyticsStudioUrl }}" rel="nofollow" data-analytics-studio-link>{{ 'analytics_studio.link'|trans }}</a>
-                {% endif %}
                 {% if item.addTimeUrl %}
                     <a href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
                 {% endif %}
                 {% if show_registration %}
                     <a href="{{ event.registrationLink }}" target="_blank" rel="noopener noreferrer">{{ 'events.registration_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
+                {% endif %}
+                {#- Commentators prepare before the round: every slugged round of a public page (analytics-studio.md §8).
+                    Quiet and last: it is not for the visitors -#}
+                {% if item.analyticsStudioUrl %}
+                    <a class="ev-round-link-quiet" href="{{ item.analyticsStudioUrl }}" rel="nofollow" data-analytics-studio-link>{{ 'analytics_studio.link'|trans }}</a>
                 {% endif %}
             </p>
         {% endif %}

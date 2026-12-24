@@ -114,7 +114,7 @@ final class YourCopyTest extends WebTestCase
         self::assertCount(1, $form->filter('select[name="collection"]'));
     }
 
-    public function testInTheModalItIsAScrollableSheetWithSavePinnedBelow(): void
+    public function testInTheModalItIsAsHighAsItsContentWithSavePinnedBelow(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::OWNER);
@@ -122,7 +122,7 @@ final class YourCopyTest extends WebTestCase
         $crawler = $browser->request('GET', self::IN_COLLECTION, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
         self::assertResponseIsSuccessful();
-        $sheet = $crawler->filter('turbo-frame#modal-frame > [data-modal-scrollable][data-modal-sheet]');
+        $sheet = $crawler->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet])');
         self::assertCount(1, $sheet);
         self::assertSame('Your copy', trim($sheet->filter('.modal-title')->text()));
         self::assertCount(1, $sheet->filter('.modal-footer [data-testid="my-data-row-save"][form="your-copy-form"]'));

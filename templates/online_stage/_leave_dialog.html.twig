@@ -1,7 +1,7 @@
 {#-
     The page's own question before the host goes off air (never confirm()): a link, Back or a form while on air ("You're
     on air…", Stay solid) and the bar's Leave while the others see the host ("Leave? You'll go off air.", Leave red).
-    The script fills the words (online_stage_controller.js / console_video.js askLeave()); Escape = Stay.
+    The script fills the words (online_stage_controller.js / console_video.js askLeave()); Escape = Stay. The last box: the strip behind the iPhone app's glass menu (_window.scss).
 -#}
 {#- controller: the Stimulus identifier whose target it is; without one the control room's console finds it (data-online-console) #}
 <dialog class="online-stage-leave" {% if controller|default(null) is not null %}data-{{ controller }}-target="leaveDialog"{% else %}data-online-console="leaveDialog"{% endif %} aria-labelledby="online-stage-leave-title">
@@ -10,5 +10,5 @@
     <div class="online-stage-leave__buttons">
         <button type="button" class="btn btn-outline-secondary" data-leave-go>{{ 'online_stage.guard.leave'|trans }}</button>
         <button type="button" class="btn btn-primary" data-leave-stay>{{ 'online_stage.guard.stay'|trans }}</button>
-    </div>
+    </div>{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}
 </dialog>

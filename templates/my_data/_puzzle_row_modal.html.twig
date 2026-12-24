@@ -1,9 +1,9 @@
 {#
     "Your copy" in the site's modal (opened from My data's table and from a collection card) - see
-    _puzzle_row_form.html.twig. Scrollable with Save pinned at the bottom; a near full screen sheet on phones.
+    _puzzle_row_form.html.twig. As high as what is in it, scrollable with Save pinned at the bottom.
 #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable data-modal-sheet>
+    <div data-modal-size="" data-modal-scrollable>
         <div class="modal-header">
             <h5 class="modal-title">{{ own_icon('box', 'line', 'bi me-2') }}{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

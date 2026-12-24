@@ -140,7 +140,9 @@ final class CustomFieldsPageTest extends WebTestCase
 
         $crawler = $this->addOwnField($browser, ['name' => 'Place', 'type' => 'choice', 'choices' => '', 'forResults' => '1']);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Write at least one choice', $crawler->filter('form[name="custom_field_form"]')->text());
+        // At its field, not above the form
+        self::assertSame('Write at least one choice, one per line.', $crawler->filter('#custom_field_form_choices_error1')->text());
+        self::assertSame('true', $crawler->filter('#custom_field_form_choices')->attr('aria-invalid'));
 
         $crawler = $this->addOwnField($browser, ['name' => 'Nowhere', 'type' => 'text']);
         self::assertResponseStatusCodeSame(422);

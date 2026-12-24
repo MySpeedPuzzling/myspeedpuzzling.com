@@ -40,7 +40,8 @@ readonly final class PuzzleResultAttempt
          */
         public array $memberPlayerIds = [],
         public bool $isBest = false,
-        // Change against the chronologically previous timed attempt: negative = faster
+        // Change against the timed attempt before it: negative = faster. Null on a time that waits for verification, which
+        // is also skipped when the next one looks for the attempt before it
         public null|int $deltaToPrevious = null,
         // How far behind the subject's best this attempt is (only for timed attempts that are not the best)
         public null|int $gapToBest = null,

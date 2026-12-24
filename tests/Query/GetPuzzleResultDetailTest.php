@@ -124,6 +124,25 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         }
     }
 
+    public function testATimeWaitingForVerificationIsComparedWithNothingAndNothingWithIt(): void
+    {
+        // PLAYER_REGULAR on PUZZLE_500_02: 2200, 1900 (waits), 1700
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_07],
+        );
+
+        [$newest, $waiting, $oldest] = $this->query->byTimeId(PuzzleSolvingTimeFixture::TIME_08, null)->attempts;
+
+        self::assertSame(-500, $newest->deltaToPrevious, 'The one before is the oldest, not the waiting one');
+        self::assertTrue($waiting->suspicious);
+        self::assertFalse($waiting->isBest);
+        self::assertNull($waiting->deltaToPrevious);
+        self::assertNull($waiting->gapToBest);
+        self::assertNull($oldest->deltaToPrevious);
+        self::assertSame(500, $oldest->gapToBest);
+    }
+
     public function testPairAttemptsAndStanding(): void
     {
         $result = $this->query->byTimeId(PuzzleSolvingTimeFixture::TIME_12, null);

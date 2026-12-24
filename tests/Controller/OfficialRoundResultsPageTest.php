@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -25,6 +26,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class OfficialRoundResultsPageTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use QueryCountAssertions;
 
     private const string GROUP_A_URL = '/en/events/results-cup/results/group-a';
@@ -101,6 +104,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $details = $crawler->filter('details[data-round-player-times]');
         self::assertCount(1, $details);
+        self::assertFolds([''], $details);
         self::assertNull($details->attr('open'), 'The times puzzlers added are folded');
         self::assertSame('Times added by puzzlers (1)', $details->filter('summary')->text());
         self::assertCount(1, $details->filter('[data-round-result-status="finished"]'));

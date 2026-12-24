@@ -193,7 +193,7 @@ final class LeagueTablePartTest extends KernelTestCase
                 self::assertSame(['3', '3 players'], [$count->text(), $count->attr('title')]);
             } else {
                 // Her rounds were all played elsewhere: no place in this final table, and it says where she did not play
-                self::assertSame('Not ranked: no round played in this division (1 player)', $one->filter('[data-league-unplaced] summary')->text());
+                self::assertSame('Not ranked: no round played in this division 1 player', $one->filter('[data-league-unplaced] summary')->text());
                 self::assertSame(['2', '2 players'], [$count->text(), $count->attr('title')]);
                 self::row(self::render(self::championship(8, rules: ['divisionTables' => $choice]))->filter('#league-division-1'), 'Eve Marsh');
             }
@@ -399,7 +399,7 @@ final class LeagueTablePartTest extends KernelTestCase
 
         $block = $overall->filter('details[data-league-unplaced]');
         self::assertNull($block->attr('open'));
-        self::assertSame('Not ranked: fewer than 6 rounds played (2 players)', $block->filter('summary')->text());
+        self::assertSame('Not ranked: fewer than 6 rounds played 2 players', $block->filter('summary')->text());
         self::assertSame(['Jon Reed L3(Liga 3) 5 rounds played Total: 70', 'Ida Pool L3(Liga 3) 2 rounds played Total: 28'], $block->filter('[data-league-unplaced-row]')->each(static fn (Crawler $row): string => $row->text()));
         self::assertSame('018d0000-0000-0000-0000-0000000000c1', $block->filter('[data-league-unplaced-row]')->first()->attr('data-league-players'), '"Jump to my row" finds him');
 
@@ -466,7 +466,7 @@ final class LeagueTablePartTest extends KernelTestCase
         $rules = ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'minWeeks' => 6]]];
         $page = self::render(self::yearlyClub(overall: [], rules: $rules));
         // Gus: 3 in one, 4 in two - "in this division" says why he has no place in either, the overall ranks him
-        self::assertSame('Not ranked: fewer than 6 rounds played in this division (1 player)', $page->filter('#league-division-1 [data-league-unplaced] summary')->text());
+        self::assertSame('Not ranked: fewer than 6 rounds played in this division 1 player', $page->filter('#league-division-1 [data-league-unplaced] summary')->text());
         self::assertStringStartsWith('Gus Pike 3 rounds played', $page->filter('#league-division-1 [data-league-unplaced-row]')->text());
         self::row($page->filter('#league-division-overall'), 'Gus Pike');
         // Eve never played in one: her own block
@@ -474,7 +474,7 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertSame('3 players', $page->filter('[data-league-tab-count]')->eq(1)->attr('title'), 'not "played here": he did too');
 
         // In every locale, the week's and the round's word
-        foreach (['cs' => 'Bez pořadí: méně než 6 odehraných kol v této divizi (1 hráč)', 'ja' => '順位なし：このディビジョンでのプレイが6節未満 (1人)'] as $locale => $text) {
+        foreach (['cs' => 'Bez pořadí: méně než 6 odehraných kol v této divizi 1 hráč', 'ja' => '順位なし：このディビジョンでのプレイが6節未満 1人'] as $locale => $text) {
             self::assertSame($text, self::render(self::yearlyClub(overall: [], rules: $rules), $locale)->filter('#league-division-1 [data-league-unplaced] summary')->text());
         }
     }
@@ -488,9 +488,9 @@ final class LeagueTablePartTest extends KernelTestCase
             ->result(1, null, 'ana', 3000)->result(2, null, 'ana', 3000)->result(3, null, 'ana', 3000)->result(4, null, 'ana', 3000)
             ->result(1, null, 'ben', 3100)->result(2, null, 'ben', 3100)
             ->result(1, null, 'cid', 3200);
-        self::assertSame('Not ranked: fewer than 2 weeks played (1 player)', self::render($league(['key' => 'worst_of_week', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
+        self::assertSame('Not ranked: fewer than 2 weeks played 1 player', self::render($league(['key' => 'worst_of_week', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
         // Without a value for a missed week all four have to be played
-        self::assertSame('Not ranked: fewer than 4 weeks played (2 players)', self::render($league(['key' => 'not_counted', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
+        self::assertSame('Not ranked: fewer than 4 weeks played 2 players', self::render($league(['key' => 'not_counted', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
     }
 
     /**

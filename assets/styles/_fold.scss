@@ -49,6 +49,12 @@ $fold-column: 720px;
   overflow-wrap: break-word;
 }
 
+// `fold.less`: other words while it stands open
+details[open] > .fold-line .fold-when-closed,
+details:not([open]) > .fold-line .fold-when-open {
+  display: none;
+}
+
 .fold-arrow {
   flex: none;
   box-sizing: content-box;
@@ -65,6 +71,15 @@ $fold-column: 720px;
   }
 }
 
+.fold-count {
+  flex: none;
+  color: $gray-700;
+  font-size: .875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7143; // sits on the line of the title
+}
+
 // The answer ends where the title does, before the arrow
 .fold-body {
   padding: 0 2.25rem 1rem 0;
@@ -73,6 +88,17 @@ $fold-column: 720px;
 
   > :last-child {
     margin-bottom: 0;
+  }
+}
+
+// Rows and cards take the whole width
+.fold--wide > .fold-body {
+  padding-right: 0;
+
+  // The fold draws the line under the last one
+  > ol > :last-child,
+  > ul > :last-child {
+    border-bottom: 0;
   }
 }
 
@@ -122,27 +148,27 @@ $fold-column: 720px;
       }
     }
   }
-
-  &[open] > .fold-line .fold-when-closed,
-  &:not([open]) > .fold-line .fold-when-open {
-    display: none;
-  }
 }
 
 @include media-breakpoint-up(md) {
-  .fold {
+  .fold:last-child {
+    border-bottom: 0;
+  }
+
+  // Questions are read one by one, a part of a page (`fold.wide`) stays as low as its rows
+  .fold--wide > .fold-line {
+    padding: .625rem 0;
+  }
+
+  .fold:not(.fold--wide) {
     padding: 0 .25rem;
 
-    &:last-child {
-      border-bottom: 0;
+    > .fold-line {
+      padding: 1rem 0;
     }
-  }
 
-  .fold > .fold-line {
-    padding: 1rem 0;
-  }
-
-  .fold > .fold-line > .fold-title {
-    font-size: 1.0625rem;
+    > .fold-line > .fold-title {
+      font-size: 1.0625rem;
+    }
   }
 }

@@ -118,10 +118,10 @@
 
 {# What puzzlers added on their own is still here - folded, it is not the official ranking #}
 {% if page.resultsCount > 0 %}
-    <details class="round-player-times mb-4" data-round-player-times>
-        <summary class="fw-medium">{{ 'round_results.official.player_times'|trans({'%count%': page.resultsCount}) }}</summary>
-
-        <p class="small text-muted mt-2 mb-3">
+    <div class="fold-list mb-4">
+        {% embed '_fold.html.twig' with {fold: {title: 'round_results.official.player_times'|trans({'%count%': page.resultsCount}), heading: 2, wide: true, attr: {'data-round-player-times': ''}}} %}
+        {% block body %}
+        <p class="small text-muted mb-3">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'round_results.unofficial_note'|trans }}
         </p>
 
@@ -136,5 +136,7 @@
                 {{ include('round_results/_player_times.html.twig') }}
             {% endif %}
         {% endfor %}
-    </details>
+        {% endblock %}
+        {% endembed %}
+    </div>
 {% endif %}

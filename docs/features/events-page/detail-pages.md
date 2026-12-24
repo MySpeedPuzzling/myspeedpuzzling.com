@@ -221,7 +221,7 @@ participants                          (the CompetitionParticipants component, un
   `RoundsTimeline::$rounds` itself stays in schedule order for every other reader (header facts, side column, results
   resolver); the order is the server's (no CSS `order`, no JavaScript), so the iOS and Android apps get the same markup
   with the native `<details>` and nothing moves after load. `#round-<id>` anchors work as before
-  (`event_rounds_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
+  (`fold_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
   shapes, finished season, early start), `EventPagesUiTest` (Season One by date, Hilltop weekend unchanged).
 - **Puzzles inside their round** as compact items: a 44 px thumbnail, the name (linking the puzzle), pieces · brand,
   the difficulty icon for members, the viewer's own badges (solved, in collection…). **Secret puzzles keep every rule**:

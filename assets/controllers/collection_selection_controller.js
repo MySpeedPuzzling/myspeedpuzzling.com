@@ -31,10 +31,10 @@ export default class extends Controller {
     }
 
     checkboxTargetDisconnected(checkbox) {
-        // A card removed by a Turbo Stream (removed, replaced) - recount once the DOM settled, the filters' "Total found"
-        // too (collection_filter_controller.js only counts when a filter changes). Once per batch of changes, and not at
-        // all when every reported box is still on the page: a sort moves the cards (Stimulus reports each as
-        // disconnected and connected again, one batch per moved chunk) - nothing was checked, added or removed
+        // A card removed by a Turbo Stream (removed, replaced) - recount once the DOM settled (the list's own count is
+        // collection_filter_controller.js's). Once per batch of changes, and not at all when every reported box is still on
+        // the page: a sort moves the cards (Stimulus reports each as disconnected and connected again, one batch per moved
+        // chunk) - nothing was checked, added or removed
         (this.disconnectedBoxes ??= new Set()).add(checkbox);
 
         if (this.recountQueued) {
@@ -53,13 +53,6 @@ export default class extends Controller {
             }
 
             this.update();
-
-            const visibleCount = this.element.querySelector('[data-collection-filter-target~="visibleCount"]');
-
-            if (visibleCount !== null) {
-                const cards = this.element.querySelectorAll('[data-collection-filter-target~="item"]');
-                visibleCount.textContent = String([...cards].filter((card) => card.style.display !== 'none').length);
-            }
         });
     }
 
@@ -164,8 +157,8 @@ export default class extends Controller {
     }
 
     escape() {
-        // Esc in an open modal closes the modal, not the selection
-        if (document.querySelector('.modal.show') === null) {
+        // Esc in an open window or in the open filters closes those, not the selection
+        if (document.querySelector('.modal.show, .filter-sheet.show, .filter-sheet.is-panel-open') === null) {
             this.clear();
         }
     }

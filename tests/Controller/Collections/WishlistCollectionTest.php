@@ -95,7 +95,7 @@ final class WishlistCollectionTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#library-collection-' . $this->gotIt));
 
         // Waits hidden until a filter leaves nothing (collection_filter_controller.js)
-        self::assertSame('No puzzles match the specified filters', $crawler->filter('.hidden[data-collection-filter-target="noResults"] > .nothing-here')->text());
+        self::assertCount(3, $crawler->filter('.hidden[data-collection-filter-target="noResults"] .nothing-here'));
 
         self::assertCount(1, $crawler->filter('[data-testid="wishlist-offers"]'));
         self::assertSame('1', $crawler->filter('.page-head-buttons > [data-testid="ask-to-borrow"]:first-child .page-head-count')->text());

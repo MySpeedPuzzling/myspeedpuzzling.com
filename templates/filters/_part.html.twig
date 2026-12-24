@@ -8,14 +8,15 @@
       - field (string): the controls, unless locked
       - line (bool): a long one
       - chosen (null|string): what is chosen, for a line. `any` (string): its words while nothing is, "Any" when left out
-      - switch ({id, model, on}, in a form {id, name, on} - sends 1): a yes or no filter, a line with a switch. The same filter is a pill that a tap turns on
+      - hidden (bool): nothing to filter with it yet, a script shows it once there is (_list.html.twig)
+      - switch ({id, model, on}, in a form {id, name, on} - sends 1, read by a script {id, attributes, on}): a yes or no filter, a line with a switch. The same filter is a pill that a tap turns on
       - locked (bool): for members and the viewer is none - a line with the small padlock that opens the members-only window.
         Pass nothing else then: no option, no value
 #}
 {%- set locked = locked|default(false) -%}
 {%- set line = line|default(false) -%}
 {%- set switch = switch|default(null) -%}
-<div class="filter-part{{ line or locked or switch is not null ? ' filter-part--line' }}"{% if not locked %} data-filter-part="{{ key }}" data-filter-name="{{ label }}"{% endif %}>
+<div class="filter-part{{ line or locked or switch is not null ? ' filter-part--line' }}"{% if not locked %} data-filter-part="{{ key }}" data-filter-name="{{ label }}"{% endif %}{{ hidden|default(false) ? ' hidden' }}>
     {% if locked %}
         {# No data-bs-toggle: the window would open under the sheet. The script closes the sheet first #}
         <button type="button" class="filter-line" data-action="filter-sheet#openWindow" data-bs-target="#membersExclusiveModal" data-testid="filter-locked-{{ key }}">
@@ -28,7 +29,7 @@
         <label class="filter-line form-switch" for="{{ switch.id }}">
             {{ own_icon(icon, switch.on ? 'on' : 'off') }}
             <span class="filter-line-name">{{ label }}</span>
-            <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
+            <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% elseif switch.attributes is defined %}{% for name, value in switch.attributes %} {{ name }}="{{ value }}"{% endfor %}{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
         </label>
     {% elseif line %}
         <button type="button" class="filter-line" data-action="filter-sheet#toggleLine" aria-expanded="false" aria-controls="filter-part-{{ key }}">

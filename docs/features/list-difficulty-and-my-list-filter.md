@@ -84,8 +84,8 @@ dropped back to the default.
   score, fastest within a puzzle, the first-try / unboxed head kept) and `sortByDifficulty()` (pairs/teams, then
   grouped by team as before); equally difficult = fastest first. `sortBy` is a writable LiveProp, so `populate()`
   resets a difficulty sort to `fastest` without membership.
-- **Collection-like pages** (collections, wishlist, unsolved, solved, sell/swap): `_difficulty_sort.html.twig`
-  (members only, like the chips) - "Default order" (the page's own: recently added, A-Z on the solved page) /
+- **Collection-like pages** (collections, wishlist, unsolved, solved, sell/swap): the order's list of `filters/_list.html.twig`
+  (members only, like the levels) - "Default order" (the page's own: recently added, A-Z on the solved page) /
   Easiest first / Hardest first. Client-side in `collection_filter_controller.js#sort` (reorders the item nodes,
   independent of the filters); items carry `data-difficulty-score` next to `data-difficulty-tier` (empty = not rated
   yet, also on an item a turbo stream re-rendered without insights). The score rides on `GetPuzzleListInsights`.

@@ -139,7 +139,6 @@ puzzle_waiting_for_approval: "Recently added puzzle waiting for administrator re
 puzzle_img_alt: "%puzzle% - puzzle image"
 back_to: "Back to"
 back_to_top: "Back to top"
-total_found: "Total found: %count%"
 loading: "Loading"
 any: "Any"
 all_pieces: "All"
@@ -340,7 +339,6 @@ filters:
     show_results: "{0}No results to show|{1}Show 1 result|]1,Inf[Show %count% results"
     filter_by: "Filter by"
     pieces_placeholder: "- Pieces -"
-    manufacturer_placeholder: "- Manufacturer -"
     less_than: "Less than %count%"
     more_than: "More than %count%"
     text_search_placeholder: "Puzzle name or code..."
@@ -351,7 +349,6 @@ filters:
     own_range: "Or your own range"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
-    no_puzzle_matches_filters: "No puzzles match the specified filters"
     only_relax: "Relax puzzles only"
     date_range: "Date range"
     date_from: "From"
@@ -4697,10 +4694,6 @@ sell_swap_list:
         normal: "Normal"
         not_so_good: "Not So Good"
         missing_pieces: "Missing Pieces"
-    filter:
-        all_types: "All Types"
-        min_price: "Min Price"
-        max_price: "Max Price"
     add:
         title: "Add to Sell/Swap List"
         button: "Add to Sell/Swap List"
@@ -11030,7 +11023,6 @@ participants_sheet_people:
     counter_round_paid: "%count% paid"
 collection_tools:
     filter:
-        all: "All"
         at_home: "At home"
         by_my_fields: "Filter by my fields"
         lent_label: "At home or lent out"

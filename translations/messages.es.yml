@@ -136,7 +136,6 @@ loading_place:
 "puzzle_waiting_for_approval": "Puzzle añadido recientemente, pendiente de revisión por un administrador. Puede tardar un poco, pero hacemos todo lo posible: gracias por tu paciencia."
 "puzzle_img_alt": "%puzzle% - imagen del puzzle"
 "back_to_top": "Volver arriba"
-"total_found": "Total encontrado: %count%"
 "loading": "Cargando"
 "any": "Cualquiera"
 "all_pieces": "Todas"
@@ -313,7 +312,6 @@ loading_place:
   "show_results": "{0}No hay resultados|{1}Ver 1 resultado|]1,Inf[Ver %count% resultados"
   "filter_by": "Filtrar por"
   "pieces_placeholder": "- Piezas -"
-  "manufacturer_placeholder": "- Fabricante -"
   "less_than": "Menos de %count%"
   "more_than": "Más de %count%"
   "text_search_placeholder": "Nombre del puzzle o código..."
@@ -324,7 +322,6 @@ loading_place:
   own_range: "O tu propio rango"
   "only_available": "Solo disponibles para préstamo"
   "only_with_time": "Solo con tiempo ingresado"
-  "no_puzzle_matches_filters": "Ningún puzzle coincide con los filtros especificados"
   "only_relax": "Solo puzzles relajados"
   "date_range": "Rango de fechas"
   "date_from": "Desde"
@@ -4052,10 +4049,6 @@ badges:
     "normal": "Normal"
     "not_so_good": "No Tan Bueno"
     "missing_pieces": "Piezas Faltantes"
-  "filter":
-    "all_types": "Todos los Tipos"
-    "min_price": "Precio Mín"
-    "max_price": "Precio Máx"
   "add":
     "title": "Añadir a Lista de Venta/Intercambio"
     "button": "Añadir a Lista de Venta/Intercambio"
@@ -10715,7 +10708,6 @@ collection_tools:
         ean: "EAN"
     filter:
         by_my_fields: "Filtrar por mis campos"
-        all: "Todos"
         solved_label: "Resuelto o no"
         solved: "Resueltos"
         not_solved: "Sin resolver"

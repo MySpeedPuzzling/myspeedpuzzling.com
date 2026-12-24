@@ -13,8 +13,6 @@ and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
   (`FilterPill::chosen()`) it is two buttons side by side in one frame: the words open it again, the × takes the choice away.
-- Nothing to filter, no filters: a list or a chart with nothing in it shows none, unless one that is on took it all away.
-- In a card the place gets `filter-place--card`: the row slides to the card's edges, not past them.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
 ## "Filters": every filter once
@@ -27,7 +25,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. It stays where it opened while the chosen pill moves to the
   front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
-  another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first.
+  another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first. A panel that would end
+  below the screen moves the page up.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away.
 - A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form
@@ -63,3 +62,19 @@ Where every filter of a list is for members (an event's participants), everybody
 (`locked: true`). It opens the members-only window. Colours that mean something else, like the rounds of an event, are not pills
 of this kind and keep their look. A yes/no filter that everybody has stands beside the locked pill (`free`: "My pairs only" on a
 puzzle's times).
+
+## A list filtered in the browser
+
+A collection, the wishlist, solved and unsolved puzzles and a sell/swap list are all in the page and filtered there
+(`filters/_list.html.twig`, `collection_filter_controller.js`): the same row, sheet, count and order, `script` in place of the
+Live actions.
+
+- The fields in the sheet hold what is chosen, the pills only show it (`assets/list_filter_pills.js`). A pill that is off is in
+  the page, each state of one that is on is a `<template>` with its words from the server. The script fills in names and numbers.
+- **A filter that cannot take anything away is not there** (`Value\ListChoices`): one brand gives no brand, nothing lent out no
+  "Lent out", and with none at all there is no "Filters" either. Lending one from its menu brings the filter. The search and
+  the order stay. Up to three puzzles there is nothing above the list.
+- The address keeps the filters and what was typed (`history.replaceState()` with Turbo's own state), so Back brings them. A
+  value the page does not have is ignored. The order of a collection is remembered in the browser as before, elsewhere it is
+  in the address.
+- `_list_nothing_found.html.twig` says why nothing is left: the filters, what was typed, or both.

@@ -113,12 +113,13 @@ final class ArtistFilterSurfacesTest extends WebTestCase
         self::assertGreaterThan(0, $others->count());
         self::assertSame('[]', $others->first()->attr('data-artists'));
 
-        // The select is there from the first paint (shown by the script it pushed the list down), without an artist hidden
-        self::assertCount(1, $crawler->filter('[data-collection-filter-target="artistWrapper"]:not([hidden]) select[data-collection-filter-target="artist"]'));
+        // Offered while a puzzle names an artist, not at all without one
+        self::assertCount(1, $crawler->filter('.filter-bar > [data-filter-pill="artist"]:not([hidden])'));
+        self::assertCount(1, $crawler->filter('[data-filter-part="artist"]:not([hidden]) select[data-collection-filter-target="artist"]'));
 
         self::linkArtists(PuzzleFixture::PUZZLE_4000, []);
         $crawler = $client->request('GET', '/en/wish-list/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(1, $crawler->filter('[data-collection-filter-target="artistWrapper"][hidden]'));
+        self::assertCount(0, $crawler->filter('[data-filter-pill="artist"], [data-filter-part="artist"]'));
     }
 
     public function testTheMarketplaceFiltersByArtist(): void

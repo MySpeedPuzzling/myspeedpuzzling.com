@@ -212,8 +212,8 @@ As built (details in STATUS.md "P5 as built"):
   filter does not offer (unknown, no puzzle, only secret ones) is dropped on the deferred render.
 - **Puzzle lists** (collections, wishlist, sell/swap, solved, unsolved - client-side `collection_filter_controller.js`):
   each item's `data-artists` (`[{id, name}]`, `[]` for none, absent on stream re-renders = never hidden) from the lists'
-  one batch `GetPuzzleListInsights` (no statement more, masked for a secret puzzle); the select
-  (`_artist_filter_client.html.twig`) appears once an item names an artist; the text filter matches artist names
+  one batch `GetPuzzleListInsights` (no statement more, masked for a secret puzzle); the filter
+  (`filters/_list.html.twig`) is offered once some of the puzzles, not all, are by one artist (`ListChoices`); the text filter matches artist names
   (`PuzzleArtists::searchLines()` appended to `data-search`).
 - **Marketplace**: prop `artist`, options `GetMarketplaceListings::getArtistsWithActiveListings()` (artists of published
   listings, a secret picture's never), shown only when there are some; an artist not among them is dropped.

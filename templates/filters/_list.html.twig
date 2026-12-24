@@ -1,0 +1,151 @@
+{#
+    The search, the filters, the count and the order of a list that is all in the page and filtered in the browser: a
+    collection, the wishlist, solved and unsolved puzzles, a sell/swap list (docs/design-system/filters.md "A list filtered in
+    the browser"). Stands inside `data-controller="collection-filter"`, above the rows; what the list says when nothing is left
+    is _list_nothing_found.html.twig. Only for a list worth filtering: the page asks for more than three puzzles.
+
+    A filter is in the page only while it can take something away (`offered`), and none at all gives no row of pills. The fields
+    stand in the sheet and are what counts; the pills show them (assets/list_filter_pills.js).
+
+    Inputs:
+      - items, insights (puzzle_insights), with_difficulty (insights_with_difficulty)
+      - unit ('puzzles'|'offers')
+      - choices (list<{key, icon, label, words, target, param, offered}>): one of a few. `label` and `words` (value: words) are
+        translated, `target` is one of collection_filter_controller.js, `param` its name in the address
+      - wishlist (null|WishlistAvailability): what of a wishlist can be bought or borrowed, yes or no each
+      - price (null|bool): a list with prices, whether they differ
+      - sorts (array<string, string>): '' = the page's own order, first. Translated; empty = no order to choose
+#}
+{%- set unit = unit|default('puzzles') -%}
+{%- set choices = choices|default([]) -%}
+{%- set price = price ?? null -%}
+{%- set wishlist = wishlist|default(null) -%}
+{%- set count = items|length -%}
+{%- set switches = wishlist is null ? [] : [
+    {key: 'offers', icon: 'offer', label: 'wishlist_availability.filter.offers', value: 'offers', puzzles: wishlist.puzzlesOnMarketplace},
+    {key: 'ships', icon: 'ship', label: 'wishlist_availability.filter.ships_to_me', value: 'shipsToMe', puzzles: wishlist.viewerHasCountry ? wishlist.puzzlesShippedToViewer : 0},
+    {key: 'favorites', icon: 'fav', label: 'wishlist_availability.filter.favorites', value: 'favorites', puzzles: wishlist.isOwnList ? items|filter(item => wishlist.lendableOwnersCount(item.puzzleId) > 0)|length : 0},
+]|filter(switch => switch.puzzles > 0 and switch.puzzles < count) -%}
+{%- set can = list_choices(items, insights, with_difficulty) -%}
+{%- set sheet_id = 'list-filters' -%}
+
+{%- set pills = [] -%}
+{%- set states = [] -%}
+{%- set hidden = [] -%}
+{%- for entry in [
+    {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces', offered: can.pieces, there: true},
+    {key: 'brand', icon: 'brand', label: 'forms.brand', offered: can.brand, there: true},
+    {key: 'artist', icon: 'artist', label: 'artists.filter.label', offered: can.artist, there: can.artist},
+    {key: 'price', icon: 'price', label: 'marketplace.filter.price', offered: price, there: price is not null},
+    {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label', offered: can.difficulty, there: with_difficulty},
+]|filter(entry => entry.there) -%}
+    {%- set pills = pills|merge([list_filter_opens(entry.key, entry.icon, entry.label)]) -%}
+    {%- set states = states|merge(list_filter_states(entry.key)) -%}
+    {%- if not entry.offered %}{% set hidden = hidden|merge([entry.key]) %}{% endif -%}
+{%- endfor -%}
+{%- for choice in choices -%}
+    {%- set pills = pills|merge([list_filter_choices(choice.key, choice.icon, choice.label)]) -%}
+    {%- for value, words in choice.words %}{% set states = states|merge([list_filter_choice(choice.key, choice.icon, words, value ~ '')]) %}{% endfor -%}
+    {%- if not choice.offered %}{% set hidden = hidden|merge([choice.key]) %}{% endif -%}
+{%- endfor -%}
+{%- for switch in switches -%}
+    {%- set pills = pills|merge([list_filter_switch(switch.key, switch.icon, switch.label, false)]) -%}
+    {%- set states = states|merge([list_filter_switch(switch.key, switch.icon, switch.label, true)]) -%}
+{%- endfor -%}
+
+{%- set count_key = unit == 'offers' ? 'marketplace.offers_count' : 'brand_directory.puzzles_count' -%}
+<div class="filter-place filter-place--script mb-3" data-controller="filter-sheet" data-collection-filter-target="place" data-action="list-filter-pills:drawn->filter-sheet#redrawn">
+    {{ include('filters/_search.html.twig', {
+        id: 'list-search',
+        value: '',
+        placeholder: 'filters.text_search_placeholder'|trans,
+        attributes: {'data-collection-filter-target': 'search', 'data-action': 'input->collection-filter#typed'},
+    }, with_context = false) }}
+
+    <div class="filter-row">
+        {{ include('filters/_bar.html.twig', {pills: pills, states: states, hidden: hidden, script: 'collection-filter', sheet: sheet_id}, with_context = false) }}
+
+        <div class="filter-row-end">
+            <div class="filter-count ls-list" role="status" data-collection-filter-target="visibleCount" data-filter-words="{{ browser_translation(count_key)|json_encode }}">
+                {{- count_key|trans({'%count%': count, '%formatted_count%': count|plain_number}) -}}
+            </div>
+            <button type="button" class="filter-clear d-lg-none" data-action="collection-filter#clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {% if sorts|default([]) is not empty %}
+                {% set lines = [] %}
+                {% for value, words in sorts %}
+                    {% set lines = lines|merge([{
+                        label: words,
+                        chosen: value is same as(''),
+                        attributes: {'data-action': 'collection-filter#sort', 'data-collection-filter-target': 'sortChoice', 'data-sort': value},
+                    }]) %}
+                {% endfor %}
+                {{ include('filters/_sort.html.twig', {chosen: sorts|first, choices: lines, id: 'list-sort'}, with_context = false) }}
+            {% endif %}
+        </div>
+    </div>
+
+    {% set parts %}
+        {% set field %}
+            {{ include('_pieces_filter_client.html.twig', with_context = false) }}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field, hidden: not can.pieces}, with_context = false) }}
+
+        {% for choice in choices %}
+            {% set field %}
+                {{ include('filters/_choices.html.twig', {
+                    id_prefix: 'list-' ~ choice.key,
+                    current: '',
+                    choices: choice.words,
+                    attributes: {'data-collection-filter-target': choice.target, 'data-filter-of': choice.key, 'data-url-param': choice.param, 'data-action': 'change->collection-filter#filter'},
+                }, with_context = false) }}
+            {% endset %}
+            {{ include('filters/_part.html.twig', {key: choice.key, icon: choice.icon, label: choice.label, field: field, hidden: not choice.offered}, with_context = false) }}
+        {% endfor %}
+
+        {% if price is not null %}
+            {% set field %}
+                <div class="filter-range">
+                    {% for side, target in {from: 'priceMin', to: 'priceMax'} %}
+                        <input type="number" class="form-control" min="0" step="0.01" inputmode="decimal" data-collection-filter-target="{{ target }}" data-action="change->collection-filter#filter" placeholder="{{ ('pieces_filter.' ~ side)|trans }}" aria-label="{{ 'marketplace.filter.price'|trans }}: {{ ('pieces_filter.' ~ side)|trans }}">
+                        {% if loop.first %}<span aria-hidden="true">–</span>{% endif %}
+                    {% endfor %}
+                </div>
+            {% endset %}
+            {{ include('filters/_part.html.twig', {key: 'price', icon: 'price', label: 'marketplace.filter.price'|trans, field: field, hidden: not price}, with_context = false) }}
+        {% endif %}
+
+        {% if with_difficulty %}
+            {% set field %}{{ include('_difficulty_filter_chips.html.twig', with_context = false) }}{% endset %}
+            {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field, hidden: not can.difficulty}, with_context = false) }}
+        {% endif %}
+
+        {# Their options come from the cards (collection_filter_controller.js) #}
+        {% for line in [{key: 'brand', label: 'forms.brand', target: 'manufacturer', offered: can.brand}, {key: 'artist', label: 'artists.filter.label', target: 'artist', offered: can.artist}] %}
+            {% if line.key == 'brand' or line.offered %}
+                {% set field %}
+                    <select class="form-select" data-collection-filter-target="{{ line.target }}" data-action="change->collection-filter#filter" aria-label="{{ line.label|trans }}">
+                        <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                    </select>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: line.key, icon: line.key, label: line.label|trans, line: true, field: field, hidden: not line.offered}, with_context = false) }}
+            {% endif %}
+        {% endfor %}
+
+        {% for switch in switches %}
+            {{ include('filters/_part.html.twig', {key: switch.key, icon: switch.icon, label: switch.label|trans, switch: {
+                id: 'list-' ~ switch.key,
+                on: false,
+                attributes: {value: switch.value, 'data-collection-filter-target': 'availability', 'data-filter-of': switch.key, 'data-action': 'change->collection-filter#filter'},
+            }}, with_context = false) }}
+        {% endfor %}
+    {% endset %}
+    {{ include('filters/_sheet.html.twig', {
+        id: sheet_id,
+        parts: parts,
+        show: (unit == 'offers' ? 'marketplace.filter.show_results' : 'puzzle_search.filters.show_results')|trans({'%count%': count}),
+        show_words: browser_translation(unit == 'offers' ? 'marketplace.filter.show_results' : 'puzzle_search.filters.show_results'),
+        clear: 'clearFilters',
+        script: 'collection-filter',
+        is_filtered: false,
+    }, with_context = false) }}
+</div>

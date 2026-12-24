@@ -133,7 +133,6 @@ loading_place:
 "puzzle_waiting_for_approval": "Kürzlich hinzugefügtes Puzzle wartet auf die Prüfung durch einen Administrator. Das kann eine Weile dauern, aber wir tun unser Bestes - vielen Dank für deine Geduld."
 "puzzle_img_alt": "%puzzle% - Puzzlebild"
 "back_to_top": "Nach oben"
-"total_found": "Insgesamt gefunden: %count%"
 "loading": "Lädt"
 "any": "Beliebig"
 "all_pieces": "Alle"
@@ -311,7 +310,6 @@ loading_place:
   "show_results": "{0}Keine Ergebnisse gefunden|{1}1 Ergebnis anzeigen|]1,Inf[%count% Ergebnisse anzeigen"
   "filter_by": "Filtern nach"
   "pieces_placeholder": "- Teile -"
-  "manufacturer_placeholder": "- Hersteller -"
   "less_than": "Weniger als %count%"
   "more_than": "Mehr als %count%"
   "text_search_placeholder": "Puzzle-Name oder Code..."
@@ -322,7 +320,6 @@ loading_place:
   own_range: "Oder ein eigener Bereich"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"
-  "no_puzzle_matches_filters": "Keine Puzzles entsprechen den angegebenen Filtern"
   "only_relax": "Nur Relax-Puzzles"
   "date_range": "Zeitraum"
   "date_from": "Von"
@@ -4050,10 +4047,6 @@ badges:
     "normal": "Normal"
     "not_so_good": "Nicht so gut"
     "missing_pieces": "Fehlende Teile"
-  "filter":
-    "all_types": "Alle Typen"
-    "min_price": "Min. Preis"
-    "max_price": "Max. Preis"
   "add":
     "title": "Zur Verkauf/Tausch-Liste hinzufügen"
     "button": "Zur Verkauf/Tausch-Liste hinzufügen"
@@ -10705,7 +10698,6 @@ participants_sheet_people:
 # (docs/features/collections/home-collection/README.md "Owner tools")
 collection_tools:
     filter:
-        all: "Alle"
         at_home: "Zu Hause"
         by_my_fields: "Nach meinen Feldern filtern"
         lent_label: "Zu Hause oder verliehen"

@@ -2,7 +2,8 @@
     One of a few choices, open in its part of the sheet (_part.html.twig): the first takes the filter away.
 
     Inputs:
-      - id_prefix (string), model (string): the Live property it writes
+      - id_prefix (string), model (string): the Live property it writes, or `attributes` (array<string, null|string>) of each field
+        where a script reads them
       - current (string): '' = any
       - choices (array<string, string>): value: words, translated
       - any (bool): false where one of the choices always holds: no "Any" then
@@ -10,7 +11,7 @@
 <div class="d-flex flex-wrap align-items-center">
     {% for value, words in (any ?? true) ? {'': 'filters.any'|trans} + choices : choices %}
         <div class="form-check form-option form-check-inline mb-0">
-            <input type="radio" class="form-check-input" id="{{ id_prefix }}-{{ value is empty ? 'any' : value }}" name="{{ id_prefix }}" value="{{ value }}" data-model="{{ model }}"{{ current == value ? ' checked' }}>
+            <input type="radio" class="form-check-input" id="{{ id_prefix }}-{{ value is empty ? 'any' : value }}" name="{{ id_prefix }}" value="{{ value }}"{% if attributes is defined %}{% for name, attribute in attributes|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}"{% endif %}{{ current == value ? ' checked' }}>
             <label class="form-option-label" for="{{ id_prefix }}-{{ value is empty ? 'any' : value }}">{{ words }}</label>
         </div>
     {% endfor %}

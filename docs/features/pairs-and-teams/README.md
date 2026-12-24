@@ -227,7 +227,8 @@ guest in that one result. The player can also leave by editing the result (any r
   then the other co-puzzlers (`my_co_puzzlers`, fetched once per page), then everybody from
   `player_search_autocomplete?format=co-puzzler`. Guests and the player themselves are never offered.
 - **Cards show every member**: names on the manage page wrap (`text-break`), never `text-truncate` - a cut-off
-  list hid who is in a big team.
+  list hid who is in a big team. The unclaimed people of an imported event team have no name: "Anna, +2"
+  (`event-results-import/README.md`, "Display").
 - **Archive**: `puzzling_team_archive (team, player)`; `GetCoPuzzlers` flags `archived` per viewer, the
   manage page folds them under "Archived". `PuzzlingTeamResolver::resolve(..., usedByPlayerId:)` deletes the
   archive row inside the lookup statement.

@@ -184,6 +184,56 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testPairsAndTeamsCountsTheUnclaimedSpotsInTheTeamAndShowsNobodyWithoutAName(): void
+    {
+        [$pals] = $this->seed();
+        $timeId = $pals->id->toString();
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_REGULAR));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame('4 puzzlers', $this->membersOfPuzzlePals());
+
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ', +2', $this->membersOfPuzzlePals());
+
+        // Nobody to rename or link among those without an account
+        $guests = $this->browser->request('GET', '/en/pairs-and-teams?show=guests');
+        self::assertResponseIsSuccessful();
+        self::assertNotContains('', $guests->filter('[data-testid="guest-name"]')->each(static fn (Crawler $name): string => trim($name->text())));
+        self::assertCount(0, $guests->filter('[data-guest-key^="a:"]'));
+    }
+
+    /**
+     * The people nobody has claimed yet have no name and no code: the add form's picker offers none of them (it would put
+     * an empty place into its sentences and save a smaller team), while the result keeps their spots - no edit reaches it
+     */
+    public function testTheUnclaimedSpotsAreNobodyToPickAndTheResultKeepsThem(): void
+    {
+        [$pals] = $this->seed();
+        $timeId = $pals->id->toString();
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_REGULAR));
+        $snapshot = $this->database()->fetchOne('SELECT team::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', '/en/my-co-puzzlers.json');
+        self::assertResponseIsSuccessful();
+        /** @var array{teams: list<array{name: null|string, members: list<string>}>, people: list<array{key: string, label: string}>} $payload */
+        $payload = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertNotContains('', array_map(trim(...), array_column($payload['people'], 'label')));
+        // The picker sees by the three keys it knows nobody for that the team is not whole
+        $members = array_column($payload['teams'], 'members', 'name')['Puzzle Pals'] ?? [];
+        self::assertCount(3, $members);
+        self::assertSame([], array_intersect($members, array_column($payload['people'], 'key')));
+
+        // Saving is refused before anything is read from the form, the spots stay as they were
+        $this->browser->request('POST', '/en/edit-time/' . $timeId, ['group_players' => []]);
+        self::assertResponseRedirects();
+        self::assertStringContainsString($timeId, (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame($snapshot, $this->database()->fetchOne('SELECT team::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertSame(3, $this->anonymousCount($timeId));
+    }
+
     public function testEditAndDeleteOfAnImportedResultLeadToRemoveFromMyProfile(): void
     {
         [$pals] = $this->seed();
@@ -366,6 +416,16 @@ final class EventResultClaimControllersTest extends WebTestCase
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Puzzle Pals', 3600),
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Corner Crew', 3000),
         ];
+    }
+
+    private function membersOfPuzzlePals(): string
+    {
+        $crawler = $this->browser->request('GET', '/en/pairs-and-teams?show=teams');
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('.pairs-and-teams-card')->reduce(static fn (Crawler $card): bool => trim($card->filter('[data-testid="team-title"]')->text()) === 'Puzzle Pals');
+        self::assertCount(1, $card);
+
+        return trim($card->filter('[data-testid="team-members"]')->text());
     }
 
     /** The window is as high as what is in it, and its button, outside the form, sends the form of its body */

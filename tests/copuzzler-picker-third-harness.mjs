@@ -39,7 +39,8 @@ const person = (code, label) => ({ key: `code:${code.toLowerCase()}`, value: `#$
 const TOM = person('TOM', 'Tom %new%');
 const EVA = person('EVA', 'Eva');
 const JAN = person('JAN', 'Jan');
-globalThis.fetch = window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ teams: [], people: structuredClone([TOM, EVA, JAN]) }) });
+let teams = [];
+globalThis.fetch = window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ teams, people: structuredClone([TOM, EVA, JAN]) }) });
 
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { default: CopuzzlerPickerController } = await import('../assets/controllers/copuzzler_picker_controller.js');
@@ -218,6 +219,24 @@ const scenarios = {
         await closed();
 
         return facts();
+    },
+    // Six teams, the most frequent one with somebody the suggestions do not know (an unclaimed spot of an imported result)
+    async teamsOffered() {
+        const team = (id, count, members) => ({ id, name: null, size: members.length + 1, count, together: count, last: null, score: 1, archived: false, members });
+        teams = [
+            team('short', 9, [TOM.key, EVA.key, 'a:1']),
+            team('fourth', 4, [TOM.key, EVA.key]),
+            team('first', 7, [TOM.key, JAN.key]),
+            team('fifth', 3, [EVA.key, JAN.key]),
+            team('second', 6, [TOM.key, EVA.key, JAN.key]),
+            team('third', 5, [JAN.key, TOM.key]),
+        ];
+        await mount();
+        press('[data-mode="team"]');
+        await until(() => $('[data-team-id]') !== null);
+        teams = [];
+
+        return { offered: [...document.querySelectorAll('.copuzzler-option--team')].map((button) => button.dataset.teamId) };
     },
     async several() {
         const search = await pairWithTomThenTyped('Aunt Zoe, Uncle Bob');

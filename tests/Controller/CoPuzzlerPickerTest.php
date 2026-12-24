@@ -415,6 +415,26 @@ SQL,
         self::assertFalse($people[0]['guest']);
     }
 
+    /**
+     * The picker puts the label into its sentences ("In a team, Tom stays and %new% joins") - never an empty place
+     */
+    public function testAPlayerWithoutANameIsTheirCodeInThePicker(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $browser->request('GET', '/en/my-co-puzzlers.json');
+        /** @var array{people: list<array<string, mixed>>} $payload */
+        $payload = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('#PLAYER1', array_column($payload['people'], 'label', 'key')[PlayerFixture::PLAYER_REGULAR] ?? null);
+
+        $browser->request('GET', '/en/player-search-autocomplete/?format=co-puzzler&query=%23player1');
+        /** @var list<array<string, mixed>> $found */
+        $found = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('#PLAYER1', array_column($found, 'label', 'key')[PlayerFixture::PLAYER_REGULAR] ?? null);
+    }
+
     private function pickerClient(string $playerId): KernelBrowser
     {
         $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', true);

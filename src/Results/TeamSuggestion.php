@@ -19,7 +19,7 @@ readonly final class TeamSuggestion
         public int $resultsTogether,
         public null|DateTimeImmutable $lastTogetherAt,
         public float $score,
-        /** @var list<string> Member keys of everybody but the viewer - see PersonSuggestion::$key */
+        /** @var list<string> Member keys of everybody but the viewer - see PersonSuggestion::$key; the unclaimed people of an imported event team are no PersonSuggestion */
         public array $memberKeys,
         // The viewer keeps it out of their shortcuts (PuzzlingTeamArchive)
         public bool $archived = false,

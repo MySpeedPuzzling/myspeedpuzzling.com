@@ -1,5 +1,10 @@
 {% set team = row.team %}
-{% set member_names = row.members|map(member => member.label)|join(', ') %}
+{# The people of an imported event team nobody has claimed yet have no name: "Anna, +2", with nobody known "4 puzzlers" - as
+   on the team's own page (_members.html.twig) and in the event's results (_anonymous_puzzlers.html.twig) #}
+{% set unclaimed_count = team.memberKeys|length - row.members|length %}
+{% set member_names = row.members is empty
+    ? 'puzzling_team.anonymous_puzzlers'|trans({'%count%': team.size})
+    : row.members|map(member => member.label)|join(', ') ~ (unclaimed_count > 0 ? ', +' ~ unclaimed_count) %}
 {# The team page's back button returns to this list (docs/features/return-url.md) #}
 {% set team_page = path('puzzling_team_detail', {
     teamId: team.teamId,

@@ -42,6 +42,12 @@ final class CoPuzzlerPickerThirdPersonScriptTest extends TestCase
         self::assertFalse($facts['several']['open']);
     }
 
+    /** The next one moves up: as many teams as ever, in their order */
+    public function testATeamWithAnUnclaimedSpotIsNotOffered(): void
+    {
+        self::assertSame(['offered' => ['first', 'second', 'third', 'fourth']], $this->facts(['teamsOffered'])['teamsOffered']);
+    }
+
     /**
      * @param list<string> $scenarios
      * @return array<string, array<string, mixed>>

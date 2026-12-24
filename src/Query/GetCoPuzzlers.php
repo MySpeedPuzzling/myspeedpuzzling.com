@@ -149,9 +149,18 @@ SQL;
             ];
             $teams[$teamId]['members'][] = $key;
 
+            $label = PlayerDisplayName::orNull($row['player_name'], $row['player_code']) ?? (string) $row['guest_name'];
+
+            // Somebody of an imported event team nobody has claimed yet (docs/features/event-results-import/README.md
+            // "Anonymous slots"): no name, no code - nobody to pick, rename or link. Their key stays in the team, which
+            // tells its readers that it has more people than they know
+            if (trim($label) === '') {
+                continue;
+            }
+
             $people[$key] ??= [
                 'value' => $row['player_code'] !== null ? '#' . strtoupper($row['player_code']) : (string) $row['guest_name'],
-                'label' => PlayerDisplayName::orNull($row['player_name'], $row['player_code']) ?? (string) $row['guest_name'],
+                'label' => $label,
                 'playerId' => $row['player_id'],
                 'code' => $row['player_code'] !== null ? strtoupper($row['player_code']) : null,
                 'country' => $row['player_country'],

@@ -175,6 +175,7 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/online_rounds/links_qr_sheet.html.twig' => 10,
         'templates/online_rounds/watch.html.twig' => 1,
         'templates/online_stage_watch/page.html.twig' => 1,
+        'templates/online_broadcast_watch/page.html.twig' => 1, // the dark page's first paint, as the stage watch's
         'templates/standing/embed_not_found.html.twig' => 2,
     ];
 

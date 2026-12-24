@@ -14,6 +14,25 @@ import { drawStageResults, stageResults } from './stage_results.js';
 import { renderLivePreview, wallRefs } from './stage_scenes_host.js';
 import { STRIP_LAYER } from './compete_video.js';
 
+/**
+ * The program's slide (ProgramPicture `onAir`): an empty alt, hidden (`data-pending`, online_program.scss) until its
+ * picture has loaded - a slide that fails, or is still loading, leaves the frame's calm background, never a broken icon
+ */
+export function pendingUntilLoaded(img) {
+    img.alt = '';
+
+    if (img.complete && img.naturalWidth > 0) {
+        return img;
+    }
+
+    img.dataset.pending = '';
+    img.addEventListener('load', () => {
+        delete img.dataset.pending;
+    });
+
+    return img;
+}
+
 /** A seat as a host's camera, everything else as it is - the answer is never changed */
 export function programStage(stage) {
     if (stage === null || typeof stage !== 'object') {
@@ -47,9 +66,12 @@ export class ProgramPicture {
      * @param {function(string): string} options.t
      * @param {object} options.people          PeopleDirectory (names, the wall's video ids)
      * @param {function(): void} [options.onDrawn]   after every drawing (the overlays follow)
+     * @param {boolean} [options.onAir]        the program page itself (what goes to the stream): a slide shows only once
+     *                                         loaded, with an empty alt - never a broken picture or its words
      */
-    constructor({ box, t, people, onDrawn = () => {} }) {
+    constructor({ box, t, people, onDrawn = () => {}, onAir = false }) {
         this.previewTarget = box;
+        this.onAir = onAir;
         this.t = t;
         this.people = people;
         this.onDrawn = onDrawn;
@@ -185,7 +207,12 @@ export class ProgramPicture {
 
         if (main.kind === 'slide') {
             const img = slidePicture(document, main.slide.url);
-            img.alt = this.t('slide');
+
+            if (this.onAir) {
+                pendingUntilLoaded(img);
+            } else {
+                img.alt = this.t('slide');
+            }
 
             return [img];
         }

@@ -48,13 +48,20 @@
             </p>
         {% endif %}
         {%- set show_registration = status == 'next' and event.registrationLink -%}
-        {% if item.resultsUrl or item.analyticsStudioUrl or item.addTimeUrl or item.watchUrl or show_registration %}
+        {% if item.resultsUrl or item.analyticsStudioUrl or item.addTimeUrl or item.watchUrl or item.broadcastWatchUrl or show_registration %}
             <p class="ev-round-links">
                 {#- The studio's watch page (docs/features/online-competitions/): live video on, a public page -#}
                 {% if item.watchUrl %}
                     <a href="{{ item.watchUrl }}" data-round-watch-live>
                         {%- if status == 'live' %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_rounds.watch.title'|trans -}}
+                    </a>
+                {% endif %}
+                {#- The organiser's YouTube stream (venue-parts.md §3 "As built: B"), next to "Watch live" when both exist -#}
+                {% if item.broadcastWatchUrl %}
+                    <a href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
+                        {%- if status == 'live' and not item.watchUrl %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
+                        {{ 'online_broadcast_watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {% if item.resultsUrl %}

@@ -64,6 +64,8 @@
                      act: path('online_broadcast_act', {competitionId: competition_id}),
                      presence: path('online_stage_act', {competitionId: competition_id}),
                      people: path('online_live_people', {roundId: day.firstRound.id.toString}),
+                     programLink: path('online_broadcast_program_link', {competitionId: competition_id}),
+                     youtube: path('online_broadcast_youtube', {competitionId: competition_id}),
                  }|json_encode|e('html_attr') }}"
                  data-online-broadcast-day-value="{{ day.scope }}"
                  data-online-broadcast-video-value="{{ video ? 'true' : 'false' }}"
@@ -118,6 +120,44 @@
                     </section>
 
                     <aside class="online-stage-side">
+                        {#- The program page for OBS: its link shown once, how many pages have it open, whose cameras may show #}
+                        <section class="mb-3" aria-labelledby="online-broadcast-program-title">
+                            <h2 class="h6" id="online-broadcast-program-title">{{ 'online_broadcast.program.title'|trans }}</h2>
+                            <p class="small mb-2">{{ 'online_broadcast.program.help'|trans }}</p>
+                            <p class="small mb-2" data-online-broadcast-target="programStatus"></p>
+                            <div data-online-broadcast-target="programLinkBox" hidden>
+                                <div class="input-group input-group-sm mb-1">
+                                    <input type="text" class="form-control" readonly aria-label="{{ 'online_broadcast.program.title'|trans }}" data-online-broadcast-target="programLink">
+                                    <button type="button" class="btn btn-outline-secondary" data-online-broadcast-target="programCopy" data-action="online-broadcast#copyProgramLink">{{ 'online_broadcast.program.copy'|trans }}</button>
+                                </div>
+                                <p class="small mb-2">{{ 'online_broadcast.program.shown_once'|trans }}</p>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary mb-2" data-online-broadcast-target="programMake" data-action="online-broadcast#newProgramLink">{{ 'online_broadcast.program.make'|trans }}</button>
+                            <p class="small mb-1" data-online-broadcast-target="programConnected"></p>
+                            <p class="small mb-0" data-online-broadcast-target="programCameras"></p>
+                        </section>
+
+                        {#- The organiser's YouTube stream (a watch link, never a stream key): it makes "Watch the broadcast" exist #}
+                        <section class="mb-3" aria-labelledby="online-broadcast-youtube-title">
+                            <h2 class="h6" id="online-broadcast-youtube-title">{{ 'online_broadcast.youtube.title'|trans }}</h2>
+                            <p class="small mb-1">{{ 'online_broadcast.youtube.help'|trans }}</p>
+                            <p class="small text-muted mb-2">{{ 'online_broadcast.youtube.embedding'|trans }}</p>
+                            <form class="mb-2" data-action="submit->online-broadcast#saveYoutube" novalidate>
+                                <label class="visually-hidden" for="online-broadcast-youtube">{{ 'online_broadcast.youtube.label'|trans }}</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="url" class="form-control" id="online-broadcast-youtube" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" data-online-broadcast-target="youtubeInput">
+                                    <button type="submit" class="btn btn-outline-secondary">{{ 'online_broadcast.youtube.save'|trans }}</button>
+                                </div>
+                            </form>
+                            <p class="small mb-1" data-online-broadcast-target="youtubeStatus"></p>
+                            <div data-online-broadcast-target="youtubeLinks" hidden>
+                                <div class="d-flex flex-wrap gap-3 align-items-center">
+                                    <a class="small" href="#" target="_blank" rel="noopener" data-online-broadcast-target="youtubeWatch">{{ 'online_broadcast.youtube.open_watch'|trans }}</a>
+                                    <button type="button" class="btn btn-link btn-sm p-0" data-action="online-broadcast#removeYoutube">{{ 'online_broadcast.youtube.remove'|trans }}</button>
+                                </div>
+                            </div>
+                        </section>
+
                         <section aria-labelledby="online-broadcast-overlays-title">
                             <h2 class="h6" id="online-broadcast-overlays-title">{{ 'online_broadcast.overlays.title'|trans }}</h2>
                             <p class="small mb-2">{{ 'online_broadcast.overlays.help'|trans }}</p>

@@ -64,6 +64,8 @@ final class NativeSnapshotCacheTest extends WebTestCase
         'native/auth_callback.html.twig' => 'the https callback page of the social sign-in in the system browser (a sign-in that did not reach the app), never a WebView',
         'oauth2/consent.html.twig' => 'a third-party app\'s OAuth consent in that app\'s browser',
         'sandbox/gate.html.twig' => 'the sandbox\'s entry gate before the site, no Turbo; the apps open production',
+        'online_program/page.html.twig' => 'the Broadcast\'s program page for an OBS browser source, no Turbo; never opened in the apps',
+        'online_program/gone.html.twig' => 'the program page\'s 404 for OBS, no Turbo; never opened in the apps',
     ];
 
     public function testEveryLayoutTheAppsVisitCarriesTheCacheControlMeta(): void

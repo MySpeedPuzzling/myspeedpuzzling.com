@@ -1876,14 +1876,14 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `?round=` = that round's day) - the event's hosts only (`COMPETITION_EDIT` + `ONLINE_ROUNDS_MANAGE`), `no-store`,
   `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`; quiet for announcement modals, no pull-to-refresh in the
   apps, the old flash box (`OLD_LOOK_ROUTES`). Tabs "Stage" | "Broadcast". The way in: "Open the Broadcast" on the
-  Online timing card's Broadcast row while the switch is on (`_stage_card.html.twig`; the Stage's own tab follows in B2). **While the event's "Broadcast" switch is off
+  Online timing card's Broadcast row while the switch is on (`_stage_card.html.twig`) and, since B2, the Stage's own second tab (shown while the switch is on). **While the event's "Broadcast" switch is off
   the page is one notice** linking the switch (`online_links#online-stage-card`) and every act is refused 409
   `broadcast_off`. The studio page `online_studio` stays as it is in B1: it is still the hosts' only way into the public
-  "Watch live" meeting until S replaces it; B2 makes it a 302 to this page.
+  "Watch live" meeting until S replaces it; since B2 it is a 302 to this page while the switch is on, else to the Stage.
 - **State** `online_broadcast_state` = `BroadcastHostView`: the broadcast row's preview (`OnlineStageView::preview(…,
   Broadcast)`), its own `version`, the chosen `scene`, `live`, the day's slide deck (the Stage's one deck, read-only here:
   added and ordered on the Stage tab), `overlays`, `clock` (the round now, `ofOnlineRound()`), `results` (Results / Live
-  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - B2 moves the program to `forProgram()`),
+  scenes and the results strip), `wall` (Live: `LoungeWall::forHosts()` - the program's own is `forProgram()`, B2),
   `suggested`, `screenTaken`, `me.sharing`, and the **line-up**: the Stage's hosts on air and standing guests, each with
   `hidden`.
 - **Acts** `online_broadcast_act`: the Broadcast's StageActs through `SetOnlineStage` with `kind: broadcast` and the
@@ -1908,6 +1908,88 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   the picker, a beat to the Stage's act with its own device id (`msp:broadcast:device`, StagePresence `screen`), then the
   Broadcast's `share`; Stop or the page going = `left` for that device only. Pure parts:
   `tests/online-broadcast-harness.mjs`.
+
+**B2 - the program page for OBS, "Watch the broadcast", the consent line (2026-12-24).**
+- **The link**: "Make the link" on the director page's "Program for OBS" card (`online_broadcast_program_link`, POST,
+  the event's hosts, StageHostApi write) = `RegenerateProgramToken` with a new `BroadcastLinkToken` (43 characters
+  base64url; only its hash is stored). The answer carries `programUrl` once (`no-store`, `?lang=` the director's
+  language) - the director state only says `hasLink`. A new link or "Broadcast" off (`OnlineStageSettingsController`)
+  kills the old one at once: its pages 404 and its participant is deleted from every day's hall
+  (`ProgramKeys::removeOf()` → `RemoveFromLiveVideo` with the day's scope, never `everybody`).
+- **The page** `online_program` (`/program/{token}`, locale-free, `?lang=`, `?day=`) - stateless firewall, no session,
+  no cookie, no analytics, `private, no-store`, `noindex`, `Referrer-Policy: same-origin`; 1920 × 1080, transparent,
+  nothing but the picture and the overlays (`online_program.js` → `assets/online/program_page.js`, the director's
+  `ProgramPicture` + `OverlayLayer`; never an operator text). A 404 anywhere (a new link, Broadcast off, a draft) =
+  the page leaves the hall and goes blank (`data-gone`). Rate limit `online_program` 180/min per link (`ProgramApi`).
+- **Its reads**: `/state` (`ProgramState`) = `forPublic(…, Broadcast)` + `voices` + overlays + clock + results (top 10,
+  ids only) + `wall`; `/people` = `OnlinePeople::forProgram()` - only whom the answer may show, public forms (a private
+  player under the event's name, no card, no following); `/key` (POST) = `LiveVideoKeys::program()`: a hidden viewer in
+  the hall, one participant per link (`s:` + 16 hex of the link's hash, recorded as a member so it can be deleted),
+  hearing exactly `voices`, valid until the day's last round + 1 h, at most 6 h. **Its signal**: the hosts' topic
+  (`stage.signal`, `broadcastChanged()` now forgets the shared answer first) and the day's stopwatch topics; any message
+  = one read (debounced, jittered), else a poll every 10 s; each read with `?page=` beats "Program pages open: N" on
+  the director's card (`ProgramKeys::connected()`, 25 s).
+- **Who is heard** (`OnlineStageView` broadcast `voices`): while on air only - the Stage's hosts on air and its guests
+  standing, each not hidden from the Broadcast, and the seats on air; exact ids, never `*` (`<audio autoplay>` per
+  voice, each asked for with `setSubscribed(true)` - the page receives only what it asks for; OBS needs "Control audio
+  via OBS"). **Off air the program shows one calm frame** (coordinator 12-24): `ProgramState` sends no stage, voices,
+  results or wall, only `offAir {name, logo}`; `OverlayLayer` (`offAirFrame()`) draws "Starting soon" while that overlay
+  is on, else the event's logo, the event's name under both - never the slide, Results or a camera the director left on.
+  The director's preview keeps showing the chosen scene (it passes no `offAir`); `/people` names nobody off air. Harness
+  scenario "the program off air", `OnlineProgramEndpointsTest::testOffAirTheProgramShowsOnlyTheNeutralFrame`. A slide on
+  the program has an empty alt and stays hidden until its picture loaded (`pendingUntilLoaded()`, `onAir`): a failing or
+  loading slide leaves the calm background, never a broken icon or its words. The name
+  pill's tile rule is a class there (`is-named`), not `:has()`.
+- **The Live wall on the program** = `LoungeWall::forProgram()` with `GetBroadcastWallConsents`: only a participant of
+  the round whose `consent.given` carries `broadcast: true` and was both received and stamped on the phone after the
+  switch went on (`broadcastEnabledAt`), and nobody the camera films withdrew their media consent or has a live video
+  ban (a take-out is one) - in a pair/team round every member of the entry's team in that round, not only the one whose
+  phone agreed (`GetBroadcastWallConsentsTest`). The director's preview keeps `forHosts()` and the card says "Puzzle cameras the program may show: N of M".
+- **The consent line** (`compete/_consent_text.html.twig` `consent_video_broadcast`, the welcome's summary
+  `consent_summary_broadcast`): shown while the event's Broadcast is on (`broadcast_line`, fixed at the page's load -
+  `data-compete-broadcast-line-value`). The phone stores with the agreement whether its card carried the line
+  (`saveConsent(…, broadcast)` / `loadConsentBroadcast()`; a pair/team round: `progress.teamConsentBroadcast`) and
+  `consent.given` says `{broadcast: true}` only then (`consentData()`, compete_flow.js): an agreement from before the
+  line, carried into a later round, never puts anybody on the wall. **Not asked again** (Jan, 12-24): whoever agreed on
+  a card without the line competes on as before and simply stays off the wall; only agreements on cards shown after the
+  switch, carrying the line, count (a new pair/team round or a new device shows a new card). The server stores the data
+  as sent and counts only `broadcast: true` later than the switch. Harness scenario "the broadcast line".
+- **"Watch the broadcast"** `online_broadcast_watch` (`/en/online-competitions/{id}/broadcast/watch`, cs
+  `…/vysilani/sledovat`, `?day=`): the organiser's own YouTube stream beside our live results (under them on a phone),
+  in the stage watch's dark frame (`online_watch` entry, `_online-broadcast-watch.scss`). **It exists only while the
+  Broadcast is on and has a YouTube link** (`BroadcastWatchGate`: visibility as the stage watch - a draft for its
+  editors only, `DraftNotVisible` - then `broadcastEnabled` + `YoutubeVideoId`; "Allow spectators" decides nothing
+  here); else the closed page with 404. **Performance first**: the first answer is YouTube's still
+  (`i.ytimg.com/vi/<id>/hqdefault.jpg`, preconnected), a Play button, the round's clock and the results in HTML - no
+  iframe, no YouTube script before a tap; then `youtube-nocookie.com/embed/<id>?autoplay=1&playsinline=1&rel=0`
+  (`online_broadcast_watch_controller.js`; `sandbox="allow-scripts allow-same-origin allow-presentation"`,
+  `referrerpolicy="strict-origin-when-cross-origin"`). The results fold says "ahead of the video" (YouTube runs 10-30 s behind).
+  `no-store`, `noindex`, `Referrer-Policy: strict-origin-when-cross-origin`. State `online_broadcast_watch_state`
+  (`BroadcastWatchState`: `video`, `round {name, clock}`, `results` = `StageWatchState::results()` with
+  `OnlinePeople::forStageWatch()` names - blocks either way, a private player under the organiser's name; signed out
+  one shared answer per day + video, 2 s, the board's generation; limiter `online_watch_people_ip`), read on the day's
+  stopwatch topics, every 15 s and when shown again; a 404 = the page says the broadcast ended and drops the player.
+  **No site-wide CSP exists** (only the embeds' own), so design §6.4's `frame-src` step has nothing to extend. The
+  gate follows §6.4 (Broadcast on + link; Jan's "only as long as there is broadcast to an external source", design §4.4
+  fixed to match 12-24). **The event page** (`_round.html.twig`, `_round_results_inline.html.twig`) links it per round
+  as "Watch the broadcast" (`data-round-watch-broadcast`, its day's `?day=`) next to "Watch live" when both exist: a
+  public page, a round with online timing, until a while after it (`RoundsTimelineBuilder::stillWatchable()`), riding
+  on GetEditionRounds' rounds statement (`broadcast_youtube_url`, `OnlineWatchLinkTest`, the draft canary).
+- **The director's YouTube card** (aside, after "Program for OBS"): `online_broadcast_youtube` POST `{url}` (`""` =
+  remove) → `ChangeBroadcastYoutubeLink` (StageLock; 409 `broadcast_off`; 422 `not_youtube`) - any YouTube shape
+  (watch, youtu.be, live, embed, shorts) is kept as one plain watch link (`OnlineStageSettings::youtubeStream()`, the
+  link stays when Broadcast goes off); the answer and the director state's `youtube {url, watchUrl}`. The card says to
+  allow embedding in the stream's YouTube settings (`online_broadcast.youtube.embedding`) - a real check is a TODO.
+- **The ways in**: the Stage's second tab "Broadcast" (only while the switch is on, `online_stage/page.html.twig`);
+  `online_studio` → 302 to `online_broadcast` while it is on, else `online_stage`; the old `online_watch` → the stage
+  watch while spectators are allowed (`?obs=1` kept), else "Watch the broadcast" when it exists (never for `?obs=1`),
+  else 404.
+- **Privacy policy** (`LEGAL_TEXTS_V2`, `UPDATED_ON` 2026-12-24): the online section's YouTube bullet (the stream is the
+  organiser's, the camera only after the line, the player only after a tap, the still from YouTube's image server) and
+  its closing sentence (only the organiser's broadcast can reach YouTube).
+- Tests: `OnlineProgramEndpointsTest`, `OnlineBroadcastWatchTest`, `YoutubeVideoIdTest`, `DraftCanaryTest`,
+  `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `HtmlEscapingCanaryTest` (`BroadcastWatchScene`),
+  `OnlineTokenRedactorTest` (`/program/<token>` in every shape), `RealtimeKitRequestsCarryNothingOfOursTest`.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * (OnlinePeople, AdvanceCamera), so the page draws neither - and one missing from the list would say why.
  *
  * The stage's Live scene shows the same wall (venue-parts.md §3 "As built: Live"): forViewer() for a phone, forHosts()
- * for the hosts' preview.
+ * for the hosts' preview, forProgram() for the Broadcast's program page (stricter: only whose camera may be broadcast).
  *
  * Typed source references, like every "who is shown" list (venue-parts.md §3 "Keep the door open").
  */
@@ -161,5 +161,27 @@ final readonly class LoungeWall
         }
 
         return $finished;
+    }
+
+    /**
+     * The Broadcast's program page (venue-parts.md §3 "As built: B", design stage-and-broadcast.md §4.2, §7): the hosts'
+     * wall (forHosts(): the round's own rule, AdvanceCamera keeps a camera off) and of it only whose camera may be
+     * broadcast - `$mayBeShown` from GetBroadcastWallConsents (the round's consent given with the broadcast line after the
+     * switch, no withdrawn media consent, no ban or take-out). The program has no viewer, so no block hides anybody here,
+     * as on the public results; a private player's camera may show, their name never (OnlinePeople::forProgram())
+     *
+     * @param array<string, true> $mayBeShown participant id (lower case) => may be shown
+     * @return list<array{kind: string, id: string}>
+     */
+    public function forProgram(CompetitionRound $round, null|OnlineRound $settings, array $mayBeShown): array
+    {
+        if ($mayBeShown === []) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->forHosts($round, $settings),
+            static fn (array $ref): bool => isset($mayBeShown[strtolower($ref['id'])]),
+        ));
     }
 }

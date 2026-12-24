@@ -78,8 +78,9 @@ const ICON_FONT_KEY_PREFIXES = [
 // (participants and organisers of an online round only - the install precache was a silent no-op before toolkit C2
 // fixed it, so this keeps everyday visitors downloading only `app`), and `analytics_studio` (the commentators' per-round
 // page - docs/features/competitions-management/analytics-studio.md), and `standing_embed` (a standing inside an <iframe> on
-// an organiser's website - real events L3), and `puzzled_story` (the Puzzled 2026 story, opened by its owner a few times a year).
-const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story'];
+// an organiser's website - real events L3), and `puzzled_story` (the Puzzled 2026 story, opened by its owner a few times a year), and `online_program` (the
+// Broadcast's program page for OBS - one or two devices of an event's organiser).
+const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program'];
 
 // Patterns that should never be cached (network-only)
 const NETWORK_ONLY_PATHS = [

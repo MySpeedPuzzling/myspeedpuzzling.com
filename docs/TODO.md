@@ -166,13 +166,20 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Stage foundation A0: a Stage and a Broadcast per day, the three switches, the stage meeting's keys (2026-12-24, venue-parts.md §3 "As built: A0")
 - [x] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brought them back on the Broadcast's director page `online_broadcast` (2026-12-24, §3 "As built: B")
 - [x] "Allow spectators" on the Online timing card does what it says: "Watch the stage" (2026-12-24, venue-parts.md §3 "As built: S")
-- [ ] The Stage page's second tab still says "Public broadcast" and links `online_studio` (the public "Watch live" meeting until S; B2 makes it a 302 to the Broadcast) - B2 names it "Broadcast" and links `online_broadcast` together with the redirect, shown only while the switch is on (design stage-and-broadcast.md §4.2); until then "Open the Broadcast" on the Online timing card is the way in
+- [x] The Stage page's second tab says "Broadcast" and links `online_broadcast`, shown only while the switch is on; `online_studio` is a 302 to it (2026-12-24, §3 "As built: B" B2)
 - [ ] Cleanup after "Watch the stage" (§3 "As built: S"), not before 28 Feb 2027: remove the studio's old watch page
   (`online_rounds/watch.html.twig`, `watch_texts`, `watch_unavailable`, `online_watch_controller.js`,
   `OnlineWatchController::youtubeLink()`), `OnlineWatchTokenController` (404 `watch_moved`) and point the compete page's
   "Watch live" straight at `online_stage_watch` (today through the 302)
 - [x] A guest's Thank you / Leave / round start: deleted from the public stage meeting by the server too (2026-12-24, `StageMeetingRemoval`, §3 "As built: S")
 - [ ] Two paired devices of one guest on the stage both publish with the same `p:` id into the stage meeting - decide which one does (§3 "As built: S")
+- [x] The phones' consent line sends `broadcast: true` - the program's Live wall shows who agreed with the line on the card (2026-12-24, §3 "As built: B" B2)
+- [ ] Jan: the privacy policy's new YouTube bullet and closing line of the online section (LEGAL_TEXTS_V2, `UPDATED_ON` 2026-12-24)
+- [x] "Watch the broadcast": YouTube's still + Play, the player only after a tap, only while the Broadcast is on with a link (2026-12-24, §3 "As built: B" B2)
+- [ ] "Watch the broadcast" inline playback in both apps (YouTube's player in Hotwire Native's WebView) - not walked yet
+- [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved
+- [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
+- [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"

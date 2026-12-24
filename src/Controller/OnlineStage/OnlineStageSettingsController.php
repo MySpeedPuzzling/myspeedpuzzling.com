@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller\OnlineStage;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\Broadcast\ProgramKeys;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
@@ -25,7 +27,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * switches turned on or off (`switch` = spectators | broadcast | screen_share, `on`), the others as they are -
  * ChangeOnlineStageSettings. The event's
  * hosts (ONLINE_ROUNDS_MANAGE = COMPETITION_EDIT), drafts too. A stateless CSRF token; an expired one changes nothing and
- * says so. After the commit every day's stage pages read again (StageSignal). Always a 303 back to the card.
+ * says so. After the commit every day's stage pages read again (StageSignal); "Broadcast" off takes the program link's
+ * participant out of the event's halls (ProgramKeys::removeOf() - the link itself is forgotten by the handler). Always a
+ * 303 back to the card.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineStageSettingsController extends AbstractController
@@ -39,6 +43,8 @@ final class OnlineStageSettingsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly StageDays $stageDays,
         private readonly StageSignal $stageSignal,
+        private readonly OnlineStageSettingsRepository $settingsRepository,
+        private readonly ProgramKeys $programKeys,
     ) {
     }
 
@@ -76,7 +82,13 @@ final class OnlineStageSettingsController extends AbstractController
             return $this->redirect($backUrl, Response::HTTP_SEE_OTHER);
         }
 
-        $this->messageBus->dispatch(new ChangeOnlineStageSettings($competitionId, $playerId, $switch, $request->request->getBoolean('on')));
+        $on = $request->request->getBoolean('on');
+        $programTokenHash = $switch === StageSwitch::Broadcast && $on === false ? $this->settingsRepository->ofCompetition($competitionId)?->programTokenHash : null;
+        $this->messageBus->dispatch(new ChangeOnlineStageSettings($competitionId, $playerId, $switch, $on));
+
+        if ($programTokenHash !== null) {
+            $this->programKeys->removeOf($competitionId, $programTokenHash);
+        }
 
         foreach ($this->stageDays->allOf($competitionId) as $day) {
             $this->stageSignal->changed($day);

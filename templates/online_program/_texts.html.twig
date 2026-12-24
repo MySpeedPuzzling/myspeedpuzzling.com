@@ -1,0 +1,12 @@
+{#- The words drawn into the program's picture (assets/online/program_page.js) - one JSON object, in the link's language.
+    Never a connection word or an error: nothing of ours in a stream -#}
+{{- {
+    results: 'compete.stage.results'|trans,
+    no_results: 'compete.stage.no_results'|trans,
+    break: 'compete.stage.break'|trans,
+    on_air: 'compete.stage.on_air'|trans,
+    slide: 'compete.stage.slide'|trans,
+    host_away: 'compete.stage.host_away'|trans,
+    soon: 'online_broadcast.overlays.soon_card'|trans,
+    extra_time: 'extra_time.tag'|trans,
+}|json_encode|raw -}}

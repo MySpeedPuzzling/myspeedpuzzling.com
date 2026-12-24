@@ -106,6 +106,16 @@ class OnlineStageSettings
         $this->changed($by, $now);
     }
 
+    /**
+     * The organiser's YouTube stream - a plain watch link (YoutubeVideoId::watchUrl()) or null; it makes "Watch the
+     * broadcast" exist while the Broadcast is on. Kept when the Broadcast goes off: turned on again, the page is back
+     */
+    public function youtubeStream(null|string $watchUrl, null|Player $by, DateTimeImmutable $now): void
+    {
+        $this->youtubeUrl = $watchUrl;
+        $this->changed($by, $now);
+    }
+
     private function forgetProgramToken(): void
     {
         $this->programTokenHash = null;

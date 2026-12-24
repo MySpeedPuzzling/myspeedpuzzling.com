@@ -2361,8 +2361,35 @@ export function loadConsent(storage, participantId) {
     return read(storage, CONSENT_PREFIX + participantId)?.consent === true;
 }
 
-export function saveConsent(storage, participantId, atMs) {
-    return write(storage, CONSENT_PREFIX + participantId, { consent: true, atMs });
+/**
+ * @param {boolean} [broadcast] the card agreed to had the Broadcast's line on it (consentData())
+ */
+export function saveConsent(storage, participantId, atMs, broadcast = false) {
+    return write(storage, CONSENT_PREFIX + participantId, broadcast ? { consent: true, atMs, broadcast: true } : { consent: true, atMs });
+}
+
+/**
+ * The person's agreement was given on a card with the Broadcast's line (venue-parts.md §3 "As built: B")
+ */
+export function loadConsentBroadcast(storage, participantId) {
+    return read(storage, CONSENT_PREFIX + participantId)?.broadcast === true;
+}
+
+/**
+ * The data of `consent.given` (venue-parts.md §3 "As built: B"): `{broadcast: true}` only when the agreement that counts
+ * for this round (photosAgreed(): the person's own, or for a pair/team round the one given for the team) was given on a
+ * card that carried the Broadcast's line - the program's Live wall shows a camera only then (GetBroadcastWallConsents).
+ * An agreement from before the line, carried into a later round, never says so: nobody is on the broadcast without having
+ * read it.
+ *
+ * @param {object|null} state
+ * @param {boolean} consentBroadcast loadConsentBroadcast()
+ * @param {object|null} progress loadProgress() - `teamConsentBroadcast` for the team's agreement
+ */
+export function consentData(state, consentBroadcast, progress) {
+    const broadcast = isTeamRound(state) ? progress?.teamConsentBroadcast === true : consentBroadcast === true;
+
+    return broadcast ? { broadcast: true } : {};
 }
 
 /**
@@ -2427,6 +2454,11 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.teamConsent = stored.teamConsent === undefined
             ? stored.consentSent === true && stored.ready === true
             : (typeof stored.teamConsent === 'string' || stored.teamConsent === true) && stored.teamConsent;
+        // The team's agreement was given with the Broadcast's line on the card (consentData()) - only then a key
+        if (stored.teamConsentBroadcast === true) {
+            progress.teamConsentBroadcast = true;
+        }
+
         progress.ready = stored.ready === true;
         progress.takenOver = stored.takenOver === true;
         progress.emptyMat = stored.emptyMat === true;

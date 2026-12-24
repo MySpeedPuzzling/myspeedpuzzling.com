@@ -38,6 +38,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class LiveVideoKeys
 {
+    // The program page's key (design stage-and-broadcast.md §6.3): the day's last round end + 1 h, at most 6 h
+    public const int PROGRAM_AFTER_LAST_ROUND_SECONDS = 3600;
+    public const int PROGRAM_KEY_MAX_SECONDS = 6 * 3600;
+
     public function __construct(
         private LiveVideoSettings $settings,
         private RealtimeKitKeys $realtimeKitKeys,
@@ -278,15 +282,40 @@ final readonly class LiveVideoKeys
      * The program page for OBS: a hidden viewer **in the hall**, hearing exactly `$voices` - the Stage's list (hosts and
      * guests standing) and the seats on air, never the hall's list (that would hand it the Lounge's open microphones).
      * A hall key can receive every camera there: the program page obeys AdvanceCamera, bans and the wall rule itself
-     * (venue-parts.md §3 "As built: A0", PR B2 limits the key's life)
+     * (venue-parts.md §3 "As built: B"). So its life is short and its participant known: one id per program link
+     * (programIdentity(): `s:` + a hash of the link's stored hash - never the link), recorded as the hall's member like a
+     * host's, so Regenerate and "Broadcast" off delete it at RealtimeKit (ProgramKeys::removeOf()); every key until the day's
+     * last round ended + PROGRAM_AFTER_LAST_ROUND_SECONDS, at most PROGRAM_KEY_MAX_SECONDS from now
      *
      * @param list<string> $voices exact ids - never `*`
      *
      * @throws RealtimeKitRequestFailed
      */
-    public function program(CompetitionRound $round, array $voices): LiveVideoKey
+    public function program(CompetitionRound $round, array $voices, string $tokenHash, DateTimeImmutable $lastRoundEndsAt): LiveVideoKey
     {
-        return $this->realtimeKitKeys->viewer($round, LiveVideoScope::hall($round), self::exactVoices($voices));
+        $now = $this->clock->now();
+        $until = max(
+            $now->getTimestamp() + RealtimeKitKeys::KEY_MIN_SECONDS,
+            min($now->getTimestamp() + self::PROGRAM_KEY_MAX_SECONDS, $lastRoundEndsAt->getTimestamp() + self::PROGRAM_AFTER_LAST_ROUND_SECONDS),
+        );
+
+        return $this->realtimeKitKeys->key(
+            $round,
+            LiveVideoScope::hall($round),
+            self::programIdentity($tokenHash),
+            LiveVideoRole::Viewer,
+            self::exactVoices($voices),
+            expiresOn: $now->setTimestamp($until),
+        );
+    }
+
+    /**
+     * The program page's id in the halls of its event for one program link - a viewer's `s:` + 16 hex, like every other
+     * id in the hall, derived from the link's stored hash, so the old link's participant is known when it is replaced
+     */
+    public static function programIdentity(string $tokenHash): string
+    {
+        return LiveVideoIdentity::viewer(substr(hash('sha256', 'program|' . $tokenHash), 0, 16));
     }
 
     /**

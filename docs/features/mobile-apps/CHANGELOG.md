@@ -33,6 +33,9 @@ configuration, which already reaches every installed version.
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
+- The bundled path configuration knows the Broadcast's program page for OBS (`/program/…`): its address carries a secret, so
+  no link menu. OBS opens it, not the apps; the server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
 - The bundled path configuration knows the address of a puzzler's pairs and teams on
   the personal link. The server's rules bring it to every installed version; no page looks different *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §9

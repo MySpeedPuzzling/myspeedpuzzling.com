@@ -150,6 +150,7 @@ final readonly class NativeSnapshotPolicy
         'online_live' => 'a live online round',
         'online_watch' => 'a live online round',
         'online_stage_watch' => 'a live online stage',
+        'online_broadcast_watch' => 'a live broadcast and its results',
         'live_results_event' => 'live result entry',
         'live_results_scan' => 'live result entry',
         'competitor_list' => 'live competition state',

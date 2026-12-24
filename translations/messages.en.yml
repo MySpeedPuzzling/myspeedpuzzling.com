@@ -4004,9 +4004,9 @@ privacy_policy:
             <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The others see you under the name you are entered with in the event, as in the official results, with your country and profile picture; a tap on your name also shows them your rating and level. With a private profile they see nothing from your profile, only that name and the country the organisers entered. If you make your profile private while you are connected, the others see the change within about a minute, without you joining again; the same goes for the lounge. The names come from our own servers; the live video runs through Cloudflare (section 13). <strong>We do not give your name to Cloudflare.</strong> It gets a random number for you, the picture and the sound while the call lasts, and, as with every connection, your IP address. The video page also sends it statistics about the call: the quality of the connection, and information about your device and browser. The names of your cameras, microphones and speakers are not sent to Cloudflare. We delete the record of your number at Cloudflare from seven days after the end of the event on, as soon as nobody is in the video room any more. Cloudflare keeps data about past calls with that number, such as the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. If you watch the studio on the event's watch page, your browser connects to Cloudflare too. Cloudflare then gets your IP address and statistics about the call, with a random number made for that visit. We do not store that number, so we cannot connect it to you, and we do not delete it at Cloudflare. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
             <li><strong>Lounge</strong>, where the participants of an online event can meet while they are not solving: you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. The hosts can mute anybody, turn a camera off and remove a person from the lounge. If an organiser takes somebody out for the rest of the event, we keep with the event who it was, which organiser did it and when; if it was about your account, the record is deleted with your account. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, the others see only the name you are entered with here too, in the lounge and in its chat.</li>
             <li><strong>Messages:</strong> the organisers can write to everybody in the event or to you alone, and you can write to the organisers, also while you solve. What you write to them is seen only by the organisers and the MySpeedPuzzling team, with the moment you sent it. In the lounge's chat you can delete your own message during the event and report somebody else's. The organisers deal with reports; a reported message can also go to MySpeedPuzzling's administrators, who keep a copy of its text with the records of moderation (section 18). We store the messages on our own servers and delete them 30 days after they were written; the text of a message you delete yourself is kept until then too, so that a report about it can still be dealt with. If you delete your account, we delete the messages you wrote at once. The organisers' log of what they did in the lounge, for example whom they muted or removed, and the record of who had a camera on there are also deleted after 30 days.</li>
-            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).[[/timelapse]]</li>
+            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. If the organiser allows spectators, anyone can watch the stage (the hosts and the guests on it, never the camera over your puzzle) on its watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).[[/timelapse]]</li>
             <li><strong>Unofficial results and giveaways:</strong> if you could not take part in a round, you can send the organisers your time afterwards, or they enter it for you. If they accept it, the round's results page shows it below the official results, with your name and time; a photo or a note you send with it is seen only by the organisers and the MySpeedPuzzling team. If they do not accept it, we delete the photo. When the organisers draw prizes among the people of the event, the results page and the event's page show the winners' names and what they won. We do not ask you for a postal address for that. With a private profile, a time you sent yourself is shown there as “Hidden Puzzler”, and only the organisers see your name with it. A time the organisers entered for you and a prize you won are shown as in the official results: only with the name you are entered with, without a link to your profile.</li>
-            <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
+            <li><strong>YouTube:</strong> an organiser can stream the event's broadcast (our program page, which their own software sends on) to their own YouTube channel, and our “Watch the broadcast” page then plays that stream. Such a stream, and its recording on YouTube, are the organiser's own, under YouTube's terms. The camera over your puzzle can be shown in it only after you agreed on a consent card that said so; a guest or commentator on air is shown and heard. On “Watch the broadcast”, the page loads the video's still picture from YouTube's image server as soon as it opens, before any tap (and connects to that server beforehand, to show it faster), so that server sees your IP address; YouTube's player, with its scripts and cookies, loads only after you tap “Play the broadcast”.</li>
             <li><strong>How long we keep it:</strong> see the table below. The official results stay. The photos belong to your entry in the competition. If you delete your account and the entry stays in the event (section 21), its photos are kept for these periods, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it. The photos of an entry you added yourself without official results are deleted with your account at once.[[timelapse]] Your time-lapses are not kept that long: when you delete your account, we delete their pictures and videos at once. The same goes for a solve in advance: its pictures, its video, your note and the name you asked with; only an official result stays. The time-lapses and recordings of a pair or team belong to its captain's entry: they are deleted with the captain's account, and a time the organisers accepted stays for the others.[[/timelapse]]</li>
             <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round, the results (also unofficial ones and the winners of giveaways) and the organisers' log, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR). [[timelapse]]For the time-lapse and a solve in advance, your consent (Art. 6(1)(a) GDPR), which you give on the competition page, apart from the photos; you can withdraw it at any time, by turning the switch off again before the round starts or by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, and we then delete your time-lapse pictures and video; a solve in advance may then not be accepted. Letting others watch it is your own choice, which you can take back at any time. [[/timelapse]]For the lounge, its chat, messages to the organisers and a time you send them, providing a feature you choose to use (Art. 6(1)(b) GDPR). For adding your result and its photo to your profile, providing that feature (Art. 6(1)(b) GDPR), as for your other results.</li>
         </ul>
@@ -4033,7 +4033,7 @@ privacy_policy:
             </tbody>
         </table>
         </div>
-        <p>The photos[[timelapse]], the time-lapses[[/timelapse]] and the live video go to no company other than Cloudflare and our hosting provider, which process them on our behalf (sections 13 and 15); only the studio can reach YouTube, when the organiser broadcasts it. The other photos on MySpeedPuzzling stay with our hosting provider (section 13).</p>
+        <p>The photos[[timelapse]], the time-lapses[[/timelapse]] and the live video go to no company other than Cloudflare and our hosting provider, which process them on our behalf (sections 13 and 15); only the organiser's broadcast can reach YouTube, when the organiser streams it there; we record none of it. The other photos on MySpeedPuzzling stay with our hosting provider (section 13).</p>
         <h2>23. Other data we process</h2>
         <h3 class="h5">Private messages</h3>
         <ul>
@@ -12167,6 +12167,7 @@ compete:
         consent_title: "Photos of your puzzle"
         consent_summary_photos: "This page takes photos of your puzzle as evidence for your time. Only the organisers and the MySpeedPuzzling team look at them - except, if you take part signed in, the finish photo you choose to show on your profile."
         consent_summary_video: "If the organiser turns on live video, the organisers and everybody taking part in the event that day may see your puzzle camera. Your live camera is not recorded."
+        consent_summary_broadcast: "The organiser's broadcast may show the camera over your puzzle, and they may stream it to YouTube."
         consent_summary_how_long: "The photos are deleted 12 months after they were taken at the latest (the small ones after 30 days). A finish photo on your profile stays until you remove it."
         consent_details: "What exactly is collected"
         consent_continue: "I understand - continue"
@@ -12175,6 +12176,7 @@ compete:
         consent_finish: "a full photo and the 5 seconds before and after it each time you tap Finished - or raise your hands, when the organiser uses finish detection"
         consent_who: "Only the organisers of this competition and the MySpeedPuzzling team look at them - except the finish photo on your profile (below). A storage provider working for us keeps them (privacy policy, section 13)."
         consent_video: "If the organiser turns on live video, your puzzle camera goes live through Cloudflare and is not recorded. The organisers watch it - and everybody taking part in the event that day may see it too: our page shows it to them only if the organiser allows it, but nothing technically prevents it."
+        consent_video_broadcast: "This event is also broadcast: the camera over your puzzle may be shown in it. We record nothing; the organiser may stream the broadcast to YouTube, which can keep a recording."
         consent_how_long: "The small photos are deleted 30 days after they were taken, the others 12 months after they were taken. The photo on your profile stays until you remove it."
         consent_withdraw: "You can object by writing to %email% - we then assess it and, if your objection prevails, delete your photos."
         consent_privacy: "How we handle this data: privacy policy, section 22"
@@ -26962,6 +26964,21 @@ extra_time:
     desk_unmark: "Remove the extra time mark"
     desk_none: "No extra time"
 online_broadcast:
+    program:
+        title: "Program for OBS"
+        help: "Add this link to OBS as a browser source, 1920 × 1080, and stream to YouTube from OBS. We record nothing and stream nothing."
+        no_link: "No link yet."
+        has_link: "The link is made. It is shown only once: if it is lost, make a new one."
+        make: "Make the link"
+        make_new: "Make a new link"
+        confirm_new: "Make a new link? The old one stops working at once, so OBS needs the new one."
+        shown_once: "Shown only now - copy it into OBS."
+        copy: "Copy"
+        copied: "Copied"
+        connected: "Program pages open: %count%"
+        cameras: "Puzzle cameras the program may show: %count% of %total% (only who agreed after you turned the broadcast on)"
+        page_title: "Program"
+        gone_title: "This program link no longer works"
     title: "Broadcast"
     tabs_label: "Stage and broadcast"
     off:
@@ -26998,6 +27015,18 @@ online_broadcast:
         logo: "Event logo"
         soon: "\"Starting soon\" card"
         soon_card: "Starting soon"
+    youtube:
+        title: "YouTube stream"
+        help: "Paste the link of your YouTube live stream. While it is here, the event has a public “Watch the broadcast” page that plays it beside the live results. Never paste a stream key."
+        embedding: "Allow embedding in the stream's YouTube settings, or it won't play here."
+        label: "YouTube link"
+        save: "Save"
+        remove: "Remove the link"
+        none: "No link: there is no public broadcast page."
+        set: "Saved: the public broadcast page plays this stream."
+        open_watch: "Open “Watch the broadcast”"
+        confirm_remove: "Remove the YouTube link? The public broadcast page goes away at once."
+        not_youtube: "This is not a link to a YouTube video. Copy the link of the live stream from YouTube."
 online_stage_watch:
     title: "Watch the stage"
     meta_description: "Watch %event% live: the hosts and the guests on the stage, with the live results."
@@ -27039,3 +27068,15 @@ online_stage_watch:
         no_video_text: "This event runs without live video, so there's no stage to watch. The results appear on the event's page."
         open_event: "Go to the event"
     no_script: "This page needs JavaScript to show the stage."
+online_broadcast_watch:
+    title: "Watch the broadcast"
+    meta_description: "Watch %event% live on the organiser's stream, with the live results."
+    play: "Play the broadcast"
+    player_title: "The organiser's broadcast on YouTube"
+    gone: "The broadcast has ended, or the organiser took its link away."
+    results:
+        title: "Live results"
+        ahead: "Our results can be ahead of the video."
+    closed:
+        title: "No broadcast to watch"
+        text: "This event has no broadcast to watch right now. The results appear on the event's page."

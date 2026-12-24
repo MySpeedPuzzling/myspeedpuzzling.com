@@ -40,6 +40,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   (venue-parts.md §5) - the venue's URLs carry none -
  *   and the one its check-in form posts (the same kind of secret, before the check-in is made); the door's QR key in its
  *   cookie and in the address, and the remembered device's signed check-in (venue.md §3 "As built: the door");
+ * - every program link's token of the Broadcast (`/program/<token>`, venue-parts.md §3 "As built: B": whoever has it
+ *   watches the event's puzzle cameras), also on the routes `online_program*` from the request;
  * - every venue door key as a query parameter (`?k=` / `&k=` / a query string starting with `k=`, 22 characters), on any
  *   address and without a request - the QR code's address is `/play/{slug}?k=<key>`.
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
@@ -74,6 +76,9 @@ final readonly class OnlineTokenRedactor
      */
     private const string DOOR_KEY_PATTERN = '/(^|[?&]|%(?:25)?3F|%(?:25)?26)(k(?:=|%(?:25)?3D))([1-9A-HJ-NP-Za-km-z]{22})(?![1-9A-HJ-NP-Za-km-z])/i';
 
+    /** The Broadcast's program link (BroadcastLinkToken: 43 characters of base64url) - from 16 on, as the account links */
+    private const string PROGRAM_TOKEN_SHAPE = '[A-Za-z0-9_-]{16,}';
+
     /** A slash, JSON-escaped or URL-encoded - also encoded twice (a `return=` inside a `return=`) */
     private const string ACCOUNT_SLASH = '(?:\\\\?/|%(?:25)?2F)';
 
@@ -103,6 +108,10 @@ final readonly class OnlineTokenRedactor
 
         if (self::mayHoldADoorKey($text)) {
             $text = (string) preg_replace(self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED, $text);
+        }
+
+        if (self::mayHoldAProgramPath($text)) {
+            $text = (string) preg_replace(self::programPattern(), '$1' . self::REDACTED, $text);
         }
 
         if (self::mayHoldAGalleryPath($text)) {
@@ -185,6 +194,10 @@ final readonly class OnlineTokenRedactor
                 $tokens = [...$tokens, ...$keyMatches[3]];
             }
 
+            if (self::mayHoldAProgramPath($value) && preg_match_all(self::programPattern(), $value, $programMatches) !== false) {
+                $tokens = [...$tokens, ...$programMatches[2]];
+            }
+
             if (self::mayHoldALinkPath($value) && preg_match_all(self::pattern(), $value, $matches) !== false) {
                 $tokens = [...$tokens, ...array_filter($matches[2], OnlineToken::looksValid(...))];
             }
@@ -229,6 +242,10 @@ final readonly class OnlineTokenRedactor
         $token = $request->attributes->get('token');
 
         if (in_array($route, self::ACCOUNT_LINK_ROUTES, true) && is_string($token) && preg_match(self::ACCOUNT_TOKEN, $token) === 1) {
+            return [$token];
+        }
+
+        if (is_string($route) && str_starts_with($route, 'online_program') && is_string($token) && preg_match('~^' . self::PROGRAM_TOKEN_SHAPE . '$~', $token) === 1) {
             return [$token];
         }
 
@@ -372,6 +389,18 @@ final readonly class OnlineTokenRedactor
     /**
      * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
      */
+    private static function mayHoldAProgramPath(string $text): bool
+    {
+        return stripos($text, 'program') !== false;
+    }
+
+    private static function programPattern(): string
+    {
+        $slash = self::ACCOUNT_SLASH;
+
+        return '~(' . $slash . 'program' . $slash . ')(' . self::PROGRAM_TOKEN_SHAPE . ')(?![A-Za-z0-9_-])~';
+    }
+
     private static function accountLinkPattern(): string
     {
         $slash = self::ACCOUNT_SLASH;

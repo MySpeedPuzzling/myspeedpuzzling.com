@@ -56,6 +56,7 @@ final class PageTitleGuardTest extends TestCase
         'online_join/' => 'the competitor\'s way in',
         'online_timelapse/' => 'live video',
         'online_stage_watch/' => 'the stage for spectators, live video',
+        'online_broadcast_watch/' => 'the organiser\'s stream for spectators, live video',
         'competition_toolkit/display_editor.html.twig' => 'a display\'s editor',
         // On other websites, on paper, outside the site's layout
         'league/embed.html.twig' => 'shown on other websites',

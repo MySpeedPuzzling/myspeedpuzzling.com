@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Watch the broadcast" that is not there (OnlineBroadcastWatchController, 404): the event's Broadcast is off or has no
+    YouTube stream - a page that says one thing, with the event's page as its one button.
+    Variables: competition, event (CompetitionReference), is_public, day
+#}
+
+{% set event_url = event.routeName ? path(event.routeName, event.routeParameters) : null %}
+
+{% block title %}{{ 'online_broadcast_watch.title'|trans }} - {{ event.displayName }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+
+{% block full_content %}
+    <section class="container px-3 py-5" data-broadcast-watch="closed">
+        {{ include('_one_thing.html.twig', {
+            glyph: 'bi bi-broadcast',
+            title: 'online_broadcast_watch.closed.title'|trans,
+            text: 'online_broadcast_watch.closed.text'|trans,
+            button: event_url ? {url: event_url, label: 'online_stage_watch.closed.open_event'|trans} : null,
+        }, with_context = false) }}
+    </section>
+{% endblock %}

@@ -19,9 +19,11 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
 use SpeedPuzzling\Web\Value\RoundStatus;
+use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -146,6 +148,12 @@ readonly final class RoundsTimelineBuilder
                     ? $this->urlGenerator->generate('online_watch', ['roundId' => $round->id])
                     : null,
                 analyticsStudioUrl: $isPublic ? $this->analyticsStudioUrl($event, $round) : null,
+                broadcastWatchUrl: $isPublic && YoutubeVideoId::fromLink($round->broadcastYoutubeUrl) !== null && self::stillWatchable($round, $now)
+                    ? $this->urlGenerator->generate('online_broadcast_watch', [
+                        'competitionId' => strtolower($competitionId),
+                        'day' => LiveVideoScope::hallOn($competitionId, $round->startsAt, $round->timezone),
+                    ])
+                    : null,
             );
         }
 

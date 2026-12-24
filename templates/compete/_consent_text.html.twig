@@ -14,6 +14,11 @@
 <p class="fw-medium" data-compete-show="team"{% if state.team is null %} hidden{% endif %}>{{ 'compete.page.consent_team'|trans }}</p>
 {% endif %}
 <p>{{ 'compete.page.consent_video'|trans }}</p>
+{# The event's Broadcast is on (venue-parts.md §3 "As built: B"): its Live wall may show this camera - only an agreement given
+   with this line on the card says so (`data-compete-broadcast-line`, compete_controller.js acceptPhotos()) #}
+{% if broadcast_line ?? false %}
+<p data-compete-broadcast-line>{{ 'compete.page.consent_video_broadcast'|trans }}</p>
+{% endif %}
 {# The official result goes to the profile with the camera's photo (venue-parts.md §1) - its switch is the profile panel's #}
 <p>{{ 'compete.page.consent_result_photo'|trans }}</p>
 <p>{{ 'compete.page.consent_how_long'|trans }}</p>

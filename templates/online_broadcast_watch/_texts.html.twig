@@ -1,0 +1,13 @@
+{#
+    JS texts of "Watch the broadcast" (assets/controllers/online_broadcast_watch_controller.js): one JSON object, keys =
+    what the JS asks for, %placeholders% filled in the browser. The clock and the empty results say what "Watch the stage"
+    says. Raw JSON here: the page escapes it once, for its attribute.
+#}
+{{- {
+    player_title: 'online_broadcast_watch.player_title'|trans,
+    clock_waiting: 'online_stage_watch.clock.waiting'|trans,
+    clock_starts: 'online_stage_watch.clock.starts'|trans,
+    clock_running: 'online_stage_watch.clock.running'|trans,
+    clock_ended: 'online_stage_watch.clock.ended'|trans,
+    results_empty: 'online_stage_watch.results.empty'|trans,
+}|json_encode|raw -}}

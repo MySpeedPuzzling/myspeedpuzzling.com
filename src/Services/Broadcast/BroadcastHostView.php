@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Broadcast;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
+use SpeedPuzzling\Web\Query\GetBroadcastWallConsents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use SpeedPuzzling\Web\Value\StageSourceKind;
+use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -37,7 +39,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * overlays, the Live wall's puzzle cameras (ids only, the page's `people` names them), the results of the round now,
  * the scene a director most likely wants, and the **line-up**: the hosts who joined the Stage and the guests standing
  * there, each with "Hide from the broadcast" (`hidden`). The director's own id in the hall: they may share a screen
- * from this page, nothing else (no camera, no microphone).
+ * from this page, nothing else (no camera, no microphone). The program page's card (`program`): never its link. The
+ * YouTube stream's card (`youtube`).
  *
  * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
  */
@@ -59,6 +62,8 @@ final readonly class BroadcastHostView
         private OnlineRoundRepository $onlineRoundRepository,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private ProgramKeys $programKeys,
+        private GetBroadcastWallConsents $wallConsents,
     ) {
     }
 
@@ -114,6 +119,27 @@ final readonly class BroadcastHostView
             'clock' => $this->clockNow($day),
             'suggested' => $this->suggested($day)->value,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
+            'program' => $this->program($day),
+            'youtube' => $this->youtube($competitionId),
+        ];
+    }
+
+    /**
+     * The YouTube stream's card: the organiser's watch link and, while the Broadcast is on with one, the address of
+     * "Watch the broadcast" (`online_broadcast_watch`) - null for either when there is none
+     *
+     * @return array{url: null|string, watchUrl: null|string}
+     */
+    public function youtube(string $competitionId): array
+    {
+        $settings = $this->settingsRepository->ofCompetition($competitionId);
+        $video = YoutubeVideoId::fromLink($settings?->youtubeUrl);
+
+        return [
+            'url' => $video?->watchUrl(),
+            'watchUrl' => $video !== null && $settings?->broadcastEnabled === true
+                ? $this->urlGenerator->generate('online_broadcast_watch', ['competitionId' => $competitionId])
+                : null,
         ];
     }
 
@@ -160,6 +186,36 @@ final readonly class BroadcastHostView
     }
 
     /**
+     * The program page's card: whether a link exists (never the link - shown once, OnlineBroadcastProgramLinkController),
+     * how many of its pages read their state lately ("Program pages connected: N" - a second one stands out) and whose
+     * puzzle camera the program may show in the round now ("87 of 150": GetBroadcastWallConsents of the round's entries)
+     *
+     * @return array{hasLink: bool, connected: int, cameras: null|array{count: int, total: int}}
+     */
+    private function program(LoungeDay $day): array
+    {
+        $settings = $this->settingsRepository->ofCompetition($day->competitionId);
+        $hash = $settings?->programTokenHash;
+        $now = $this->clock->now();
+        $round = $day->roundNow($now);
+        $board = $this->onlineBoard->of($round->id->toString());
+        $cameras = null;
+
+        if ($settings?->broadcastEnabledAt !== null && $board !== null) {
+            $cameras = [
+                'count' => count($this->wallConsents->ofRound($round->id->toString(), $settings->broadcastEnabledAt, $now)),
+                'total' => $board['counts']['total'],
+            ];
+        }
+
+        return [
+            'hasLink' => $hash !== null,
+            'connected' => $this->programKeys->connected($day->competitionId, $hash, RoundClock::milliseconds($now)),
+            'cameras' => $cameras,
+        ];
+    }
+
+    /**
      * @return null|array{round: null|string, board: OnlineBoardAnswer}
      */
     private function results(LoungeDay $day): null|array
@@ -181,11 +237,12 @@ final readonly class BroadcastHostView
     }
 
     /**
-     * The clock overlay's round: the round now and its clock as every page of the round has it (extra time included)
+     * The clock overlay's round: the round now and its clock as every page of the round has it (extra time included) -
+     * the program page's too (ProgramState)
      *
      * @return array{round: string, clock: array<string, mixed>}
      */
-    private function clockNow(LoungeDay $day): array
+    public function clockNow(LoungeDay $day): array
     {
         $now = $this->clock->now();
         $round = $day->roundNow($now);

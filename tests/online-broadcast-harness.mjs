@@ -5,8 +5,8 @@
 // the speaker's name). No DOM, no waits.
 
 import assert from 'node:assert/strict';
-import { clockText, inExtraTime, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
-import { programStage, speakerName } from '../assets/online/broadcast_program.js';
+import { clockText, inExtraTime, offAirFrame, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
+import { pendingUntilLoaded, programStage, speakerName } from '../assets/online/broadcast_program.js';
 import { stageLayout } from '../assets/online/stage_layout.js';
 
 function fakeDocument() {
@@ -78,6 +78,55 @@ const scenarios = {
         const layer = new OverlayLayer(doc.createElement('div'), (key) => ({ extra_time: 'Extra time' }[key] ?? key));
         layer.draw({ on: ['clock'], live: true, clock: '01:05:00', extraTime: true });
         assert.equal(layer.layer.children.find((part) => part.dataset.overlay === 'clock').textContent, 'Extra time · 01:05:00');
+    },
+
+    'the program off air: one calm frame - "Starting soon", or the event\'s name and logo - never what the director left on'() {
+        const doc = fakeDocument();
+        const layer = doc.createElement('div');
+        const overlays = new OverlayLayer(layer, t);
+        const rows = [{ place: '1', who: 'Anna', time: '00:41:02' }];
+        const offAir = { name: 'Online Test Cup', logo: '/logo.png' };
+        const shown = () => layer.children.filter((part) => !part.hidden).map((part) => part.dataset.overlay);
+        const frame = () => layer.children.find((part) => part.dataset.overlay === 'off_air');
+
+        // "Starting soon" on: the frame says it (with the event's name), nothing else - not the corner logo either
+        overlays.draw({ on: ['name', 'clock', 'results', 'logo', 'soon'], live: false, speaker: 'Anna', clock: '00:00:01', rows, logo: '/logo.png', offAir });
+        assert.deepEqual(shown(), ['off_air']);
+        assert.deepEqual(frame().children.map((child) => child.className), ['online-broadcast-off-air-soon', 'online-broadcast-off-air-name']);
+        assert.equal(frame().children[1].textContent, 'Online Test Cup');
+
+        // "Starting soon" off: the event's logo and name
+        overlays.draw({ on: ['logo'], live: false, logo: '/logo.png', offAir });
+        assert.deepEqual(shown(), ['off_air']);
+        assert.deepEqual(frame().children.map((child) => child.tagName.toLowerCase()), ['img', 'span']);
+        assert.equal(frame().children[0].src, '/logo.png');
+        overlays.draw({ on: [], live: false, offAir: { name: 'Online Test Cup', logo: null } });
+        assert.deepEqual(frame().children.map((child) => child.className), ['online-broadcast-off-air-name']);
+
+        // On air again: the frame goes, the overlays come back
+        overlays.draw({ on: ['clock', 'soon'], live: true, clock: '00:00:02', offAir });
+        assert.deepEqual(shown().sort(), ['clock', 'soon']);
+
+        // The director's preview passes no facts: off air stays as it was (the logo alone)
+        assert.equal(offAirFrame({ live: false, wanted: ['soon'], offAir: null, soon: 'Soon' }), null);
+        assert.equal(offAirFrame({ live: true, wanted: ['soon'], offAir, soon: 'Soon' }), null);
+        assert.deepEqual(offAirFrame({ live: false, wanted: ['soon', 'logo'], offAir, soon: 'Soon' }), { soon: 'Soon', name: 'Online Test Cup', logo: null });
+    },
+
+    'a slide on the program: an empty alt, hidden until its picture loaded - never a broken picture or its words'() {
+        const listeners = {};
+        const loading = { alt: 'Slide', complete: false, naturalWidth: 0, dataset: {}, addEventListener: (name, fn) => { listeners[name] = fn; } };
+        pendingUntilLoaded(loading);
+        assert.equal(loading.alt, '');
+        assert.equal(loading.dataset.pending, '', 'hidden while it loads');
+        listeners.load();
+        assert.equal('pending' in loading.dataset, false, 'shown once loaded');
+
+        // Already loaded (from the cache): shown at once; a failed one stays hidden (no load event)
+        const cached = { alt: '', complete: true, naturalWidth: 1920, dataset: {}, addEventListener: () => {} };
+        assert.equal('pending' in pendingUntilLoaded(cached).dataset, false);
+        const failed = { alt: '', complete: true, naturalWidth: 0, dataset: {}, addEventListener: () => {} };
+        assert.equal(pendingUntilLoaded(failed).dataset.pending, '');
     },
 
     'the strip has the first places only'() {

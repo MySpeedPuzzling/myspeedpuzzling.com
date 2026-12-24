@@ -45,7 +45,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
         <div id="stage" data-profile-photo-target="stage" data-action="pointerdown->profile-photo#grab pointermove->profile-photo#drag pointerup->profile-photo#drop keydown->profile-photo#key"><img id="picture" data-profile-photo-target="picture"></div>
         <div id="tools" data-profile-photo-target="tools"><input type="range" id="zoom" min="1" max="4" step="0.01" data-profile-photo-target="zoom" data-action="input->profile-photo#slide"><button id="turn" data-action="profile-photo#turn"></button></div>
         <p id="unreadable" data-profile-photo-target="unreadable" hidden></p><p id="error" data-profile-photo-target="error" hidden></p>
-        <button id="cancel" data-profile-photo-target="cancel"></button><button id="save" data-profile-photo-target="save" data-action="profile-photo#save"></button>
+        <button id="close" data-profile-photo-target="cancel"></button><button id="cancel" data-profile-photo-target="cancel"></button><button id="save" data-profile-photo-target="save" data-action="profile-photo#save"></button>
     </div>
 </div></body></html>`, { url: 'https://msp.test/en/edit-profile' });
 const { window } = dom;
@@ -178,12 +178,12 @@ await check('one finger moves, two zoom, keys and the slider work too', async ()
 await check('a failure keeps the window open with the photo, nothing closes it while saving', async () => {
     $('save').click();
     await tick();
-    if (!$('save').disabled || !$('cancel').disabled) return 'can be pressed twice';
+    if (!$('save').disabled || !$('cancel').disabled || !$('close').disabled) return 'can be pressed twice';
     Modal.getInstance($('dialog')).hide();
     if (!isOpen()) return 'closed while saving';
     requests.at(-1).offline();
     await tick();
-    if (!isOpen() || $('error').hidden || $('error').textContent !== 'Try again' || $('save').disabled) return 'no second try';
+    if (!isOpen() || $('error').hidden || $('error').textContent !== 'Try again' || $('save').disabled || $('cancel').disabled || $('close').disabled) return 'no second try';
     $('save').click();
     await tick();
     requests.at(-1).answer(422, { saved: false, error: 'Another one, please' });

@@ -8,8 +8,10 @@ use SpeedPuzzling\Web\Query\GetFeatureRequests;
 use SpeedPuzzling\Web\Results\FeatureRequestOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeatureRequestStatus;
+use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -17,6 +19,11 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 final class FeatureRequestList
 {
     use DefaultActionTrait;
+
+    private const string FILTER_MY = 'my';
+
+    /** @var list<string> the first one is the order of a list nobody sorted */
+    private const array SORTS = ['most_votes', 'least_votes', 'newest', 'oldest', 'recently_completed'];
 
     #[LiveProp(writable: true, url: true)]
     public string $status = '';
@@ -50,9 +57,6 @@ final class FeatureRequestList
 
         $statusEnum = FeatureRequestStatus::tryFrom($this->status);
 
-        $allowedSorts = ['most_votes', 'least_votes', 'newest', 'oldest', 'recently_completed'];
-        $sort = in_array($this->sort, $allowedSorts, true) ? $this->sort : 'most_votes';
-
         $authorId = null;
         if ($this->my) {
             $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
@@ -61,7 +65,7 @@ final class FeatureRequestList
             }
         }
 
-        $this->cachedItems = $this->getFeatureRequests->findAll($statusEnum, $authorId, $sort);
+        $this->cachedItems = $this->getFeatureRequests->findAll($statusEnum, $authorId, $this->getChosenSort());
 
         return $this->cachedItems;
     }
@@ -73,6 +77,48 @@ final class FeatureRequestList
     {
         return (FeatureRequestStatus::tryFrom($this->status) !== null ? 1 : 0)
             + ($this->my && $this->retrieveLoggedUserProfile->getProfile() !== null ? 1 : 0);
+    }
+
+    /**
+     * "My requests" for the members, who alone can have some
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        return $this->retrieveLoggedUserProfile->getProfile()?->activeMembership === true
+            ? [new FilterPill(self::FILTER_MY, 'one', 'feature_requests.filter.my_requests', $this->my)]
+            : [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getSorts(): array
+    {
+        return self::SORTS;
+    }
+
+    /** The address can hold any word */
+    public function getChosenSort(): string
+    {
+        return in_array($this->sort, self::SORTS, true) ? $this->sort : self::SORTS[0];
+    }
+
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        if ($filter === self::FILTER_MY) {
+            $this->my = !$this->my;
+        }
+    }
+
+    #[LiveAction]
+    public function sortBy(#[LiveArg] string $sort): void
+    {
+        if (in_array($sort, self::SORTS, true)) {
+            $this->sort = $sort;
+        }
     }
 
     #[LiveAction]

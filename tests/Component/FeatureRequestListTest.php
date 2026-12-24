@@ -30,7 +30,31 @@ final class FeatureRequestListTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('.nothing-here'));
         self::assertGreaterThan(0, $crawler->filter('.card')->count());
-        self::assertSame('newest', $crawler->filter('select[data-model="sort"] option[selected]')->attr('value'), 'The order is no filter');
+        self::assertSame('Newest', $crawler->filter('#feature-requests-sort .filter-sort-words')->text(), 'The order is no filter');
+    }
+
+    public function testMyRequestsAndTheOrderAreOneTapEach(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->createLiveComponent('FeatureRequestList', ['sort' => 'nonsense'], $browser);
+        $component->setRouteLocale('en');
+        $crawler = $component->render()->crawler();
+        self::assertSame('false', $crawler->filter('#filter-my')->attr('aria-pressed'));
+        self::assertSame('Most Votes', $crawler->filter('#feature-requests-sort .filter-sort-words')->text());
+
+        $component->call('toggleFilter', ['filter' => 'my']);
+        $component->call('sortBy', ['sort' => 'oldest']);
+        $crawler = $component->render()->crawler();
+        self::assertSame('true', $crawler->filter('#filter-my')->attr('aria-pressed'));
+        self::assertSame('Oldest', $crawler->filter('#feature-requests-sort .filter-sort-words')->text());
+
+        $component->call('toggleFilter', ['filter' => 'my']);
+        $component->call('sortBy', ['sort' => 'nonsense']);
+        $crawler = $component->render()->crawler();
+        self::assertSame('false', $crawler->filter('#filter-my')->attr('aria-pressed'));
+        self::assertSame('Oldest', $crawler->filter('#feature-requests-sort .filter-sort-words')->text());
     }
 
     public function testMyRequestsIsNoFilterForAGuest(): void
@@ -38,6 +62,8 @@ final class FeatureRequestListTest extends WebTestCase
         $component = $this->createLiveComponent('FeatureRequestList', ['status' => 'declined', 'my' => true], self::createClient());
         $component->setRouteLocale('en');
 
-        self::assertSame('No request fits this filter', $component->render()->crawler()->filter('.nothing-here-title')->text());
+        $crawler = $component->render()->crawler();
+        self::assertSame('No request fits this filter', $crawler->filter('.nothing-here-title')->text());
+        self::assertCount(0, $crawler->filter('#filter-my'));
     }
 }

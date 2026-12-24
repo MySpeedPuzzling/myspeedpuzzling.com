@@ -7,6 +7,7 @@
       - action (string): the Live action a tap on a yes/no pill calls, with the pill's key as `filter`
       - sheet (string): id of the sheet with every filter (_sheet.html.twig). Then the row starts with "Filters" and the number of
         the ones that are on, and a pill that `opens` shows its part. The row and the sheet stand in one `filter-sheet` element
+      - only_pills (bool): one filter alone needs no "Filters" in front of it, its pill opens the sheet
       - remove (string): the Live action of a chosen pill's ×, with `filter` and `value`
       - clear (string): the Live action of "Clear all" at the end of the row on a computer; a phone has it beside the count.
         None while nothing is found: the empty place has its own (_nothing_found.html.twig)
@@ -38,7 +39,7 @@
         {%- endfor -%}
     {%- else -%}
         {%- set pills_on = pills|filter(pill => pill.isOn) -%}
-        {%- if sheet is not null -%}
+        {%- if sheet is not null and not only_pills|default(false) -%}
             <button type="button" class="filter-pill" id="{{ ids }}-all" data-filter-opens="" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}" data-testid="filters-button">
                 <i class="bi bi-sliders" aria-hidden="true"></i>
                 <span>{{ 'filters.button'|trans }}</span>

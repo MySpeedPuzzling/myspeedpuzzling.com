@@ -19,6 +19,9 @@ and My data.
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
   what a page of achievements shows. In a row of their own `.filter-pills` wraps them, `.filter-bar` slides on a phone. How many there
   are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
+- One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
+- **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
+  typed there and sent with its arrow or Enter; it is right as it is, no other row gets one.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
 ## "Filters": every filter once

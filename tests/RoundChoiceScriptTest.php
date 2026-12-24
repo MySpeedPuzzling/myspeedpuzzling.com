@@ -88,6 +88,17 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['shown' => ['Evening 1', 'Evening 2', 'Night', 'Final'], 'months' => ['3 rounds', '1 round']], $facts['everywhere']);
     }
 
+    public function testAPlaceStaysChosenOnTheFormThatCameBackRefused(): void
+    {
+        ['refused' => $facts] = $this->scenarios(['refused']);
+
+        $harbour = ['chosen' => ['Harbour'], 'shown' => ['Night']];
+        self::assertSame([$harbour, $harbour, $harbour], [$facts['before'], $facts['once'], $facts['twice']]);
+        self::assertSame(['Evening 1', 'Night'], $facts['everywhere']);
+        self::assertSame(['Evening 1', 'Night'], $facts['visit'], 'Not refused: every place');
+        self::assertSame(['Night'], $facts['gone']);
+    }
+
     /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>

@@ -39,6 +39,12 @@ $pstats-soft: $primary-tint;
     display: inline-flex;
     align-items: center;
     gap: .25rem;
+
+    // `.btn-hit`: 48 dp in the Android app, so a little more room between them
+    html.platform-android & {
+        --btn-circle: 48px;
+        gap: .375rem;
+    }
 }
 
 .pstats-stepper__arrow {

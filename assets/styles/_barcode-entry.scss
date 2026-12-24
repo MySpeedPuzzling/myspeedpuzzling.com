@@ -27,13 +27,13 @@
 
   // All 13 digits stay in sight on the narrowest phones, to compare them with the box
   &__find {
-    i {
+    .own-icon {
       display: none;
     }
 
     @media (max-width: 359.98px) {
-      i {
-        display: inline;
+      .own-icon {
+        display: inline-block;
       }
 
       span {

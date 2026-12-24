@@ -867,7 +867,7 @@ export default class extends Controller {
             remove.dataset.action = 'copuzzler-picker#removePerson';
             remove.dataset.key = person.key;
             remove.setAttribute('aria-label', this.textsValue.remove.replace('%name%', person.label));
-            remove.innerHTML = '<i class="ci-close" aria-hidden="true"></i>';
+            remove.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
             chip.append(remove);
         }
 
@@ -890,7 +890,7 @@ export default class extends Controller {
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = person.country
             ? `<span class="fi fi-${person.country.replace(/[^a-z]/gi, '')}"></span>`
-            : `<i class="${person.guest ? 'ci-user' : 'ci-user-circle'}"></i>`;
+            : `<i class="bi ${person.guest ? 'bi-person' : 'bi-person-circle'}"></i>`;
 
         return icon;
     }
@@ -1053,7 +1053,7 @@ export default class extends Controller {
         Object.assign(hide.dataset, data);
         hide.title = label;
         hide.setAttribute('aria-label', label);
-        hide.innerHTML = '<i class="ci-close" aria-hidden="true"></i>';
+        hide.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
 
         wrapper.append(option, hide);
 

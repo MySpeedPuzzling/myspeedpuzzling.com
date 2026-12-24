@@ -38,7 +38,7 @@ const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : 
 export default class extends Controller {
     // newPuzzleExtra: what belongs to a new puzzle outside its block - "+ name in another language" on the puzzle's
     // label line and the rows it adds
-    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'sameBox', 'sameBoxLabel', 'hideOptions', 'chosenCard', 'pickerCard'];
+    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'sameBox', 'sameBoxLabel', 'hideOptions', 'chosenCard', 'pickerCard', 'searchIcon'];
 
     static values = {
         eanSearchUrl: String,
@@ -2032,10 +2032,14 @@ export default class extends Controller {
             panel.append(more);
         }
         // Its own look and an icon: a white box with a line read as one more puzzle
-        const icon = document.createElement('i');
-        icon.className = `bi ${this._sharedCode.naming ? 'bi-plus-lg' : 'bi-search'} me-1`;
-        icon.setAttribute('aria-hidden', 'true');
-        wayOut.prepend(icon);
+        if (this._sharedCode.naming) {
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-plus-lg me-1';
+            icon.setAttribute('aria-hidden', 'true');
+            wayOut.prepend(icon);
+        } else if (this.hasSearchIconTarget) {
+            wayOut.prepend(this.searchIconTarget.content.cloneNode(true));
+        }
         panel.append(wayOut);
         this._saySharedCode(title);
         panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });

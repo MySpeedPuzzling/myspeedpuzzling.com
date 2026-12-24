@@ -178,7 +178,7 @@ export default class extends Controller {
 
         const inner = person.country
             ? `<span class="fi fi-${String(person.country).replace(/[^a-z]/gi, '')}"></span>`
-            : '<i class="ci-user-circle"></i>';
+            : '<i class="bi bi-person-circle"></i>';
 
         return `<span class="copuzzler-avatar copuzzler-avatar--icon" aria-hidden="true">${inner}</span>`;
     }

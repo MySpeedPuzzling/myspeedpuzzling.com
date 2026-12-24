@@ -18,7 +18,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     {% if sells_membership() %}
-                        <a href="{{ path('membership') }}" class="btn btn-outline-primary text-wrap">
+                        <a href="{{ path('membership') }}" class="btn btn-primary text-wrap">
                             <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
                         </a>
                     {% endif %}

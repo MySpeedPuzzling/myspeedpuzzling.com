@@ -134,7 +134,7 @@
                         <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" data-stopwatch-start{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="countdown" value="10">
-                            <button type="submit" class="btn {{ online_timing ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'competition.stopwatch.start_in_10'|trans }}</button>
+                            <button type="submit" class="btn {{ online_timing ? 'btn-primary' : 'btn-outline-primary' }}">{% if not online_timing %}{{ own_icon('time', 'line', 'me-1') }}{% endif %}{{ 'competition.stopwatch.start_in_10'|trans }}</button>
                         </form>
                     </div>{% if online_timing and stopwatch_reveal is not empty %}
 

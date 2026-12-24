@@ -44,6 +44,21 @@ final class ReducedMotionTest extends TestCase
         self::assertStringContainsString('.spinner-border', $reset);
     }
 
+    /**
+     * A tapped link's page starts at its top at once: the page glides only while Turbo shows no other page (`aria-busy` on
+     * <html>). `:where()` keeps the rule as weak as a plain `html`, so the apps' `html.native-app` and the reset win.
+     */
+    public function testThePageGlidesOnlyWithinItself(): void
+    {
+        $app = (string) preg_replace('~//[^\n]*~', '', (string) file_get_contents(self::ROOT . '/assets/styles/app.scss'));
+
+        self::assertSame(1, substr_count($app, 'scroll-behavior'));
+        self::assertMatchesRegularExpression(
+            '/@media \(prefers-reduced-motion: no-preference\) \{\s*html:where\(:not\(\[aria-busy\]\)\) \{\s*scroll-behavior: smooth;/',
+            $app,
+        );
+    }
+
     public function testNoScriptGlidesWithoutAskingFirst(): void
     {
         $offending = [];

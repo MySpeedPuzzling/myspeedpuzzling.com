@@ -1,8 +1,8 @@
 # The list of times
 
-One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`) and
-Records (`LadderTable`); the MSP Rating, the progress boards and an event's results follow. Not the host's pages, displays, embeds and prints: they
-keep `lb-table`.
+One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`),
+Records (`LadderTable`) and, with a number instead of a time, the MSP Rating and the progress boards; an event's results follow.
+Not the host's pages, displays, embeds and prints: they keep `lb-table`.
 
 Code: `templates/times/`, `assets/styles/_times.scss`. What the puzzle page shows and in which order (top 100, one's own row
 with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
@@ -60,7 +60,20 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - "You" stands beside the name in columns, in front of the facts on a narrower list.
 - A team has one name on each line; people nobody has claimed yet are "+2" (`_anonymous_puzzlers.html.twig`).
 - The names of the columns stay under the leaderboards' tabs (`--times-tabs`), and so does the row "Jump to me" goes to.
-- `leaderboards/_position_line.html.twig` with `calm: true` says one's place as above a puzzle's times.
+- `leaderboards/_position_line.html.twig` says one's place as above a puzzle's times. Up to 345 px "Jump to me" stands under it:
+  beside it German broke into six lines.
+
+## Boards of players (MSP Rating, Level, Achievement Points, Karma)
+
+The same card, lines and own row with three cells: place, name, number (`.times-list-board`, `.board-table`, `.board-row`).
+
+- **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number on a phone and in front of it from a
+  list width of 560 px (`leaderboards/_value.html.twig`).
+- **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place, from
+  560 px beside it. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
+- A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
+- **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
+  From 560 px the head of the column says it and the row keeps it for screen readers.
 
 ## Rules for the code
 

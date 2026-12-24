@@ -220,4 +220,15 @@ $progression-muted: $text-soft;
     top: var(--header-height, 97px);
     z-index: $zindex-sticky - 20;
     background: $white;
+
+    // The edges and the shadow of a list scrolling underneath
+    @include media-breakpoint-up(sm) {
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            inset: 0 -.75rem;
+            background: $white;
+        }
+    }
 }

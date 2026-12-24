@@ -25,7 +25,7 @@ Loaded automatically when you read or edit the leaderboards' pages. Read on purp
 times boards' statements and snapshot are in `results.md` ("Times boards"); the rating's history and formula are in
 `insights.md`. The design of record is `docs/features/leaderboards.md`.
 
-- **The list of times** (`templates/times/`, `_times.scss`, doc `list-of-times.md`; so far a puzzle's times): one row markup, three
+- **The list of times** (`templates/times/`, `_times.scss`, doc `list-of-times.md`; a puzzle's times, Records; MSP Rating / Level / AP / Karma = `.board-row` in it): one row markup, three
   looks by the width of the list (container queries). The cells give up their table boxes: every cell and head carries its `role`,
   an empty or repeated one is `visually-hidden`, never `display: none`. Crown = behind the fastest, arrow up = behind the one above
   (`times/_gap_sign`). A new fact goes into `times/_facts` by how telling it is: the last ones are left out on a narrow line.

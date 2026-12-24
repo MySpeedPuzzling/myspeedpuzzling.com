@@ -1,15 +1,16 @@
 {#-
-    INTERFACE (stable, shared by every leaderboard - docs/features/xp-levels/ux-polish/design-spec.md §4, value option 4A):
-    The value cell's content: the board's coloured bold number + one small muted secondary line. Boards are told apart only
-    by this column. Put it inside <td class="lb-time">.
-      {{ include('leaderboards/_value.html.twig', {value: '2,140 XP', secondary: 'Lv 34', family: 'level'}) }}
-    family: level (indigo) · achievements (amber) · karma (rose) · competition (teal) · ink (times, unchanged); secondary optional
-    value_prefix (optional, rendered HTML): a small mark before the number, the number stays on the right edge - the MSP
-    Rating's points change "(−1) 996"
+    INTERFACE (stable, shared by the boards of players - docs/features/leaderboards.md "Boards of players"):
+    The value cell's content: the board's coloured number + one small muted second fact, under the number on a phone, in front
+    of it on a wide list. Boards are told apart only by this column.
+      {{ include('leaderboards/_value.html.twig', {value: '2,140', words: 'leaderboards.value.level', secondary: 'Lv 34', family: 'level'}) }}
+    words (optional): the translation putting the unit beside the number ("%value% XP") - on a wide list the head of the column
+    says it and the unit is there for screen readers only
+    family: level (indigo) · achievements (amber) · karma (rose) · competition (teal); secondary optional (text or markup)
 -#}
-<span class="lb-value lb-value-{{ family|default('ink') }}">
-    <span class="lb-value-number">{% if value_prefix|default('')|trim is not same as('') %}{{ value_prefix|raw }} {% endif %}{{ value }}</span>
-    {%- if secondary|default(null) is not null and secondary is not same as('') %}
+{%- set around = words|default(null) is not null ? words|trans({'%value%': '|'})|split('|') : ['', ''] -%}
+<span class="lb-value lb-value-{{ family }}">
+    <span class="lb-value-number">{% if around[0] is not empty %}<span class="lb-value-unit">{{ around[0] }}</span>{% endif %}{{ value }}{% if around[1] is not empty %}<span class="lb-value-unit">{{ around[1] }}</span>{% endif %}</span>
+    {%- if secondary|default('')|trim is not same as('') %}
         <span class="lb-value-secondary">{{ secondary }}</span>
     {%- endif %}
 </span>

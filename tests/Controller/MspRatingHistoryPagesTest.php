@@ -42,9 +42,9 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(4, $rows);
         self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-player-card'));
         self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-player-card'));
-        // The skill tier is the icon next to the name (a lock for a guest), no text line under the rating
-        self::assertCount(4, $rows->filter('.lb-solver .rank-icon'));
-        self::assertCount(0, $crawler->filter('.lb-table .lb-value-secondary'));
+        // The skill tier is the icon after the name (a lock for a guest); under the rating only its change
+        self::assertCount(4, $rows->filter('.board-who .rank-icon'));
+        self::assertSameSize($rows->filter('.lb-move-points'), $rows->filter('.lb-value-secondary'));
         // This week: the climber and the new entry
         self::assertCount(2, $crawler->filter('.msp-this-week-tile'));
         // The rating is all-time (the last 24 months) - no season line on it any more

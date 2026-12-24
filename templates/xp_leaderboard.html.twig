@@ -21,11 +21,11 @@
     {%- else -%}
         {%- set secondary = 'leaderboards.secondary.achievements'|trans({'%count%': row.secondaryCount}) -%}
     {%- endif -%}
-    <tr id="board-row-{{ row.playerId }}"{% if is_viewer %} class="table-active-player"{% endif %}>
-        <td class="rank"><span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank|plain_number }}</span></td>
-        <td class="lb-solver">
+    <tr id="board-row-{{ row.playerId }}" class="times-row board-row{{ is_viewer ? ' is-own' }}" role="row">
+        <td class="board-place" role="cell"><span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank|plain_number }}</span></td>
+        <td class="board-who" role="cell">
             {%- if rarest is null %}
-            {{ include('_leaderboard_player.html.twig', {player: row, show_tier: false}) }}
+            {{ include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true}) }}
             {%- else -%}
             {#- Achievement Points: the player's rarest achievement right after the name, which truncates first
                 (GetRarestAchievements) - what they hunted; its name, tier and share in the title and for screen readers -#}
@@ -35,7 +35,7 @@
                 '%rarity%': include('_achievement_rarity.html.twig', {percent: rarest.percent}),
             }) %}
             <span class="lb-solver-marked">
-                {{- include('_leaderboard_player.html.twig', {player: row, show_tier: false}) -}}
+                {{- include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true}) -}}
                 <span class="lb-rarest" title="{{ rarest_label }}" data-testid="lb-rarest">
                     {{- badge_art(rarest.type, rarest.tier, 28, attrs = {alt: ''}) -}}
                     <span class="visually-hidden">{{ rarest_label }}</span>
@@ -43,11 +43,12 @@
             </span>
             {%- endif %}
         </td>
-        <td class="lb-time">
+        <td class="board-value" role="cell">
             {#- kudos: "∞ karma", golden (InfiniteKarma) - ranked by the real number like everybody -#}
             {%- set infinite = tab.hasKarmaFilters() and karma_infinite(row.playerId) -%}
             {{ include('leaderboards/_value.html.twig', {
-                value: ('leaderboards.value.' ~ tab.value)|trans({'%value%': infinite ? '∞' : row.value|plain_number}),
+                value: infinite ? '∞' : row.value|plain_number,
+                words: 'leaderboards.value.' ~ tab.value,
                 secondary: infinite ? null : secondary,
                 family: infinite ? 'karma-infinite' : tab.valueFamily(),
             }) }}
@@ -221,16 +222,10 @@
                     }) }}
                 {% endif %}
 
-                <div class="custom-table-wrapper lb-wrapper">
-                    <table class="table custom-table lb-table mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col" class="lb-rank-head">#</th>
-                                <th scope="col">{{ 'xp.leaderboard.player'|trans }}</th>
-                                <th scope="col" class="text-end">{{ (board ~ '.column')|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div class="times-list times-list-board mb-3">
+                    <table class="times-table board-table" role="table" style="--times-digits: {{ window.totalRows|plain_number|length }}">
+                        {{ include('leaderboards/_board_head.html.twig', {name: 'xp.leaderboard.player'|trans, value: (board ~ '.column')|trans}, with_context = false) }}
+                        <tbody role="rowgroup">
                             {% for entry in entries %}
                                 {% if entry.hidden_before > 0 %}
                                     {% set gap_reveal = window.gapReveal() %}

@@ -9,14 +9,12 @@
           jump_href: '#board-row-…' | null,     only when the own row is below the first screen (LeaderboardWindow::ownRowBelowFirstScreen())
           goal_key: 'leaderboards.times.goal' | null,  the goal's wording when "to the top N" does not fit the value (a time
                                                 must get *faster*); default leaderboards.position.goal
-          calm: true,                           above a list of times (templates/times/): no card, the jump at the right edge
           move_html: rendered HTML | null,      one more part after the rank: the MSP Rating's own movement ("▲ 6 places since 13 Oct")
       }) }}
     Every number goes through format_number, the share through the locale's percent format (one decimal under 10 %), the
     rank sign lives in the translations. Parts that do not fit move to the next line whole (.lb-parts).
 -#}
-{%- set calm = calm|default(false) -%}
-<div class="{{ calm ? 'times-my-place' : 'lb-position' }}" data-testid="lb-position"><div class="lb-parts">
+<div class="times-my-place" data-testid="lb-position"><div class="lb-parts">
     <div class="lb-parts-inner">
         <span class="lb-position-rank">
             {%- set rank_params = {'%rank%': position.rank|plain_number, '%total%': position.total|plain_number} -%}
@@ -35,12 +33,9 @@
         {%- if position.targetRank is not null and gap_text|default(null) %}
             <span>{{ (position.targetRank == 1 ? 'leaderboards.position.goal_first' : goal_key|default('leaderboards.position.goal'))|trans({'%gap%': gap_text, '%rank%': position.targetRank|plain_number}) }}</span>
         {%- endif %}
-        {%- if jump_href|default(null) and not calm %}
-            <span><a href="{{ jump_href }}" class="lb-position-jump" data-turbo="false">{{ 'puzzle_times.my_attempts.jump_to_me'|trans }} <i class="bi bi-arrow-down-short" aria-hidden="true"></i></a></span>
-        {%- endif %}
     </div>
 </div>
-{%- if jump_href|default(null) and calm %}
+{%- if jump_href|default(null) %}
 <a href="{{ jump_href }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.jump_to_me'|trans }}</a>
 {%- endif -%}
 </div>

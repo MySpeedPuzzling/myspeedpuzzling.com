@@ -796,11 +796,11 @@ final class BlocklistCanaryTest extends WebTestCase
         $url = '/en/ladder/level?period=month';
 
         TestingLogin::asPlayer($browser, self::BYSTANDER);
-        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        $page = (string) $browser->request('GET', $url)->filter('table.board-table')->html();
         self::assertStringContainsString(self::BLOCKED_NAME, $page, 'The blocked player must be on this month\'s list - else it is no canary.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
-        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        $page = (string) $browser->request('GET', $url)->filter('table.board-table')->html();
         self::assertStringContainsString('board-row-' . self::BYSTANDER, $page, 'The blocker\'s list must show the others.');
         self::assertStringNotContainsString(self::BLOCKED, $page, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $page, 'The blocker is shown a player they blocked.');
@@ -3077,7 +3077,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/msp-rating');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.msp-this-week')->text(), 'The climber tile is no canary.');
-        self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.lb-table')->text(), 'The ladder row is no canary.');
+        self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.board-table')->text(), 'The ladder row is no canary.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/msp-rating');

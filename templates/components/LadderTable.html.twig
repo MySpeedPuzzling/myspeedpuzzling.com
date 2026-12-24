@@ -12,7 +12,6 @@
             scope: country is not null ? 'leaderboards.position.in_country'|trans({'%country%': country.name|upper|country_name}) : null,
             gap_text: viewer_position.targetGap is not null ? viewer_position.targetGap|puzzlingTime : null,
             goal_key: 'leaderboards.times.goal',
-            calm: true,
             jump_href: this.ownRowBelowFirstScreen ? '#' ~ constant('SpeedPuzzling\\Web\\Component\\LadderTable::OWN_ROW_ANCHOR') : null,
         }) }}
     {% endif %}

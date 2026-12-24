@@ -362,39 +362,6 @@ $btn-scroll-top-color:              $white !default;
 $btn-scroll-top-hover-color:        $white !default;
 $btn-scroll-top-transition:         right 400ms cubic-bezier(.68, -.55, .265, 1.55), opacity .3s, background-color .25s ease-in-out !default;
 
-// Social buttons
-$btn-social-border-width:             $border-width !default;
-$btn-social-transition:               border-color .25s ease-in-out, background-color .25s ease-in-out, color .25s ease-in-out, box-shadow .25s ease-in-out !default;
-
-$btn-social-size:                     2.25rem !default;
-$btn-social-size-sm:                  1.75rem !default;
-$btn-social-size-lg:                  2.75rem !default;
-
-$btn-social-font-size:                $font-size-sm !default;
-$btn-social-font-size-sm:             $font-size-xs !default;
-$btn-social-font-size-lg:             $font-size-base !default;
-
-$btn-social-border-radius:            $border-radius !default;
-$btn-social-border-radius-sm:         $border-radius-sm !default;
-$btn-social-border-radius-lg:         $border-radius !default;
-
-$btn-social-dark-color:               $gray-700 !default;
-$btn-social-dark-hover-color:         $white !default;
-$btn-social-dark-border-color:        $border-color !default;
-$btn-social-dark-bg:                  $gray-200 !default;
-
-$btn-social-light-color:              $white !default;
-$btn-social-light-border-color:       $border-light-color !default;
-$btn-social-light-bg:                 rgba($white, .08) !default;
-$btn-social-light-hover-bg:           $white !default;
-
-// Share buttons
-$btn-share-padding-y:                 .25rem !default;
-$btn-share-padding-x:                 .625rem !default;
-$btn-share-border-radius:             $border-radius-sm !default;
-$btn-share-font-size:                 $font-size-sm !default;
-$btn-share-transition:                color .25s ease-in-out, background-color .25s ease-in-out !default;
-
 // Video button
 $btn-video-size:                      4.5rem !default;
 $btn-video-font-size:                 .75rem !default;

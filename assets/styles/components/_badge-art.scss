@@ -29,30 +29,6 @@ a:focus-visible > .badge-art {
   }
 }
 
-// A badge waiting for membership (free owner's teaser strip): the locked picture with a small lock on its corner.
-.badge-art-waiting {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.badge-art-waiting-lock {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: $white;
-  color: $headings-color;
-  font-size: .75rem;
-  line-height: 1;
-  box-shadow: 0 1px 4px rgba($black, .2);
-}
-
 // Big picture on the explainer modal and the achievement's own page
 .badge-art-hero {
   display: block;

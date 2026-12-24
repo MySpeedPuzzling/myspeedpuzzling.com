@@ -91,7 +91,10 @@ final class InsightsControllerTest extends WebTestCase
         self::assertCount(0, $page->filter('[data-testid="insights-breaks"], [data-testid="insights-time-of-day"]'));
         self::assertCount(0, $page->filter('[data-testid="insights-habits-baseline"]'), 'the baseline line belongs to the members\' bars');
         self::assertCount(0, $page->filter('[id^="ins-chart-expected"], [id^="ins-chart-learning"]'));
-        self::assertCount(0, $page->filter('#insights-filters-modal'));
+
+        // The members' filters are lines with a lock: no choice and no value of theirs, only the pieces can be chosen
+        self::assertSame(['insights-pieces'], array_values(array_unique($page->filter('#insights-filters input')->each(static fn (Crawler $input): string => (string) $input->attr('name')))));
+        self::assertCount(10, $page->filter('#insights-filters [data-bs-target="#membersExclusiveModal"]'));
 
         $weekdays = $page->filter('[id^="ins-chart-weekdays"]');
 
@@ -190,7 +193,8 @@ final class InsightsControllerTest extends WebTestCase
         $this->assertEverySection($page);
         self::assertCount(0, $page->filter('.ins-lock'), 'no locks for a member');
         self::assertStringContainsString('0 % is your own usual', $page->filter('[data-testid="insights-habits-baseline"]')->text());
-        self::assertCount(1, $page->filter('#insights-filters-modal'));
+        self::assertCount(1, $page->filter('#insights-filters input[name="insights-results"][value="first"]'));
+        self::assertCount(0, $page->filter('#insights-filters [data-bs-target="#membersExclusiveModal"]'));
 
         // Live never removes an ignored element: without a wrapper that goes with its key, every filter left one more old part
         $frames = $page->filter('turbo-frame[data-live-ignore][id^="insights-frame-"]');
@@ -375,7 +379,7 @@ final class InsightsControllerTest extends WebTestCase
 
     private function resultCount(Crawler $page): int
     {
-        return (int) preg_replace('/\D/', '', $page->filter('.ins-filters__row .ins-filters__count')->text());
+        return (int) preg_replace('/\D/', '', $page->filter('[data-testid="insights-count"]')->text());
     }
 
     private function browser(string $player): KernelBrowser

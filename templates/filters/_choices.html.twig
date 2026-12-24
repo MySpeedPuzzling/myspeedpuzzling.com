@@ -9,14 +9,15 @@
       - any (bool): false where one of the choices always holds: no "Any" then
       - multiple (bool): several can be chosen: `current` is the list of them, the Live property an array
       - counts (array<string, int>): value: how many the choice has, printed small beside its words
+      - hints (array<string, string>): value: what the choice means, a tooltip and read out with it
 #}
 {%- set multiple = multiple|default(false) -%}
 <div class="d-flex flex-wrap align-items-center">
     {% for value, words in (any ?? true) and not multiple ? {'': 'filters.any'|trans} + choices : choices %}
         {% set id = id_prefix ~ '-' ~ (value is same as('') ? 'any' : value|replace({' ': '_'})) %}
         <div class="form-check form-option form-check-inline mb-0">
-            <input type="{{ multiple ? 'checkbox' : 'radio' }}" class="form-check-input" id="{{ id }}" name="{{ id_prefix }}" value="{{ value }}"{% if attributes is defined %}{% for name, attribute in attributes|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}{{ multiple ? '[]' }}"{% endif %}{{ (multiple ? value in current : current == value) ? ' checked' }}>
-            <label class="form-option-label gap-1" for="{{ id }}">{{ words }}{% if counts[value] is defined %} <span class="text-muted small">{{ counts[value]|locale_number }}</span>{% endif %}</label>
+            <input type="{{ multiple ? 'checkbox' : 'radio' }}" class="form-check-input" id="{{ id }}" name="{{ id_prefix }}" value="{{ value }}"{% if attributes is defined %}{% for name, attribute in attributes|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}{{ multiple ? '[]' }}"{% endif %}{{ (multiple ? value in current : current == value) ? ' checked' }}{% if hints[value] is defined %} aria-description="{{ hints[value] }}"{% endif %}>
+            <label class="form-option-label gap-1" for="{{ id }}"{% if hints[value] is defined %} title="{{ hints[value] }}"{% endif %}>{{ words }}{% if counts[value] is defined %} <span class="text-muted small">{{ counts[value]|locale_number }}</span>{% endif %}</label>
         </div>
     {% endfor %}
 </div>

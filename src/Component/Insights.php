@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\Insights\InsightsCriteria;
 use SpeedPuzzling\Web\Services\Insights\InsightsPageLoader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\InsightsImageTrait;
 use SpeedPuzzling\Web\Value\InsightsInclusionFilter;
 use SpeedPuzzling\Web\Value\InsightsPeriod;
@@ -191,15 +192,11 @@ final class Insights
     }
 
     /**
-     * "Clear filters": the defaults - for a free player the last 6 months and every piece count
+     * "Clear all" of the filters - the period is not one of them and stays
      */
     #[LiveAction]
     public function clearFilters(): void
     {
-        $this->period = null;
-        $this->year = null;
-        $this->from = null;
-        $this->to = null;
         $this->pieces = null;
         $this->results = null;
         $this->brands = [];
@@ -211,8 +208,31 @@ final class Insights
         $this->personality = [];
         $this->traits = [];
         $this->timeOfDay = [];
-        $this->when = '';
         $this->drill = null;
+    }
+
+    /**
+     * The × of a pill, `value` where several can be chosen
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
+    {
+        $without = static fn (array $chosen): array => array_values(array_filter($chosen, static fn (mixed $one): bool => $one !== $value));
+
+        match ($filter) {
+            'pieces' => $this->pieces = null,
+            'results' => $this->results = null,
+            'events' => $this->events = null,
+            'unboxed' => $this->unboxed = null,
+            'shelf' => $this->shelf = null,
+            'difficulty' => $this->difficulty = $without($this->difficulty),
+            'brand' => $this->brands = $without($this->brands),
+            'weekdays' => $this->weekdays = $without($this->weekdays),
+            'personality' => $this->personality = $without($this->personality),
+            'traits' => $this->traits = $without($this->traits),
+            'timeOfDay' => $this->timeOfDay = $without($this->timeOfDay),
+            default => null,
+        };
     }
 
     // --- Template helpers --------------------------------------------------------------------------------------------
@@ -283,25 +303,96 @@ final class Insights
     }
 
     /**
-     * Filters beyond the period and pieces that narrow the selection down, for the badge on "More filters"
+     * The row (filters/_bar.html.twig): what is chosen, then a pill for every filter with nothing chosen yet. A free player has
+     * the pieces, the others are locked lines in the sheet.
+     *
+     * @return list<FilterPill>
      */
-    public function getMoreFiltersCount(): int
+    public function getFilterPills(): array
     {
-        $parameters = $this->criteria->toQueryParameters();
-        $count = 0;
+        $criteria = $this->criteria;
+        $brands = $this->report->filterOptions->brands ?? [];
+        /** @var array<string, list<FilterPill>> $chosen */
+        $chosen = [];
 
-        foreach (['results', 'brands', 'difficulty', 'events', 'unboxed', 'shelf', 'weekdays', 'personality', 'traits', 'timeOfDay'] as $key) {
-            if (isset($parameters[$key])) {
-                $count++;
+        if ($criteria->pieces->toParam() !== '') {
+            $chosen['pieces'][] = FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => $criteria->pieces->label()]);
+        }
+
+        if ($criteria->results !== InsightsResultsFilter::All) {
+            $chosen['results'][] = FilterPill::chosen('results', 'first', 'insights.filters.results_' . $criteria->results->value);
+        }
+
+        if ($criteria->events !== InsightsInclusionFilter::Any) {
+            $chosen['events'][] = FilterPill::chosen('events', 'event', 'insights.filters.events_' . $criteria->events->value);
+        }
+
+        if ($criteria->unboxed !== InsightsInclusionFilter::Any) {
+            $chosen['unboxed'][] = $criteria->unboxed === InsightsInclusionFilter::Only
+                ? FilterPill::chosen('unboxed', 'unboxed', 'unboxed')
+                : FilterPill::chosen('unboxed', 'unboxed', 'insights.filters.unboxed_exclude', named: 'unboxed');
+        }
+
+        if ($criteria->shelf !== InsightsInclusionFilter::Any) {
+            $chosen['shelf'][] = FilterPill::chosen('shelf', 'list', 'insights.filters.shelf_' . $criteria->shelf->value);
+        }
+
+        foreach ($criteria->difficultyTiers as $tier) {
+            $chosen['difficulty'][] = FilterPill::difficulty(DifficultyTier::tryFrom($tier));
+        }
+
+        foreach ($criteria->brandIds as $brandId) {
+            $chosen['brand'][] = FilterPill::chosen('brand', 'brand', $brands[$brandId] ?? 'forms.brand', isName: isset($brands[$brandId]), value: $brandId);
+        }
+
+        foreach ($criteria->weekdays as $day) {
+            $chosen['weekdays'][] = FilterPill::chosen('weekdays', 'cal', 'insights.weekday.' . $day, value: (string) $day);
+        }
+
+        foreach ($criteria->personalities as $personality) {
+            $chosen['personality'][] = FilterPill::chosen('personality', 'puzzle', 'insights.personality.' . $personality->value, value: $personality->value);
+        }
+
+        foreach ($criteria->imageTraits as $trait) {
+            $chosen['traits'][] = FilterPill::chosen('traits', 'photo', $trait->labelKey(), value: $trait->value);
+        }
+
+        foreach ($criteria->timesOfDay as $timeOfDay) {
+            $chosen['timeOfDay'][] = FilterPill::chosen('timeOfDay', 'period', 'insights.time_of_day.' . $timeOfDay->value, value: $timeOfDay->value);
+        }
+
+        $offered = [FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces')];
+
+        foreach ($this->isMember ? $this->getMembersFilters() : [] as $key => $filter) {
+            // One brand narrows nothing, and the time of day needs a time zone: the sheet says so
+            if (($key !== 'brand' || count($brands) > 1) && ($key !== 'timeOfDay' || $this->report?->hasTimezone === true)) {
+                $offered[] = FilterPill::opens($key, $filter['icon'], $filter['label']);
             }
         }
 
-        return $count;
+        return [
+            ...array_merge(...array_values($chosen)),
+            ...array_values(array_filter($offered, static fn (FilterPill $pill): bool => isset($chosen[$pill->key]) === false)),
+        ];
     }
 
-    public function hasActiveFilters(): bool
+    /**
+     * @return array<string, array{icon: string, label: string}> the filters for members, in the row's order
+     */
+    public function getMembersFilters(): array
     {
-        return $this->criteria->toQueryParameters() !== [];
+        return [
+            'results' => ['icon' => 'first', 'label' => 'insights.filters.results'],
+            'events' => ['icon' => 'event', 'label' => 'insights.filters.events'],
+            'unboxed' => ['icon' => 'unboxed', 'label' => 'unboxed'],
+            'shelf' => ['icon' => 'list', 'label' => 'insights.filters.shelf'],
+            'difficulty' => ['icon' => 'difficulty', 'label' => 'puzzle_intelligence.difficulty.filter_label'],
+            'brand' => ['icon' => 'brand', 'label' => 'forms.brand'],
+            'weekdays' => ['icon' => 'cal', 'label' => 'insights.filters.weekdays'],
+            'personality' => ['icon' => 'puzzle', 'label' => 'insights.filters.personality'],
+            'traits' => ['icon' => 'photo', 'label' => 'insights.filters.traits'],
+            'timeOfDay' => ['icon' => 'period', 'label' => 'insights.filters.time_of_day'],
+        ];
     }
 
     /**
@@ -376,22 +467,6 @@ final class Insights
         $options[] = ['value' => InsightsCriteria::UNRATED_DIFFICULTY, 'tier' => null];
 
         return $options;
-    }
-
-    /**
-     * @return list<InsightsResultsFilter>
-     */
-    public function getResultsOptions(): array
-    {
-        return InsightsResultsFilter::cases();
-    }
-
-    /**
-     * @return list<InsightsInclusionFilter>
-     */
-    public function getInclusionOptions(): array
-    {
-        return InsightsInclusionFilter::cases();
     }
 
     /**

@@ -67,8 +67,9 @@ readonly final class FilterPill
         null|string $level = null,
         null|string $flag = null,
         null|string $removeUrl = null,
+        null|string $named = null,
     ): self {
-        return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level, $flag, $removeUrl);
+        return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level, $flag, $removeUrl, named: $named);
     }
 
     /**

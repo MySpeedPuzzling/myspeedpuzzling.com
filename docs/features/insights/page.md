@@ -93,7 +93,9 @@ same.
 
 **Filters:**
 - free: when (3 / 6 months) and pieces;
-- members: everything `InsightsCriteria` knows, in the sheet `#insights-filters-modal`;
+- members: everything `InsightsCriteria` knows, as pills and in the sheet `#insights-filters`
+  (`docs/design-system/filters.md`). A free player sees them there as locked lines;
+- "Clear all" and the × of a pill leave the period: it is what the page is about, not a filter;
 - brands and past years come from the player's own results (`InsightsFilterOptions`);
 - the time of day is offered only with a time zone;
 - image traits are marked as a preview.

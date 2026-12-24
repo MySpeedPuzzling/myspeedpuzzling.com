@@ -70,7 +70,6 @@ final class LabelGuardTest extends TestCase
         'hf-pill' => 'the button to newer posts of the feed',
         'hf-tag' => 'the event of a post, a link',
         'home-hero-pill' => 'the numbers on the homepage',
-        'ins-pill' => 'a filter that is chosen',
         'is-new' => 'marks what the player has not seen yet, no pill',
         'lb-move-new' => 'new on the board, beside the arrows up and down',
         'leaderboards-nav-pill' => 'a button of the boards\' navigation',

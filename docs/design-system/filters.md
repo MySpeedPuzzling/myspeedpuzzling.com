@@ -39,6 +39,10 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`).
 - A choice can say how many it has (`counts`) and several can be chosen (`multiple`, `_choices.html.twig`). The owner's own fields
   are `_own_fields.html.twig`.
+- Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind
+  "Show 9 more brands".
+- **The period of a page of numbers (Insights) is no filter:** a select (`.filter-period`) before the pills, its own days
+  under the row (`.filter-period-dates`). "Clear all" leaves it.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
   script presses it when the part opens.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).

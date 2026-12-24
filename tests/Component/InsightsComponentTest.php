@@ -8,10 +8,12 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\Insights;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -114,6 +116,37 @@ final class InsightsComponentTest extends WebTestCase
     }
 
     /**
+     * Each choice is a pill of its own with a ×; "Clear all" takes the filters away and leaves the period
+     */
+    public function testEveryChosenFilterIsAPillAndThePeriodStays(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 20);
+
+        $component = $this->createLiveComponent('Insights', [
+            'period' => 'all',
+            'results' => 'first',
+            'weekdays' => ['6', '7'],
+            'pieces' => '500',
+            'difficulty' => ['3', '0'],
+            'brands' => [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
+        ], $client);
+        $component->setRouteLocale('en');
+        $chosen = static fn (): array => $component->render()->crawler()->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text()));
+        self::assertSame(['500 pieces', 'First tries', 'Difficulty: Unknown', 'Average', 'Ravensburger', 'Trefl', 'Saturday', 'Sunday'], $chosen());
+
+        // "Unknown" is no level of its own: its value is 0
+        $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);
+        $component->call('removeFilter', ['filter' => 'brand', 'value' => ManufacturerFixture::MANUFACTURER_TREFL]);
+        $component->call('removeFilter', ['filter' => 'weekdays', 'value' => '6']);
+        self::assertSame(['500 pieces', 'First tries', 'Average', 'Ravensburger', 'Sunday'], $chosen());
+
+        $component->call('clearFilters');
+        self::assertSame([], $chosen());
+        self::assertCount(1, $component->render()->crawler()->filter('#insights-when option[value="all"][selected]'));
+    }
+
+    /**
      * A past year from a link that is not among the offered years (no results that year) keeps its own option -
      * the select never falls back to the first option, which Live would write back as the period
      */
@@ -148,7 +181,7 @@ final class InsightsComponentTest extends WebTestCase
 
         $component = $this->createLiveComponent('Insights', [], $client);
         $component->setRouteLocale('en');
-        self::assertCount(0, $component->render()->crawler()->filter('#insights-from'));
+        self::assertCount(0, $component->render()->crawler()->filter('.filter-period-dates'));
 
         $component->set('when', 'custom');
         $crawler = $component->render()->crawler();
@@ -158,8 +191,9 @@ final class InsightsComponentTest extends WebTestCase
         self::assertSame('custom', $insights->when);
         self::assertSame('custom', $insights->period);
         self::assertCount(1, $crawler->filter('#insights-when option[value="custom"][selected]'));
-        self::assertCount(1, $crawler->filter('#insights-from[data-model="from"]'));
-        self::assertCount(1, $crawler->filter('#insights-to[data-model="to"]'));
+        self::assertCount(1, $crawler->filter('.filter-period-dates [data-model="from"]'));
+        self::assertCount(1, $crawler->filter('.filter-period-dates [data-model="to"]'));
+        self::assertCount(0, $crawler->filter('.filter-period-dates input[id]'), 'Live carries a field with a known id over into the fresh box, without its picker: after the first day both were gone');
 
         // The first day picked: the range is used, the fields stay for the second one
         $component->set('from', '2025-01-01');
@@ -168,7 +202,7 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertSame('custom', $insights->period);
         self::assertSame('2025-01-01', $insights->from);
-        self::assertCount(1, $crawler->filter('#insights-to'));
+        self::assertCount(2, $crawler->filter('.filter-period-dates .date-picker'));
 
         // A preset afterwards clears the days and the fields go
         $component->set('when', '12m');
@@ -176,7 +210,7 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertSame('12m', $insights->period);
         self::assertNull($insights->from);
-        self::assertCount(0, $component->render()->crawler()->filter('#insights-from'));
+        self::assertCount(0, $component->render()->crawler()->filter('.filter-period-dates'));
     }
 
     /**
@@ -193,7 +227,7 @@ final class InsightsComponentTest extends WebTestCase
         /** @var Insights $insights */
         $insights = $component->component();
         self::assertNull($insights->period);
-        self::assertCount(0, $crawler->filter('#insights-from'));
+        self::assertCount(0, $crawler->filter('.filter-period-dates'));
     }
 
     private function client(string $player): KernelBrowser

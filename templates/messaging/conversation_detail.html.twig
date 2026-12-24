@@ -4,7 +4,7 @@
 {# Full-height chat: the messages scroll, the composer stays at the bottom (_conversation-page.scss) #}
 {% set page_body_class = 'conversation-page' %}
 
-{% block title %}{{ 'messaging.conversation_with'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}{% endblock %}
+{% block title %}{{ 'messaging.conversation_with'|trans({'%name%': other_player.name}) }}{% endblock %}
 
 {% block footer %}{% endblock %}
 
@@ -27,9 +27,9 @@
         </a>
 
         <h1 class="conversation-name min-width-0 flex-grow-1">
-            <a href="{{ path('player_profile', {playerId: other_player.id}) }}" class="d-flex align-items-center text-reset text-decoration-none">
-                {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'conversation-avatar me-2'}) }}
-                <span class="fw-bold text-truncate">{{ player_display_name(other_player.name, other_player.code) }}</span>
+            <a href="{{ path('player_profile', {playerId: other_player.playerId}) }}" class="d-flex align-items-center text-reset text-decoration-none">
+                {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, hidden: other_player.isHidden, size: 36, class: 'conversation-avatar me-2'}) }}
+                <span class="fw-bold text-truncate">{{ other_player.name }}</span>
             </a>
         </h1>
 
@@ -37,7 +37,7 @@
             <button class="btn btn-sm btn-icon btn-outline-secondary btn-hit conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
                 {{ include('_more_icon.html.twig', with_context = false) }}
             </button>
-            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: player_display_name(other_player.name, other_player.code), picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: other_player.name, picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
                 {% if conversation.status.value == 'accepted' %}
                     <li>
                         <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#reportConversationModal">
@@ -46,7 +46,7 @@
                     </li>
                 {% endif %}
                 <li>
-                    <form action="{{ path('block_user', {playerId: other_player.id}) }}" method="post" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
+                    <form action="{{ path('block_user', {playerId: other_player.playerId}) }}" method="post" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
                         <button type="submit" class="dropdown-item">
                             {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
@@ -76,7 +76,7 @@
                 {% if is_seller and puzzle_context.itemId is defined %}
                     <div class="btn-hit-row">
                         <div class="btn-hit-row" id="conversation-listing-actions-{{ puzzle_context.itemId }}">
-                            {{ include('messaging/_conversation_listing_actions.html.twig') }}
+                            {{ include('messaging/_conversation_listing_actions.html.twig', {other_player: {id: other_player.playerId}}) }}
                         </div>
                         {# Its own target: the reserve / sold streams re-render the actions above without the seller's events #}
                         {% if bring_to_event|default([]) is not empty %}
@@ -87,8 +87,8 @@
                                     puzzle_image: puzzle_context.image,
                                     reserved: puzzle_context.reserved,
                                     events: bring_to_event,
-                                    buyer_id: other_player is not null ? other_player.id.toString() : null,
-                                    buyer_name: other_player is not null ? (player_display_name(other_player.name, other_player.code)) : null,
+                                    buyer_id: other_player.playerId,
+                                    buyer_name: other_player.name,
                                 }, with_context = false) }}
                             </div>
                         {% endif %}
@@ -98,7 +98,7 @@
         </div>
     {% endif %}
 
-    <div class="card-body conversation-messages" id="messages-container" role="log" aria-label="{{ 'messaging.conversation_with'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}"
+    <div class="card-body conversation-messages" id="messages-container" role="log" aria-label="{{ 'messaging.conversation_with'|trans({'%name%': other_player.name}) }}"
          data-messaging-target="messages"
          data-conversation-realtime-target="messages">
 
@@ -139,7 +139,7 @@
 
             <div class="text-center py-3 text-muted">
                 {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
-                <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}</p>
+                <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': other_player.name}) }}</p>
             </div>
         {% elseif conversation.status.value == 'accepted' %}
             {% if messages is empty %}

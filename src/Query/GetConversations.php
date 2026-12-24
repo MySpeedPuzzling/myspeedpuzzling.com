@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ConversationOverview;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -16,6 +17,7 @@ readonly final class GetConversations
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -37,12 +39,25 @@ readonly final class GetConversations
             $params['statusIgnored'] = ConversationStatus::Ignored->value;
         }
 
+        // A message to a private player who never answered is no conversation yet: they stay hidden. Not about an offer (a sold
+        // one keeps its puzzle only) - its seller acts in public. Requests the player got are written by the other one: named
+        $params['accepted'] = ConversationStatus::Accepted->value;
+        $recipientIsHidden = $this->privateProfileAccess->sqlIsPrivate('rp');
+        $recipientTookPart = HasExistingConversation::sqlTookPart('c.recipient_id', ':playerId');
+
         $query = <<<SQL
 SELECT
     c.id AS conversation_id,
     c.status,
     c.last_message_at,
     c.sell_swap_list_item_id,
+    (
+        c.initiator_id = :playerId
+        AND c.sell_swap_list_item_id IS NULL
+        AND c.puzzle_id IS NULL
+        AND {$recipientIsHidden}
+        AND NOT {$recipientTookPart}
+    ) AS other_player_hidden,
     -- Other participant info
     CASE WHEN c.initiator_id = :playerId THEN c.recipient_id ELSE c.initiator_id END AS other_player_id,
     CASE WHEN c.initiator_id = :playerId THEN rp.name ELSE ip.name END AS other_player_name,
@@ -117,6 +132,7 @@ SQL;
              *     status: string,
              *     last_message_at: null|string,
              *     sell_swap_list_item_id: null|string,
+             *     other_player_hidden: bool,
              *     other_player_id: string,
              *     other_player_name: null|string,
              *     other_player_code: string,
@@ -138,11 +154,11 @@ SQL;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
-                otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
+                otherPlayerName: $row['other_player_hidden'] ? PlayerDisplayName::code($row['other_player_code']) : PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
                 otherPlayerCode: $row['other_player_code'],
                 otherPlayerId: $row['other_player_id'],
-                otherPlayerAvatar: $row['other_player_avatar'],
-                otherPlayerCountry: $row['other_player_country'],
+                otherPlayerAvatar: $row['other_player_hidden'] ? null : $row['other_player_avatar'],
+                otherPlayerCountry: $row['other_player_hidden'] ? null : $row['other_player_country'],
                 lastMessagePreview: $row['last_message_preview'],
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : null,
                 unreadCount: (int) $row['unread_count'],
@@ -157,6 +173,7 @@ SQL;
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),
                 lastMessageSystemType: $row['last_message_system_type'],
+                isOtherPlayerHidden: $row['other_player_hidden'],
             );
         }, $data);
     }

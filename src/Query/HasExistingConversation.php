@@ -43,23 +43,7 @@ SQL;
      */
     public function withPartOf(string $playerId, string $viewerId): bool
     {
-        $query = <<<SQL
-SELECT EXISTS (
-    SELECT 1
-    FROM conversation
-    WHERE (
-        (initiator_id = :viewer AND recipient_id = :player)
-        OR (initiator_id = :player AND recipient_id = :viewer)
-    )
-    AND (
-        status = :accepted
-        OR EXISTS (
-            SELECT 1 FROM chat_message
-            WHERE chat_message.conversation_id = conversation.id AND chat_message.sender_id = :player
-        )
-    )
-)
-SQL;
+        $query = 'SELECT ' . self::sqlTookPart(':player', ':viewer');
 
         return $this->database
             ->executeQuery($query, [
@@ -68,5 +52,29 @@ SQL;
                 'accepted' => ConversationStatus::Accepted->value,
             ])
             ->fetchOne() === true;
+    }
+
+    /**
+     * The same rule as an SQL condition, for a list. Both arguments are SQL uuid expressions; the query binds `:accepted`.
+     */
+    public static function sqlTookPart(string $player, string $viewer): string
+    {
+        return <<<SQL
+EXISTS (
+    SELECT 1
+    FROM conversation taken_part
+    WHERE (
+        (taken_part.initiator_id = {$viewer} AND taken_part.recipient_id = {$player})
+        OR (taken_part.initiator_id = {$player} AND taken_part.recipient_id = {$viewer})
+    )
+    AND (
+        taken_part.status = :accepted
+        OR EXISTS (
+            SELECT 1 FROM chat_message
+            WHERE chat_message.conversation_id = taken_part.id AND chat_message.sender_id = {$player}
+        )
+    )
+)
+SQL;
     }
 }

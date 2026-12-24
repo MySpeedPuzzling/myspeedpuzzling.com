@@ -109,12 +109,14 @@ looks at it:
 - **Every opening loads the list** into `<turbo-frame id="notifications-dropdown">` (before 2026-12-17: the first
   opening of a page, kept until a push said something was new - after a missed push it showed the old list and marked
   nothing read). A page view that never opens it costs nothing. While it loads the rows of the
-  opening before stay, without marks; the spinner shows only before the first list. A failed load keeps the rows
-  (before the first list: "couldn't be loaded" + Try again) and is tried again at the next opening; a load sent
+  opening before stay, without marks. Before the first list two grey shapes stand there from the start - two, because many
+  bells hold only a few and the menu must not jump up -, after 10 s "This takes longer than usual. Try again"
+  (`loading_place_controller.js` on the frame, DESIGN.md "The Loading Rule"). A failed load keeps the rows (before the
+  first list: "This did not load. Try again") and is tried again at the next opening; a load sent
   elsewhere (signed out meanwhile) opens the notifications page, which leads to the sign-in.
 - **A push over the open list** lights the bell and offers **Show new** in the title line (never over the rows, nothing
   moves by itself). A push while the list loads never touches the load - taking a frame's `src` away cancels its
-  request, which left the spinner for good - but asks once more afterwards.
+  request, which would leave the grey shapes for good - but asks once more afterwards.
 - **A missed push** (a sleeping laptop, a cut stream): a page hidden for 30 s or longer asks `native_unread_counts` for
   the count when it is shown again - on the web only, the apps' top bar asks for its own.
 - **Show all** says how much more is new while the list is open ("Show all, 14 more new") and takes the look to the page

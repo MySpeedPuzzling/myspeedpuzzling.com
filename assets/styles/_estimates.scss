@@ -705,24 +705,6 @@ $est-mint-text: $success-ink;
         padding-top: 0;
     }
 
-    .lu-skeleton {
-        display: none;
-    }
-
-    // Slow answers only: the skeleton fades in after 250 ms
-    &--loading .lu-skeleton {
-        display: block;
-        animation: lu-skeleton-in .2s ease .25s both;
-
-        span {
-            display: block;
-            height: 44px;
-            margin-bottom: 8px;
-            border-radius: .5rem;
-            background: $gray-100;
-        }
-    }
-
     &--popover {
         .lu-sheet__dialog {
             position: fixed;
@@ -754,11 +736,6 @@ $est-mint-text: $success-ink;
     body:has(#line-up-sheet.lu-sheet--popover.show) .modal-backdrop.show {
         opacity: .08;
     }
-}
-
-@keyframes lu-skeleton-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
 }
 
 // "Estimates for" control on list pages

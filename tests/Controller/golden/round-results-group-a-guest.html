@@ -1151,6 +1151,21 @@
     </div>
 </div>
 
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close players-card-corner" data-players-card-close aria-label="Close" title="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+</template>
+
                 <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
     <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
     <p class="floating-message-text" data-floating-message-text></p>

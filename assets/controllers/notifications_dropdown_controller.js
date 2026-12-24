@@ -3,8 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * The bell's dropdown (docs/features/notifications.md "The dropdown"): every opening asks for the newest notifications
  * into their frame - the rows of the opening before stay visible meanwhile, without their marks, and they stay when the
- * load fails (the spinner only before the first list, a "Try again" when that one fails). Nothing loads on a page view that never opens it. The answer has
- * marked everything read, so the bell goes out.
+ * load fails. Before the first list grey shapes stand there, and "Try again" when it takes long or fails
+ * (loading_place_controller.js on the frame). Nothing loads on a page view that never opens it. The answer has marked
+ * everything read, so the bell goes out.
  *
  * The bell (docs/features/notifications.md "The bell's count"): a number = news about the reader, a small dot = only new
  * finishes of puzzlers they follow, nothing = nothing new.
@@ -29,7 +30,7 @@ const NOTHING_NEW = { aboutYou: 0, finishes: false };
 const isLit = (bell) => bell.aboutYou > 0 || bell.finishes;
 
 export default class extends Controller {
-    static targets = ['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed', 'all'];
+    static targets = ['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'all'];
 
     static values = {
         src: String,
@@ -66,6 +67,7 @@ export default class extends Controller {
                     window.location.assign(this.toggleTarget.href);
                 }
             }],
+            [this.frameTarget, 'loading-place:again', () => this.load()],
             [document, 'visibilitychange', () => this.visibilityChanged()],
         ];
         this.listeners.forEach(([target, name, listener]) => target.addEventListener(name, listener));
@@ -112,7 +114,7 @@ export default class extends Controller {
         this.again = false;
         this.pushed = null;
         this.offerNew(false);
-        this.offerTryAgain(false);
+        this.frameTarget.dispatchEvent(new CustomEvent('loading-place:waiting'));
         // The same address again loads nothing: without a src first, every time is a load
         this.frameTarget.removeAttribute('src');
         this.frameTarget.setAttribute('src', this.since === null ? this.srcValue : `${this.srcValue}?since=${this.since}`);
@@ -144,8 +146,9 @@ export default class extends Controller {
         this.loading = false;
         this.again = false;
         this.frameTarget.removeAttribute('src');
-        this.offerTryAgain(true);
-        this.offerNew(this.isOpen && this.countTarget.hidden === false && this.hasFailedTarget === false);
+        // Rows already there say more than an error; without them "Try again" stands in their place
+        const hasRows = this.frameTarget.querySelector('.ls, .ls-words') === null;
+        this.offerNew(this.isOpen && this.countTarget.hidden === false && hasRows);
     }
 
     /** What the stream pushed */
@@ -203,14 +206,6 @@ export default class extends Controller {
     offerNew(offered) {
         if (this.hasFreshTarget) {
             this.freshTarget.hidden = !offered;
-        }
-    }
-
-    /** Only instead of the first list: rows already there say more than an error */
-    offerTryAgain(offered) {
-        if (this.hasFailedTarget) {
-            this.failedTarget.hidden = !offered;
-            this.failedTarget.previousElementSibling.hidden = offered;
         }
     }
 

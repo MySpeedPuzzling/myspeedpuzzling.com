@@ -376,13 +376,15 @@ final class NotificationsControllerTest extends WebTestCase
         // Every target and action the controller needs, wired once - it adds its own listeners
         $bell = $crawler->filter('[data-controller="notifications-dropdown"]');
         self::assertSame('/en/notifications-dropdown', $bell->attr('data-notifications-dropdown-src-value'));
-        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed', 'all'] as $target) {
+        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'all'] as $target) {
             self::assertCount(1, $bell->filter("[data-notifications-dropdown-target=\"{$target}\"]"), $target);
         }
         self::assertSame(
-            ['notifications-dropdown#showNew', 'notifications-dropdown#close', 'notifications-dropdown#load'],
+            ['notifications-dropdown#showNew', 'notifications-dropdown#close', 'loading-place#retry', 'loading-place#retry'],
             $bell->filter('[data-action]')->extract(['data-action']),
         );
+        // Until the list is there: grey shapes, then the words with "Try again" (_loading.html.twig)
+        self::assertCount(1, $bell->filter('turbo-frame[data-controller="loading-place"].ls-now > [data-loading-place-target="shapes"]'));
 
         // A web page shown again asks for the count (a push can be missed); the apps' top bar asks for its own
         $counts = $bell->attr('data-notifications-dropdown-counts-url-value');

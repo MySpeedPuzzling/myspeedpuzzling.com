@@ -29,6 +29,11 @@ $loading-slow: 10s;
     &.ls-asked-again .ls-shapes { animation-delay: 0s; }
 }
 
+// A window somebody opened (the bell, a player's card): the shapes stand in it from the start
+.ls-now .ls-shapes {
+    visibility: visible;
+}
+
 .ls-bar,
 .ls-block,
 .ls-face {
@@ -99,7 +104,8 @@ $loading-slow: 10s;
     right: -.5rem;
     bottom: -.5rem;
     left: -.5rem;
-    min-height: min(5.75rem, 100%);
+    // Two whole rows of people (px like theirs), so no edge of a shape looks out above the words
+    min-height: min(100px, 100% + .5rem);
 }
 
 // A long list that did not load keeps room, so the foot of the page does not jump up

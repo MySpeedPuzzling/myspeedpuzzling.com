@@ -185,14 +185,19 @@ const away = async (ms) => {
 result.backAfterAMoment = await away(5000);
 result.backAfterAWhile = { ...await away(60000), ...state() };
 
-// Before the first list: "Try again" in place of the spinner; with rows there the rows stay and "Show new" is the retry
-frame().innerHTML = '<div id="spinner"></div><div id="failed" data-notifications-dropdown-target="failed" hidden></div>';
-await wait(20);
-const placeholder = () => ({ spinner: !$('#spinner').hidden, tryAgain: !$('#failed').hidden });
+// Before the first list the frame is a loading place (loading_place_controller.js): asked to show its shapes, its "Try
+// again" loads. With rows there the rows stay and "Show new" is the retry
+await push(1);
+frame().innerHTML = '<div class="ls"></div>';
+let shapes = 0;
+frame().addEventListener('loading-place:waiting', () => { shapes += 1; });
 await bell('show');
-result.firstLoading = placeholder();
+result.firstLoading = { shapes, ...list() };
+await push(1);
 frame().dispatchEvent(new window.Event('turbo:fetch-request-error', { bubbles: true }));
-result.firstFailed = placeholder();
+result.firstFailed = list();
+frame().dispatchEvent(new window.Event('loading-place:again'));
+result.firstAgain = list();
 
 // Signed out meanwhile: the answer has no frame, Turbo's own "Content missing" never shows
 const missing = new window.CustomEvent('turbo:frame-missing', { bubbles: true, cancelable: true, detail: { response: { redirected: false } } });

@@ -110,14 +110,6 @@
     }
 }
 
-// About as tall as the card that comes, so the sheet does not jump
-.players-card-loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 29rem;
-}
-
 // The card itself
 .players-card {
     position: relative;
@@ -133,6 +125,40 @@
     .is-sheet &.is-ios {
         padding-bottom: 1.75rem;
     }
+}
+
+// About as tall as the card that comes, so the sheet does not jump
+.players-card-waiting {
+    display: flex;
+    flex-direction: column;
+    min-height: 29rem;
+
+    > .ls,
+    .ls-shapes {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .ls-shapes { gap: .875rem; }
+
+    .players-card-head { margin-bottom: 0; }
+
+    > .ls-words { flex: 1; }
+
+    > .players-card-close:not(.visually-hidden) {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+    }
+}
+
+.players-card-waiting-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+
+    .ls-block { height: 44px; }
 }
 
 // × only inside the layer - the card's own page has nothing to close

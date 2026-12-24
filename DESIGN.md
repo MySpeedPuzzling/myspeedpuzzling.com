@@ -312,6 +312,7 @@ longer than usual. Try again". A failed load says "This did not load. Try again"
 `loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in `_loading.scss`, for a button's "Saving…" too.
 
 - The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
+- A window somebody opened (the bell, a player's card, the line-up sheet) shows the shapes from the start: `ls-now` on the place.
 - A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).
 - A page from the cache and Back show the content, not the shapes.
 - A list somebody filters or sorts keeps its old rows; after the same second they fade to half until the answer is there. No wheel,

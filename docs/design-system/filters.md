@@ -28,7 +28,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 - A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
   values are not in the page.
 - "Clear all" empties the filters, never the typed search and never the sort. On a phone it stands beside the count, on a
-  computer at the end of the row.
+  computer at the end of the row. While nothing is found it stands only in the empty place (`_nothing_found.html.twig`), so
+  there are never two in view.
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. The sort's button shows the order's name
 and says "Sort by: ..." to a screen reader. The search can have the barcode scanner (`scanner`).

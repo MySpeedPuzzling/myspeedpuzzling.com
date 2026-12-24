@@ -8,7 +8,8 @@
       - sheet (string): id of the sheet with every filter (_sheet.html.twig). Then the row starts with "Filters" and the number of
         the ones that are on, and a pill that `opens` shows its part. The row and the sheet stand in one `filter-sheet` element
       - remove (string): the Live action of a chosen pill's ×, with `filter` and `value`
-      - clear (string): the Live action of "Clear all" at the end of the row on a computer; a phone has it beside the count
+      - clear (string): the Live action of "Clear all" at the end of the row on a computer; a phone has it beside the count.
+        None while nothing is found: the empty place has its own (_nothing_found.html.twig)
       - locked (bool): every filter of this list is for members and the viewer is none - one "Filters" pill with the padlock,
         which opens the members-only window. The pills are not printed then
       - class (string): of the page around it: a margin, a place - never a colour or a size

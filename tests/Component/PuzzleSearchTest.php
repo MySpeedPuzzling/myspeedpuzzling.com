@@ -441,6 +441,12 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertSame('Nothing found for “Zyxwvut” with this filter', $filtered->filter('.nothing-here-title')->text());
         self::assertSame('Clear all', $filtered->filter('button[data-live-action-param="clearFilters"]')->text());
 
+        // The bar's own "Clear all" goes while the empty place has one; the sheet keeps its own
+        $page = new Crawler($this->search($client, null, ['pieces' => '7001-7002'])->refresh()->render()->toString());
+        self::assertCount(1, $page->filter('.filter-pill-remove'));
+        self::assertCount(1, $page->filter('.filter-clear'), 'only the one of the sheet');
+        self::assertCount(1, $page->filter('.nothing-here [data-live-action-param="clearFilters"]'));
+
         self::assertSame('No puzzle fits this filter', $this->nothingFound($client, null, ['pieces' => '7001-7002'])->filter('.nothing-here-title')->text());
 
         // Not a member: no scanner to press

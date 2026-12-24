@@ -255,7 +255,7 @@ London Postcard                         38:41
 
 Built 2026-12-11 from Jan's decisions in `docs/features/mobile-apps/research/J-share-options.md` (end). One route
 (`result_social_share`, `ResultShareSheetController`), one body (`result_social/_share_sheet.html.twig`,
-`result_share_controller.js`) on every platform: the site modal (`share_modal.html.twig`, a bottom sheet on a phone)
+`result_share_controller.js`) on every platform: the site modal (`share_modal.html.twig`, on a phone from the bottom, as high as its content)
 on the web, a page the apps present as their modal (`NativePathConfiguration::SHARE_SHEET_ROUTES`: Android bottom
 sheet, iOS large detent - the preview needs the height) - every Share entry links to it (`_share_button.html.twig`,
 `data-turbo-frame` `modal-frame` on the web, `_top` in the apps).

@@ -2,7 +2,8 @@
     The body of "Add to the catalogue" (docs/features/data-import/unlisted-puzzles.md) - the same in the list's modal
     and on the page of its own. First the catalogue puzzles it may already be (each a button "It is this one" - the
     unlisted page's own matching), then the short form. Every form names its action: inside `modal-frame` a form
-    without one closes the modal and saves nothing.
+    without one closes the modal and saves nothing. The buttons (_add_to_catalogue_end.html.twig) stand under the fields on
+    the page and in the foot of the window.
 #}
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Services\\Unlisted\\UnlistedPuzzlePage::CSRF_TOKEN_ID')) %}
 {% set add_url = path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) %}
@@ -11,10 +12,9 @@
 {# What could not be done although nothing is wrong with the form: the match refused after the puzzle was made, a request too large #}
 {% if notice is not null %}
     {# Focused when it arrives: the reader was at the button, far below - Turbo and the browser bring it into view #}
-    <p class="d-flex gap-2 p-2 rounded-2 bg-faded-warning" role="alert" tabindex="-1" autofocus data-testid="catalogue-notice">
-        <i class="bi bi-exclamation-triangle flex-shrink-0" aria-hidden="true"></i>
-        <span>{{ notice }}</span>
-    </p>
+    <div class="{{ is_modal ? 'mb-3' : 'my-3' }}" role="alert" tabindex="-1" autofocus data-testid="catalogue-notice">
+        {{ include('_notice.html.twig', {kind: 'problem', inside: is_modal, text: notice}, with_context = false) }}
+    </div>
 {% endif %}
 
 {# Today's ten are used up: the form is not offered - one that is refused after it was filled, photo and all, helps nobody #}
@@ -38,7 +38,7 @@
         </form>
     </div>
     {% if not limit_instead_of_form %}
-    <details class="mb-2" data-testid="catalogue-form-fold"{% if form_open %} open{% endif %}>
+    <details class="mb-2" data-holds-the-form data-testid="catalogue-form-fold"{% if form_open %} open{% endif %}>
         {# No flex on the summary: it would take the disclosure triangle away, and the line would read as plain text #}
         <summary class="text-primary fw-medium" style="cursor: pointer; padding: 10px 0; min-height: 44px;">{{ 'unlisted_puzzles.catalogue.own_change'|trans }}</summary>
     {% endif %}
@@ -79,7 +79,7 @@
 
 {% if not limit_instead_of_form %}
 {% form_theme form 'form/fields.html.twig' %}
-{{ form_start(form, {action: add_url, attr: {'data-turbo-frame': is_modal ? 'modal-frame' : '_top', 'data-testid': 'catalogue-form'}}) }}
+{{ form_start(form, {action: add_url, attr: {'data-turbo-frame': is_modal ? 'modal-frame' : '_top', id: 'catalogue-form', 'data-testid': 'catalogue-form'}}) }}
     <input type="hidden" name="_token" value="{{ csrf }}">
     <input type="hidden" name="new_puzzle_id" value="{{ new_puzzle_id }}">
     <input type="hidden" name="request_id" value="{{ request_id }}">
@@ -100,20 +100,14 @@
         <span>{{ 'unlisted_puzzles.catalogue.what_happens'|trans }}</span>
     </p>
 
-    {# Once more where the reader is: the button they just pressed #}
-    {% if notice is not null %}
-        <p class="d-flex gap-2 p-2 rounded-2 bg-faded-warning fs-sm" data-testid="catalogue-notice-at-button">
-            <i class="bi bi-exclamation-triangle flex-shrink-0" aria-hidden="true"></i>
-            <span>{{ notice }}</span>
-        </p>
+    {# Once more where the reader is: the button they just pressed. In the window the button is always in view and so is the first one #}
+    {% if notice is not null and not is_modal %}
+        <div class="mb-3" data-testid="catalogue-notice-at-button">
+            {{ include('_notice.html.twig', {kind: 'problem', inside: true, text: notice}, with_context = false) }}
+        </div>
     {% endif %}
 
-    {{ include('form/_end.html.twig', {
-        main: 'unlisted_puzzles.catalogue.button'|trans,
-        main_attributes: {'data-testid': 'catalogue-submit'},
-        cancel: is_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
-        form: form,
-    }, with_context: false) }}
+    {% if not is_modal %}{{ include('unlisted_puzzles/_add_to_catalogue_end.html.twig', {form: form, puzzle: puzzle, is_modal: false}, with_context: false) }}{% endif %}
     <p class="fs-sm text-muted mt-2 mb-0">{{ 'unlisted_puzzles.catalogue.limit'|trans({'%limit%': limit}) }}</p>
 {{ form_end(form) }}
 {% endif %}

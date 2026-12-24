@@ -16,24 +16,31 @@
             {% for gallery in galleries %}
                 {% set all_in = gallery.containsAsked >= result_ids|length %}
                 <li class="list-group-item p-0">
-                    <form method="post" action="{{ path('gallery_add_items', {galleryId: gallery.galleryId}) }}"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
-                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) }}">
-                        {% for result_id in result_ids %}<input type="hidden" name="results[]" value="{{ result_id }}">{% endfor %}
-                        <button type="submit" class="btn btn-link text-decoration-none text-body w-100 d-flex align-items-center gap-3 px-3 py-2 text-start" {% if all_in %}disabled aria-disabled="true"{% endif %} data-testid="gallery-add-to-{{ gallery.galleryId }}">
-                            <span class="gallery-thumb flex-shrink-0">
-                                {% if gallery.coverPath %}<img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}{{ own_icon('gallery', 'line', 'bi') }}{% endif %}
-                            </span>
-                            <span class="flex-grow-1 min-w-0">
-                                <span class="d-block text-truncate fw-medium">{{ gallery.title }}</span>
-                                <span class="d-block fs-sm text-muted">{{ 'gallery.my.finishes'|trans({'%count%': gallery.items}) }}</span>
-                            </span>
-                            {% if all_in %}
-                                <span class="fs-sm text-success flex-shrink-0"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'gallery.add_to.already'|trans }}</span>
-                            {% else %}
+                    {% set gallery_line %}
+                        <span class="gallery-thumb flex-shrink-0">
+                            {% if gallery.coverPath %}<img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}{{ own_icon('gallery', 'line', 'bi') }}{% endif %}
+                        </span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="d-block text-truncate fw-medium">{{ gallery.title }}</span>
+                            <span class="d-block fs-sm text-muted">{{ 'gallery.my.finishes'|trans({'%count%': gallery.items}) }}</span>
+                        </span>
+                    {% endset %}
+                    {% if all_in %}
+                        {# Nothing to press: a line, not a pale button #}
+                        <div class="d-flex align-items-center gap-3 px-3 py-2" data-testid="gallery-add-to-{{ gallery.galleryId }}">
+                            {{ gallery_line }}
+                            <span class="fs-sm text-muted flex-shrink-0"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'gallery.add_to.already'|trans }}</span>
+                        </div>
+                    {% else %}
+                        <form method="post" action="{{ path('gallery_add_items', {galleryId: gallery.galleryId}) }}"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) }}">
+                            {% for result_id in result_ids %}<input type="hidden" name="results[]" value="{{ result_id }}">{% endfor %}
+                            <button type="submit" class="btn btn-link text-decoration-none text-body w-100 d-flex align-items-center gap-3 px-3 py-2 text-start" data-testid="gallery-add-to-{{ gallery.galleryId }}">
+                                {{ gallery_line }}
                                 <i class="bi bi-plus-lg text-primary flex-shrink-0" aria-hidden="true"></i>
-                            {% endif %}
-                        </button>
-                    </form>
+                            </button>
+                        </form>
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>

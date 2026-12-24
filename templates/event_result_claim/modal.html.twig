@@ -1,6 +1,10 @@
-{# A confirmation about a spot of an imported event result in the modal (AbstractEventResultClaimController) #}
+{#
+    A confirmation about a spot of an imported event result in the modal (AbstractEventResultClaimController): as high as what
+    is in it, its buttons in the foot, always in view (DESIGN.md "The Window Rule")
+#}
+{% set nothing_to_send = kind == 'claim' and (context.isClaimer(viewer_id) or not context.hasSpotLeft) %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-md" data-modal-sheet>
+    <div data-modal-size="modal-md" data-modal-scrollable>
         <div class="modal-header">
             <h5 class="modal-title">{{ title }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
@@ -8,7 +12,12 @@
 
         <div class="modal-body">
             {%- set links_turbo_frame = '_top' -%}
-            {{ include(body_template, {in_modal: true}) }}
+            {{ include('event_result_claim/_' ~ kind ~ '_body.html.twig', {in_modal: true}) }}
         </div>
+        {% if not nothing_to_send %}
+            <div class="modal-footer">
+                {{ include('event_result_claim/_end.html.twig', {kind: kind, context: context, in_modal: true}, with_context: false) }}
+            </div>
+        {% endif %}
     </div>
 </turbo-frame>

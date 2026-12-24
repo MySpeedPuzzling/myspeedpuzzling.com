@@ -83,7 +83,7 @@ final class ClaimEventResultSlotController extends AbstractEventResultClaimContr
         return $this->renderConfirmation(
             $request,
             $this->translator->trans($context->isSolo ? 'event_result_solo.title' : 'event_result_claim.claim.title'),
-            'event_result_claim/_claim_body.html.twig',
+            'claim',
             [
                 'context' => $context,
                 'viewer_id' => $viewer->playerId,

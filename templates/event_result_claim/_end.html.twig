@@ -1,0 +1,19 @@
+{#
+    The buttons of the three confirmations: under the text on the page, in the foot of the window (modal.html.twig). They send
+    the form of the body, `event-result-form`, also from outside it.
+
+    Inputs:
+      - kind: 'claim' ("This was my team"), 'release' ("Remove from my profile") or 'remove' ("Not on our team")
+      - context: EventResultClaimContext
+      - in_modal: bool
+#}
+{% set words = {
+    claim: context.isSolo ? 'event_result_solo.submit' : 'event_result_claim.claim.submit',
+    release: 'event_result_claim.release.submit',
+    remove: context.isSolo ? 'event_result_solo.remove_submit' : 'event_result_claim.remove.submit',
+} %}
+{{ include('form/_end.html.twig', {
+    main: words[kind]|trans,
+    main_attributes: {form: 'event-result-form', class: kind == 'claim' ? [] : ['btn-delete']},
+    cancel: in_modal ? {words: 'event_result_claim.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}} : null,
+}, with_context: false) }}

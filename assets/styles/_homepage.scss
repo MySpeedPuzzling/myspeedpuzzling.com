@@ -263,10 +263,19 @@ $home-subline: #1f2430;
     flex-wrap: wrap;
     gap: .5rem;
     margin: 0;
-}
 
-.home-database-all {
-    padding-left: .875rem;
+    > li {
+        display: flex;
+        align-items: flex-start;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .home-database-all {
+        padding-left: .875rem;
+    }
 }
 
 .home-database-art img {

@@ -303,6 +303,25 @@ ol.guide-steps {
     margin-bottom: 1.5rem;
 }
 
+// Two by two on a phone; in one row each column is as wide as its time needs
+.guide-scoreboard-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+
+    > :last-child {
+        grid-column: 1 / -1;
+    }
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(5, auto);
+
+        > :last-child {
+            grid-column: auto;
+        }
+    }
+}
+
 .guide-stat-number {
     display: block;
     font-size: 1.25rem;

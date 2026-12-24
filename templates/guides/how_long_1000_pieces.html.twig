@@ -35,37 +35,7 @@
 
         <h2>The 1000-piece answer, in numbers</h2>
 
-        <div class="guide-scoreboard">
-            <p class="guide-scoreboard-eyebrow"><span class="guide-live-dot" aria-hidden="true"></span>{{ 'guides.ui.data_note'|trans }}</p>
-
-            <div class="guide-scoreboard-main">
-                <span class="guide-stat-number guide-stat-number-big">{{ d1000.medianSeconds|compactTime }}</span>
-                <span class="guide-stat-label">Median time</span>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-6 col-md-3">
-                    <span class="guide-stat-number">{{ d1000.p25Seconds|compactTime }}–{{ d1000.p75Seconds|compactTime }}</span>
-                    <span class="guide-stat-label">Typical range (middle 50%)</span>
-                </div>
-                <div class="col-6 col-md-3">
-                    <span class="guide-stat-number">{{ d1000.p90Seconds|compactTime }}</span>
-                    <span class="guide-stat-label">90% finish within</span>
-                </div>
-                <div class="col-6 col-md-2">
-                    <span class="guide-stat-number">{{ d1000.fastestSeconds|compactTime }}</span>
-                    <span class="guide-stat-label">Fastest recorded</span>
-                </div>
-                <div class="col-6 col-md-2">
-                    <span class="guide-stat-number">{{ d1000.solvesCount|plain_number }}</span>
-                    <span class="guide-stat-label">Recorded solves</span>
-                </div>
-                <div class="col-12 col-md-2">
-                    <span class="guide-stat-number">{{ d1000.playersCount|plain_number }}</span>
-                    <span class="guide-stat-label">Puzzlers measured</span>
-                </div>
-            </div>
-        </div>
+        {{ include('guides/_scoreboard.html.twig', {distribution: d1000}, with_context = false) }}
 
         <div class="guide-callout">
             <p>

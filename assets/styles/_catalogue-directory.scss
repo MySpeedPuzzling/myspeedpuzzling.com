@@ -96,8 +96,9 @@
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    padding: .25rem .875rem .25rem .25rem;
-    border: 1px solid $border-color;
+    min-height: 44px;
+    padding: 5px .875rem 5px 5px; // the same white around the 32px logo
+    border: 1px solid $edge; // the line and the mouse's grey of the second button
     border-radius: 2rem;
     background: $white;
     color: $headings-color;
@@ -108,10 +109,14 @@
         border-radius: 50%;
     }
 
-    &:hover,
+    &:hover {
+        background: $gray-200;
+        color: $headings-color;
+    }
+
     &:focus-visible {
-        border-color: $primary;
-        color: $primary;
+        outline: 2px solid $primary;
+        outline-offset: -1px; // inside: the row that is swiped on a phone cuts what stands out of it
     }
 }
 

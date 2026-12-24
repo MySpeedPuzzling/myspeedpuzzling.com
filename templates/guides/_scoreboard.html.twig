@@ -1,0 +1,40 @@
+{#-
+    The numbers of a "How long does it take" guide: one headline time and five more (docs/design-system/numbers.md, "Not this
+    part"). A time never breaks inside itself, only the range may continue on a second line after its dash. English only, as
+    the guides.
+
+      distribution   the snapshot: median, middle half, 90 %, fastest, how many solves by how many
+      main           the words under the headline time
+      solves, people the words under the two counts
+-#}
+<div class="guide-scoreboard">
+    <p class="guide-scoreboard-eyebrow"><span class="guide-live-dot" aria-hidden="true"></span>{{ 'guides.ui.data_note'|trans }}</p>
+
+    <div class="guide-scoreboard-main">
+        <span class="guide-stat-number guide-stat-number-big text-nowrap">{{ distribution.medianSeconds|compactTime }}</span>
+        <span class="guide-stat-label">{{ main|default('Median time') }}</span>
+    </div>
+
+    <div class="guide-scoreboard-more">
+        <div>
+            <span class="guide-stat-number"><span class="text-nowrap">{{ distribution.p25Seconds|compactTime }}–</span><wbr><span class="text-nowrap">{{ distribution.p75Seconds|compactTime }}</span></span>
+            <span class="guide-stat-label">Typical range (middle 50%)</span>
+        </div>
+        <div>
+            <span class="guide-stat-number text-nowrap">{{ distribution.p90Seconds|compactTime }}</span>
+            <span class="guide-stat-label">90% finish within</span>
+        </div>
+        <div>
+            <span class="guide-stat-number text-nowrap">{{ distribution.fastestSeconds|compactTime }}</span>
+            <span class="guide-stat-label">Fastest recorded</span>
+        </div>
+        <div>
+            <span class="guide-stat-number">{{ distribution.solvesCount|plain_number }}</span>
+            <span class="guide-stat-label">{{ solves|default('Recorded solves') }}</span>
+        </div>
+        <div>
+            <span class="guide-stat-number">{{ distribution.playersCount|plain_number }}</span>
+            <span class="guide-stat-label">{{ people|default('Puzzlers measured') }}</span>
+        </div>
+    </div>
+</div>

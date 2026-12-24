@@ -865,11 +865,8 @@ loading_place:
   "title": "Puzzle-Zeitdaten bearbeiten"
   "back_to": "Zurück zu %title%"
   "delete_button": "Löschen — nie passiert!"
-  "delete_modal_message": "Nur um sicher zu gehen..."
   "delete_modal_confirm": "Wirklich löschen?"
   "delete_xp_warning": "Du verlierst %xp% XP, die dieses Ergebnis gebracht hat."
-  "delete_modal_discard_button": "Nein, behalten"
-  "delete_modal_confirm_button": "Ja, löschen"
 "error":
   "generic":
     "title": "Etwas ist kaputt gegangen"
@@ -3766,9 +3763,7 @@ badges:
   "delete":
     "button": "Löschen"
     "confirm":
-      "title": "Sammlung löschen"
       "message": "Möchten Sie die Sammlung %name% wirklich löschen? Diese Aktion ist unwiderruflich und löscht auch alle Puzzles in dieser Sammlung."
-      "button": "Sammlung löschen"
   "form":
     "default": "Standardsammlung"
     "default_help": "Vorausgewählt, wann immer du ein Puzzle zu einer Sammlung hinzufügst. Ohne Standard ist es Puzzle-Sammlung."
@@ -4881,16 +4876,11 @@ feature_requests:
     edited_successfully: "Dein Feature-Vorschlag wurde aktualisiert."
     delete_button: "Löschen"
     deleted_successfully: "Dein Feature-Vorschlag wurde gelöscht."
-    delete_confirm_title: "Feature-Vorschlag löschen"
     delete_confirm_message: "Bist du sicher, dass du diesen Vorschlag löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
-    delete_confirm_button: "Ja, löschen"
     cannot_edit: "Dieser Vorschlag kann nicht mehr bearbeitet werden, da er Stimmen von anderen Mitgliedern erhalten hat."
     cannot_edit_has_votes: "Vorschläge mit Stimmen von anderen Mitgliedern können nicht mehr bearbeitet oder gelöscht werden."
     report_button: "Melden"
-    report_confirm_title: "Kommentar melden"
-    report_confirm_message: "Wenn du diesen Kommentar als unangemessen oder beleidigend empfindest, melde ihn gerne. Simona wird ihn überprüfen und entsprechend handeln. Bist du sicher, dass du diesen Kommentar melden möchtest?"
-    report_confirm_button: "Ja, melden"
-    report_cancel_button: "Abbrechen"
+    report_confirm_message: "Diesen Kommentar melden? Simona liest ihn und entscheidet, was damit passiert."
     status:
         open: "Offen"
         in_progress: "In Bearbeitung"
@@ -8288,7 +8278,6 @@ blocklist:
     modal_title: "Diesen Spieler blockieren?"
     modal_text: "Sie sehen diesen Spieler dann nirgendwo mehr auf MySpeedPuzzling - Ranglisten, Ergebnisse, Aktivitäten, Benachrichtigungen - und er kann Ihnen keine Nachrichten schreiben. Er erfährt es nie, und auf seiner Seite ändert sich nichts."
     modal_undo: "Sie können das jederzeit unter Einstellungen → Privatsphäre im Abschnitt Blockierte Spieler rückgängig machen."
-    cancel: "Abbrechen"
     block: "Blockieren"
     unblock: "Blockierung aufheben"
     unblock_confirm: "Blockierung dieses Spielers aufheben? Sie sehen ihn dann wieder."
@@ -22009,7 +21998,6 @@ photo_wall:
         title: "Dein Profil ist privat. Deine Fotos trotzdem per Link teilen?"
         text: "Alle, die den Link haben (auch Leute ohne Konto und Leute, die nicht auf deiner Liste stehen), sehen dein 1 Foto und jedes Foto, das du anderen später zeigst, mit deinem Namen und deinem Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit erneuern, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben.|Alle, die den Link haben (auch Leute ohne Konto und Leute, die nicht auf deiner Liste stehen), sehen deine %count% Fotos und jedes Foto, das du anderen später zeigst, mit deinem Namen und deinem Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit erneuern, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben."
         confirm: "Per Link teilen"
-        cancel: "Abbrechen"
     edit_profile:
         stop_working: "Wenn dein Profil privat wird, funktioniert 1 Link, den du teilst, erst wieder, wenn du ihn bestätigst.|Wenn dein Profil privat wird, funktionieren %count% Links, die du teilst, erst wieder, wenn du sie bestätigst."
         paused: "1 Link, den du teilst, ist pausiert, bis du ihn bestätigst.|%count% Links, die du teilst, sind pausiert, bis du sie bestätigst."

@@ -51,8 +51,13 @@
     overflow-wrap: anywhere;
 }
 
-// A long text scrolls, the buttons stay
+// A long text scrolls, the buttons stay; a line where it goes on under them or under the title
 .question-text {
+    background:
+        linear-gradient($white, $white) top / 100% 1px no-repeat local,
+        linear-gradient($white, $white) bottom / 100% 1px no-repeat local,
+        linear-gradient($gray-300, $gray-300) top / 100% 1px no-repeat scroll,
+        linear-gradient($gray-300, $gray-300) bottom / 100% 1px no-repeat scroll;
     flex: 0 1 auto;
     min-height: 0;
     margin: .5rem 0 0;
@@ -80,25 +85,42 @@
         white-space: normal;
     }
 
-    @include media-breakpoint-up(sm) {
-        flex-direction: row;
-        justify-content: flex-end;
-        gap: .5rem;
+    // Three answers, the main one first
+    &.is-stacked {
+        flex-direction: column;
+    }
 
-        .btn {
-            min-width: 6.5rem;
+    @include media-breakpoint-up(sm) {
+        &:not(.is-stacked) {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-end;
+            gap: .5rem;
+
+            .btn {
+                min-width: 6.5rem;
+            }
         }
     }
 }
 
+// Under another button Cancel is plain words
+@mixin question-no-plain {
+    --#{$prefix}btn-bg: transparent;
+    --#{$prefix}btn-border-color: transparent;
+    --#{$prefix}btn-disabled-bg: transparent;
+    --#{$prefix}btn-disabled-border-color: transparent;
+    --#{$prefix}btn-color: #{$text-soft};
+}
+
 @include media-breakpoint-down(sm) {
     .question-no.btn {
-        --#{$prefix}btn-bg: transparent;
-        --#{$prefix}btn-border-color: transparent;
-        --#{$prefix}btn-disabled-bg: transparent;
-        --#{$prefix}btn-disabled-border-color: transparent;
-        --#{$prefix}btn-color: #{$text-soft};
+        @include question-no-plain;
     }
+}
+
+.question-buttons.is-stacked .question-no.btn {
+    @include question-no-plain;
 }
 
 // Opened by a tap: the button with the focus looks as always until a key is pressed (question.js)
@@ -149,4 +171,62 @@
 
 @keyframes question-words {
     to { color: transparent; }
+}
+
+// The same card in a Bootstrap window (templates/_question_window.html.twig): in the middle on a phone too, never higher than
+// the screen - a long text scrolls, the buttons stay
+.modal-dialog.modal-question {
+    --question-margin: 1rem;
+
+    display: flex;
+    align-items: center;
+    width: auto;
+    max-width: 420px;
+    height: calc(100% - var(--question-margin) * 2);
+    min-height: 0;
+    margin: var(--question-margin) auto;
+
+    @include media-breakpoint-down(sm) {
+        width: calc(100% - 40px);
+    }
+
+    > .modal-content {
+        max-height: 100%;
+        overflow: hidden;
+        border-radius: var(--window-corner);
+    }
+
+    // The shared window: the frame and its wrapper step aside
+    #modal-frame,
+    #modal-frame > [data-modal-size] {
+        display: contents;
+    }
+
+    .question-card {
+        min-height: 0;
+    }
+
+    // Long words on the main button ("Mark 2 as sold/swapped") need the room
+    .question-buttons .question-no {
+        min-width: 0;
+    }
+
+    // A small choice between the text and the buttons
+    .question-choice {
+        flex: none;
+        margin-top: 1rem;
+    }
+
+    .question-text p {
+        margin: 0;
+
+        + p {
+            margin-top: .5rem;
+        }
+    }
+}
+
+// It stands where it opens, like the site's own question - no drop from above
+.modal.fade .modal-dialog.modal-question {
+    transform: none;
 }

@@ -91,32 +91,4 @@
     {% if isOwnProfile and shared_with_me is not empty %}
         {{ include('collection_sharing/_shared_with_you.html.twig', {shared_collections: shared_with_me}) }}
     {% endif %}
-
-    {% if isOwnProfile %}
-        {% for collection in collections %}
-            {% if collection.collectionId %}
-                <!-- Delete Confirmation Modal for {{ collection.name }} -->
-                <div class="modal fade" tabindex="-1" role="dialog" id="deleteModal{{ collection.collectionId }}">
-                    <div class="modal-dialog modal-dialog-centered" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">{{ 'collections.delete.confirm.title'|trans }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p class="fs-sm">{{ 'collections.delete.confirm.message'|trans({'%name%': collection.name}) }}</p>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                                {# A real form, not a data-turbo-method link: without JavaScript the link was a GET to a POST-only route #}
-                                <form method="post" action="{{ path('delete_collection', {'collectionId': collection.collectionId}) }}" class="d-inline">
-                                    <button type="submit" class="btn btn-danger btn-sm">{{ 'collections.delete.confirm.button'|trans }}</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
-        {% endfor %}
-    {% endif %}
 {% endblock %}

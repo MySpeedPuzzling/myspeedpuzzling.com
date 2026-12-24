@@ -898,11 +898,8 @@ loading_place:
   "title": "Modification des données de temps de puzzle"
   "back_to": "Retour à %title%"
   "delete_button": "Supprimer — jamais arrivé !"
-  "delete_modal_message": "Juste pour être sûr..."
   "delete_modal_confirm": "Vraiment supprimer ?"
   "delete_xp_warning": "Vous perdrez les %xp% XP gagnés avec cette résolution."
-  "delete_modal_discard_button": "Non, garder"
-  "delete_modal_confirm_button": "Oui, supprimer"
 "error":
   "generic":
     "title": "Quelque chose s'est cassé"
@@ -3835,9 +3832,7 @@ competition_referees:
   "delete":
     "button": "Supprimer"
     "confirm":
-      "button": "Supprimer la collection"
       "message": "Voulez-vous vraiment supprimer la collection %name% ? Cette action est irréversible et supprimera également tous les puzzles de cette collection."
-      "title": "Supprimer la collection"
   "edit":
     "button": "Modifier"
     "meta":
@@ -4938,16 +4933,11 @@ feature_requests:
     edited_successfully: "Votre suggestion a été mise à jour."
     delete_button: "Supprimer"
     deleted_successfully: "Votre suggestion a été supprimée."
-    delete_confirm_title: "Supprimer la suggestion"
     delete_confirm_message: "Êtes-vous sûr de vouloir supprimer cette suggestion ? Cette action est irréversible."
-    delete_confirm_button: "Oui, supprimer"
     cannot_edit: "Cette suggestion ne peut plus être modifiée car elle a reçu des votes d'autres membres."
     cannot_edit_has_votes: "Les suggestions ayant reçu des votes d'autres membres ne peuvent plus être modifiées ni supprimées."
     report_button: "Signaler"
-    report_confirm_title: "Signaler un commentaire"
-    report_confirm_message: "Si vous trouvez ce commentaire inapproprié ou offensant, n'hésitez pas à le signaler. Simona l'examinera et prendra les mesures appropriées. Êtes-vous sûr de vouloir signaler ce commentaire ?"
-    report_confirm_button: "Oui, signaler"
-    report_cancel_button: "Annuler"
+    report_confirm_message: "Signaler ce commentaire ? Simona le lira et décidera de la suite."
     status:
         open: "Ouvert"
         in_progress: "En cours"
@@ -8346,7 +8336,6 @@ blocklist:
     modal_title: "Bloquer ce joueur ?"
     modal_text: "Vous ne verrez plus ce joueur nulle part sur MySpeedPuzzling - classements, résultats, activité, notifications - et il ne pourra plus vous écrire. Il n'en est jamais informé et rien ne change de son côté."
     modal_undo: "Vous pouvez annuler à tout moment dans Réglages → Confidentialité, section Joueurs bloqués."
-    cancel: "Annuler"
     block: "Bloquer"
     unblock: "Débloquer"
     unblock_confirm: "Débloquer ce joueur ? Vous le verrez de nouveau."
@@ -22005,7 +21994,6 @@ photo_wall:
         title: "Votre profil est privé. Partager quand même vos photos par lien ?"
         text: "{1}Toute personne ayant le lien (y compris des personnes sans compte et des personnes absentes de votre liste) verra votre photo, ainsi que chaque photo que vous montrerez aux autres plus tard, avec votre nom et votre photo de profil. Elle peut transmettre le lien. Vous pouvez renouveler le lien à tout moment, l'ancien cesse alors de fonctionner, mais une photo que quelqu'un a déjà enregistrée ou ouverte peut lui rester.|[0,Inf[Toute personne ayant le lien (y compris des personnes sans compte et des personnes absentes de votre liste) verra vos %count% photos, ainsi que chaque photo que vous montrerez aux autres plus tard, avec votre nom et votre photo de profil. Elle peut transmettre le lien. Vous pouvez renouveler le lien à tout moment, l'ancien cesse alors de fonctionner, mais une photo que quelqu'un a déjà enregistrée ou ouverte peut lui rester."
         confirm: "Partager par lien"
-        cancel: "Annuler"
     edit_profile:
         stop_working: "{1}Si votre profil devient privé, 1 lien que vous partagez cesse de fonctionner jusqu'à ce que vous le confirmiez.|[0,Inf[Si votre profil devient privé, %count% liens que vous partagez cessent de fonctionner jusqu'à ce que vous les confirmiez."
         paused: "{1}1 lien que vous partagez est en pause jusqu'à ce que vous le confirmiez.|[0,Inf[%count% liens que vous partagez sont en pause jusqu'à ce que vous les confirmiez."

@@ -93,7 +93,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $actions->filter('button.btn-primary[data-controller="share-link"]'));
         self::assertCount(1, $actions->filter('a.btn[href="/en/edit-profile"]'));
         self::assertCount(0, $crawler->filter('[href*="/en/add-player-to-favorites/"]'));
-        self::assertCount(0, $crawler->filter('[data-bs-target="#blockPlayerModal"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
 
         self::assertSame(['Profile', 'Statistics', 'Insights', 'Calendar', 'Achievements', 'Library', 'Favorites'], $this->tabLabels($crawler));
 
@@ -121,7 +121,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.player-head-actions > a[href*="/en/add-player-to-favorites/"]'));
         // The QR code of the profile's link is for everybody (docs/features/profile-link.md)
         self::assertCount(0, $crawler->filter('.player-head-actions a[data-turbo-frame="modal-frame"]:not([href*="/profile-qr-code/"])'));
-        self::assertCount(0, $crawler->filter('[data-bs-target="#blockPlayerModal"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
     }
 
     public function testHiddenPrivateProfileShowsNoNameNoChipsNoTabs(): void

@@ -286,6 +286,9 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
   plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
 - While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
+- A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
+  corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
+  outlined, Cancel as plain text. An answer that loses something is never the quiet Cancel ("Discard" is outlined).
 
 **The List Rule.** What can be done with a thing stands behind ⋯ (`action_list/`, `_action-list.scss`): every line has its icon and
 is tall enough for a finger, in `ink` with a `text` icon.

@@ -324,17 +324,15 @@
 
         {# Continue or Start while another stopwatch runs: pause it, or keep both running #}
         <div class="modal fade" id="stopwatch-switch" tabindex="-1" role="alertdialog" aria-labelledby="stopwatch-switch-title" aria-describedby="stopwatch-switch-text" aria-hidden="true" data-stopwatch-target="switchDialog">
-            <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-dialog modal-question">
                 <div class="modal-content">
-                    <div class="modal-body">
-                        <h2 class="h5" id="stopwatch-switch-title" data-stopwatch-target="switchTitle"></h2>
-                        <p id="stopwatch-switch-text" data-stopwatch-target="switchText"></p>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-primary" data-action="stopwatch#switchPause" data-stopwatch-target="switchPauseBtn"></button>
-                            <button type="button" class="btn btn-outline-secondary" data-action="stopwatch#switchKeep" data-stopwatch-target="switchKeepBtn">{{ 'stopwatch.switch.keep'|trans }}</button>
-                            <button type="button" class="btn btn-link text-muted" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                        </div>
-                    </div>
+                    {{ include('_question_window.html.twig', {
+                        id: 'stopwatch-switch',
+                        title_attributes: {'data-stopwatch-target': 'switchTitle'},
+                        text_attributes: {'data-stopwatch-target': 'switchText'},
+                        yes: {attributes: {'data-action': 'stopwatch#switchPause', 'data-stopwatch-target': 'switchPauseBtn'}},
+                        other: {words: 'stopwatch.switch.keep'|trans, attributes: {'data-action': 'stopwatch#switchKeep', 'data-stopwatch-target': 'switchKeepBtn'}},
+                    }, with_context = false) }}
                 </div>
             </div>
         </div>

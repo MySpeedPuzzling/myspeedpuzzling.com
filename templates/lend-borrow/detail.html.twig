@@ -92,7 +92,7 @@
 
     {% if can_select %}
         {{ include('_puzzle_selection_bar.html.twig', {actions: [
-            {label: 'puzzle_selection.lend_borrow.return.button'|trans, icon: 'bi bi-arrow-return-left', url: path('puzzle_list_selected_action', {list: 'lend-borrow', action: 'return'})},
+            {label: 'puzzle_selection.lend_borrow.return.button'|trans, icon: 'bi bi-arrow-return-left', url: path('puzzle_list_selected_action', {list: 'lend-borrow', action: 'return'}), asks: true},
         ]}) }}
     {% endif %}
 </div>

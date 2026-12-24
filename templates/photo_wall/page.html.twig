@@ -136,27 +136,22 @@
 
     {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}
     {% if owner.isPrivate %}
-        <div class="modal fade" id="photo-wall-private-warning" tabindex="-1" aria-labelledby="photo-wall-private-warning-title" aria-hidden="true" data-testid="photo-wall-private-warning">
-            <div class="modal-dialog modal-dialog-centered">
+        <div class="modal fade" id="photo-wall-private-warning" tabindex="-1" role="alertdialog" aria-labelledby="photo-wall-private-warning-title" aria-describedby="photo-wall-private-warning-text" aria-hidden="true" data-testid="photo-wall-private-warning">
+            <div class="modal-dialog modal-question">
                 <div class="modal-content">
-                    <form method="post" action="{{ path('photo_wall_share') }}">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="photo-wall-private-warning-title">{{ 'photo_wall.private_warning.title'|trans }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p class="mb-0">{{ 'photo_wall.private_warning.text'|trans({'%count%': preview.count}) }}</p>
-                        </div>
-                        <div class="modal-footer">
+                    {% embed '_question_window.html.twig' with {
+                        id: 'photo-wall-private-warning',
+                        title: 'photo_wall.private_warning.title'|trans,
+                        texts: ['photo_wall.private_warning.text'|trans({'%count%': preview.count})],
+                        form: {method: 'post', action: path('photo_wall_share')},
+                        yes: {words: 'photo_wall.private_warning.confirm'|trans, attributes: {'data-testid': 'photo-wall-private-confirm'}},
+                        other: wall.linkStopped() ? {words: 'photo_wall.use_old_link'|trans, attributes: {type: 'submit', name: 'reuseOldLink', value: '1', 'data-testid': 'photo-wall-private-confirm-old'}} : null,
+                    } %}
+                        {% block fields %}
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
                             <input type="hidden" name="privateOwnerConfirmed" value="1">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'photo_wall.private_warning.cancel'|trans }}</button>
-                            {% if wall.linkStopped() %}
-                                <button type="submit" name="reuseOldLink" value="1" class="btn btn-outline-primary" data-testid="photo-wall-private-confirm-old">{{ 'photo_wall.use_old_link'|trans }}</button>
-                            {% endif %}
-                            <button type="submit" class="btn btn-primary" data-testid="photo-wall-private-confirm">{{ 'photo_wall.private_warning.confirm'|trans }}</button>
-                        </div>
-                    </form>
+                        {% endblock %}
+                    {% endembed %}
                 </div>
             </div>
         </div>

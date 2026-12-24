@@ -103,32 +103,11 @@
                             <a href="{{ path('feature_request_edit', {'featureRequestId': feature_request.id}) }}" class="btn btn-outline-primary btn-sm">
                                 <i class="bi bi-pencil me-1"></i>{{ 'feature_requests.edit_button'|trans }}
                             </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                                <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_button'|trans }}
-                            </button>
-                        </div>
-
-                        {# Delete confirmation modal #}
-                        <div class="modal fade" id="deleteModal" tabindex="-1">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">{{ 'feature_requests.delete_confirm_title'|trans }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <p>{{ 'feature_requests.delete_confirm_message'|trans }}</p>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'feature_requests.report_cancel_button'|trans }}</button>
-                                        <form method="post" action="{{ path('feature_request_delete', {'featureRequestId': feature_request.id}) }}">
-                                            <button type="submit" class="btn btn-danger btn-sm">
-                                                <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_confirm_button'|trans }}
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
+                            <form method="post" action="{{ path('feature_request_delete', {'featureRequestId': feature_request.id}) }}" data-turbo-confirm="{{ 'feature_requests.delete_confirm_message'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash me-1"></i>{{ 'feature_requests.delete_button'|trans }}
+                                </button>
+                            </form>
                         </div>
                     {% endif %}
                 </div>
@@ -192,38 +171,11 @@
                                     <span class="text-muted">&middot; {{ comment.createdAt|ago }}</span>
 
                                     {% if logged_user.profile is not null %}
-                                        <button
-                                            type="button"
-                                            class="btn btn-link btn-sm text-muted p-0 ms-auto"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#reportModal{{ comment.id|slice(0, 8) }}"
-                                            title="{{ 'feature_requests.report_button'|trans }}"
-                                        >
-                                            <i class="bi bi-flag" style="font-size: 0.75rem;"></i>
-                                        </button>
-
-                                        {# Report Modal #}
-                                        <div class="modal fade" id="reportModal{{ comment.id|slice(0, 8) }}" tabindex="-1">
-                                            <div class="modal-dialog modal-dialog-centered">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">{{ 'feature_requests.report_confirm_title'|trans }}</h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <p>{{ 'feature_requests.report_confirm_message'|trans }}</p>
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'feature_requests.report_cancel_button'|trans }}</button>
-                                                        <form method="post" action="{{ path('feature_request_report_comment', {'commentId': comment.id}) }}">
-                                                            <button type="submit" class="btn btn-warning btn-sm">
-                                                                <i class="bi bi-flag me-1"></i>{{ 'feature_requests.report_confirm_button'|trans }}
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <form method="post" action="{{ path('feature_request_report_comment', {'commentId': comment.id}) }}" class="ms-auto" data-turbo-confirm="{{ 'feature_requests.report_confirm_message'|trans }}" data-native-confirm-button="{{ 'feature_requests.report_button'|trans }}">
+                                            <button type="submit" class="btn btn-link btn-sm text-muted p-0" title="{{ 'feature_requests.report_button'|trans }}" aria-label="{{ 'feature_requests.report_button'|trans }}">
+                                                <i class="bi bi-flag" style="font-size: 0.75rem;"></i>
+                                            </button>
+                                        </form>
                                     {% endif %}
                                 </div>
                                 <div class="small" style="white-space: pre-line;">{{ comment.content }}</div>

@@ -238,7 +238,7 @@ export default class extends Controller {
     };
 
     showError() {
-        this.setSize(null);
+        this.setSize(this.expectedSize());
         this.setLayout(null);
         this.element.removeAttribute('aria-labelledby');
         this.errorTarget.hidden = false;
@@ -411,7 +411,7 @@ export default class extends Controller {
             return;
         }
 
-        this.setSize(null);
+        this.setSize(this.expectedSize());
         this.setLayout(null);
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
@@ -492,9 +492,14 @@ export default class extends Controller {
         return this.element.classList.contains('show');
     }
 
+    /** A button that opens a question says so itself: the wheel stands in the card the question will have */
+    expectedSize() {
+        return this.trigger?.dataset?.modalSize ?? null;
+    }
+
     setSize(size) {
         const dialog = this.element.querySelector('.modal-dialog');
-        dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl');
+        dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl', 'modal-question');
         if (size) {
             dialog.classList.add(size);
         }

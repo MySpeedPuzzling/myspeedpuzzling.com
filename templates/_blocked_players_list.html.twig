@@ -5,10 +5,11 @@
     no country. "Unblock" sends the block's own id, never the player's: nothing on
     this page ties an anonymous photo to a player ("As built (E3)").
 #}
-<div class="list-group">
+<div class="card list-group list-group-flush">
     {% for user in blocked_users %}{% set masked = user.blocked_is_private %}
-        <div class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
-            <div class="d-flex align-items-center min-width-0">
+        {# Too narrow for the person and the button in one row (German on a phone): the button goes below #}
+        <div class="list-group-item d-flex flex-wrap align-items-center py-3 gap-2">
+            <div class="d-flex align-items-center min-width-0" style="flex: 1 1 12rem;">
                 <div class="me-2 me-sm-3 flex-shrink-0">
                     {{ include('messaging/_avatar.html.twig', {avatar: masked ? null : user.blocked_avatar, size: 48}) }}
                 </div>
@@ -21,7 +22,7 @@
                     <div class="text-muted small text-truncate">{{ 'blocklist.blocked_on'|trans }} {{ user.blocked_at|format_datetime('medium', 'none') }}</div>
                 </div>
             </div>
-            <form action="{{ path('unblock_user', {blockId: user.block_id}) }}" method="post" class="flex-shrink-0" data-turbo-confirm="{{ 'blocklist.unblock_confirm'|trans }}" data-native-confirm-button="{{ 'blocklist.unblock'|trans }}">
+            <form action="{{ path('unblock_user', {blockId: user.block_id}) }}" method="post" class="flex-shrink-0 ms-auto" data-turbo-confirm="{{ 'blocklist.unblock_confirm'|trans }}" data-native-confirm-button="{{ 'blocklist.unblock'|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\UnblockUserController::CSRF_TOKEN_ID')) }}">
                 <button type="submit" class="btn btn-sm btn-outline-secondary">
                     {{ 'blocklist.unblock'|trans }}

@@ -115,6 +115,9 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - A scroll area around cards clips their shadow: leave ~14 px of padding and take it back with a negative margin
   (`.ev-rail`, `.hf-rail`)
 - Thin grey lines only between its own parts (`.card-header`, `.card-footer`, a list inside)
+- A list that stands on its own is one card with lines between its rows: `class="card list-group list-group-flush"`
+- Help inside a card or a form is a grey tile: `class="grey-tile"` (`$gray-200`, 10 px corners, flat)
+- No coloured frames and no tinted ground on a card; `CardFrameGuardTest` holds the exceptions with their reason
 - No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
 - A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look

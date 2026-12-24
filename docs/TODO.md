@@ -12,6 +12,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 
+## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
+- [ ] "Is this you?" on an event (`_event_claim_card`) and the import's message over the screen (`_answer_said_message`): decided with the notices
+
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 

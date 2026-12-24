@@ -42,20 +42,19 @@
 }
 
 .puzzle-box-card {
+  @include white-card;
+
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba($gray-900, .13), 0 6px 18px -6px rgba($gray-900, .22);
   color: $gray-800;
   text-decoration: none;
 
   &:hover {
     color: $gray-900;
-    box-shadow: 0 1px 3px rgba($gray-900, .16), 0 10px 22px -6px rgba($gray-900, .3);
+    box-shadow: $shadow-card-big;
   }
 
   img,

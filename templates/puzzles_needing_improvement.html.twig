@@ -78,7 +78,7 @@
         {# .gallery: the picture opens big in the lightbox (gallery_controller.js, as on the puzzle page) - whether it is
            too small or not the puzzle is judged on the picture, not on the thumbnail; the arrows walk the page's
            pictures. The name stays the way to the puzzle page. puzzle_large never enlarges: a small picture shows small #}
-        <ul class="list-group mb-3 gallery">
+        <ul class="card list-group list-group-flush mb-3 gallery">
             {% for puzzle in puzzles %}
                 <li class="list-group-item d-flex align-items-start gap-2 gap-sm-3 px-2 py-2">
                     {% if puzzle.puzzleImage is not null %}

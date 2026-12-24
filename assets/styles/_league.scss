@@ -19,8 +19,6 @@ $lg-stripe: #fafbfc;
 $lg-hover: #f1f4f8;
 $lg-pill: #eef0f4;
 $lg-pill-ink: #4b5160;
-// The /puzzle cards' shadow (_popular-puzzles.scss): a hairline ring + a soft lift, literal so the embed compiles too
-$lg-card-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -143,11 +141,10 @@ $lg-tabs-max: 13;
 
 // Who is first once everything is counted (or where a running season is) above the tables: one white card, a winner per table
 .lg-winners {
+    @include white-card;
+
     margin: 0 0 1.25rem;
     padding: .875rem 1.125rem;
-    border-radius: 12px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
 }
 
 .lg-winners-title {
@@ -1319,15 +1316,14 @@ summary.lg-row-line {
 }
 
 .lg-puzzle {
+    @include white-card;
+
     display: grid;
     grid-template-columns: 80px minmax(0, 1fr);
     grid-template-areas: "image text" "top top";
     column-gap: .75rem;
     min-width: 0;
     padding: .5rem;
-    border-radius: 8px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
     font-size: .875rem;
 }
 
@@ -1391,6 +1387,8 @@ summary.lg-row-line {
 }
 
 .lg-yours-item {
+    @include white-card;
+
     display: grid;
     flex: 0 1 26rem;
     grid-template-columns: 80px minmax(0, 1fr);
@@ -1398,9 +1396,6 @@ summary.lg-row-line {
     align-items: center;
     min-width: 0;
     padding: .625rem;
-    border-radius: 8px;
-    box-shadow: $lg-card-shadow;
-    background: #fff;
     font-size: .875rem;
 
     .lg-puzzle-image {

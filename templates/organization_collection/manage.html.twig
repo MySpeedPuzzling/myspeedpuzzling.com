@@ -28,7 +28,7 @@
             <p class="small text-muted mb-2">{{ 'organization_collection.librarians.lead_can'|trans }}</p>
             <p class="small text-muted mb-3">{{ 'organization_collection.librarians.lead_can_not'|trans({'%organization%': organization.name}) }}</p>
             {% if librarians is not empty %}
-                <ul class="list-group mb-3">
+                <ul class="list-group list-group-flush mb-3">
                     {% for librarian in librarians %}
                         {# Private to the team member looking: a masked row, no name, picture or profile link #}
                         {% set librarian_name = librarian.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(librarian.playerName, librarian.playerCode) %}

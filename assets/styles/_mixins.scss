@@ -107,6 +107,13 @@ $list-edge-gap: .5rem;
   box-shadow: $shadow-card-big;
 }
 
+// A quiet part inside a card or a form: light grey, flat, no card in a card
+@mixin grey-tile {
+  border-radius: 10px;
+  background: $gray-200;
+  box-shadow: none;
+}
+
 
 // Social buttons hover
 

@@ -8,7 +8,7 @@
 
     {% set is_mine = logged_user.profile is not null and logged_user.profile.playerId == feature_request.authorId %}
     {% set is_open = feature_request.status.value == 'open' %}
-    <div class="card shadow-sm mb-4 {% if is_mine and is_open %}border-primary border-opacity-50{% elseif feature_request.status.value == 'completed' %}border-success border-opacity-50{% elseif feature_request.status.value == 'in_progress' %}border-info border-opacity-50{% elseif feature_request.status.value == 'declined' %}border-secondary border-opacity-25{% endif %}">
+    <div class="card mb-4">
         <div class="card-body {{ feature_request.status.value == 'declined' ? 'opacity-75' : '' }}">
             <div class="d-flex align-items-start gap-3">
                 {# Vote column #}

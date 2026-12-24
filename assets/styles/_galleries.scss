@@ -75,12 +75,11 @@
 }
 
 .gallery-manage-tile {
+    @include white-card;
+
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border: 1px solid $gray-200;
-    border-radius: .75rem;
-    background: #fff;
     overflow: hidden;
     cursor: grab;
     -webkit-user-select: none;
@@ -141,6 +140,15 @@
     .btn {
         padding: .2rem .75rem;
         line-height: 1.2;
+    }
+
+    // Two tiles on a 320 px phone: four buttons fit, the last one (remove) was cut off
+    @media (max-width: 374.98px) {
+        gap: 0;
+
+        .btn {
+            width: 1.875rem;
+        }
     }
 }
 

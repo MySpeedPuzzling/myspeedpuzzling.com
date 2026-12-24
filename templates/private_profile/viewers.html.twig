@@ -65,7 +65,7 @@
 {% if viewers is empty %}
     {{ include('_nothing_here.html.twig', {rows: 'people', title: 'private_profile_viewers.empty'|trans, test_id: 'private-profile-viewers-empty'}, with_context = false) }}
 {% else %}
-    <div class="list-group">
+    <div class="card list-group list-group-flush">
         {% for viewer in viewers %}
             <div data-testid="private-profile-viewer" class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
                 <div class="d-flex align-items-center min-width-0">

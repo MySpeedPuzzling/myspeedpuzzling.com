@@ -102,7 +102,7 @@
             <h2 class="part-title mt-4 mb-2">{{ 'data_import.columns.sheet.questions_title'|trans }}</h2>
         {% endif %}
         {% for question in questions %}
-            <div class="card card-body shadow-sm mb-3 border-warning" role="group" aria-labelledby="question-title-{{ loop.index }}" data-testid="import-question" data-question="{{ question.id }}">
+            <div class="card card-body mb-3" role="group" aria-labelledby="question-title-{{ loop.index }}" data-testid="import-question" data-question="{{ question.id }}">
                 <h3 class="h6 mb-2" id="question-title-{{ loop.index }}">
                     {{ ('data_import.columns.question.' ~ question.type)|trans({'%column%': question.header != '' ? question.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': question.letter}), '%title%': question.examples|first|default('')}) }}
                 </h3>

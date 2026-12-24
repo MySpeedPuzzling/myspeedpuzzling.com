@@ -7,9 +7,9 @@
     <div class="pb-4">
         <div class="row gy-3 pb-3">
             <div class="col-lg-7 col-md-8">
-                <h1 class="h2">{{ 'free_trial.started.title'|trans }}</h1>
+                <h1 class="page-title mb-1">{{ 'free_trial.started.title'|trans }}</h1>
 
-                <p class="fs-lg">
+                <p class="page-intro">
                     {{ 'free_trial.started.lead'|trans({'%date%': membership.trialEndsAt|format_date('long')}) }}
                 </p>
 
@@ -18,7 +18,7 @@
                 {# The achievements the player earned before joining are waiting for their reveal moment #}
                 <twig:XpRevealInvite playerId="{{ player.playerId }}" />
 
-                <h2 class="h4 mt-4 mb-3">{{ 'free_trial.started.where_to_look'|trans }}</h2>
+                <h2 class="part-title mt-4 mb-3">{{ 'free_trial.started.where_to_look'|trans }}</h2>
 
                 {# The same tiles members get on the membership page - one list of what a membership unlocks #}
                 {{ include('membership/_benefits.html.twig', {mode: 'shortcuts', player_id: player.playerId, show_links: true}) }}

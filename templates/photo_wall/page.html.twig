@@ -40,8 +40,8 @@
 {% block content %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
 
-    <h1 class="h3 mb-1">{{ title }}</h1>
-    <p class="text-muted mb-3">{{ 'photo_wall.lead'|trans }}</p>
+    <h1 class="page-title mb-1">{{ title }}</h1>
+    <p class="page-intro">{{ 'photo_wall.lead'|trans }}</p>
 
     {% if wall.hiddenByModerators %}
         {{ include('_notice.html.twig', {kind: 'problem', text: 'photo_wall.hidden_by_moderators'|trans, testid: 'photo-wall-hidden'}, with_context = false) }}
@@ -110,7 +110,7 @@
         </div>
     </div>
 
-    <h2 class="h5 mb-2">{{ 'photo_wall.preview_title'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'photo_wall.preview_title'|trans }}</h2>
     {% if preview.hasAny() %}
         <div class="rp-grid" data-testid="photo-wall-preview">
             {{ include('result_photos/_tiles.html.twig', {

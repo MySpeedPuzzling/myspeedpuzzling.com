@@ -3,7 +3,7 @@
 {% block title %}{{ 'added_tracking_recap.meta.title'|trans }}{% endblock %}
 
 {% block content %}
-    <h1 class="h2">{{ 'added_tracking_recap.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'added_tracking_recap.title'|trans }}</h1>
 
     <div role="status">{{ include('_notice.html.twig', {kind: 'done', text: 'flashes.tracking_added'|trans}, with_context = false) }}</div>
 
@@ -41,7 +41,7 @@
                     </div>
                 {% endif %}
                 <div class="col">
-                    <h3 class="card-title">{{ tracked_puzzle.puzzleName }}</h3>
+                    <h2 class="part-title mb-2">{{ tracked_puzzle.puzzleName }}</h2>
                     {{ include('puzzle/_name.html.twig', {
                         name: tracked_puzzle.puzzleName,
                         alternative_names: tracked_puzzle.puzzleAlternativeNames,
@@ -81,7 +81,7 @@
 
     {% if tracked_puzzle.finishedPuzzlePhoto %}
         <div class="mt-4">
-            <h4>{{ 'forms.finished_puzzle_photo'|trans }}</h4>
+            <h2 class="part-title mb-2">{{ 'forms.finished_puzzle_photo'|trans }}</h2>
             <img src="{{ tracked_puzzle.finishedPuzzlePhoto|thumbnail('puzzle_medium') }}" alt="{{ tracked_puzzle.puzzleName }}" class="img-fluid rounded">
         </div>
     {% endif %}

@@ -120,7 +120,7 @@
         {% endif %}
         <div style="min-width: 0;">
             <p class="text-muted small mb-0">{{ 'artists.detail.kicker'|trans }}</p>
-            <h1 class="mb-1 text-break">{{ is_first_page ? artist.name : artist_title }}</h1>
+            <h1 class="page-title mb-1">{{ is_first_page ? artist.name : artist_title }}</h1>
             {% if is_first_page and artist.otherNames is not empty %}
                 <p class="mb-1 small text-muted text-break" data-artist-other-names>{{ 'puzzle_detail.summary.facts.also_known_as'|trans }}: {{ artist.otherNames|join(', ') }}</p>
             {% endif %}
@@ -199,7 +199,7 @@
         {% endif %}
 
         {% if brands is not empty %}
-            <h2 class="h5">{{ 'artists.detail.brands_title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'artists.detail.brands_title'|trans }}</h2>
             <p class="mb-3">
                 {% for brand in brands %}
                     {% if brand.slug is not null %}
@@ -214,7 +214,7 @@
 
     {% if artist.puzzlesCount > 0 %}
         {% if is_first_page %}
-            <h2 class="h5 mb-2">{{ 'artists.detail.all_puzzles'|trans({'%name%': artist.name}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'artists.detail.all_puzzles'|trans({'%name%': artist.name}) }}</h2>
         {% endif %}
 
         {% if pieces_chips|length > 1 or active_pieces is not null %}

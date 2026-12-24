@@ -17,7 +17,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <h1 class="h3 mb-1">{{ title }}</h1>
+    <h1 class="page-title mb-1">{{ title }}</h1>
     <p class="text-muted mb-4">{{ 'gallery.my.lead'|trans }}</p>
 
     <div class="row g-3">
@@ -26,7 +26,7 @@
                 <div class="card-body d-flex gap-3 align-items-start">
                     {{ own_icon('gallery', 'line', 'bi fs-2 text-primary') }}
                     <div>
-                        <h2 class="h6 mb-1 text-body">{{ 'gallery.my.wall_title'|trans }}</h2>
+                        <h2 class="part-title mb-1 text-body">{{ 'gallery.my.wall_title'|trans }}</h2>
                         <p class="fs-sm text-muted mb-2">{{ 'gallery.my.wall_text'|trans }}</p>
                         {% if wall is not null and wall.linkPaused() %}
                             {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
@@ -42,7 +42,7 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2 mt-4 mb-3">
-        <h2 class="h5 mb-0 me-auto">{{ 'gallery.my.galleries_title'|trans }}</h2>
+        <h2 class="part-title mb-0 me-auto">{{ 'gallery.my.galleries_title'|trans }}</h2>
         <a class="btn btn-outline-primary btn-sm" href="{{ path('photos_select') }}" data-testid="my-galleries-select"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'gallery.my.select'|trans }}</a>
         {% if not lock.isLocked() %}
             <a class="btn btn-primary btn-sm" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="my-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a>
@@ -103,7 +103,7 @@
 
     {% if shared_with_you is not empty %}
         <section class="mt-5" aria-labelledby="galleries-shared-with-you-title" data-testid="my-galleries-shared-with-you">
-            <h2 class="h5 mb-1" id="galleries-shared-with-you-title"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'gallery.my.shared_with_you_title'|trans }}</h2>
+            <h2 class="part-title mb-1" id="galleries-shared-with-you-title">{{ 'gallery.my.shared_with_you_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'gallery.my.shared_with_you_text'|trans }}</p>
             {{ include('gallery/_cards.html.twig', {galleries: shared_with_you, show_owner: true}, with_context = false) }}
         </section>

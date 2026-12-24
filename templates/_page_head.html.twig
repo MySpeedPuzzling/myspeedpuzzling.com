@@ -25,9 +25,10 @@
 {%- set shown_buttons = buttons|default([])|filter(button => button is not empty)|merge([]) -%}
 {%- set shown_menu = menu|default('')|trim -%}
 {%- set hidden = title_hidden|default(false) -%}
-{# "Verkaufs-/Tauschanfragen" goes to the next line after its slash, not in the middle of a word #}
+{# "Verkaufs-/Tauschanfragen" goes to the next line after its slash, not in the middle of a word, and no line begins with a
+   dash (the space before it is a no-break space, U+00A0). The title is escaped already, by the `set` #}
 {%- set shown_title -%}{{ title }}{%- endset -%}
-{%- set shown_title = '<' in shown_title ? shown_title : shown_title|replace({'/': '/<wbr>'}) -%}
+{%- set shown_title = '<' in shown_title ? shown_title : shown_title|replace({'/': '/<wbr>', ' –': ' –'}) -%}
 {# The title may be markup: its words alone, on top of the list behind ⋯ on a phone #}
 {%- set menu_title -%}{{ title }}{%- endset -%}
 {%- set menu_title -%}{{ menu_title|striptags|trim|replace({'"': '&quot;'})|raw }}{%- endset -%}

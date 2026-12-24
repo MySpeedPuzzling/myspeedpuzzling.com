@@ -60,6 +60,14 @@ final class PageHeadTest extends KernelTestCase
         self::assertStringNotContainsString('<b>', $html);
     }
 
+    public function testNoLineBeginsWithTheDashAndTheNameStaysEscaped(): void
+    {
+        self::assertStringContainsString(
+            ">&lt;b&gt;Brand&lt;\u{a0}– Solve Times</h1>",
+            $this->html("{{ include('_page_head.html.twig', {title: '<b>Brand< – Solve Times'}, with_context = false) }}"),
+        );
+    }
+
     public function testALongNameMayGoOnAfterItsSlash(): void
     {
         self::assertStringContainsString('>Sell/<wbr>swap &amp; lend</h1>', $this->html("{{ include('_page_head.html.twig', {title: 'Sell/swap & lend'}, with_context = false) }}"));

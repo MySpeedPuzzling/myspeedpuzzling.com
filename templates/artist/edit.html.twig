@@ -20,7 +20,7 @@
 
     <div class="row pb-4">
         <div class="col-lg-8">
-            <h1 class="h2 text-break">{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}</h1>
+            <h1 class="page-title mb-2">{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}</h1>
             <p class="text-muted">{{ 'artists.edit.intro'|trans }}</p>
             <p><a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.edit.view_page'|trans }}</a></p>
 
@@ -62,7 +62,7 @@
             {% if viewer_is_maintainer %}
                 <section class="card my-4" aria-labelledby="artist-leave-title" data-artist-leave>
                     <div class="card-body">
-                        <h2 class="h6" id="artist-leave-title">{{ 'artists.edit.leave.title'|trans }}</h2>
+                        <h2 class="part-title mb-2" id="artist-leave-title">{{ 'artists.edit.leave.title'|trans }}</h2>
                         <p class="small text-muted">{{ 'artists.edit.leave.description'|trans }}</p>
                         <form method="post" action="{{ path('artist_page_leave', {artistId: artist.id}) }}" data-turbo-confirm="{{ 'artists.edit.leave.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'artists.edit.leave.button'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('artist-page-leave-' ~ artist.id) }}">

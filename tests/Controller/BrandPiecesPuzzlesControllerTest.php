@@ -179,7 +179,7 @@ final class BrandPiecesPuzzlesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.puzzle-list-item'));
-        self::assertSame('Ravensburger 500-Piece Puzzles – Page 2', $crawler->filter('h1')->text());
+        self::assertSame("Ravensburger 500-Piece Puzzles\u{a0}– Page 2", $crawler->filter('h1')->text());
         self::assertJsonLdIsValid($crawler);
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertStringNotContainsString('Median solo time', $crawler->text());

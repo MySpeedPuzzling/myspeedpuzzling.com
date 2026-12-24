@@ -90,7 +90,7 @@
         {label: heading},
     ]}) }}
 
-    <h1 class="h2 mb-1">{{ heading }}</h1>
+    <h1 class="page-title mb-1">{{ heading }}</h1>
     <p class="text-muted mb-2">{{ 'difficulty_ranking.lead'|trans }}</p>
 
     {{ include('_seg_switch.html.twig', {
@@ -169,7 +169,7 @@
                 <div class="card border-0 shadow-sm bg-secondary mb-4">
                     <div class="card-body text-center py-4">
                         <svg class="diff-icon mb-2" width="32" height="32" style="color: var(--diff-locked)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-locked"/></svg>
-                        <h2 class="h5 mb-2">{{ 'difficulty_ranking.members_cta.title'|trans(trans_parameters) }}</h2>
+                        <h2 class="part-title mb-2">{{ 'difficulty_ranking.members_cta.title'|trans(trans_parameters) }}</h2>
                         <p class="mb-3">{{ 'difficulty_ranking.members_cta.text'|trans }}</p>
                         <button type="button" class="btn btn-primary btn-shadow text-wrap" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                             <i class="bi bi-unlock me-1"></i>{{ 'difficulty_ranking.members_cta.button'|trans }}
@@ -178,7 +178,7 @@
                 </div>
             {% endif %}
 
-            <h2 class="h6 mb-1" id="how-the-ranking-works">{{ 'difficulty_ranking.how_measured.title'|trans }}</h2>
+            <h2 class="part-title mb-1" id="how-the-ranking-works">{{ 'difficulty_ranking.how_measured.title'|trans }}</h2>
             <p class="small text-muted mb-2">
                 {{ ('difficulty_ranking.how_measured.' ~ scope)|trans(trans_parameters) }}
                 <a href="{{ path('methodology') }}">{{ 'difficulty_ranking.methodology_link'|trans }}</a>
@@ -194,7 +194,7 @@
             {% set other_brands = availability.brands|filter(other => brand is null or other.slug != brand.slug) %}
 
             {% if other_pieces|length > 0 or other_brands|length > 0 %}
-                <h2 class="h6 mb-2">{{ 'difficulty_ranking.more.title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'difficulty_ranking.more.title'|trans }}</h2>
 
                 {% if other_pieces|length > 0 %}
                     <p class="small text-muted mb-1">{{ ('difficulty_ranking.more.' ~ direction ~ '_by_pieces')|trans }}</p>

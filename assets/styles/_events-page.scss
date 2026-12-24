@@ -249,7 +249,7 @@
 .ev-list-view > [data-ev-section="your"] { order: 0; }
 .ev-list-view > .ev-agenda { order: 1; }
 .ev-list-view > .ev-search-past,
-.ev-list-view > .ev-search-nothing { order: 2; }
+.ev-list-view > [data-events-page-target="searchNothing"] { order: 2; }
 .ev-list-view > .ev-series { order: 3; }
 .ev-list-view > .ev-archive { order: 4; }
 .ev-list-view > .ev-foot { order: 5; }

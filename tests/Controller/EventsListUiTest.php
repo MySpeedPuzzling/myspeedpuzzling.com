@@ -298,15 +298,15 @@ final class EventsListUiTest extends WebTestCase
         );
 
         self::assertNotNull($crawler->filter('.ev-archive')->attr('hidden'));
-        self::assertNotNull($crawler->filter('.ev-search-nothing')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-events-page-target="searchNothing"]')->attr('hidden'));
 
         // Typed with accents and in other case, every word must match
         $crawler = $this->page($browser, '/en/events?q=HÁRBOR+online');
         self::assertNull($this->rows($crawler, '.ev-agenda .ev-row', EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME)->attr('hidden'));
 
         $crawler = $this->page($browser, '/en/events?q=zzqqxx');
-        self::assertNull($crawler->filter('.ev-search-nothing')->attr('hidden'));
-        self::assertStringContainsString('Nothing found for “zzqqxx”', $crawler->filter('.ev-search-nothing')->text());
+        self::assertNull($crawler->filter('[data-events-page-target="searchNothing"]')->attr('hidden'));
+        self::assertStringContainsString('Nothing found for “zzqqxx”', $crawler->filter('[data-events-page-target="searchNothing"]')->text());
         self::assertNotNull($crawler->filter('.ev-agenda')->attr('hidden'));
     }
 

@@ -57,10 +57,7 @@
                 <h3 class="question-title" id="lpp-shuffle-title">{{ 'league_manage.puzzle_plan.shuffle_title'|trans }}</h3>
                 <p class="question-text" id="lpp-shuffle-text">{{ 'league_manage.puzzle_plan.shuffle_help'|trans }}</p>
                 {% if by_hand %}
-                    <label class="mng-check mt-3">
-                        <input type="checkbox" class="form-check-input" name="also_by_hand" value="1">
-                        <span>{{ 'league_manage.puzzle_plan.shuffle_by_hand'|trans }}</span>
-                    </label>
+                    {{ include('form/_choice.html.twig', {id: 'lpp-shuffle-by-hand', name: 'also_by_hand', words: 'league_manage.puzzle_plan.shuffle_by_hand'|trans, class: 'mt-3'}, with_context: false) }}
                 {% endif %}
                 <div class="question-buttons">
                     <button type="button" class="btn btn-outline-secondary question-no" autofocus data-action="league-puzzle-plan#close">{{ 'league_manage.puzzle_plan.cancel'|trans }}</button>

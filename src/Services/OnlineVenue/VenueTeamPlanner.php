@@ -274,7 +274,7 @@ readonly final class VenueTeamPlanner
             $inIt = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $mates);
             $mateNames = self::namesOf($mates);
 
-            if (self::hostMayChange($round, $now) === false) {
+            if (self::hostMayChange($onlineRound, $now) === false) {
                 if ($ownTeam !== null) {
                     $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
                 }
@@ -364,11 +364,13 @@ readonly final class VenueTeamPlanner
     }
 
     /**
-     * A host may still bring people into this round - until it is over, as on the participants sheet
+     * A host may still bring people into this round - until it is over, as on the participants sheet: with its extra time
+     * after the limit, until the extra time's end (extra-time.md) - the attendance keeps the round open as long
+     * (GetVenueAttendance::teamRounds())
      */
-    public static function hostMayChange(CompetitionRound $round, DateTimeImmutable $now): bool
+    public static function hostMayChange(OnlineRound $onlineRound, DateTimeImmutable $now): bool
     {
-        return RoundClock::fromRound($round, $now)->hasEnded() === false;
+        return RoundClock::ofOnlineRound($onlineRound, $now)->isOverForEverybody() === false;
     }
 
     /**

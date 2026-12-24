@@ -162,7 +162,8 @@ exists only in a round with extra time.
 
 **Phases and attendance.** Online timing's row of the round stays Running until the extra time's end
 (`OnlineTimingRounds::phaseOf()`, minutes from `GetOnlineRoundsWaiting`'s statement); the venue's attendance treats a
-team round as running until then (`GetVenueAttendance::teamRounds()`, `changesAtMs` = the extra end).
+team round as running until then (`GetVenueAttendance::teamRounds()`, `changesAtMs` = the extra end), and a host's word
+still changes its pairs/teams until then (`VenueTeamPlanner::hostMayChange()` takes the online round: the same end).
 
 The filter chips (control room and review, `.online-rounds-filters`) wrap onto a second line where they do not fit -
 German at 320 px cut "Fertig" while they scrolled sideways.
@@ -172,7 +173,8 @@ via `OnlineTeamEntrants`), else what the confirmation will write (`OnlineExtraTi
 finish, `keptGoing()` for pieces) - so the four groups hold before the confirmation and nothing jumps at it. A row says
 `inExtraTime: true` only then; `counts.stillGoing` only while the extra time runs (an entry that made contact without a
 row and without a stop that stands). Nobody still going gets a row: every reader of the rows (the lounge, the
-publishing) takes a row for done. `board_panel.js`: the tag "Extra time" in the row, "2 finished, 1 still going" while it
+publishing) takes a row for done. `board_panel.js`: the tag "Extra time" in the row (a row's tags wrap onto the next line, the name keeps
+one line with an ellipsis - "just now…" hid the tag at 390 px), "2 finished, 1 still going" while it
 runs. The studio's results (`stage_results.js`) read the same answer, so the order comes with it.
 
 **Displays.** `GetCompetitionDisplayState` reads the mark (people and teams) and ranks with it; `DisplayResultRow`
@@ -183,7 +185,11 @@ says `inExtraTime: true` only then; the round is "over" for its board only after
 **Lounge.** `LoungeDays` reads each round's minutes in its one statement
 (`CompetitionRoundRepository::withOnlineTimingAndExtraTimeOf()`), `LoungeDay::clockOf()` is every clock of the lounge's
 rules: a round in its extra time counts as solving (`solvingRoundsOf()`, `isStillSolving()`, `roundNow()`), its end is a
-next change (`nextChangeAt()`) and the day's span ends after it. Who has a board row is done, as ever.
+next change (`nextChangeAt()`) and the day's span ends after it. Who has a board row is done, as ever. Every
+`isStillSolving()` caller hands it the clock with the extra minutes (`LoungeSolvingAgain` the link's `clock`,
+`InviteToStudioHandler` `ofOnlineRound()`): "Keep puzzling" after a finish in the extra time takes the microphone, hand,
+table, lounge camera and stage invitation away as before the limit. The puzzle wall (`LoungeWall::finishedOf()`, the
+finishers' and the stage's cameras) stays up while the extra time runs.
 
 **Results desk.** The row's "Extra time" is the shared label (`_label.html.twig`, new kind `extra_time`: the `time`
 icon, `extra_time.tag`; `labels.md`), drawn by the server as the controller's `extraTimeLabel` value and printed by the
@@ -192,7 +198,8 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
 **Tests.** `OnlineRoundSettingsControllerTest` (saved, an old page, locked, a stale page), `online-round-settings-harness`,
 `online-review-harness` (phase, words, summary, setting off), `OnlineControlRoomScriptTest::testTheExtraTimeIsNoEnd`
 (the real controller), `ExtraTimeHostsTest` (the control room's stops, the board's ranking and count),
-`online-board-panel-harness`, `display-render-harness`, `LoungeHandlersTest::testWhoKeepsGoingInTheExtraTimeIsStillSolving`,
+`online-board-panel-harness`, `display-render-harness`, `LoungeHandlersTest::testWhoKeepsGoingInTheExtraTimeIsStillSolving` + `testGoingBackToSolvingInTheExtraTimeTakesTheMicrophoneAway` (also the hosts' wall),
+`OnlineVenueTeamsCheckInTest::testARoundInItsExtraTimeStillTakesThoseTheHostLetsIn`,
 `ExtraTimeDeskScriptTest`, `LabelTemplateTest`.
 
 ## Left for later PRs

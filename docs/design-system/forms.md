@@ -112,7 +112,8 @@ The scripts hold on to more than names and ids, so look here before something mo
 
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
-three digits stay whole in the edit window too. Between 992 and 1279 px the day stands under the time.
+three digits stay whole in the edit window too. Between 992 and 1279 px, and in the edit window at every
+width, the day stands under the time.
 
 "* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
 is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,

@@ -116,13 +116,18 @@
   }
 }
 
-// Two columns on a small computer: the time and its day under each other, beside each other the day would be cut
+// The time and its day under each other where the day would be cut beside it: two columns on a small computer, and the
+// edit window at every width
 [data-puzzle-add-form-target='timeSection'],
 [data-puzzle-add-form-target='dateFieldSection'] {
   .result-form & {
     @include media-breakpoint-between(lg, xl) {
       flex: 0 0 100%;
     }
+  }
+
+  .modal .result-form & {
+    flex: 0 0 100%;
   }
 }
 

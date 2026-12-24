@@ -96,6 +96,8 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
         $modal = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
 
         $crawler = $browser->request('GET', '/en/edit-time/' . $timeId, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        // The window comes after the page's date pickers were made: its day has a picker of its own
+        self::assertCount(1, $crawler->filter('turbo-frame [data-controller~="datepicker"] input.date-picker[name$="[finishedAt]"]'));
         $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [...$this->submission($crawler), 'unfinished' => '1', 'piecesPlaced' => '300']], server: $modal);
 
         self::assertResponseIsSuccessful();

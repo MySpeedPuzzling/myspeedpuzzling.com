@@ -7,7 +7,8 @@
 
         <div class="modal-body">
             {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time-modal' : null %}
-            <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
+            {# The page's date picker was made before this form came: the window asks for its own #}
+            <div data-controller="puzzle-add-form datepicker" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
                 <div class="mb-4">
                     {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling'), id_suffix: '-modal'}) }}
                 </div>

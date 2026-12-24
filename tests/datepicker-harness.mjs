@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { typedClockTime } from '../assets/typed_clock_time.js';
-import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
+import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -259,6 +259,58 @@ function typedInPicker({ options, typed, given = '', placeholder = '', marks = f
     return values;
 }
 
+// A field in a window (`.modal`): what Escape and scrolling do while its calendar is open, after it is closed, and when the
+// form is taken away with the calendar open
+function overWindow() {
+    const dom = setupDom('en');
+    const doc = dom.window.document;
+    const flatpickr = require('flatpickr');
+    const element = doc.querySelector('input');
+    const modal = doc.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = '<div class="modal-body"></div>';
+    element.before(modal);
+    modal.firstChild.append(element);
+    const make = () => {
+        const made = flatpickr(element, pickerOptions({ altInput: true, dateFormat: 'd.m.Y' }, { pageLang: 'en', visitorLocale: 'en-GB', defaultFormat: flatpickr.formatDate }));
+        openOverWindow(made);
+        return made;
+    };
+    let instance = make();
+    let windowHeard = 0;
+    doc.addEventListener('keydown', (event) => { windowHeard += event.key === 'Escape' ? 1 : 0; });
+    const escape = () => (instance.altInput ?? doc.body).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    let placed = 0;
+    const count = () => {
+        const place = instance._positionCalendar;
+        instance._positionCalendar = (...given) => { placed += 1; return place(...given); };
+    };
+    const scrolls = () => {
+        placed = 0;
+        modal.firstChild.dispatchEvent(new dom.window.Event('scroll'));
+        return placed;
+    };
+
+    count();
+    instance.open();
+    const result = { opened: instance.isOpen, placedOnScroll: scrolls() };
+    escape();
+    result.openAfterEscape = instance.isOpen;
+    result.windowHeardFirst = windowHeard;
+    result.placedWhenClosed = scrolls();
+    escape();
+    result.windowHeardSecond = windowHeard;
+
+    instance.open();
+    instance.destroy();
+    result.calendarsLeft = doc.querySelectorAll('.flatpickr-calendar').length;
+    doc.body.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    result.windowHeardThird = windowHeard;
+    dom.window.close();
+
+    return result;
+}
+
 // isTouchFirst() for a window whose matchMedia answers `touch` for "(hover: none) and (pointer: coarse)"
 const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: () => { throw new Error('no'); } } : {
     matchMedia: (query) => ({ matches: query === '(hover: none) and (pointer: coarse)' ? touch : false }),
@@ -266,6 +318,7 @@ const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: 
 
 process.stdout.write(JSON.stringify({
     clockTimes: (input.clockTimes ?? []).map(typedClockTime),
+    overWindow: input.overWindow ? overWindow() : null,
     typedInPicker: (input.typedInPicker ?? []).map(typedInPicker),
     devices: (input.devices ?? []).map(device),
     touchFirst: (input.touchFirst ?? []).map(touchFirstOf),

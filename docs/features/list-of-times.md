@@ -16,7 +16,7 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   |---|---|
   | under 560 px | two lines: name and time, then the facts and the two gaps. One line above explains the two signs |
   | from 560 px | gaps and time in columns, the facts under the name, the date under the time |
-  | from 780 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
+  | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
 
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
@@ -30,8 +30,12 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   fit beside every column, with "You" too. A team stands two to a line only where both names fit whole, else each has a line of
   its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
 - **Room for the date**: a day with its year ("28. Sept. 2024", "2024年10月28日") and a gap over ten hours ("12:15:05") stand side by
-  side in every language; the facts give the room, never the names. A change of these widths is measured in all six languages, solo
-  and pairs, at 780 and 1000 px: at least 8 px between a text and the next one, and no text out of its row.
+  side in every language; the facts give the room, never the names.
+- **In columns "1st try" never costs the applause and the comments**: what does not fit beside the pill stands under it (German,
+  Spanish and French with a count, "1st try" + "Unboxed" everywhere).
+- **A change of these widths is measured** in all six languages, solo and pairs, at 835, 839 (the puzzle page on a computer), 957 and
+  1100 px, **signed in** (a visitor has no comment button): at least 8 px between a text and the next one, no text out of its row,
+  the pill, the applause with a count of two digits and the comments all there, a name of 22 letters whole.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
   "My row", which goes there.
 - No medals. Zeros at the start of a time stay, a gap has none.

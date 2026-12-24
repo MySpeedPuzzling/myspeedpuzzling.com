@@ -10,6 +10,7 @@
           - href: a link; without it a <button type="button">; `tag: 'span'` for a chosen one that leads nowhere
           - input: {name, value, id, …} - a radio button with its <label> instead (a form that works without JavaScript)
           - count: a number behind the word; count_id: its id, for a page that updates it
+          - waiting: how many wait for the reader behind it ('3', '30+' - text or markup), white on coral like in _tabs.html.twig
           - icon: a name of our own icon set (`own_icon()`), above the word; then every option has one. The chosen one is
             solid red by the stylesheet, `icon_look` is the look of the others: 'line' (default) or 'off' (soft coral filling)
           - glyph: a Bootstrap Icons name (`bi-phone`) instead, for a thing our set has no drawing of
@@ -41,7 +42,7 @@
         {%- set seg_disabled = option.disabled ?? false -%}
         {%- set seg_content -%}
             {%- if (option.icon ?? null) is not null %}{{ own_icon(option.icon, option.icon_look ?? 'line') }}{% elseif (option.glyph ?? null) is not null %}<i class="bi {{ option.glyph }}" aria-hidden="true"></i>{% endif -%}
-            <span {{ html_attr({class: ['seg-switch-word', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|locale_number }}</small>{% endif %}</span>
+            <span {{ html_attr({class: ['seg-switch-word', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|locale_number }}</small>{% endif %}{% if (option.waiting ?? null) is not null %} {{ include('_label.html.twig', {kind: 'unread', label: option.waiting}, with_context = false) }}{% endif %}</span>
         {%- endset -%}
 
         {%- if option.input is defined -%}

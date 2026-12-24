@@ -84,8 +84,6 @@ final class NoticeTest extends WebTestCase
         'results_import/confirm.html.twig',
         'results_import/event.html.twig',
         'results_import/page.html.twig',
-        'review_results/_suspicious_times.html.twig',
-        'review_results/index.html.twig',
         'seating/_table_labels.html.twig',
     ];
 

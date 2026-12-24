@@ -1,5 +1,5 @@
 {#
-    All / About you over the page's list (docs/features/notifications.md "The page"): the feed's chips. Links that take the
+    All / About you over the page's list (docs/features/notifications.md "The page"): one of a few. Links that take the
     place of the page - no history entry, and in the apps Back from a result returns to the same filter. They carry the
     look (`since`), so what is new stays marked.
       - only_about_you (bool), new_since, sections, look, next_offset
@@ -12,12 +12,15 @@
     {#- More of it may wait under "Show more" -#}
     {%- set new_for_you_more = next_offset is not null and new_for_you == section.groups|length and sections|length == 1 -%}
 {%- endfor -%}
-<nav class="ntf-filter hf-chips{{ is_android() ? ' hf-chips-android' }}" aria-label="{{ 'notifications.filter.label'|trans }}">
-    {%- for you in [false, true] -%}
-        <a class="hf-chip{{ you == only_about_you ? ' is-selected' }}" href="{{ path('notifications', look_on|merge(you ? {filter: 'you'} : {})) }}" rel="nofollow" data-turbo-action="replace"{% if you == only_about_you %} aria-current="page"{% endif %}>
-            {%- if is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif -%}
-            <span>{{ (you ? 'notifications.filter.about_you' : 'notifications.filter.all')|trans }}</span>
-            {%- if you and new_for_you > 0 %}<span class="ntf-chip-count">{{ new_for_you }}{{ new_for_you_more ? '+' }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span></span>{% endif -%}
-        </a>
-    {%- endfor -%}
-</nav>
+{%- set waiting -%}{{ new_for_you }}{{ new_for_you_more ? '+' }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span>{%- endset -%}
+{%- set in_place = {rel: 'nofollow', 'data-turbo-action': 'replace'} -%}
+{{ include('_seg_switch.html.twig', {
+    tag: 'nav',
+    class: 'ntf-filter',
+    label: 'notifications.filter.label'|trans,
+    chosen: {'aria-current': 'page'},
+    options: [
+        {label: 'notifications.filter.all'|trans, selected: not only_about_you, href: path('notifications', look_on), attributes: in_place},
+        {label: 'notifications.filter.about_you'|trans, selected: only_about_you, href: path('notifications', look_on|merge({filter: 'you'})), attributes: in_place, waiting: new_for_you > 0 ? waiting : null},
+    ],
+}, with_context = false) }}

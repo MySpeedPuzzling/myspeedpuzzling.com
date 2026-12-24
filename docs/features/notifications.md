@@ -15,9 +15,9 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
-- **All / About you** over the page's list (`_filter.html.twig`, the feed's chips; Android with the check): the second
+- **All / About you** over the page's list (`_filter.html.twig`, the shared switch "one of a few"): the second
   leaves the finishes out (`?filter=you`) and leaves them unread (`MarkNotificationsAsRead::$onlyAboutYou`). Links that replace the page (no history entry - Back from a result in the
-  apps returns to the same filter) and carry the look, so new rows stay marked. The chip counts what is new in it. Not
+  apps returns to the same filter) and carry the look, so new rows stay marked. "About you" counts what is new in it. Not
   in the dropdown, and not over an empty page.
 - The page and the dropdown show the same list, `notifications/_sections.html.twig` ("The headings", "The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,

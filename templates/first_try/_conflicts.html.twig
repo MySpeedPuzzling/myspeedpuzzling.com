@@ -31,7 +31,7 @@
     <p class="text-muted fs-sm">{{ 'first_try.page.intro'|trans }}</p>
 {% endif %}
 {% for conflict in conflicts %}
-    <div class="card card-body shadow-sm mb-3" data-testid="first-try-conflict">
+    <div class="card card-body mb-3" data-testid="first-try-conflict">
         {{ _self.puzzle_heading(conflict.puzzle) }}
 
         <p class="fs-sm mb-2">{{ 'first_try.page.question'|trans({'%count%': conflict.times|length}) }}</p>

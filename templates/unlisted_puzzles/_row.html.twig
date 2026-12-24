@@ -28,7 +28,7 @@
     {% if not puzzle.paired %}
         <div class="d-flex flex-wrap gap-2 mt-2" data-testid="unlisted-puzzle-actions">
             <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}#match" class="btn btn-sm btn-outline-primary text-wrap d-inline-flex align-items-center flex-fill justify-content-center" style="min-height: 44px;" data-testid="unlisted-puzzle-match">
-                <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.actions.match'|trans }}
+                {{ own_icon('search', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.actions.match'|trans }}
             </a>
             <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-sm btn-outline-primary text-wrap d-inline-flex align-items-center flex-fill justify-content-center" style="min-height: 44px;"
                data-turbo-frame="modal-frame" rel="nofollow" data-testid="unlisted-puzzle-add-to-catalogue">

@@ -389,11 +389,11 @@
 
             {% if this.needsMoveTarget %}
                 <div class="small text-muted mt-1 multiscan-move-target-required">
-                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.move_target_required'|trans }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'multiscan.bar.move_target_required'|trans }}
                 </div>
             {% elseif nothing and scanned > 0 %}
                 <div class="small text-muted mt-1 multiscan-nothing">
-                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
                 </div>
             {% endif %}
         </div>

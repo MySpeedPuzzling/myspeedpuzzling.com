@@ -20,7 +20,7 @@
             <p class="qa-text qa-question-text"{% if question.language != app.request.locale|slice(0, 2) %} lang="{{ question.language }}"{% endif %}>{{ question.content|nl2br }}</p>
             {%- set state = question.routingState() -%}
             {% if state is not null %}
-                <p class="qa-state"><i class="bi {{ state == 'nobody' ? 'bi-info-circle' : 'bi-send' }}" aria-hidden="true"></i> {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
+                <p class="qa-state">{{ include('_icon_named.html.twig', {name: state == 'nobody' ? 'info' : 'bi-send'}, with_context = false) }} {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
             {% endif %}
         {% endif %}
     </article>

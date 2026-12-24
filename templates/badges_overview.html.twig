@@ -28,7 +28,7 @@
         open: not explainer_dismissed,
         attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'achievements_explainer', signedIn: logged_in}).toArray(),
     }} %}
-        {% block lead %}<i class="bi bi-info-circle" aria-hidden="true"></i>{% endblock %}
+        {% block lead %}{{ own_icon('info', 'line', 'bi') }}{% endblock %}
         {% block body %}
             <p>{{ 'badges.catalogue.about'|trans }}</p>
             <p>{{ 'badges.shelf.explainer.share'|trans }} {{ 'badges.shelf.explainer.step_back'|trans }}</p>

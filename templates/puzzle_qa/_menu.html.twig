@@ -10,7 +10,7 @@
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: entry.isMasked ? 'secret_puzzler_name'|trans : player_display_name(entry.authorName, entry.authorCode), note: entry.createdAt|ago}, with_context = false) }}>
         {% if entry.isOwn %}
             {% if can_edit|default(false) %}
-                <li><a class="dropdown-item" href="{{ path('puzzle_qa_edit', {entryId: entry.id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: 'puzzle_qa.edit'|trans}, with_context = false) }}</a></li>
+                <li><a class="dropdown-item" href="{{ path('puzzle_qa_edit', {entryId: entry.id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'puzzle_qa.edit'|trans}, with_context = false) }}</a></li>
                 <li><hr class="dropdown-divider"></li>
             {% endif %}
             <li>

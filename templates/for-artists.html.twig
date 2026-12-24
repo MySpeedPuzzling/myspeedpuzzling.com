@@ -45,7 +45,7 @@
             </div>
             <div class="row g-4">
                 {% for item in [
-                    {icon: 'bi-grid-3x3-gap', key: 'puzzles'},
+                    {icon: 'puzzle', key: 'puzzles'},
                     {icon: 'time', key: 'times'},
                     {icon: 'bi-person-badge', key: 'profile'},
                 ] %}
@@ -93,7 +93,7 @@
                 <p class="lead text-muted mb-4">{{ 'artists.for_artists.yours.description'|trans }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-3">
                     <a href="{{ path('artists') }}" class="btn btn-primary btn-lg" data-for-artists-find>
-                        <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.find'|trans }}
+                        {{ own_icon('search', 'line', 'bi me-1') }}{{ 'artists.for_artists.yours.find'|trans }}
                     </a>
                     <a href="{{ path('artist_page_request') }}" class="btn btn-outline-primary btn-lg" rel="nofollow" data-for-artists-request>
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.request'|trans }}

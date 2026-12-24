@@ -157,12 +157,12 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3" data-artist-actions>
             {% if viewer_can_edit %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('edit_artist_page', {artistId: artist.artistId}) }}" data-artist-edit>
-                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'artists.detail.edit_page'|trans }}
+                    {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'artists.detail.edit_page'|trans }}
                 </a>
             {% endif %}
             {% if not viewer_is_maintainer %}
                 {% if viewer_claim_pending %}
-                    <span class="small text-muted" data-artist-claim-pending><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'artists.detail.claim_pending'|trans }}</span>
+                    <span class="small text-muted" data-artist-claim-pending>{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'artists.detail.claim_pending'|trans }}</span>
                 {% else %}
                     <a class="btn btn-sm btn-outline-secondary" href="{{ path('artist_claim', {slug: artist.slug}) }}" rel="nofollow" data-artist-claim>
                         <i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'artists.detail.this_is_me'|trans }}

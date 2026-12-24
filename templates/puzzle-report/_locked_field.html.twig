@@ -13,7 +13,7 @@
     <input type="text" class="form-control" value="{{ current is not empty ? current : '–' }}" disabled aria-label="{{ label }}">
 
     <div class="form-text">
-        <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
+        {{ own_icon('wait', 'line', 'bi me-1') }}
         {% if waiting is not null %}
             {{ 'puzzle_report.locked.waiting'|trans({'%value%': waiting_shown}) }}
         {% else %}

@@ -50,7 +50,7 @@
         <p class="mb-2"><i class="bi bi-calendar-day me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.limit_reached'|trans({'%limit%': limit}) }}</p>
         <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.catalogue.limit_match'|trans }}</p>
         <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}#match" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top" data-testid="catalogue-limit-match">
-            <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.actions.match'|trans }}
+            {{ own_icon('search', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.actions.match'|trans }}
         </a>
     </div>
 {% else %}

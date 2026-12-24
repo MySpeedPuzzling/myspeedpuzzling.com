@@ -67,7 +67,7 @@
                             {% if item.puzzleImage is not null %}
                                 <img src="{{ item.puzzleImage|thumbnail('puzzle_medium') }}" alt="" width="320" height="240">
                             {% else %}
-                                <span class="puzzle-box-card-empty" aria-hidden="true"><i class="bi bi-puzzle"></i></span>
+                                <span class="puzzle-box-card-empty" aria-hidden="true">{{ own_icon('puzzle', 'line', 'bi') }}</span>
                             {% endif %}
                             <span class="puzzle-box-card-text">
                                 <b>{{ item.puzzleName }}</b>

@@ -173,7 +173,7 @@
                                 <input type="checkbox" class="form-check-input" name="selected[]" value="{{ item.value }}" data-proposed="{{ item.taken ? '0' : '1' }}"{% if checked %} checked{% endif %}>
                                 <span>
                                     <span class="mng-row-title d-block">{{ item.date|events_date('yMMMEd') }}</span>
-                                    {% if item.taken %}<span class="mng-pill" data-dates-taken>{{ 'organizer_tools.add_editions.taken'|trans }}</span>{% endif %}
+                                    {% if item.taken %}{{ include('_label.html.twig', {label: 'organizer_tools.add_editions.taken'|trans, attributes: {'data-dates-taken': ''}}, with_context = false) }}{% endif %}
                                 </span>
                             </label>
                             {#- The pattern's name, changed for a date that has its own ("Solo 500 - Unboxed") -#}

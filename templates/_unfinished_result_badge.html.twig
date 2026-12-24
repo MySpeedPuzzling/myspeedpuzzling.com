@@ -19,10 +19,10 @@
 {%- set finished_later = finished_later|default(null) -%}
 {%- set limit_seconds = limit_seconds|default(null) -%}
 {%- set pieces_text = 'unfinished_result.pieces'|trans({'%placed%': placed|plain_number, '%total%': total|plain_number ~ '|'})|split('|', 2) -%}
-<span class="badge rounded-pill bg-light text-dark border unfinished-result-badge" title="{{ 'unfinished_result.title'|trans }}" data-testid="unfinished-result">
-    <i class="bi bi-hourglass-bottom" aria-hidden="true"></i> <span class="tabular-nums">{{ pieces_text[0] }}{% if quiet_unit|default(false) %}<span class="unfinished-result-unit">{{ pieces_text[1] }}</span>{% else %}{{ pieces_text[1] }}{% endif %}</span>
-    <span class="visually-hidden">({{ 'unfinished_result.title'|trans }})</span>
-</span>
+{%- set pieces_label -%}
+    <span class="tabular-nums">{{ pieces_text[0] }}{% if quiet_unit|default(false) %}<span class="unfinished-result-unit">{{ pieces_text[1] }}</span>{% else %}{{ pieces_text[1] }}{% endif %}</span> <span class="visually-hidden">({{ 'unfinished_result.title'|trans }})</span>
+{%- endset -%}
+{{ include('_label.html.twig', {icon: 'bi-hourglass-bottom', label: pieces_label, class: 'unfinished-result-badge', attributes: {title: 'unfinished_result.title'|trans, 'data-testid': 'unfinished-result'}}, with_context = false) }}
 {%- if finished_later is not null -%}
     {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
     <span class="text-muted fs-xs unfinished-result-later">{{ 'unfinished_result.finished_later'|trans({'%time%': finished_later|puzzlingTime}) }}</span>

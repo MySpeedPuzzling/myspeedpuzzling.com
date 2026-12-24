@@ -90,7 +90,7 @@
                                         <label class="mng-option-label" for="{{ child.vars.id }}">
                                             <input type="radio" class="form-check-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{% if child.vars.checked %} checked="checked"{% endif %} required="required">
                                             <span>
-                                                <span class="mng-option-title">{{ child.vars.label|trans }}{% if child.vars.value == 'required' %} <span class="mng-pill">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif %}</span>
+                                                <span class="mng-option-title">{{ child.vars.label|trans }}{% if child.vars.value == 'required' %} {{ include('_label.html.twig', {label: 'online_rounds.settings.camera_mode.beta'|trans}, with_context = false) }}{% endif %}</span>
                                                 <span class="mng-option-text">{{ ('online_rounds.settings.camera_mode.' ~ child.vars.value ~ '_line')|trans }}</span>
                                             </span>
                                         </label>

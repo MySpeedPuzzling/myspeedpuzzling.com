@@ -18,7 +18,7 @@
                 <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
             {% endif %}
             <div class="mng-row-main" data-series-edition-rounds>
-                <div class="mng-row-title"><a href="{{ home }}" class="mng-row-link">{{ edition.name }}</a>{% if edition.isDraft %} <span class="mng-pill mng-pill--draft" data-edition-draft>{{ 'events_organizer.badge.draft'|trans }}</span>{% endif %}</div>
+                <div class="mng-row-title"><a href="{{ home }}" class="mng-row-link">{{ edition.name }}</a>{% if edition.isDraft %} {{ include('_label.html.twig', {kind: 'draft', label: 'events_organizer.badge.draft'|trans, attributes: {'data-edition-draft': ''}}, with_context = false) }}{% endif %}</div>
                 <ul class="mng-facts mng-facts--small">
                     {# No round and no date - listed with the upcoming ones so it can be fixed or deleted #}
                     {% if day is null %}<li class="mng-fact-warn" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</li>{% endif %}
@@ -39,7 +39,7 @@
             {% set waits = rounds is not empty and edition.puzzleCount == 0 %}
             {% set publishes = edition.isDraft and not head.isRejected %}
             <div class="mng-row-work{{ waits or publishes ? '' : ' mng-row-work--open' }}">
-                <div>{% if coming and waits %}<span class="mng-pill mng-pill--warn">{{ 'event_manage.round.no_puzzles'|trans }}</span>{% endif %}</div>
+                <div>{% if coming and waits %}{{ include('_label.html.twig', {kind: 'you', label: 'event_manage.round.no_puzzles'|trans}, with_context = false) }}{% endif %}</div>
                 <div class="mng-row-actions">
                     {% set named %}<span class="visually-hidden">: {{ edition.name }}</span>{% endset %}
                     {# One round without a puzzle: straight to its add-puzzle form, back here (event creation wizard, W3) #}

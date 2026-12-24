@@ -22,7 +22,7 @@
     <div class="mng-row-main">
         <div class="mng-row-title">
             <span class="mng-round-name" data-round-badge style="--round-color: {{ round.color }}">{{ round.name }}</span>
-            {% if item.today and state not in ['published', 'incomplete'] %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
+            {% if item.today and state not in ['published', 'incomplete'] %}{{ include('_label.html.twig', {icon: 'cal', label: 'organizer.today'|trans, class: 'mng-below-lg'}, with_context = false) }}{% endif %}
         </div>
         <ul class="mng-facts mng-facts--small">
             {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }}{% set own_zone = timezone_name(round.timezone, round.timezoneAssumed) %}{% if own_zone != zone %} <span data-round-zone>({{ own_zone }})</span>{% endif %}</li>{% endif %}
@@ -41,13 +41,13 @@
     <div class="mng-row-work{{ waits or no_puzzles ? '' : ' mng-row-work--quiet' }}">
         <div>
             {%- if no_puzzles -%}
-                <span class="mng-pill mng-pill--warn">{{ 'event_manage.round.no_puzzles'|trans }}</span>
+                {{ include('_label.html.twig', {kind: 'you', label: 'event_manage.round.no_puzzles'|trans}, with_context = false) }}
             {%- elseif state == 'to_enter' and item.entries == 0 -%}
-                <span class="mng-pill mng-pill--today mng-from-lg">{{ 'organizer.today'|trans }}</span>
+                {{ include('_label.html.twig', {icon: 'cal', label: 'organizer.today'|trans, class: 'mng-from-lg'}, with_context = false) }}
             {%- elseif item.state -%}
                 {{- include('league_manage/_night_state.html.twig', {night: item}, with_context: false) -}}
             {%- else -%}
-                <span class="mng-pill">{{ 'event_manage.round.state.none'|trans }}</span>
+                {{ include('_label.html.twig', {label: 'event_manage.round.state.none'|trans}, with_context = false) }}
             {%- endif -%}
         </div>
         <div class="mng-row-actions">

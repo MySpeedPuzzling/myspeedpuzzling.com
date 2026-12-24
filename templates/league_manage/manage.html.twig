@@ -243,10 +243,10 @@
                                 <summary>
                                     <span class="mng-row-title">{{ week_labels[week.id] }}</span>
                                     {% if week.startsOn %}<span class="mng-card-sub">{{ 'league_manage.weeks.from'|trans({'%date%': week.startsOn|events_date('MMMEd')}) }}</span>{% endif %}
-                                    {% if not week.counts %}<span class="mng-pill mng-pill--warn">{{ 'league_manage.weeks.does_not_count'|trans }}</span>{% endif %}
+                                    {% if not week.counts %}{{ include('_label.html.twig', {label: 'league_manage.weeks.does_not_count'|trans}, with_context = false) }}{% endif %}
                                     <span class="mng-line-state mng-line-state--column">
-                                        {% if done == total %}<span class="mng-pill mng-pill--ok"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'league_manage.night.state.published'|trans }}</span>
-                                        {% elseif not begun %}<span class="mng-pill">{{ 'league_manage.night.state.upcoming'|trans }}</span>
+                                        {% if done == total %}{{ include('_label.html.twig', {kind: 'done', label: 'league_manage.night.state.published'|trans}, with_context = false) }}
+                                        {% elseif not begun %}{{ include('_label.html.twig', {label: 'league_manage.night.state.upcoming'|trans}, with_context = false) }}
                                         {% else %}{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'league_manage.overview.published_of'|trans({'%done%': done, '%total%': total})}, with_context: false) }}{% endif %}
                                     </span>
                                     <span class="mng-line-count">{{ 'league_manage.weeks.nights_count'|trans({'%count%': total}) }}</span>

@@ -71,7 +71,7 @@
                                 {% if facts %}<ul class="mng-facts mng-facts--small">{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}
                             </div>
                             <div class="mng-row-work">
-                                <div>{% if person.isPaid %}<span class="mng-pill mng-pill--ok">{{ 'round_registration.state.paid'|trans }}</span>{% endif %}</div>
+                                <div>{% if person.isPaid %}{{ include('_label.html.twig', {kind: 'done', label: 'round_registration.state.paid'|trans}, with_context = false) }}{% endif %}</div>
                                 <div class="mng-row-actions">
                                     {% if person.isPaid %}
                                         {{ rr.action(competition, round, person, 'unmarkPaid', 'round_registration.manage.take_back'|trans, csrf_id, 'mng-quiet', 'round_registration.manage.take_back_confirm'|trans({'%name%': person.name})) }}

@@ -35,11 +35,13 @@ $result-row-ppm: 1200px;
 .times-row {
     // The pieces placed stand where the time would, in its look
     .unfinished-result-badge {
+        display: inline;
         padding: 0;
-        border: 0 !important;
-        background: none !important;
-        color: inherit !important;
+        border: 0;
+        background: none;
+        color: inherit;
         font: inherit;
+        vertical-align: baseline;
 
         .bi {
             display: none;

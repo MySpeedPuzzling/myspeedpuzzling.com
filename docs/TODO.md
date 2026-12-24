@@ -26,6 +26,11 @@ that would otherwise be forgotten. Newest section on top.
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices
 
+## Labels, the pages of an online event (`docs/design-system/labels.md`, 2026-12-24)
+- [ ] `mng-pill` is no leftover: the Results desk, the control room, online round settings, the venue and the hosts' pages keep it until
+  they get the shared look, in March at the earliest. Then `.mng-pill` in `_organizer.scss` / `_results-desk.scss` and the `tone` of
+  `organizer/_header.html.twig` go
+
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
 

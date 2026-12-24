@@ -59,7 +59,7 @@
                         <div class="mng-row-main">
                             <div class="mng-row-title">
                                 <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="text-reset text-break">{{ section_name }}</a>
-                                {% if not section.visible %}<span class="mng-pill mng-pill--draft">{{ 'page_sections.hidden_badge'|trans }}</span>{% endif %}
+                                {% if not section.visible %}{{ include('_label.html.twig', {kind: 'private', label: 'page_sections.hidden_badge'|trans}, with_context = false) }}{% endif %}
                             </div>
                             {% if section.title %}<ul class="mng-facts mng-facts--small"><li>{{ kind }}</li></ul>{% endif %}
                         </div>

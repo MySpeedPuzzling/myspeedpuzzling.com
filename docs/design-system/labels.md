@@ -74,6 +74,15 @@ past event is no label: the cup and the word at the end of its line (`event_part
 series or organization page. On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
 grey, only "Going" is coral.
 
+## The pages where organisers manage
+
+The same labels, and coral means **it waits for you**: "2 people waiting", "Rejected" (with a cross), "Entered, not published",
+"No puzzles yet", "Not saved", "No division", a row of an import that needs a choice. Everything else is grey, also what waits for
+us ("Waiting for approval", the hourglass), what is a choice of theirs ("Does not count") and what is done ("Published", "Paid",
+the tick). "Today" has the calendar (`icon: 'cal'`), "Not offered", "Hidden" and a secret puzzle the crossed eye (`private`), "New"
+and "Removed" of an import a plus and a minus.
+A summary of counts ("1 new · 2 updated") is a line of facts in normal size (`.facts-line`), not labels. The head of a page (`organizer/_header.html.twig`) takes the label's inputs as `pill`.
+
 ## On a photo and in small places
 
 A label may lie on a photo (the cover, "Hidden from the event"): it is white inside, so no dark or coral ground is needed.
@@ -109,4 +118,5 @@ size smaller, a whole one would cover the icon.
 - A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
 - Brands, numbers of pieces and events that lead to a list of puzzles: not drawn yet, they keep their look.
 - "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
-- The organiser's own state pills (`mng-pill`) and the admin pages.
+- The admin pages, and the pages of an online event with the Results desk (`mng-pill`, `docs/TODO.md`): they keep their look for now.
+- A puzzle on the sheet that asks to borrow it: it has buttons of its own, to move it or take it out.

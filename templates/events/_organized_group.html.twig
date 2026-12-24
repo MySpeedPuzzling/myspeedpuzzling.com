@@ -9,7 +9,7 @@
 <section class="mng-card mng-card--list"{% if organization %} data-organized-id="{{ organization.id }}" data-organized-kind="organization"{% else %} data-organized-rest{% endif %}>
     {% if organization %}
         {% set badge = organization.badge(today) %}
-        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected'} %}
+        {% set kinds = {draft: 'draft', waiting_for_approval: 'waiting', rejected: 'you'} %}
         {% set country = organization.countryCode ? organization.countryCode.localizedName(app.request.locale) : null %}
         {# Only the parts it has - never "0 one-time events" #}
         {% set facts = ['organizer_tools.type.organization'|trans]
@@ -19,7 +19,7 @@
         <header class="mng-card-head mng-org-head">
             <div class="mng-row-main" data-organized-head>
                 <h2 class="mng-card-title">{% if organization.slug %}<a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="text-reset" data-organized-name>{{ organization.name }}</a>{% else %}<span data-organized-name>{{ organization.name }}</span>{% endif %}
-                    {% if tones[badge.value] is defined %} <span class="ms-1 mng-pill mng-pill--{{ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans }}</span>{% endif %}</h2>
+                    {% if kinds[badge.value] is defined %} {{ include('_label.html.twig', {kind: kinds[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null, label: badge.translationKey|trans, class: 'ms-1', attributes: {'data-organized-state': badge.value}}, with_context = false) }}{% endif %}</h2>
                 <ul class="mng-facts mng-facts--small" data-organized-facts>{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>
                 {% if organization.isRejected and organization.rejectionReason %}<p class="mng-row-sub mng-row-sub--warn" data-organized-reason>{{ 'events_organizer.organize.reason'|trans({'%reason%': organization.rejectionReason}) }}</p>{% endif %}
             </div>

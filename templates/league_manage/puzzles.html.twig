@@ -78,7 +78,7 @@
                         <li class="mng-row mng-choices" id="puzzle-{{ puzzle_id }}" data-organizer-edit-form-item data-league-puzzle-row="{{ puzzle_id }}" data-organizer-filter-target="item" data-organizer-filter-text="{{ puzzle.name }} {{ puzzle.manufacturerName }}" data-organizer-filter-tags="{{ not_assigned ? 'open' }}{{ by_hand['p' ~ puzzle_id] is defined ? ' by-hand' }}">
                             {{ include('organizer/_puzzle_thumb.html.twig', {image: puzzle.image}, with_context: false) }}
                             <div class="mng-row-main">
-                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ puzzle.name }}</span>{% if not_assigned %} <span class="mng-pill mng-pill--warn" data-league-puzzle-not-assigned>{{ 'league_manage.puzzles.not_assigned'|trans }}</span>{% endif %}</div>
+                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ puzzle.name }}</span>{% if not_assigned %} {{ include('_label.html.twig', {kind: 'you', label: 'league_manage.puzzles.not_assigned'|trans, attributes: {'data-league-puzzle-not-assigned': ''}}, with_context = false) }}{% endif %}</div>
                                 {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
                                 <ul class="mng-facts mng-facts--small"><li>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</li>{% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}</ul>
                                 {% if not_assigned %}<button type="button" class="mng-quiet mng-script" data-action="league-puzzles#keepOut">{{ 'league_manage.puzzles.keep_out'|trans }}</button>{% endif %}

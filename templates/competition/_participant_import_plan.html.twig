@@ -1,37 +1,32 @@
 {# What confirming the import does - part of participant_import_preview.html.twig (needs: plan, preview, actions, csrf) #}
 {% set prefix = 'competition.participants.import.preview.' %}
 {% set is_sync = plan.mode.value == 'sync' %}
-{% set action_badges = {
-    new: 'mng-pill--ok',
-    update: 'mng-pill--info',
-    restore: 'mng-pill--info',
-    unchanged: '',
-    remove: 'mng-pill--danger',
-    skipped: 'mng-pill--warn',
-    same_person: '',
+{# Coral is what waits for the organiser: a row left out. The word says the rest, a plus and a minus help the eye #}
+{% set action_labels = {
+    new: {icon: 'bi-plus-lg'},
+    remove: {icon: 'bi-dash-lg'},
+    skipped: {kind: 'you'},
 } %}
 
 <div id="participant-import-plan" class="import-plan">
     <h3 class="mng-section-title">{{ (prefix ~ 'summary_title')|trans }}</h3>
 
-    <div class="d-flex flex-wrap gap-2 mb-3" id="participant-import-summary">
-        {% for action in actions %}
-            {% set count = plan.count(action) %}
-            {% if count > 0 %}
-                <span class="mng-pill import-count {{ action_badges[action.value] }}" data-import-action="{{ action.value }}">
-                    {{ ('competition.participants.import.preview.summary.' ~ action.value)|trans({'%count%': count}) }}
-                </span>
-            {% endif %}
+    {# The page's answer, read just before people are added and removed: counts in normal size, not labels #}
+    {% set counts = {} %}
+    {% for action in actions %}
+        {% set counts = counts|merge({(action.value): plan.count(action)}) %}
+    {% endfor %}
+    {% if is_sync %}
+        {% set counts = counts|merge({removed: preview.removedPeople}) %}
+    {% endif %}
+    <p class="facts-line facts-line--auto import-summary" id="participant-import-summary">
+        {% for action, count in counts|filter(count => count > 0) %}
+            <span data-import-action="{{ action }}">{{ ('competition.participants.import.preview.summary.' ~ action)|trans({'%count%': count})|e|replace({(count ~ ''): '<span class="fw-medium">' ~ count ~ '</span>'})|raw }}</span>
         {% endfor %}
-        {% if is_sync and preview.removedPeople > 0 %}
-            <span class="mng-pill import-count mng-pill--danger" data-import-action="removed">
-                {{ (prefix ~ 'summary.removed')|trans({'%count%': preview.removedPeople}) }}
-            </span>
-        {% endif %}
         {% if plan.rows is empty %}
             <span class="text-muted">{{ (prefix ~ 'no_rows')|trans }}</span>
         {% endif %}
-    </div>
+    </p>
 
     {% if plan.errors is not empty %}
         <div class="alert alert-danger" role="alert">
@@ -71,7 +66,7 @@
     {% set changing_rows = row_tables.changing %}
     {% set quiet_rows = row_tables.quiet %}
 
-    {% macro rows_table(rows, action_badges) %}
+    {% macro rows_table(rows, action_labels) %}
         {% set prefix = 'competition.participants.import.preview.' %}
         <div class="table-responsive">
             <table class="table align-middle mb-0 import-table">
@@ -112,7 +107,7 @@
                                 <td class="text-muted">{{ row.rowNumber }}</td>
                             {% endif %}
                             <td class="text-break">
-                                <span class="mng-pill {{ action_badges[row.action.value] }} me-1">{{ (prefix ~ 'action.' ~ row.action.value)|trans }}</span>
+                                {{ include('_label.html.twig', (action_labels[row.action.value] ?? {})|merge({label: (prefix ~ 'action.' ~ row.action.value)|trans, class: 'me-1'}), with_context = false) }}
                                 {% if row.name is empty %}
                                     <span class="fst-italic text-muted">{{ (prefix ~ 'no_name')|trans }}</span>
                                 {% else %}
@@ -152,10 +147,12 @@
                                 {% if row.roundsAdded is not empty or row.roundsRemoved is not empty %}
                                     <div>
                                         {% for round in row.roundsAdded %}
-                                            <span class="mng-pill mng-pill--ok">+ {{ round }}</span>
+                                            {% set added %}<span class="visually-hidden">+ </span>{{ round }}{% endset %}
+                                            {{ include('_label.html.twig', {icon: 'bi-plus-lg', label: added}, with_context = false) }}
                                         {% endfor %}
                                         {% for round in row.roundsRemoved %}
-                                            <span class="mng-pill mng-pill--danger">− {{ round }}</span>
+                                            {% set removed %}<span class="visually-hidden">− </span>{{ round }}{% endset %}
+                                            {{ include('_label.html.twig', {icon: 'bi-dash-lg', label: removed}, with_context = false) }}
                                         {% endfor %}
                                     </div>
                                 {% endif %}
@@ -193,7 +190,7 @@
     {% if changing_rows is not empty %}
         <div class="mng-card import-part" id="participant-import-rows">
             <h3 class="mng-card-title">{{ (prefix ~ 'rows_title')|trans }}</h3>
-            {{ _self.rows_table(changing_rows, action_badges) }}
+            {{ _self.rows_table(changing_rows, action_labels) }}
         </div>
     {% endif %}
 
@@ -201,7 +198,7 @@
         <details class="mng-card mng-card--fold mng-more" id="participant-import-quiet-rows">
             <summary>{{ (prefix ~ 'quiet_rows')|trans({'%count%': quiet_rows|length}) }}</summary>
             <div class="mt-2">
-                {{ _self.rows_table(quiet_rows, action_badges) }}
+                {{ _self.rows_table(quiet_rows, action_labels) }}
             </div>
         </details>
     {% endif %}

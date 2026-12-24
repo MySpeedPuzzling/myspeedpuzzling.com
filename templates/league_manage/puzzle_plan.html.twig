@@ -47,7 +47,7 @@
                                     {%- if step.note|default(0) > 0 %}<p class="mng-row-sub">{{ 'league_manage.overview.no_division'|trans({'%count%': step.note}) }}</p>{% endif -%}
                                 </div>
                                 <div class="mng-row-aside">
-                                    {% if step.done %}<span class="mng-pill mng-pill--ok">{{ 'league_manage.puzzle_plan.missing.done'|trans }}</span>
+                                    {% if step.done %}{{ include('_label.html.twig', {kind: 'done', label: 'league_manage.puzzle_plan.missing.done'|trans}, with_context = false) }}
                                     {% elseif step.route %}<a href="{{ path(step.route, {leagueId: league_id}) }}" class="btn {{ next ? 'btn-primary' : 'btn-outline-secondary' }}" data-turbo-frame="_top">{{ step.link|league_trans }}</a>{% set next = false %}
                                     {% else %}<span class="mng-row-sub">{{ 'league_manage.puzzle_plan.missing.after_weeks'|league_trans }}</span>{% endif %}
                                 </div>

@@ -40,9 +40,9 @@
                                 {% endif %}
                             </div>
                             {% set marks %}
-                                {%- if round.waiting > 0 %}<span class="mng-pill mng-pill--warn">{{ 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) }}</span>{% endif -%}
-                                {%- if round.isAhead and round.id in place_to_give %}<span class="mng-pill mng-pill--info">{{ 'round_registration.manage.place_free'|trans }}</span>{% endif -%}
-                                {%- if round.leftOut %}<span class="mng-pill mng-pill--draft">{{ 'round_registration.manage.left_out'|trans }}</span>{% endif -%}
+                                {%- if round.waiting > 0 %}{{ include('_label.html.twig', {kind: 'you', label: 'competition_registration.card.waiting'|trans({'%count%': round.waiting})}, with_context = false) }}{% endif -%}
+                                {%- if round.isAhead and round.id in place_to_give %}{{ include('_label.html.twig', {kind: 'you', label: 'round_registration.manage.place_free'|trans}, with_context = false) }}{% endif -%}
+                                {%- if round.leftOut %}{{ include('_label.html.twig', {kind: 'private', label: 'round_registration.manage.left_out'|trans}, with_context = false) }}{% endif -%}
                             {% endset %}
                             {% if marks|trim is not empty %}<div class="mng-row-aside">{{ marks }}</div>{% endif %}
                             <i class="bi bi-chevron-right rr-row-arrow" aria-hidden="true"></i>

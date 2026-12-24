@@ -46,7 +46,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-add` | "+ Add …" that opens its form where it stands |
 | `mng-adds` | several ways to add, side by side above a list (add one, upload a list); an opened one takes the whole width |
 | `mng-line-fold` in a `mng-list` | a row that is one line and opens whole: title, `mng-line-state` (`--column` = the state at the same place in every line), `mng-line-count`. For lists to look things up in (teams, the season's weeks) |
-| `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`, `--live` with a dot, `--rejected` with an edge and the header's `icon`) | a state or a kind, one or two words |
+| `_label.html.twig`, several of them in `mng-pills` | a state or a kind, one or two words: grey, coral only for what waits for the organiser (`docs/design-system/labels.md`). `mng-pill` is left on the pages of an online event and the Results desk |
 | `_progress.html.twig` | "6 of 11 entered" with its bar |
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
 | `_empty.html.twig` (embed, block `actions`) | nothing here yet: what will be here and the button that starts it |

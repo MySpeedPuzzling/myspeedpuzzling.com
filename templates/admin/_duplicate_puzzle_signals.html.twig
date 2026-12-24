@@ -42,15 +42,15 @@
         </p>
     </details>
 
-    <div class="dr-switch mb-2" data-test="signal-strength" role="group" aria-label="Which signals to list">
-        {% if weak_signals %}
-            <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results') }}#puzzle-signals">Strong signals ({{ strong_count|plain_number }})</a>
-            <span class="btn btn-sm btn-secondary active" aria-current="true">Weak signals ({{ weak_count|plain_number }})</span>
-        {% else %}
-            <span class="btn btn-sm btn-secondary active" aria-current="true">Strong signals ({{ strong_count|plain_number }})</span>
-            <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results', {weak_signals: 1}) }}#puzzle-signals">Weak signals ({{ weak_count|plain_number }})</a>
-        {% endif %}
-    </div>
+    {{ include('_seg_switch.html.twig', {
+        label: 'Which signals to list',
+        class: 'mb-2',
+        attributes: {'data-test': 'signal-strength'},
+        options: [
+            {label: 'Strong signals', count: strong_count, selected: not weak_signals}|merge(weak_signals ? {href: path('admin_duplicate_results') ~ '#puzzle-signals'} : {tag: 'span'}),
+            {label: 'Weak signals', count: weak_count, selected: weak_signals}|merge(weak_signals ? {tag: 'span'} : {href: path('admin_duplicate_results', {weak_signals: 1}) ~ '#puzzle-signals'}),
+        ],
+    }, with_context = false) }}
     <p class="small mb-3">
         {% if weak_signals %}
             Under 35 points or with a counter-hint - mostly different puzzles. Highest score first.

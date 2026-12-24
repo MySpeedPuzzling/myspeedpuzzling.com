@@ -163,7 +163,8 @@ export default class extends Controller {
         const withResult = entries.withResult ?? 0;
         const set = (field, text, shown = true) => {
             row.querySelectorAll(`[data-overview-field="${field}"]`).forEach((element) => {
-                (element.querySelector('a') ?? element).textContent = text;
+                // A label has its icon beside the words (_label.html.twig)
+                (element.querySelector(':scope > a, :scope > span') ?? element).textContent = text;
                 element.hidden = !shown;
             });
         };

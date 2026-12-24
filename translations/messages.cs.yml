@@ -8382,10 +8382,6 @@ difficulty_ranking:
     median_solo: "Medián %time%"
     solo_solves: "%count% sólo složení"
     difficulty_locked: "Obtížnost – jen pro členy"
-    members_cta:
-        title: "Celý žebříček %total% puzzlí s hodnocením obtížnosti"
-        text: "Členové vidí celý žebříček s obtížností každého puzzle – a navíc obtížnost, osobní predikci času a další statistiky na stránce každého puzzle."
-        button: "Odemknout celý žebříček"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."
     members_scope_all: "Všech %total% ohodnocených puzzlí, u každého jeho obtížnost."
     all_pieces: "Všechna puzzle s %pieces% dílky"
@@ -26634,6 +26630,9 @@ members_only:
     puzzle_insights:
         title: "Jaké je tohle puzzle"
         text: "Členové vidí, jak je těžké a proč"
+    difficulty_ranking:
+        title: "Jak obtížné je každé puzzle"
+        text: "Členové vidí až 100 puzzlí, každé s jeho obtížností."
     stopwatch_rank:
         title: "Tvoje pořadí už při skládání"
         text: "Členové vidí, čí čas je další na řadě"

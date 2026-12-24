@@ -36,6 +36,7 @@ readonly final class PuzzleDifficultyRankings
 
     public const int PUBLIC_LIMIT = 25;
 
+    /** The lock's words name this number by hand: members_only.difficulty_ranking.text in all six languages. */
     public const int MEMBERS_LIMIT = 100;
 
     private const int CACHE_TTL = 3600;

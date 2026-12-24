@@ -8810,10 +8810,6 @@ difficulty_ranking:
     median_solo: "Median %time%"
     solo_solves: "%count% solo solve|%count% solo solves"
     difficulty_locked: "Difficulty rating – for members"
-    members_cta:
-        title: "Full ranking of %total% puzzles with difficulty scores"
-        text: "Members see the whole ranking with the difficulty rating of every puzzle – plus difficulty, personal time predictions and more insights on every puzzle page."
-        button: "Unlock the full ranking"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."
     members_scope_all: "All %total% rated puzzles, each with its difficulty rating."
     all_pieces: "All %pieces%-piece puzzles"
@@ -26895,6 +26891,9 @@ members_only:
     puzzle_insights:
         title: "What this puzzle is like"
         text: "Members see how hard it is, and why"
+    difficulty_ranking:
+        title: "How difficult every puzzle is"
+        text: "Members see up to 100 puzzles, each with its difficulty."
     stopwatch_rank:
         title: "Your place while you puzzle"
         text: "Members see whose time comes next"

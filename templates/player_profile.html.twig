@@ -86,18 +86,12 @@
     <twig:AchievementsShowcase :player="player" class="mb-3" />
 
     {% if player.isPrivate and (logged_user.profile is null or logged_user.profile.playerId is not same as player.playerId) %}
-        <div class="alert alert-secondary d-flex align-items-start gap-3 p-3 rounded-3 shadow-sm">
-            {{ own_icon('hidden', 'line', 'bi fs-2 text-muted flex-shrink-0') }}
-            <div class="small lh-sm">
-                <p class="mb-1">
-                    <strong>{{ 'secret_puzzler_name'|trans }}!</strong> {{ 'profile.private_profile_info_1'|trans }}
-                </p>
-                <p class="mb-0">
-                    {{ 'profile.private_profile_info_2'|trans }}
-                </p>
-            </div>
-
-        </div>
+        {% embed '_notice.html.twig' with {kind: 'info', icon: 'hidden', title: 'secret_puzzler_name'|trans ~ '!', testid: 'private-profile'} only %}
+            {% block body %}
+                <p>{{ 'profile.private_profile_info_1'|trans }}</p>
+                <p>{{ 'profile.private_profile_info_2'|trans }}</p>
+            {% endblock %}
+        {% endembed %}
     {% else %}
         <div class="my-4">
             <twig:Chart:PlayerAverageTimeChart playerId="{{ player.playerId }}" />
@@ -184,7 +178,7 @@
                when it scrolls into view so the profile pays nothing for it up front #}
             {% if player.mspRatingRank is not null %}
                 <turbo-frame id="msp-rating-history" class="d-block w-100" src="{{ path('msp_rating_card', {playerId: player.playerId}) }}" loading="lazy" data-controller="loading-place">
-                    {% set shapes %}<div class="msp-profile-history msp-profile-history-loading"><i class="ls-bar"></i><i class="ls-block"></i><i class="ls-block"></i></div>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
+                    {% set shapes %}<div class="msp-profile-history msp-profile-history-loading"><i class="ls-bar"></i><i class="ls-block"></i><i class="ls-block"></i><i class="ls-block"></i></div>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
                 </turbo-frame>
             {% endif %}
         </div>

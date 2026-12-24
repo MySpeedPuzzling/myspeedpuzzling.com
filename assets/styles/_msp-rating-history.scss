@@ -5,7 +5,6 @@
 $msp-move-up: $success-ink;
 $msp-move-down: $gray-600;
 $msp-move-new: #6a5bd6;
-$msp-teal: #1d6f6b;
 
 .lb-move {
     display: block;
@@ -164,43 +163,6 @@ $msp-teal: #1d6f6b;
 }
 
 // The profile block's story
-.msp-story-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .5rem;
-    margin: 0;
-
-    dt {
-        font-size: .6875rem;
-        font-weight: 500;
-        color: $gray-600;
-    }
-
-    dd {
-        display: grid;
-        margin: 0;
-    }
-}
-
-.msp-story-stat {
-    min-width: 0;
-    padding: .5rem .625rem;
-    border-radius: .5rem;
-    background: $gray-100;
-}
-
-.msp-story-value {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: $msp-teal;
-    font-variant-numeric: tabular-nums;
-}
-
-.msp-story-sub {
-    font-size: .6875rem;
-    color: $gray-600;
-}
-
 .msp-story-charts {
     display: grid;
     gap: .75rem;
@@ -239,7 +201,7 @@ $msp-teal: #1d6f6b;
     }
 
     // The card around it has its own room at the end
-    .msp-profile-history & > .fold-body {
+    .msp-story-days & > .fold-body {
         padding-bottom: 0;
     }
 }
@@ -342,9 +304,9 @@ $msp-teal: #1d6f6b;
     font-size: .75rem;
 }
 
-// The rating card's middle (msp_rating/_card_story.html.twig) between the parts it shares with the player card
-.msp-card .players-card-numbers .lb-move,
-.msp-card .players-card-numbers .lb-move-points {
+// Beside the place and the rating, on the rating card and the profile
+.numbers .lb-move,
+.numbers .lb-move-points {
     display: inline;
     margin: 0;
     font-size: .75rem;
@@ -395,27 +357,37 @@ $msp-teal: #1d6f6b;
     // Here and on the charts' own grid: never wider than the card, at 320 px the charts stuck out of it
     grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
-    margin-bottom: .5rem;
-    padding: .75rem 1rem;
-    @include white-card;
+    margin-bottom: 1rem;
+
+    .part-head { margin-bottom: 0; }
 
     .msp-story-charts { grid-template-columns: minmax(0, 1fr); }
 
     .msp-story-canvas { height: 9rem; }
 }
 
+// The charts and what counts, under the numbers' own card
+.msp-story-days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    padding: .75rem 1rem;
+    @include white-card;
+}
+
 .msp-profile-history-loading {
-    // Two charts, under each other on a phone
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    // The numbers, then two charts, under each other on a phone
+    grid-template-rows: auto 5.5rem minmax(0, 1fr) minmax(0, 1fr);
     min-height: 32.375rem;
 
     @media (min-width: 768px) {
-        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-rows: auto 5.5rem minmax(0, 1fr);
         grid-template-columns: repeat(2, minmax(0, 1fr));
         min-height: 22rem;
     }
 
     .ls-bar { grid-column: 1 / -1; width: 45%; margin: .25rem 0; }
+    .ls-bar + .ls-block { grid-column: 1 / -1; }
 
     // In the chart's place, inside the card
     .ls-shapes:has(> &) ~ .ls-slow {
@@ -425,21 +397,6 @@ $msp-teal: #1d6f6b;
         left: 1px;
         border-radius: 0 0 $card-border-radius $card-border-radius;
     }
-}
-
-.msp-profile-history-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .25rem .75rem;
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.msp-profile-history-link {
-    font-size: .8125rem;
-    font-weight: 400;
 }
 
 @media (min-width: 768px) {

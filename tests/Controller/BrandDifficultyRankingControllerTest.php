@@ -78,7 +78,7 @@ final class BrandDifficultyRankingControllerTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('main a[href="/en/puzzle/brand/trefl/easiest"]'));
         self::assertGreaterThan(0, $crawler->filter('main a[href="/en/puzzle/brand/trefl"]')->count());
-        self::assertStringContainsString('Full ranking of 40 puzzles with difficulty scores', $crawler->filter('main')->text());
+        self::assertCount(1, $crawler->filter('[data-members-glass="difficulty_ranking"]'));
 
         $itemList = $this->jsonLd($crawler, 'ItemList');
         self::assertSame(25, $itemList['numberOfItems']);
@@ -155,7 +155,7 @@ final class BrandDifficultyRankingControllerTest extends WebTestCase
         self::assertStringContainsString($this->translateTo(DifficultyTier::VeryHard->translationKey()), $main);
         self::assertStringContainsString('91% harder than average', $main);
         self::assertStringContainsString('All 40 rated puzzles', $main);
-        self::assertStringNotContainsString('Full ranking of', $main);
+        self::assertCount(0, $crawler->filter('[data-members-glass]'));
     }
 
     /**

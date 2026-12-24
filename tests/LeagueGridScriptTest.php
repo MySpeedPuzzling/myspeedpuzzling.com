@@ -69,7 +69,7 @@ final class LeagueGridScriptTest extends TestCase
             'a finger finds nothing but the box to scroll' => [$league, '/@media \(pointer: coarse\) \{\s*max-height: 60vh;/'],
             'the box is five rows high on a phone held sideways' => [$league, '/@media \(max-height: 479\.98px\) \{\s*max-height: none;/'],
             'pairs and teams have 60 px for the weeks at 600 px' => [$league, '/@media \(max-width: 991\.98px\) \{\s*\.lg-grid-wrap--people/'],
-            'the chips run out of a phone\'s page instead of scrolling' => [$league, '/\.lg-status \{[^}]*flex-wrap: nowrap;/'],
+            'the rules run out of a phone\'s page' => [$league, '/\.lg-status \{[^}]*flex-wrap: nowrap;/'],
             'the points table of the dark embed is dark on dark' => [$league, '/\.standing-embed--dark \{.*\.lg-points \{\s*color: #e9ecf2;/s'],
             'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name \{[^}]*-webkit-line-clamp: unset;/'],
             ] as $without => [$styles, $rule]

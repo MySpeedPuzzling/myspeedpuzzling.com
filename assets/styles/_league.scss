@@ -597,7 +597,7 @@ abbr.lg-usual {
     color: $gray-500;
 }
 
-// Progress line + chips
+// Progress line + the rules in short
 .lg-status {
     display: flex;
     flex-wrap: wrap;
@@ -619,28 +619,15 @@ abbr.lg-usual {
     width: 12.5rem;
 }
 
-.lg-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-    margin: 0;
+// One quiet line with dots between the rules (.facts-line, its left margin stays)
+.lg-rules {
+    margin-top: 0;
+    margin-bottom: 0;
     padding: 0;
-    list-style: none;
-}
-
-.lg-chip {
-    padding: .1875rem .625rem;
-    border-radius: 1rem;
-    background: #eef0f4;
-    color: #3f4450;
+    color: $lg-muted;
     font-size: .8125rem;
-}
-
-.lg-chip--title {
-    display: inline-block;
-    font-weight: 400;
     line-height: 1.4;
-    vertical-align: middle;
+    list-style: none;
 }
 
 @media (max-width: 575.98px) {
@@ -653,11 +640,10 @@ abbr.lg-usual {
     }
 }
 
-// Phones: the bar over its words, the chips on one line that scrolls sideways
+// Phones: the bar over its words, the rules under them
 @media (max-width: 575.98px) {
     .lg-status {
-        // Never wrapping: a wrapping column is as wide as its widest line, so the chips ran out of the page instead of
-        // scrolling in their own row
+        // Never wrapping: a wrapping column is as wide as its widest line, so the rules ran out of the page
         flex-wrap: nowrap;
         flex-direction: column;
         align-items: stretch;
@@ -671,22 +657,6 @@ abbr.lg-usual {
 
     .lg-progress-weeks {
         width: 100%;
-    }
-
-    .lg-chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-    }
-
-    .lg-chip:not(.lg-chip--title) {
-        flex: 0 0 auto;
-        white-space: nowrap;
     }
 }
 
@@ -1592,6 +1562,7 @@ summary.lg-row-line {
         }
     }
 
+    .lg-rules,
     .lg-tabs-label {
         color: #aab1bf;
     }
@@ -1604,7 +1575,6 @@ summary.lg-row-line {
     }
 
     .lg-tab-count,
-    .lg-chip,
     .lg-elsewhere,
     .lg-division-mark,
     .lg-usual,

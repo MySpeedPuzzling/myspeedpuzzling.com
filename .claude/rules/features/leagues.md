@@ -142,7 +142,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   hidden radios + labels (CSS only, ids by position; the live swap keeps the chosen radio, open `<details>` and scroll -
   `assets/live_swap_choices.js` in both adapters), per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
   clock-based): its season's weeks (`LeagueTable::$seasonWeekIds` / `$countedWeekIds`), gaps to the leader, next night,
-  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
+  "played but not published" notices, the rules in one quiet line (`.lg-rules`: scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
   "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
   `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
   settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line

@@ -225,8 +225,8 @@
                     </span>
                 </div>
                 {% if state %}
-                    <ul class="lg-chips" data-league-rules>
-                        {% for chip in state.chips %}<li class="lg-chip">{{ chip|league_trans }}</li>{% endfor %}
+                    <ul class="lg-rules facts-line facts-line--auto" data-league-rules>
+                        {% for rule in state.chips %}<li>{{ rule|league_trans }}</li>{% endfor %}
                     </ul>
                 {% endif %}
             </div>

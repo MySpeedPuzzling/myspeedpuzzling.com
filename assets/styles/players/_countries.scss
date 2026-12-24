@@ -1,49 +1,6 @@
 // Country tiles (stream S4): templates/components/Players/Countries.html.twig
 
-// Small grey text: #6b7488 keeps 4.6:1 on white at 12 px, where $gray-600 does not reach AA
 $players-countries-muted: $text-soft;
-// The trend colours keep 4.5:1 on the grey tiles and their hover
-$players-countries-up: $success-ink;
-$players-countries-down: #9a4622;
-
-// Client-side tabs (players_tabs_controller.js), shared by the tiles and the Country Cup - the scope switch's look,
-// one size smaller
-.players-tabs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: 3px;
-    border-radius: .5rem;
-    background: $gray-200;
-}
-
-.players-tab {
-    border: 0;
-    border-radius: .375rem;
-    padding: .3125rem .625rem;
-    background: none;
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.4;
-    white-space: nowrap;
-    cursor: pointer;
-
-    &:hover {
-        color: $gray-900;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 1px;
-    }
-
-    &[aria-selected="true"] {
-        background: $white;
-        color: $gray-800;
-        font-weight: 500;
-        box-shadow: 0 1px 2px rgba($black, .08);
-    }
-}
 
 .players-countries-head {
     display: flex;
@@ -153,21 +110,6 @@ $players-countries-down: #9a4622;
 .players-tile-trend {
     color: $gray-700;
     font-size: .75rem;
-    font-weight: 500;
-
-    &.is-up {
-        color: $players-countries-up;
-    }
-
-    &.is-down {
-        color: $players-countries-down;
-    }
-}
-
-.players-countries-empty {
-    margin: 0;
-    color: $players-countries-muted;
-    font-size: .875rem;
 }
 
 // "All N countries"
@@ -176,51 +118,21 @@ $players-countries-down: #9a4622;
 }
 
 .players-countries-table {
-    width: 100%;
     max-width: 30rem;
-    margin-top: .75rem;
     font-size: .875rem;
 
-    th,
-    td {
-        padding: .3125rem .5rem;
-        border-bottom: 1px solid $gray-200;
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        color: $gray-800;
     }
 
-    thead th {
-        color: $players-countries-muted;
-        font-size: .75rem;
-        font-weight: 500;
+    .fi {
+        flex: none;
+        border-radius: 2px;
+        box-shadow: $ring-flag;
     }
-
-    tbody th {
-        font-weight: 400;
-
-        a {
-            display: inline-flex;
-            align-items: center;
-            gap: .5rem;
-            color: $gray-800;
-        }
-
-        .fi {
-            flex: none;
-            border-radius: 2px;
-            box-shadow: $ring-flag;
-        }
-    }
-
-    tr.is-current th a {
-        font-weight: 500;
-    }
-}
-
-.players-countries-number {
-    width: 1%;
-    color: $gray-700;
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }
 
 .players-countries-hint {

@@ -773,6 +773,11 @@ $hf-chips-fade: 28px;
 // A row card's puzzle line and the "faster than you" line wrap - never cut (Jan: puzzle, brand and pieces always
 // visible); the time stays at the top right of the first line
 .hf-row-card .hf-puzzle-name,
+// "New" after a new puzzler's name
+.hf-new {
+    flex: none;
+}
+
 .hf-beat-line {
     display: block;
     font-size: .9375rem;
@@ -812,13 +817,6 @@ $hf-chips-fade: 28px;
 
 .hf-day .hf-meta {
     margin-top: .125rem;
-}
-
-// "New" after a new puzzler's name: the neutral result pill, a touch smaller
-.hf-new-tag {
-    flex: none;
-    padding: 0 5px;
-    font-size: .625rem;
 }
 
 .hf-beat-line {

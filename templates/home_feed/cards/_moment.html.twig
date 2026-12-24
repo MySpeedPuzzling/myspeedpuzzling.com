@@ -39,7 +39,7 @@
             {% endfor %}
             {% if row.isGroup %}<span class="hf-context">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif %}
             {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
-            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}<span class="result-pill hf-new-tag" title="{{ 'home_feed.fact.first_result'|trans }}">{{ 'home_feed.card.new_tag'|trans }}</span>{% endif %}
+            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif %}
         </div>
         <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
     </div>

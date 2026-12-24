@@ -382,7 +382,7 @@ export default class extends Controller {
         const tier = item.team ? '' : this.tierIconHtml(item.tier);
         const favorite = star && item.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '';
         const sub = item.sub ? `<span class="cmp-option__sub">${escapeHtml(item.sub)}</span>` : '';
-        const tag = item.mine ? `<span class="cmp-tag">${escapeHtml(this.textsValue.youreInIt)}</span>` : '';
+        const tag = item.mine ? `<span class="label-pill label-pill--you cmp-you"><span>${escapeHtml(this.textsValue.youreInIt)}</span></span>` : '';
         let trailing = '';
 
         if (added) {

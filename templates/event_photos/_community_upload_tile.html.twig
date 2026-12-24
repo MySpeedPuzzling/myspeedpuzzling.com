@@ -39,9 +39,9 @@
             <img alt="{{ alt }}" src="{{ photo.path|thumbnail('puzzle_small') }}" srcset="{{ photo.path|thumbnail('puzzle_small') }} 200w, {{ photo.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
         </a>
         {%- if is_team and photo.hidden -%}
-            <span class="ep-team-badge" data-testid="event-photos-upload-hidden-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'private', label: 'event_photos.community.hidden_badge'|trans, class: 'ep-team-mark', attributes: {'data-testid': 'event-photos-upload-hidden-badge'}}, with_context = false) }}
         {%- elseif photo.held -%}
-            <span class="ep-team-badge ep-held-badge" data-testid="event-photos-held-badge">{{ 'event_photos.official.held_badge'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'waiting', label: 'event_photos.official.held_badge'|trans, class: 'ep-team-mark', attributes: {'data-testid': 'event-photos-held-badge'}}, with_context = false) }}
         {%- endif -%}
     </div>
     <div class="ep-upload-meta">

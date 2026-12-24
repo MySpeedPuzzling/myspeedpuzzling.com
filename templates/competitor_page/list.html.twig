@@ -69,7 +69,7 @@
                                         {%- if person.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: person.tables}) }}{% endif -%}
                                     </span>
                                     {%- if person.tables is not empty %}{{ include('competitor_page/_list_tables.html.twig', {tables: person.tables}) }}{% endif %}
-                                    {%- if person.isViewer %} <span class="badge rounded-pill competitor-page-you" data-competitor-list-you>{{ 'competitor_page.list.you'|trans }}</span>{% endif %}
+                                    {%- if person.isViewer %} {{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.list.you'|trans, attributes: {'data-competitor-list-you': ''}}, with_context = false) }}{% endif %}
                                     <i class="bi bi-chevron-right text-muted competitor-list-chevron" aria-hidden="true"></i>
                                 </a>
                             </li>
@@ -91,7 +91,7 @@
                                         {%- if lineup.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: lineup.tables}) }}{% endif -%}
                                     </span>
                                     {%- if lineup.tables is not empty %}{{ include('competitor_page/_list_tables.html.twig', {tables: lineup.tables}) }}{% endif %}
-                                    {%- if lineup.isViewers %} <span class="badge rounded-pill competitor-page-you" data-competitor-list-you>{{ 'competitor_page.list.you'|trans }}</span>{% endif %}
+                                    {%- if lineup.isViewers %} {{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.list.you'|trans, attributes: {'data-competitor-list-you': ''}}, with_context = false) }}{% endif %}
                                     <i class="bi bi-chevron-right text-muted competitor-list-chevron" aria-hidden="true"></i>
                                 </a>
                             </li>

@@ -148,16 +148,16 @@ final class BadgesOverviewControllerTest extends WebTestCase
         $browser->disableReboot();
 
         $crawler = $browser->request('GET', '/en/achievements');
-        self::assertCount(0, $crawler->filter('.achievement-new-chip'), 'Before the drop of 29 October 2026');
+        self::assertCount(0, $crawler->filter('[data-achievement-new]'), 'Before the drop of 29 October 2026');
 
         /** @var MockClock $clock the test environment's clock (config/services_test.php) */
         $clock = $browser->getContainer()->get('clock');
         $clock->modify('2026-11-01 10:00:00');
         $crawler = $browser->request('GET', '/en/achievements');
 
-        self::assertCount(5, $crawler->filter('.achievement-new-chip'));
-        self::assertCount(1, $crawler->filter('article#night_owl .achievement-new-chip'));
-        self::assertCount(0, $crawler->filter('article#puzzles_solved .achievement-new-chip'), 'The launch came with no drop');
+        self::assertCount(5, $crawler->filter('[data-achievement-new]'));
+        self::assertCount(1, $crawler->filter('article#night_owl [data-achievement-new]'));
+        self::assertCount(0, $crawler->filter('article#puzzles_solved [data-achievement-new]'), 'The launch came with no drop');
 
         // A member's shelf: the same five, on the cell's "New" pill
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -167,7 +167,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
 
         $clock->modify('2026-11-28 15:00:00');
         $crawler = $browser->request('GET', '/en/achievements');
-        self::assertCount(0, $crawler->filter('.achievement-new-chip'), 'New for 30 days');
+        self::assertCount(0, $crawler->filter('[data-achievement-new]'), 'New for 30 days');
     }
 
     public function testTheCatalogueIsAReferenceThatReadsNothingPersonal(): void

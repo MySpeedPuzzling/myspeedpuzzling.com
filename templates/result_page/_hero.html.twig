@@ -35,8 +35,8 @@
             {% if solved_puzzle.time is null and not solved_puzzle.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endif %}
             {% if solved_puzzle.players is not null %}{% set people = solved_puzzle.players|length + 1 %}{{ include('_result_pill.html.twig', {kind: 'team', pair: people == 2, label: people == 2 ? 'ladder.duo'|trans : 'puzzling_team.team_of'|trans({'%count%': people})}, with_context = false) }}{% endif %}
             {% endif %}
-            {% if hero.tries > 1 %}<span class="rp-tag">{{ own_icon('times', 'line', 'bi') }}{{ 'result_page.tries'|trans({'%count%': hero.tries}) }}</span>{% endif %}
-            {% if hero.fasterThanLastTry is not null %}<span class="rp-tag rp-tag--faster" data-testid="result-faster"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'result_page.history.faster_than_last'|trans({'%time%': hero.fasterThanLastTry|plainTime}) }}</span>{% endif %}
+            {% if hero.tries > 1 %}{{ include('_result_pill.html.twig', {kind: 'attempts', label: 'result_page.tries'|trans({'%count%': hero.tries})}, with_context = false) }}{% endif %}
+            {% if hero.fasterThanLastTry is not null %}<span class="rp-tag--faster" data-testid="result-faster"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'result_page.history.faster_than_last'|trans({'%time%': hero.fasterThanLastTry|plainTime}) }}</span>{% endif %}
         </div>
     </div>
 

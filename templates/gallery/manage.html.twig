@@ -189,13 +189,13 @@
                             {% else %}
                                 {{ own_icon('photo', 'line', 'bi text-muted fs-2') }}
                             {% endif %}
-                            {% if item.isCover %}<span class="gallery-cover-badge" data-testid="my-gallery-cover"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>{{ 'gallery.manage.cover'|trans }}</span>{% endif %}
+                            {% if item.isCover %}{{ include('_label.html.twig', {icon: 'bi-star-fill', label: 'gallery.manage.cover'|trans, class: 'gallery-cover-mark', attributes: {'data-testid': 'my-gallery-cover'}}, with_context = false) }}{% endif %}
                         </div>
                         <div class="gallery-manage-caption">
                             <span class="d-block text-truncate">{{ item.puzzleName }}</span>
                             <span class="text-muted">{{ result_date(item.solvedAt, item.solvedAtPrecision) }}</span>
                             {% if not item.state.isShown() %}
-                                <span class="gallery-state-badge" data-testid="my-gallery-item-state" data-state="{{ item.state.value }}">{{ ('gallery.item.' ~ item.state.value)|trans }}</span>
+                                {{ include('_label.html.twig', {kind: item.state.value == 'needs_verification' ? 'waiting' : 'private', label: ('gallery.item.' ~ item.state.value)|trans, class: 'mt-1', attributes: {'data-testid': 'my-gallery-item-state', 'data-state': item.state.value}}, with_context = false) }}
                             {% endif %}
                         </div>
                         <div class="gallery-manage-actions">

@@ -46,7 +46,7 @@
                 <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi') }} {{ group.items|length }}</span>
             {%- endif -%}
             {%- if result.hiddenFromEvent -%}
-                <span class="ep-team-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>
+                {{ include('_label.html.twig', {kind: 'private', label: 'event_photos.community.hidden_badge'|trans, class: 'ep-team-mark'}, with_context = false) }}
             {%- endif -%}
         </div>
         <figcaption class="rp-grid-caption">

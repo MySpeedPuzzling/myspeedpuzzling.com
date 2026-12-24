@@ -451,18 +451,16 @@ input[type="search"]::-webkit-search-results-decoration {
   border: 2px solid $primary;
 }
 
-.result-photos-cover {
+// Only the first photo shows it, on its lower edge
+.label-pill.result-photos-cover {
   display: none;
   position: absolute;
   left: 3px;
   bottom: 3px;
-  padding: 2px 4px;
-  background: $primary;
-  color: $white;
-  font-size: .5625rem;
+  max-width: calc(100% - 6px);
   pointer-events: none;
 
-  .is-cover > & { display: inline-block; }
+  .is-cover > & { display: inline-flex; }
 }
 
 // × in the corner - a 28 px target that reaches past the tile (44 px with the gap around it)

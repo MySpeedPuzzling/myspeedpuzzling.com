@@ -16,6 +16,6 @@
         </span>
     {% endif %}
     {% if on_marketplace|default(false) %}
-        <span class="badge border border-primary text-primary" data-testid="listing-on-marketplace"><i class="bi bi-shop"></i></span>
+        {{ include('_label.html.twig', {kind: 'offer', label: 'sell_swap_list.on_marketplace'|trans, attributes: {'data-testid': 'listing-on-marketplace'}}, with_context = false) }}
     {% endif %}
 </span>

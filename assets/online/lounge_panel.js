@@ -444,6 +444,9 @@ export function createLoungePanel({
     let autoCameraRefused = false;
     let cameraLine = '';
     let cameraTapped = false;
+    // A simple timer's Camera (A4): its line with "Turn on camera" is open, and what a failed open said
+    let talkingAsk = false;
+    let talkingNote = '';
     let lastState = null;
     let tilesTimer = null;
     // The read at the answer's `changesAtMs` (changeReadDelayMs())
@@ -489,9 +492,25 @@ export function createLoungePanel({
         switch (camera) {
             case 'solved_ahead': return context.t('lounge_camera_solved_ahead', { round: answer.me.cameraStaysOff });
             case 'stopped': return context.t('lounge_camera_stopped');
-            case 'on': return cameraLine;
+            // A simple timer's talking camera: what it means stays said while it is on (A4)
+            case 'on':
+                if (cameraLine !== '') {
+                    return cameraLine;
+                }
+
+                if (talkingCamera()?.needed !== true) {
+                    return '';
+                }
+
+                return talkingCamera()?.live === true ? context.t('lounge_talking_camera_on') : talkingNote;
             // The round they solved in advance is over: nothing turns their camera on but their own tap (`me.cameraAgain`)
-            case 'off': return answer?.me?.cameraAgain === true && !cameraTapped ? context.t('lounge_camera_again') : '';
+            case 'off':
+                // A simple timer's talking camera the browser did not open (A4)
+                if (talkingNote !== '') {
+                    return talkingNote;
+                }
+
+                return answer?.me?.cameraAgain === true && !cameraTapped ? context.t('lounge_camera_again') : '';
             default: return '';
         }
     };
@@ -574,6 +593,18 @@ export function createLoungePanel({
         const cameraNote = make('p', 'small mb-0 compete-lounge__camera-line');
         cameraNote.setAttribute('role', 'status');
         voice.append(mic, hand, camera, hearSwitch, videoLine, retry);
+        // A simple timer's Camera (A4): what it means, then the browser's question only on "Turn on camera"
+        const cameraAsk = make('div', 'compete-lounge__camera-ask');
+        cameraAsk.setAttribute('role', 'group');
+        cameraAsk.hidden = true;
+        const cameraAskLine = make('p', 'small mb-2', context.t('lounge_talking_camera_ask'));
+        const cameraAskYes = make('button', 'btn btn-primary btn-sm me-2', context.t('lounge_talking_camera_yes'));
+        cameraAskYes.type = 'button';
+        cameraAskYes.addEventListener('click', () => talkingCameraYes());
+        const cameraAskNo = make('button', 'btn btn-outline-secondary btn-sm', context.t('lounge_talking_camera_no'));
+        cameraAskNo.type = 'button';
+        cameraAskNo.addEventListener('click', () => talkingCameraNo());
+        cameraAsk.append(cameraAskLine, cameraAskYes, cameraAskNo);
 
         // F2: the cameras - views, one page of tiles, the pager
         const cameras = make('div', 'compete-lounge__cameras');
@@ -691,12 +722,12 @@ export function createLoungePanel({
             timers: tileTimers,
         });
 
-        card.append(title, line, voice, cameraNote, cameras, tables.element, openChat, box);
+        card.append(title, line, voice, cameraAsk, cameraNote, cameras, tables.element, openChat, box);
         element.replaceChildren(card);
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameraAsk, cameraAskYes, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -982,11 +1013,78 @@ export function createLoungePanel({
         talkAfterBusy();
     };
 
+    // A simple timer's talking camera (venue-parts.md §3 "As built: A4", talking_camera.js): no puzzle camera is open, so
+    // Camera first says what it means and asks the browser only on "Turn on camera" - never before
+    const talkingCamera = () => {
+        try {
+            return context?.video?.()?.talkingCamera?.() ?? null;
+        } catch (e) {
+            return null;
+        }
+    };
+
+    // Shown on the server and sending from here: a simple timer's camera shown before a reload is not open on this page -
+    // its button offers to turn it on (the tap opens it again), never "Turn my camera off" over a closed lens
+    const cameraSendsHere = () => {
+        const talking = talkingCamera();
+
+        return ownCamera() === 'on' && !(talking?.needed === true && talking.live !== true);
+    };
+
     const cameraPressed = () => {
-        const on = ownCamera() !== 'on';
+        const on = !cameraSendsHere();
         cameraLine = '';
         cameraTapped = true;
+        talkingNote = '';
+
+        if (on && talkingCamera()?.needed === true && talkingCamera()?.live !== true) {
+            talkingAsk = true;
+            draw();
+
+            return;
+        }
+
+        if (!on) {
+            context.video?.()?.stopTalkingCamera?.();
+        }
+
         camera(on ? 'on' : 'off');
+    };
+
+    const talkingFailureText = (outcome) => {
+        switch (outcome) {
+            case 'denied': return context.t('lounge_talking_camera_denied');
+            case 'none': return context.t('lounge_talking_camera_none');
+            default: return context.t('lounge_talking_camera_failed');
+        }
+    };
+
+    // "Turn on camera": the browser's own question comes now; only an open camera is told to the server
+    const talkingCameraYes = async () => {
+        talkingAsk = false;
+
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        draw();
+        const outcome = await (context.video?.()?.openTalkingCamera?.() ?? Promise.resolve('failed'));
+        busy = false;
+
+        if (outcome !== 'ok') {
+            talkingNote = talkingFailureText(outcome);
+            draw();
+
+            return;
+        }
+
+        camera('on');
+    };
+
+    const talkingCameraNo = () => {
+        talkingAsk = false;
+        draw();
     };
 
     // "Camera as it was": their puzzle camera still goes out as they come in - it stays on for the lounge, once per mount,
@@ -1424,8 +1522,8 @@ export function createLoungePanel({
         // entered: no button, on or off - the server refuses it: `not_camera_device`)
         const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
         parts.camera.hidden = !['on', 'off'].includes(camera) || !holdsCamera;
-        parts.camera.textContent = camera === 'on' ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
-        parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
+        parts.camera.textContent = cameraSendsHere() ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
+        parts.camera.setAttribute('aria-pressed', cameraSendsHere() ? 'true' : 'false');
         parts.camera.disabled = busy || down;
         parts.cameraNote.textContent = cameraNoteText(camera);
 
@@ -1459,6 +1557,11 @@ export function createLoungePanel({
         parts.hand.hidden = parts.hand.hidden || atTable || standing;
         parts.camera.hidden = parts.camera.hidden || standing;
         parts.cameraNote.hidden = standing;
+        // A simple timer's Camera line (A4): only while the button it answers is there
+        talkingAsk = talkingAsk && !parts.camera.hidden && !cameraSendsHere();
+        parts.cameraAsk.hidden = !talkingAsk;
+        parts.cameraAskYes.disabled = busy || down;
+        parts.camera.hidden = parts.camera.hidden || talkingAsk;
         parts.tabs.hidden = atTable;
         confirmCameras();
         drawTiles(inside && !down);

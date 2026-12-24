@@ -372,6 +372,17 @@ class OnlineRound
         return $this->cameraMode === OnlineCameraMode::Required;
     }
 
+    /**
+     * Whether the round's people have a place in the day's video hall (venue-parts.md §3 "As built: A4"): the puzzle cameras
+     * stream (`videoEnabled`), or the round is a simple timer - no puzzle camera, but the Stage and the Lounge with a talking
+     * camera. Both only where live video is available at all (LiveVideoSettings, the callers). `videoEnabled` keeps its own
+     * meaning: the hosts' camera console, the Puzzle wall and finish detection still read it, so nothing films a puzzle.
+     */
+    public function hasHall(): bool
+    {
+        return $this->videoEnabled || $this->cameraMode === OnlineCameraMode::None;
+    }
+
     public function confirmsAutomatically(): bool
     {
         return $this->confirmation === OnlineConfirmation::Automatic;

@@ -20,7 +20,9 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * settings and hash - no open phone fetches anything at the deploy - and a phone reads a missing key as that default
  * (compete_controller.js cameraMode()). `asksReady` ("Ask puzzlers to tap I'm ready", ready-step.md) the same way: only
  * when off. `extraMinutes` (extra time after the limit, extra-time.md) the same way: only when on - the round's clock
- * moments are in RoundClock::stateHash(), the minutes here, so a phone fetches its state when either changes. Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
+ * moments are in RoundClock::stateHash(), the minutes here, so a phone fetches its state when either changes. `hall`
+ * (a simple timer's hall for the Stage and the Lounge, venue-parts.md §3 "As built: A4") only where `video` is off - a
+ * simple-timer round's hash changed once with it (its open phones fetched their state once at that deploy). Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
  * - changing those sends no phone to fetch its state.
  */
 final readonly class OnlineParticipantSettings
@@ -35,6 +37,7 @@ final readonly class OnlineParticipantSettings
         public bool $autoConfirm = false,
         public bool $asksReady = true,
         public null|int $extraMinutes = null,
+        public bool $hall = false,
     ) {
     }
 
@@ -55,6 +58,7 @@ final readonly class OnlineParticipantSettings
             autoConfirm: $onlineRound->confirmsAutomatically(),
             asksReady: $onlineRound->asksReady,
             extraMinutes: $onlineRound->extraMinutes,
+            hall: $onlineRound->hasHall(),
         );
     }
 
@@ -63,7 +67,7 @@ final readonly class OnlineParticipantSettings
      * + review, `asksReady` only when it is off (ready-step.md: every round of before keeps its array and hash, a phone
      * reads a missing key as on)
      *
-     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int}
+     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int, hall?: true}
      */
     public function toArray(): array
     {
@@ -86,6 +90,12 @@ final readonly class OnlineParticipantSettings
 
         if ($this->extraMinutes !== null) {
             $settings['extraMinutes'] = $this->extraMinutes;
+        }
+
+        // A hall without puzzle cameras (OnlineRound::hasHall(), venue-parts.md §3 "As built: A4"): the simple timer's
+        // Stage and Lounge with a talking camera. Only there - a camera round's hall is `video`, its array and hash stay
+        if ($this->hall && !$this->video) {
+            $settings['hall'] = true;
         }
 
         return $settings;

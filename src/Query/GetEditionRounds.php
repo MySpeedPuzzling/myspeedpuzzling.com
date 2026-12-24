@@ -59,9 +59,9 @@ SELECT
     CASE WHEN cr.stopwatch_status IN ('running', 'scheduled') THEN COALESCE(cr.stopwatch_first_started_at, cr.stopwatch_started_at) END AS stopwatch_first_started_at,
     c.location_country_code,
     tz_cs.location_country_code AS series_country_code,
-    -- The round's online timing has live video on - its watch page (docs/features/online-competitions/), in this
-    -- statement so the pages pay nothing for it
-    COALESCE(o_r.video_enabled, false) AS online_video,
+    -- The round's online timing has a hall (OnlineRound::hasHall(): live video on, or a simple timer's Stage - venue-parts.md
+    -- §3 "As built: A4") - its watch page, in this statement so the pages pay nothing for it
+    (COALESCE(o_r.video_enabled, false) OR COALESCE(o_r.camera_mode = 'none', false)) AS online_video,
     -- The event's "Allow spectators" (venue-parts.md §3 "As built: S"): the watch page exists only while it is on
     COALESCE(oss.spectators_allowed, false) AS spectators_allowed,
     -- Accepted unofficial results of a published round (docs/features/online-competitions/venue-parts.md §5) - the

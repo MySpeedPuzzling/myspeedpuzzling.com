@@ -1761,6 +1761,54 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
 
+### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
+
+A simple-timer round (`camera_mode` none) has no puzzle camera, and `changeSettings()` still forces its `video_enabled`
+off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `videoEnabled || cameraMode === None`.
+
+- **Server: who reads `hasHall()`** (everything else stays on `videoEnabled`): the hall key (`LiveVideoKeys::mayBeInTheHall()`,
+  `ApiVideoTokenController`, the hosts' `OnlineVideoTokenController` - the old studio stays `videoEnabled` only, 409
+  `video_unavailable`), the venue's `me.video` / `me.roundVideo`, `LoungeModerationView` (the Cameras section, the
+  microphones, "Ask to the stage"), `OnlineStageWatchGate` (spectators) and the event page's "Watch live"
+  (`GetEditionRounds.online_video`). The phone learns it from `round.settings.hall: true` (`OnlineParticipantSettings`, a key
+  only for such a round: camera rounds keep their settings and hash; a simple-timer round's hash changes once at the deploy).
+  The control room console (camera tiles), the Puzzle wall (`LoungeWall`), the studio and its handlers are unchanged.
+- **The phone joins the hall only for a reason it has now** (`compete_video.js talkingHallPlan()`, `hallOn()` / `talkingHall()`
+  in `compete_video_basics.js`; the controller loads the video chunk for it): while solving (countdown, running) only when
+  "Hear the stage" plays a live Stage (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound only,
+  never a camera there; on the lobby, Done, time's up and after only while the Stage is live on the page, the person is
+  inside the Lounge, or their talking camera is open. Otherwise no hall connection: 150 quiet phones cost nothing, and the
+  solver with "Hear the stage" off makes no `video-token` request. The device holding the entry only, never a second screen
+  (a pair's partner phone keeps "Watch the stage here"). Until the phone is in the hall the Stage shows its logo, never
+  "Video can't be reached" (`loungeStatus()` says `videoRole: false`).
+- **The talking camera** (`assets/online/talking_camera.js`, in the video chunk, never `camera.js`: no frame grabber,
+  evidence or photo consent reads it): the Lounge's Camera on such a round first says "Everybody in the event may see you.
+  Not recorded." with "Turn on camera" / "Not now" (`lounge_panel.js`, texts `compete.lounge.talking_camera_*`); only
+  "Turn on camera" calls `getUserMedia` (front camera, 640×360, no audio - the microphone is asked by the voice alone,
+  as before), so the browser's permission prompt comes then and never before - also not by "Camera as it was" (it asks
+  only a device that publishes). A refusal sends nothing to the server and says why (blocked / no camera / didn't start);
+  an open camera is then shown (`ShowLoungeCamera`). It goes out by the runtime's own rule (`showsCameraNow()`: the
+  Lounge shows it, or the person stands on the Stage), at the Lounge camera's size. It closes at the countdown of the next
+  round, on the Lounge's Camera off (the lens at once), and once nothing holds it (20 s after the tap at the latest unless
+  the Lounge shows it). Shown on the server but not open on this page (a reload): the button says "Show my camera" again.
+  Standing on the Stage after a reload opens it again (their Join was the tap; the permission was given).
+- **Bring to the stage** (Lounge moderation's "Ask to the stage"): `StageGuestRules` `camera_not_ready` asks, for a
+  round without a puzzle camera, `talkingCameraIsOut()` - the Lounge camera row is shown, its device beats and reported a
+  hall connection (presence keeps the last one while the device beats) - instead of `cameraDeviceIsHere()` (a ready phone
+  proves nothing there). The phone asks its own question on top: Join only while the talking camera is open there
+  (`compete_video_page.js canStand()`), else the prompt's "Your camera isn't set up on this phone." The guest then goes out
+  with camera and microphone, and Mute, Leave, Thank you and the tidy are the camera round's (the code is shared). A Thank
+  you leaves the Lounge camera they turned on themselves.
+- **Spectators**: a simple-timer day is watched like a camera day; the guest's public stage key never asked for video.
+- Limits: with the Lounge closed a simple-timer person cannot turn a camera on, so nobody of such a round can be brought
+  to the Stage then; the control room's console has no camera tiles for such a round, so Bring is in the Lounge
+  moderation only.
+- Tests: `tests/online-compete-video-harness.mjs` (the plan per screen and wish, the talking camera from tap to
+  countdown, "Hear the stage" sound only), `tests/online-lounge-panel-harness.mjs` (the line before the browser's
+  question, a refusal sends nothing, a reload), `StageGuestHandlersTest` (refused without a camera going out, standing
+  with one), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
+  `OnlineStageWatchControllerTest`, `OnlineModerationControllerTest`. Camera rounds' tests are untouched.
+
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 
 Jan's decisions (design/stage-and-broadcast.md §6.1, §7, §9): "Allow spectators" is a switch per event, off by default.

@@ -31,12 +31,16 @@ import {
     studioReducer,
     studioView,
     studioWanted,
+    hallOn,
+    talkingCameraAllowed,
+    talkingHall,
     videoHoldsCamera,
     videoOn,
     videoStatus,
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { TalkingCamera } from './talking_camera.js';
 import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText, isTeamRound } from './compete_flow.js';
@@ -62,7 +66,7 @@ export class CompeteVideoPage {
      * @param {function(): void} [options.onOwnConnection]  ownConnection() is another one now: worth a heartbeat at once
      * @param {object} [options.timers]            {set, clear}
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, talkingCamera = null }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -103,6 +107,12 @@ export class CompeteVideoPage {
         this.stageStandingListeners = new Set();
         // "Watch the stage here" was tapped on this page (watchStage())
         this.stageWatch = false;
+        // A simple timer's hall (venue-parts.md §3 "As built: A4", compete_video.js talkingHallPlan()): the stage is live on
+        // this page (its panel draws it), "Hear the stage" plays it while solving, and the talking camera - opened only
+        // by the person's tap (talking_camera.js)
+        this.stageLive = false;
+        this.stageHeard = false;
+        this.talking = talkingCamera ?? new TalkingCamera({ onChange: () => this.requestRender() });
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
@@ -156,6 +166,15 @@ export class CompeteVideoPage {
         }
 
         const inStudio = studioHoldsPhone(this.studio);
+        const talking = talkingHall(input.state);
+
+        // A simple timer's talking camera: closed on a screen of the solve (the countdown on) and once nothing holds it - the
+        // Lounge does not show it, the person does not stand on the Stage, no tap a moment ago (talking_camera.js)
+        if (!talking || !talkingCameraAllowed(input.screen) || input.preview || input.linkDead || input.takenOver
+            || !(this.loungeHoldsCamera || this.stageHoldsCamera === true || this.talking.justOpened())) {
+            this.talking.stop();
+        }
+
         this.hall = hallPlan({
             available: true,
             state: input.state,
@@ -171,12 +190,29 @@ export class CompeteVideoPage {
             inStudio,
             // iOS mutes the camera for a moment on many occasions - still the same track
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
+            // A simple timer's hall: only for what the page has now (compete_video.js talkingHallPlan())
+            wants: talking ? {
+                stage: this.stageLive,
+                hear: this.stageHeard,
+                lounge: this.loungeOwnsCameras,
+                camera: this.talking.isLive() || this.stageHoldsCamera === true,
+            } : null,
         });
 
         // "Watch the stage here" (stage_panel.js, a pair's phone that only follows the one that competes): in the hall as a
         // screen, for the stage alone - only after the tap, never by itself
         if (this.hall.room === null && this.stageWatch === true && this.stageWatchable(input)) {
             this.hall = { room: 'screen', publish: false, stageOnly: true };
+        }
+
+        if (talking) {
+            // Standing on the Stage after a reload: the camera they went on air with comes back (their Join was the tap)
+            if (this.stageHoldsCamera === true && this.hall.room === 'camera' && !this.talking.isLive() && this.talking.error === null && talkingCameraAllowed(input.screen)) {
+                this.talking.open();
+            }
+
+            // Nothing of the puzzle camera: the talking camera goes out by the lounge's and the stage's rules (the runtime)
+            return false;
         }
 
         // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
@@ -207,8 +243,8 @@ export class CompeteVideoPage {
         this.video.apply({
             hall: hall.room,
             publish: hall.publish,
-            // The very track the frame grabber reads (camera.js)
-            camera: input.cameraTrack ?? null,
+            // The very track the frame grabber reads (camera.js) - a simple timer's talking camera instead (talking_camera.js)
+            camera: hall.talking === true ? this.talking.track : (input.cameraTrack ?? null),
             // Switch camera during the round: the publication waits for the other camera (replaceTrack), never goes
             holdCamera: input.cameraSwitching === true,
             strip: strip.tiles,
@@ -342,6 +378,9 @@ export class CompeteVideoPage {
     stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false } = {}) {
         // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
         this.stageHoldsCamera = standing === true && container !== null;
+        // A simple timer's hall (plan()): the stage drawn live here, or played alone ("Hear the stage" while solving)
+        this.stageLive = live === true && container !== null;
+        this.stageHeard = live === true && container === null;
         // Who the stage shows here (the lounge's tiles leave them out, loungeCameras())
         this.stageCameras = container === null || !Array.isArray(cameras) ? [] : cameras.filter((identity) => typeof identity === 'string');
         // Their own microphone off on the stage: the camera alone goes out (the runtime's speaksNow())
@@ -396,7 +435,48 @@ export class CompeteVideoPage {
      * panel's prompt does not change while the video connects. Null before the first plan.
      */
     canStand() {
-        return this.input === null ? null : this.hall.room === 'camera';
+        if (this.input === null) {
+            return null;
+        }
+
+        // A simple timer's hall: only with the talking camera open - the one camera that could go on air (A4)
+        return this.hall.room === 'camera' && (this.hall.talking !== true || this.talking.isLive());
+    }
+
+    /**
+     * A simple timer's talking camera (venue-parts.md §3 "As built: A4", talking_camera.js) for the Lounge's Camera:
+     * `needed` = the round has no puzzle camera (the Lounge opens this one first, by the person's tap), `live`, `error`
+     * ('denied' | 'none' | 'failed' | null - the last open)
+     */
+    talkingCamera() {
+        return {
+            needed: this.input !== null && talkingHall(this.input.state),
+            live: this.talking.isLive(),
+            error: this.talking.error,
+        };
+    }
+
+    /**
+     * The Lounge's Camera tapped after its line: the browser asks for the camera now (never before). Resolves 'ok' or why
+     * not; never throws. Closed again within OPENED_GRACE_MS unless the Lounge shows it or the person stands on the Stage.
+     */
+    async openTalkingCamera() {
+        if (this.input === null || !talkingHall(this.input.state) || !talkingCameraAllowed(this.input.screen)) {
+            return 'failed';
+        }
+
+        const outcome = await this.talking.open();
+        this.requestRender();
+
+        return outcome;
+    }
+
+    /** The Lounge's Camera turned off: the lens goes off at once, not after the server's answer */
+    stopTalkingCamera() {
+        if (this.stageHoldsCamera !== true) {
+            this.talking.stop();
+            this.requestRender();
+        }
     }
 
     /** Whether "Watch the stage here" is on (the stage panel asks) */
@@ -413,7 +493,7 @@ export class CompeteVideoPage {
     }
 
     stageWatchable(input) {
-        return videoOn(input.state) && Boolean(input.state?.entry) && isTeamRound(input.state) && !input.preview && !input.linkDead;
+        return hallOn(input.state) && Boolean(input.state?.entry) && isTeamRound(input.state) && !input.preview && !input.linkDead;
     }
 
     retryVideo() {
@@ -485,7 +565,15 @@ export class CompeteVideoPage {
     }
 
     loungeStatus() {
-        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
+        const status = this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
+
+        // A simple timer's phone joins the hall only once there is something to see (talkingHallPlan()): until it is in,
+        // nothing is down - the Stage shows its logo, never "Video can't be reached" for the second of the join
+        if (this.hall.talking === true && status.inHall !== true && status.unreachable !== true) {
+            return { ...status, videoRole: false };
+        }
+
+        return status;
     }
 
     retryLoungeMicrophone() {
@@ -511,6 +599,7 @@ export class CompeteVideoPage {
     close() {
         this.closed = true;
         this.leftStudios.close();
+        this.talking.stop();
 
         return this.video.close();
     }

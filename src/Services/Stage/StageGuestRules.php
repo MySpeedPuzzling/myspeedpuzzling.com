@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetOnlineCameraDevices;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
@@ -34,7 +35,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - `not_in_room`: no id in the day's hall (LiveVideoKeys::hallIdentityOf() - a simple timer, no entry, no key yet):
  *   nobody could see or hear them;
  * - `camera_not_ready`: no device of theirs that can go on air is here (cameraDeviceIsHere() - never "I'm ready" on a
- *   device, a pair's partner whose camera is the captain's phone, the phone gone).
+ *   device, a pair's partner whose camera is the captain's phone, the phone gone); in a simple-timer round: no talking
+ *   camera of theirs goes out now (talkingCameraIsOut(), A4 - their Lounge camera, turned on by their own tap).
  *
  * What holds on read is StageGuests (the same rule, asked where the stage is drawn).
  */
@@ -52,6 +54,7 @@ final readonly class StageGuestRules
         private GetOnlineCameraDevices $getOnlineCameraDevices,
         private OnlinePresence $onlinePresence,
         private ClockInterface $clock,
+        private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
     ) {
     }
 
@@ -98,9 +101,42 @@ final readonly class StageGuestRules
             throw StudioInviteRefused::because('not_in_room');
         }
 
-        if ($this->cameraDeviceIsHere($day, $participantId) === false) {
+        // A simple-timer round has no puzzle camera: only a talking camera that goes out now is one (A4)
+        $cameraHere = $this->onlineRoundRepository->ofRound($round->id->toString())?->usesCamera() === false
+            ? $this->talkingCameraIsOut($day, $participantId)
+            : $this->cameraDeviceIsHere($day, $participantId);
+
+        if ($cameraHere === false) {
             throw StudioInviteRefused::because(self::CAMERA_NOT_READY);
         }
+    }
+
+    /**
+     * A simple-timer round (venue-parts.md §3 "As built: A4"): "I'm ready" opens no camera there, so a device holding the
+     * entry proves nothing. Their camera is real only while their Lounge camera is shown (OnlineLoungeCamera, turned on by
+     * their own tap after the browser's permission) and the device it was turned on from beats now **with a connection
+     * in the hall** - its page reports one once it published a camera there (compete_video_runtime.js ownConnection();
+     * presence keeps the last one while the device beats). The page asks its own question on top: Join only while the
+     * camera is open there (compete_video_page.js canStand()). Presence that does not answer is no reason to refuse, as
+     * above.
+     */
+    private function talkingCameraIsOut(LoungeDay $day, string $participantId): bool
+    {
+        $camera = $this->onlineLoungeCameraRepository->of($day->scope, $participantId);
+
+        if ($camera === null || !$camera->isShown() || $camera->presenceKey === null) {
+            return false;
+        }
+
+        try {
+            $seen = $this->onlinePresence->devicesOfPeople($day->competitionId, [strtolower($participantId)])[strtolower($participantId)][$camera->presenceKey] ?? null;
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return $seen !== null
+            && $seen['connection'] !== null
+            && RoundClock::milliseconds($this->clock->now()) - $seen['lastMs'] <= OnlinePresence::GONE_AFTER_MS;
     }
 
     /**

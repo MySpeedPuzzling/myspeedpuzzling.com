@@ -116,10 +116,11 @@ final class ApiVenueController extends AbstractController
                 'refused' => $refusal,
                 'voice' => in_array($self, $lounge['voices'], true),
                 'hand' => $place === false ? null : $place + 1,
-                // Without video on their day (a simple-timer round): chat only - no microphone, no hand
+                // Without a hall for them (no video on this server, no entry): chat only - no microphone, no hand. A
+                // simple-timer round has one (a talking camera, OnlineRound::hasHall())
                 'video' => $this->liveVideoKeys->mayBeInTheHall($access),
                 // ... though the round has one: somebody who solved it in advance (the words for chat only differ)
-                'roundVideo' => $access->onlineRound?->videoEnabled === true && $this->liveVideoSettings->isAvailable(),
+                'roundVideo' => $access->onlineRound?->hasHall() === true && $this->liveVideoSettings->isAvailable(),
                 // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
                 'camera' => $camera,
                 // ... not while a round they solved in advance has not ended: its name, told to them alone (AdvanceCamera)

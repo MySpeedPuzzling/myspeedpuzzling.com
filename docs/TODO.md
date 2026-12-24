@@ -350,6 +350,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
 - [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
 
+## French "vous" in the apps (`.claude/rules/translations.md`, 2026-12-24)
+
+- [ ] With the next app release: 20 French lines of the apps still say "tu", the site and the other native texts say "vous".
+  iOS 10 (`MySpeedPuzzling/fr.lproj/Localizable.strings`: 3 `store_billing.error.*`; `MySpeedPuzzlingWidget/fr.lproj/Localizable.strings`:
+  7 `stats.*` / `following.*`), Android 10 (`values-fr/strings.xml`: 3 `store_billing_error_*`; `values-fr/widget_strings.xml`: 7)
+
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [ ] **Every build of both apps has the hat until Jan says otherwise** (2026-12-17; some release in January, no version picked).
@@ -393,7 +399,7 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
-- [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] French "tu" is on the recap and the estimates only; the rest of the site says "vous": Jan decides whether they follow.
 - [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with our range there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 

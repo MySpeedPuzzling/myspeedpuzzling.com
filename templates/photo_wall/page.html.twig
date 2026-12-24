@@ -60,12 +60,12 @@
                 </div>
             {% elseif wall.linkWorks() %}
                 <p class="mb-2"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i><strong>{{ 'photo_wall.shared_state'|trans }}</strong> · {{ 'photo_wall.count'|trans({'%count%': preview.count}) }}</p>
-                <label class="form-label fs-sm text-muted mb-1" for="photo-wall-link">{{ 'photo_wall.link_label'|trans }}</label>
-                <div class="d-flex flex-wrap gap-2 mb-3"
+                {{ include('form/_label.html.twig', {words: 'photo_wall.link_label'|trans, for: 'photo-wall-link'}, with_context: false) }}
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3"
                      data-controller="copy-link"
                      data-copy-link-url-value="{{ share_url }}"
                      data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
-                    <input id="photo-wall-link" class="form-control form-control-sm flex-grow-1" style="min-width: 14rem; max-width: 28rem;" type="text" readonly value="{{ share_url }}" data-copy-link-target="field" data-testid="photo-wall-link">
+                    <input id="photo-wall-link" class="form-control field-readonly flex-grow-1" style="min-width: 14rem; max-width: 28rem;" type="text" readonly value="{{ share_url }}" data-copy-link-target="field" data-testid="photo-wall-link">
                     {{ include('_share_link_button.html.twig', {
                         url: share_url,
                         title: 'gallery.page.photo_wall_title'|trans({'%player%': player_display_name(owner.playerName, owner.code)}),

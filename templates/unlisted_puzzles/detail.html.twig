@@ -215,9 +215,9 @@
             <h3 class="h6 mt-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h3>
             <form action="{{ path('unlisted_puzzle_search', {unlistedPuzzleId: puzzle.id}) }}" method="post" role="search" class="mb-2">
                 <input type="hidden" name="_token" value="{{ csrf }}">
-                <label for="unlisted-puzzle-search-input" class="form-label fs-sm text-muted mb-1">{{ 'data_import.puzzles.chooser.search_label'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'data_import.puzzles.chooser.search_label'|trans, for: 'unlisted-puzzle-search-input'}, with_context: false) }}
                 <div class="d-flex gap-2">
-                    <input type="search" id="unlisted-puzzle-search-input" name="search" value="{{ typed }}" class="form-control" style="font-size: 16px; min-height: 44px;" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="unlisted-search-input">
+                    <input type="search" id="unlisted-puzzle-search-input" name="search" value="{{ typed }}" class="form-control" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="unlisted-search-input">
                     <button type="submit" class="btn btn-icon btn-primary" data-testid="unlisted-search-button">
                         {{ own_icon('search', 'line', 'bi') }}<span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
                     </button>

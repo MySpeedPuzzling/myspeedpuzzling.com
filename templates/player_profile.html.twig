@@ -305,19 +305,20 @@
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
                     <div class="mb-3" style="max-width: 450px;" data-controller="clipboard">
-                        <small class="text-muted">{{ 'referral.profile.share_link'|trans }}</small>
-                        <div class="input-group input-group-sm">
+                        {{ include('form/_label.html.twig', {words: 'referral.profile.share_link'|trans, for: 'referral-link'}, with_context: false) }}
+                        <div class="input-group">
                             <input
+                                id="referral-link"
                                 data-action="click->clipboard#selectInputContent dblclick->clipboard#selectInputContent focus->clipboard#selectInputContent"
                                 {{ stimulus_target('clipboard', 'input') }}
                                 value="{{ url('homepage', {'_locale': 'en', 'ref': player.code}) }}"
-                                class="form-control form-control-sm"
+                                class="form-control field-readonly"
                                 type="text"
                                 readonly
                             >
                             {% if is_web() %}
-                            <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-sm btn-icon btn-primary" type="button">
-                                <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="bi bi-box-arrow-up"></i>
+                            <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-primary" type="button" aria-label="{{ 'referral.dashboard.copy_link'|trans }}">
+                                <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="bi bi-box-arrow-up" aria-hidden="true"></i>
                             </button>
                             {% endif %}
                         </div>

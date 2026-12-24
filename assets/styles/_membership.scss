@@ -267,10 +267,10 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   color: $gray-700;
 }
 
-.store-paywall-price-skeleton {
-  display: inline-block;
+// Where the store's price comes: as high as a line of it, nothing jumps
+.store-paywall-price-shape {
   width: 5rem;
-  min-height: 1.25em;
+  margin-block: .25rem;
 }
 
 .store-paywall-trial {

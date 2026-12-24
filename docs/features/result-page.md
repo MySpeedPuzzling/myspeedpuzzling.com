@@ -86,7 +86,7 @@ Cards are the site's white card (`@include white-card`): its hairline and shadow
 
 - **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it
   saved on the one before. Never more than **four** (the first, the fastest, the one before, this one), the rest behind
-  "Show all 25 tries" - Jan's first note was that the buttons waited below 25 of them.
+  "Show 21 more" - Jan's first note was that the buttons waited below 25 of them.
 - **Everybody as dots** (`RecapFieldBuilder`, `_field.html.twig`, in the board's frame): the player's time is the coral
   finish line. The slowest 4.5 % are only a number ("18 later") unless the player is among them. One dot is one puzzler
   until a stack would pass 16, then the chart says how many. Dots are one SVG path of round dashes, so the biggest board

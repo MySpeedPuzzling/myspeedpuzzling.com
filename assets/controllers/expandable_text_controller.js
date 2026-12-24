@@ -1,23 +1,13 @@
 import { Controller } from '@hotwired/stimulus'
 
+/** "Show more" under a text cut to its first line (collections/_item_comment.html.twig): there only when something is cut */
 export default class extends Controller {
     static targets = ['text', 'toggle']
-    static classes = ['truncated']
 
     connect() {
-        // Hide toggle if text is not overflowing
-        if (!this.isOverflowing()) {
-            this.toggleTarget.style.display = 'none'
-        }
-    }
+        // A page from the cache may come back with the comment open: nothing is cut then, and "Show less" stays
+        const open = this.toggleTarget.querySelector('details')?.open
 
-    isOverflowing() {
-        const el = this.textTarget
-        return el.scrollHeight > el.clientHeight
-    }
-
-    expand() {
-        this.textTarget.classList.remove(this.truncatedClass)
-        this.toggleTarget.style.display = 'none'
+        this.toggleTarget.hidden = !open && this.textTarget.scrollHeight <= this.textTarget.clientHeight
     }
 }

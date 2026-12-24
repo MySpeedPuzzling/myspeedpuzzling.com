@@ -2864,9 +2864,6 @@ badges:
     "prediction_unavailable_baseline": "%pieces%ピースパズルの初回ソロ完成をもっと増やすと、タイム予測が利用可能になります。"
     "prediction_unavailable_difficulty": "まだこのパズルの完成者が少なく、予測を生成できません。"
     "prediction_unavailable_opted_out": "設定でランキングが無効になっています。"
-  "history":
-    "show_all": "全%count%回を表示"
-    "show_fewer": "閉じる"
   "insights":
     "title": "パズルインサイト"
     "difficulty": "難易度"

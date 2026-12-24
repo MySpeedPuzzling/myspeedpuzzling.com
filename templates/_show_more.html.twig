@@ -6,6 +6,7 @@
     list: null|string - a selector of the list's rows; the first new one gets the focus and a screen reader hears what came
       (show_more_controller.js); null = the list's own script does both
     button: map - the button's attributes; with `href` it is a link
+    words: null|string - when "Show more" does not say what of ("Load older messages")
     step: null|int - how many the next tap brings (never more than are left), null = not known
     shown, total: null|int - null = not known, nothing is said. Never a count query only for this
     show_all: null|map - the attributes of "Show all"; the 500 are checked here
@@ -34,7 +35,7 @@
     {%- set link = button.href is defined %}
     <{{ link ? 'a' : 'button type="button"' }} class="btn btn-outline-secondary show-more-button" data-show-more-target="button"
         {%- for name, value in button %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
-        <span data-show-more-label>{{ step is null ? 'show_more'|trans : 'show_more_end.step'|trans({'%count%': step}) }}</span>
+        <span data-show-more-label>{{ step is null ? words|default('show_more'|trans) : 'show_more_end.step'|trans({'%count%': step}) }}</span>
         <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-show-more-wheel{% if loading|default(null) %} data-loading="{{ loading }}"{% endif %}></span>
     </{{ link ? 'a' : 'button' }}>
     {% if counted %}

@@ -507,6 +507,7 @@ main {
     }
 
     .table-bleed.card {
+        border-radius: 0;
         border-left: 0;
         border-right: 0;
     }
@@ -1819,11 +1820,27 @@ $live-dot-red: #e0262d;
     border-left: 3px solid $primary !important;
 }
 
-.collection-comment-truncated {
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+// The comment of a puzzle in a collection: its first line, whole while "Show more" under it stands open
+.collection-comment {
+    .collection-comment-text {
+        display: block;
+    }
+
+    &:not(:has(details[open])) .collection-comment-text {
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    // 44 px to tap, no more room than its words
+    .fold-more {
+        margin-block: -.6875rem;
+    }
+
+    .fold-body {
+        display: none;
+    }
 }
 
 // Turbo Drive's loading bar is a 3px strip fixed to the very top of the viewport,

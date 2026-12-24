@@ -2642,9 +2642,6 @@ competition_referees:
     prediction_unavailable_baseline: "Termine encore quelques puzzles de %pieces% pièces au premier essai pour débloquer les prédictions de temps."
     prediction_unavailable_difficulty: "Trop peu de gens ont terminé ce puzzle pour faire une prédiction."
     prediction_unavailable_opted_out: "Le classement est désactivé dans les réglages."
-  "history":
-    "show_all": "Voir les %count% essais"
-    "show_fewer": "Voir moins"
   "insights":
     "title": "Statistiques du puzzle"
     "difficulty": "Difficulté"

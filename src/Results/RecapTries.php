@@ -22,7 +22,13 @@ readonly final class RecapTries
 
     public function hasMore(): bool
     {
-        return array_any($this->tries, static fn (RecapTry $try): bool => !$try->shownFirst);
+        return $this->waiting() > 0;
+    }
+
+    /** How many stand behind "Show 7 more" */
+    public function waiting(): int
+    {
+        return count(array_filter($this->tries, static fn (RecapTry $try): bool => !$try->shownFirst));
     }
 
     public function savesTime(): bool

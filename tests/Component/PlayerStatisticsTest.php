@@ -242,7 +242,7 @@ final class PlayerStatisticsTest extends WebTestCase
 
         // Nothing at all in April: no filter is to blame for it
         $component->call('selectMonth', ['year' => 2015, 'month' => 4])->set('firstTries', '1');
-        self::assertSame(['No puzzles in this period', 'Add a time' => '/en/puzzle-add', 'All time' => 'showPeriod'], $this->emptyPlace($component));
+        self::assertSame(['No puzzles in this period', 'Add a time' => '/en/puzzle-add', 'Show all time' => 'showPeriod'], $this->emptyPlace($component));
 
         // Somebody else's: the sentence only
         $theirs = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);

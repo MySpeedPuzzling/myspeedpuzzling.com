@@ -26607,6 +26607,7 @@ nothing_here:
     period:
         title: "この期間のパズルはありません"
         text: "足りないパズルは、日付をつけて追加できます。"
+        show_all: "全期間を表示"
     offers:
         of_puzzle: "今、このパズルの出品はありません"
         none: "今は出品がありません"

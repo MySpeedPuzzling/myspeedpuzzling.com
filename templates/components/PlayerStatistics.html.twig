@@ -221,7 +221,7 @@
                     text: this.isOwner ? 'nothing_here.period.text'|trans : null,
                     button: this.isOwner ? {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'} : null,
                     quiet: this.isOwner and period.kind != 'all' ? {
-                        label: 'statistics.page.period_all'|trans,
+                        label: 'nothing_here.period.show_all'|trans,
                         attributes: {'data-action': 'live#action', 'data-live-action-param': 'showPeriod', 'data-live-kind-param': 'all'},
                     } : null,
                 }, with_context = false) }}

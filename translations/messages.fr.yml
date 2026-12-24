@@ -26639,6 +26639,7 @@ nothing_here:
     period:
         title: "Aucun puzzle sur cette période"
         text: "Il en manque un ? Ajoutez-le avec sa date."
+        show_all: "Afficher toute la période"
     offers:
         of_puzzle: "Personne ne propose ce puzzle pour le moment"
         none: "Aucune offre ici pour le moment"

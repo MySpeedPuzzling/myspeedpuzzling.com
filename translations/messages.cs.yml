@@ -26643,6 +26643,7 @@ nothing_here:
     period:
         title: "V tomhle období tu není žádné puzzle"
         text: "Nějaké chybí? Přidej ho s datem."
+        show_all: "Zobrazit celé období"
     offers:
         of_puzzle: "Tohle puzzle teď nikdo nenabízí"
         none: "Teď tu nejsou žádné nabídky"

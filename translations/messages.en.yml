@@ -26904,6 +26904,7 @@ nothing_here:
     period:
         title: "No puzzles in this period"
         text: "One missing? Add it with its date."
+        show_all: "Show all time"
     offers:
         of_puzzle: "Nobody offers this puzzle right now"
         none: "No offers here right now"

@@ -101,7 +101,7 @@ $result-row-ppm: 1200px;
         max-width: none;
         max-height: none;
         border-radius: 8px;
-        box-shadow: 0 3px 6px rgba($gray-900, .22);
+        box-shadow: $shadow-picture;
         overflow: hidden;
         vertical-align: middle;
         zoom: .8;
@@ -217,7 +217,7 @@ $result-row-ppm: 1200px;
 
         &.result-row-you {
             background: $primary-tint;
-            box-shadow: inset 3px 0 $primary;
+            box-shadow: $bar-coral;
         }
 
         > td {
@@ -541,7 +541,7 @@ $result-row-ppm: 1200px;
             background: $primary-tint;
 
             &:first-child {
-                box-shadow: inset 3px 0 $primary;
+                box-shadow: $bar-coral;
             }
         }
 

@@ -550,9 +550,7 @@
 
 // Something is wrong: the red edge of every field, no icon inside the box (components/_field.scss). The wrapper of a field
 // with the class `form-control` or `form-select` draws the box itself, any other one leaves it to `.ts-control`
-.ts-wrapper.is-invalid,
-.was-validated .invalid,
-.was-validated :invalid + .ts-wrapper {
+.ts-wrapper.is-invalid {
     border-color: $form-feedback-invalid-color;
 
     &:not(.form-control, .form-select) .ts-control {

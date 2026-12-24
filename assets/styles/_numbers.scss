@@ -121,7 +121,7 @@ $numbers-down:  #a8393b;
     align-content: center;
     column-gap: .75rem;
     background: $primary-tint;
-    box-shadow: inset 3px 0 $primary;
+    box-shadow: $bar-coral;
 
     dt,
     .numbers__sub {

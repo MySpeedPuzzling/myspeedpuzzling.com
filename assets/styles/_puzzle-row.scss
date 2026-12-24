@@ -2,8 +2,6 @@
 // (the place in a chart, the viewer's tick or heart, the difficulty), the name, "500 pieces · Brand" and one line of
 // facts. puzzle/_row_picture, _row_mark and _row_facts are its parts; a list's own template keeps its wrapper and menu.
 
-$puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22);
-
 .puzzle-row {
     position: relative;
     display: grid;
@@ -19,7 +17,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     .diff-corner {
         right: -6px;
         bottom: -6px;
-        box-shadow: $puzzle-row-disc-shadow;
+        box-shadow: $shadow-disc;
     }
 }
 
@@ -36,7 +34,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     // A shadow of the box, not a filter over the picture: a library holds over a thousand of them
     .puzzle-row-image-box {
         border-radius: 8px;
-        box-shadow: 0 3px 6px rgba($gray-900, .22);
+        box-shadow: $shadow-picture;
     }
 }
 
@@ -77,7 +75,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    box-shadow: $puzzle-row-disc-shadow;
+    box-shadow: $shadow-disc;
     color: $primary;
     font-size: .8125rem;
 }

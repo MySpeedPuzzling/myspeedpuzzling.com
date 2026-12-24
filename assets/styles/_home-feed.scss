@@ -7,6 +7,7 @@
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12);
 $hf-card-radius: $card-border-radius;
+$hf-bar-followed: inset 3px 0 0 rgba($primary, .55); // at the side of a card about somebody you follow
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
 
@@ -1029,7 +1030,7 @@ $hf-chips-fade: 28px;
     }
 
     .lb-avatar-img {
-        box-shadow: 0 0 0 2px $white;
+        box-shadow: $ring-white;
     }
 }
 
@@ -1741,12 +1742,12 @@ $hf-chips-fade: 28px;
 }
 
 .hf-card.is-followed {
-    box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card;
+    box-shadow: $hf-bar-followed, $shadow-card;
 }
 
 @media (max-width: 459.98px) {
     .hf-list > .hf-card.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55);
+        box-shadow: $hf-bar-followed;
     }
 }
 
@@ -1797,7 +1798,7 @@ $hf-chips-fade: 28px;
     box-shadow: none;
 
     &.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55);
+        box-shadow: $hf-bar-followed;
     }
 
     > * {
@@ -1994,7 +1995,7 @@ $hf-moment-beside: 576px;
     @include white-card;
 
     &.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card;
+        box-shadow: $hf-bar-followed, $shadow-card;
     }
 
     > * {

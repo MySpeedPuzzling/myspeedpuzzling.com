@@ -8,7 +8,7 @@
     border-radius: $border-radius-lg;
     background: #232a3b;
     color: #fff;
-    box-shadow: 0 .5rem 1.25rem -.5rem rgba(43, 52, 69, .45);
+    box-shadow: $shadow-recap;
 
     // Soft radial blobs (no filter: only transforms animate, nothing re-rasterises per frame). Each blob is an ellipse
     // sized to the card - wide on a desktop bar, rounder on a phone - so the colour fills any shape of card.

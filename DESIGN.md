@@ -208,6 +208,9 @@ picture of a big moment has a glow: the picture itself, blurred behind it, over 
 out too. Never around the card, never in a small row; no picture, no glow. The light
 never lies under words: it has faded out before the first line below or beside the picture.
 
+Smaller things have their own name in `_variables.scss`: `$shadow-picture`, `$shadow-disc`, `$shadow-pill`, `$ring-white`, `$line-chosen`,
+`$bar-coral` and a few more; when to use which: `docs/design-system/README.md` "Shadows, rings and bars". No value typed in place.
+
 **The One Box Rule.** A white card with `$shadow-card` (one that has to stand out `$shadow-card-big`), never the black `$box-shadow*` on a new
 card. Bootstrap's `.card` has it by itself: no shadow class on it (`CardFrameGuardTest`). Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example,
 never one inside another); one thing and a plain explanation have no box and no indent. `bg-light` is white here, never use it for a grey ground. Option cards on organiser pages stay cards (Jan, 2026-12-23).

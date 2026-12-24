@@ -26,9 +26,11 @@
 
             <div class="card shadow my-3">
                 <div class="card-body">
+                    {% form_theme form 'form/fields.html.twig' %}
                     {{ form_start(form) }}
                         {{ form_errors(form) }}
-                        <div class="mb-3">
+                        {{ include('form/_fill_in.html.twig') }}
+                        <div class="field">
                             {{ form_label(form.photo) }}
                             {% set kept_photo = kept_photos.photo ?? null %}
                             {% if artist.photo is not null and kept_photo is null %}
@@ -41,8 +43,7 @@
                                 stash_field: 'photo',
                                 kept_photo: kept_photo,
                             }, with_context = false) }}
-                            {{ form_help(form.photo) }}
-                            {{ form_errors(form.photo) }}
+                            {% if form.photo.vars.errors|length == 0 %}{{ form_help(form.photo) }}{% endif %}
                         </div>
                         {% if artist.photo is not null %}
                             {{ form_row(form.removePhoto) }}
@@ -54,7 +55,11 @@
                             {{ form_row(form.countryCode) }}
                         </div>
                         {{ form_row(form.links) }}
-                        <button type="submit" class="btn btn-primary mt-2" data-artist-edit-submit>{{ 'artists.edit.form.save'|trans }}</button>
+                        {{ include('form/_end.html.twig', {
+                            main: 'artists.edit.form.save'|trans,
+                            main_attributes: {'data-artist-edit-submit': true},
+                            form: form,
+                        }, with_context: false) }}
                     {{ form_end(form) }}
                 </div>
             </div>

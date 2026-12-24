@@ -9,12 +9,12 @@
       data-controller="puzzle-qa-form" data-puzzle-qa-form-max-value="{{ max }}" data-puzzle-qa-form-draft-key-value="qa-answer-{{ qid }}"
       data-action="turbo:submit-end->puzzle-qa-form#submitted">
     <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
-    <label class="form-label qa-composer-label" for="qa-field-{{ qid }}">{{ 'puzzle_qa.answer_label'|trans }}</label>
+    {{ include('form/_label.html.twig', {words: 'puzzle_qa.answer_label'|trans, for: 'qa-field-' ~ qid}, with_context: false) }}
     <textarea class="form-control qa-field{{ error is not null ? ' is-invalid' }}" id="qa-field-{{ qid }}" name="text" rows="3" maxlength="{{ max }}"
-              aria-describedby="qa-counter-{{ qid }} qa-public-{{ qid }}{{ error is not null ? ' qa-error-' ~ qid }}"
+              aria-describedby="qa-counter-{{ qid }} qa-public-{{ qid }}{{ error is not null ? ' qa-error-' ~ qid }}"{% if error is not null %} aria-invalid="true"{% endif %}
               data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#input keydown->puzzle-qa-form#keydown">{{ text|default('') }}</textarea>
     {% if error is not null %}
-        <p class="qa-error" id="qa-error-{{ qid }}" role="alert">{{ error|trans({'%max%': max}) }}</p>
+        {{ include('form/_error.html.twig', {words: error|trans({'%max%': max}), id: 'qa-error-' ~ qid, attributes: {role: 'alert'}}, with_context: false) }}
     {% endif %}
     <div class="qa-composer-foot">
         <span class="qa-counter" id="qa-counter-{{ qid }}" data-puzzle-qa-form-target="counter" aria-live="polite"></span>

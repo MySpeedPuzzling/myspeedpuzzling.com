@@ -7,8 +7,8 @@
               waiting_shown (the proposed value as shown, '' when there is none to show), puzzle_id, in_modal,
               hidden_inputs - list of {name, value}
 #}
-<div class="mb-3" data-locked-field>
-    <div class="form-label">{{ label }}</div>
+<div class="field" data-locked-field>
+    {{ include('form/_label.html.twig', {tag: 'span', words: label}, with_context: false) }}
     {# No name - only the hidden inputs below are sent #}
     <input type="text" class="form-control" value="{{ current is not empty ? current : '–' }}" disabled aria-label="{{ label }}">
 

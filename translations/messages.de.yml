@@ -4459,7 +4459,8 @@ badges:
     "identification_number_help": "Der Produktcode der Marke (z.B. 19432 für Ravensburger-Puzzles)."
     "identification_number_placeholder": "z.B. 19432"
     "artists": "Künstler"
-    "artists_help": "Optional. Wer das Bild gestaltet hat, in Reihenfolge - wähle einen bekannten Künstler oder gib den ganzen Namen eines neuen ein. Ein Moderator prüft es."
+    "artists_help": "Wer das Bild gestaltet hat, in Reihenfolge - wähle einen bekannten Künstler oder gib den ganzen Namen eines neuen ein. Ein Moderator prüft es."
+    "one_is_enough": "Such das andere Puzzle unten heraus oder füge seine Adresse ein. Eines von beiden reicht."
     "artists_invalid": "Einer der Künstler ist nicht mehr da (vielleicht mit einem anderen zusammengeführt), oder ein Name ist zu lang. Wähle die Künstler noch einmal."
     "or": "oder"
     "photo": "Neues Foto"
@@ -19288,7 +19289,7 @@ artists:
             note: "Wer bist du?"
             note_help: "Ein paar Worte für unser Team – zum Beispiel, wo deine Bilder erscheinen und woran wir erkennen, dass du es bist."
             proof_url: "Ein Link, der zeigt, dass du es bist"
-            proof_url_help: "Optional – deine Website, ein Social-Media-Profil oder eine Shopseite, beginnend mit https://"
+            proof_url_help: "Deine Website, ein Social-Media-Profil oder eine Shopseite, beginnend mit https://"
             submit: "Anfrage senden"
             cancel: "Abbrechen"
         flash:

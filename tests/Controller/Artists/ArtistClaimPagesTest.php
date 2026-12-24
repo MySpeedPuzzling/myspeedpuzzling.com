@@ -50,6 +50,8 @@ final class ArtistClaimPagesTest extends WebTestCase
         // Nothing typed: 422, nothing saved
         $browser->submit($crawler->filter('[data-artist-claim-submit]')->form(), ['artist_claim_form[note]' => '']);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('#artist_claim_form_note_error1', 'Tell us in a few words who you are.');
+        self::assertSelectorCount(1, '.field-label .field-star');
         self::assertSame(0, $this->countClaims());
 
         // An unsafe link: 422 on the field

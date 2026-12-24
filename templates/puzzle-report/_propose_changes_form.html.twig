@@ -7,6 +7,7 @@
 {% set locks = locks|default(null) %}
 {% set locked_common = {puzzle_id: puzzle_id, in_modal: in_modal} %}
 
+{% form_theme propose_form 'form/fields.html.twig' %}
 {{ form_start(propose_form, {
     'action': path('puzzle_suggest_change', {puzzleId: puzzle_id}),
     'attr': {
@@ -22,8 +23,10 @@
 
     {{ form_errors(propose_form) }}
 
-    <div class="mb-3">
-        {{ include('puzzle/_names_editor.html.twig', {names: propose_form.names}) }}
+    {{ include('form/_fill_in.html.twig', {form: propose_form}, with_context: false) }}
+
+    <div class="field">
+        {{ include('puzzle/_names_editor.html.twig', {names: propose_form.names, mark: 'needed'}) }}
     </div>
 
     {% if locks is not null and locks.fieldLocked('manufacturer') %}
@@ -86,7 +89,7 @@
         {% set first_ean = propose_form.eans.children|first %}
         {% set first_ean_input %}
             <div class="input-group has-validation">
-                {{ form_widget(first_ean) }}
+                {{ form_widget(first_ean, {attr: first_ean.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {}}) }}
                 <button type="button" class="btn btn-outline-secondary"
                         data-barcode-scanner-target="toggleButton"
                         data-action="click->barcode-scanner#toggle"
@@ -100,6 +103,7 @@
         {{ include('puzzle/_code_inputs.html.twig', {
             field: propose_form.eans,
             label: 'puzzle_report.form.ean'|trans,
+            mark: 'optional',
             help: 'puzzle_report.form.ean_help'|trans,
             first_input: first_ean_input,
             wrapper_attr: {'data-ean-scan-fill-target': 'codes'},
@@ -108,12 +112,10 @@
         {{ include('_barcode_scanner_panel.html.twig') }}
     </div>
     {% if offers_ean_absent %}
-        <div class="mb-3">
-            {{ form_row(propose_form.eanAbsent, {attr: {
-                'data-ean-absent-target': 'checkbox',
-                'data-action': 'ean-absent#toggle',
-            }}) }}
-        </div>
+        {{ form_row(propose_form.eanAbsent, {attr: {
+            'data-ean-absent-target': 'checkbox',
+            'data-action': 'ean-absent#toggle',
+        }}) }}
     {% else %}
         {% if puzzle.puzzleEanAbsent %}
             <p class="form-text mt-n2 mb-3">
@@ -144,6 +146,7 @@
         {{ include('puzzle/_code_inputs.html.twig', {
             field: propose_form.brandCodes,
             label: 'puzzle_report.form.identification_number'|trans,
+            mark: 'optional',
             help: 'puzzle_report.form.identification_number_help'|trans,
         }, with_context = false) }}
     {% endif %}
@@ -162,8 +165,8 @@
         {% do propose_form.artists.setRendered %}
         {% do propose_form.artistsShown.setRendered %}
     {% else %}
-        <div class="mb-3">
-            <label class="form-label" for="{{ propose_form.artists.vars.id }}">{{ 'puzzle_report.form.artists'|trans }}</label>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'puzzle_report.form.artists'|trans, for: propose_form.artists.vars.id, mark: 'optional'}, with_context: false) }}
             {{ include('puzzle/_artist_picker.html.twig', {
                 name: propose_form.artists.vars.full_name,
                 id: propose_form.artists.vars.id,
@@ -172,7 +175,9 @@
             }, with_context = false) }}
             {% do propose_form.artists.setRendered %}
             {{ form_widget(propose_form.artistsShown) }}
-            <div class="form-text">{{ 'puzzle_report.form.artists_help'|trans }}</div>
+            {% if propose_form.artists.vars.errors|length == 0 %}
+                {{ include('form/_help.html.twig', {words: 'puzzle_report.form.artists_help'|trans}, with_context: false) }}
+            {% endif %}
             {{ form_errors(propose_form.artists) }}
         </div>
     {% endif %}
@@ -180,8 +185,8 @@
     {% set picture_locked = locks is not null and locks.fieldLocked('image') %}
     {% if picture_locked %}
         {% set waiting = locks.waitingForField('image') %}
-        <div class="mb-3" data-locked-field>
-            <div class="form-label">{{ 'puzzle_report.form.photo'|trans }}</div>
+        <div class="field" data-locked-field>
+            {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.photo'|trans}, with_context: false) }}
             <div class="form-text">
                 <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
                 {% if waiting is not null %}
@@ -200,7 +205,7 @@
         {% do propose_form.pictureTurn.setRendered %}
     {% else %}
     {# Photo upload with collapsible help #}
-    <div class="mb-3">
+    <div class="field">
         {{ form_label(propose_form.photo) }}
         {{ include('photo_stash/_photo_drop_area.html.twig', {
             field: propose_form.photo,
@@ -246,8 +251,8 @@
         {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again. Not while a
            picture waits for review #}
         {% set can_turn = not picture_locked %}
-        <div class="mb-3" {% if can_turn %}data-controller="picture-turn"{% endif %}>
-            <div class="form-label">{{ 'puzzle_report.form.current_image'|trans }}</div>
+        <div class="field" {% if can_turn %}data-controller="picture-turn"{% endif %}>
+            {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.current_image'|trans}, with_context: false) }}
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 <div class="picture-turn-stage">
                     <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
@@ -279,20 +284,11 @@
         </div>
     {% endif %}
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">
-            {{ 'puzzle_report.form.submit_changes'|trans }}
-        </button>
-
-        {% if in_modal %}
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                {{ 'forms.cancel'|trans }}
-            </button>
-        {% else %}
-            <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
-                {{ 'forms.cancel'|trans }}
-            </a>
-        {% endif %}
-    </div>
+    {{ include('form/_end.html.twig', {
+        main: 'puzzle_report.form.submit_changes'|trans,
+        main_attributes: {'data-loading-text': 'forms.saving'|trans},
+        cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})},
+        form: propose_form,
+    }, with_context: false) }}
 
 {{ form_end(propose_form) }}

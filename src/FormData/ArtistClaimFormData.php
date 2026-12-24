@@ -21,10 +21,10 @@ final class ArtistClaimFormData
         #[Assert\Uuid(groups: ['Default', 'request'])]
         public string $claimId = '',
         // The request only: the artist's name
-        #[Assert\NotBlank(groups: ['request'])]
+        #[Assert\NotBlank(message: 'form_message.artist_name', groups: ['request'])]
         #[Assert\Length(max: Artist::MAX_NAME_LENGTH, groups: ['request'])]
         public null|string $name = null,
-        #[Assert\NotBlank(groups: ['Default', 'request'])]
+        #[Assert\NotBlank(message: 'form_message.artist_note', groups: ['Default', 'request'])]
         #[Assert\Length(max: ArtistClaim::MAX_NOTE_LENGTH, groups: ['Default', 'request'])]
         public null|string $note = null,
         #[Assert\Length(max: ArtistClaim::MAX_PROOF_URL_LENGTH, groups: ['Default', 'request'])]

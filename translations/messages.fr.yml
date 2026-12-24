@@ -4516,7 +4516,8 @@ competition_referees:
     "identification_number_help": "Le code produit de la marque (ex. 19432 pour les puzzles Ravensburger)."
     "identification_number_placeholder": "ex., 19432"
     "artists": "Artistes"
-    "artists_help": "Facultatif. Qui a créé l'image, dans l'ordre - choisissez un artiste connu ou saisissez le nom complet d'un nouvel artiste. Un modérateur le vérifie."
+    "artists_help": "Qui a créé l'image, dans l'ordre - choisissez un artiste connu ou saisissez le nom complet d'un nouvel artiste. Un modérateur le vérifie."
+    "one_is_enough": "Cherchez l'autre puzzle ci-dessous ou collez son adresse. L'un des deux suffit."
     "artists_invalid": "L'un des artistes n'existe plus (peut-être fusionné avec un autre), ou un nom est trop long. Choisissez à nouveau les artistes."
     "or": "ou"
     "photo": "Nouvelle photo"
@@ -19284,7 +19285,7 @@ artists:
             note: "Qui es-tu ?"
             note_help: "Quelques mots pour notre équipe – par exemple où tes images sont publiées et comment savoir que c'est bien toi."
             proof_url: "Un lien qui montre que c'est toi"
-            proof_url_help: "Facultatif – ton site, un profil sur les réseaux sociaux ou une page de boutique, commençant par https://"
+            proof_url_help: "Ton site, un profil sur les réseaux sociaux ou une page de boutique, commençant par https://"
             submit: "Envoyer la demande"
             cancel: "Annuler"
         flash:

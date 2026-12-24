@@ -93,8 +93,6 @@ $result-row-ppm: 1200px;
     .diff-corner-host {
         width: 64px;
         text-align: center;
-        // On the baseline the row was 7 px taller until its picture had loaded
-        vertical-align: middle;
     }
 
     .puzzle-row-image {

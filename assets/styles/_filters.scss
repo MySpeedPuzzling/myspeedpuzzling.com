@@ -409,44 +409,59 @@
     font-weight: $font-weight-medium;
 }
 
-// Beside each other on a phone, each under its small word (one above the other at 320 px, where a day would be cut); in
-// one line from there on
-.filter-period-dates {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: .5rem;
-    margin-top: .5rem;
-    color: $text-soft;
-    font-size: .8125rem;
+// Alone in its line on a phone, so as high as a finger needs it
+@include media-breakpoint-down(lg) {
+    .form-select.filter-period {
+        min-height: 44px;
+
+        .platform-android & {
+            min-height: 48px;
+        }
+    }
+}
+
+// Its own days: right under the select on a phone, on a computer a line under the row
+.filter-row-dates {
+    margin-bottom: .5rem;
 
     .form-control {
         border-radius: 999px;
     }
 
-    @include media-breakpoint-up(sm) {
-        display: flex;
+    @include media-breakpoint-up(lg) {
+        order: 1;
+        flex: 0 0 100%;
+        margin-bottom: 0;
 
-        .form-control {
-            width: auto;
+        .filter-dates {
+            display: flex;
+            gap: .5rem;
         }
 
-        // The device's own picker (a tablet): an empty date input has no text to size it, Android drew it as a 29 px pill
-        .form-control.flatpickr-mobile {
-            min-width: 8.5rem;
+        .filter-date {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .filter-date-name {
+            margin: 0;
+        }
+
+        // As low as the select beside the pills
+        .filter-date-field .form-control {
+            width: 11rem;
+            min-height: 36px;
+            padding-block: .25rem;
+            font-size: .8125rem;
         }
     }
 }
 
-.filter-period-date {
-    display: flex;
-    flex-direction: column;
-    gap: .125rem;
-    min-width: 0;
-
-    @include media-breakpoint-up(sm) {
-        flex-direction: row;
-        align-items: center;
-        gap: .5rem;
+@include media-breakpoint-up(lg) {
+    .filter-row:has(> .filter-row-dates) {
+        flex-wrap: wrap;
+        row-gap: .5rem;
     }
 }
 
@@ -545,8 +560,20 @@
         @include visually-hidden;
     }
 
+    // Fades out at the lower edge while more follows; at the end it lies in the room under the last filter
     .filter-sheet-body {
-        padding-block: .5rem 1rem;
+        padding-block: .5rem 0;
+
+        &::after {
+            content: '';
+            position: sticky;
+            bottom: 0;
+            display: block;
+            height: 1.25rem;
+            margin: -.25rem -1rem 0;
+            background: linear-gradient(rgba($white, 0), $white);
+            pointer-events: none;
+        }
     }
 
     &:not(.filter-sheet--form) .filter-sheet-foot {
@@ -936,16 +963,62 @@
     }
 }
 
-// From and to, two days: beside each other on a phone, in the small panel "Mon, 30 Nov 2026" needs the whole line
+// From and to, two days: beside each other where a day like "Mon, 30 Nov 2026" fits, else one above the other (320 px,
+// the small panel)
 .filter-dates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem .75rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: .5rem;
+}
 
-    > label {
-        flex: 1 1 10.5rem;
-        min-width: 0;
+.filter-date {
+    min-width: 0;
+    margin: 0;
+}
+
+.filter-date-name {
+    display: block;
+    margin-bottom: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+}
+
+.filter-date-field {
+    position: relative;
+    display: block;
+
+    .form-control {
+        min-height: 44px;
+        padding-inline: .75rem 2.25rem;
+
+        .platform-android & {
+            min-height: 48px;
+        }
+
+        &:not(.flatpickr-mobile) {
+            font-size: .875rem; // "Wed, 28 Oct 2026" and its × in half a phone
+        }
+
+        &::-webkit-calendar-picker-indicator {
+            display: none; // ours stands there
+        }
     }
+
+    // Our calendar's × takes the icon's place once a day is chosen
+    &:has(.date-picker-clear:not([hidden])) > .filter-date-icon {
+        display: none;
+    }
+}
+
+.filter-date-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: .625rem;
+    display: flex;
+    align-items: center;
+    color: $text-soft;
+    font-size: 18px;
+    pointer-events: none;
 }
 
 // One of the viewer's own fields: its name, its values

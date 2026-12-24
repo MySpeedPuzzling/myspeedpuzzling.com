@@ -209,7 +209,7 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertSame(['October 2026', 'vs Sep 1, 2026'], $this->month($client));
     }
 
-    public function testAFilterMatchingNothingKeepsTheScopeChipsAndOffersClearing(): void
+    public function testAFilterMatchingNothingKeepsTheScopeSwitchAndOffersClearing(): void
     {
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);

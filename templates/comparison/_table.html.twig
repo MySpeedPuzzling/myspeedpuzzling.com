@@ -5,7 +5,9 @@
 {% set result = this.result %}
 {# Members: the difficulty tier on the thumbnail's corner #}
 {% set with_difficulty = this.insights is not null and this.insights.withDifficulty %}
-<div class="cmp-table-block" data-controller="comparison-table" data-testid="comparison-table-block">
+{# The id: Live never removes an ignored element, so without it the pinned strip stayed and what follows the table (the
+   empty place) was left out; a block with an id goes as a whole #}
+<div class="cmp-table-block" id="comparison-table-block" data-controller="comparison-table" data-testid="comparison-table-block">
     <div class="cmp-table-float" data-comparison-table-target="float" data-live-ignore aria-hidden="true"></div>
 
     <div class="cmp-table-wrap" role="region" aria-label="{{ 'comparison.view.table'|trans }}" tabindex="0" data-testid="comparison-table"

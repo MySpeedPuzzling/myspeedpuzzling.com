@@ -166,26 +166,26 @@
         {% endif %}
     {% endif %}
 
-    {# --- Scope chips and the filters (docs/design-system/filters.md) --------------------------------------------- #}
-    {# The chips follow the types the period has before any filter, so a filter matching nothing keeps them in place #}
+    {# --- Which results and the filters (docs/design-system/filters.md) --------------------------------------------- #}
+    {# The switch follows the types the period has before any filter, so a filter matching nothing keeps it in place #}
     {% set counts = report.scopeCounts %}
     {% set present = report.typesInPeriod %}
     {% set nothing = totals.solves == 0 and totals.pieces == 0 %}
     {# The period has puzzles, only the filters or the chosen kind leave none of them #}
     {% set left_out = nothing and present is not empty and (pills_on is not empty or report.scope.value != 'all') %}
     {% if present|length > 1 or report.scope.value != 'all' %}
-        <div class="pstats-scope">
-            <div class="pstats-chips" role="group" aria-label="{{ 'statistics.page.scope'|trans }}">
-                {% for key in ['all', 'solo', 'pair', 'team'] %}
-                    {% if key == 'all' or key in present or report.scope.value == key %}
-                        <button type="button" class="pstats-chip" aria-pressed="{{ report.scope.value == key ? 'true' : 'false' }}"
-                                data-action="live#action" data-live-action-param="selectScope" data-live-scope-param="{{ key }}" data-testid="scope-{{ key }}">
-                            <span>{{ ('statistics.page.scope_' ~ key)|trans }} <span class="pstats-chip__count">{{ counts[key]|locale_number }}</span></span>
-                        </button>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'statistics.page.scope'|trans,
+            class: 'pstats-scope',
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: ['all', 'solo', 'pair', 'team']|filter(key => key == 'all' or key in present or report.scope.value == key)|map(key => {
+                label: ('statistics.page.scope_' ~ key)|trans,
+                count: counts[key],
+                selected: report.scope.value == key,
+                attributes: {'data-action': 'live#action', 'data-live-action-param': 'selectScope', 'data-live-scope-param': key, 'data-testid': 'scope-' ~ key},
+            }),
+        }, with_context = false) }}
     {% endif %}
 
     {# The empty place has its own way to clear, so the row's goes: never two in view. No count here, the first number

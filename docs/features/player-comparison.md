@@ -64,7 +64,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 3. Line-up strip of the active kind: dashed "+ Add" first, then chips (avatar or people icon, short name, "You're in it" tag for own pairs/teams, ×); under it "n / cap · Clear" (D17). A subject no longer visible to the viewer = neutral "No longer available" chip (row id only).
 4. Summary: 2 subjects → **head-to-head card** (wins split bar in coral #fe4042 / indigo #4e54c8 with ties in grey, "N puzzles solved by both · 3 ties · X is N % faster on the median puzzle" - the ties are stated so wins + wins + ties visibly make N); 3+ → **league table** (# · subject · Wins · Solved · Gap = median % behind the fastest; your row tinted; "N puzzles had a shared fastest time - nobody won them" under it when there are any). Free for everyone.
 5. Tabs Puzzles | Charts (Charts: members; free users see the members-only lock with one button, membership-page.md "How a lock looks").
-6. Quick filter row: Filters (n) · First tries (members, lock for free) · period ▾ · sort ▾; under it the pair picker while a lead/lag sort is on (3+, D16); view switch (3+ subjects) on the list header row, then the line saying what every time is (D3).
+6. Filters (`comparison/_filters.html.twig`, [filters.md](../design-system/filters.md)): period ▾, then every filter as a pill, the count and the order ▾ (not above the charts, none of them follows it); under it the pair picker while a lead/lag sort is on (3+, D16); view switch (3+ subjects) on the list header row, then the line saying what every time is (D3).
 7. Results (50 per "Show more"). Tapping a time opens the existing `puzzle_result_detail` modal (all attempts). Every time shows the day it was solved and "1st try" / "fastest of N tries" - in the table stacked under the time and its gap, one token per line.
 8. Charts tab: the pair picker at its top ("Compare [You ▾] with [Kateřina ▾]", any two when you're not in the line-up) - the 2-series charts follow it.
 
@@ -73,9 +73,9 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 | Filter | Values | Free | Members |
 |---|---|---|---|
 | Puzzles to show | both/everyone · 2+ · all (default per D10) | ✓ | ✓ |
-| Times | best · first tries only | lock | ✓ |
-| Solved in | all · 12 · 6 · 3 months | ✓ | ✓ |
-| Solved in - custom range | from-to | lock | ✓ |
+| First tries only | off = best times | lock | ✓ |
+| Solved in (a select, "Clear all" leaves it) | all · 12 · 6 · 3 months | ✓ | ✓ |
+| Solved in - custom range | from-to, its days under the row | lock | ✓ |
 | Pieces | `PiecesRange` chips + custom | ✓ | ✓ |
 | Brand | multi-select with logos | lock | ✓ |
 | Difficulty | tier chips (reuse `SearchPuzzle::difficultyFilter` semantics incl. unrated) | lock | ✓ |

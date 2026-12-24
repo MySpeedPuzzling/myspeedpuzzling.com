@@ -189,81 +189,8 @@ $pstats-soft: $primary-tint;
     border-top: 1px solid $pstats-line;
 }
 
-// --- Scope chips --------------------------------------------------------------------------------------------------
-
-// One row that scrolls sideways (a fade at the edge says there is more)
 .pstats-scope {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: .5rem;
     margin-bottom: .75rem;
-}
-
-.pstats-chips {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
-    gap: .375rem;
-    min-width: 0;
-    padding-right: .75rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to left, transparent, #000 .75rem);
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-.pstats-chip {
-    position: relative;
-    flex: 0 0 auto;
-    margin: 0;
-    cursor: pointer;
-
-    > span {
-        display: inline-flex;
-        align-items: center;
-        gap: .3125rem;
-        min-height: 32px;
-        padding: 0 .75rem;
-        border: 1px solid $pstats-line;
-        border-radius: 999px;
-        background: $white;
-        color: $pstats-ink-2;
-        font-size: .8125rem;
-        white-space: nowrap;
-    }
-
-    &[aria-pressed="true"] > span {
-        border-color: $primary;
-        background: $pstats-soft;
-        color: $pstats-ink;
-        font-weight: $font-weight-medium;
-    }
-
-    &:focus-visible > span {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
-    }
-}
-
-// The one-of chips are buttons (scope, where, timing)
-button.pstats-chip {
-    padding: 0;
-    border: 0;
-    background: transparent;
-
-    &:focus-visible {
-        outline: 0;
-    }
-}
-
-.pstats-chip__count {
-    color: $pstats-muted;
-    font-weight: $font-weight-normal;
-    font-variant-numeric: tabular-nums;
 }
 
 // --- The four numbers ---------------------------------------------------------------------------------------------

@@ -597,109 +597,8 @@ $cmp-bleed: 1rem;
     }
 }
 
-// --- Quick filters ----------------------------------------------------------------------------------------------------
-
 .cmp-filters {
-    display: flex;
-    align-items: center;
-    gap: .375rem;
-    margin: 0 (-$cmp-bleed);
-    padding: .625rem $cmp-bleed .125rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    @include media-breakpoint-up(sm) {
-        flex-wrap: wrap;
-        margin: 0;
-        padding-left: 0;
-        padding-right: 0;
-    }
-}
-
-.cmp-pill {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: .3125rem;
-    min-height: 36px;
-    padding: 0 .75rem;
-    border: 1px solid $gray-300;
-    border-radius: 999px;
-    background: $white;
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.2;
-    white-space: nowrap;
-    cursor: pointer;
-
-    &:hover {
-        border-color: $gray-500;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
-    }
-
-    &.is-on {
-        border-color: $primary;
-        background: rgba($primary, .06);
-        color: darken($primary, 14%);
-    }
-
-    &--primary {
-        border-color: $primary;
-        color: darken($primary, 14%);
-        font-weight: 500;
-    }
-
-    &__count {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 .3125rem;
-        border-radius: 9px;
-        background: $primary;
-        color: $white;
-        font-size: .6875rem;
-    }
-
-    &--locked {
-        background: $gray-100;
-        color: $cmp-muted;
-
-        .diff-icon {
-            opacity: .55;
-        }
-    }
-
-    // A select dressed as a pill
-    &--select {
-        width: auto;
-        padding-right: 2rem;
-        background-position: right .625rem center;
-        background-size: 12px 9px;
-    }
-}
-
-.cmp-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-
-    .cmp-pill {
-        min-height: 40px;
-    }
-
-    .diff-icon {
-        flex: 0 0 auto;
-    }
+    margin-top: .625rem;
 }
 
 // --- List -------------------------------------------------------------------------------------------------------------
@@ -723,30 +622,6 @@ $cmp-bleed: 1rem;
     margin: .25rem 0 .5rem;
     font-size: .75rem;
     color: $cmp-muted;
-}
-
-.cmp-empty,
-.cmp-empty-list {
-    margin-top: .75rem;
-    padding: 1.25rem 1rem;
-    text-align: center;
-}
-
-.cmp-empty {
-    border: 1px dashed $gray-400;
-    border-radius: 10px;
-    box-shadow: none;
-
-    &__icon {
-        font-size: 2rem;
-        color: $primary;
-    }
-}
-
-.cmp-empty-list {
-    border-radius: 10px;
-    background: $gray-100;
-    font-size: .875rem;
 }
 
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
@@ -1429,8 +1304,7 @@ $cmp-bleed: 1rem;
     }
 }
 
-.cmp-locked-line,
-.cmp-locked-field {
+.cmp-locked-line {
     display: flex;
     align-items: center;
     gap: .5rem;
@@ -1457,24 +1331,6 @@ $cmp-bleed: 1rem;
 
 .cmp-locked-line {
     margin-top: .75rem;
-}
-
-.cmp-fieldset {
-    margin-bottom: 1.25rem;
-
-    legend {
-        display: flex;
-        align-items: center;
-        gap: .375rem;
-        margin-bottom: .5rem;
-        font-size: .875rem;
-        font-weight: 600;
-        color: $gray-800;
-    }
-
-    .flatpickr-wrapper {
-        display: block;
-    }
 }
 
 .cmp-swap {

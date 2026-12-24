@@ -9,7 +9,7 @@
     width: 100%;
     padding: 0;
     border: 0;
-    background: #000;
+    background: var(--watch-bg);
     cursor: pointer;
 
     &[hidden] {
@@ -39,8 +39,8 @@
     width: 4.5rem;
     height: 4.5rem;
     border-radius: 50%;
-    background: rgba(0, 0, 0, .65);
-    color: #fff;
+    background: color-mix(in srgb, var(--watch-bg) 70%, transparent);
+    color: var(--watch-text);
     font-size: 2.75rem;
     transform: translate(-50%, -50%);
     transition: background-color .15s ease;

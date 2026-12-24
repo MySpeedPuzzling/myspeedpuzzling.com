@@ -321,12 +321,16 @@ changing behaviour; update both when behaviour changes.
     `watchStage()`.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
-    `broadcast_off`; `online_studio` stays until after S). Its hosts/guests = the Stage's minus `overlays.hidden`
+    `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`
     (`BroadcastOverlays`, never in an answer - `answer()` only); own `on_air` = seats. Picture `broadcast_program.js`
     (seat as host), overlays `broadcast_overlays.js` (HTML, never in video). Director publishes a screen only.
     Program for OBS (B2): `online_program` `/program/{token}` (+ `/state`, `/people`, `/key`; stateless, link =
     access, its hash stored, shown once; new link / off = 404 + `ProgramKeys::removeOf()`); voices exact, on air only;
-    its wall only `GetBroadcastWallConsents` (`broadcast: true` after the switch - empty until the consent line ships).
+    its wall only `GetBroadcastWallConsents` (`broadcast: true` after the switch: the phone sends it only for an
+    agreement given on a card with the line - `consentData()`, never carried from before). "Watch the broadcast"
+    `online_broadcast_watch` (+ `/state`): only while Broadcast on + YouTube link (`BroadcastWatchGate`,
+    `YoutubeVideoId`), still + Play, no YouTube before a tap; names as the stage watch. Link: director card
+    `online_broadcast_youtube`. `online_watch` falls back to it without spectators (never `?obs=1`).
 - **Watch the stage** (venue-parts.md §3 "As built: S" - read it first): the event's "Allow spectators" (off by default)
   is the one switch of the public page `online_stage_watch` (+ `/state`, `/people`, `/token`), gate
   `OnlineStageWatchGate`, answer `StageWatchState` (public stage filtered per viewer, results ≤ 10 by name). It also

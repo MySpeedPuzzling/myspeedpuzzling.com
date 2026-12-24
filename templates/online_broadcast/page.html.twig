@@ -149,9 +149,11 @@
                                 </div>
                             </form>
                             <p class="small mb-1" data-online-broadcast-target="youtubeStatus"></p>
-                            <div class="d-flex flex-wrap gap-2 align-items-center" data-online-broadcast-target="youtubeLinks" hidden>
-                                <a class="small" href="#" target="_blank" rel="noopener" data-online-broadcast-target="youtubeWatch">{{ 'online_broadcast.youtube.open_watch'|trans }}</a>
-                                <button type="button" class="btn btn-link btn-sm p-0" data-action="online-broadcast#removeYoutube">{{ 'online_broadcast.youtube.remove'|trans }}</button>
+                            <div data-online-broadcast-target="youtubeLinks" hidden>
+                                <div class="d-flex flex-wrap gap-3 align-items-center">
+                                    <a class="small" href="#" target="_blank" rel="noopener" data-online-broadcast-target="youtubeWatch">{{ 'online_broadcast.youtube.open_watch'|trans }}</a>
+                                    <button type="button" class="btn btn-link btn-sm p-0" data-action="online-broadcast#removeYoutube">{{ 'online_broadcast.youtube.remove'|trans }}</button>
+                                </div>
                             </div>
                         </section>
 

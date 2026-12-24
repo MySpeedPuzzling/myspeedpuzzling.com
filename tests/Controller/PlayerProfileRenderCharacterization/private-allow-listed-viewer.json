@@ -13,17 +13,9 @@
         "heading": [
             "500 pieces average time per month"
         ],
-        "pieces": [
-            "1000",
-            "2000",
-            "300",
-            "500"
-        ],
-        "brands": [
-            "018d0002-0000-0000-0000-000000000001 = Ravensburger (8)",
-            "018d0002-0000-0000-0000-000000000002 = Trefl (1)",
-            "all = All Brands"
-        ],
+        "pieces": [],
+        "brands": [],
+        "filters": [],
         "locked": 1,
         "canvas": 0
     },

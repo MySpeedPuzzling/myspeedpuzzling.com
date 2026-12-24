@@ -1,65 +1,56 @@
 <div {{ attributes }} class="card card-body p-2 pt-1">
-    <div class="d-md-flex mb-2 mt-1 w-100 justify-content-between">
-        <h2 class="fs-6 d-flex align-items-center justify-content-center gap-1 mb-2">
-            <svg class="stat-icon" width="18" height="18"><use href="/stat-icons-sprite.svg#stat-avg"/></svg>
-            {{ (interval == 'week' ? 'average_time_chart.heading_week' : 'average_time_chart.heading_month')|trans({'%pieces%': this.pieces}) }}
-        </h2>
-
-        <div class="d-flex flex-wrap flex-md-nowrap justify-content-center justify-content-md-end filters">
-            <select
-                data-model="interval"
-                class="form-select d-inline-block me-2 mt-1"
-                style="max-width: 100px;"
-            >
-                <option value="month">{{ 'average_time_chart.per_month'|trans }}</option>
-                <option value="week">{{ 'average_time_chart.per_week'|trans }}</option>
-            </select>
-
-            {# Room for "1000" next to the arrow #}
-            <div style="width: 6rem;" class="me-2 mt-1">
-                <select
-                    data-model="pieces"
-                    class="form-select d-inline-block"
-                >
-                    {% for piecesCount in computed.availablePieces %}
-                        <option value="{{ piecesCount }}">{{ piecesCount }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div style="width: 200px;" class="me-2 mt-1">
-                <select
-                    data-model="brand"
-                    data-controller="symfony--ux-autocomplete--autocomplete"
-                    class="form-select"
-                >
-                    {% for brandId, brandName in computed.availableBrands %}
-                        <option value="{{ brandId }}">{{ brandName }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="mt-1 me-1">
-                <div class="form-check form-switch text-nowrap">
-                    <input
-                        data-model="onlyFirstTries"
-                        type="checkbox"
-                        class="form-check-input"
-                        role="switch"
-                        id="average-time-only-first-tries"
-                        {{ this.onlyFirstTries ? 'checked' }}>
-                    <label for="average-time-only-first-tries" class="form-check-label" onclick="arguments[0].stopPropagation()">{{ 'only_first_tries_filter'|trans }}</label>
-                </div>
-            </div>
-        </div>
-    </div>
+    <h2 class="fs-6 d-flex align-items-center gap-1 mt-1 mb-2">
+        <svg class="stat-icon" width="18" height="18"><use href="/stat-icons-sprite.svg#stat-avg"/></svg>
+        {{ (interval == 'week' ? 'average_time_chart.heading_week' : 'average_time_chart.heading_month')|trans({'%pieces%': this.pieces}) }}
+    </h2>
 
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-        {% if computed.chart.data['labels']|length < 1 %}
-            <h2 class="text-muted text-center my-3">Not enough data :-(</h2>
+        {# The filters as pills (docs/design-system/filters.md), none while there is nothing to filter #}
+        {% set average_pills = this.filterPills %}
+        {% set average_filtered = average_pills|filter(pill => pill.isOn) is not empty %}
+        {% if average_pills is not empty %}
+            {% set average_chosen = {} %}
+            {% for pill in average_pills|filter(pill => pill.isOn) %}
+                {% set average_chosen = average_chosen|merge({(pill.key): pill.isName ? pill.label : pill.label|trans(pill.parameters)}) %}
+            {% endfor %}
+            {% set average_parts %}
+                {% for pill in average_pills %}
+                    {% if pill.key == 'first' %}
+                        {{ include('filters/_part.html.twig', {key: 'first', icon: 'first', label: 'only_first_tries_filter'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
+                    {% elseif pill.key == 'brand' %}
+                        {% set average_brand %}
+                            <select id="average-time-brand" class="form-select" data-model="on(change)|brand" aria-label="{{ 'forms.brand'|trans }}">
+                                <option value="">{{ 'statistics.all_brands'|trans }}</option>
+                                {% for brand_id, brand_name in this.availableBrands %}
+                                    <option value="{{ brand_id }}"{{ this.brand == brand_id ? ' selected' }}>{{ brand_name }}</option>
+                                {% endfor %}
+                            </select>
+                        {% endset %}
+                        {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: average_chosen.brand|default(null), field: average_brand}, with_context = false) }}
+                    {% elseif pill.key == 'pieces' %}
+                        {% set average_pieces = {} %}
+                        {% for pieces_count in this.availablePieces %}{% set average_pieces = average_pieces + {(pieces_count): pieces_count} %}{% endfor %}
+                        {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-pieces', model: 'on(change)|pieces', current: this.pieces, choices: average_pieces, any: false}, with_context = false)}, with_context = false) }}
+                    {% else %}
+                        {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'records.filters.period'|trans, field: include('filters/_choices.html.twig', {id_prefix: 'average-time-period', model: 'on(change)|interval', current: this.interval, choices: {month: 'average_time_chart.per_month'|trans, week: 'average_time_chart.per_week'|trans}, any: false}, with_context = false)}, with_context = false) }}
+                    {% endif %}
+                {% endfor %}
+            {% endset %}
+            <div class="filter-place filter-place--card mb-2" data-controller="filter-sheet">
+                <div class="filter-row">
+                    {{ include('filters/_bar.html.twig', {pills: average_pills, sheet: 'average-time-filters', action: 'toggleFilter', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
+                </div>
+                {{ include('filters/_sheet.html.twig', {id: 'average-time-filters', parts: average_parts, show: 'records.show'|trans, clear: 'clearFilters', is_filtered: average_filtered}, with_context = false) }}
+            </div>
+        {% endif %}
+
+        {% if this.hasTimes == false %}
+            {% embed '_status_line.html.twig' with {icon: 'stats', text: 'average_time_chart.not_enough'|trans, testid: 'average-time-empty', filtered: average_filtered, class: 'my-2'} only %}
+                {% block action %}{% if filtered %}<button type="button" class="status-line-link" data-action="live#action" data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>{% endif %}{% endblock %}
+            {% endembed %}
         {% else %}
             <div style="height: 200px;" data-controller="time-chart" class="position-relative">
-                {{ render_chart(computed.chart) }}
+                {{ render_chart(this.chart) }}
 
                 <button
                     class="d-none position-absolute btn btn-sm btn-outline-primary zoom-reset"

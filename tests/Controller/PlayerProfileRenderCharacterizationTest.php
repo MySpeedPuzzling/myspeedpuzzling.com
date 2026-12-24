@@ -129,8 +129,9 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
                 'heading' => self::texts($chart->filter('h2')),
                 // The two lists as sets: equal counts come in whatever order the database's aggregate gives (they swapped between
                 // runs on one database), the order itself is PlayerAverageTimeChartTest's. The heading above pins the default
-                'pieces' => self::sorted($chart->filter('select[data-model="pieces"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value'))),
-                'brands' => self::sorted($chart->filter('select[data-model="brand"] option')->each(static fn (Crawler $option): string => $option->attr('value') . ' = ' . self::text($option))),
+                'pieces' => self::sorted($chart->filter('input[name="average-time-pieces"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value'))),
+                'brands' => self::sorted($chart->filter('#average-time-brand option')->each(static fn (Crawler $option): string => $option->attr('value') . ' = ' . self::text($option))),
+                'filters' => $chart->filter('.filter-bar > .filter-pill')->each(static fn (Crawler $pill): string => (string) $pill->attr('id')),
                 'locked' => $chart->filter('[data-members-glass="average_time"]')->count(),
                 'canvas' => $chart->filter('canvas')->count(),
             ],

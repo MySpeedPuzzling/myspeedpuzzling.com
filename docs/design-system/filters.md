@@ -13,6 +13,8 @@ and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
   (`FilterPill::chosen()`) it is two buttons side by side in one frame: the words open it again, the × takes the choice away.
+- Nothing to filter, no filters: a list or a chart with nothing in it shows none, unless one that is on took it all away.
+- In a card the place gets `filter-place--card`: the row slides to the card's edges, not past them.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
 ## "Filters": every filter once

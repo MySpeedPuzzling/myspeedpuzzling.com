@@ -2851,7 +2851,7 @@ recap_progress:
         "short": "Od bronzu po diamant"
       "ladder_filters":
         "title": "Filtry rekordů"
-        "text": "Rekordy podle země, jen první pokusy, jen unboxed a za libovolné období."
+        "text": "Rekordy podle země, jen první pokusy, jen složené naslepo a za libovolné období."
       "compare":
         "title": "Porovnání až 10 lidí"
         "text": "Místo 2, s grafy, dalšími filtry a tipy na skládače tvé rychlosti."
@@ -8334,6 +8334,7 @@ average_time_chart:
     per_week: "Po týdnech"
     heading_month: "Průměrný čas na %pieces% dílků po měsících"
     heading_week: "Průměrný čas na %pieces% dílků po týdnech"
+    not_enough: "Na tenhle graf zatím není dost časů."
 
 private_profile_viewers:
     title: "Kdo vidí můj profil"

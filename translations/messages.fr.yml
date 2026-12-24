@@ -2843,7 +2843,7 @@ competition_referees:
         "short": "Du Bronze au Diamant"
       "ladder_filters":
         "title": "Filtres des records"
-        "text": "Records par pays, premiers essais uniquement, unboxed uniquement et sur les dates de votre choix."
+        "text": "Records par pays, premiers essais uniquement, sans boîte uniquement et sur les dates de votre choix."
       "compare":
         "title": "Comparez jusqu'à 10 personnes"
         "text": "Au lieu de 2, avec des graphiques, plus de filtres et des suggestions de puzzleurs à votre rythme."
@@ -8326,6 +8326,7 @@ average_time_chart:
     per_week: "Par semaine"
     heading_month: "Temps moyen pour %pieces% pièces par mois"
     heading_week: "Temps moyen pour %pieces% pièces par semaine"
+    not_enough: "Pas encore assez de temps pour ce graphique."
 
 private_profile_viewers:
     title: "Qui peut voir mon profil"

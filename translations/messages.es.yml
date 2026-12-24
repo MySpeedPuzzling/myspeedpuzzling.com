@@ -2787,7 +2787,7 @@ badges:
         "short": "De Bronce a Diamante"
       "ladder_filters":
         "title": "Filtros de récords"
-        "text": "Récords por país, solo primeros intentos, solo unboxed y en las fechas que elijas."
+        "text": "Récords por país, solo primeros intentos, solo sin caja y en las fechas que elijas."
       "compare":
         "title": "Compara hasta 10 personas"
         "text": "En lugar de 2, con gráficos, más filtros y sugerencias de puzzleros a tu ritmo."
@@ -8269,6 +8269,7 @@ average_time_chart:
     per_week: "Por semana"
     heading_month: "Tiempo medio de %pieces% piezas por mes"
     heading_week: "Tiempo medio de %pieces% piezas por semana"
+    not_enough: "Todavía no hay suficientes tiempos para este gráfico."
 
 private_profile_viewers:
     title: "Quién puede ver mi perfil"

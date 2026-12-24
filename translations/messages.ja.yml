@@ -931,7 +931,7 @@ loading_place:
         "short": "ブロンズからダイヤモンドまで"
       "ladder_filters":
         "title": "記録のフィルター"
-        "text": "国別、初挑戦のみ、Unboxedのみ、好きな期間での記録。"
+        "text": "国別、初挑戦のみ、箱なしのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
         "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
@@ -8258,6 +8258,7 @@ average_time_chart:
     per_week: "週ごと"
     heading_month: "%pieces%ピースの平均タイム(月ごと)"
     heading_week: "%pieces%ピースの平均タイム(週ごと)"
+    not_enough: "このグラフを表示するには、まだタイムが足りません。"
 
 private_profile_viewers:
     title: "私のプロフィールを見られる人"

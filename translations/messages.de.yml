@@ -2777,7 +2777,7 @@ badges:
         "short": "Von Bronze bis Diamant"
       "ladder_filters":
         "title": "Rekord-Filter"
-        "text": "Rekorde nach Land, nur erste Versuche, nur Unboxed und für beliebige Zeiträume."
+        "text": "Rekorde nach Land, nur erste Versuche, nur blind gelegt und für beliebige Zeiträume."
       "compare":
         "title": "Bis zu 10 Personen vergleichen"
         "text": "Statt 2, mit Diagrammen, mehr Filtern und Vorschlägen für Puzzler in deinem Tempo."
@@ -8268,6 +8268,7 @@ average_time_chart:
     per_week: "Pro Woche"
     heading_month: "Durchschnittszeit für %pieces% Teile pro Monat"
     heading_week: "Durchschnittszeit für %pieces% Teile pro Woche"
+    not_enough: "Für dieses Diagramm gibt es noch nicht genug Zeiten."
 
 private_profile_viewers:
     title: "Wer mein Profil sehen kann"

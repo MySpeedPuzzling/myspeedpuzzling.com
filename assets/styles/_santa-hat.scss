@@ -1,0 +1,17 @@
+// The Santa hat on the header's logo until 6 January 2027 (SantaHatTwigExtension). The logo's file stays as it is; the hat lies
+// over it where the app icon has it: its box in the icon's 1024 space (320, -30, 580 x 400) against the logo's
+// (37.19, 128.03, 860.16 x 760.33). It reaches into the bar's padding, so nothing moves.
+.navbar-brand:has(> .santa-hat) {
+  position: relative;
+}
+
+.santa-hat {
+  position: absolute;
+  z-index: 1;
+  top: calc(#{$navbar-brand-padding-y} - 9.1px);
+  left: 16.4px;
+  width: 33.7px;
+  height: 23.3px;
+  max-width: none;
+  pointer-events: none;
+}

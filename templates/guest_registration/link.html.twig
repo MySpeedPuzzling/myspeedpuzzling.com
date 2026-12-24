@@ -89,7 +89,7 @@
                         {% else %}
                             <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', text: ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans, inside: true}, with_context = false) }}</div>
                         {% endif %}
-                        <form method="post" action="{{ form_url }}" class="gr-not-me small text-muted">
+                        <form method="post" action="{{ form_url }}" class="gr-not-me small text-muted" data-turbo-confirm="{{ 'guest_registration.link.forget_confirm'|trans }}" data-native-confirm-button="{{ 'delete'|trans }}" data-native-confirm-style="destructive">
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                             <span>{{ 'guest_registration.link.not_me'|trans }}</span>
                             <button type="submit" name="action" value="forget" class="btn btn-sm btn-delete btn-hit" data-guest-forget>{{ 'guest_registration.link.forget'|trans }}</button>
@@ -99,12 +99,12 @@
                         {% if is_open and registration.withoutAccount %}
                             <form method="post" action="{{ form_url }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                                <button type="submit" name="action" value="again" class="btn btn-primary" data-guest-again>{{ 'guest_registration.link.again'|trans }}</button>
+                                <button type="submit" name="action" value="again" class="btn btn-primary gr-submit" data-guest-again>{{ 'guest_registration.link.again'|trans }}</button>
                             </form>
                         {% endif %}
                     {% elseif state == 'removed' or state == 'connected' %}
                         <p{% if state == 'removed' or app.user %} class="mb-0"{% endif %}>{{ ('guest_registration.link.' ~ state)|trans }}</p>
-                        {% if state == 'connected' and app.user is null %}<a href="{{ path('login', {return: competition_url, return_title: competition.name}) }}" class="btn btn-primary" data-guest-sign-in>{{ 'auth.login.submit'|trans }}</a>{% endif %}
+                        {% if state == 'connected' and app.user is null %}<a href="{{ path('login', {return: competition_url, return_title: competition.name}) }}" class="btn btn-primary gr-submit" data-guest-sign-in>{{ 'auth.login.submit'|trans }}</a>{% endif %}
                     {% else %}
                         {% if choice %}
                             {% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}

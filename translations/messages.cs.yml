@@ -5981,6 +5981,7 @@ guest_registration:
         confirm: "Potvrdit registraci"
         not_me: "Tohle nejsi ty?"
         forget: "Smazat tuto žádost"
+        forget_confirm: "Smazat tuto žádost? Nikdo pak nebude zaregistrovaný a odkaz v e-mailu přestane fungovat."
         round_gone: "Už není v nabídce"
         choose_again: "Vybrat znovu"
         rounds_gone: "Ještě nemáš registraci. Co je v tvém výběru, už není v nabídce. Vyber si prosím znovu."

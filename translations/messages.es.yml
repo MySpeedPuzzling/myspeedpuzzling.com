@@ -5902,6 +5902,7 @@ guest_registration:
         confirm: "Confirmar mi inscripción"
         not_me: "¿No has sido tú?"
         forget: "Borrar esta solicitud"
+        forget_confirm: "¿Eliminar esta solicitud? Nadie quedará inscrito y el enlace del correo dejará de funcionar."
         round_gone: "Ya no se ofrece"
         choose_again: "Elegir de nuevo"
         rounds_gone: "Todavía no tienes inscripción. Lo que elegiste ya no se ofrece. Elige de nuevo."

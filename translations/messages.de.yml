@@ -5901,6 +5901,7 @@ guest_registration:
         confirm: "Anmeldung bestätigen"
         not_me: "Warst du das nicht?"
         forget: "Diese Anfrage löschen"
+        forget_confirm: "Diese Anfrage löschen? Dann ist niemand angemeldet, und der Link in der E-Mail funktioniert nicht mehr."
         round_gone: "Nicht mehr im Angebot"
         choose_again: "Neu wählen"
         rounds_gone: "Du bist noch nicht angemeldet. Was du gewählt hast, wird nicht mehr angeboten. Bitte wähle neu."

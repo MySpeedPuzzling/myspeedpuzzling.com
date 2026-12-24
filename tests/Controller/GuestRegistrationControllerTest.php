@@ -408,7 +408,8 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertSelectorExists('[data-guest-not-offered]');
         self::assertSelectorExists('a[href^="/en/join-event/' . self::EVENT . '"]');
         self::assertSelectorNotExists('[data-guest-confirm]');
-        self::assertSelectorExists('[data-guest-forget]');
+        // It deletes at once: asks first, in the apps too
+        self::assertSelectorExists('form[data-turbo-confirm^="Delete this request? "][data-native-confirm-button="Delete"][data-native-confirm-style="destructive"] [data-guest-forget]');
 
         $this->settings();
         $browser->submit($browser->request('GET', $link)->filter('[data-guest-confirm]')->form());

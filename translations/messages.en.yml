@@ -6462,6 +6462,7 @@ guest_registration:
         confirm: "Confirm my registration"
         not_me: "Was this not you?"
         forget: "Delete this request"
+        forget_confirm: "Delete this request? Nobody is registered then, and the link in the e-mail stops working."
         round_gone: "No longer offered"
         choose_again: "Choose again"
         rounds_gone: "You are not registered yet. What you chose is no longer offered. Please choose again."

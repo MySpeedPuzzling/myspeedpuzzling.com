@@ -114,6 +114,7 @@
         {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {action: path('my_fields')}) }}
             {{ form_errors(form) }}
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             {{ form_row(form.name) }}
             {{ form_row(form.type) }}
             {{ form_row(form.choices) }}

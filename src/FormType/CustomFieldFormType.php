@@ -76,6 +76,7 @@ final class CustomFieldFormType extends AbstractType
             'data_class' => CustomFieldFormData::class,
             'with_type' => true,
             'with_choices' => true,
+            'field_marks' => true, // the name is needed, the rest may stay as it is - adding and editing look the same
         ]);
 
         $resolver->setAllowedTypes('with_type', 'bool');

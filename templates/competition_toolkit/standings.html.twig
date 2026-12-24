@@ -69,8 +69,8 @@
                 <div class="mng-card-head mng-standing-head">
                     <div class="mng-row-main">
                         <h3 class="mng-card-title" id="standing-{{ standing.id }}-title">{{ standing.name }}
-                            {% if public %}<span class="mng-pill mng-pill--ok" data-standing-published>{{ 'competition_toolkit.standings_page.public'|trans }}</span>
-                            {% else %}<span class="mng-pill mng-pill--draft" data-standing-unpublished>{{ 'competition_toolkit.standings_page.not_public'|trans }}</span>{% endif %}
+                            {% if public %}{{ include('_label.html.twig', {kind: 'done', label: 'competition_toolkit.standings_page.public'|trans, attributes: {'data-standing-published': ''}}, with_context = false) }}
+                            {% else %}{{ include('_label.html.twig', {kind: 'private', label: 'competition_toolkit.standings_page.not_public'|trans, attributes: {'data-standing-unpublished': ''}}, with_context = false) }}{% endif %}
                         </h3>
                         <ul class="mng-facts mng-facts--small">
                             <li>{{ ('competition.round.category.' ~ standing.category.value)|trans }}</li>

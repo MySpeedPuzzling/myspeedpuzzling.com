@@ -59,9 +59,9 @@
                             <ul class="wz-items">
                                 {% for round_puzzle in round_puzzles %}
                                     <li>
-                                        <span class="mng-pill">{{ round_puzzle.label }}</span>
+                                        {{ include('_label.html.twig', {label: round_puzzle.label}, with_context = false) }}
                                         <span>{{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small></span>
-                                        {% if round_puzzle.hideUntilRoundStarts %}<span class="mng-pill mng-push"><i class="bi bi-lock" aria-hidden="true"></i> {{ 'event_wizard.puzzle.secret'|trans }}</span>{% endif %}
+                                        {% if round_puzzle.hideUntilRoundStarts %}{{ include('_label.html.twig', {kind: 'private', label: 'event_wizard.puzzle.secret'|trans, class: 'mng-push'}, with_context = false) }}{% endif %}
                                     </li>
                                 {% endfor %}
                             </ul>

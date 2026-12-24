@@ -19,7 +19,7 @@
     {% set cards = {'org-basics': ['name', 'kind', 'about', 'logo'], 'org-where': ['countryCode', 'region'], 'org-online': ['website', 'socialLinks'], 'org-team': ['maintainers'], 'org-address': ['slug', 'shortName']} %}
     {% set refused = form.vars.submitted and not form.vars.valid %}
     {% set landing = refused ? form_landing(form, cards) : null %}
-    {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected'} %}
+    {% set kinds = {draft: 'draft', waiting_for_approval: 'waiting', rejected: 'you'} %}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
         {label: organization.name, url: path('organization_detail', {slug: organization.slug})},
@@ -30,13 +30,13 @@
     <div class="mng pb-4" data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing }}">
         {% embed 'organizer/_header.html.twig' with {
             title: organization.name,
-            pill: tones[badge.value] is defined ? {label: badge.translationKey|trans, tone: tones[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null} : null,
+            pill: kinds[badge.value] is defined ? {kind: kinds[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null, label: badge.translationKey|trans} : null,
             facts: ['organizer_tools.type.organization'|trans]
                 |merge(head.seriesCount > 0 ? ['organizer_tools.organize.series_count'|trans({'%count%': head.seriesCount})] : [])
                 |merge(head.eventCount > 0 ? ['organizer_tools.organize.event_count'|trans({'%count%': head.eventCount})] : []),
         } %}
             {% block actions %}
-                <a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="btn btn-outline-secondary"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ (tones[badge.value] is defined ? 'event_manage.head.preview' : 'event_manage.head.view')|trans }}</a>
+                <a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="btn btn-outline-secondary"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ (kinds[badge.value] is defined ? 'event_manage.head.preview' : 'event_manage.head.view')|trans }}</a>
                 {% if head.ownDraft and not head.isRejected %}
                     {{ include('organizer/_publish.html.twig', {head: head, return: app.request.requestUri, button_class: 'btn btn-outline-primary'}, with_context: false) }}
                 {% endif %}

@@ -50,7 +50,7 @@
                 <div data-org-team>
                     <span class="form-label d-block">{{ 'organization_page.form.team_now'|trans }}</span>
                     <ul class="mng-people">
-                        {% for member in team %}<li data-org-team-member="{{ member.code }}">{{ member.name }} <span class="mng-people-code">#{{ member.code|upper }}</span>{% if member.creator %} <span class="mng-pill" data-org-creator>{{ 'organization_page.form.creator'|trans }}</span>{% endif %}</li>{% endfor %}
+                        {% for member in team %}<li data-org-team-member="{{ member.code }}">{{ member.name }} <span class="mng-people-code">#{{ member.code|upper }}</span>{% if member.creator %} {{ include('_label.html.twig', {label: 'organization_page.form.creator'|trans, attributes: {'data-org-creator': ''}}, with_context = false) }}{% endif %}</li>{% endfor %}
                     </ul>
                 </div>
             {% endif %}

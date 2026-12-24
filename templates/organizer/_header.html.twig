@@ -1,6 +1,6 @@
 {#
     The head of an organiser page (docs/features/organizer-pages.md): the name, a state pill, one line of facts and the
-    actions. `title`, `pill` ({label, tone: ok|warn|info|draft|live|rejected|null, icon, attr}), `facts` (list of texts, or {label, url,
+    actions. `title`, `pill` (its state: the inputs of _label.html.twig, coral = it waits for the organiser), `facts` (list of texts, or {label, url,
     attr: the line's, e.g. a class that leaves it out on a phone});
     embed it to fill the block `actions` (at most one button and the ⋯ menu).
 #}
@@ -8,7 +8,9 @@
     <div class="mng-head-main">
         <h1 class="mng-title">
             <span>{{ title }}</span>
-            {% if pill|default %}<span class="mng-pill{{ pill.tone|default ? ' mng-pill--' ~ pill.tone }}"{% if pill.attr|default %} {{ pill.attr|raw }}{% endif %}>{% if pill.icon|default %}<i class="bi {{ pill.icon }}" aria-hidden="true"></i>{% endif %}{{ pill.label }}</span>{% endif %}
+            {% if pill|default and pill.tone is not defined %}{{ include('_label.html.twig', pill, with_context = false) }}
+            {#- The pages of an online event keep their own pill until they follow (docs/TODO.md): {label, tone: live|plain, attr} -#}
+            {%- elseif pill|default %}<span class="mng-pill{{ pill.tone|default ? ' mng-pill--' ~ pill.tone }}"{% if pill.attr|default %} {{ pill.attr|raw }}{% endif %}>{{ pill.label }}</span>{% endif %}
         </h1>
         {% if facts|default([]) is not empty %}
             <ul class="mng-facts">

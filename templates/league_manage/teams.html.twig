@@ -244,16 +244,16 @@
                                     <span class="mng-row-main">
                                         <span class="mng-row-title">{{ team.name }}
                                             <span class="mng-pills">
-                                                {% if team.divisionId and division_names[team.divisionId] is defined %}<span class="mng-pill">{{ division_names[team.divisionId] }}</span>
-                                                {% elseif without_division > 0 %}<span class="mng-pill mng-pill--warn">{{ 'league_link.team.no_division'|trans }}</span>{% endif %}
-                                                {% if team.groupId and side_names[team.groupId] is defined %}<span class="mng-pill">{{ side_names[team.groupId] }}</span>{% endif %}
+                                                {% if team.divisionId and division_names[team.divisionId] is defined %}{{ include('_label.html.twig', {label: division_names[team.divisionId]}, with_context = false) }}
+                                                {% elseif without_division > 0 %}{{ include('_label.html.twig', {kind: 'you', label: 'league_link.team.no_division'|trans}, with_context = false) }}{% endif %}
+                                                {% if team.groupId and side_names[team.groupId] is defined %}{{ include('_label.html.twig', {label: side_names[team.groupId]}, with_context = false) }}{% endif %}
                                             </span>
                                         </span>
                                         {% if people %}<span class="mng-row-sub">{{ people }}</span>{% endif %}
                                     </span>
                                     <span class="mng-line-state">
-                                        {% if team.id in to_link %}<span class="mng-pill mng-pill--warn">{{ 'league_link.team.partner_pill'|trans }}</span>
-                                        {% elseif page.onePerson[team.id] is defined %}<span class="mng-pill">{{ 'league_link.team.one_person_pill'|trans }}</span>{% endif %}
+                                        {% if team.id in to_link %}{{ include('_label.html.twig', {kind: 'you', label: 'league_link.team.partner_pill'|trans}, with_context = false) }}
+                                        {% elseif page.onePerson[team.id] is defined %}{{ include('_label.html.twig', {label: 'league_link.team.one_person_pill'|trans}, with_context = false) }}{% endif %}
                                         <span class="mng-line-fact" data-league-team-weeks="{{ weeks_played }}">{{ 'league_link.team.weeks_played'|league_trans({'%count%': weeks_played}) }}</span>
                                     </span>
                                 </summary>

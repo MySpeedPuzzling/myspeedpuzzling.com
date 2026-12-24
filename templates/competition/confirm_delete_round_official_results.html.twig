@@ -26,7 +26,7 @@
                             {% if entry.rank is not null %}{{ entry.rank }}. {% endif %}
                             <strong>{{ entry.displayName }}</strong>
                             – {{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: round.singlePuzzlePiecesCount}) }}
-                            {% if entry.qualified %} <span class="mng-pill mng-pill--ok">{{ 'official_results.qualified'|trans }}</span>{% endif %}
+                            {% if entry.qualified %} {{ include('_label.html.twig', {kind: 'done', label: 'official_results.qualified'|trans}, with_context = false) }}{% endif %}
                         </li>
                     {% endfor %}
                 </ul>

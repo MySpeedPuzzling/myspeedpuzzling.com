@@ -1,4 +1,4 @@
-{# The state of an event or a series for its organiser (OrganizerBadge): `item` (OrganizedEvent), `today`. Between its nights an event says when the next one is #}
+{# The state of an event or a series for its organiser (OrganizerBadge): `item` (OrganizedEvent), `today`. Between its nights an event says when the next one is. Coral only for a rejected one, it waits for the organiser #}
 {%- set badge = item.badge(today) -%}
-{%- set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info', under_way: 'info'} -%}
-<span class="mng-pill{{ tones[badge.value] is defined ? ' mng-pill--' ~ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans({'%date%': item.startDate ? item.startDate|events_date('MMMd') : ''}) }}</span>
+{%- set kinds = {draft: 'draft', waiting_for_approval: 'waiting', rejected: 'you', live: 'live'} -%}
+{{ include('_label.html.twig', {kind: kinds[badge.value] ?? null, icon: badge.value == 'rejected' ? 'bi-x-lg' : null, label: badge.translationKey|trans({'%date%': item.startDate ? item.startDate|events_date('MMMd') : ''}), attributes: {'data-organized-state': badge.value}}, with_context = false) }}

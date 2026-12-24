@@ -794,17 +794,3 @@ $dr-meter-track: #cde2fb;
   padding-top: 1rem;
   border-top: 1px solid $gray-300;
 }
-
-// Strong / weak - the list shown is the pressed one
-.dr-switch {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: .375rem;
-
-  .btn.active {
-    border-color: $gray-800;
-    background-color: $gray-800;
-    color: $white;
-    pointer-events: none;
-  }
-}

@@ -164,7 +164,7 @@
                                                     <strong>{{ header }}</strong>
                                                 {% endif %}
                                                 {% if value == 'ignore' and header is not empty %}
-                                                    <span class="mng-pill ms-1">{{ (prefix ~ 'not_imported')|trans }}</span>
+                                                    {{ include('_label.html.twig', {label: (prefix ~ 'not_imported')|trans, class: 'ms-1'}, with_context = false) }}
                                                 {% endif %}
                                             </td>
                                             <td class="small text-break">

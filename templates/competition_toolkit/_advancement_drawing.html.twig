@@ -6,7 +6,7 @@
     Variables: bracket (Bracket).
 #}
 {%- set stage_count = bracket.stages|length -%}
-{%- set tones = {upcoming: '', live: 'live', finished: 'warn', published: 'ok'} -%}
+{%- set kinds = {upcoming: null, live: 'live', finished: 'you', published: 'done'} -%}
 <div class="adv-drawing{{ stage_count <= 3 ? ' adv-drawing--sides' }}" data-bracket data-bracket-stages-count="{{ stage_count }}">
     {% for stage in bracket.stages %}
         {% if not loop.first %}
@@ -53,12 +53,12 @@
                     {% endif %}
                     {#- With results in and not public yet the organiser reads the Rounds page's words, not the public bracket's -#}
                     {% set results_in = round.progress is not null and round.progress.entriesWithResult > 0 and round.status.value in ['upcoming', 'finished'] %}
-                    {% set tone = results_in ? 'warn' : tones[round.status.value] %}
+                    {% set kind = results_in ? 'you' : kinds[round.status.value] %}
                     <li data-bracket-round="{{ round.id }}" data-bracket-round-status="{{ round.status.value }}">
                         <a href="{{ path('results_desk', {roundId: round.id, return: app.request.requestUri, return_title: 'advancement_step.list.title'|trans}) }}" class="adv-box" data-bracket-desk-link>
                             <span class="adv-box-head">
                                 <span class="adv-box-name bracket-round-name">{{ round.name }}</span>
-                                <span class="mng-pill{{ tone ? ' mng-pill--' ~ tone }}">{{ (results_in ? 'event_manage.round.state.' ~ (round.progress.entriesWithResult < round.progress.entriesTotal ? 'partly' : 'entered') : 'bracket.status.' ~ round.status.value)|trans }}</span>
+                                {{ include('_label.html.twig', {kind: kind, label: (results_in ? 'event_manage.round.state.' ~ (round.progress.entriesWithResult < round.progress.entriesTotal ? 'partly' : 'entered') : 'bracket.status.' ~ round.status.value)|trans}, with_context = false) }}
                             </span>
                             <span class="adv-box-when{{ today ? ' is-today' }}">{{ today ? 'organizer.today'|trans : local|events_date('EMMMd') }}{% if round.startTimeKnown %} · {{ round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) }}{% endif %}</span>
                             {% if come is not null %}<span class="adv-box-come" data-bracket-feed>{{ come }}</span>{% endif %}

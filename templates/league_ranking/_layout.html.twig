@@ -27,7 +27,7 @@
             title: league.name,
             pill: {
                 label: (home_hidden ? 'league_manage.head.waits_for_home' : (head.published ? 'league_manage.head.published' : 'league_manage.head.draft'))|trans,
-                tone: home_hidden ? 'warn' : (head.published ? 'ok' : 'draft'),
+                kind: home_hidden ? 'private' : (head.published ? 'done' : 'draft'),
             },
             facts: [
                 'league_ranking.kind.rolling'|trans,

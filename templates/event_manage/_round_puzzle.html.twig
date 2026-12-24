@@ -23,7 +23,7 @@
     <span class="mng-letter">{{ puzzle.label }}</span>
     {{ include('organizer/_puzzle_thumb.html.twig', {image: puzzle.puzzleImage, size: 56}, with_context: false) }}
     <div class="mng-row-main">
-        <div class="mng-row-title">{{ puzzle.puzzleName }}{% if round.unboxed or puzzle.unboxed %} <span class="mng-pill" data-round-puzzle-unboxed><i class="bi bi-box-seam" aria-hidden="true"></i>{{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}</div>
+        <div class="mng-row-title">{{ puzzle.puzzleName }}{% if round.unboxed or puzzle.unboxed %} {{ include('_label.html.twig', {icon: 'unboxed', label: 'competition.round_puzzles.unboxed.badge'|trans, attributes: {'data-round-puzzle-unboxed': ''}}, with_context = false) }}{% endif %}</div>
         <ul class="mng-facts mng-facts--small">
             {% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}
             <li>{{ 'event_manage.puzzles.pieces'|trans({'%count%': puzzle.piecesCount}) }}</li>

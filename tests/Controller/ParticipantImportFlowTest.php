@@ -85,6 +85,8 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#participant-import-summary [data-import-action="new"]'));
         // The badge says what the number is (a "New: %count%" message lost its "New:" to the plural selector)
         self::assertSame('1 new', trim($crawler->filter('#participant-import-summary [data-import-action="new"]')->text()));
+        // The row says it with the summary's plus
+        self::assertCount(1, $crawler->filter('#participant-import-rows .label-pill .bi-plus-lg'));
         self::assertSame('1 unchanged', trim($crawler->filter('#participant-import-summary [data-import-action="unchanged"]')->text()));
         self::assertStringContainsString('Alex Example', $crawler->filter('#participant-import-rows')->text());
         self::assertStringContainsString('On the site but not in the file – kept', $crawler->filter('#participant-import-removals')->text());

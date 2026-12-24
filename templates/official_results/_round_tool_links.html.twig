@@ -44,7 +44,7 @@
     {%- if in_menu %}<li>{% endif -%}
     <a href="{{ tool.url }}" class="{{ in_menu ? 'mng-menu-item' : 'btn ' ~ button_class|default('btn-sm btn-outline-primary') }}" data-round-tool="{{ tool.key }}"{{ tool.key == 'live' ? ' data-turbo="false"' }}>
         <i class="bi {{ tool.icon }}{{ in_menu ? '' : ' me-1' }}" aria-hidden="true"></i>{{ tool.label|trans }}
-        {%- if tool.not_used|default(false) %} <span class="{{ in_menu ? 'mng-pill' : 'badge text-bg-light border ms-1' }}" data-round-tool-not-used>{{ 'results_desk.tools.seating_not_used'|trans }}</span>{% endif -%}
+        {%- if tool.not_used|default(false) %} {{ include('_label.html.twig', {label: 'results_desk.tools.seating_not_used'|trans, class: in_menu ? '' : 'ms-1', attributes: {'data-round-tool-not-used': ''}}, with_context = false) }}{% endif -%}
     </a>
     {%- if in_menu %}</li>{% endif -%}
 {%- endfor -%}

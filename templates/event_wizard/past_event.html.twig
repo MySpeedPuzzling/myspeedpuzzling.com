@@ -33,7 +33,7 @@
                         <div class="mng-row-main">
                             <div class="mng-row-title">
                                 {% if match.kind == 'event' and match.seriesName is not null and not (match.name starts with match.seriesName) %}{{ match.seriesName }} · {% endif %}{{ match.name }}
-                                {% if not match.isPublic %}<span class="mng-pill">{{ 'event_wizard_backfill.matches.not_public'|trans }}</span>{% endif %}
+                                {% if not match.isPublic %}{{ include('_label.html.twig', {kind: 'private', label: 'event_wizard_backfill.matches.not_public'|trans}, with_context = false) }}{% endif %}
                             </div>
                             <div class="mng-row-sub">
                                 {{ ('event_wizard_backfill.matches.kind_' ~ match.kind)|trans }}

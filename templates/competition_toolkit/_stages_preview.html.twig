@@ -5,8 +5,8 @@
 #}
 <div data-standing-preview="{{ table.standing.id }}">
     <p class="mng-table-note mng-standing-state">
-        {% if table.provisional %}<span class="mng-pill mng-pill--draft" data-standing-provisional>{{ 'competition_standing.preview.provisional'|trans }}</span>
-        {% else %}<span class="mng-pill mng-pill--ok">{{ 'competition_standing.preview.final'|trans }}</span>{% endif %}
+        {% if table.provisional %}{{ include('_label.html.twig', {kind: 'waiting', label: 'competition_standing.preview.provisional'|trans, attributes: {'data-standing-provisional': ''}}, with_context = false) }}
+        {% else %}{{ include('_label.html.twig', {kind: 'done', label: 'competition_standing.preview.final'|trans}, with_context = false) }}{% endif %}
         {% if not table.stagesClash %}<span>{{ 'public_standing.stage.after_stages'|trans({'%counted%': table.stagesClassified, '%count%': table.stagesTotal}) }}</span>{% endif %}
     </p>
 

@@ -214,6 +214,22 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $copyId]));
     }
 
+    /**
+     * The Stage's switches come along (venue-parts.md §3 "As built: A0"), never the broadcast's program link
+     */
+    public function testTheStageSwitchesComeAlongWithoutTheProgramLink(): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO online_stage_settings (id, competition_id, spectators_allowed, broadcast_enabled, stage_screen_share, broadcast_enabled_at, program_token_hash, program_token_created_at, changed_at) VALUES (gen_uuid_v7(), :c, true, true, false, '2026-10-01 10:00:00', :hash, '2026-10-01 10:00:00', '2026-10-01 10:00:00')",
+            ['c' => self::COMPETITION, 'hash' => str_repeat('b', 64)],
+        );
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2026-11-14'));
+
+        $copy = $this->database->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share, program_token_hash FROM online_stage_settings WHERE competition_id = :c', ['c' => $copyId]);
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => true, 'stage_screen_share' => false, 'program_token_hash' => null], $copy);
+    }
+
     private function duplicate(DateTimeImmutable $dateFrom): string
     {
         $this->database->executeStatement(

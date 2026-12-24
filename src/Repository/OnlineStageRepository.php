@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Entity\OnlineStage;
+use SpeedPuzzling\Web\Value\StageKind;
 
 readonly final class OnlineStageRepository
 {
@@ -17,18 +18,21 @@ readonly final class OnlineStageRepository
     }
 
     /**
-     * The day's stage of that label (null = the day's one stage) - found or made under StageLock only: there is no
-     * unique index, a NULL label is distinct for Postgres
+     * The day's stage of that label (null = the day's one stage) and kind (the Stage unless said - every caller from before
+     * the Broadcast means it) - found or made under StageLock only: there is no unique index, a NULL label is distinct for
+     * Postgres
      */
-    public function ofDay(string $competitionId, DateTimeImmutable $day, null|string $label = null): null|OnlineStage
+    public function ofDay(string $competitionId, DateTimeImmutable $day, null|string $label = null, StageKind $kind = StageKind::Stage): null|OnlineStage
     {
         $builder = $this->entityManager->createQueryBuilder()
             ->select('stage')
             ->from(OnlineStage::class, 'stage')
             ->where('stage.competition = :competition')
             ->andWhere('stage.day = :day')
+            ->andWhere('stage.kind = :kind')
             ->setParameter('competition', strtolower($competitionId))
             ->setParameter('day', $day->format('Y-m-d'))
+            ->setParameter('kind', $kind->value)
             ->orderBy('stage.id')
             ->setMaxResults(1);
 

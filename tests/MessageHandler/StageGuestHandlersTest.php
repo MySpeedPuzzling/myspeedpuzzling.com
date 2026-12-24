@@ -96,7 +96,9 @@ final class StageGuestHandlersTest extends KernelTestCase
         $stage = self::getContainer()->get(OnlineStageView::class)->compute($this->day);
         self::assertNotNull($stage);
         self::assertSame([self::OLIVIA], $stage['guests']);
-        self::assertArrayNotHasKey('_player', $stage['spotlight'][0] ?? [], 'off air: nothing in the spotlight');
+        // No host there: the Stage still shows the guest who stands on it (venue-parts.md §3 "As built: A0")
+        self::assertTrue($stage['live']);
+        self::assertSame([['participant', self::OLIVIA]], array_map(static fn (array $ref): array => [$ref['kind'], $ref['id'] ?? null], $stage['spotlight']));
 
         // A double tap answers the same
         $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);

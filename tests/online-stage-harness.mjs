@@ -350,6 +350,28 @@ const scenarios = {
         assert.equal(layout.line, null);
     },
 
+    'the layout: the Stage says call or presentation beside the old scene, an empty call hides, the Broadcast says nothing': () => {
+        const call = stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL });
+        assert.equal(call.layout, 'call');
+        assert.equal(call.scene, 'host', 'the pages of the release before draw the call as the host scene');
+        assert.deepEqual(call.main, { kind: 'video', video: 'h:anna', screen: false });
+        assert.equal(call.empty, false);
+
+        const nobody = stageLayout({ stage: deepFreeze(stage({ scene: null, layout: 'call', speaker: null, cameras: [] })), video: IN_HALL });
+        assert.equal(nobody.show, false);
+        assert.equal(nobody.empty, true);
+        assert.deepEqual(nobody.videos, { cameras: [], screen: null });
+
+        const slide = stageLayout({ stage: deepFreeze(stage({ scene: 'presentation', layout: 'presentation', slide: SLIDE })), video: IN_HALL });
+        assert.equal(slide.layout, 'presentation');
+        assert.equal(slide.main.kind, 'slide');
+
+        const broadcast = stageLayout({ stage: deepFreeze(stage()), video: IN_HALL });
+        assert.equal(broadcast.layout, null);
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ layout: 'grid' })), video: IN_HALL }).layout, null, 'a word of a later release is no layout');
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ scene: null })) }).empty, false, 'nothing on the Broadcast is not an empty call');
+    },
+
     'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
         const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
         const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });

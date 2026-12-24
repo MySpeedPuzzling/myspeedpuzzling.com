@@ -1,0 +1,11 @@
+{#
+    The Broadcast's (B) scene buttons on the hosts' stage page (venue-parts.md §3 "As built: A0"): what fits now (StageHostView
+    `suggested`, shown while another scene is on) and the five scenes - stage_scenes_host.js draws them. The Stage (A)
+    prints none: whoever joins is on the stage (StageActPolicy `scene_retired`).
+#}
+<button type="button" class="btn btn-primary online-stage-suggest" data-online-stage-target="suggest" data-action="online-stage#suggestedScene" hidden></button>
+<div class="online-stage-scenes" role="group" aria-label="{{ 'online_stage.scenes.label'|trans }}">
+    {% for scene in ['host', 'live', 'presentation', 'results', 'break'] %}
+        <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="online-stage#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
+    {% endfor %}
+</div>

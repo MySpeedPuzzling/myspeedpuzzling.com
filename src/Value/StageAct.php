@@ -26,4 +26,9 @@ enum StageAct: string
     // The clicking host's screen on the stage (and the scene Presentation) - another host's only with `replace`
     case Share = 'share';
     case StopShare = 'stop_share';
+    // The slide off the stage (A): the call again - the deck keeps its place for Next (venue-parts.md §3 "As built: A0")
+    case SlideOff = 'slide_off';
+    // Broadcast (B) only: a commentator seat on / off air (`seatId`, OnlineBroadcastSeat) - StageActPolicy
+    case SeatOn = 'seat_on';
+    case SeatOff = 'seat_off';
 }

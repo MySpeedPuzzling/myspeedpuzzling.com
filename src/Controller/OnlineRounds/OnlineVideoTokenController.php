@@ -83,7 +83,7 @@ final class OnlineVideoTokenController extends AbstractController
             return $this->tableKey($access['playerId'], $access['round'], is_string($body['tableId'] ?? null) ? $body['tableId'] : '');
         }
 
-        $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::tryFrom($body['room']) : null;
+        $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::askable($body['room']) : null;
 
         if ($room === null) {
             return OfficialResultsApi::error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

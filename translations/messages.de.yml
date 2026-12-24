@@ -26123,6 +26123,34 @@ online_stage:
         slide_too_many_pixels: "Das Bild hat zu viele Pixel. Das Limit sind %limit% Megapixel - verkleinern Sie es (1920 × 1080 reicht) und fügen Sie es noch einmal hinzu."
         slide_not_added: "Dieses Bild wurde nicht hinzugefügt. Laden Sie es noch einmal hoch."
         unknown_day: "Dieser Tag hat keine Online-Runde mehr."
+        scene_retired: "Auf der Bühne gibt es keine Szenen zur Auswahl - wer beitritt, ist auf der Bühne."
+        screen_share_off: "Das Teilen des Bildschirms auf der Bühne ist ausgeschaltet. Schalten Sie es unter Online-Zeitmessung ein."
+        broadcast_off: "Die Übertragung ist ausgeschaltet. Schalten Sie sie unter Online-Zeitmessung ein."
+        not_for_this_stage: "Das gehört nicht zu dieser Bühne."
+    settings:
+        title: "Bühne und Zuschauer"
+        intro: "Auf der Bühne sprechen die Gastgeber zu allen. Zuschauer und eine Übertragung bleiben aus, bis Sie sie einschalten."
+        stage_line: "Gastgeber treten bei und sind auf der Bühne, ohne auf Sendung zu schalten."
+        open: "Bühne öffnen"
+        is_on: "An"
+        is_off: "Aus"
+        turn_on: "Einschalten"
+        turn_off: "Ausschalten"
+        spectators:
+            title: "Zuschauer zulassen"
+            "on": "Auch Menschen ohne persönlichen Link dürfen die Bühne sehen."
+            "off": "Nur die Teilnehmenden der Veranstaltung sehen die Bühne."
+        broadcast:
+            title: "Übertragung"
+            "on": "Die Werkzeuge für die Übertragung sind für diese Veranstaltung bereit."
+            "off": "Keine Übertragung für diese Veranstaltung."
+        screen_share:
+            title: "Bildschirm teilen auf der Bühne"
+            "on": "Gastgeber dürfen auf der Bühne einen Bildschirm teilen."
+            "off": "Gastgeber zeigen nur ihre Kameras und Folien."
+        flash:
+            saved: "Gespeichert."
+            expired: "Die Seite war zu lange offen, daher wurde nichts geändert. Bitte versuchen Sie es erneut."
     guests:
         title: "Leute auf der Bühne"
         intro: "Bitte jemanden aus der Lounge dazu: mit Kamera und Mikrofon, neben dir. Höchstens %max% gleichzeitig."

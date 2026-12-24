@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineBroadcastSeat;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
@@ -25,7 +26,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * The keys of the live video rooms (docs/features/online-competitions/venue.md §2.3-2.4) - what the key endpoints call
  * once they checked the right to a key. RealtimeKitKeys makes them: the hall of the event day, the round's studio,
  * `p:{random}` for every device of a participant (the page tells the camera device by what it publishes), `h:{random}` for
- * hosts, `s:` for viewers. No name goes there.
+ * hosts, `s:` for viewers, `k:` for the Broadcast's commentator seats. No name goes there.
+ * The Stage and the Broadcast (venue-parts.md §3 "As built: A0") add their own keys - stageWatcher(), stageGuest(),
+ * stageHost(), program(), commentator() - each asked only by the endpoint that checked its right first (PRs S, B2, B3);
+ * a page's `room` never names the stage meeting (LiveVideoRoomKind::askable()).
  * A participant a host kept out (LiveVideoBan) gets no key. The ban is looked at once more when the key is made: a ban of
  * the same moment deleted the participants it knew, not the one this request was making.
  * Who is behind an id - a name, or nobody for somebody the viewer blocked - the pages read from us (OnlinePeople).
@@ -201,5 +205,102 @@ final readonly class LiveVideoKeys
     public function spectator(CompetitionRound $round): LiveVideoKey
     {
         return $this->realtimeKitKeys->viewer($round);
+    }
+
+    /**
+     * A spectator of the public Stage ("Watch the stage"): a hidden viewer of the day's public stage meeting, hearing
+     * everybody there (only the hosts on the Stage and the guests standing publish into it). The caller checked the
+     * event's "Allow spectators" and its cap first
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function stageWatcher(CompetitionRound $round): LiveVideoKey
+    {
+        return $this->realtimeKitKeys->viewer($round, LiveVideoScope::stage($round), [LiveVideoVoices::EVERYBODY]);
+    }
+
+    /**
+     * A host's key of the day's public stage meeting - their `h:` id as in the hall, the `host` role (screen share is
+     * gated by our server and page). Only while they are on the Stage and spectators are allowed (the caller)
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function stageHost(string $playerId, CompetitionRound $round): LiveVideoKey
+    {
+        return $this->moderator($playerId, $round, LiveVideoRoomKind::Stage);
+    }
+
+    /**
+     * A guest standing on the Stage, in the day's public stage meeting: their `p:` id of the day as in the hall, the
+     * `puzzler` role, everybody heard. Only while their stage invitation is `joined` (the caller); their Thank you / Leave
+     * deletes them there as the studio did (RemoveFromLiveVideo). A ban refuses it like the hall's key
+     *
+     * @throws LiveVideoBanned
+     * @throws RealtimeKitRequestFailed
+     */
+    public function stageGuest(OnlineAccessContext $context): LiveVideoKey
+    {
+        $round = $context->round ?? throw new LogicException('A video key needs the round the personal link is about');
+
+        if ($this->isBanned($context)) {
+            throw new LiveVideoBanned();
+        }
+
+        $scope = LiveVideoScope::stage($round);
+        $key = $this->realtimeKitKeys->participantKey($round, $scope, $context->participant->id->toString(), [LiveVideoVoices::EVERYBODY]);
+
+        if ($this->isBanned($context)) {
+            $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $context->competition->id->toString(),
+                participantIds: [$context->participant->id->toString()],
+            ));
+
+            throw new LiveVideoBanned();
+        }
+
+        return $key;
+    }
+
+    /**
+     * The program page for OBS: a hidden viewer **in the hall**, hearing exactly `$voices` - the Stage's list (hosts and
+     * guests standing) and the seats on air, never the hall's list (that would hand it the Lounge's open microphones).
+     * A hall key can receive every camera there: the program page obeys AdvanceCamera, bans and the wall rule itself
+     * (venue-parts.md §3 "As built: A0", PR B2 limits the key's life)
+     *
+     * @param list<string> $voices exact ids - never `*`
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function program(CompetitionRound $round, array $voices): LiveVideoKey
+    {
+        return $this->realtimeKitKeys->viewer($round, LiveVideoScope::hall($round), array_values(array_filter(
+            $voices,
+            static fn (string $voice): bool => $voice !== LiveVideoVoices::EVERYBODY && $voice !== LiveVideoVoices::EVERY_HOST,
+        )));
+    }
+
+    /**
+     * A commentator seat in the hall: `k:{publicId}` (never `h:`), a host's seat with the `host` role, a seat by link the
+     * `puzzler` role (camera and microphone, no screen - the host preset may turn others off, so never by link). Refused
+     * for a removed seat
+     *
+     * @param list<string> $voices the Stage's list and the other seats on air
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function commentator(OnlineBroadcastSeat $seat, CompetitionRound $round, array $voices): LiveVideoKey
+    {
+        if ($seat->isRemoved()) {
+            throw new LogicException('A removed commentator seat gets no key');
+        }
+
+        return $this->realtimeKitKeys->key(
+            $round,
+            LiveVideoScope::hall($round),
+            LiveVideoIdentity::commentator($seat->publicId),
+            $seat->host !== null ? LiveVideoRole::Host : LiveVideoRole::Puzzler,
+            $voices,
+            day: $seat->day->format('Y-m-d'),
+        );
     }
 }

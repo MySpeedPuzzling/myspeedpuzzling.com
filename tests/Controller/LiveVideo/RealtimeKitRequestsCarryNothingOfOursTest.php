@@ -12,7 +12,11 @@ use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -115,6 +119,24 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         $this->asHost($browser, 'live-video/voices', ['participantId' => self::NAMED, 'allowed' => true]);
         $this->asHost($browser, 'live-video/ban', ['participantId' => self::PRIVATE_ONE]);
 
+        // The public stage meeting (venue-parts.md §3 "As built: A0"): a hidden watcher, a host, a guest from their link;
+        // the Broadcast's program (a hidden viewer of the hall) and a commentator's seat (`k:`)
+        $keys = self::getContainer()->get(LiveVideoKeys::class);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $keys->stageWatcher($round);
+        $keys->stageHost(PlayerFixture::PLAYER_ADMIN, $round);
+        $keys->stageGuest(self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED));
+        $keys->program($round, ['*']);
+        $seatId = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO online_broadcast_seat (id, competition_id, day, host_id, label, public_id, created_at) VALUES (:id, :c, '2026-10-14', :player, 'Commentator', :public, " . TestClock::SQL_NOW . ')',
+            ['id' => $seatId, 'c' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_ADMIN, 'public' => 'a1b2c3d4e5f60718'],
+        );
+        $seat = self::getContainer()->get(OnlineBroadcastSeatRepository::class)->activeOfCompetition(self::COMPETITION, $seatId);
+        self::assertNotNull($seat);
+        $keys->commentator($seat, $round, ['*']);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
         // RealtimeKit lost the hall: it is asked about the meeting and everything is made again
         RealtimeKitHttpMock::queue(RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound());
         self::postJson($browser, self::api(self::GUEST_TOKEN, 'video-token'), ['deviceId' => 'phone-1', 'room' => 'hall', 'role' => 'screen']);
@@ -164,7 +186,7 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
                 $names[] = [$request['body']['name'] ?? null, array_keys($request['body'])];
                 $number = $request['body']['custom_participant_id'] ?? null;
                 self::assertIsString($number);
-                self::assertMatchesRegularExpression('/^[phs]:[0-9a-f]{16}$/', $number);
+                self::assertMatchesRegularExpression('/^[phsk]:[0-9a-f]{16}$/', $number);
             }
         }
 
@@ -198,6 +220,7 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
 SELECT id::text FROM player UNION SELECT id::text FROM competition_participant UNION SELECT id::text FROM competition UNION SELECT id::text FROM competition_round
 UNION SELECT id::text FROM competition_participant_round UNION SELECT id::text FROM studio_invite
 UNION SELECT id::text FROM live_video_room UNION SELECT id::text FROM live_video_member UNION SELECT id::text FROM live_video_host UNION SELECT id::text FROM live_video_ban
+UNION SELECT id::text FROM online_broadcast_seat
 SQL,
             ] as $what => $sql
         ) {

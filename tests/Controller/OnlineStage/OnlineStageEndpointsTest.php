@@ -182,8 +182,11 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $this->post($browser, ['act' => 'join', 'day' => self::DAY, 'version' => 0]);
         self::assertResponseIsSuccessful();
         self::assertSame(1, $this->json($browser)['version'] ?? null);
+        // The Stage has no Go live: joining is going on air (venue-parts.md §3 "As built: A0")
         $this->post($browser, ['act' => 'go_live', 'day' => self::DAY, 'version' => 1]);
-        self::assertTrue($this->json($browser)['live'] ?? null);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('scene_retired', $this->json($browser)['error'] ?? null);
+        self::assertNotSame('', $this->json($browser)['message'] ?? '');
 
         // "The host stays on air": camera off with the microphone on = still the speaker, drawn by initials; a reload
         // (`away`) keeps them - no break - until the grace ends; an asked Leave takes them off at once
@@ -217,23 +220,28 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $browser->request('GET', self::BASE . '/state');
         $stage = $this->json($browser)['stage'] ?? null;
         self::assertIsArray($stage);
-        self::assertSame('break', $stage['scene'] ?? null);
+        // Nobody there: the Stage shows nothing - never "We'll be right back"
+        self::assertSame([null, 'call', false], [$stage['scene'] ?? null, $stage['layout'] ?? null, $stage['live'] ?? null]);
 
         // A click made on the first state: refused, with the stage as it is now
-        $this->post($browser, ['act' => 'scene', 'scene' => 'break', 'day' => self::DAY, 'version' => 1]);
+        $this->post($browser, ['act' => 'slide_off', 'day' => self::DAY, 'version' => 0]);
         self::assertResponseStatusCodeSame(409);
         $refused = $this->json($browser);
         self::assertSame('outdated', $refused['error'] ?? null);
-        self::assertSame(2, $refused['version'] ?? null);
+        self::assertSame(1, $refused['version'] ?? null);
         self::assertNotSame('', $refused['message'] ?? '');
 
         // A click without the header's token changes nothing
-        $browser->request('POST', self::BASE . '/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['act' => 'off_air', 'day' => self::DAY, 'version' => 2], JSON_THROW_ON_ERROR));
+        $browser->request('POST', self::BASE . '/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['act' => 'slide_off', 'day' => self::DAY, 'version' => 1], JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(403);
-        self::assertTrue((bool) $this->connection($browser)->fetchOne('SELECT live FROM online_stage'));
+        self::assertSame(1, $this->connection($browser)->fetchOne('SELECT version FROM online_stage'));
+
+        // A kind of stage this release does not know is no act
+        $this->post($browser, ['act' => 'slide_off', 'day' => self::DAY, 'version' => 1, 'kind' => 'program']);
+        self::assertResponseStatusCodeSame(422);
 
         // Not a day of this event
-        $this->post($browser, ['act' => 'off_air', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 2]);
+        $this->post($browser, ['act' => 'leave', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 1]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('unknown_day', $this->json($browser)['error'] ?? null);
     }
@@ -300,45 +308,28 @@ final class OnlineStageEndpointsTest extends WebTestCase
     }
 
     /**
-     * The scene "Results" on the preview: the board the phones read, with its times - only while that scene shows
+     * The Stage has no Results scene since A0 (venue-parts.md §3 "As built: A0" - it comes back with the Broadcast, B1):
+     * the act is refused and the hosts' state reads no board
      */
-    public function testThePreviewOfTheResultsHasTheBoardThePhonesRead(): void
+    public function testTheStageHasNoResultsScene(): void
     {
         $browser = self::createClient();
         $this->roundInAnHour($browser);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $this->connection($browser)->executeStatement(
-            'UPDATE competition_participant_round SET result_seconds = 3723 WHERE round_id = :round AND participant_id = :participant',
-            ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
-        );
-        // The board another test of this process read a moment ago is still kept
-        $browser->getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
 
+        $this->post($browser, ['act' => 'scene', 'scene' => 'results', 'version' => 0, 'day' => self::DAY]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('scene_retired', $this->json($browser)['error'] ?? null);
         $browser->request('GET', self::BASE . '/state');
         self::assertNull($this->json($browser)['results'] ?? null);
-
-        foreach ([['act' => 'scene', 'scene' => 'results', 'version' => 0], ['act' => 'go_live', 'version' => 1]] as $click) {
-            $this->post($browser, $click + ['day' => self::DAY]);
-            self::assertResponseIsSuccessful();
-        }
-
-        $results = $this->json($browser)['results'] ?? null;
-        self::assertIsArray($results);
-        self::assertNull($results['round'] ?? null, 'one round that day: nothing to name');
-        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board');
-        $phone = $this->json($browser);
-        self::assertIsArray($results['board']);
-        self::assertSame($phone['rows'], $results['board']['rows']);
-        self::assertIsArray($phone['rows']);
-        self::assertSame([3723], array_column($phone['rows'], 'seconds'));
+        self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_stage'));
     }
 
     /**
-     * The scene Live (venue-parts.md §3 "As built: Live"): the hosts' page suggests Host before the start, Live while a
-     * round runs, Results after it; in Live the preview has the board and the puzzle wall - everybody still solving,
-     * the hosts see them all
+     * The hosts' page suggests Host before the start, Live while a round runs, Results after it - the Broadcast's buttons
+     * (B1); the Stage takes no scene since A0 (venue-parts.md §3 "As built: A0"), so its state carries no wall
      */
-    public function testTheHostsGetTheSuggestedSceneAndLivesWall(): void
+    public function testTheHostsGetTheSuggestedSceneAndTheStageNoWall(): void
     {
         $browser = self::createClient();
         $this->roundInAnHour($browser);
@@ -376,26 +367,12 @@ final class OnlineStageEndpointsTest extends WebTestCase
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
 
-        foreach ([['act' => 'scene', 'scene' => 'live', 'version' => 0], ['act' => 'go_live', 'version' => 1]] as $click) {
-            $this->post($browser, $click + ['day' => self::DAY]);
-            self::assertResponseIsSuccessful();
-        }
-
-        $state = $this->json($browser);
-        self::assertSame('live', $state['scene'] ?? null);
-        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $state['wall'] ?? null, 'who still solves - not who finished');
-        $results = $state['results'] ?? null;
-        self::assertIsArray($results);
-        self::assertIsArray($results['board']);
-
-        // Off air with Live chosen: the phones get nothing of the wall (ApiStageControllerTest), the hosts' preview keeps it -
-        // a host checks Live before going on air (review, 12-21)
-        $this->post($browser, ['act' => 'off_air', 'version' => 2, 'day' => self::DAY]);
+        $this->post($browser, ['act' => 'scene', 'scene' => 'live', 'version' => 0, 'day' => self::DAY]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('scene_retired', $this->json($browser)['error'] ?? null);
+        $this->post($browser, ['act' => 'join', 'version' => 0, 'day' => self::DAY]);
         self::assertResponseIsSuccessful();
-        $offAir = $this->json($browser);
-        self::assertSame('live', $offAir['scene'] ?? null, 'Live still chosen');
-        self::assertFalse($offAir['live'] ?? null);
-        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $offAir['wall'] ?? null, 'Off air: the preview still shows the hosts the puzzle cameras');
+        self::assertSame([], $this->json($browser)['wall'] ?? null, 'the Stage: no puzzle wall');
 
         $this->connection($browser)->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
@@ -404,7 +381,6 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $browser->request('GET', self::BASE . '/state');
         $after = $this->json($browser);
         self::assertSame('results', $after['suggested'] ?? null, 'after the end');
-        self::assertSame([], $after['wall'] ?? null, 'the round over: nobody on the wall');
     }
 
     /**

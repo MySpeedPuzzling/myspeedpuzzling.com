@@ -32,6 +32,14 @@ final readonly class StageSource
     }
 
     /**
+     * A commentator seat of the Broadcast (OnlineBroadcastSeat's id)
+     */
+    public static function seat(string $seatId): self
+    {
+        return new self(StageSourceKind::Seat, strtolower($seatId));
+    }
+
+    /**
      * Null for anything that is not a reference of a known kind with an id - a row written by a later release with a
      * kind this one does not know is skipped, never an error
      */

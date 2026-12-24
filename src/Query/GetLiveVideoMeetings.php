@@ -14,7 +14,9 @@ use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 
 /**
  * The meetings at RealtimeKit whose people have to go (docs/features/online-competitions/venue.md §2.8) - only
- * those of the app we are configured with: we cannot reach another one's.
+ * those of the app we are configured with: we cannot reach another one's. A day's public stage meeting
+ * (`stage:{competitionId}:{day}`, LiveVideoScope::stage()) is an event's room like its halls: it carries the event's id,
+ * so it goes with the event's end, its deletion and its series - only a studio is a round's and is followed when moved.
  */
 readonly final class GetLiveVideoMeetings
 {

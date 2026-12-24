@@ -80,7 +80,8 @@ final readonly class StageHostView
             ], $days)),
             'version' => $stage === null ? 0 : $stage->version,
             'stage' => $preview,
-            'live' => $stage !== null && $stage->live,
+            // On air as the pages see it: the Stage's is derived (joined and there), the Broadcast's its Go live (OnlineStageView)
+            'live' => ($preview['live'] ?? false) === true,
             'scene' => $stage?->scene->value,
             'slideId' => $stage?->slide?->id->toString(),
             'started' => $this->stageDays->dayStarted($day),

@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 
@@ -32,10 +33,15 @@ use SpeedPuzzling\Web\Value\StageSource;
  * - `onAir`, `spotlight`, `screen`: **typed source references** (StageSource, jsonb) - the hosts on camera (the first
  *   speaks), the people asked to the stage, whose screen is shared. Only `participant` and `host` are written today;
  * - `version`: the state's number - a click made on an older one is refused (StageRefusal::Outdated);
- * - `changedAt` / `changedBy`: the last change.
+ * - `changedAt` / `changedBy`: the last change;
+ * - `kind` (StageKind, 2026-12-24): `stage` = the Stage (A), where `scene` is not chosen any more and `live` is derived
+ *   (StageOnAir::forStage(); the column stays for the rows from before), or `broadcast` = the Broadcast (B) of the same
+ *   day, its own scene, slide pointer and on-air list over the same slide deck. Every row from before is a `stage`;
+ * - `overlays`: the Broadcast's overlays (name pill, clock, results strip, logo, "Starting soon") - drawn by the program
+ *   page as HTML, never into a video; `{}` = none, never read for a `stage` row.
  */
 #[Entity]
-#[Index(columns: ['competition_id', 'day'])]
+#[Index(columns: ['competition_id', 'day', 'kind'])]
 class OnlineStage
 {
     #[Column(length: 16, enumType: StageScene::class, options: ['default' => 'host'])]
@@ -63,6 +69,10 @@ class OnlineStage
     #[Column(type: Types::INTEGER, options: ['default' => 0])]
     public int $version = 0;
 
+    /** @var array<string, mixed> */
+    #[Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    public array $overlays = [];
+
     #[Column(type: Types::DATETIME_IMMUTABLE)]
     public DateTimeImmutable $changedAt;
 
@@ -86,6 +96,9 @@ class OnlineStage
         #[Column(length: 60, nullable: true)]
         public null|string $label,
         DateTimeImmutable $now,
+        #[Immutable]
+        #[Column(length: 16, enumType: StageKind::class, options: ['default' => 'stage'])]
+        public StageKind $kind = StageKind::Stage,
     ) {
         $this->changedAt = $now;
     }

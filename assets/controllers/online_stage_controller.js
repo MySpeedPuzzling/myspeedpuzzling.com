@@ -25,6 +25,8 @@ import { CallDevicesUi } from '../online/call_devices_ui.js';
 import { hostPerson } from '../online/host_voices.js';
 import { VoiceActivity } from '../online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../online/stage_start.js';
+import { goLiveAct, offAirAct, renderLivePreview, renderScenes, sceneAct, suggestedSceneAct, wallRefs } from '../online/stage_scenes_host.js';
+import { joinPublicRoom } from '../online/stage_public_room.js';
 
 /**
  * The hosts' stage page (docs/features/online-competitions/venue-parts.md §3, templates/online_stage/page.html.twig).
@@ -616,6 +618,13 @@ export default class extends Controller {
             this.renderPreview();
         }));
         this.watchQuality(session.room ?? null);
+        // The public stage meeting beside the hall (S's): nothing joins it yet
+        const publicRoom = joinPublicRoom({ role: 'host', hall: session });
+
+        if (publicRoom !== null) {
+            this.offs.push(() => publicRoom.leave());
+        }
+
         await this.publisher.publish();
         this.syncMicrophone();
         // Published again after a drop: the other pages hear of it now, not with the next beat
@@ -829,24 +838,21 @@ export default class extends Controller {
 
     // ---------------------------------------------------------------- the stage's buttons
 
+    // The Broadcast's scenes, Go live and Off air: stage_scenes_host.js (the Stage has none of them)
     scene(event) {
-        this.act('scene', { scene: event.currentTarget.dataset.onlineStageScene });
+        sceneAct(this, event);
     }
 
     suggestedScene(event) {
-        const scene = event.currentTarget.dataset.suggested;
-
-        if (typeof scene === 'string' && scene !== '') {
-            this.act('scene', { scene });
-        }
+        suggestedSceneAct(this, event);
     }
 
     goLive() {
-        this.act('go_live');
+        goLiveAct(this);
     }
 
     offAir() {
-        this.act('off_air');
+        offAirAct(this);
     }
 
     next() {
@@ -946,33 +952,21 @@ export default class extends Controller {
 
         this.liveBadgeTarget.textContent = this.t(state.live ? 'on_air_badge' : 'off_air_badge');
         this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
-        this.goLiveTarget.hidden = state.live === true;
-        this.offAirTarget.hidden = state.live !== true;
         // Back / Next step through the slides - nothing to step through without one
         const hasSlides = (state.slides ?? []).length > 0;
         this.backTarget.hidden = !hasSlides;
         this.nextTarget.hidden = !hasSlides;
+        const suggesting = renderScenes(this, state);
 
-        for (const button of this.element.querySelectorAll('[data-online-stage-scene]')) {
-            button.setAttribute('aria-pressed', button.dataset.onlineStageScene === state.scene ? 'true' : 'false');
-        }
-
-        // One obvious button for what fits now - hidden while it is on already
-        if (this.hasSuggestTarget) {
-            const suggested = typeof state.suggested === 'string' ? state.suggested : null;
-            this.suggestTarget.hidden = suggested === null || suggested === (state.scene ?? 'host');
-            this.suggestTarget.dataset.suggested = suggested ?? '';
-            this.suggestTarget.textContent = suggested === null ? '' : this.t(`suggest_${suggested}`);
-        }
-
-        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene
+        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene. The
+        // Stage has no Go live (joining is going on air): its next step after the camera is none
         const started = this.isOnAir();
         const step = nextStep({
             cameraStarted: !this.videoValue || !this.hasStartTarget || started || this.leftStage,
-            live: state.live === true,
-            suggesting: this.hasSuggestTarget && !this.suggestTarget.hidden,
+            live: state.live === true || !this.hasGoLiveTarget,
+            suggesting,
         });
-        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.goLiveTarget, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
+        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.hasGoLiveTarget ? this.goLiveTarget : null, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
 
         for (const [name, button] of Object.entries(solid)) {
             button?.classList.toggle('btn-primary', name === step);
@@ -1219,7 +1213,7 @@ export default class extends Controller {
             puzzleSlots: LIVE_PUZZLES_COMPUTER,
         });
         this.previewLineTarget.textContent = !layout.show
-            ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
+            ? this.t(state.live || !this.hasGoLiveTarget ? 'preview_empty' : 'preview_off_air')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
                 // Several rounds a day: the preview names the one it shows, a phone shows the one of its own link
                 : ((state.stage?.scene === 'results' || isLive) && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
@@ -1433,61 +1427,13 @@ export default class extends Controller {
         return pages.length === 0 ? null : !pages.some((entry) => entry.microphoneState === 'open');
     }
 
-    /**
-     * The Live scene as a computer shows it: the hosts' cameras, the puzzle cameras, the results - the same boxes every
-     * time, only their children change
-     */
+    /** The Live scene (the Broadcast's): stage_scenes_host.js */
     renderLivePreview(layout) {
-        if (this.liveBox === undefined) {
-            this.liveBox = document.createElement('div');
-            this.liveBox.className = 'online-stage-live';
-            this.liveHosts = document.createElement('div');
-            this.liveHosts.className = 'online-stage-live-hosts';
-            this.livePuzzles = document.createElement('div');
-            this.livePuzzles.className = 'online-stage-live-puzzles';
-            this.liveResults = document.createElement('div');
-            this.liveResults.className = 'online-stage-live-results';
-            this.liveBox.append(this.liveHosts, this.livePuzzles, this.liveResults);
-        }
-
-        patchChildren(this.liveHosts, layout.tiles.map((tile) => this.hostTile(tile.video)));
-        patchChildren(this.livePuzzles, layout.puzzles.map((tile) => this.videoOf(tile.video, 'puzzle')));
-        this.liveHosts.hidden = layout.tiles.length === 0;
-        this.livePuzzles.hidden = layout.puzzles.length === 0;
-        this.liveBox.dataset.puzzles = String(layout.puzzles.length);
-        this.releasePuzzles(layout.puzzles.map((tile) => tile.video));
-
-        const rows = this.resultRows();
-        const key = JSON.stringify([this.state.results?.round ?? null, rows]);
-
-        if (this.liveResults.dataset.key !== key) {
-            this.liveResults.dataset.key = key;
-            const title = document.createElement('p');
-            title.className = 'online-stage-results-title';
-            title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
-            this.liveResults.replaceChildren(title, drawStageResults(document, rows, { block: 'online-stage', empty: this.t('no_results') }));
-        }
-
-        this.previewTarget.classList.add('is-live');
-        patchChildren(this.previewTarget, [this.liveBox]);
-        this.drawHostTiles();
+        renderLivePreview(this, layout);
     }
 
-    /** The state's wall with the video ids this page's `people` has for them (an id not known yet is asked for) */
     wallRefs() {
-        this.offPeople ??= this.people.onChange(() => this.renderPreview());
-
-        return (Array.isArray(this.state?.wall) ? this.state.wall : [])
-            .filter((ref) => ref?.kind === 'participant' && typeof ref.id === 'string')
-            .map((ref) => {
-                const person = this.people.personById(ref.id.toLowerCase());
-
-                if (person === null) {
-                    this.people.missedId(ref.id.toLowerCase());
-                }
-
-                return { kind: 'participant', video: person?.video ?? null };
-            });
+        return wallRefs(this);
     }
 
     /** Puzzle cameras no longer in the grid: unsubscribed, never kept for later (a rotating grid would pile them up) */

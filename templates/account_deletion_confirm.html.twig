@@ -8,25 +8,25 @@
         <div class="col-lg-7 col-md-8">
             <h1 class="h2">{{ 'account_deletion.confirm.headline'|trans }}</h1>
 
-            <p>{{ 'account_deletion.confirm.intro'|trans }}</p>
-
-            <div class="alert alert-danger" role="alert">
-                <i class="bi bi-exclamation-triangle me-2"></i>
-                {{ 'account_deletion.confirm.warning'|trans({
-                    '%email%': account_email,
-                    '%player%': player_display_name(player_name, player_code) ?? account_email,
-                }) }}
-            </div>
-
             {% if signed_in_as|default(null) %}
                 {# Signed in to another account, Continue given (ConfirmAccountDeletionController): that one stays #}
-                <div class="alert alert-info" role="alert" data-testid="account-deletion-other-account-notice">
-                    <i class="bi bi-info-circle me-2"></i>
-                    {{ 'account_deletion.confirm.switch_notice'|trans({'%current%': signed_in_as, '%target%': account_email}) }}
-                </div>
+                {{ include('_status_line.html.twig', {
+                    icon: 'bi-person',
+                    text: 'account_deletion.confirm.switch_notice'|trans({'%current%': signed_in_as, '%target%': account_email}),
+                    testid: 'account-deletion-other-account-notice',
+                }, with_context = false) }}
             {% endif %}
 
-            {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription|default(null)}) }}
+            <p>{{ 'account_deletion.confirm.intro'|trans }}</p>
+
+            {{ include('_notice.html.twig', {
+                kind: 'problem',
+                text: 'account_deletion.confirm.warning'|trans({
+                    '%email%': account_email,
+                    '%player%': player_display_name(player_name, player_code) ?? account_email,
+                }),
+                testid: 'account-deletion-warning',
+            }, with_context = false) }}
 
             {% if summary is not null and not summary.isEmpty %}
                 {# The concrete stakes: what exactly disappears with the account #}
@@ -86,6 +86,13 @@
             <form method="post" action="{{ path('confirm_account_deletion', {token: token}) }}" {% if is_web() %}data-turbo="false"{% else %}data-turbo-action="replace"{% endif %}>
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ConfirmAccountDeletionController::CSRF_TOKEN_ID')) }}" />
 
+                {# The last thing to do before the button, so it stands right above it #}
+                {% if living_store_subscription|default(null) is not null %}
+                    <div class="mb-3">
+                        {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription, inside: true}, with_context = false) }}
+                    </div>
+                {% endif %}
+
                 {{ include('form/_choice.html.twig', {
                     id: 'confirm-account-deletion',
                     name: 'confirm',
@@ -95,7 +102,7 @@
                 }, with_context: false) }}
 
                 <div class="d-flex gap-2 flex-wrap align-items-center">
-                    <button type="submit" class="btn btn-danger">
+                    <button type="submit" class="btn btn-danger text-wrap">
                         <i class="bi bi-trash me-1"></i>{{ 'account_deletion.confirm.submit'|trans }}
                     </button>
                     <a class="btn btn-link" href="{{ path('homepage') }}">{{ 'account_deletion.confirm.cancel'|trans }}</a>

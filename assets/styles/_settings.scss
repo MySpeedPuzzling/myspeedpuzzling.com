@@ -991,6 +991,8 @@ html.native-keyboard-up .set-save.is-stuck {
 .ns-android {
     .ns-lead {
         margin-bottom: .25rem;
+
+        + .notice { margin-top: .75rem; }
     }
 
     .ns-section-lead {

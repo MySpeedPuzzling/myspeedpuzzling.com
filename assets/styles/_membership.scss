@@ -70,12 +70,14 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 .membership-offer {
   > .card-body {
     display: grid;
+    // Never wider than the card: a price or a German button keeps its line and would push the rows over the edge
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding: 1.25rem;
   }
 
   // the old partials bring their own bottom margins - the grid gap spaces the card now
-  .free-trial-offer, .alert, h2, h4 { margin-bottom: 0 !important; }
+  .free-trial-offer, .status-line, .notice.is-inside, h2, h4 { margin-top: 0; margin-bottom: 0 !important; }
 }
 
 .free-trial-offer {
@@ -84,6 +86,8 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   background: linear-gradient(180deg, rgba($primary, .09), $white 85%) !important;
 
   h4 { font-size: 1.3125rem; }
+
+  .btn { max-width: 100%; white-space: normal; }
 }
 
 .membership-status {
@@ -115,33 +119,25 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   &--wait { background: $gray-200; color: $gray-600; }
 }
 
-.membership-facts {
-  margin: 0;
-  border: 1px solid $gray-300;
-  border-radius: .75rem;
+// The plan and its button; on a phone the button wraps under the words
+.membership-plan-switch {
+  row-gap: .625rem;
 
-  > div {
-    display: flex;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: .6875rem .875rem;
-  }
-
-  > div + div { border-top: 1px solid $gray-300; }
-
-  dt { font-weight: $font-weight-normal; color: $gray-600; }
-  dd { margin: 0; font-weight: $font-weight-medium; color: $headings-color; text-align: right; }
+  + p { margin-top: .625rem !important; }
 }
 
 // ---------- plan picker ----------
 .membership-plans {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .75rem;
 }
 
 .membership-plan-options {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .625rem;
+  min-width: 0; // a fieldset is never narrower than its content otherwise
   margin: 0;
   padding: 0;
   border: 0;
@@ -150,8 +146,9 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 .membership-plan {
   position: relative;
   display: flex;
+  flex-wrap: wrap; // the price takes its own line before a word of the name would break (320 px)
   align-items: center;
-  gap: .875rem;
+  gap: .375rem .875rem;
   padding: .875rem 1rem;
   border: 1.5px solid $gray-300;
   border-radius: .75rem;
@@ -199,6 +196,8 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 }
 
 .membership-plan-name {
+  flex: 1 1 5.5rem;
+  min-width: 0;
   font-weight: $font-weight-medium;
   color: $headings-color;
 }
@@ -226,12 +225,8 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 .store-paywall {
   .membership-plan[hidden], .membership-plan-note[hidden], .label-pill[hidden] { display: none; }
 
-  .membership-plan-options { min-width: 0; }
-
   // Name + note keep the width: the price is two short lines, the trial line a full-width row under them
-  .membership-plan { flex-wrap: wrap; row-gap: .375rem; }
-
-  .membership-plan-name { flex: 1 1 0; min-width: 0; }
+  .membership-plan-name { flex-basis: 0; }
 
   // The billed amount is the most prominent price (Apple 3.1.2, Google's subscription policy)
   .membership-plan-price { white-space: normal; }

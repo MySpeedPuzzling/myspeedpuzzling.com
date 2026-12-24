@@ -34,17 +34,7 @@
             </div>
         </div>
     {% elseif logged_user.profile.referralProgramSuspended %}
-        <div class="row">
-            <div class="col-lg-7">
-                <div class="alert alert-warning d-flex align-items-start gap-3">
-                    <i class="ci-close-circle fs-3 flex-shrink-0"></i>
-                    <div>
-                        <strong>{{ 'referral.dashboard.suspended_title'|trans }}</strong>
-                        <p class="mb-0 mt-1">{{ 'referral.dashboard.suspended_description'|trans }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+        {{ include('_notice.html.twig', {kind: 'problem', title: 'referral.dashboard.suspended_title'|trans, text: 'referral.dashboard.suspended_description'|trans, testid: 'referral-suspended'}, with_context = false) }}
     {% else %}
         <div class="row gy-3">
             <div class="col-lg-7">
@@ -85,10 +75,7 @@
                             </div>
                         </div>
 
-                        <div class="alert alert-info small mt-3 mb-0 d-flex align-items-start gap-2">
-                            <i class="bi bi-info-circle flex-shrink-0 mt-1"></i>
-                            <span>{{ 'referral.dashboard.code_change_warning'|trans }}</span>
-                        </div>
+                        <p class="text-muted small mt-3 mb-0">{{ 'referral.dashboard.code_change_warning'|trans }}</p>
                     </div>
                 </div>
 

@@ -1,0 +1,39 @@
+{#
+    The one notice of the membership page (MembershipNotice::choose()): the web and both apps.
+
+    `notice`      null|MembershipNotice
+    `in_app`      the apps get the words only - managing the subscription is the card's button, and nothing new about
+                  buying. A store other than the app's own is never named there (App Store 2.3.10).
+#}
+{% if notice is not null %}
+    {% set look = {
+        payment_problem: {kind: 'problem', testid: 'store-payment-problem'},
+        second_subscription: {kind: 'problem', testid: 'store-notice-second'},
+        discount_not_allowed: {kind: 'problem', testid: 'store-notice-discount'},
+        purchase_pending: {kind: 'waiting', testid: 'store-notice-pending'},
+    }[notice.kind.value] %}
+    {% if notice.kind.value == 'payment_problem' %}
+        {% set text = (in_app ? 'native_app.membership.store_payment_problem' : 'membership.store.payment_problem')|trans({'%store%': notice.store.brandName}) %}
+    {% elseif notice.kind.value == 'second_subscription' %}
+        {% set text = ('native_app.membership.second_subscription_' ~ (notice.store.value ?? 'elsewhere'))|trans %}
+    {% elseif notice.kind.value == 'discount_not_allowed' %}
+        {% set text = ('native_app.paywall.result.discount_not_allowed_' ~ notice.store.value)|trans %}
+    {% else %}
+        {% set text = 'native_app.membership.store_pending'|trans %}
+    {% endif %}
+
+    {% embed '_notice.html.twig' with {
+        kind: look.kind,
+        testid: look.testid,
+        text: text,
+        store: not in_app and notice.leadsToStore ? notice.store : null,
+    } only %}
+        {% block actions %}
+            {% if store %}
+                <a class="btn btn-outline-secondary" href="{{ store.managementUrl }}" target="_blank" rel="noopener" data-testid="membership-store-manage">
+                    {{ include('_outside_label.html.twig', {label: 'membership.store.manage_button'|trans({'%store%': store.brandName})}, with_context = false) }}
+                </a>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endif %}

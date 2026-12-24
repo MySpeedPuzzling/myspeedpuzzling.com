@@ -53,6 +53,7 @@ final class StorePaywallScriptTest extends TestCase
         $did = $this->paywall($store, null, [self::product($store, null)]);
 
         self::assertSame(['span:€6.00', 'span:/ month'], $did['plans'][0]);
+        self::assertSame(['warning:No connection'], $did['messages'], 'what went wrong, in the notice of its tone');
         self::assertIsArray($did['purchase']);
         self::assertSame($store === StoreKind::AppStore ? 'com.myspeedpuzzling.membership.monthly' : 'membership', $did['purchase']['productId']);
     }
@@ -98,7 +99,7 @@ final class StorePaywallScriptTest extends TestCase
 
     /**
      * @param list<array<string, null|string>> $products
-     * @return array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>}
+     * @return array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>, messages: list<string>}
      */
     private function paywall(StoreKind $store, null|int $percent, array $products, bool $blocked = false): array
     {
@@ -113,7 +114,7 @@ final class StorePaywallScriptTest extends TestCase
         ]));
         $process->mustRun();
 
-        /** @var array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>} $did */
+        /** @var array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>, messages: list<string>} $did */
         $did = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $did;

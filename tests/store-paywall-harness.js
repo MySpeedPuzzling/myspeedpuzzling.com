@@ -49,13 +49,19 @@ const plan = (key) => {
     };
 };
 
+const message = (tone) => {
+    const words = element();
+
+    return { ...element(), dataset: { tone }, hidden: true, words, querySelector: () => words };
+};
+
 const controller = new Controller();
 const buyButton = element();
 Object.assign(controller, {
     storeValue: input.store, productsValue: input.catalogue, blockedValue: input.blocked, trialEligibleValue: false,
-    accountTokenValue: 'token', messagesValue: { price_per_month: '%price% / month', price_per_year: '%price% / year', standard_price: 'Standard price:' },
+    accountTokenValue: 'token', messagesValue: { price_per_month: '%price% / month', price_per_year: '%price% / year', error_network: 'No connection', standard_price: 'Standard price:' },
     planTargets: [plan('monthly'), plan('yearly')], hasPlanTarget: true, buyButtonTargets: [buyButton],
-    restoreButtonTargets: [], messageTarget: element(), hasMessageTarget: true, hasRetryTarget: false, hasTrialBoxTarget: false,
+    restoreButtonTargets: [], messageTargets: ['warning', 'info', 'success'].map(message), hasMessageTarget: true, hasRetryTarget: false, hasTrialBoxTarget: false,
     hasTrialDividerTarget: false, hasChooseHeadingTarget: false, hasSubscribeLabelTarget: false, hasRestoreButtonTarget: false,
 });
 
@@ -66,10 +72,14 @@ Object.assign(controller, {
 
     const request = controller.sent.find((message) => message.event === 'purchase');
 
+    // The store could not be reached
+    if (request) controller.callbacks.purchase({ data: { status: 'failed', code: 'network' } });
+
     process.stdout.write(JSON.stringify({
         plans: controller.planTargets.map((target) => (target.hidden ? null : target.price.children.map((child) => `${child.tag}:${child.textContent}`))),
         buyDisabled: buyButton.disabled && !request,
         purchase: request ? request.data : null,
+        messages: controller.messageTargets.filter((target) => !target.hidden).map((target) => `${target.dataset.tone}:${target.words.textContent}`),
     }));
     process.exit(0);
 })();

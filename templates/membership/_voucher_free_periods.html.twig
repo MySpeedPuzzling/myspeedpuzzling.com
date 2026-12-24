@@ -10,7 +10,7 @@
 {% set current_period_ahead = is_renewing and not first_period.hasStarted(now) %}
 {% set active_until = membership.activeUntil(now) ?? (periods|last).endsAt %}
 
-<div class="rounded-3 bg-faded-success p-3 {{ last|default(false) ? 'mb-0' : 'mb-3' }}">
+<div class="{{ last|default(false) ? 'mb-0' : 'mb-3' }}">
     <h2 class="h6 d-flex align-items-center mb-2">
         <i class="ci-gift fs-5 text-success me-2"></i>
         {{ 'membership.voucher.title'|trans }}
@@ -36,7 +36,7 @@
     <ul class="list-unstyled mb-0">
         {% if current_period_ahead %}
             <li class="d-flex align-items-start mb-2">
-                <span class="rounded-circle bg-white d-flex align-items-center justify-content-center flex-shrink-0 me-3" style="width: 32px; height: 32px;">
+                <span class="rounded-circle bg-secondary d-flex align-items-center justify-content-center flex-shrink-0 me-3" style="width: 32px; height: 32px;">
                     <i class="ci-card"></i>
                 </span>
                 <div>
@@ -67,8 +67,8 @@
         {% endfor %}
 
         <li class="d-flex align-items-start">
-            <span class="rounded-circle bg-white d-flex align-items-center justify-content-center flex-shrink-0 me-3" style="width: 32px; height: 32px;">
-                <i class="ci-calendar"></i>
+            <span class="rounded-circle bg-secondary d-flex align-items-center justify-content-center flex-shrink-0 me-3" style="width: 32px; height: 32px;">
+                {{ own_icon('cal', 'line', 'bi') }}
             </span>
             <div>
                 {% if is_renewing %}

@@ -2016,6 +2016,13 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   off air** (`me.onAir` = on air and the broadcast live): the microphone muted, the camera held - not even published
   (`HostPublisher.hold()`, the own preview keeps it); off air the seat sees the calm frame and hears nobody, like the
   program. Removed or off: camera and microphone stop, "This commentator seat is closed".
+- **The program's tiles** (`online_program.scss`): the cameras beside the main picture - seats on air, a second host - are a
+  row of real tiles under it, 384×216 in the 1920 stream (192×108 in the 960×540 layout), each with its whole name
+  (wrapped, never "…"); the speaker's name and the results stand above the row (`has-tiles`, `ProgramPicture.markTiles()`),
+  never over a tile. The frame is measured border-box like the site's pages. **The seat's page shows the program's own
+  960×540 picture scaled to its box** (`scaleToBox()`, `--online-seat-scale`), the program's font faces
+  (`online_program/_font_faces.html.twig`) and the browser's 100 % root size (`online-seat-root`): the same composition as
+  the stream at every width.
 - **Commentators alone** (nobody of the Stage on air): the Host scene shows the seats (the first one speaks) instead of
   the break it falls back to without a host (`OnlineStageView`, Broadcast only). A seat on air that has not joined is an
   empty tile with its name - the director takes it off air. The seat's page draws its own camera from the track itself

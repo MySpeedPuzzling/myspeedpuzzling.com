@@ -131,6 +131,10 @@ export class ProgramPicture {
         this.layout = layout;
         this.line = !layout.show ? '' : (stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down') : ''));
 
+        if (!layout.show || layout.main.kind === 'live') {
+            this.markTiles(false);
+        }
+
         if (!layout.show) {
             this.previewTarget.replaceChildren();
             this.releasePuzzles([]);
@@ -177,8 +181,14 @@ export class ProgramPicture {
 
         patchChildren(this.tilesBox, layout.tiles.map((tile) => this.hostTile(tile.video)));
         patchChildren(this.previewTarget, [this.mainBox, this.tilesBox]);
+        this.markTiles(layout.tiles.length > 0);
         this.drawHostTiles();
         this.onDrawn(layout);
+    }
+
+    /** The frame knows a row of tiles is under the picture: the program's overlays stand above it (online_program.scss) */
+    markTiles(has) {
+        this.previewTarget.parentElement?.classList.toggle('has-tiles', has);
     }
 
     buildMain(main, kind, results, personName) {

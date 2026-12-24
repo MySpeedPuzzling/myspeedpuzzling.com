@@ -5,7 +5,7 @@
     Variables: locale, competition_name, label, video, urls (state, people, key), csrf (a host's own seat), topics.
 #}
 <!doctype html>
-<html lang="{{ locale }}">
+<html lang="{{ locale }}" class="online-seat-root">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,8 @@
     {# A link's token is in the address: its requests tell only our own site where they come from #}
     <meta name="referrer" content="same-origin">
     <title>{{ competition_name }} · {{ 'online_broadcast.seats.page_title'|trans }}</title>
+    {# The program's font: its words wrap as in the stream #}
+    <style>{{ include('online_program/_font_faces.html.twig') }}</style>
     {{ encore_entry_link_tags('app') }}
     {{ encore_entry_link_tags('online_program') }}
     {{ encore_entry_script_tags('online_program') }}
@@ -33,9 +35,12 @@
         </header>
 
         <div class="online-seat-picture mb-3" data-seat-picture>
-            <div class="online-broadcast-frame online-program-frame online-seat-frame">
-                <div class="online-stage-preview" data-program-picture></div>
-                <div class="online-broadcast-overlays" data-program-overlays aria-hidden="true"></div>
+            {#- The program's own 960×540 picture, scaled to the box (seat_page.js): what the stream shows, at every width #}
+            <div class="online-seat-scaler">
+                <div class="online-broadcast-frame online-program-frame online-seat-frame">
+                    <div class="online-stage-preview" data-program-picture></div>
+                    <div class="online-broadcast-overlays" data-program-overlays aria-hidden="true"></div>
+                </div>
             </div>
         </div>
         <div data-program-sounds hidden></div>

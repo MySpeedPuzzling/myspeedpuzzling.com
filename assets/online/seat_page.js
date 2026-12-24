@@ -9,10 +9,14 @@
  *   state's `voices` anyway.
  * - **Hears** the program's voices but its own (the server leaves it out); off air, like the program, nobody.
  * - Removed, or "Broadcast" turned off: the camera and microphone stop, the page says so (`data-seat-gone`).
+ * - The picture is the program's own 960×540 layout scaled to the page (scaleToBox()): the same composition as OBS.
  */
 
 import { ProgramPage } from './program_page.js';
 import { HostPublisher } from './host_publisher.js';
+
+// The width the program's picture is laid out at (online_program.scss .online-program-scaler)
+const PROGRAM_WIDTH = 960;
 
 export class SeatPage {
     /**
@@ -55,12 +59,27 @@ export class SeatPage {
             // Its own camera on its own page from the track itself (the room never sends a page its own)
             ownTrack: (identity, kind) => (kind === 'camera' && identity === this.state?.me?.video && this.publisher.cameraIsOn() ? this.publisher.track('camera') : null),
         });
+        this.scaleToBox();
         this.on('[data-seat-join]', () => this.join());
         this.on('[data-seat-mute]', () => this.toggleMute());
         this.on('[data-seat-camera]', () => this.toggleCamera());
         this.on('[data-seat-leave]', () => this.leave());
         this.program.start();
         this.render();
+    }
+
+    /** The program's 960×540 picture scaled to its box (online_program.scss): the stream's composition at every width */
+    scaleToBox() {
+        const box = this.root.querySelector('[data-seat-picture]');
+
+        if (box === null || typeof globalThis.ResizeObserver !== 'function') {
+            return;
+        }
+
+        const apply = () => box.style.setProperty('--online-seat-scale', String(box.clientWidth / PROGRAM_WIDTH));
+        this.resizing = new globalThis.ResizeObserver(apply);
+        this.resizing.observe(box);
+        apply();
     }
 
     on(selector, handler) {

@@ -26,6 +26,15 @@
     font-family: $font-family-sans-serif;
 }
 
+// Boxes measured border-box, as Bootstrap's reboot does on the site's pages (the program page has none): the stream, the
+// director's preview and a seat's page lay the same picture out alike - a name wraps the same way on each
+.online-program-frame,
+.online-program-frame *,
+.online-program-frame *::before,
+.online-program-frame *::after {
+    box-sizing: border-box;
+}
+
 // The whole box, not the director's 18rem preview: the picture fills 960×540 (×2), the main picture takes what a row of
 // tiles under it leaves, and nothing ever scrolls in a stream
 .online-program-frame,
@@ -64,6 +73,50 @@
     display: none;
 }
 
+// The cameras beside the main picture (commentator seats, a second host): a row of real tiles under it - 192×108 here,
+// 384×216 in the 1920 stream - each with its whole name, wrapped, never cut. The speaker's name and the results stand
+// above the row (`has-tiles`, broadcast_program.js), never over a tile
+$program-tile-width: 192px;
+$program-tile-height: 108px;
+$program-tile-gap: 6px;
+$program-tiles-row: $program-tile-height + 2 * $program-tile-gap;
+
+.online-program-frame .online-stage-preview-tiles {
+    display: flex;
+    justify-content: center;
+    gap: $program-tile-gap;
+    height: $program-tiles-row;
+    padding: $program-tile-gap;
+}
+
+.online-program-frame .online-stage-preview-tiles:empty {
+    display: none;
+}
+
+.online-program-frame .online-stage-preview-tiles .online-stage-preview-host {
+    flex: 0 0 $program-tile-width;
+    width: $program-tile-width;
+    height: $program-tile-height;
+}
+
+.online-program-frame .online-stage-preview-tiles video {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.online-program-frame .online-stage-preview-host-name {
+    max-width: calc(100% - 0.5rem);
+    line-height: 1.25;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+
+.online-program-frame.has-tiles .online-broadcast-overlay.is-name,
+.online-program-frame.has-tiles .online-broadcast-overlay.is-results {
+    bottom: calc(#{$program-tiles-row} + 0.75rem);
+}
+
 // Nothing of ours in a stream once the link stopped opening
 .online-program[data-gone] .online-program-scaler {
     display: none;
@@ -74,8 +127,15 @@
     visibility: hidden;
 }
 
-// A commentator seat's page (templates/online_broadcast_seat/page.html.twig): the same picture in a 16:9 box as wide as
-// the page allows (at most the director's 960 px), the seat's controls under it - an ordinary page, not a stream
+// A commentator seat's page (templates/online_broadcast_seat/page.html.twig): the program's own 960×540 picture, scaled to
+// a 16:9 box as wide as the page allows (seat_page.js sets `--online-seat-scale`) - the same composition at every width;
+// the seat's controls under it - an ordinary page, not a stream
+// The program page has no site stylesheet, so its rem is the browser's 100 %: the seat page keeps the same, never the
+// site's larger desktop text (app.scss), so the picture's words wrap as in the stream
+html.online-seat-root {
+    font-size: 100%;
+}
+
 .online-seat {
     max-width: 62rem;
 }
@@ -90,9 +150,20 @@
     box-shadow: 0 .125rem .5rem rgba(0, 0, 0, .15);
 }
 
+.online-seat-scaler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 540px;
+    transform: scale(var(--online-seat-scale, 1));
+    transform-origin: 0 0;
+}
+
 .online-seat-frame {
     position: absolute;
     inset: 0;
+    font-family: $font-family-sans-serif;
 }
 
 .online-seat-gone {

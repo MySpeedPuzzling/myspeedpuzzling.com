@@ -15,7 +15,7 @@
 
         {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}
             {{ include('partner_finder/_listing_form.html.twig') }}
-            {{ include('form/_end.html.twig', {main: (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans, cancel: {href: finder_url}}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans, cancel: {href: finder_url}, form: form}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

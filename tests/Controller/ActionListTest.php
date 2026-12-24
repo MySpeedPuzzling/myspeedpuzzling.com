@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
@@ -84,7 +85,8 @@ final class ActionListTest extends WebTestCase
             '/en/sell-swap-list/' . $me => ['.offer-menu' => true, '.page-head' => false],
             '/en/marketplace' => ['.offer-menu' => true],
             '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE => ['.conversation-header' => false, '.conversation-context' => false],
-            '/en/result/' . $result => ['.rc-menu' => true, '.post-more' => false],
+            '/en/result/' . $result => ['.rc-menu' => true],
+            '/en/result/' . PuzzleSolvingTimeFixture::TIME_06 => ['.pr-menu' => false],
             '/en/hub' => ['.hf-menu' => false],
             '/en/puzzle-library/' . $me => ['.library-tile' => false, '.library-rows' => true, '.page-head' => false],
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.page-head' => false, '.collection-selection-bar' => true],

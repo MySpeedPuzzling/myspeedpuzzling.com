@@ -56,7 +56,7 @@ best the lightning.
   other facts have no frame, attempts are "5×".
 - `_leaderboard_time_badges.html.twig` - recent activity, profile results (`_player_solvings`), the result detail. 1st try
   is the first pill of the row - no longer under the date in the time column (`_time_date_line.html.twig` is the date
-  only). The profile's rank (`_rank_chip.html.twig` with `as_fact: true`) and prediction go in through `facts`, after
+  only). The profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts`, after
   the pills.
 - Relax / relay in the time slot of recent activity, profile results and the pair/team page; Relax's ×N and the camera
   in "Solved in relax mode".

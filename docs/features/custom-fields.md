@@ -160,7 +160,7 @@ Only the owner ever reads their fields and values. That is not a rule of each pa
   - **Templates:** every template whose Twig code (comments and quoted texts aside) names the values - the item's
     `customValues`, `custom_values`, a `.values` read, `my_field_value_text()`, `.filledOn`, the variables
     `my_fields` / `own_field_values` - is the feature's own (`templates/my_fields/`) or listed with its reason: the
-    collection item's edit form, the result detail's body, the add form's one include.
+    collection item's edit form, the result detail's body and attempt, the add form's one include.
   - **No wholesale read of `collection_item`:** in `src/Query` and `src/Services`, a file that names the table may
     not select it with a wildcard (`ci.*`, `SELECT * FROM collection_item`) or as a whole row (`to_jsonb(ci)`,
     `row_to_json(…)`) - that would carry `custom_values` without naming it. None does; an exception would be listed.
@@ -323,7 +323,7 @@ Saved from the modal, the answer depends on what is under it - the link says so 
   frame - the detail comes back into the modal and its block shows the new values. Cancel goes back to the detail.
 - As a full page: a redirect to the result with a flash.
 
-The block's button on the result is a 44 px target; it exists only for a player with fields, so nobody else's rows
+The block's link on the result ("Edit", "Fill in", behind the values) is a 44 px target; it exists only for a player with fields, so nobody else's rows
 grow.
 
 ## Selected options

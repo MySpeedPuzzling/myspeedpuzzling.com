@@ -56,20 +56,23 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringStartsWith('<turbo-frame id="modal-frame">', trim($content));
         self::assertStringNotContainsString('<html', $content);
-        self::assertSame('modal-lg', $crawler->filter('[data-modal-size]')->attr('data-modal-size'));
+        // Its widths are its own (_puzzle-result.scss): two columns only when there is a list of attempts
+        self::assertSame('', $crawler->filter('[data-modal-size]')->attr('data-modal-size'));
+        self::assertCount(1, $crawler->filter('[data-modal-size].pr-view--several'));
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
 
         // Every link out of the result leaves the modal
         $profileLink = $crawler->filter('a[href="/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '"]');
         self::assertSame('_top', $profileLink->attr('data-turbo-frame'));
 
-        // Pinned header with the puzzle, the player and the best time; a sheet on phones; back closes it
+        // The puzzle and the player stay while the rest scrolls, as high as its content; back closes it
         $root = $crawler->filter('[data-modal-size]');
-        foreach (['data-modal-scrollable', 'data-modal-sheet', 'data-modal-history'] as $attribute) {
+        foreach (['data-modal-scrollable', 'data-modal-history'] as $attribute) {
             self::assertNotNull($root->attr($attribute), $attribute);
         }
-        self::assertCount(1, $crawler->filter('.modal-header .pr-puzzle'));
-        self::assertCount(1, $crawler->filter('.modal-header .pr-best-time'));
+        self::assertCount(1, $crawler->filter('.modal-body .pr-puzzle'));
+        self::assertNull($root->attr('data-modal-sheet'));
+        self::assertCount(1, $crawler->filter('.modal-body .pr-best-time'));
     }
 
     public function testSoloShowsOnlyThatPlayersAttemptsWithStanding(): void
@@ -84,20 +87,27 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertCount(4, $attempts);
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $crawler->text());
 
-        // Newest first: yesterday's 40:00 is 11:40 slower than the previous attempt and the best
+        // Newest first: yesterday's 40:00 is 11:40 slower than the attempt before it
         self::assertSame('true', $attempts->eq(0)->attr('aria-current'));
         self::assertStringContainsString('00:40:00', $attempts->eq(0)->text());
-        self::assertStringContainsString('+11:40', $attempts->eq(0)->filter('.text-danger')->first()->text());
+        self::assertSame('11:40 slower', $attempts->eq(0)->filter('.pr-delta.is-slower')->text());
         // The best: 28:20, 3:20 faster than the attempt before it
-        self::assertCount(1, OwnIconFinder::find($attempts->eq(1)->filter('[role="img"][aria-label="Personal best"]'), 'best'));
-        self::assertStringContainsString('-03:20', $attempts->eq(1)->filter('.text-success')->text());
+        self::assertCount(1, OwnIconFinder::find($attempts->eq(1)->filter('.pr-best-mark[title="Personal best"]'), 'best'));
+        self::assertSame('3:20 faster', $attempts->eq(1)->filter('.pr-delta.is-faster')->text());
+        self::assertCount(0, $attempts->eq(3)->filter('.pr-delta'), 'Nothing before the first one');
+        self::assertSame('4 attempts', $crawler->filter('.pr-attempts-head h2')->text());
 
         // Leaderboard for a guest: 22:30, 28:20, 33:20, 35:00
         $text = $crawler->text();
         self::assertStringContainsString('00:28:20', $text);
         self::assertStringContainsString('#2 of 4', $text);
-        self::assertStringContainsString('+05:50', OwnIconFinder::find($crawler, 'crown')->closest('span')?->text() ?? '');
-        self::assertCount(0, $crawler->filter('.bi-arrow-up'), 'The next faster time is the leader');
+        // The next faster time is the fastest: said once, as the place above
+        self::assertSame('5:50 to place 1', $crawler->filter('[data-testid="result-gaps"]')->text());
+        // The share and its line only from ten places on
+        self::assertSame('Place', $crawler->filter('[data-testid="result-place"] .pr-figure-label')->text());
+        self::assertCount(0, $crawler->filter('.pr-scale'));
+        // One sentence, against the first time
+        self::assertStringEndsWith('faster than the first time', $crawler->filter('[data-testid="result-sentence"]')->text());
     }
 
     public function testNextFasterGapWhenItIsNotTheLeader(): void
@@ -108,8 +118,9 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $this->modal($browser, $timeId);
 
         self::assertStringContainsString('#3 of 4', $crawler->text());
-        self::assertStringContainsString('+10:50', OwnIconFinder::find($crawler, 'crown')->closest('span')?->text() ?? '');
-        self::assertStringContainsString('+05:00', $crawler->filter('.bi-arrow-up')->closest('span')?->text() ?? '');
+        // Slower half: only the next place, never how far the fastest is
+        self::assertSame('5:00 to place 2', $crawler->filter('[data-testid="result-gaps"]')->text());
+        self::assertStringNotContainsString('10:50', $crawler->text());
     }
 
     public function testPairShowsOnlyThatExactPair(): void
@@ -133,7 +144,11 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $this->modal($browser, $otherPairTime);
         self::assertCount(1, $crawler->filter('li.pr-attempt'));
         self::assertStringContainsString('#2 of 2', $crawler->text());
-        self::assertStringContainsString('+35:00', OwnIconFinder::find($crawler, 'crown')->closest('span')?->text() ?? '');
+        self::assertSame('35:00 to place 1', $crawler->filter('[data-testid="result-gaps"]')->text());
+        // One attempt: no list, the applause is a button with its word
+        self::assertCount(0, $crawler->filter('.pr-attempts-head'));
+        self::assertCount(0, $crawler->filter('.pr-view--several'));
+        self::assertCount(1, $crawler->filter('li.pr-attempt.is-only .pr-applaud'));
     }
 
     public function testPrivatePlayerIsNotFoundForStrangersButShownToTheOwnerAndTheFriend(): void
@@ -221,7 +236,9 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->modal($browser, $timeId);
         self::assertCount(4, $crawler->filter('li.pr-attempt'));
-        self::assertCount(4, $crawler->filter('a[href*="/edit-time/"][data-turbo-frame="modal-frame"]'));
+        // The Photo button is a link to the form too, for a browser without JavaScript
+        self::assertCount(4, $crawler->filter('a[href*="/edit-time/"][data-turbo-frame="modal-frame"]:not(.pr-photo-button)'));
+        self::assertCount(1, $crawler->filter('a.pr-photo-button[href*="/edit-time/"]'));
         self::assertStringContainsString('Verification needed', $crawler->text());
     }
 

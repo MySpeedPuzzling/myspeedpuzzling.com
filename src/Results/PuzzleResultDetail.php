@@ -75,6 +75,11 @@ readonly final class PuzzleResultDetail
         ));
     }
 
+    public function headline(): PuzzleResultHeadline
+    {
+        return PuzzleResultHeadline::of($this);
+    }
+
     public function withStanding(null|PuzzleResultStanding $standing): self
     {
         return new self(

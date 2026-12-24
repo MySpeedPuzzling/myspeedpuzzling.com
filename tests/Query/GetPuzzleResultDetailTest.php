@@ -47,11 +47,8 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         [$newest, $middle, $oldest] = $result->attempts;
         self::assertTrue($newest->isBest);
         self::assertSame(-200, $newest->deltaToPrevious);
-        self::assertNull($newest->gapToBest);
         self::assertSame(-300, $middle->deltaToPrevious);
-        self::assertSame(200, $middle->gapToBest);
         self::assertNull($oldest->deltaToPrevious);
-        self::assertSame(500, $oldest->gapToBest);
     }
 
     public function testSoloStandingForAGuest(): void
@@ -104,7 +101,6 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         $relax = array_values(array_filter($result->attempts, static fn (PuzzleResultAttempt $attempt): bool => $attempt->time === null));
         self::assertCount(1, $relax);
         self::assertNull($relax[0]->deltaToPrevious);
-        self::assertNull($relax[0]->gapToBest);
     }
 
     public function testSuspiciousTimesAreListedForEverybodyButNeverTheBest(): void
@@ -138,9 +134,7 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         self::assertTrue($waiting->suspicious);
         self::assertFalse($waiting->isBest);
         self::assertNull($waiting->deltaToPrevious);
-        self::assertNull($waiting->gapToBest);
         self::assertNull($oldest->deltaToPrevious);
-        self::assertSame(500, $oldest->gapToBest);
     }
 
     public function testPairAttemptsAndStanding(): void

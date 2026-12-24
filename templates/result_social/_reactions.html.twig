@@ -13,6 +13,7 @@
         result whose owner is not named to the viewer ("Applaud")
       - return_url (string): where a guest's sign-in returns - the caller's page, never a feed fragment (default: this
         request's URI)
+    The word "Applaud" beside the hands shows only where they are a button (.pr-applaud, one attempt on the result detail).
     The count slot is reserved even at 0 (CSS), so the hands never move under the finger when a count appears. Own result
     with no applause: nothing.
     The classes rx-<time id> + rx-inline/rx-sheet are the react answer's morph targets (_react.stream); the answer gets
@@ -38,10 +39,10 @@
     {%- if mode == 'react' -%}
         <button type="button" class="rx-glyph rx-clap{{ counts.applauded ? ' is-on' }}" aria-pressed="{{ counts.applauded ? 'true' : 'false' }}"
                 aria-label="{{ label }}" title="{{ label }}"
-                data-action="reactions#toggle" data-kind="applause">{{ include('_applause_icon.html.twig') }}</button>
+                data-action="reactions#toggle" data-kind="applause">{{ include('_applause_icon.html.twig') }}{% if inline %}<span class="rx-word" aria-hidden="true">{{ 'reactions.applaud'|trans }}</span>{% endif %}</button>
     {%- elseif mode == 'guest' -%}
         <a class="rx-glyph rx-clap" href="{{ path('login', {return: return_url}) }}" rel="nofollow" data-turbo-frame="_top"
-           aria-label="{{ 'reactions.sign_in'|trans }}" title="{{ 'reactions.sign_in'|trans }}">{{ include('_applause_icon.html.twig') }}</a>
+           aria-label="{{ 'reactions.sign_in'|trans }}" title="{{ 'reactions.sign_in'|trans }}">{{ include('_applause_icon.html.twig') }}{% if inline %}<span class="rx-word" aria-hidden="true">{{ 'reactions.applaud'|trans }}</span>{% endif %}</a>
     {%- else -%}
         <span class="rx-glyph rx-clap is-static" aria-hidden="true">{{ include('_applause_icon.html.twig') }}</span>
     {%- endif -%}

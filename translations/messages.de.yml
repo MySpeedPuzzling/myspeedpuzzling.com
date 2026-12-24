@@ -11514,19 +11514,33 @@ progression_hub:
         title: "Was ist was?"
 
 puzzle_result:
-    attempt_number: "Versuch Nr. %number%"
     best_time: "Bestzeit"
-    change_to_previous: "Veränderung gegenüber dem vorherigen Versuch"
     chart:
         fastest: "Schnellste"
         median: "Median"
     close: "Schließen"
     finished_photo: "Foto des fertigen Puzzles"
-    gap_to_best: "Rückstand auf die persönliche Bestzeit"
     meta_title: "Ergebnisse bei %puzzle%"
     personal_best: "Persönliche Bestzeit"
     team_page: "Team-Seite"
-    title: "Ergebnisse bei diesem Puzzle"
+    time: "Zeit"
+    place: "Platz"
+    to_place: "%time% bis Platz %place%"
+    to_fastest: "%time% bis zur schnellsten Zeit"
+    sentence:
+        faster_than_first: "<b>%time% schneller</b> als beim ersten Mal"
+        faster_than_median: "<b>%time% schneller</b> als der Median (%median%)"
+        first_time: "<b>Die erste Zeit steht.</b> Nächstes Mal gibt es eine zu schlagen!"
+        first_time_of_others: "<b>Die erste Zeit steht.</b>"
+    attempts: "1 Versuch|%count% Versuche"
+    compared: "verglichen mit dem davor"
+    best: "Bestzeit"
+    delta:
+        faster: "%time% schneller"
+        slower: "%time% langsamer"
+        same: "gleiche Zeit"
+    photo: "Foto"
+    photo_added: "Zu deinem Ergebnis hinzugefügt."
 
 recap_progress:
     achievement:
@@ -14147,7 +14161,7 @@ msp_rating:
       more: "und 1 weiteres Ergebnis|und %count% weitere Ergebnisse"
 
 rank_share:
-    fastest: "Bestzeit"
+    fastest: "schnellste Zeit"
 
 feature_request_emails:
     all: "Alle Funktionsvorschläge"
@@ -23103,6 +23117,7 @@ gift_voucher:
             question: "Kann ich mein Geld zurückbekommen?"
             answer: "Ein noch nicht eingelöster Gutschein kann erstattet werden - schreib uns einfach. Der Gutschein ist danach ungültig."
 result_comments:
+  on_day: "zum %date%"
   heading: "Kommentare"
   sign_in: "Melde dich an, um Kommentare zu lesen und zu schreiben"
   show_earlier: "1 älteren Kommentar zeigen|%count% ältere Kommentare zeigen"

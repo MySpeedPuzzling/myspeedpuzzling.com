@@ -337,9 +337,8 @@ the reasoning of 2026-09-30.)*
     chip, the result detail's chip, the recap after adding a time - is followed by `_rank_share.html.twig`: a short bar
     (filled with the share of the others behind; not in the "Your best" cell) + "top 14.7 %". `Value\RankShare` is the one rule: rank ÷ total rounded
     **up** (never better than the truth), one decimal, two under 1 % ("top 0.22 %"), #1 = "fastest", nothing below 10 on
-    the list, shown in the bottom half too (the rank next to it says the same - Jan). It replaced "faster than N %" (one
-    percentage per screen). Chips (`_rank_chip.html.twig`) let the share drop under the rank whole on a narrow row; the
-    result detail's best-time column gives way (its gap chips stack) so the rank chip keeps room at 320 px. The other
+    the list, shown in the bottom half too (the rank next to it says the same - Jan), except on the result detail (`PuzzleResultHeadline`). It replaced "faster than N %" (one
+    percentage per screen). Chips (`_rank_chip.html.twig`) let the share drop under the rank whole on a narrow row. The other
     leaderboards' position line (`LeaderboardPosition`, top half only) is unchanged.
   - Next goal: the gap to the nearest of #1, 3, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 above the viewer
     ("… behind the fastest" for #2 and #3).

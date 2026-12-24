@@ -20,6 +20,8 @@ readonly final class PuzzleResultStanding
         public null|int $closestFasterTime,
         // Median of every subject's best time - the median the leaderboard shows above its table
         public int $medianTime,
+        // The place of the closest strictly faster time - with a tie above it is not simply one less
+        public null|int $closestFasterRank,
     ) {
     }
 

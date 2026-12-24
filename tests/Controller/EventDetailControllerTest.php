@@ -109,8 +109,32 @@ final class EventDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextSame('[data-testid="you-were-on-the-list"]', 'You were on the list.');
         $this->assertSelectorNotExists('[data-testid="you-are-going"]');
-        $this->assertSelectorNotExists(sprintf('form[action="/en/leave-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
+        $this->assertSelectorNotExists('#taking-part .btn-delete');
         $this->assertSelectorTextContains(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024), 'Change');
+    }
+
+    /** Linked by mistake, and the list has no free name to change to: "Not me" is the way out */
+    public function testAfterTheEventNotMeTakesSomebodyOffTheList(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $connection = self::getContainer()->get(Connection::class);
+        $event = ['id' => CompetitionFixture::COMPETITION_WJPC_2024];
+        $connection->executeStatement("UPDATE competition SET date_from = '2024-09-18', date_to = '2024-09-22' WHERE id = :id", $event);
+        $connection->executeStatement('UPDATE competition_participant SET deleted_at = now() WHERE competition_id = :id AND player_id IS NULL', $event);
+
+        $crawler = $browser->request('GET', '/en/events/wjpc-2024');
+        $this->assertSelectorNotExists(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
+        $browser->submit($crawler->filter('[data-testid="not-on-the-list"]')->form());
+
+        $this->assertResponseRedirects('/en/events/wjpc-2024');
+        self::assertSame(0, $connection->fetchOne(
+            'SELECT count(*) FROM competition_participant WHERE competition_id = :id AND player_id = :player AND deleted_at IS NULL',
+            [...$event, 'player' => PlayerFixture::PLAYER_REGULAR],
+        ));
+        $crawler = $browser->followRedirect();
+        $this->assertSelectorNotExists('[data-testid="you-were-on-the-list"]');
+        self::assertStringContainsString("You are not on this event's list any more.", $crawler->filter('body')->text());
     }
 
     public function testPlayerNotGoingIsOfferedImGoing(): void

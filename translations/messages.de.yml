@@ -881,7 +881,7 @@ loading_place:
     "title": "Zeit bearbeiten"
   "title": "Zeit bearbeiten"
   "delete_button": "Löschen — nie passiert!"
-  "delete_modal_confirm": "Dieses Ergebnis löschen?"
+  "delete_modal_confirm": "Dieses Ergebnis löschen? Das lässt sich nicht rückgängig machen."
   "delete_xp_warning": "Du verlierst %xp% XP, die dieses Ergebnis gebracht hat."
 "error":
   "generic":
@@ -1724,6 +1724,7 @@ competition_referees:
   "oauth2_request_submitted": "Dein Anwendungsantrag wurde eingereicht. Du wirst per E-Mail benachrichtigt, wenn er geprüft wurde."
   "competition_join_success": "Du hast dich erfolgreich für die Veranstaltung angemeldet!"
   "competition_leave_success": "Du hast die Veranstaltung verlassen."
+  "competition_not_on_list_success": "Du stehst nicht mehr auf der Liste dieser Veranstaltung."
   "password_change_failed": "Es tut uns leid, wir konnten die E-Mail zur Passwortänderung gerade nicht senden. Wir wurden benachrichtigt, bitte versuche es später noch einmal."
 "hub":
   "title": "Hub"

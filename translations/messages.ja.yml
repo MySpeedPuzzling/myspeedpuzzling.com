@@ -1565,7 +1565,7 @@ competition_referees:
     "title": "タイムを編集"
   "title": "タイムを編集"
   "delete_button": "削除 — なかったことに！"
-  "delete_modal_confirm": "この記録を削除しますか？"
+  "delete_modal_confirm": "この記録を削除しますか？元に戻すことはできません。"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
 "error":
   "generic":
@@ -2103,6 +2103,7 @@ competition_referees:
   "oauth2_request_submitted": "アプリケーションの申請が送信されました。審査が完了次第、メールでご連絡します。"
   "competition_join_success": "イベントへの参加登録が完了しました！"
   "competition_leave_success": "イベントから退出しました。"
+  "competition_not_on_list_success": "このイベントの参加者リストから外れました。"
   "password_change_failed": "申し訳ございませんが、現在パスワード変更メールを送信できませんでした。通知済みですので、後でもう一度お試しください。"
 "hub":
   "title": "ハブ"

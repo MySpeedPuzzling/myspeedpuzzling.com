@@ -939,7 +939,7 @@ comparison:
     "title": "Upravit čas"
   "title": "Upravit čas"
   "delete_button": "Smazat — nikdy se to nestalo!"
-  "delete_modal_confirm": "Smazat tento výsledek?"
+  "delete_modal_confirm": "Smazat tento výsledek? Nejde to vrátit zpět."
   "delete_xp_warning": "Přijdeš o %xp% XP získaných za toto složení."
 "error":
   "generic":
@@ -1782,6 +1782,7 @@ competition_referees:
   "oauth2_request_submitted": "Tvoje žádost o aplikaci byla odeslána. Až ji posoudíme, dáme ti vědět e-mailem."
   "competition_join_success": "Přihlášení na událost proběhlo!"
   "competition_leave_success": "Odhlášení z události proběhlo."
+  "competition_not_on_list_success": "Už nejsi na seznamu této události."
   "password_change_failed": "Je nám líto, ale e-mail pro změnu hesla se nyní nepodařilo odeslat - přišla nám notifikace. Prosím zkus to později."
 "hub":
   "title": "Hub"

@@ -255,7 +255,8 @@ add-result form (controllers, form types, messages, handlers) is touched, and th
   puzzles to reuse; the add form itself is not limited by it); nothing is created while the import's safety switch
   is on (pairing would refuse afterwards); the pairing's own rate limit (`data_import_add`) applies.
 - **In place**: opened from the list the form is the site's modal (`Turbo-Frame: modal-frame`; every form in it
-  names its action). A success asked for as a Turbo Stream closes the modal and replaces the row
+  names its action). Its buttons stand in the window's foot, always in view (`_add_to_catalogue_end.html.twig`; hidden
+  while the form is folded away under the puzzle the player added before). A success asked for as a Turbo Stream closes the modal and replaces the row
   (`#unlisted-puzzle-{id}`) with "Added to the catalogue - waiting for approval" and a link to the puzzle. Without
   JavaScript, and from the puzzle's own page, the same address is a page of its own that redirects to the unlisted
   puzzle's page. A refused form is a 422 both ways (the photo has to be picked again - a plain file input).

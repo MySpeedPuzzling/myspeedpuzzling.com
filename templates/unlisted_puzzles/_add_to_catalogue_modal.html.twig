@@ -9,5 +9,12 @@
             <p class="fw-semibold text-break mb-1">{{ puzzle.name }}</p>
             {{ include('unlisted_puzzles/_add_to_catalogue_form.html.twig') }}
         </div>
+        {# None at today's limit, where the form is not offered. While the form is folded away under the puzzle the reader
+           added themselves, _window.scss hides them #}
+        {% if not limit_reached or form_open %}
+            <div class="modal-footer">
+                {{ include('unlisted_puzzles/_add_to_catalogue_end.html.twig', {form: form, puzzle: puzzle, is_modal: true}, with_context: false) }}
+            </div>
+        {% endif %}
     </div>
 </turbo-frame>

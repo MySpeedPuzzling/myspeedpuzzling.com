@@ -73,6 +73,10 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertCount(1, $crawler->filter('turbo-frame#modal-frame .modal-title'));
         $form = $crawler->filter('[data-testid="catalogue-form"]');
         self::assertSame([$address, 'modal-frame'], [$form->attr('action'), $form->attr('data-turbo-frame')]);
+        // The button is in the foot, always in view, and sends the form from there
+        self::assertNotNull($form->attr('id'));
+        self::assertSame($form->attr('id'), $crawler->filter('.modal-footer [data-testid="catalogue-submit"]')->attr('form'));
+        self::assertCount(1, $crawler->filter('[data-testid="catalogue-submit"]'));
         // The modal's content only - never the whole page inside the frame
         self::assertStringNotContainsString('<html', (string) $this->browser->getResponse()->getContent());
 
@@ -260,7 +264,8 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSame($puzzleId, $crawler->filter('[data-testid="catalogue-own-puzzle"]')->attr('data-puzzle-id'));
             self::assertCount(0, $crawler->filter('[data-testid="catalogue-likely-puzzle"][data-puzzle-id="' . $puzzleId . '"]'));
-            self::assertCount(1, $crawler->filter('details[data-testid="catalogue-form-fold"]:not([open]) [data-testid="catalogue-form"]'));
+            // The window's foot goes with this fold (_window.scss)
+            self::assertCount(1, $crawler->filter('details[data-testid="catalogue-form-fold"][data-holds-the-form]:not([open]) [data-testid="catalogue-form"]'));
             // It is theirs: said as such, never as "the brand differs"
             self::assertSame('own_added', $crawler->filter('[data-testid="catalogue-own-puzzle"] [data-testid="catalogue-puzzle"]')->attr('data-how'));
             self::assertStringContainsString('You added it to the catalogue.', self::spaced($crawler->filter('[data-testid="catalogue-own-puzzle"]')->text()));

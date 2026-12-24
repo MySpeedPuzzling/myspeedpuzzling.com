@@ -1,0 +1,12 @@
+{#
+    The buttons of "Add to the catalogue": under the fields on its page, in the foot of the window. They send the form
+    `catalogue-form`, also from outside it.
+
+    Inputs: form, puzzle (its id), is_modal
+#}
+{{ include('form/_end.html.twig', {
+    main: 'unlisted_puzzles.catalogue.button'|trans,
+    main_attributes: {form: 'catalogue-form', 'data-testid': 'catalogue-submit'},
+    cancel: is_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
+    form: form,
+}, with_context: false) }}

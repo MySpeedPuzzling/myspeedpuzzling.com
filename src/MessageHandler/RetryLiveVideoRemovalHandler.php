@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -31,6 +32,7 @@ readonly final class RetryLiveVideoRemovalHandler
         private RealtimeKitApi $realtimeKitApi,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -51,6 +53,12 @@ readonly final class RetryLiveVideoRemovalHandler
 
     private function isStillOut(LiveVideoMember $member): bool
     {
+        // The public stage meeting (venue-parts.md §3 "As built: S"): a guest who does not stand, anybody while spectators
+        // are off - never left publishing to spectators after one refused delete
+        if ($this->stageMeetingRemoval->staysOut($member)) {
+            return true;
+        }
+
         $participant = $member->participant;
 
         if ($participant === null) {

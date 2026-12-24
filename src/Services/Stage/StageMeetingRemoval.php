@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\LiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Message\TidyStageMeeting;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
@@ -35,13 +37,17 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * - the guest's own Leave the stage (ApiStageAnswerController);
  * - a round's clock moved - a start now or a countdown (RoundStopwatchLiveUpdates, the website's and API v1's), and for a
  *   start further ahead than LoungeAccess::SOLVING_BEFORE_START_MS once more when standing ends by the clock alone
- *   (TidyStageMeeting, delayed to that moment).
+ *   (TidyStageMeeting, delayed to that moment);
+ * - a host's mute, "Mute everyone" and closing the lounge (OnlineModerationActController) - the voice their Join opened
+ *   counts no more;
+ * - the guest's own key, right after its participant was made (LiveVideoKeys::stageGuest(): a Thank you meanwhile).
  * A ban or a take-out deletes their participants in every room already (LoungeRemoval, the ban), "Allow spectators" off
  * empties the meeting (SpectatorsSwitchedHandler). The key of the meeting is refused to anybody not standing at that
  * moment (ApiStagePublicKeyController `not_standing`).
  *
- * Nothing here fails the caller: without live video it does nothing, a failure is logged (warning - a guest may still be
- * seen by spectators).
+ * A delete RealtimeKit refused is tried again from the queue (RetryLiveVideoRemoval) while staysOut() says so: a guest who
+ * does not stand, anybody at all while spectators are off. Nothing here fails the caller: without live video it does
+ * nothing, a failure is logged (warning - a guest may still be seen by spectators).
  */
 final readonly class StageMeetingRemoval
 {
@@ -53,7 +59,38 @@ final readonly class StageMeetingRemoval
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
+    }
+
+    /**
+     * A member of a day's public stage meeting whose delete is tried again (RetryLiveVideoRemovalHandler): still out while
+     * spectators are off (hosts too), or while a guest does not stand on the Stage - one who stands again keeps it.
+     * False for a member of any other room
+     */
+    public function staysOut(LiveVideoMember $member): bool
+    {
+        $scope = LiveVideoScope::fromValue($member->room->scope);
+
+        if ($scope->kind !== LiveVideoScope::STAGE) {
+            return false;
+        }
+
+        $competitionId = $member->room->competition->id->toString();
+
+        if ($this->onlineStageSettingsRepository->switchesOf($competitionId)->spectatorsAllowed === false) {
+            return true;
+        }
+
+        if ($member->participant === null) {
+            return false;
+        }
+
+        // `stage:{event}:{day}` is the day of `hall:{event}:{day}`
+        $day = $this->loungeDays->ofScope($competitionId, LiveVideoScope::HALL . substr($scope->value, strlen(LiveVideoScope::STAGE)));
+        $participantId = strtolower($member->participant->id->toString());
+
+        return $day === null || $this->stageGuests->shownAmong($day, [$participantId]) === [];
     }
 
     /**

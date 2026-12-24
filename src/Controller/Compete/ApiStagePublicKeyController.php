@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
+use SpeedPuzzling\Web\Exceptions\NotStandingOnStage;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -86,6 +87,8 @@ final class ApiStagePublicKeyController extends AbstractController
             $key = $this->liveVideoKeys->stageGuest($access);
         } catch (LiveVideoBanned) {
             return $this->api->error('video_banned', JsonResponse::HTTP_FORBIDDEN);
+        } catch (NotStandingOnStage) {
+            return $this->api->error('not_standing', JsonResponse::HTTP_CONFLICT);
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A guest\'s public stage key could not be made', [
                 'competition_id' => $access->competition->id->toString(),

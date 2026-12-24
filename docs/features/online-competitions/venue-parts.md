@@ -1751,17 +1751,21 @@ second Thank you never takes out somebody standing again). Called after the comm
 (`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
 (`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
 and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
-`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it). A ban or a take-out and
-"Allow spectators" off delete already. The key is refused to anybody StageGuests does not show at that moment
-(`not_standing`: solving, thanked, never asked). A1's guest lifecycle calls `tidy()` wherever it ends a standing too.
-`StageMeetingRemovalTest`; harness cases for the unmount at the countdown and `pagehide`.
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute, "Mute
+everyone" and closing the lounge (`OnlineModerationActController`). A ban or a take-out and "Allow spectators" off
+delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
+`StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
+refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked
+again once its participant was made (`LiveVideoKeys::stageGuest()` → `NotStandingOnStage`, deleted again - a Thank you
+while the key was made). A1's guest lifecycle calls `tidy()` wherever it ends a standing too. `StageMeetingRemovalTest`;
+harness cases for the unmount at the countdown and `pagehide`.
 
 **The studio's old addresses**: `online_watch` (`/online-rounds/{roundId}/watch`) → 302 to the round day's stage page
 (`?obs=1` kept) while spectators are allowed, 404 while not; `online_watch_token` → 404 `watch_moved` always (an old page
 open stops asking); `…/watch/people` and `…/watch/puzzle` stay (the control room's puzzle card reads the latter). The
 old template and script stay until the cleanup (docs/TODO.md).
 
-**Known limits**: an end of standing by a host's mute is noticed by the guest's page only (no tidy runs then); two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
+**Known limits**: two paired devices of one guest would both try the same `p:` id there (the second replaces the first); no "N watching"
 count yet; the compete page's "Watch live" still goes through the 302.
 
 **Tests**: `OnlineStageWatchControllerTest` (page, closed, draft, key + cap, old addresses, both publishers' keys),

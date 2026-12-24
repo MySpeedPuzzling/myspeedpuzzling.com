@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeRemoval;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
@@ -75,6 +76,7 @@ final class OnlineModerationActController extends AbstractController
         private readonly StageSignal $stageSignal,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -113,6 +115,12 @@ final class OnlineModerationActController extends AbstractController
                 case in_array($action, self::SWITCHES, true):
                     $this->dispatch(new ChangeOnlineLounge($competitionId, $day->scope, OnlineModerationActionType::from($action), $host));
                     $this->signal->venueChanged($day);
+
+                    // Every voice muted or the lounge closed: nobody stands on the Stage by a Join any more - out of the
+                    // public stage meeting too (StageMeetingRemoval)
+                    if ($action === 'mute_everyone' || $action === 'close_lounge') {
+                        $this->stageMeetingRemoval->tidy($day->firstRound());
+                    }
                     break;
 
                 case $action === 'let_speak':
@@ -146,6 +154,8 @@ final class OnlineModerationActController extends AbstractController
                     $identity = $this->liveVideoKeys->identityOf($day->firstRound(), $participantId) ?? '';
                     $this->dispatch(new StopLiveVideoVoice($day->scope, $identity, $competitionId, $host, $participantId));
                     $this->signal->venueChanged($day);
+                    // A guest muted stands on the Stage no more (StageGuests): out of the public stage meeting too
+                    $this->stageMeetingRemoval->tidy($day->firstRound());
                     break;
 
                 case $action === 'stop_camera':

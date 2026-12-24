@@ -9,9 +9,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
-use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
@@ -59,8 +59,10 @@ final class SpectatorsSwitchedHandlerTest extends KernelTestCase
         self::assertSame(['online.settings', 'online.stage'], $this->told());
         self::assertSame([], $this->deletes(), 'on takes nobody out');
 
-        // Olivia stands on the stage: her key of the public stage meeting (a member of it)
-        $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        // Nora stands on the stage: her key of the public stage meeting (a member of it - the key asks standing again)
+        OnlineStageScene::standGuest(self::getContainer(), self::HOST, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => 'NoraStageGuestTokenAb2', 'id' => OnlineStageScene::GUEST]);
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken('NoraStageGuestTokenAb2');
         $key = self::getContainer()->get(LiveVideoKeys::class)->stageGuest($access);
         self::assertSame(StageWatchScene::STAGE_ROOM, $key->room);
         $meeting = self::getContainer()->get(Connection::class)->fetchOne('SELECT provider_meeting_id FROM live_video_room WHERE scope = :scope', ['scope' => StageWatchScene::STAGE_ROOM]);

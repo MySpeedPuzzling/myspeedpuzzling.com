@@ -8,12 +8,19 @@ use DateInterval;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\LiveVideoMember;
+use SpeedPuzzling\Web\Exceptions\NotStandingOnStage;
+use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\TidyStageMeeting;
+use SpeedPuzzling\Web\MessageHandler\RetryLiveVideoRemovalHandler;
 use SpeedPuzzling\Web\MessageHandler\TidyStageMeetingHandler;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
@@ -24,6 +31,7 @@ use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -33,8 +41,10 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 /**
  * Whoever stops standing on the Stage is out of the day's public stage meeting, by the server (StageMeetingRemoval,
  * venue-parts.md §3 "As built: S") - a page that keeps publishing its puzzle camera there reaches no spectator: a host's
- * Thank you, the guest's Leave, their round's countdown (now, or at the moment a start further ahead makes them solving).
- * Only the stage meeting: the hall keeps them. The meeting's key is refused to anybody not standing at that moment.
+ * Thank you, the guest's Leave, their round's countdown (now, or at the moment a start further ahead makes them solving),
+ * a host's mute and "Mute everyone". Only the stage meeting: the hall keeps them. The meeting's key is refused to anybody
+ * not standing at that moment, also when standing ended while the key was made; a refused delete is tried again while
+ * they do not stand (anybody while spectators are off).
  */
 final class StageMeetingRemovalTest extends WebTestCase
 {
@@ -135,6 +145,141 @@ final class StageMeetingRemovalTest extends WebTestCase
         self::assertSame([OnlineStageScene::GUEST], $removed);
         $this->assertOutOfTheStageMeetingOnly();
         self::assertSame([], self::getContainer()->get(TidyStageMeetingHandler::class)(new TidyStageMeeting('018d0050-0000-0000-0000-0000000fffff')), 'a round gone meanwhile: nothing');
+    }
+
+    public function testAHostsMuteTakesTheGuestOut(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [
+            '_token' => 'csrf-token', 'act' => 'mute', 'day' => StageWatchScene::DAY, 'participant_id' => OnlineStageScene::GUEST,
+        ]);
+        self::assertResponseRedirects();
+
+        $this->assertOutOfTheStageMeetingOnly();
+        $this->assertKeyRefused();
+    }
+
+    public function testMuteEveryoneTakesTheGuestOut(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [
+            '_token' => 'csrf-token', 'act' => 'mute_everyone', 'day' => StageWatchScene::DAY,
+        ]);
+        self::assertResponseRedirects();
+
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
+    public function testARefusedDeleteIsTriedAgainWhileTheyDoNotStand(): void
+    {
+        $member = $this->stageMemberId();
+        self::assertFalse(self::getContainer()->get(StageMeetingRemoval::class)->staysOut($this->member($member)), 'standing: kept');
+
+        $this->standingEndsWithoutAnyRequest();
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+        self::getContainer()->get(StageMeetingRemoval::class)->tidy($this->round());
+        self::assertSame(1, $this->stageMembers(), 'RealtimeKit refused: still there');
+        self::assertContains($member, $this->retries(), 'tried again from the queue');
+
+        RealtimeKitHttpMock::reset();
+        self::getContainer()->get(RetryLiveVideoRemovalHandler::class)(new RetryLiveVideoRemoval($member));
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
+    public function testWhileSpectatorsAreOffEveryMemberStaysOutHostsToo(): void
+    {
+        $this->askHostKey();
+        $members = $this->connection->fetchAllAssociative(
+            'SELECT m.id, m.participant_id FROM live_video_member m JOIN live_video_room r ON r.id = m.room_id WHERE r.scope = :scope',
+            ['scope' => StageWatchScene::STAGE_ROOM],
+        );
+        self::assertCount(2, $members, 'the host and the guest');
+        $removal = self::getContainer()->get(StageMeetingRemoval::class);
+
+        foreach ($members as $row) {
+            self::assertIsString($row['id']);
+            self::assertFalse($removal->staysOut($this->member($row['id'])), 'spectators on, the guest standing');
+        }
+
+        StageWatchScene::allow(self::getContainer(), false);
+
+        foreach ($members as $row) {
+            self::assertIsString($row['id']);
+            self::assertTrue($removal->staysOut($this->member($row['id'])), 'spectators off: tried again until out');
+        }
+    }
+
+    public function testAKeyMadeAsStandingEndedIsDeletedAgainAndRefused(): void
+    {
+        // The Thank you lands while the key is being made: the controller's check passed, RealtimeKit made the participant
+        $this->standingEndsWithoutAnyRequest();
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken(self::NORA_TOKEN);
+
+        try {
+            self::getContainer()->get(LiveVideoKeys::class)->stageGuest($access);
+            self::fail('no key for somebody who does not stand');
+        } catch (NotStandingOnStage) {
+        }
+
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
+    /**
+     * Standing ends with no request of ours: the voice their Join opened is gone (as a host's mute leaves it)
+     */
+    private function standingEndsWithoutAnyRequest(): void
+    {
+        $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineStageScene::GUEST]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        OnlineStageScene::forget(self::getContainer());
+    }
+
+    private function askHostKey(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/online-stage/' . StageWatchScene::COMPETITION . '/public-key', server: self::pageHeaders(), content: json_encode(['day' => StageWatchScene::DAY], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        RealtimeKitHttpMock::reset();
+    }
+
+    private function stageMemberId(): string
+    {
+        $id = $this->connection->fetchOne(
+            'SELECT m.id FROM live_video_member m JOIN live_video_room r ON r.id = m.room_id WHERE r.scope = :scope AND m.participant_id = :id',
+            ['scope' => StageWatchScene::STAGE_ROOM, 'id' => OnlineStageScene::GUEST],
+        );
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    private function member(string $id): LiveVideoMember
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $member = self::getContainer()->get(LiveVideoMemberRepository::class)->find($id);
+        self::assertNotNull($member);
+
+        return $member;
+    }
+
+    /**
+     * @return list<string> the member ids queued to be tried again
+     */
+    private function retries(): array
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $ids = [];
+
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof RetryLiveVideoRemoval) {
+                $ids[] = $message->memberId;
+            }
+        }
+
+        return $ids;
     }
 
     private function scheduleStart(int $inSeconds): void

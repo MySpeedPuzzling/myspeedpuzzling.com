@@ -3793,7 +3793,6 @@ competition_referees:
     "submit": "Ajouter à la collection"
     "success": "Le puzzle a été ajouté avec succès à la collection."
   "add_to_collection": "Ajouter à la collection"
-  "comment_help": "Ajoutez un commentaire facultatif sur ce puzzle dans votre collection."
   "added_on": "Ajouté le %date%"
   "already_in_system": "Puzzle déjà dans votre collection"
   "already_in_system_message": "Ce puzzle est déjà dans votre Collection de Puzzles. Vous voulez organiser vos puzzles en plusieurs collections ? Débloquez cette fonctionnalité avec l'adhésion !"
@@ -3889,7 +3888,6 @@ competition_referees:
   remove_confirm: "Retirer de %collection% ? Votre commentaire, le nombre d'exemplaires et les photos de votre exemplaire y disparaissent aussi."
   remove_confirm_button: "Retirer"
   "remove_puzzle": "Retirer de la collection"
-  "select_collection_help": "Choisissez une collection ou laissez vide pour ajouter à votre Collection de Puzzles par défaut"
   "system_name": "Collection de Puzzles"
   "export_button": "Exporter"
   "barcodes_hint":
@@ -16458,7 +16456,6 @@ unlisted_puzzles:
         likely: "Est-ce l'un de ceux-ci ? Alors il est déjà dans le catalogue."
         likely_none: "Aucun d'eux ? Remplissez le formulaire ci-dessous."
         what_happens: "Ses résultats et le fait que vous le possédiez passent sur le nouveau puzzle. Vos résultats apparaissent sur votre profil et comptent comme tous les autres - même tant que le puzzle attend son approbation. Vous pouvez annuler pendant 30 jours."
-        cancel: "Annuler"
         limit: "Vous pouvez ajouter %limit% nouveaux puzzles par jour."
         limit_reached: "Vous avez ajouté %limit% nouveaux puzzles ces dernières 24 heures - c'est la limite. Réessayez demain ; rien n'est perdu."
         limit_match: "Vous pouvez toujours l'associer à un puzzle déjà présent dans le catalogue."
@@ -19350,7 +19347,6 @@ artists:
             proof_url: "Un lien qui montre que c'est vous"
             proof_url_help: "Votre site, un profil sur les réseaux sociaux ou une page de boutique, commençant par https://"
             submit: "Envoyer la demande"
-            cancel: "Annuler"
         flash:
             sent: "Merci – votre demande attend notre équipe. Vous recevrez un e-mail avec la décision."
         refused:

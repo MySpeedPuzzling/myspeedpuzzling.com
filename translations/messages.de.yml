@@ -708,8 +708,6 @@ loading_place:
     "clear": "Leeren"
     "clear_title": "Diese Aufstellung leeren"
     "clear_confirm": "1 aus der Aufstellung entfernen?|Alle %count% entfernen?"
-    "clear_yes": "Ja, leeren"
-    "clear_cancel": "Abbrechen"
   "notice":
     "not_available": "Das lässt sich nicht vergleichen."
     "not_found": "Das ist nicht mehr in deiner Aufstellung."

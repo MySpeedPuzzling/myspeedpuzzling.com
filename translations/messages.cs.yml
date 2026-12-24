@@ -759,8 +759,6 @@ comparison:
         clear: "Vyprázdnit"
         clear_title: "Vyprázdnit tuto sestavu"
         clear_confirm: "Odebrat 1 ze sestavy?|Odebrat všechny %count%?|Odebrat všech %count%?"
-        clear_yes: "Ano, vyprázdnit"
-        clear_cancel: "Zrušit"
     notice:
         not_available: "Tohle porovnat nejde."
         not_found: "Tohle už ve tvé sestavě není."

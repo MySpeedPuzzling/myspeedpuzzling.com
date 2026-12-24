@@ -29,7 +29,7 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class ComparisonChartsFactory
 {
-    public const string COLOR_A = '#fe4042';
+    public const string COLOR_A = '#fe696a';
     public const string COLOR_B = '#4e54c8';
     public const string COLOR_OTHER = '#c3c8d1';
     public const string COLOR_PARITY = '#7d879c';

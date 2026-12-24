@@ -710,8 +710,6 @@ loading_place:
     "clear": "Vaciar"
     "clear_title": "Vaciar esta selección"
     "clear_confirm": "¿Quitar 1 de la selección?|¿Quitar a los %count%?"
-    "clear_yes": "Sí, vaciar"
-    "clear_cancel": "Cancelar"
   "notice":
     "not_available": "Esto no se puede comparar."
     "not_found": "Ya no está en tu selección."

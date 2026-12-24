@@ -771,8 +771,6 @@ comparison:
         clear: "Clear"
         clear_title: "Empty this line-up"
         clear_confirm: "Remove 1 from the line-up?|Remove all %count%?"
-        clear_yes: "Yes, clear"
-        clear_cancel: "Cancel"
     notice:
         not_available: "This one can't be compared."
         not_found: "That one is no longer in your line-up."

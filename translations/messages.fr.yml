@@ -755,8 +755,6 @@ loading_place:
     "clear": "Vider"
     "clear_title": "Vider cette sélection"
     "clear_confirm": "Retirer 1 de la sélection ?|Retirer les %count% ?"
-    "clear_yes": "Oui, vider"
-    "clear_cancel": "Annuler"
   "notice":
     "not_available": "Celui-ci ne peut pas être comparé."
     "not_found": "Il ne figure plus dans votre sélection."

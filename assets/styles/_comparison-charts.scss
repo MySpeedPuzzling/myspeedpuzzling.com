@@ -3,9 +3,9 @@
 // A coral, B indigo, everyone else gray; every text in ink, never in a series colour. Readable from 320 px, never
 // scrolls sideways (the head-to-head grid scrolls inside its own box).
 
-$cmp-a: #fe4042;
+$cmp-a: $primary;
 $cmp-b: $accent;
-$cmp-ink: #111;
+$cmp-ink: $gray-900;
 $cmp-ink-body: $gray-700;
 $cmp-ink-muted: $text-soft;
 $cmp-divider: $gray-300;

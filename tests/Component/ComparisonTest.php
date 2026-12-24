@@ -165,17 +165,12 @@ final class ComparisonTest extends WebTestCase
 
         $component = $this->mount($client, ['kind' => 'solo']);
         $crawler = $component->render()->crawler();
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-clear"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="comparison-clear-confirm"]'));
-
-        $crawler = $component->call('askClear')->render()->crawler();
-        self::assertSame('Remove all 2? Yes, clear Cancel', self::squash($crawler->filter('[data-testid="comparison-clear-confirm"]')->text()));
-        self::assertSame(4, $this->lineUpSize(PlayerFixture::PLAYER_WITH_STRIPE), 'Asking removes nothing');
-
-        // Cancel is a plain re-render: the question is gone, nothing changed
-        $crawler = $component->refresh()->render()->crawler();
-        self::assertCount(0, $crawler->filter('[data-testid="comparison-clear-confirm"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-clear"]'));
+        $clear = $crawler->filter('[data-testid="comparison-clear"]');
+        self::assertCount(1, $clear);
+        self::assertSame('Remove all 2?', $clear->attr('data-turbo-confirm'));
+        self::assertSame('Clear', $clear->attr('data-native-confirm-button'));
+        self::assertSame('destructive', $clear->attr('data-native-confirm-style'));
+        self::assertStringContainsString('askFirstOnClick(event)', (string) $clear->attr('onclick'), 'The question comes before the live action');
 
         $crawler = $component->call('clear')->render()->crawler();
         self::assertSame(['You'], self::chipNames($crawler));
@@ -296,7 +291,7 @@ final class ComparisonTest extends WebTestCase
         self::assertSame('true', $swap->attr('data-comparison-sheet-open-value'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-notice"]'));
         self::assertStringContainsString('Your comparison holds up to 10 players.', $swap->text());
-        self::assertCount(0, $swap->filter('.cmp-swap__members'), 'No membership line for a member');
+        self::assertCount(0, $swap->filter('[data-testid="comparison-swap-members"]'), 'No membership line for a member');
 
         // Any of the ten makes room - yourself included
         $confirm = $crawler->filter('[data-testid="comparison-swap-confirm"]');

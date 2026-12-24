@@ -1392,8 +1392,6 @@ competition_referees:
     "clear": "クリア"
     "clear_title": "この比較リストを空にする"
     "clear_confirm": "%count%件をすべて外しますか？"
-    "clear_yes": "はい、クリア"
-    "clear_cancel": "キャンセル"
   "notice":
     "not_available": "これは比較できません。"
     "not_found": "それはもう比較リストにありません。"

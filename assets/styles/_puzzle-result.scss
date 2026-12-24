@@ -219,22 +219,6 @@ a.pr-team-link {
     }
 }
 
-// The narrow "Your best" tile on the puzzle page: the text over a full-width bar
-.rank-share-stacked {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-    white-space: normal;
-
-    .rank-share-bar {
-        width: 100%;
-        max-width: 72px;
-        height: 3px;
-        background: #f3d6d7;
-    }
-}
-
 // Every attempt: date #N ......... time, then PPM ......... deltas
 .pr-attempt {
     padding: .5rem 0;

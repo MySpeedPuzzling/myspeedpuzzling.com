@@ -12427,7 +12427,7 @@ online_rounds:
             help: "Kdo v časovém limitu nemá hotovo, může pokračovat a dokončit. Dokončení v prodloužení se počítá s celým časem a řadí se za všechna dokončení v limitu; kdo skončí v limitu, je v pořadí před tím, kdo pokračuje."
             minutes: "Minuty prodloužení (1-60)"
             locked: "Od startu kola až do resetu stopek je to zamčené."
-            locked_refused: "Kolo už začalo (nebo má nastavený start), takže prodloužení už nejde změnit. Pro změnu resetuj stopky kola - nic se neuložilo."
+            locked_refused: "Kolo už začalo (nebo má nastavený start), takže prodloužení už nejde změnit. Pro změnu resetujte stopky kola - nic se neuložilo."
     links:
         title: "Online časomíra"
         rounds:

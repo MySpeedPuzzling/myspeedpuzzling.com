@@ -66,7 +66,7 @@
         {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ (collection.type.value == 'owned' and not own_collection_page ? '.name_other' : '.name'))|trans }}</span>{% endset %}
         {% set facts = facts|merge([fact]) %}
     {% endif %}
-    {% set fact %}{{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
+    {% set fact %}<span id="collection-count">{{ 'collections.items_count'|trans({'%count%': items|length}) }}</span>{% endset %}
     {% set facts = facts|merge([fact]) %}
     {% if own_collection_page %}
         {% set fact %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endset %}

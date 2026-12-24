@@ -3916,7 +3916,6 @@ badges:
     "updated": "未完成パズルの公開設定が正常に更新されました。"
   "form":
     "visibility_help": "公開リストはすべてのユーザーに表示され、非公開リストはあなただけに表示されます。"
-  "items_count": "%count%個のパズル"
   "meta":
     "title": "未完成のパズル"
   "name": "未完成のパズル"
@@ -3947,7 +3946,6 @@ badges:
     "remove_on_add": "自動的にウィッシュリストから削除"
     "remove_on_add_help": "チェックすると、このパズルをコレクションに追加したり、解決タイムを追加したり、借りたりすると、ウィッシュリストから自動的に削除されます。"
     "visibility_help": "公開ウィッシュリストはすべてのユーザーに表示され、非公開はあなただけに表示されます。"
-  "items_count": "%count%個のパズル"
   "login_required": "ウィッシュリストにパズルを追加するにはログインが必要です。"
   "meta":
     "title": "ウィッシュリスト"
@@ -4011,7 +4009,6 @@ badges:
     "title": "売却・交換済み履歴"
     "type": "タイプ"
     "unknown_buyer": "不明"
-  "items_count": "%count%個のパズル"
   "listing_type":
     "both": "売却または交換"
     "sell": "売却"
@@ -4196,7 +4193,6 @@ badges:
     "updated": "完成パズルの公開設定が正常に更新されました。"
   "form":
     "visibility_help": "公開の完成パズルリストはすべてのユーザーに表示され、非公開はあなただけに表示されます。"
-  "items_count": "%count%個のパズル"
   "meta":
     "title": "完成パズル"
   "name": "完成パズル"

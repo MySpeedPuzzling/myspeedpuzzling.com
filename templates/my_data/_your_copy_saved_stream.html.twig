@@ -16,7 +16,7 @@
     {{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'collection', puzzle_id: puzzle_id}) }}
 
     <turbo-stream action="update" target="collection-count">
-        <template>{{ remaining_count }}</template>
+        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
     </turbo-stream>
 
     {% if remaining_count == 0 %}

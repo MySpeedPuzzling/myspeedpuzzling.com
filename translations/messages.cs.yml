@@ -3896,7 +3896,7 @@ recap_progress:
   remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
   "confirm_remove": "Opravdu chceš odebrat toto puzzle ze sbírky?"
-  "items_count": "%count% puzzlí"
+  "items_count": "%count% puzzle|%count% puzzle|%count% puzzlí"
   "added_on": "Přidáno %date%"
   "back_to_library": "Knihovna puzzlí"
   "select_collection_help": "Vyber sbírku, nebo nech prázdné pro přidání do výchozí Sbírky puzzle"
@@ -4006,7 +4006,6 @@ recap_progress:
     "updated": "Viditelnost nesložených puzzlí byla úspěšně aktualizována."
   "form":
     "visibility_help": "Veřejný seznam nesložených puzzlí je viditelný pro všechny uživatele, soukromý pouze pro tebe."
-  "items_count": "%count% puzzlí"
   "meta":
     "title": "Nesložené puzzle"
   "name": "Nesložené puzzle"
@@ -4117,7 +4116,6 @@ recap_progress:
   "name": "Seznam přání"
   "description": "Puzzle, která chceš získat"
   "description_other": "Puzzle, která %name% chce získat"
-  "items_count": "%count% puzzlí"
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -4152,7 +4150,6 @@ recap_progress:
   "title_other": "Seznam k prodeji/výměně hráče %name%"
   "name": "Seznam k prodeji/výměně"
   "description_other": "Puzzle, která %name% prodává nebo vyměňuje"
-  "items_count": "%count% puzzlí"
   "add":
     "title": "Přidat na seznam k prodeji/výměně"
     "button": "Přidat na seznam k prodeji/výměně"
@@ -4282,7 +4279,6 @@ recap_progress:
   "title_other": "Složené puzzle uživatele %name%"
   "description": "Všechna puzzle, která máš složená"
   "description_other": "Všechny puzzle, které dokončil(a) %name%"
-  "items_count": "%count% puzzle"
   "private": "Tento seznam složených puzzlí je soukromý"
   "edit":
     "meta":

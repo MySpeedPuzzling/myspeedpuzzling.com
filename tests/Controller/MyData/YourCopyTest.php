@@ -283,7 +283,7 @@ final class YourCopyTest extends WebTestCase
 
         $stream = new Crawler((string) $browser->getResponse()->getContent());
         self::assertCount(1, $stream->filter('turbo-stream[action="remove"][target="library-collection-' . PuzzleFixture::PUZZLE_500_01 . '"]'));
-        self::assertSame((string) ($before - 1), trim((string) $stream->filter('turbo-stream[target="collection-count"] template')->html()));
+        self::assertSame(($before - 1) . ($before - 1 === 1 ? ' puzzle' : ' puzzles'), trim((string) $stream->filter('turbo-stream[target="collection-count"] template')->html()));
         self::assertStringContainsString('Saved. The puzzle is in My Trefl Collection now.', (string) $stream->filter('turbo-stream[target="toast-container"] template')->html());
         self::assertCount(0, $stream->filter('turbo-stream[target^="collection-item-"]'));
     }

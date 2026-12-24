@@ -331,7 +331,7 @@ final class PlayerCardControllerTest extends WebTestCase
 
         $list = $browser->request('GET', (string) $line->attr('href'));
         self::assertResponseIsSuccessful();
-        self::assertSame($list->filter('#sellswap-count')->text(), (string) (int) $line->filter('strong')->text());
+        self::assertSame((int) $line->filter('strong')->text(), (int) $list->filter('#sellswap-count')->text());
 
         self::assertCount(0, $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('[data-testid="players-card-for-sale"]'), 'Sells nothing');
     }

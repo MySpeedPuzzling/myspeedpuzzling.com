@@ -152,7 +152,7 @@
                 {% if this.isOwnProfile %}
                     {{ include('player/_share_profile_button.html.twig', {class: 'btn btn-primary', label: 'player_header.share'|trans}) }}
                     <a class="btn btn-outline-primary" href="{{ path('edit_profile') }}">
-                        <i class="ci-edit me-1" aria-hidden="true"></i> {{ 'menu.edit_profile'|trans }}
+                        {{ own_icon('edit', 'line', 'bi me-1') }} {{ 'menu.edit_profile'|trans }}
                     </a>
                 {% else %}
                     {# Filled while the player is in the viewer's favorites - a toggle that shows its state. Below 380 px,

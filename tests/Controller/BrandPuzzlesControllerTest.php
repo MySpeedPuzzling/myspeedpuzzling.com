@@ -211,7 +211,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('.puzzle-list-item'));
         self::assertSame('Ravensburger Puzzles – Page 2 – MySpeedPuzzling', $crawler->filter('title')->text());
-        self::assertSame('Ravensburger Puzzles – Page 2', $crawler->filter('h1')->text());
+        self::assertSame("Ravensburger Puzzles\u{a0}– Page 2", $crawler->filter('h1')->text());
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'), 'Same indexability as page 1');
         self::assertStringContainsString('Puzzles 49–50 of 50', $crawler->text());
         self::assertJsonLdIsValid($crawler);
@@ -245,7 +245,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/puzzle/znacka/ravensburger/strana/2');
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('Puzzle Ravensburger – strana 2', $crawler->filter('h1')->text());
+        self::assertSame("Puzzle Ravensburger\u{a0}– strana 2", $crawler->filter('h1')->text());
         self::assertSame('http://localhost/puzzle/znacka/ravensburger/strana/2', $crawler->filter('link[rel="canonical"]')->attr('href'));
     }
 

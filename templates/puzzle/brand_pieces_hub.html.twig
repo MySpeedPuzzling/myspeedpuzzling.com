@@ -117,7 +117,7 @@
         ]
     }) }}
 
-    <h1 class="mb-2">{{ is_first_page ? combination_name : brand_pieces_title }}</h1>
+    {{ include('_page_head.html.twig', {title: is_first_page ? combination_name : brand_pieces_title}, with_context = false) }}
 
     {% if is_first_page %}
         <div class="row g-2 mb-2">
@@ -151,7 +151,7 @@
 
         {% set other_pieces_pages = brand.piecesPages|filter(pieces_page => pieces_page.piecesCount != stats.piecesCount) %}
         {% if other_pieces_pages|length > 0 %}
-            <h2 class="h5">{{ 'brand_pieces_hub.other_pieces'|trans({'%brand%': brand.brandName}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'brand_pieces_hub.other_pieces'|trans({'%brand%': brand.brandName}) }}</h2>
             <p class="mb-3">
                 {% for pieces_page in other_pieces_pages %}
                     <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_pieces_puzzles', {slug: brand.slug, pieces: pieces_page.piecesCount}) }}">{{ 'pieces_count'|trans({'%count%': pieces_page.piecesCount})|raw }}</a>
@@ -162,7 +162,7 @@
 
     {% if puzzles|length > 0 %}
         {% if is_first_page %}
-            <h2 class="h5 mb-1">{{ 'brand_pieces_hub.all_puzzles'|trans({'%brand%': brand.brandName, '%pieces%': stats.piecesCount}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'brand_pieces_hub.all_puzzles'|trans({'%brand%': brand.brandName, '%pieces%': stats.piecesCount}) }}</h2>
         {% endif %}
         <p class="text-muted small mb-2">{{ 'catalogue.range'|trans({
             '%from%': pagination.firstItem|plain_number,

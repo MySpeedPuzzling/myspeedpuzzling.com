@@ -7,7 +7,7 @@
 {% block content %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
 
-    <h1 class="h3 mb-3">{{ 'gallery.add_to.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'gallery.add_to.title'|trans }}</h1>
     <div style="max-width: 40rem;">
         {{ include('gallery/_add_to_gallery_body.html.twig', {in_modal: false}) }}
     </div>

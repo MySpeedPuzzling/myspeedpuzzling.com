@@ -99,7 +99,7 @@
         <a class="small mb-2" href="{{ path('puzzle_brands') }}">{{ 'brand_directory.all_brands_link'|trans }}</a>
     </div>
 
-    <h1 class="mb-2">{{ is_first_page ? 'brand_hub.title'|trans({'%brand%': stats.brandName}) : brand_title }}</h1>
+    {{ include('_page_head.html.twig', {title: is_first_page ? 'brand_hub.title'|trans({'%brand%': stats.brandName}) : brand_title}, with_context = false) }}
 
     {% if is_first_page %}
         <div class="row g-2 mb-2">
@@ -126,7 +126,7 @@
         <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
 
         {% if stats.piecesMedians|length > 0 %}
-            <h2 class="h5">{{ 'brand_hub.median_by_pieces'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'brand_hub.median_by_pieces'|trans }}</h2>
             <ul class="list-unstyled mb-3">
                 {% for bucket in stats.piecesMedians %}
                     <li>
@@ -146,7 +146,7 @@
 
         {% set indexable_pieces_pages = stats.indexablePiecesPages %}
         {% if indexable_pieces_pages|length > 0 %}
-            <h2 class="h5">{{ 'brand_hub.by_pieces'|trans({'%brand%': stats.brandName}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'brand_hub.by_pieces'|trans({'%brand%': stats.brandName}) }}</h2>
             <p class="mb-3">
                 {% for pieces_page in indexable_pieces_pages %}
                     <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_pieces_puzzles', {slug: stats.slug, pieces: pieces_page.piecesCount}) }}">{{ 'pieces_count'|trans({'%count%': pieces_page.piecesCount})|raw }}</a>
@@ -157,7 +157,7 @@
 
     {% if puzzles|length > 0 %}
         {% if is_first_page %}
-            <h2 class="h5 mb-1">{{ 'brand_hub.all_puzzles'|trans({'%brand%': stats.brandName}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'brand_hub.all_puzzles'|trans({'%brand%': stats.brandName}) }}</h2>
         {% endif %}
         <p class="text-muted small mb-2">{{ 'catalogue.range'|trans({
             '%from%': pagination.firstItem|plain_number,

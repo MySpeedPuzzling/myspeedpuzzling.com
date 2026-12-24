@@ -80,7 +80,7 @@
 {% endblock %}
 
 {% block content %}
-    <h1 class="mb-2">{{ is_first_page ? 'pieces_hub.title'|trans({'%pieces%': stats.piecesCount}) : pieces_title }}</h1>
+    {{ include('_page_head.html.twig', {title: is_first_page ? 'pieces_hub.title'|trans({'%pieces%': stats.piecesCount}) : pieces_title}, with_context = false) }}
 
     {% if is_first_page %}
         <div class="row g-2 mb-2">
@@ -107,7 +107,7 @@
         <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
 
         {% if stats.topBrands|length > 0 %}
-            <h2 class="h5">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
             <p class="mb-3">
                 {% for brand in stats.topBrands %}
                     {# The brand's own page for this size when it is indexable, its hub otherwise #}
@@ -121,7 +121,7 @@
 
     {% if puzzles|length > 0 %}
         {% if is_first_page %}
-            <h2 class="h5 mb-1">{{ 'pieces_hub.all_puzzles'|trans({'%pieces%': stats.piecesCount}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'pieces_hub.all_puzzles'|trans({'%pieces%': stats.piecesCount}) }}</h2>
         {% endif %}
         <p class="text-muted small mb-2">{{ 'catalogue.range'|trans({
             '%from%': pagination.firstItem|plain_number,

@@ -15,12 +15,11 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" :compact="true" />
 
-    <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-3">
-        <h1 class="h4 mb-0 me-auto">{{ 'gallery.profile.title'|trans }}</h1>
-        {% if is_owner %}
-            <a class="btn btn-outline-primary btn-sm" href="{{ path('my_galleries') }}">{{ 'gallery.my.title'|trans }}</a>
-        {% endif %}
-    </div>
+    {{ include('_page_head.html.twig', {
+        title: 'gallery.profile.title'|trans,
+        buttons: [is_owner ? {label: 'gallery.my.title'|trans, icon: ['gallery'], url: path('my_galleries')} : null],
+        class: 'mt-3',
+    }, with_context = false) }}
 
     {% if galleries is empty %}
         {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.profile.empty'|trans, test_id: 'player-galleries-empty'}, with_context = false) }}

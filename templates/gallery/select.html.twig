@@ -23,7 +23,7 @@
     {% set back_url = gallery is null ? path('my_galleries') : path('my_gallery', {galleryId: gallery.galleryId}) %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: gallery is null ? 'gallery.my.title'|trans : gallery.title}) }}
 
-    <h1 class="h3 mb-1 text-break">{{ title }}</h1>
+    <h1 class="page-title mb-1">{{ title }}</h1>
     <p class="text-muted fs-sm mb-3">{{ 'gallery.select.lead'|trans({'%count%': total}) }}</p>
 
     {% if results is empty %}

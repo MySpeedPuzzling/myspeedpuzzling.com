@@ -336,6 +336,8 @@ ladder:
 
 filters:
     button: "Filters"
+    show_players: "{0}No players to show|{1}Show 1 player|]1,Inf[Show %count% players"
+    show_results: "{0}No results to show|{1}Show 1 result|]1,Inf[Show %count% results"
     filter_by: "Filter by"
     pieces_placeholder: "- Pieces -"
     manufacturer_placeholder: "- Manufacturer -"
@@ -23629,8 +23631,6 @@ records:
     type: "Solo, pairs or teams"
     pieces: "Pieces"
     period: "Period"
-    members: "Members' filters"
-    button: "Filters"
   type:
     solo: "Solo"
     pairs: "Pairs"
@@ -23649,10 +23649,6 @@ records:
     to: "To"
   first_try_only: "First tries"
   unboxed_only: "Unboxed"
-  locked:
-    country: "Country"
-    first_try: "First tries"
-    unboxed: "Unboxed"
   locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
   locked_note_link: "About membership"
 event_day_hint:

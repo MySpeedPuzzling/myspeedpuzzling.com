@@ -150,8 +150,8 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
 
         $crawler = $component->render()->crawler();
         self::assertSame([$retry, $otherPair], self::leaderboardRowTimeIds($crawler));
-        self::assertCount(1, $crawler->filter('#only-first-attempt'), 'The switches are offered on the Pair tab');
-        self::assertCount(1, $crawler->filter('#only-unboxed'));
+        self::assertCount(1, $crawler->filter('#filter-first'), 'The pills are offered on the Pair tab');
+        self::assertCount(1, $crawler->filter('#filter-unboxed'));
 
         $component->set('onlyFirstTries', true);
         $crawler = $component->render()->crawler();

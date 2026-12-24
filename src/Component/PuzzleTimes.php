@@ -12,11 +12,11 @@ use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
 use SpeedPuzzling\Web\Results\EstimateCard;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
-use SpeedPuzzling\Web\Results\PlayersPerCountry;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
 use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
+use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RelaxSolvesBoard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -24,11 +24,13 @@ use SpeedPuzzling\Web\Services\UnfinishedResultsBoard;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -123,13 +125,6 @@ final class PuzzleTimes
 
     #[LiveProp(writable: true)]
     public null|string $country = null;
-
-    /**
-     * How many times the filters were cleared: part of the country picker's id, so it is drawn anew. Kept as it is it would put
-     * the country back it showed - a picker keeps its value when its options change
-     */
-    #[LiveProp]
-    public int $filtersCleared = 0;
 
     /**
      * The members' chart: the distribution or the ranking (docs/features/puzzle-leaderboard-chart.md). Starts from the
@@ -313,6 +308,7 @@ final class PuzzleTimes
         readonly private RelaxSolvesBoard $relaxSolvesBoard,
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
         readonly private GetHiddenResults $getHiddenResults,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -422,6 +418,28 @@ final class PuzzleTimes
         $this->showAllRequested = true;
     }
 
+    // A yes or no pill
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        match ($filter) {
+            'first' => $this->onlyFirstTries = $this->onlyFirstTries === false,
+            'unboxed' => $this->onlyUnboxed = $this->onlyUnboxed === false,
+            'favorites' => $this->onlyFavoritePlayers = $this->onlyFavoritePlayers === false,
+            'mine' => $this->onlyMyTeams = $this->onlyMyTeams === false,
+            default => null,
+        };
+    }
+
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter): void
+    {
+        if ($filter === 'country') {
+            $this->country = null;
+        }
+    }
+
+    // "Clear all", in the row and where nothing is left
     #[LiveAction]
     public function resetFilters(): void
     {
@@ -430,21 +448,22 @@ final class PuzzleTimes
         $this->onlyFavoritePlayers = false;
         $this->onlyMyTeams = false;
         $this->country = null;
-        $this->filtersCleared++;
     }
 
     #[PostMount]
     #[PreReRender]
     public function populate(): void
     {
-        assert($this->puzzleId !== null);
-
         $loggedProfile = $this->retrieveLoggedUserProfile->getProfile();
         $loggedPlayerId = $loggedProfile?->playerId;
 
         if (in_array($this->category, ['solo', 'duo', 'group'], true) === false) {
             $this->category = 'solo';
         }
+
+        $this->dropMembersOnlyFilters($loggedProfile !== null && $loggedProfile->activeMembership);
+
+        assert($this->puzzleId !== null);
 
         $rawSoloAttempts = $this->getPuzzleSolvers->soloByPuzzleId($this->puzzleId);
         $soloPuzzleSolversGrouped = $this->leaderboardRows($rawSoloAttempts);
@@ -1215,21 +1234,68 @@ final class PuzzleTimes
     }
 
     /**
-     * @return array<PlayersPerCountry>
+     * @return list<array{code: string, name: string, count: int}>
      */
     public function getCountries(): array
     {
-        $availableCountries = [];
+        return CountryFilterOptions::withCounts($this->availableCountries, $this->translator->getLocale());
+    }
 
-        foreach ($this->availableCountries as $countryCode => $count) {
-            $availableCountries[] = new PlayersPerCountry(CountryCode::fromCode($countryCode), $count);
+    /**
+     * The filters this viewer can use on this tab, each once, in the page's order
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $isMember = $profile !== null && $profile->activeMembership;
+        // A pill never goes away because of a filter that is on
+        $canNarrow = count($this->times) > 1 || $this->onlyMyTeams || $this->getActiveFiltersCount() > 0;
+        $country = CountryCode::fromCode($this->country);
+        $pills = [];
+
+        // Free for every signed-in player (pairs & teams, D7)
+        if ($profile !== null && $this->category !== 'solo' && $canNarrow) {
+            $pills[] = new FilterPill('mine', $this->category === 'duo' ? 'pair' : 'team', $this->category === 'duo' ? 'only_my_pairs_filter' : 'only_my_teams_filter', $this->onlyMyTeams);
         }
 
-        usort($availableCountries, function (PlayersPerCountry $a, PlayersPerCountry $b): int {
-            return $b->playersCount <=> $a->playersCount;
-        });
+        if ($isMember === false) {
+            return $pills;
+        }
 
-        return $availableCountries;
+        // On every tab - a pair's or team's first try is everybody's
+        if ($canNarrow) {
+            $pills[] = new FilterPill('first', 'first', 'only_first_tries_filter', $this->onlyFirstTries);
+            $pills[] = new FilterPill('unboxed', 'unboxed', 'only_unboxed_filter', $this->onlyUnboxed);
+        }
+
+        if ($this->onlyFavoritePlayers || ($profile->favoritePlayers !== [] && ($canNarrow || count($this->availableCountries) > 1))) {
+            $pills[] = new FilterPill('favorites', 'fav', 'only_favorite_players_filter', $this->onlyFavoritePlayers);
+        }
+
+        if ($country !== null) {
+            $pills[] = FilterPill::chosen('country', 'country', $country->localizedName($this->translator->getLocale()), isName: true, flag: $country->name);
+        } elseif (count($this->availableCountries) > 1) {
+            $pills[] = FilterPill::opens('country', 'country', 'ladder.country');
+        }
+
+        return $pills;
+    }
+
+    /**
+     * The page shows everybody else the locked button instead, a value sent by hand is dropped before the first query
+     */
+    private function dropMembersOnlyFilters(bool $isMember): void
+    {
+        if ($isMember === true) {
+            return;
+        }
+
+        $this->onlyFirstTries = false;
+        $this->onlyUnboxed = false;
+        $this->onlyFavoritePlayers = false;
+        $this->country = null;
     }
 
     public function getActiveFiltersCount(): int

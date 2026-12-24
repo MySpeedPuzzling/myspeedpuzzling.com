@@ -1061,8 +1061,8 @@ $lb-relax-ink: #7a5a2e;
 }
 
 // Progress boards (Level, Achievement Points, Karma - templates/xp_leaderboard.html.twig, docs/features/leaderboards.md
-// "Progress boards"): the board's own name like the MSP Rating's header, the filters in one quiet row, the period as a
-// segmented switch, the rarest achievement next to the points
+// "Progress boards"): the board's own name like the MSP Rating's header, the period as a segmented switch, then the
+// filters' pills (_filters.scss), the rarest achievement next to the points
 .lb-board-head {
     display: flex;
     flex-direction: column;
@@ -1075,27 +1075,7 @@ $lb-relax-ink: #7a5a2e;
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem .75rem;
-    margin-bottom: 1rem;
-}
-
-.lb-board-country {
-    display: flex;
-    flex: 1 1 10rem;
-    max-width: 260px;
-    min-width: 0;
-
-    .country-select-wrapper.progression-country-select {
-        flex: 1 1 auto;
-        max-width: none;
-
-        .ts-wrapper .ts-control {
-            min-height: 40px;
-        }
-    }
-}
-
-.lb-board-favorites {
-    min-height: 40px;
+    margin-bottom: .75rem;
 }
 
 .lb-solver-marked {

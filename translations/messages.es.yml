@@ -309,6 +309,8 @@ loading_place:
     records: "Récords"
 "filters":
   "button": "Filtros"
+  "show_players": "{0}No hay jugadores|{1}Ver 1 jugador|]1,Inf[Ver %count% jugadores"
+  "show_results": "{0}No hay resultados|{1}Ver 1 resultado|]1,Inf[Ver %count% resultados"
   "filter_by": "Filtrar por"
   "pieces_placeholder": "- Piezas -"
   "manufacturer_placeholder": "- Fabricante -"
@@ -23372,8 +23374,6 @@ records:
     type: "Individual, parejas o equipos"
     pieces: "Piezas"
     period: "Periodo"
-    members: "Filtros para miembros"
-    button: "Filtros"
   type:
     solo: "Individual"
     pairs: "Parejas"
@@ -23391,12 +23391,8 @@ records:
     from: "Desde"
     to: "Hasta"
   first_try_only: "Primeros intentos"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "País"
-    first_try: "Primeros intentos"
-    unboxed: "Unboxed"
-  locked_note: "País, primeros intentos, unboxed y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."
+  unboxed_only: "Sin caja"
+  locked_note: "País, primeros intentos, sin caja y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."
   locked_note_link: "Sobre la membresía"
 event_day_hint:
     round: "%event% usó este puzle el %day%. ¿Lo hiciste ese día?"

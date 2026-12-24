@@ -107,45 +107,66 @@
             </span>
         </div>
     {% else %}
-        {# The filters: a new filter is a new list, so this form never carries the revealed rows (limit, below) #}
-        <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
-            {% if tab.hasKarmaFilters() %}
-                {{ include('karma/_leaderboard_filters.html.twig') }}
-            {% endif %}
+        {# What the board counts - a choice of a few, sent at once. A new choice is a new list, so neither this form nor the
+           filters under it carry the revealed rows (limit, below) #}
+        {% if tab.hasKarmaFilters() or tab.showsLevel() %}
+            <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
+                {% for name in ['country', 'favorites']|filter(name => list_params[name] is not null) %}<input type="hidden" name="{{ name }}" value="{{ list_params[name] }}">{% endfor %}
+                {% if tab.hasKarmaFilters() %}
+                    {{ include('karma/_leaderboard_filters.html.twig') }}
+                {% else %}
+                    {# Level: all time or this month (XpBoardPeriod) - a segmented switch, two choices in sight #}
+                    {{ include('leaderboards/_segmented.html.twig', {
+                        name: 'period',
+                        id: 'xp-period',
+                        label: 'xp.leaderboard.period.label'|trans,
+                        options: {all: 'xp.leaderboard.period.all'|trans, month: 'xp.leaderboard.period.month'|trans},
+                        selected: xp_period.value,
+                    }) }}
+                {% endif %}
+                <button type="submit" class="btn btn-outline-secondary" data-auto-submit-target="fallback">{{ 'badges.detail.apply_filter'|trans }}</button>
+            </form>
+        {% endif %}
 
-            {% if tab.showsLevel() %}
-                {# Level: all time or this month (XpBoardPeriod) - a segmented switch, two choices in sight #}
-                {{ include('leaderboards/_segmented.html.twig', {
-                    name: 'period',
-                    id: 'xp-period',
-                    label: 'xp.leaderboard.period.label'|trans,
-                    options: {all: 'xp.leaderboard.period.all'|trans, month: 'xp.leaderboard.period.month'|trans},
-                    selected: xp_period.value,
-                }) }}
-            {% endif %}
-
-            <div class="lb-board-country">
-                <label for="board-country" class="visually-hidden">{{ 'badges.detail.country_filter'|trans }}</label>
-                {# Type to find a country - the site's country picker (country_select_controller.js, TomSelect with flags) #}
-                <div class="country-select-wrapper progression-country-select">
-                    <select id="board-country" name="country" class="form-select" data-controller="country-select">
-                        <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
-                        {% for country in countries %}
-                            <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" {{ selected_country == country.code ? 'selected' }}>{{ country.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-
+        {# The filters, each a pill, and the sheet with all of them (docs/design-system/filters.md) #}
+        {% set has_filters = filter_pills|filter(pill => pill.isOn) is not empty %}
+        {% set field_country %}
+            <select id="board-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">
+                <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
+                {# Nobody of that country is on the board: without its option the form would drop it #}
+                {% if selected_country is not null and countries|filter(country => country.code == selected_country) is empty %}
+                    <option value="{{ selected_country }}" data-icon="fi fi-{{ selected_country }}" selected>{{ filter_pills[0].label }}</option>
+                {% endif %}
+                {% for country in countries %}
+                    <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" {{ selected_country == country.code ? 'selected' }}>{{ country.name }}</option>
+                {% endfor %}
+            </select>
+        {% endset %}
+        {% set filter_parts %}
+            {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: selected_country is not null ? filter_pills[0].label : null, field: field_country}, with_context = false) }}
             {% if viewer is not null %}
-                <div class="form-check form-switch fs-sm mb-0 d-flex align-items-center gap-2 lb-board-favorites">
-                    <input class="form-check-input mt-0" type="checkbox" id="favorites-only" name="favorites" value="1" {{ favorites_only ? 'checked' }}>
-                    <label class="form-check-label py-2" for="favorites-only">{{ 'xp.leaderboard.favorites_only'|trans }}</label>
-                </div>
+                {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
             {% endif %}
-
-            <button type="submit" class="btn btn-outline-secondary" data-auto-submit-target="fallback">{{ 'badges.detail.apply_filter'|trans }}</button>
-        </form>
+        {% endset %}
+        <div class="filter-place mb-3" data-controller="filter-sheet" data-nosnippet>
+            <div class="filter-row">
+                {{ include('filters/_bar.html.twig', {
+                    pills: filter_pills,
+                    sheet: 'board-filters',
+                    clear_url: has_filters ? filters_clear_url : null,
+                    clear_words: 'puzzle_search.filters.clear_all'|trans,
+                }, with_context = false) }}
+            </div>
+            {{ include('filters/_sheet.html.twig', {
+                id: 'board-filters',
+                parts: filter_parts,
+                show: 'records.show'|trans,
+                is_filtered: has_filters,
+                clear_url: filters_clear_url,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+                form: {action: path(app.request.attributes.get('_route')), hidden: {kind: list_params.kind, period: list_params.period}, at_once: true},
+            }, with_context = false) }}
+        </div>
 
         {% if xp_period.value == 'month' %}
             <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>

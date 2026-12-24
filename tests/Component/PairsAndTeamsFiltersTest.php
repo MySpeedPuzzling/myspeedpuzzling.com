@@ -40,10 +40,11 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
 
         $crawler = $component->render()->crawler();
         self::assertCount(2, $crawler->filter('[data-testid="team-link"]'));
-        self::assertCount(1, $crawler->filter('#only-my-teams'), 'The switch is offered to a signed-in player without membership');
+        self::assertCount(1, $crawler->filter('button#filter-mine[aria-pressed="false"]'), 'The pill is offered to a signed-in player without membership');
+        self::assertCount(1, $crawler->filter('[data-testid="filters-locked"]'), 'The others are for members');
         self::assertStringContainsString('My pairs only', $crawler->text());
 
-        $component->set('onlyMyTeams', true);
+        $component->call('toggleFilter', ['filter' => 'mine']);
 
         $crawler = $component->render()->crawler();
         $links = $crawler->filter('[data-testid="team-link"]');
@@ -92,7 +93,7 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
-        self::assertCount(0, $component->render()->crawler()->filter('#only-my-teams'));
+        self::assertCount(0, $component->render()->crawler()->filter('#filter-mine'));
     }
 
     public function testProfileListsCanBeNarrowedToOnePair(): void

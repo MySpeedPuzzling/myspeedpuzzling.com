@@ -74,6 +74,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
     public function testFiltersApplyToTheBottomRowsLikeToTheRankedRows(): void
     {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->seedSoloResults();
 
         $firstTries = $this->render('solo', ['onlyFirstTries' => true]);

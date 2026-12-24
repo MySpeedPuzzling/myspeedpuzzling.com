@@ -328,6 +328,8 @@ live_refresh:
     records: "Rekordy"
 "filters":
   "button": "Filtry"
+  "show_players": "{0}Žádní hráči k zobrazení|{1}Zobrazit 1 hráče|[2,4]Zobrazit %count% hráče|]4,Inf[Zobrazit %count% hráčů"
+  "show_results": "{0}Žádné výsledky k zobrazení|{1}Zobrazit 1 výsledek|[2,4]Zobrazit %count% výsledky|]4,Inf[Zobrazit %count% výsledků"
   "filter_by": "Filtrovat podle"
   "pieces_placeholder": "- Dílků -"
   "manufacturer_placeholder": "- Výrobce -"
@@ -23369,8 +23371,6 @@ records:
     type: "Jednotlivci, páry nebo týmy"
     pieces: "Počet dílků"
     period: "Období"
-    members: "Filtry pro členy"
-    button: "Filtry"
   type:
     solo: "Jednotlivci"
     pairs: "Páry"
@@ -23388,12 +23388,8 @@ records:
     from: "Od"
     to: "Do"
   first_try_only: "První pokusy"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "Země"
-    first_try: "První pokusy"
-    unboxed: "Unboxed"
-  locked_note: "Země, první pokusy, unboxed a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
+  unboxed_only: "Naslepo"
+  locked_note: "Země, první pokusy, složení naslepo a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
   locked_note_link: "O členství"
 event_day_hint:
     round: "Na akci %event% se tohle puzzle skládalo %day%. Skládal(a) jsi ho ten den?"

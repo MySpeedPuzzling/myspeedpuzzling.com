@@ -48,6 +48,11 @@
     -webkit-tap-highlight-color: transparent;
     @include transition(background-color .15s ease, border-color .15s ease);
 
+    // Where the filters are the page's address a pill is a link
+    &:hover {
+        color: $gray-900;
+    }
+
     // 44 px to the finger
     &::after {
         content: '';
@@ -90,6 +95,7 @@
     }
 
     &[aria-pressed="true"],
+    &[aria-current="true"],
     &.filter-pill--chosen {
         border-color: mix($primary, $white, 50%);
         background: $primary-tint;
@@ -558,6 +564,11 @@
 }
 
 // ---- One filter in the sheet ----
+
+// The choice under one pill sends itself: no button, unless it is one that waits for more (own dates)
+.filter-sheet--at-once.is-one-part:not(:has(.is-only [data-filter-waits]:checked)) .filter-sheet-foot {
+    display: none;
+}
 
 .filter-sheet.is-one-part {
     .filter-sheet-body {

@@ -309,6 +309,8 @@ loading_place:
     records: "記録"
 "filters":
   "button": "フィルター"
+  "show_players": "{0}プレイヤーがいません|]0,Inf[%count%人のプレイヤーを表示"
+  "show_results": "{0}結果がありません|]0,Inf[%count%件の結果を表示"
   "filter_by": "フィルター条件"
   "pieces_placeholder": "- ピース数 -"
   "manufacturer_placeholder": "- メーカー -"
@@ -23333,8 +23335,6 @@ records:
     type: "個人・ペア・チーム"
     pieces: "ピース数"
     period: "期間"
-    members: "メンバー向けフィルター"
-    button: "フィルター"
   type:
     solo: "個人"
     pairs: "ペア"
@@ -23352,12 +23352,8 @@ records:
     from: "開始"
     to: "終了"
   first_try_only: "初挑戦のみ"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "国"
-    first_try: "初挑戦のみ"
-    unboxed: "Unboxed"
-  locked_note: "国・初挑戦・Unboxed・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
+  unboxed_only: "箱なし"
+  locked_note: "国・初挑戦・箱なし・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
   locked_note_link: "メンバーシップについて"
 event_day_hint:
     round: "%event%では%day%にこのパズルが使われました。その日に完成させましたか？"

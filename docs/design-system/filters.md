@@ -3,12 +3,12 @@
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
 and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
-and "What should I solve next?" (2026-12-24).
+and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times.
 
 ## The rule
 
 - A filter that is on is pale coral with its icon solid and a ×, and stands before the others. The word stays the same.
-- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Never a button in a button.
+- A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Where the filters are the page's address it is a link with `aria-current="true"` while on - no `role="button"`, a link does not react to the space bar. Never a button in a button.
 - A phone shows one line that slides sideways, a computer wraps it. 36 px high, 44 px to the finger; in the Android app
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
@@ -31,7 +31,9 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   `{id, name, on}`), the same one that is a whole pill in the row.
 - **Filters that are the page's address without a Live component** ("What should I solve next?"): the sheet is a GET form
   (`form`), its button sends it and stays in sight in the panel on a computer too, because nothing counts before that. A chosen
-  pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`.
+  pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`,
+  and so is a whole yes/no pill (`FilterPill::link()`). On a board (Records, Level) one tap is enough: `at_once` sends a choice
+  made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`).
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).
 - A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
   values are not in the page.
@@ -56,4 +58,5 @@ is never kept anywhere else.
 
 Where every filter of a list is for members (an event's participants), everybody else sees one "Filters" pill with the padlock
 (`locked: true`). It opens the members-only window. Colours that mean something else, like the rounds of an event, are not pills
-of this kind and keep their look.
+of this kind and keep their look. A yes/no filter that everybody has stands beside the locked pill (`free`: "My pairs only" on a
+puzzle's times).

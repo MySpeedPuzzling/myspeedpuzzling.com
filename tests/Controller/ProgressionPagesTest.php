@@ -304,6 +304,9 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertCount(1, $rows);
         self::assertSame('table-active-player', $rows->attr('class'));
         self::assertStringContainsString('400 XP', $rows->text());
+        // The pill is a link: tapped again it takes the filter away
+        self::assertSame('true', $crawler->filter('a#filter-favorites')->attr('aria-current'));
+        self::assertSame('/en/ladder/level', $crawler->filter('a#filter-favorites')->attr('href'));
         $this->assertQueryCountAtMost($browser, 30, 'XP leaderboard');
     }
 
@@ -320,6 +323,23 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('table.lb-table tr.table-active-player'));
         $options = $crawler->filter('#board-country option')->each(static fn ($node): string => $node->text());
         self::assertContains('Czechia', $options);
+        self::assertSame('Czechia', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertSame('/en/ladder/level', $crawler->filter('#filter-country-on a.filter-pill-remove')->attr('href'));
+    }
+
+    public function testTheFiltersAndTheSwitchOfABoardKeepEachOther(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/ladder/karma?kind=fixes&period=12m&country=cz&favorites=1');
+
+        self::assertResponseIsSuccessful();
+        $sheet = $crawler->filter('#board-filters form');
+        self::assertSame('/en/ladder/karma', $sheet->attr('action'));
+        self::assertSame(['kind' => 'fixes', 'period' => '12m', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
+        self::assertSame(['country' => 'cz', 'favorites' => '1', 'kind' => 'fixes', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
+        self::assertSame('/en/ladder/karma?kind=fixes&period=12m', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
     }
 
     public function testApTabAsksAGuestToSignInWithAReturnLink(): void

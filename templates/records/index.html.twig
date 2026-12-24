@@ -4,7 +4,7 @@
     Records (docs/features/leaderboards.md "Records", RecordsController): the fastest time of every puzzler - or pair,
     or team - for one piece count. Filters are links (a preset board's own path, else /records?…) so every state is a URL
     to share; filters other than type and pieces are rel="nofollow" and the page says noindex for them.
-    Members' filters (country, first tries, unboxed, custom range) are locks for everybody else.
+    Members' filters (country, first tries, unboxed, custom range) are lines with a padlock for everybody else.
 #}
 {% set f = records_filter %}
 {% set pieces = f.piecesCount %}
@@ -76,106 +76,81 @@
         </div>
         </div>
 
-        {# The rest - period and the members' filters - folds into one line on phones that says what is set (opened by
-           a tap); from md up it is always open and the line is hidden (::details-content, like the footer's groups) #}
-        {% set current_filters = [
-            f.period.value == 'custom'
-                ? (f.customFrom ? f.customFrom|events_date('yMMMd') : '…') ~ ' – ' ~ (f.customTo ? f.customTo|events_date('yMMMd') : '…')
-                : ('records.period.' ~ f.period.value)|trans({'%year%': now()|date('Y'), '%last_year%': now()|date('Y') - 1}),
-        ] %}
-        {% if f.country %}{% set current_filters = current_filters|merge([country_label]) %}{% endif %}
-        {% if f.firstTryOnly %}{% set current_filters = current_filters|merge(['records.first_try_only'|trans]) %}{% endif %}
-        {% if f.unboxedOnly %}{% set current_filters = current_filters|merge(['records.unboxed_only'|trans]) %}{% endif %}
-        <details class="records-more" data-testid="records-more" data-controller="open-when-wide"{% if f.lockedAsked is not empty %} open{% endif %}>
-            <summary class="records-more-summary">
-                <i class="bi bi-sliders2" aria-hidden="true"></i>
-                <span class="records-more-label">{{ 'records.filters.button'|trans }}</span>
-                <span class="records-more-current">{{ current_filters|join(' · ') }}</span>
-                <i class="bi bi-chevron-down records-more-chevron" aria-hidden="true"></i>
-            </summary>
-            <div class="records-more-body">
+        {# The other filters, each a pill, and the sheet with all of them (docs/design-system/filters.md). Their links are
+           rel="nofollow": only a board without them is indexed #}
+        {% set year = now()|date('Y') %}
+        {% set chosen = {} %}
+        {% for pill in filter_pills|filter(pill => pill.isOn) %}
+            {% set chosen = chosen|merge({(pill.key): pill.isName ? pill.label : pill.label|trans(pill.parameters)}) %}
+        {% endfor %}
 
-        {# Period: presets for everybody, a custom range for members #}
-        <div class="records-chip-row" role="group" aria-label="{{ 'records.filters.period'|trans }}">
-            {% for period in periods|filter(period => period.value != 'custom') %}
-                {% set target = f.withPeriod(period) %}
-                <a class="records-chip{{ f.period == period ? ' active' }}" {{ _self.filter_link(target) }}{% if f.period == period %} aria-current="page"{% endif %}>
-                    {{- ('records.period.' ~ period.value)|trans({'%year%': now()|date('Y'), '%last_year%': now()|date('Y') - 1}) -}}
-                </a>
-            {% endfor %}
+        {% set field_period %}
+            <div class="d-flex flex-wrap">
+                {% for period in periods|filter(period => is_member or period.value != 'custom') %}
+                    <div class="form-check form-option form-check-inline mb-0">
+                        <input type="radio" class="form-check-input" name="period" id="records-period-{{ period.value }}" value="{{ period.value }}"{{ f.period == period ? ' checked' }}{{ period.value == 'custom' ? ' data-filter-waits' }}>
+                        <label class="form-option-label" for="records-period-{{ period.value }}">{{ ('records.period.' ~ period.value)|trans({'%year%': year, '%last_year%': year - 1}) }}</label>
+                    </div>
+                {% endfor %}
+            </div>
             {% if is_member %}
-                <details class="records-custom"{% if f.period.value == 'custom' %} open{% endif %}>
-                    <summary class="records-chip{{ f.period.value == 'custom' ? ' active' }}">
-                        <i class="bi bi-calendar-range" aria-hidden="true"></i>
-                        {% if f.period.value == 'custom' %}
-                            {{ f.customFrom ? f.customFrom|events_date('yMMMd') : '…' }} – {{ f.customTo ? f.customTo|events_date('yMMMd') : '…' }}
-                        {% else %}
-                            {{ 'records.period.custom'|trans }}
-                        {% endif %}
-                    </summary>
-                    <form class="records-custom-form" method="get" action="{{ path('records') }}">
-                        <input type="hidden" name="type" value="{{ f.type }}">
-                        <input type="hidden" name="pieces" value="{{ pieces }}">
-                        <input type="hidden" name="period" value="custom">
-                        {% for name, value in f.filterParams()|filter((v, k) => k not in ['period', 'from', 'to']) %}
-                            <input type="hidden" name="{{ name }}" value="{{ value }}">
-                        {% endfor %}
-                        {# Date pickers (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
-                        {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
-                        <label class="form-label fs-sm mb-0">{{ 'records.custom.from'|trans }}
-                            <input class="form-control form-control-sm date-picker" type="text" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
+                {# Date pickers (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
+                {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: 'today'} %}
+                <div class="records-dates" data-filter-waits>
+                    {% for name, day in {from: f.customFrom, to: f.customTo} %}
+                        <label class="form-label fs-sm mb-0">{{ ('records.custom.' ~ name)|trans }}
+                            <input class="form-control date-picker" type="text" name="{{ name }}" value="{{ day ? day|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
                         </label>
-                        <label class="form-label fs-sm mb-0">{{ 'records.custom.to'|trans }}
-                            <input class="form-control form-control-sm date-picker" type="text" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-                        </label>
-                        <button type="submit" class="btn btn-primary btn-sm">{{ 'records.show'|trans }}</button>
-                    </form>
-                </details>
-            {% else %}
-                <button type="button" class="records-chip records-chip-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                    <i class="bi bi-calendar-range" aria-hidden="true"></i> {{ 'records.period.custom'|trans }} <i class="ci-locked" aria-hidden="true"></i>
-                </button>
+                    {% endfor %}
+                </div>
             {% endif %}
-        </div>
+        {% endset %}
 
-        {# Members: country, first tries only, unboxed only #}
-        <div class="records-chip-row records-member-row" role="group" aria-label="{{ 'records.filters.members'|trans }}">
+        {% set parts %}
+            {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'records.filters.period'|trans, field: field_period}, with_context = false) }}
             {% if is_member %}
-                <div class="records-country">
-                    {% set all_countries = f.withoutCountry() %}
-                    <select class="form-select form-select-sm country-typeahead"
-                            aria-label="{{ 'ladder.country'|trans }}"
-                            data-controller="country-typeahead select-navigate"
-                            data-country-typeahead-no-results-value="{{ 'players.scope.no_country'|trans }}"
-                            data-action="select-navigate#go">
-                        {% set all_link = all_countries.link() %}
-                        <option value="{{ path(all_link.route, all_link.params) }}" data-icon="bi bi-globe2"{% if f.country is null %} selected{% endif %}>{{ 'forms.country_all'|trans }}</option>
-                        {% for player_country in countries|filter(player_country => player_country.countryCode is not null) %}
-                            {% set country_link = all_link.route == 'records'
-                                ? {route: 'records', params: all_link.params|merge({country: player_country.countryCode.name})}
-                                : {route: all_link.route ~ '_country', params: all_link.params|merge({countryCode: player_country.countryCode.name})} %}
-                            <option value="{{ path(country_link.route, country_link.params) }}" data-icon="fi fi-{{ player_country.countryCode.name }}" data-count="{{ player_country.playersCount|plain_number }}"{% if f.country == player_country.countryCode %} selected{% endif %}>{{ player_country.countryCode.value }}</option>
+                {% set field_country %}
+                    <select id="records-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'ladder.country'|trans }}">
+                        <option value="">{{ 'forms.country_all'|trans }}</option>
+                        {# A country nobody lives in here: without its option the form would drop it #}
+                        {% if f.country and countries|filter(player_country => player_country.code == f.country.name) is empty %}
+                            <option value="{{ f.country.name }}" data-icon="fi fi-{{ f.country.name }}" selected>{{ country_label }}</option>
+                        {% endif %}
+                        {% for player_country in countries %}
+                            <option value="{{ player_country.code }}" data-icon="fi fi-{{ player_country.code }}"{{ f.country and f.country.name == player_country.code ? ' selected' }}>{{ player_country.name }} ({{ player_country.count|plain_number }})</option>
                         {% endfor %}
                     </select>
-                </div>
-                {% set first_try_target = f.withFirstTryOnly(not f.firstTryOnly) %}
-                <a class="records-chip records-toggle{{ f.firstTryOnly ? ' active' }}" {{ _self.filter_link(first_try_target) }} aria-pressed="{{ f.firstTryOnly ? 'true' : 'false' }}" role="button">
-                    {% if f.firstTryOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('first', 'off', 'bi') }}{% endif %} {{ 'records.first_try_only'|trans }}
-                </a>
-                {% set unboxed_target = f.withUnboxedOnly(not f.unboxedOnly) %}
-                <a class="records-chip records-toggle{{ f.unboxedOnly ? ' active' }}" {{ _self.filter_link(unboxed_target) }} aria-pressed="{{ f.unboxedOnly ? 'true' : 'false' }}" role="button">
-                    {% if f.unboxedOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('unboxed', 'off', 'bi') }}{% endif %} {{ 'records.unboxed_only'|trans }}
-                </a>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: chosen.country|default(null), field: field_country}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'records.first_try_only'|trans, switch: {id: 'records-first-try', name: 'first_try', on: f.firstTryOnly}}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'records.unboxed_only'|trans, switch: {id: 'records-unboxed', name: 'unboxed', on: f.unboxedOnly}}, with_context = false) }}
             {% else %}
-                {% for locked in ['country', 'first_try', 'unboxed'] %}
-                    <button type="button" class="records-chip records-chip-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                        {{ ('records.locked.' ~ locked)|trans }} <i class="ci-locked" aria-hidden="true"></i>
-                    </button>
-                {% endfor %}
+                {{ include('filters/_part.html.twig', {key: 'custom', icon: 'period', label: 'records.period.custom'|trans, locked: true}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, locked: true}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'records.first_try_only'|trans, locked: true}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'records.unboxed_only'|trans, locked: true}, with_context = false) }}
             {% endif %}
-        </div>
+        {% endset %}
+
+        <div class="filter-place" data-controller="filter-sheet" data-nosnippet>
+            <div class="filter-row">
+                {{ include('filters/_bar.html.twig', {
+                    pills: filter_pills,
+                    sheet: 'records-filters',
+                    clear_url: chosen is not empty ? filters_clear_url : null,
+                    clear_words: 'puzzle_search.filters.clear_all'|trans,
+                }, with_context = false) }}
             </div>
-        </details>
+            {{ include('filters/_sheet.html.twig', {
+                id: 'records-filters',
+                parts: parts,
+                show: 'records.show'|trans,
+                is_filtered: chosen is not empty,
+                clear_url: filters_clear_url,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+                form: {action: path('records'), hidden: {type: f.type, pieces: pieces}, at_once: true},
+            }, with_context = false) }}
+        </div>
 
         {% if f.lockedAsked is not empty %}
             <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">

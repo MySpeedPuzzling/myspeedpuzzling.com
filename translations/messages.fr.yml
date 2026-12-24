@@ -326,6 +326,8 @@ loading_place:
   "puzzle_solved_count": "Puzzles résolus"
 "filters":
   "button": "Filtres"
+  "show_players": "{0}Aucun joueur|{1}Voir 1 joueur|]1,Inf[Voir %count% joueurs"
+  "show_results": "{0}Aucun résultat|{1}Voir 1 résultat|]1,Inf[Voir %count% résultats"
   "filter_by": "Filtrer par"
   "pieces_placeholder": "- Pièces -"
   "manufacturer_placeholder": "- Fabricant -"
@@ -23365,8 +23367,6 @@ records:
     type: "Solo, paires ou équipes"
     pieces: "Pièces"
     period: "Période"
-    members: "Filtres réservés aux membres"
-    button: "Filtres"
   type:
     solo: "Solo"
     pairs: "Paires"
@@ -23384,12 +23384,8 @@ records:
     from: "Du"
     to: "Au"
   first_try_only: "Premiers essais"
-  unboxed_only: "Unboxed"
-  locked:
-    country: "Pays"
-    first_try: "Premiers essais"
-    unboxed: "Unboxed"
-  locked_note: "Pays, premiers essais, unboxed et vos propres dates sont des filtres réservés aux membres - voici le classement sans eux."
+  unboxed_only: "Sans boîte"
+  locked_note: "Pays, premiers essais, sans boîte et vos propres dates sont des filtres réservés aux membres - voici le classement sans eux."
   locked_note_link: "À propos de l'adhésion"
 event_day_hint:
     round: "%event% a utilisé ce puzzle le %day%. L'avez-vous fait ce jour-là ?"

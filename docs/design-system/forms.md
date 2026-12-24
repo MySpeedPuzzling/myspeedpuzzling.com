@@ -118,7 +118,8 @@ width, the day stands under the time.
 "* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
 is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,
 `PuzzleAddControllerTest`). "When to show this result" is a page where everything is needed: the same fields without stars
-(`standalone` of `hidden_results/_add_form_field`).
+(`standalone` of `hidden_results/_add_form_field`). "Edit hidden result" is a short form of its own, not this one: only the time of a
+finished result, or the pieces of an unfinished one, has a star.
 
 ## Values
 

@@ -908,8 +908,8 @@ loading_place:
     "members_text": "Réunissez tout le monde dans un seul classement - les membres comparent jusqu'à %count% joueurs, duos et équipes, avec des graphiques."
 "edit_time":
   "meta":
-    "title": "Modification des données de temps de puzzle"
-  "title": "Modification des données de temps de puzzle"
+    "title": "Modifier le temps"
+  "title": "Modifier le temps"
   "back_to": "Retour à %title%"
   "delete_button": "Supprimer — jamais arrivé !"
   "delete_modal_confirm": "Vraiment supprimer ?"
@@ -19430,7 +19430,6 @@ native_app:
         terms_of_service: "Conditions générales"
         organizations: "Organisations"
         events_archive: "Événements %year%"
-        edit_time: "Modifier le temps"
         guide_average: "Temps moyens"
         guide_how_long: "1000 pièces : durée ?"
         puzzle_library: "Bibliothèque"

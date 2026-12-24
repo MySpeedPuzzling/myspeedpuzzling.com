@@ -42,6 +42,9 @@ final class HiddenResultEditPageTest extends WebTestCase
         self::assertSame('Before the event', $crawler->filter('textarea[name="edit_hidden_result_form[comment]"]')->text());
         self::assertStringContainsString('To change who puzzled or the photos, delete it and add it again.', $crawler->filter('[data-testid="hidden-result-edit-keeps"]')->text());
         self::assertStringContainsString('Hidden until', $crawler->filter('[data-testid="hidden-result-edit-badge"]')->text());
+        // Only the time is needed
+        self::assertSame('* Please fill in', $crawler->filter('[data-testid="hidden-result-edit"] .field-legend')->text());
+        self::assertSame(['Time*'], $crawler->filter('[data-testid="hidden-result-edit"] .field-label:has(.field-star)')->each(static fn (Crawler $name): string => preg_replace('~\s+~', '', $name->text()) ?? ''));
     }
 
     public function testAnOrganisersResultOfASecretRoundPuzzleSaysItWaitsForTheReveal(): void
@@ -108,9 +111,13 @@ final class HiddenResultEditPageTest extends WebTestCase
         $id = $this->saveHidden();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        $this->post($id, ['timeHours' => '0', 'timeMinutes' => '0', 'timeSeconds' => '0']);
+        $crawler = $this->post($id, ['timeHours' => '0', 'timeMinutes' => '0', 'timeSeconds' => '0']);
 
         self::assertResponseStatusCodeSame(422);
+        // All three boxes are wrong, it is one mistake, and the line above Save leads to it
+        self::assertCount(3, $crawler->filter('.time-input.is-invalid[aria-describedby="edit_hidden_result_form_timeMinutes_error1"]'));
+        self::assertCount(1, $crawler->filter('#edit_hidden_result_form_timeMinutes_error1'));
+        self::assertSame('#edit_hidden_result_form_timeMinutes', $crawler->filter('.form-end-wrong a')->attr('href'));
         self::assertSame('01:10:00', $this->jsonOf($id)['time']);
     }
 
@@ -145,7 +152,8 @@ final class HiddenResultEditPageTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/hidden-results/' . $id . '/edit' . $query);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/hidden-results/' . $id . '/edit?return=' . $back, $crawler->filter('form[data-testid="hidden-result-edit"]')->attr('action'));
-        self::assertCount(1, $crawler->filter('a[href="' . $back . '"]'));
+        self::assertCount(1, $crawler->filter('.web-back a[href="' . $back . '"]'));
+        self::assertCount(1, $crawler->filter('.form-end-cancel[href="' . $back . '"]'));
 
         $this->post($id, ['timeHours' => '1', 'timeMinutes' => '2', 'timeSeconds' => '3', 'finishedAt' => '01.10.2026'], $query);
 

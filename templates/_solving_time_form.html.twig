@@ -568,7 +568,7 @@
                         <div class="col-sm field" data-puzzle-add-form-target="dateFieldSection">
                             {% set date_wrong = solving_time_form.finishedAt.vars.errors|length > 0 %}
                             {{ form_label(solving_time_form.finishedAt, null, {'label_attr': {'class': speed ? 'required' : '', 'data-puzzle-add-form-target': 'dateLabel'}}) }}
-                            <div class="input-group">
+                            <div class="position-relative">
                                 {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.finishedAt.vars.id ~ '_error1'} : {})}) }}
                                 <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
                             </div>

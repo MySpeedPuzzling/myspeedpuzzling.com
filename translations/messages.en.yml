@@ -933,8 +933,8 @@ recent_activity:
 
 edit_time:
     meta:
-        title: "Editing Puzzle Time Data"
-    title: "Editing Puzzle Time Data"
+        title: "Edit time"
+    title: "Edit time"
     back_to: "Back to %title%"
     delete_button: "Delete — never happened!"
     delete_modal_confirm: "Really delete?"
@@ -19690,7 +19690,6 @@ native_app:
         terms_of_service: "Terms of service"
         organizations: "Organizations"
         events_archive: "Events %year%"
-        edit_time: "Edit time"
         guide_average: "Average puzzle times"
         guide_how_long: "1000 pieces: how long?"
         puzzle_library: "Puzzle library"

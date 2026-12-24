@@ -1559,8 +1559,8 @@ competition_referees:
     "members_text": "全員を1つの順位表に。メンバーはプレイヤー、ペア、チームを最大%count%件まで、グラフ付きで比較できます。"
 "edit_time":
   "meta":
-    "title": "パズルタイムデータ編集"
-  "title": "パズルタイムデータ編集"
+    "title": "タイムを編集"
+  "title": "タイムを編集"
   "back_to": "%title% に戻る"
   "delete_button": "削除 — なかったことに！"
   "delete_modal_confirm": "本当に削除しますか？"
@@ -19398,7 +19398,6 @@ native_app:
         terms_of_service: "利用規約"
         organizations: "団体"
         events_archive: "%year%年のイベント"
-        edit_time: "タイムを編集"
         guide_average: "平均タイム"
         guide_how_long: "1000ピースの所要時間"
         puzzle_library: "パズルライブラリ"

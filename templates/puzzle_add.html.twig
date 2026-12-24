@@ -7,7 +7,7 @@
 {% block native_title %}{{ 'native_app.titles.add'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'puzzle_add.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'puzzle_add.title'|trans }}</h1>
 
     {% if secret_puzzle_notice|default(null) is not null %}
         <div class="mb-3" role="status" data-secret-puzzle-notice>{{ include('_notice.html.twig', {kind: 'waiting', icon: 'hidden', text: secret_puzzle_notice}, with_context = false) }}</div>

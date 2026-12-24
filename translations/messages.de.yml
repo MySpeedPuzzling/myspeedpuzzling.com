@@ -875,8 +875,8 @@ loading_place:
     "members_text": "Alle in einer Ligatabelle – Mitglieder vergleichen bis zu %count% Spieler, Paare und Teams, mit Diagrammen."
 "edit_time":
   "meta":
-    "title": "Puzzle-Zeitdaten bearbeiten"
-  "title": "Puzzle-Zeitdaten bearbeiten"
+    "title": "Zeit bearbeiten"
+  "title": "Zeit bearbeiten"
   "back_to": "Zurück zu %title%"
   "delete_button": "Löschen — nie passiert!"
   "delete_modal_confirm": "Wirklich löschen?"
@@ -19434,7 +19434,6 @@ native_app:
         terms_of_service: "Nutzungsbedingungen"
         organizations: "Organisationen"
         events_archive: "Veranstaltungen %year%"
-        edit_time: "Zeit bearbeiten"
         guide_average: "Durchschnittszeiten"
         guide_how_long: "1000 Teile: wie lange?"
         puzzle_library: "Puzzlebibliothek"

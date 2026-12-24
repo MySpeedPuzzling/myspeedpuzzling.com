@@ -1,5 +1,8 @@
 {% extends 'base.html.twig' %}
 
+{# The bubble would lie over the Save button of a small phone #}
+{% set hide_comparison_launcher = true %}
+
 {% block title %}{{ 'hidden_results.change.title'|trans }}{% endblock %}
 {% block native_title %}{{ 'hidden_results.change.title'|trans }}{% endblock %}
 
@@ -10,14 +13,21 @@
         </a>
     </p>
 
-    <h1 class="h3">{{ 'hidden_results.change.title'|trans }}</h1>
-    <p class="text-muted">{{ row.puzzleName }} · {{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</p>
+    {% set pieces %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
+    {{ include('_page_head.html.twig', {
+        title: 'hidden_results.change.title'|trans,
+        facts: [row.puzzleName, pieces],
+    }, with_context = false) }}
 
-    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" class="card card-body shadow mb-3" style="max-width: 40rem;">
+    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" style="max-width: 40rem;">
         <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
-        {{ include('hidden_results/_add_form_field.html.twig', {standalone: true}) }}
-        <div class="mt-3">
-            <button type="submit" class="btn btn-primary">{{ 'hidden_results.change.save'|trans }}</button>
+        <div class="field-group">
+            {{ include('hidden_results/_add_form_field.html.twig', {standalone: true}) }}
         </div>
+        {{ include('form/_end.html.twig', {
+            main: 'hidden_results.change.save'|trans,
+            cancel: {href: back_url},
+            wrong: hidden_until.error is not null ? {count: 1, first: 'hidden-until-' ~ (hidden_until.mode == 'round' ? 'round' : 'at'), all_empty: false} : null,
+        }, with_context = false) }}
     </form>
 {% endblock %}

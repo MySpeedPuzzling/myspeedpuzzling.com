@@ -3973,7 +3973,6 @@ badges:
     "success": "パズルが売買・交換リストに追加されました。"
     "title": "売買・交換リストに追加"
   "already_in_list": "このパズルは既に売買・交換リストにあります。"
-  "back_to_list": "売買・交換リストに戻る"
   "condition":
     "new": "新品"
     "like_new": "新品同様"

@@ -4125,7 +4125,6 @@ competition_referees:
     "buyer_input": "Acheteur"
     "buyer_input_help": "Entrez le code joueur de l'acheteur (par ex. #ABC123) ou son nom. Laissez vide si inconnu."
     "buyer_input_placeholder": "#ABC123 ou nom..."
-  "back_to_list": "Retour à la liste vente/échange"
   "flash":
     "updated": "Les paramètres de la liste vente/échange ont été mis à jour avec succès."
     "settings_updated": "Les paramètres de la liste vente/échange ont été mis à jour avec succès."

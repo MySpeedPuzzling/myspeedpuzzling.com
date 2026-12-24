@@ -4069,7 +4069,6 @@ badges:
     "buyer_input": "Comprador"
     "buyer_input_help": "Ingresa el código de jugador del comprador (ej. #ABC123) o nombre. Deja vacío si es desconocido."
     "buyer_input_placeholder": "#ABC123 o nombre..."
-  "back_to_list": "Volver a Lista de Venta/Intercambio"
   "flash":
     "updated": "La configuración de la lista de venta/intercambio se actualizó correctamente."
     "settings_updated": "La configuración de la lista de venta/intercambio se actualizó correctamente."

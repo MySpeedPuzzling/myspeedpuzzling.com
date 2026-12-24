@@ -4068,7 +4068,6 @@ badges:
     "buyer_input": "Käufer"
     "buyer_input_help": "Gib den Spielercode des Käufers ein (z.B. #ABC123) oder den Namen. Leer lassen, falls unbekannt."
     "buyer_input_placeholder": "#ABC123 oder Name..."
-  "back_to_list": "Zurück zur Verkauf/Tausch-Liste"
   "flash":
     "updated": "Verkauf/Tausch-Listen-Einstellungen wurden erfolgreich aktualisiert."
     "settings_updated": "Verkauf/Tausch-Listen-Einstellungen wurden erfolgreich aktualisiert."

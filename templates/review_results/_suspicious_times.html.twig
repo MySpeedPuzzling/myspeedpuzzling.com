@@ -85,7 +85,7 @@
 
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <a href="{{ path('edit_time', edit_params|merge(item.suggestedSeconds is not null ? {suggested_seconds: item.suggestedSeconds, suggested_for: item.secondsToSolve} : {})) }}" class="btn btn-sm btn-primary" data-testid="suspicious-time-fix">
-                            <i class="bi bi-pencil me-1"></i>{{ 'suspicious_time.review.fix_time'|trans }}
+                            {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'suspicious_time.review.fix_time'|trans }}
                         </a>
                         {% if item.suggestsGroup %}
                             <a href="{{ path('edit_time', edit_params) }}" class="btn btn-sm btn-outline-primary" data-testid="suspicious-time-add-people">

@@ -361,6 +361,9 @@ final readonly class NativePathConfiguration
         'online_links_qr_sheet',
         // The Broadcast's program page for OBS: standalone, no Turbo - an OBS browser source opens it, never the apps
         'online_program',
+        // A commentator seat's page (B3): standalone, no Turbo - a browser with a camera and a microphone, never the apps
+        'online_broadcast_seat',
+        'online_broadcast_host_seat',
     ];
 
     /**

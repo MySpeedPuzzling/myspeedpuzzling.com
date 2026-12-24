@@ -180,6 +180,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved
 - [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
 - [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
+- [x] Commentator seats: up to four a day, a host's or by link, on / off air by the director, removed = gone from the hall (2026-12-24, §3 "As built: B" B3)
+- [ ] Commentator seats: walk two real seats on RealtimeKit (echo with speakers, the seat's own tile on the program) - the harness and the endpoint tests only so far
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"

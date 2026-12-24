@@ -1652,8 +1652,8 @@ The seams the three tracks build on; nobody edits the shared files below after A
   day and kind, `OnlineStageRepository::ofDay(…, kind)` defaults to the Stage, so every reader of the release before reads
   the Stage. `online_stage_settings` (one row per event, none = all off): `spectators_allowed`, `broadcast_enabled`
   (+ `broadcast_enabled_at`, the Live wall's consent rule), `stage_screen_share`, the program link's hash
-  (`BroadcastLinkToken`: 32 random bytes, kept as sha256), `youtube_url`. `online_broadcast_seat` (B3 makes them, no
-  handler yet): a commentator's seat per day, host or link (hash), **`public_id`** - its `k:` id in the hall (a column the
+  (`BroadcastLinkToken`: 32 random bytes, kept as sha256), `youtube_url`. `online_broadcast_seat` (B3 makes them -
+  "As built: B" B3): a commentator's seat per day, host or link (hash), **`public_id`** - its `k:` id in the hall (a column the
   design's table did not have: the id must not be the row's). Messages `ChangeOnlineStageSettings` (one `StageSwitch` + on/off, merged into the stored switches under the lock -
   two hosts at once keep both changes; Screen share off takes
   a shared screen off the Stage at once; Broadcast on/off sends `SignalOnlineEventPeopleChanged`; off drops the program
@@ -1990,6 +1990,32 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 - Tests: `OnlineProgramEndpointsTest`, `OnlineBroadcastWatchTest`, `YoutubeVideoIdTest`, `DraftCanaryTest`,
   `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `HtmlEscapingCanaryTest` (`BroadcastWatchScene`),
   `OnlineTokenRedactorTest` (`/program/<token>` in every shape), `RealtimeKitRequestsCarryNothingOfOursTest`.
+
+**B3 - commentator seats (2026-12-24).**
+- **The director's "Commentators" card** (`online_broadcast/_seats.html.twig`, `BroadcastHostView` `seats`: `list`
+  {id, label, kind host/link, onAir, video, mine}, `hosts` = `OnlinePeopleDirectory` hosts without a seat that day,
+  `max`, `mySeatUrl`): "Add a host" or "Make a link" (`online_broadcast_seat_add`: `AddBroadcastSeat` under `StageLock`
+  - refused `broadcast_off`, `seats_full` (`MAX_SEATS_A_DAY` 4), `already_seated` (one per host a day), `not_a_host`
+  (not in `live_video_host`), `seat_label_missing`); a link seat's address only in that answer (`seatUrl`, `no-store`,
+  `BroadcastLinkToken`, its hash stored). A host's label defaults to their public name - **a private profile's never**:
+  the director types one. "Put on air" / "Take off air" = the act `seat_on` / `seat_off` (the broadcast row's `on_air`),
+  "Remove" = `online_broadcast_seat_remove` (`RemoveBroadcastSeat`: `removedAt`, out of `on_air`; then
+  `BroadcastSeatKeys::removeFromHall()` deletes its `k:` participant). "Broadcast" off removes every active seat's
+  participant (`removeAllOf()`); the seats stay and answer 404 until it is on again.
+- **The seat's page**, two doors (`BroadcastSeatAccess`, same 404 for every refusal): `online_broadcast_seat`
+  `/broadcast-seat/{token}` (+ `/state`, `/people`, `/key`; stateless like the program, `ProgramApi` rate limit,
+  `OnlineTokenRedactor`, `?lang=`) and a host's own `online_broadcast_host_seat` `…/broadcast/seat` (signed in,
+  `ONLINE_ROUNDS_MANAGE`, CSRF on the key). Standalone (`online_broadcast_seat/page.html.twig`, entry `online_program`
+  → `seat_page.js` over `ProgramPage`): the program as OBS shows it + "Join the broadcast", Mute, Camera, Leave.
+  **State** = `ProgramState::of()` (the public answer, never `forHosts()`) + `me` {video, label, host, onAir}, its own
+  id left out of `voices`; **key** = `LiveVideoKeys::commentator()` (hall, `k:`). **The microphone is muted while the
+  seat is off air** (`me.onAir` = on air and the broadcast live); off air the seat sees the calm frame and hears
+  nobody, like the program. Removed or off: camera and microphone stop, "This commentator seat is closed".
+- **Names**: `ProgramState` `seats` [{video, name}] of the seats on air; `seat_names.js` `withSeatNames()` lets the
+  program, the seat and the director name a `k:` tile by its label (text only). A seat never reaches the Stage
+  (`StageActPolicy`; `OnlineBroadcastSeatEndpointsTest`).
+- Tests: `OnlineBroadcastSeatEndpointsTest`, `DraftCanaryTest`, `PrivateProfileCanaryTest` (a private host's seat),
+  `OnlineTokenRedactorTest`, harness scenarios (seat names, the seat's microphone).
 
 ## 4. Part F - lounge, chat, tables, moderation
 

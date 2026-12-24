@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Broadcast;
 
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Query\GetBroadcastWallConsents;
@@ -64,6 +66,8 @@ final readonly class BroadcastHostView
         private ClockInterface $clock,
         private ProgramKeys $programKeys,
         private GetBroadcastWallConsents $wallConsents,
+        private OnlineBroadcastSeatRepository $seatRepository,
+        private OnlinePeopleDirectory $peopleDirectory,
     ) {
     }
 
@@ -121,6 +125,7 @@ final readonly class BroadcastHostView
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
             'program' => $this->program($day),
             'youtube' => $this->youtube($competitionId),
+            'seats' => $this->seats($day, $broadcast?->onAir() ?? [], $playerId),
         ];
     }
 
@@ -275,5 +280,55 @@ final readonly class BroadcastHostView
         }
 
         return $ended ? StageScene::Results : StageScene::Host;
+    }
+
+    /**
+     * The Commentators card (B3): the day's seats (`kind` host / link, on air or not; a host's own seat links its page),
+     * the event's hosts who may get one (OnlinePeopleDirectory's `hosts` without a seat that day; a private profile's
+     * name is the director's own business here, as on every host page) and the day's limit
+     *
+     * @param list<StageSource> $onAir the broadcast row's
+     * @return array{list: list<array{id: string, label: string, kind: string, onAir: bool, video: string, mine: bool}>, hosts: list<array{id: string, name: string, isPrivate: bool}>, max: int, mySeatUrl: null|string}
+     */
+    private function seats(LoungeDay $day, array $onAir, string $playerId): array
+    {
+        $seats = $this->seatRepository->activeOfDay($day->competitionId, StageDays::dateOf($day));
+        $onAirIds = array_map(static fn (StageSource $source): string => $source->id, array_values(array_filter($onAir, static fn (StageSource $source): bool => $source->kind === StageSourceKind::Seat)));
+        $seated = [];
+        $list = [];
+        $mine = false;
+
+        foreach ($seats as $seat) {
+            $hostId = $seat->host === null ? null : strtolower($seat->host->id->toString());
+
+            if ($hostId !== null) {
+                $seated[$hostId] = true;
+            }
+
+            $mine = $mine || $hostId === strtolower($playerId);
+            $list[] = [
+                'id' => strtolower($seat->id->toString()),
+                'label' => $seat->label,
+                'kind' => $hostId === null ? 'link' : 'host',
+                'onAir' => in_array(strtolower($seat->id->toString()), $onAirIds, true),
+                'video' => LiveVideoIdentity::commentator($seat->publicId),
+                'mine' => $hostId === strtolower($playerId),
+            ];
+        }
+
+        $hosts = [];
+
+        foreach ($this->peopleDirectory->of($day->competitionId)['hosts'] as $host) {
+            if (!isset($seated[$host['playerId']])) {
+                $hosts[] = ['id' => $host['playerId'], 'name' => PlayerDisplayName::of($host['playerName'], $host['playerCode']), 'isPrivate' => $host['isPrivate']];
+            }
+        }
+
+        return [
+            'list' => $list,
+            'hosts' => $hosts,
+            'max' => OnlineBroadcastSeatRepository::MAX_SEATS_A_DAY,
+            'mySeatUrl' => $mine ? $this->urlGenerator->generate('online_broadcast_host_seat', ['competitionId' => $day->competitionId, 'day' => $day->scope]) : null,
+        ];
     }
 }

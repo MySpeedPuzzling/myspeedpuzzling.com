@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\Broadcast\BroadcastSeatKeys;
 use SpeedPuzzling\Web\Services\Broadcast\ProgramKeys;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
@@ -45,6 +46,7 @@ final class OnlineStageSettingsController extends AbstractController
         private readonly StageSignal $stageSignal,
         private readonly OnlineStageSettingsRepository $settingsRepository,
         private readonly ProgramKeys $programKeys,
+        private readonly BroadcastSeatKeys $seatKeys,
     ) {
     }
 
@@ -88,6 +90,11 @@ final class OnlineStageSettingsController extends AbstractController
 
         if ($programTokenHash !== null) {
             $this->programKeys->removeOf($competitionId, $programTokenHash);
+        }
+
+        // The commentator seats stay (their pages answer 404 while it is off), their participants leave the halls now
+        if ($switch === StageSwitch::Broadcast && $on === false) {
+            $this->seatKeys->removeAllOf($competitionId);
         }
 
         foreach ($this->stageDays->allOf($competitionId) as $day) {

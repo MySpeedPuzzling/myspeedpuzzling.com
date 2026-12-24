@@ -89,7 +89,7 @@ final class OnlineProgramEndpointsTest extends WebTestCase
         self::assertStringNotContainsString('_guestPlayers', $raw);
         self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, $raw);
         $state = $this->json($browser);
-        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock', 'offAir'], array_keys($state));
+        self::assertSame(['serverNowMs', 'day', 'stage', 'live', 'voices', 'overlays', 'results', 'wall', 'clock', 'offAir', 'seats'], array_keys($state));
         self::assertSame([], $state['voices']);
 
         // The director sees the page connected, never the link

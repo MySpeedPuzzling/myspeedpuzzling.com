@@ -1,0 +1,64 @@
+{#
+    A commentator seat's page (OnlineBroadcastSeatController, venue-parts.md §3 "As built: B" B3) - standalone like the
+    program page: no base.html.twig, no site chrome, no Turbo, no service worker. assets/online_program.js
+    (assets/online/seat_page.js) draws the program as OBS shows it and sends the seat's camera and microphone.
+    Variables: locale, competition_name, label, video, urls (state, people, key), csrf (a host's own seat), topics.
+#}
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    {# A link's token is in the address: its requests tell only our own site where they come from #}
+    <meta name="referrer" content="same-origin">
+    <title>{{ competition_name }} · {{ 'online_broadcast.seats.page_title'|trans }}</title>
+    {{ encore_entry_link_tags('app') }}
+    {{ encore_entry_link_tags('online_program') }}
+    {{ encore_entry_script_tags('online_program') }}
+</head>
+<body class="online-seat-body">
+    <main class="online-seat container py-3"
+          id="msp-broadcast-seat"
+          data-urls="{{ urls|json_encode|e('html_attr') }}"
+          data-topics="{{ topics|json_encode|e('html_attr') }}"
+          data-hub="{{ mercure_public_url }}"
+          data-video="{{ video ? 'true' : 'false' }}"
+          {% if csrf %}data-csrf-token="{{ csrf_token('official_results') }}"{% endif %}
+          data-texts="{{ include('online_broadcast_seat/_texts.html.twig')|e('html_attr') }}">
+        <header class="mb-3">
+            <p class="small text-body-secondary mb-1">{{ competition_name }}</p>
+            <h1 class="h4 mb-1">{{ 'online_broadcast.seats.page_title'|trans }}: <span data-seat-label>{{ label }}</span></h1>
+            <p class="mb-0"><span class="online-stage-badge" data-seat-badge>{{ 'online_broadcast.seats.status_off'|trans }}</span></p>
+        </header>
+
+        <div class="online-seat-picture mb-3">
+            <div class="online-broadcast-frame online-program-frame online-seat-frame">
+                <div class="online-stage-preview" data-program-picture></div>
+                <div class="online-broadcast-overlays" data-program-overlays aria-hidden="true"></div>
+            </div>
+        </div>
+        <div data-program-sounds hidden></div>
+
+        {% if not video %}
+            <p class="small">{{ 'online_broadcast.video_unavailable'|trans }}</p>
+        {% endif %}
+
+        <p class="small mb-2" data-seat-help>{{ 'online_broadcast.seats.help'|trans }}</p>
+        <p class="small text-danger" role="alert" data-seat-error hidden></p>
+
+        <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="{{ 'online_broadcast.seats.controls'|trans }}">
+            <button type="button" class="btn btn-primary" data-seat-join {{ video ? '' : 'disabled' }}>{{ 'online_broadcast.seats.join'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-seat-mute hidden>{{ 'online_broadcast.seats.mute'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-seat-camera hidden>{{ 'online_broadcast.seats.camera_off'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-seat-leave hidden>{{ 'online_broadcast.seats.leave'|trans }}</button>
+        </div>
+        <p class="small text-body-secondary mb-0">{{ 'online_broadcast.seats.headphones'|trans }}</p>
+
+        <div class="online-seat-gone" data-seat-gone hidden>
+            <h2 class="h5">{{ 'online_broadcast.seats.gone_title'|trans }}</h2>
+            <p class="mb-0">{{ 'online_broadcast.seats.gone_text'|trans }}</p>
+        </div>
+    </main>
+</body>
+</html>

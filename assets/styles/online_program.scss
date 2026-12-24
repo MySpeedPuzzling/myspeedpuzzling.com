@@ -73,3 +73,32 @@
 .online-program-frame img[data-pending] {
     visibility: hidden;
 }
+
+// A commentator seat's page (templates/online_broadcast_seat/page.html.twig): the same picture in a 16:9 box as wide as
+// the page allows (at most the director's 960 px), the seat's controls under it - an ordinary page, not a stream
+.online-seat {
+    max-width: 62rem;
+}
+
+.online-seat-picture {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: .75rem;
+    background: #111;
+    box-shadow: 0 .125rem .5rem rgba(0, 0, 0, .15);
+}
+
+.online-seat-frame {
+    position: absolute;
+    inset: 0;
+}
+
+.online-seat-gone {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: var(--#{$prefix}gray-100, #f8f9fa);
+}

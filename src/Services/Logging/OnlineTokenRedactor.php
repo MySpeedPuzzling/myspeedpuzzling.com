@@ -41,7 +41,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   and the one its check-in form posts (the same kind of secret, before the check-in is made); the door's QR key in its
  *   cookie and in the address, and the remembered device's signed check-in (venue.md §3 "As built: the door");
  * - every program link's token of the Broadcast (`/program/<token>`, venue-parts.md §3 "As built: B": whoever has it
- *   watches the event's puzzle cameras), also on the routes `online_program*` from the request;
+ *   watches the event's puzzle cameras), also on the routes `online_program*` from the request; a commentator seat's
+ *   link (`/broadcast-seat/<token>`, B3: whoever has it talks on the broadcast) the same, on `online_broadcast_seat*`;
  * - every venue door key as a query parameter (`?k=` / `&k=` / a query string starting with `k=`, 22 characters), on any
  *   address and without a request - the QR code's address is `/play/{slug}?k=<key>`.
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
@@ -245,7 +246,7 @@ final readonly class OnlineTokenRedactor
             return [$token];
         }
 
-        if (is_string($route) && str_starts_with($route, 'online_program') && is_string($token) && preg_match('~^' . self::PROGRAM_TOKEN_SHAPE . '$~', $token) === 1) {
+        if (is_string($route) && (str_starts_with($route, 'online_program') || str_starts_with($route, 'online_broadcast_seat')) && is_string($token) && preg_match('~^' . self::PROGRAM_TOKEN_SHAPE . '$~', $token) === 1) {
             return [$token];
         }
 
@@ -391,14 +392,14 @@ final readonly class OnlineTokenRedactor
      */
     private static function mayHoldAProgramPath(string $text): bool
     {
-        return stripos($text, 'program') !== false;
+        return stripos($text, 'program') !== false || stripos($text, 'broadcast-seat') !== false;
     }
 
     private static function programPattern(): string
     {
         $slash = self::ACCOUNT_SLASH;
 
-        return '~(' . $slash . 'program' . $slash . ')(' . self::PROGRAM_TOKEN_SHAPE . ')(?![A-Za-z0-9_-])~';
+        return '~(' . $slash . '(?:program|broadcast-seat)' . $slash . ')(' . self::PROGRAM_TOKEN_SHAPE . ')(?![A-Za-z0-9_-])~';
     }
 
     private static function accountLinkPattern(): string

@@ -19,6 +19,7 @@ import { clockText, inExtraTime, OverlayLayer, overlaysOn, stripRows } from './b
 import { RoomLink } from './console_room.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { uuidv7 } from '../uuid_v7.js';
+import { withSeatNames } from './seat_names.js';
 
 export const POLL_MS = 10_000;
 export const MIN_BETWEEN_READS_MS = 2000;
@@ -51,6 +52,14 @@ export class ProgramPage {
         pageId = uuidv7(),
         createEvents = (options) => new OfficialResultsEvents(options),
         createLink = (options) => new RoomLink(options),
+        // A commentator seat's page (online_broadcast_seat_controller.js) draws the same picture: a host's seat reads with
+        // its session and the CSRF header, and hears of the state, the session and the end
+        credentials = 'omit',
+        csrfToken = '',
+        onState = () => {},
+        onSession = () => {},
+        onLost = () => {},
+        onGone = () => {},
     } = {}) {
         this.root = root;
         this.request = request;
@@ -61,6 +70,9 @@ export class ProgramPage {
         this.pageId = pageId;
         this.createEvents = createEvents;
         this.createLink = createLink;
+        this.credentials = credentials;
+        this.csrfToken = csrfToken;
+        this.hooks = { onState, onSession, onLost, onGone };
         this.urls = readJson(root, 'data-urls') ?? {};
         this.topics = readJson(root, 'data-topics') ?? [];
         this.hub = root.getAttribute('data-hub') ?? '';
@@ -90,7 +102,8 @@ export class ProgramPage {
         const preview = this.root.querySelector('[data-program-picture]');
         const overlays = this.root.querySelector('[data-program-overlays]');
         this.soundsBox = this.root.querySelector('[data-program-sounds]');
-        this.people = new PeopleDirectory({ load: () => readPeople(this.urls.people) });
+        // The commentator seats on air are named by their labels (the state's `seats`)
+        this.people = withSeatNames(new PeopleDirectory({ load: () => readPeople(this.urls.people) }));
         this.picture = new ProgramPicture({ box: preview, t: (key) => this.t(key), people: this.people, onDrawn: () => this.drawOverlays(), onAir: true });
         this.overlayLayer = new OverlayLayer(overlays, (key) => this.t(key));
         this.offPeople = this.people.onChange(() => {
@@ -149,7 +162,7 @@ export class ProgramPage {
         try {
             const response = await this.request(withPage(this.urls.state, this.pageId), {
                 cache: 'no-store',
-                credentials: 'omit',
+                credentials: this.credentials,
                 headers: { Accept: 'application/json' },
             });
 
@@ -193,10 +206,12 @@ export class ProgramPage {
             this.serverOffsetMs = state.serverNowMs - this.now();
         }
 
+        this.people.setSeats(state.seats);
         this.session?.setVoices?.(heardVoices(state));
         this.picture.draw(state);
         this.syncSounds();
         this.drawOverlays();
+        this.hooks.onState(state);
 
         if (this.video && this.link === null && typeof this.urls.key === 'string') {
             this.joinHall();
@@ -207,7 +222,7 @@ export class ProgramPage {
         this.link = this.createLink({
             tokenUrl: this.urls.key,
             room: 'hall',
-            csrfToken: '',
+            csrfToken: this.csrfToken,
             joinOptions: {
                 people: this.people,
                 showUnnamed: true,
@@ -231,6 +246,7 @@ export class ProgramPage {
             this.picture.setList(this.list);
             this.syncSounds();
         }));
+        this.hooks.onSession(session);
     }
 
     lost() {
@@ -239,6 +255,7 @@ export class ProgramPage {
         this.session = null;
         this.list = [];
         this.syncSounds();
+        this.hooks.onLost();
     }
 
     syncSounds() {
@@ -314,6 +331,13 @@ export class ProgramPage {
         this.root.querySelector('[data-program-picture]')?.replaceChildren();
         this.root.querySelector('[data-program-overlays]')?.replaceChildren();
         this.root.dataset.gone = 'true';
+        this.hooks.onGone();
+    }
+
+    /** The page goes (a seat's page left by Turbo): the same as a link that stops opening, without telling anybody */
+    close() {
+        this.hooks.onGone = () => {};
+        this.leave();
     }
 }
 

@@ -2377,4 +2377,37 @@ final class DraftCanaryTest extends WebTestCase
             $browser->getCookieJar()->clear();
         }
     }
+
+    /**
+     * A commentator seat's page by link (venue-parts.md §3 "As built: B" B3, `online_broadcast_seat*`): opens once the event
+     * is published; while it is a draft every part of it is a 404 - the page, its state, its people and its key
+     */
+    public function testACommentatorSeatOfADraftIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $competition = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $this->setDraft(self::COMPETITION, $competition, false);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ChangeOnlineStageSettings($competition, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageSwitch::Broadcast, true));
+        $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Stage\StageDays::class)->pick($competition, null);
+        self::assertNotNull($day);
+        $link = \SpeedPuzzling\Web\Value\BroadcastLinkToken::generate();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\AddBroadcastSeat(\Ramsey\Uuid\Uuid::uuid7()->toString(), $competition, $day->scope, PlayerFixture::PLAYER_ADMIN, null, 'Commentary', $link->hash));
+        $page = '/broadcast-seat/' . $link->token;
+
+        self::assertStringContainsString('Online Test Cup', $this->surface($browser, $page, 'title'), 'No canary: the published event\'s seat does not name it.');
+        $browser->request('GET', $page . '/state');
+        self::assertResponseIsSuccessful();
+
+        $this->setDraft(self::COMPETITION, $competition, true);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+
+        foreach (['GET' => ['', '/state', '/people'], 'POST' => ['/key']] as $method => $paths) {
+            foreach ($paths as $path) {
+                $browser->request($method, $page . $path);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s seat answers ' . $path);
+                self::assertStringNotContainsString('Online Test Cup', (string) $browser->getResponse()->getContent());
+            }
+        }
+    }
 }

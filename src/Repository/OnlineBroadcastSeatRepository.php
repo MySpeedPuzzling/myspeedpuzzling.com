@@ -69,4 +69,26 @@ readonly final class OnlineBroadcastSeatRepository
     {
         $this->entityManager->persist($seat);
     }
+
+    /**
+     * Every seat of the event that is not removed, on any day ("Broadcast" turned off: their participants leave the halls)
+     *
+     * @return list<OnlineBroadcastSeat>
+     */
+    public function activeOf(string $competitionId): array
+    {
+        /** @var list<OnlineBroadcastSeat> $seats */
+        $seats = $this->entityManager->createQueryBuilder()
+            ->select('seat')
+            ->from(OnlineBroadcastSeat::class, 'seat')
+            ->where('seat.competition = :competition')
+            ->andWhere('seat.removedAt IS NULL')
+            ->setParameter('competition', strtolower($competitionId))
+            ->orderBy('seat.createdAt')
+            ->addOrderBy('seat.id')
+            ->getQuery()
+            ->getResult();
+
+        return $seats;
+    }
 }

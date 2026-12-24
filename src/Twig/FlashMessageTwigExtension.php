@@ -45,6 +45,9 @@ final class FlashMessageTwigExtension extends AbstractExtension
         // "Watch the broadcast" (the organiser's YouTube stream beside the live results) and its JSON
         'online_broadcast_watch',
         'online_broadcast_watch_state',
+        // A commentator seat's page (B3, standalone like the program page): by link and a host's own
+        'online_broadcast_seat',
+        'online_broadcast_host_seat',
     ];
 
     /** In Latin letters - a Japanese character counts as two, it says about as much */

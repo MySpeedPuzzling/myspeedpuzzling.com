@@ -66,6 +66,7 @@
             {# Said up front: these rows took the answer and wait with the other question an "Add" found on them #}
             <div data-testid="import-group-answer-still-waiting" data-rows="{{ answer.stillWaiting }}">{{ include('_notice.html.twig', {
                 kind: 'waiting',
+                icon: 'help',
                 text: 'data_import.once.still_waiting'|trans({'%number%': answer.stillWaiting|format_number}),
                 link: {url: path('data_import_not_added', {importId: import.importId}), label: 'data_import.once.answer_them'|trans},
             }, with_context = false) }}</div>

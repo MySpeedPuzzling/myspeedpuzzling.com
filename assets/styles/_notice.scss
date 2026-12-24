@@ -42,6 +42,11 @@
             align-self: flex-start;
         }
 
+        // So can a card with a list
+        &:has(> .notice-main > .notice-words > ul) > .notice-icon {
+            align-self: flex-start;
+        }
+
         &:has(> .notice-main > .notice-actions .btn:not([hidden])) > .notice-icon {
             margin-top: .4rem;
         }
@@ -212,7 +217,8 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0;
+    // Room above and below words of two lines; one line is centred in the 44 px anyway
+    padding: .625rem 0;
     border: 0;
     background: none;
     color: $gray-900;

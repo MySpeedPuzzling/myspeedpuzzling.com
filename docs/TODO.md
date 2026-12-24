@@ -2670,10 +2670,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
       scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
       F397).
-- [ ] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
-      leaving white space under 4 rows (the iPhone shows 5 sharing the height), a larger widget builds on what the
-      smaller one shows, and a stopwatch shortcut that starts with scanning the puzzle. Promised to an Android beta
-      tester (MSP #764, follow-up F398).
+- [x] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
+      leaving white space under 4 rows (app 1.3.1). Promised to an Android beta tester (MSP #764, follow-up F398).
+- [ ] The rest of that promise (GitHub #1179, part 3; MSP #764, F398): a larger widget builds on what the smaller one
+      shows, and a stopwatch shortcut that starts with scanning the puzzle.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

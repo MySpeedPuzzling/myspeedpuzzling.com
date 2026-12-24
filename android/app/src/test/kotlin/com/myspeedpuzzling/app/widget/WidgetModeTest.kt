@@ -34,10 +34,35 @@ class WidgetModeTest {
     }
 
     @Test
-    fun followingRowsFitTheSize() {
-        assertEquals(1, followingRows(wide = false, tall = false))
-        assertEquals(2, followingRows(wide = true, tall = false))
-        assertEquals(4, followingRows(wide = true, tall = true))
+    fun followingShowsAsManyRowsAsFitUpToTheFiveTheServerSends() {
+        assertEquals(1, FollowingLayout.of(height = 120f, results = 5).rows)
+        assertEquals(2, FollowingLayout.of(height = 150f, results = 5).rows)
+        assertEquals(3, FollowingLayout.of(height = 200f, results = 5).rows)
+        assertEquals(4, FollowingLayout.of(height = 280f, results = 5).rows)
+        assertEquals(5, FollowingLayout.of(height = 340f, results = 5).rows)
+        assertEquals(5, FollowingLayout.of(height = 530f, results = 5).rows)
+    }
+
+    @Test
+    fun followingRowsFillTheHeight() {
+        // Padding and header (48 dp), then every row with the gap above it
+        for (height in 120..530) {
+            val layout = FollowingLayout.of(height.toFloat(), results = 5)
+            assertEquals(height.toFloat(), 48f + layout.rows * (layout.rowHeight + FollowingLayout.GAP), 0.01f)
+        }
+    }
+
+    @Test
+    fun aShortFollowingListStaysCards() {
+        val layout = FollowingLayout.of(height = 400f, results = 2)
+        assertEquals(2, layout.rows)
+        assertEquals(64f, layout.rowHeight, 0.01f)
+    }
+
+    @Test
+    fun aLargeFontMeansFewerFollowingRowsNotCutOnes() {
+        assertEquals(4, FollowingLayout.of(height = 340f, results = 5, fontScale = 1.5f).rows)
+        assertEquals(3, FollowingLayout.of(height = 340f, results = 5, fontScale = 2f).rows)
     }
 
     @Test

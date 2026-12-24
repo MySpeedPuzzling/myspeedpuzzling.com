@@ -8,10 +8,12 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\Insights;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -111,6 +113,37 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertSame('12m', $insights->period);
         self::assertNull($insights->year);
+    }
+
+    /**
+     * Each choice is a pill of its own with a ×; "Clear all" takes the filters away and leaves the period
+     */
+    public function testEveryChosenFilterIsAPillAndThePeriodStays(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 20);
+
+        $component = $this->createLiveComponent('Insights', [
+            'period' => 'all',
+            'results' => 'first',
+            'weekdays' => ['6', '7'],
+            'pieces' => '500',
+            'difficulty' => ['3', '0'],
+            'brands' => [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL],
+        ], $client);
+        $component->setRouteLocale('en');
+        $chosen = static fn (): array => $component->render()->crawler()->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text()));
+        self::assertSame(['500 pieces', 'First tries', 'Difficulty: Unknown', 'Average', 'Ravensburger', 'Trefl', 'Saturday', 'Sunday'], $chosen());
+
+        // "Unknown" is no level of its own: its value is 0
+        $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);
+        $component->call('removeFilter', ['filter' => 'brand', 'value' => ManufacturerFixture::MANUFACTURER_TREFL]);
+        $component->call('removeFilter', ['filter' => 'weekdays', 'value' => '6']);
+        self::assertSame(['500 pieces', 'First tries', 'Average', 'Ravensburger', 'Sunday'], $chosen());
+
+        $component->call('clearFilters');
+        self::assertSame([], $chosen());
+        self::assertCount(1, $component->render()->crawler()->filter('#insights-when option[value="all"][selected]'));
     }
 
     /**

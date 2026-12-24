@@ -101,7 +101,7 @@ final class LeagueRosterFlowTest extends WebTestCase
         // Still being set up: the way back to the wizard stands there after the upload too
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = ?', [self::LEAGUE]);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Done. New teams:');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Done. New teams:');
         self::assertSelectorTextContains('[data-league-wizard-back]', 'Back to setting up');
 
         $database = self::getContainer()->get(Connection::class);

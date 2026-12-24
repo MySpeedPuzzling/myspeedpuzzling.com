@@ -83,7 +83,7 @@ final class ClaimArtistController extends AbstractController
                     proofUrl: $data->proofUrl,
                 ));
 
-                $this->addFlash('success', $this->translator->trans('artists.claim.flash.sent'));
+                $this->addFlash('waiting', $this->translator->trans('artists.claim.flash.sent'));
 
                 return $this->redirectToRoute('artist_detail', ['slug' => $artist->slug]);
             } catch (ArtistClaimRefused $refused) {

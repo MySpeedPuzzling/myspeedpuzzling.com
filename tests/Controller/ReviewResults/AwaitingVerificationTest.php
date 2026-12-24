@@ -247,7 +247,7 @@ final class AwaitingVerificationTest extends WebTestCase
 
         $this->assertResponseRedirects('/en/review-results#awaiting-verification');
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Thank you – a moderator will take a look at it.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Thank you – a moderator will take a look at it.', $crawler->filter('[data-flash="success"]')->text());
 
         $card = $crawler->filter('[data-testid="suspicious-time"]');
         self::assertStringContainsString('Your message: I am that fast on 500s - see my other results.', $card->filter('[data-testid="suspicious-time-waiting"]')->text());
@@ -266,7 +266,7 @@ final class AwaitingVerificationTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects('/en/review-results#awaiting-verification');
-        self::assertStringContainsString('You have already told us this time is correct', $browser->followRedirect()->filter('.alert-info')->text());
+        self::assertStringContainsString('You have already told us this time is correct', $browser->followRedirect()->filter('[data-flash="info"]')->text());
         self::assertSame('I am that fast on 500s - see my other results.', $this->database($browser)->fetchOne('SELECT response_text FROM suspicious_time_notice WHERE id = :id', ['id' => SuspiciousTimesFixture::NOTICE_MARKED]));
     }
 
@@ -283,7 +283,7 @@ final class AwaitingVerificationTest extends WebTestCase
 
         $this->assertResponseRedirects('/en/review-results#awaiting-verification');
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('we won\'t ask about this result again', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('we won\'t ask about this result again', $crawler->filter('[data-flash="success"]')->text());
 
         // Still marked, still listed - it can be fixed or said correct any time
         $card = $crawler->filter('[data-testid="suspicious-time"]');

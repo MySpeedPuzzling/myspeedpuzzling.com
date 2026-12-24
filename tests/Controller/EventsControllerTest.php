@@ -116,7 +116,7 @@ final class EventsControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         self::assertResponseRedirects('/en/events?country=at');
         $browser->followRedirect();
-        self::assertSelectorTextContains('main', 'You follow ' . EventsPageFixture::SERIES_SUMMIT_LEAGUE_NAME);
+        self::assertSelectorTextContains('[data-flash]', 'You follow ' . EventsPageFixture::SERIES_SUMMIT_LEAGUE_NAME);
 
         // An off-site return falls back to the events page
         $this->post($browser, '/en/unfollow-event', 'series:' . EventsPageFixture::SERIES_SUMMIT_LEAGUE, return: '//evil.example.com/');

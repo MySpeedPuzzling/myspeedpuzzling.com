@@ -71,7 +71,7 @@ final class ResendEmailVerificationController extends AbstractController
             return $this->back($request);
         }
 
-        $this->addFlash('success', $this->translator->trans('auth.verify_email.resend_sent'));
+        $this->addFlash('stays', $this->translator->trans('auth.verify_email.resend_sent'));
 
         return $this->back($request);
     }

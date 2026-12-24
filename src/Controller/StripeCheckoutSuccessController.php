@@ -67,14 +67,14 @@ final class StripeCheckoutSuccessController extends AbstractController
                 new UpdateMembershipSubscription($subscriptionId),
             );
 
-            $this->addFlash('success', $this->translator->trans('flashes.membership_subscribed_successfully'));
+            $this->addFlash('stays', $this->translator->trans('flashes.membership_subscribed_successfully'));
         } catch (HandlerFailedException $e) {
             $this->logger->error('Stripe membership update failed after retries', [
                 'subscription_id' => $subscriptionId,
                 'exception' => $e,
             ]);
 
-            $this->addFlash('info', $this->translator->trans('flashes.membership_processing'));
+            $this->addFlash('stays', $this->translator->trans('flashes.membership_processing'));
         }
 
         // Whoever sent the player here (a typed code or a referral link, on the web or in the apps) gets their referral

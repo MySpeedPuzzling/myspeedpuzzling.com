@@ -153,7 +153,7 @@ final class EventWizardLinkResultsController extends AbstractController
             }
 
             if ($result->waiting > 0) {
-                $this->addFlash('success', $this->translator->trans('event_wizard_backfill.link.flash_waiting', ['%count%' => $result->waiting]));
+                $this->addFlash('waiting', $this->translator->trans('event_wizard_backfill.link.flash_waiting', ['%count%' => $result->waiting]));
             }
 
             if ($competition !== null && $fromEvent === false && $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competition->id->toString())) {

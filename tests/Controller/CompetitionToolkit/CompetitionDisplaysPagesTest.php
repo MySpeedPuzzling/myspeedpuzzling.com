@@ -74,7 +74,7 @@ final class CompetitionDisplaysPagesTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.alert-success', 'Display added.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Display added.');
         self::assertSelectorExists('[data-display-editor-page]');
 
         $page = $browser->request('GET', self::HUB);
@@ -124,7 +124,7 @@ final class CompetitionDisplaysPagesTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         self::assertCount(CompetitionDisplay::MAX_PER_COMPETITION, $this->displays());
         $page = $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'An event can have at most 20 displays.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'An event can have at most 20 displays.');
         self::assertCount(0, $page->filter('form[data-display-add-form]'));
         self::assertCount(1, $page->filter('[data-displays-limit]'));
     }

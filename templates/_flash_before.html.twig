@@ -1,0 +1,12 @@
+{#
+    The old look of a flash message, for the pages of a running online round (FlashMessageTwigExtension::OLD_LOOK_ROUTES).
+    Goes away together with that list.
+
+    Parameters: type, message
+#}
+<div class="container mt-3" data-flash="{{ type }}">
+    <div class="alert-dismissible mb-0 fade show alert alert-{{ {stays: 'success', waiting: 'success'}[type] ?? type }}" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+</div>

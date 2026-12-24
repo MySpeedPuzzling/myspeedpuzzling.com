@@ -94,7 +94,7 @@ final class ClaimVoucherController extends AbstractController
 
                 // Re-entering a code you already redeemed is not an error - say it is in place and show what it gives
                 if ($nested instanceof PlayerAlreadyClaimedVoucher) {
-                    $this->addFlash('success', $this->translator->trans('claim_voucher.claimed.already_claimed', [
+                    $this->addFlash('stays', $this->translator->trans('claim_voucher.claimed.already_claimed', [
                         '%code%' => strtoupper(trim($data->code)),
                     ]));
 
@@ -128,7 +128,7 @@ final class ClaimVoucherController extends AbstractController
             // Always redirect: Turbo Drive discards a 200 answer to a form submission, so a success
             // page rendered here would never reach the browser - the voucher gets claimed while the
             // visitor sees nothing happen
-            $this->addFlash('success', match ($result->voucherType) {
+            $this->addFlash('stays', match ($result->voucherType) {
                 VoucherType::PercentageDiscount => $this->translator->trans(
                     $result->redirectToMembership ? 'claim_voucher.claimed.discount_waiting' : 'claim_voucher.claimed.discount_applied',
                     ['%discount%' => $result->percentageDiscount],

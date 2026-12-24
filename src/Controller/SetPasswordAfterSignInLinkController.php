@@ -73,7 +73,7 @@ final class SetPasswordAfterSignInLinkController extends AbstractController
 
             $session->remove(SignInLinkPasswordPrompt::SESSION_KEY);
 
-            $this->addFlash('success', $this->translator->trans('auth.set_password.saved'));
+            $this->addFlash('stays', $this->translator->trans('auth.set_password.saved'));
 
             return $this->redirectToRoute('my_profile');
         }

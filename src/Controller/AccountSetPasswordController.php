@@ -59,7 +59,7 @@ final class AccountSetPasswordController extends AbstractController
                 ),
             );
 
-            $this->addFlash('success', $this->translator->trans('auth.set_password.saved'));
+            $this->addFlash('stays', $this->translator->trans('auth.set_password.saved'));
 
             return $this->redirectToRoute('settings_security');
         }

@@ -1808,38 +1808,6 @@ html:has(.has-bar) {
     }
 }
 
-// "Week 4 saved." where the organiser stands - white, so it reads over the dark footer too
-.mng-toast {
-    position: fixed;
-    z-index: 1080;
-    // Above the save bar while there is one (organizer_edit_form_controller.js)
-    bottom: calc(1.25rem + var(--mng-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    display: flex;
-    gap: .625rem;
-    align-items: center;
-    width: max-content;
-    max-width: calc(100vw - 2rem);
-    padding: .75rem 1.125rem;
-    border: 1px solid $mng-edge;
-    border-radius: .75rem;
-    background: $white;
-    color: $mng-ink;
-    font-size: .9375rem;
-    font-weight: 500;
-    box-shadow: 0 .5rem 1.5rem rgba($gray-900, .3);
-    transform: translateX(-50%);
-
-    &::before {
-        flex: none;
-        width: .625rem;
-        height: .625rem;
-        border-radius: 50%;
-        background: #2ba56c;
-        content: '';
-    }
-}
-
 // ---- Question before something goes (organizer_confirm_controller.js) --------------------------------------------
 
 .mng-dialog {

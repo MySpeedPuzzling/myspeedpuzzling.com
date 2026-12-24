@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Tests\ScriptHarnessProcess;
 final class NativePageCacheScriptTest extends TestCase
 {
     private const string HARNESS = __DIR__ . '/../../native-page-cache-harness.mjs';
-    private const string FIRST_BODY = '<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert">Saved</div></div>'
+    private const string FIRST_BODY = '<div class="container mt-3" role="status" data-flash="success"><div class="notice">Saved</div></div>'
         . '<div class="dropdown"><button data-bs-toggle="dropdown" class="show" aria-expanded="true">More</button>'
         . '<ul class="dropdown-menu show" data-bs-popper="static" style="position: absolute; inset: 0px auto auto 0px; transform: translate(0px, 40px);"><li>x</li></ul></div>'
         . '<div class="dropdown"><ul class="dropdown-menu action-list" popover="manual" data-closing><li class="action-list-head">x</li></ul><div class="action-list-shade" popover="manual"></div></div>'

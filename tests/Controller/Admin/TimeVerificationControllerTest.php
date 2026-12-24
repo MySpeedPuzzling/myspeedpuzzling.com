@@ -226,7 +226,7 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertTrue($case->time->suspicious);
 
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Marked as needing verification');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Marked as needing verification');
     }
 
     public function testATooLongNoteIsRefused(): void
@@ -373,7 +373,7 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin/time-verification?tab=fast');
         self::assertSame(SuspiciousTimeCaseStatus::Pending, $this->case($browser, SuspiciousTimesFixture::CASE_PENDING_FAST)->status);
         $crawler = $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'This case changed meanwhile');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'This case changed meanwhile');
         // The card says why there is nothing to decide now
         self::assertStringContainsString('changed this time after the scan raised it', $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_FAST)->text());
         self::assertCount(0, $crawler->filter('form[action$="/' . SuspiciousTimesFixture::CASE_PENDING_FAST . '/mark"]'));

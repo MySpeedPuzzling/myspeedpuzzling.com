@@ -376,7 +376,7 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
             return $response;
         }
 
-        $this->addFlash('success', $this->translator->trans('unlisted_puzzles.catalogue.added'));
+        $this->addFlash('waiting', $this->translator->trans('unlisted_puzzles.catalogue.added'));
 
         return $this->redirectToRoute('unlisted_puzzle', ['unlistedPuzzleId' => $unlisted['id']]);
     }

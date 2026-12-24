@@ -174,7 +174,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         self::assertSame([$notes => 'edges last', $breaks => 2], $scenario->storedValues($timeId, self::PLAYER));
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $recap->filter('.alert-warning'), 'Nothing to tell when everything was saved');
+        self::assertCount(0, $recap->filter('[data-flash="warning"]'), 'Nothing to tell when everything was saved');
     }
 
     public function testARatingIsFiveRadiosInTheBlockAndIsSavedWithTheResult(): void
@@ -217,7 +217,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         self::assertSame([$liked => 4, $started => '2026-07-10'], $scenario->storedValues($timeId, self::PLAYER));
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $recap->filter('.alert-warning'), 'Nothing to tell when everything was saved');
+        self::assertCount(0, $recap->filter('[data-flash="warning"]'), 'Nothing to tell when everything was saved');
     }
 
     public function testARatingThatIsNoRatingNeverRefusesTheResult(): void
@@ -241,7 +241,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         self::assertSame([$felt => 2], $scenario->storedValues($timeId, self::PLAYER));
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('How I liked it, Stars, Half a star, In words', $recap->filter('.alert-warning')->text());
+        self::assertStringContainsString('How I liked it, Stars, Half a star, In words', $recap->filter('[data-flash="warning"]')->text());
 
         // A list where one rating belongs is no value at all - and still no refusal
         $otherTimeId = Uuid::uuid7()->toString();
@@ -376,7 +376,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         // ...and the player is told which fields, on the page they land on
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        $warning = $recap->filter('.alert-warning')->text();
+        $warning = $recap->filter('[data-flash="warning"]')->text();
         self::assertStringContainsString('Your result is saved.', $warning);
         self::assertStringContainsString('Breaks & stops, Started on, Place, Long', $warning);
     }
@@ -479,7 +479,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         // The player lands on the recap as always, told where to fill the fields in
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Your own fields could not be saved - you can fill them in on the result.', $recap->filter('.alert-warning')->text());
+        self::assertStringContainsString('Your own fields could not be saved - you can fill them in on the result.', $recap->filter('[data-flash="warning"]')->text());
     }
 
     public function testTheFormOpensAndSavesWhenTheFieldsCanNotBeLoaded(): void
@@ -545,7 +545,7 @@ final class AddFormMyFieldsTest extends WebTestCase
             self::assertSame([$fine => 'kept'], $scenario->storedValues($timeId, self::PLAYER), $what);
             $recap = $browser->followRedirect();
             self::assertResponseIsSuccessful($what);
-            self::assertStringContainsString('could not be saved: Notes, Labels.', $recap->filter('.alert-warning')->text(), $what);
+            self::assertStringContainsString('could not be saved: Notes, Labels.', $recap->filter('[data-flash="warning"]')->text(), $what);
 
             // The same form again: the saved result's answer, nothing new, the same fields left out
             $this->post($browser, $form, $timeId, $myFields);
@@ -595,7 +595,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         $recap = $browser->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('This result was already saved', $recap->filter('body')->text());
-        self::assertStringContainsString('Your own fields could not be saved', $recap->filter('.alert-warning')->text());
+        self::assertStringContainsString('Your own fields could not be saved', $recap->filter('[data-flash="warning"]')->text());
     }
 
     public function testTheFirstFieldMadeOnTheManagePageIsInTheAddFormAtOnce(): void
@@ -706,7 +706,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('<script>alert(', $content);
-        self::assertStringContainsString('could not be saved: ' . $nasty . '.', $recap->filter('.alert-warning')->text());
+        self::assertStringContainsString('could not be saved: ' . $nasty . '.', $recap->filter('[data-flash="warning"]')->text());
     }
 
     /**

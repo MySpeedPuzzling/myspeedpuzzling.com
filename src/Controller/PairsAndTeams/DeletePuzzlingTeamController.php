@@ -43,7 +43,7 @@ final class DeletePuzzlingTeamController extends AbstractController
 
         $this->messageBus->dispatch(new DeletePuzzlingTeam($teamId, $player->playerId));
 
-        $this->addFlash('warning', $this->translator->trans('pairs_and_teams.flash.deleted'));
+        $this->addFlash('success', $this->translator->trans('pairs_and_teams.flash.deleted'));
 
         return $this->redirectToRoute('pairs_and_teams', ['show' => $request->request->getString('show') === 'teams' ? 'teams' : 'pairs']);
     }

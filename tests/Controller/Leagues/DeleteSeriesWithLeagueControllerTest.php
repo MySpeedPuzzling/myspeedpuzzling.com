@@ -35,7 +35,7 @@ final class DeleteSeriesWithLeagueControllerTest extends WebTestCase
         $browser->request('POST', '/en/delete-series/' . LeagueFixture::SERIES_BROOKFIELD, ['_token' => $token, 'return' => '/en/events']);
         self::assertResponseRedirects('/en/events');
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-warning', 'The series still has a league');
+        self::assertSelectorTextContains('[data-flash="warning"]', 'The series still has a league');
         self::assertEquals(1, $connection->fetchOne('SELECT COUNT(*) FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]));
     }
 

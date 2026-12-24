@@ -49,7 +49,7 @@ final class StopSharingGalleryWithController extends AbstractController
         }
 
         $this->messageBus->dispatch(new StopSharingGalleryWith($galleryId, $owner->playerId, $playerId));
-        $this->addFlash('warning', $this->translator->trans('gallery_sharing.removed'));
+        $this->addFlash('success', $this->translator->trans('gallery_sharing.removed'));
 
         return $this->redirectToRoute('gallery_sharing', ['galleryId' => strtolower($galleryId)], Response::HTTP_SEE_OTHER);
     }

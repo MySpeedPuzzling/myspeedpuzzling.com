@@ -74,7 +74,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->modify('+10 days')->format('Y-m-d H:i'), $before),
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->format('Y-m-d H:i'), $after),
         );
-        self::assertStringContainsString(count($before) . ' rounds moved with the new start', $browser->followRedirect()->filter('main')->text());
+        self::assertStringContainsString(count($before) . ' rounds moved with the new start', $browser->followRedirect()->filter('[data-flash]')->text());
     }
 
     public function testUntickedTheRoundsStay(): void

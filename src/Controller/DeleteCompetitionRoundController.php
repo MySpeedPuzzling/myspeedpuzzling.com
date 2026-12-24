@@ -122,7 +122,7 @@ final class DeleteCompetitionRoundController extends AbstractController
         $this->displayLiveUpdates->roundsChanged($competitionId);
 
         if ($revealed !== []) {
-            $this->addFlash('warning', $this->translator->trans('competition.reveal.flash.round_deleted_revealed', [
+            $this->addFlash('success', $this->translator->trans('competition.reveal.flash.round_deleted_revealed', [
                 '%puzzles%' => implode(', ', array_column($revealed, 'name')),
             ]));
         } else {

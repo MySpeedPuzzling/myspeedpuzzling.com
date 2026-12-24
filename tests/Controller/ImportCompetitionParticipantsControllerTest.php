@@ -58,7 +58,7 @@ final class ImportCompetitionParticipantsControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::MANAGE_URL, 303);
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'The file could not be read.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'The file could not be read.');
     }
 
     public function testUnknownFileTypeIsRefused(): void
@@ -70,7 +70,7 @@ final class ImportCompetitionParticipantsControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::MANAGE_URL, 303);
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'Please upload an .xlsx workbook or a .csv, .tsv or .txt file.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'Please upload an .xlsx workbook or a .csv, .tsv or .txt file.');
     }
 
     public function testAWorkbookNamedCsvIsRefusedWithAMessage(): void
@@ -87,7 +87,7 @@ final class ImportCompetitionParticipantsControllerTest extends WebTestCase
 
         self::assertResponseRedirects(self::MANAGE_URL, 303);
         $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'The file could not be read.');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'The file could not be read.');
     }
 
     public function testNonMaintainerIsForbidden(): void

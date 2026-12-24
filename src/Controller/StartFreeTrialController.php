@@ -97,7 +97,7 @@ final class StartFreeTrialController extends AbstractController
         $returnUrl = ReturnUrl::tryFrom(is_string($return) ? $return : null);
 
         if ($returnUrl !== null) {
-            $this->addFlash('success', $this->translator->trans('free_trial.flash.started', [
+            $this->addFlash('stays', $this->translator->trans('free_trial.flash.started', [
                 '%days%' => FreeTrial::DAYS,
             ]));
 

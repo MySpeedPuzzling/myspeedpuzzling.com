@@ -362,7 +362,7 @@ final class ImportReadingTest extends WebTestCase
         $this->browser->request('GET', '/en/import/' . $second);
         $this->assertResponseRedirects('/en/import/' . $first);
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('You already imported this very file', $crawler->filter('.alert-info')->first()->text());
+        self::assertStringContainsString('You already imported this very file', $crawler->filter('[data-flash="info"]')->first()->text());
         self::assertCount(5, $crawler->filter('[data-testid="import-flow-line"]'));
 
         // Only the one import is on the list

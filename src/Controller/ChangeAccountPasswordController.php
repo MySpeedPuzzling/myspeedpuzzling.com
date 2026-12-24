@@ -96,7 +96,7 @@ final class ChangeAccountPasswordController extends AbstractController
                 return $this->renderPage($form, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
-            $this->addFlash('success', $this->translator->trans('edit_profile.change_password_saved'));
+            $this->addFlash('stays', $this->translator->trans('edit_profile.change_password_saved'));
 
             return $this->redirectToRoute('settings_security');
         }

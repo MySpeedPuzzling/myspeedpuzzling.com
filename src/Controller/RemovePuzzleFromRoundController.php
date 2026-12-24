@@ -104,7 +104,7 @@ final class RemovePuzzleFromRoundController extends AbstractController
         $this->displayLiveUpdates->puzzlesChanged($roundId);
 
         if ($revealed !== []) {
-            $this->addFlash('warning', $this->translator->trans('competition.reveal.flash.removed_revealed', [
+            $this->addFlash('success', $this->translator->trans('competition.reveal.flash.removed_revealed', [
                 '%puzzles%' => implode(', ', array_column($revealed, 'name')),
             ]));
 

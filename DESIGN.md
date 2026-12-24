@@ -366,7 +366,8 @@ Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest
 
 - *At the place*, when the thing is on the screen: a line beside or under it ("Saved", what is wrong with a field).
 - *Floating*, when it left the screen or can be undone: short, `ink` ground, white words, a green tick or a light coral triangle,
-  bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action, and waits while touched.
+  bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action or more
+  than 60 characters, and waits while touched.
   `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
 - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
 

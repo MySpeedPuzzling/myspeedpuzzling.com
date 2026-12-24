@@ -69,7 +69,7 @@ final class AddPuzzleToRoundControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/en/manage-round-puzzles/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
         $crawler = $browser->followRedirect();
-        $this->assertSelectorTextContains('.alert-info', 'Also used in Qualification Round - times are matched to the round by each player\'s entry');
+        $this->assertSelectorTextContains('[data-flash="info"]', 'Also used in Qualification Round - times are matched to the round by each player\'s entry');
         self::assertStringContainsString('Same puzzle as Qualification Round', $crawler->filter('[data-shared-round-puzzle]')->text());
         // Both rounds keep it public - nothing to explain about secrets
         self::assertCount(0, $crawler->filter('[data-shared-round-puzzle-hide]'));

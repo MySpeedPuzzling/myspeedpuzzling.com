@@ -53,7 +53,7 @@ final class RequestGuestLinkController extends AbstractController
                 $request->request->getString('code'),
             ));
 
-            $this->addFlash('success', $this->translator->trans('pairs_and_teams.guests.flash.link_sent'));
+            $this->addFlash('waiting', $this->translator->trans('pairs_and_teams.guests.flash.link_sent'));
         } catch (PlayerNotFound) {
             $this->addFlash('danger', $this->translator->trans('pairs_and_teams.guests.flash.link_unknown_code'));
         } catch (HandlerFailedException $exception) {

@@ -127,7 +127,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertSame(['shadow', 'placed', 'penalty_5s'], $this->settings(self::ROUND));
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('[data-flash="success"]')->text());
         self::assertSame('shadow', $crawler->filter('input[name="online_round_settings_form[detectionMode]"][checked]')->attr('value'));
         self::assertSame('setting-detection', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'), 'lands on what the save changed');
 
@@ -160,7 +160,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertNotNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN), 'Nora got her link');
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Online timing is on for Second Round. 1 participant got a personal link.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('Online timing is on for Second Round. 1 participant got a personal link.', $crawler->filter('[data-flash="success"]')->text());
         self::assertCount(1, $crawler->filter('[data-online-timing-on]'));
 
         // A second click (another tab) turns nothing on twice
@@ -481,7 +481,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertSame([], $hub->getPublishedUpdates());
         $hub->failWith(null);
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('.alert-success')->text());
+        self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('[data-flash="success"]')->text());
     }
 
     /**

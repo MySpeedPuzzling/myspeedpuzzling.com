@@ -87,7 +87,7 @@ final class RequestAccountDeletionController extends AbstractController
             return $this->redirectToRoute('settings_delete_account');
         }
 
-        $this->addFlash('success', $this->translator->trans('edit_profile.danger_zone.sent', [
+        $this->addFlash('stays', $this->translator->trans('edit_profile.danger_zone.sent', [
             '%email%' => $userAccount->email,
         ]));
 

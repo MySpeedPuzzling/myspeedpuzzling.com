@@ -59,7 +59,7 @@ final class RestorePuzzleImageControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/admin/puzzles/' . self::PUZZLE . '/history', 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'The picture is back');
+        self::assertSelectorTextContains('[data-flash="success"]', 'The picture is back');
         self::assertSelectorTextContains('article h3', 'Picture restored');
 
         $restored = $this->puzzles()->get(self::PUZZLE)->image;

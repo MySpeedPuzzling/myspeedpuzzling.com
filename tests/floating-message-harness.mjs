@@ -110,6 +110,27 @@ facts.pressed = shown();
 await pointer(document.body, 'pointerup', 'mouse', 300);
 facts.afterPress = await stays();
 
+// Longer words, and the same said in Japanese, take longer to read
+await tell('The section is hidden. It stays here until you show it again.');
+facts.longer = [await stays()];
+await tell('セクションを非表示にしました。もう一度表示するまでここに残ります。');
+facts.longer.push(await stays());
+
+// Two flash messages of the page itself: put on the screen a moment later, one after the other
+for (const text of ['Saved', 'Not moved']) {
+    const message = document.getElementById('floating-message-template').content.firstElementChild.cloneNode(true);
+    message.querySelector('[data-floating-message-text]').textContent = text;
+    message.setAttribute('data-came-with-page', '');
+    document.getElementById('toast-container').append(message);
+}
+await settle();
+facts.withPage = [shown()];
+await pass(200);
+facts.withPage.push(shown());
+await pass(6500);
+facts.withPage.push(shown());
+await stays();
+
 await tell('first');
 await pass(1000);
 await tell('second');

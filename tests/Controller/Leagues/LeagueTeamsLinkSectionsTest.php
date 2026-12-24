@@ -290,7 +290,7 @@ final class LeagueTeamsLinkSectionsTest extends WebTestCase
         self::assertResponseRedirects(self::TEAMS, 303);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entry_link WHERE team_id = :id', ['id' => LeagueFixture::TEAM_A_WALK_IN_1]));
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'make-up');
+        self::assertSelectorTextContains('[data-flash="danger"]', 'make-up');
     }
 
     private function makeUpNightInWeek4(): void

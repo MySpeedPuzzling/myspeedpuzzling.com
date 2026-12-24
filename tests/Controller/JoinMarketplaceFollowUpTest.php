@@ -28,7 +28,6 @@ final class JoinMarketplaceFollowUpTest extends WebTestCase
     private const string NATIONALS_PAGE = '/en/events/czech-nationals-2024';
     private const string NATIONALS_PICKER = '/en/events/' . self::NATIONALS . '/what-i-bring?joined=1';
     // The flashes base.html.twig renders at the top of <main>
-    private const string FLASH = '#main-content > .container > ';
 
     public function testMemberWithOffersGoesOnToThePicker(): void
     {
@@ -46,7 +45,7 @@ final class JoinMarketplaceFollowUpTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString("You're going to Czech National Championship 2024!", $crawler->filter('.event-offers-picker-joined')->text());
         // The picker's own confirmation instead of the generic flash
-        self::assertCount(0, $crawler->filter(self::FLASH . '.alert-success'));
+        self::assertCount(0, $crawler->filter('[data-flash]'));
     }
 
     public function testSelfJoinPostOfAMemberWithOffersGoesOnToThePicker(): void

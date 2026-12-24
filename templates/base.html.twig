@@ -510,21 +510,23 @@
             {% set comparison_added_flash = constant('SpeedPuzzling\\Web\\Controller\\AddComparisonSubjectController::ADDED_FLASH') %}
             {# The launcher pops in only right after something was added - not on every page view #}
             {% set comparison_just_added = comparison_launcher and app.request.hasPreviousSession and app.session.flashBag.peek(comparison_added_flash) is not empty %}
-            {% for label in app.request.hasPreviousSession ? ['success', 'danger', 'warning', 'info'] : [] %}
-                {% for message in app.flashes(label) %}
-                    <div class="container mt-3">
-                        <div class="alert-dismissible mb-0 fade show alert alert-{{ label }}" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'forms.close'|trans }}"></button>
-                        </div>
-                    </div>
+            {# What must be read stands here, the short ones float (#toast-container below, flash_floats()). A form that came back
+               (422) floats nothing: what it says belongs to the page #}{% set floating_flashes = [] %}{% for label, messages in app.request.hasPreviousSession ? app.flashes(['success', 'stays', 'waiting', 'danger', 'warning', 'info']) : {} %}
+                {% for message in messages %}
+                    {% if flash_old_look(app.request.attributes.get('_route')) %}
+                        {{ include('_flash_before.html.twig', {type: label, message: message}, with_context = false) }}
+                    {% elseif app.request.isMethodSafe and flash_floats(label, message) %}
+                        {% set floating_flashes = floating_flashes|merge([{type: label, message: message}]) %}
+                    {% else %}
+                        {{ include('_flash_notice.html.twig', {type: label, message: message}, with_context = false) }}
+                    {% endif %}
                 {% endfor %}
             {% endfor %}
             {# The account's notices (the e-mail banners) - in the apps inside the region that native_page_refresh.js brings up to date when a page is shown again (native_account_notices) #}{% if is_native_app() and not page_notice_first|default(false) %}<div id="msp-account-notices">{% endif %}
             {{ include('_account_notices.html.twig') }}{% if is_native_app() and not page_notice_first|default(false) %}</div>{% endif %}{% include 'push/_sync.html.twig' %}
             {# "Kateřina added to your comparison" + the way there (AddComparisonSubjectController) #}
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
-                {{ include('comparison_entry/_added_flash.html.twig', {added: added}) }}
+                {% set floating_flashes = floating_flashes|merge([{type: 'success', message: added.message, link_url: path('comparison', added.kind ? {kind: added.kind} : {}), link_label: 'comparison_entry.flash.open'|trans}]) %}
             {% endfor %}
 
             {% block full_content %}
@@ -605,7 +607,7 @@
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only #}{% if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ include('insights/estimate/_sheet.html.twig') }}{# the line-up sheet: for a member with line-ups, and on the puzzle page for everybody (its Pair / Team tab offers "Choose people…" to a member without line-ups too) #}{% if is_web() and not logged_user.profile.timePredictionsOptedOut and (logged_user.profile.hasLineUps or app.request.attributes.get('_canonical_route', currentRoute) == 'puzzle_detail') %}{{ include('insights/line_up/_sheet.html.twig') }}{% endif %}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
 
         {# The one floating message (toast_controller.js) and its empty form per kind for messages made in a script #}
-        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart"></div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
+        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
 
         <!-- Dynamic Modal (Turbo-powered) -->
         <div id="dynamic-modal-container"

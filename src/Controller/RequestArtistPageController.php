@@ -68,7 +68,7 @@ final class RequestArtistPageController extends AbstractController
                     proofUrl: $data->proofUrl,
                 ));
 
-                $this->addFlash('success', $this->translator->trans('artists.request.flash.sent'));
+                $this->addFlash('waiting', $this->translator->trans('artists.request.flash.sent'));
 
                 return $this->redirect($this->generateUrl('for_artists') . '#your-page');
             } catch (ArtistClaimRefused $refused) {

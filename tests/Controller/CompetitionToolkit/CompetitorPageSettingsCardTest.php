@@ -63,7 +63,7 @@ final class CompetitorPageSettingsCardTest extends WebTestCase
         );
 
         $page = $browser->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Competitor page settings saved.');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Competitor page settings saved.');
         self::assertSame('table', $page->filter('input[name="' . self::FORM . '[qrTagMode]"][checked]')->attr('value'));
         self::assertCount(3, $page->filter('[data-toolkit-card="competitor-pages"] input[type="checkbox"][checked]'));
     }

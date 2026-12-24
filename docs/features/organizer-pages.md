@@ -122,7 +122,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   a save that failed. The real Turbo runs it in `tests/organizer-leave-guard-harness.mjs`.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
-  `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
+  `LeagueWeeksChange`), which floats; one that must be read stands above the content and floats too when that is off the screen. Its `show` action does the same for a link to "#id".
 - **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
   takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the

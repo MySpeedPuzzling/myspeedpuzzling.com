@@ -23456,9 +23456,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Posledních 12 měsíců"
     custom: "Datum"
-  custom:
-    from: "Od"
-    to: "Do"
   first_try_only: "První pokusy"
   unboxed_only: "Naslepo"
   locked_note: "Země, první pokusy, složení naslepo a vlastní data jsou filtry pro členy - tady je žebříček bez nich."

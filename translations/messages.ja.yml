@@ -23420,9 +23420,6 @@ records:
     last-year: "%last_year%年"
     last-12-months: "過去12か月"
     custom: "日付"
-  custom:
-    from: "開始"
-    to: "終了"
   first_try_only: "初挑戦のみ"
   unboxed_only: "箱なし"
   locked_note: "国・初挑戦・箱なし・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"

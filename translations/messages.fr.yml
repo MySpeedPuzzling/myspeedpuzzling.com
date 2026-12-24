@@ -23452,9 +23452,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "12 derniers mois"
     custom: "Dates"
-  custom:
-    from: "Du"
-    to: "Au"
   first_try_only: "Premiers essais"
   unboxed_only: "Sans boîte"
   locked_note: "Pays, premiers essais, sans boîte et vos propres dates sont des filtres réservés aux membres - voici le classement sans eux."

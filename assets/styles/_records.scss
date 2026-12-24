@@ -131,16 +131,9 @@
 // The members' own dates, under the periods once "Dates" is chosen
 .records-dates {
     display: none;
-    flex-wrap: wrap;
-    gap: .5rem .75rem;
     margin-top: .75rem;
 
-    > label {
-        flex: 1 1 8rem;
-        min-width: 0;
-    }
-
     .filter-part:has(#records-period-custom:checked) & {
-        display: flex;
+        display: block;
     }
 }

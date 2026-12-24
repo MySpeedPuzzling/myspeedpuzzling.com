@@ -591,6 +591,11 @@
     border-radius: $window-radius;
     box-shadow: $shadow-action-list;
 
+    // Two days side by side: one above the other, the second would be under the lower edge of a laptop's screen
+    &:has(.is-only .filter-dates) {
+        width: 440px;
+    }
+
     &.is-panel-open {
         display: flex;
     }
@@ -623,6 +628,7 @@
             display: block;
             height: 1.25rem;
             margin: -.25rem -1rem 0;
+            border-radius: 0 0 $window-radius $window-radius; // the panel's own corners
             background: linear-gradient(rgba($white, 0), $white);
             pointer-events: none;
         }
@@ -1022,8 +1028,7 @@
     }
 }
 
-// From and to, two days: beside each other where a day like "Mon, 30 Nov 2026" fits, else one above the other (320 px,
-// the small panel)
+// From and to, two days: beside each other where a day like "Mon, 30 Nov 2026" fits, else one above the other (320 px)
 .filter-dates {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

@@ -130,13 +130,13 @@
     {% if logged_user.profile is not null and logged_user.profile.activeMembership and comment_form is not null %}
         <div class="card mb-3">
             <div class="card-body">
+                {% form_theme comment_form 'form/fields.html.twig' %}
                 {{ form_start(comment_form) }}
-                    <div class="mb-2">
-                        {{ form_widget(comment_form.content) }}
-                    </div>
+                    {{ include('form/_label.html.twig', {words: 'feature_requests.add_comment_button'|trans, for: comment_form.content.vars.id, class: 'visually-hidden'}, with_context: false) }}
+                    {{ form_row(comment_form.content) }}
                     <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="bi bi-send me-1"></i>{{ 'feature_requests.add_comment_button'|trans }}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1" aria-hidden="true"></i>{{ 'feature_requests.add_comment_button'|trans }}
                         </button>
                     </div>
                 {{ form_end(comment_form) }}

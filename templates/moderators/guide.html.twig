@@ -635,6 +635,7 @@
                         <p>Being a moderator is voluntary, and you can step back whenever you like. If you are in, tick the box below.</p>
                         <p class="h5 mb-3">“{{ motto }}”</p>
 
+                        {% form_theme form 'form/fields.html.twig' %}
                         {{ form_start(form, {action: path('moderator_guide')}) }}
                             {{ form_row(form.pledge) }}
                             <button type="submit" class="btn btn-primary">{{ own_icon('shield', 'line', 'bi me-1') }} Accept and become a moderator</button>

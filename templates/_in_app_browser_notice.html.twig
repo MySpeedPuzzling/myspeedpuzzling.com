@@ -17,7 +17,7 @@
                 {% endif %}
                 <button type="button" class="{{ in_app.android ? 'notice-link' : 'btn btn-outline-secondary' }}" data-copy-link-target="button" data-action="copy-link#copy"><span>{{ 'auth.in_app.copy'|trans }}</span></button>
                 <label class="visually-hidden" for="in-app-browser-url">{{ 'auth.in_app.copy'|trans }}</label>
-                <input class="form-control" id="in-app-browser-url" type="url" value="{{ page_url }}" readonly hidden data-copy-link-target="field">
+                <input class="form-control field-readonly" id="in-app-browser-url" type="url" value="{{ page_url }}" readonly hidden data-copy-link-target="field">
             {% endblock %}
         {% endembed %}
     </div>

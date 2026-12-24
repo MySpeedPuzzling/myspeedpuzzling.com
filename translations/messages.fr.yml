@@ -24643,6 +24643,8 @@ online_devices:
         pictures: "Votre temps est bien reçu."
         time: "Votre temps est bien reçu."
         pieces: "Votre résultat est bien reçu."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Bien reçu. Vous avez changé d'avis ? Vous pouvez revenir en arrière pendant quelques secondes."
     decided:
         time: "L'organisateur a confirmé votre temps"
         result: "L'organisateur a confirmé votre résultat"

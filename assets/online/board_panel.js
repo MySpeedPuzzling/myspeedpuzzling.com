@@ -105,7 +105,10 @@ export function ownPlace(answer, self) {
     return {
         place: Number.isInteger(row.place) && row.state !== WAITING ? row.place : null,
         state: typeof row.state === 'string' ? row.state : 'official',
-        running: answer.status === 'running',
+        // "so far" while anybody may still come in before it: the round runs - or, for a finish IN the extra time, while
+        // the extra time does (`counts.stillGoing` only then; extra-time.md). A finish within the limit is settled once
+        // the limit passed: whoever finishes in the extra time ranks after it
+        running: answer.status === 'running' || (row.inExtraTime === true && Number.isInteger(answer.counts?.stillGoing)),
     };
 }
 

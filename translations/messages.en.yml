@@ -24910,6 +24910,8 @@ online_devices:
         pictures: "Your time is saved."
         time: "Your time is saved."
         pieces: "Your result is saved."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Saved. Changed your mind? You can go back for a few seconds."
     decided:
         time: "The organiser confirmed your time"
         result: "The organiser confirmed your result"

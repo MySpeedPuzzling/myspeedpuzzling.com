@@ -41,6 +41,25 @@ final readonly class OnlineExtraTime
     }
 
     /**
+     * How long someone who kept going and did not finish solved (group 4) - their pieces' pace is over this, never over
+     * the limit: from the start to their "I have not finished" that stands, or to the end of the extra time when there is
+     * none (a host's "End now" inside it included). A stop is kept between the limit and the extra time's end - a late
+     * one too: its moment is the puzzler's own word, the best there is. Null without a clock with extra time.
+     *
+     * @param null|OnlineTimeUpStop $stop standingStop()
+     */
+    public static function keptGoingSeconds(RoundClock $clock, null|OnlineTimeUpStop $stop): null|int
+    {
+        if ($clock->startedAtMs === null || $clock->endsAtMs === null || $clock->extraEndsAtMs === null) {
+            return null;
+        }
+
+        $endMs = $stop === null ? $clock->extraEndsAtMs : max($clock->endsAtMs, min($stop->momentMs, $clock->extraEndsAtMs));
+
+        return intdiv($endMs - $clock->startedAtMs, 1000);
+    }
+
+    /**
      * The last "I have not finished" of the run that began at $runStartedAtMs that was not taken back - null: none
      *
      * @param iterable<array{id: string, type: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, ...}> $events the entry's events, any order

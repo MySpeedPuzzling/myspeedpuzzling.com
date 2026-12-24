@@ -6,14 +6,20 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetEditionRounds;
+use SpeedPuzzling\Web\Query\GetKeptGoingSolvedSeconds;
+use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\PublishedRoundResults;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
@@ -22,6 +28,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
@@ -30,6 +37,7 @@ use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
@@ -56,6 +64,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 final class ExtraTimeTest extends KernelTestCase
 {
     use OnlineReviewSeeding;
+    use OnlineTeamSeeding {
+        OnlineReviewSeeding::phoneEvent insteadof OnlineTeamSeeding;
+    }
 
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -324,6 +335,78 @@ final class ExtraTimeTest extends KernelTestCase
         self::assertArrayNotHasKey('runStops', $state['entry'] ?? []);
     }
 
+    /**
+     * The pace of whoever kept going and did not finish is over the time they solved, never over the limit: to their
+     * "I have not finished" (Olivia, 5 minutes after the limit), else to the extra time's end (Arthur, 10 minutes)
+     */
+    public function testThePaceOfKeepingGoingIsOverTheTimeSolved(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 300_000, 400);
+        $this->reportPieces($this->onlineEntryOf(self::ARTHUR), $limitMs + 610_000, 600);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 600_000));
+
+        $results = $this->publishedResults();
+        self::assertSame(65 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
+        self::assertSame(70 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+    }
+
+    /**
+     * A stop within the grace keeps the limit (Olivia); a host's "End now" inside the extra time ends Arthur's time there
+     */
+    public function testAStopAtTheLimitKeepsItAndEndNowEndsTheTimeSolved(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(71 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->endOnlineRound(7 * 60);
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 30_000, 400);
+        $this->reportPieces($this->onlineEntryOf(self::ARTHUR), $limitMs + 250_000, 600);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 240_000));
+
+        $results = $this->publishedResults();
+        self::assertSame(60 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
+        self::assertSame(64 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+    }
+
+    /**
+     * A pair's pace is over the time it solved too - its stop stands on the captain row's entry. A pair whose phone wrote
+     * nothing in the run (a mark a host set) has no known time: it keeps its pace over the limit.
+     */
+    public function testAPairsPaceIsOverTheTimeSolvedAndAnUnknownRunKeepsTheLimit(): void
+    {
+        $seeded = $this->seedTeam(RoundCategory::Duo, ['Ann Pair', 'Ben Pair']);
+        $other = $this->seedAnotherTeam($seeded['roundId'], ['Cid Pair', 'Dee Pair']);
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound($seeded['roundId']);
+        assert($onlineRound !== null);
+        $onlineRound->changeExtraTime(10);
+        $this->em()->flush();
+        $startMs = $this->startRound($seeded['roundId'], 75 * 60);
+
+        foreach ([[$seeded['teamId'], $seeded['members'][1]['rowId']], [$other['teamId'], $other['members'][0]['rowId']]] as [$teamId, $rowId]) {
+            $team = $this->em()->find(CompetitionTeam::class, $teamId);
+            $row = $this->em()->find(CompetitionParticipantRound::class, $rowId);
+            assert($team instanceof CompetitionTeam && $row instanceof CompetitionParticipantRound);
+            $team->claimOnlineCaptain($row);
+        }
+
+        $this->em()->flush();
+        // The first pair said "I have not finished" 5 minutes after the limit; the other's phone has an entry, no event
+        $this->phoneEvent($this->onlineEntryOf($seeded['members'][1]['rowId']), OnlineEventType::TimeUpStopped, $startMs + self::LIMIT_MS + 300_000);
+        $this->onlineEntryOf($other['members'][0]['rowId']);
+
+        $seconds = self::getContainer()->get(GetKeptGoingSolvedSeconds::class)->forRound($seeded['roundId'], [
+            RoundEntryRef::team($seeded['teamId']),
+            RoundEntryRef::team($other['teamId']),
+        ]);
+
+        self::assertSame([RoundEntryRef::team($seeded['teamId'])->toString() => 65 * 60], $seconds);
+    }
+
     public function testTheMarkGoesWithARankedResultOnly(): void
     {
         $this->setUpRound(extraMinutes: 10);
@@ -365,6 +448,22 @@ final class ExtraTimeTest extends KernelTestCase
         $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
 
         return self::getContainer()->get(OnlineRoundState::class)->forParticipant($access);
+    }
+
+    private function publishedResults(): PublishedRoundResults
+    {
+        $this->entityManager()->clear();
+
+        foreach (self::getContainer()->get(GetEditionRounds::class)->forCompetition(self::COMPETITION) as $round) {
+            if ($round->id === self::ROUND) {
+                $results = self::getContainer()->get(GetPublishedRoundResults::class)->forRound($round, null);
+                self::assertNotNull($results);
+
+                return $results;
+            }
+        }
+
+        self::fail('No such round');
     }
 
     private function setUpRound(null|int $extraMinutes, bool $publishesItself = false): OnlineRound

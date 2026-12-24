@@ -56,6 +56,22 @@ final class OnlineExtraTimeTest extends TestCase
         self::assertFalse(OnlineExtraTime::finishedInExtraTime($clock, self::LIMIT_MS + 1_000));
     }
 
+    /**
+     * The time a puzzler who kept going solved: to their stop that stands (kept between the limit and the extra time's
+     * end), else to the extra time's end. A 45-minute limit + 10 minutes.
+     */
+    public function testTheTimeSolvedByKeepingGoing(): void
+    {
+        $clock = self::clock(10);
+
+        self::assertSame(55 * 60, OnlineExtraTime::keptGoingSeconds($clock, null), 'No stop: to the extra time\'s end');
+        self::assertSame(50 * 60, OnlineExtraTime::keptGoingSeconds($clock, self::stop(self::LIMIT_MS + 300_000)));
+        self::assertSame(45 * 60 + 10, OnlineExtraTime::keptGoingSeconds($clock, self::stop(self::LIMIT_MS + 10_000, receivedAtMs: self::LIMIT_MS + 600_000)), 'A late stop: its own moment');
+        self::assertSame(45 * 60, OnlineExtraTime::keptGoingSeconds($clock, self::stop(self::LIMIT_MS - 5_000)), 'Never before the limit');
+        self::assertSame(55 * 60, OnlineExtraTime::keptGoingSeconds($clock, self::stop(self::LIMIT_MS + 900_000)), 'Never after the extra time');
+        self::assertNull(OnlineExtraTime::keptGoingSeconds(self::clock(null), null), 'Without extra time nothing');
+    }
+
     public function testAFinishAfterTheLimitIsInExtraTime(): void
     {
         $clock = self::clock(10);

@@ -24647,6 +24647,8 @@ online_devices:
         pictures: "Tvůj čas je uložený."
         time: "Tvůj čas je uložený."
         pieces: "Tvůj výsledek je uložený."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Uloženo. Chceš ještě skládat dál? Pár sekund se můžeš vrátit."
     decided:
         time: "Organizátor potvrdil tvůj čas"
         result: "Organizátor potvrdil tvůj výsledek"

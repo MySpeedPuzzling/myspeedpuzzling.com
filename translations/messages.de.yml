@@ -24647,6 +24647,8 @@ online_devices:
         pictures: "Deine Zeit ist gespeichert."
         time: "Deine Zeit ist gespeichert."
         pieces: "Dein Ergebnis ist gespeichert."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Gespeichert. Doch noch nicht fertig? Ein paar Sekunden lang kannst du zurück."
     decided:
         time: "Der Veranstalter hat deine Zeit bestätigt"
         result: "Der Veranstalter hat dein Ergebnis bestätigt"

@@ -202,6 +202,29 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
 `OnlineVenueTeamsCheckInTest::testARoundInItsExtraTimeStillTakesThoseTheHostLetsIn`,
 `ExtraTimeDeskScriptTest`, `LabelTemplateTest`.
 
+## As built: polish after the sandbox walk (2026-12-24)
+
+- **Pace of keeping going.** On the round's results page an unfinished result that kept going into the extra time
+  (group 4) has its PPM and estimated finish over the time it solved, never over the limit:
+  `OnlineExtraTime::keptGoingSeconds()` = from the start to the stop that stands (kept between the limit and the extra
+  time's end; a late one too - its moment is the puzzler's word), else to the extra time's end (a host's "End now" inside
+  it included). Read by `GetKeptGoingSolvedSeconds` (two statements, only when such an entry is shown) into
+  `PublishedRoundResults::unfinishedSeconds()`; unknown (a Reset took the clock, or a host's mark on an entry whose
+  phone wrote nothing in the run) = the pace over the limit, as before. Group 3 keeps the
+  limit. No other surface shows a round entry's PPM (desk, participants sheet, competitor page, export). **Not changed:**
+  the result on the player's profile keeps the round's limit as its time limit (`AddUnfinishedPuzzleSolvingTime`, the
+  round's limit is everybody's - `UnfinishedResultsFollowRoundLimit`), so its PPM there is still over the limit.
+- **"Saved" with the way back open.** While "Back, I'm still going (9)" stands under the pieces sent, the line says
+  "Saved. Changed your mind? You can go back for a few seconds." (`online_devices.saved.pieces_back`); once it closes,
+  "Your result is saved." - one rule for both, `compete_controller.js stillGoingAfterShown()`.
+- **The place on the finish window.** A finish in the extra time gets its place from the live board like any other; the
+  walk's missing place reads as a board answer from before the finish reached the server (its window's board had no own
+  row and the counts had not moved; not reproduced - the next sandbox walk confirms, `docs/TODO.md`). A finish IN the
+  extra time says "so far" until the extra time ends (`ownPlace()`: its row's `inExtraTime` + the board's
+  `counts.stillGoing`, only while the extra time runs) - the clock's status is `ended` from the limit, which made it read
+  as final. A finish within the limit is settled once the limit passed (every extra-time finish ranks after it): no "so
+  far" then; before the limit everything is as it was.
+
 ## Left for later PRs
 
 - **PR 3 left over:** a leave guard (the compete page has none today); practice with a short extra time.

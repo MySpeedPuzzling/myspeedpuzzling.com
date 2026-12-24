@@ -361,6 +361,20 @@ const scenarios = {
         assert.equal(seen.at(LIMIT + 52_000), 'after');
         assert.equal(seen.shown('stillGoingAfter'), true);
         assert.match(seen.text('stillGoingLabel'), /still_going_seconds 8/);
+        // The line under the pieces: "saved" alone only once the way back has closed - paintFinish() on the same page
+        const savedLines = (ms) => {
+            seen.at(ms);
+            seen.controller.paintFinish('after', seen.controller.view, ms);
+
+            return [seen.shown('afterSavedPiecesBack'), seen.shown('afterSavedPieces')];
+        };
+        assert.deepEqual(savedLines(LIMIT + 52_000), [true, false], 'saved - and the way back still open, says both');
+        assert.deepEqual(savedLines(LIMIT + 61_000), [false, true], 'the way back closed: "Your result is saved."');
+        seen.at(LIMIT + 52_000);
+        // ... the rule itself
+        assert.equal(seen.controller.stillGoingAfterShown('after', seen.controller.view, LIMIT + 52_000), true);
+        assert.equal(seen.controller.stillGoingAfterShown('after', seen.controller.view, LIMIT + 60_001), false, 'its 10 seconds are over');
+        assert.equal(seen.controller.stillGoingAfterShown('timeup', seen.controller.view, LIMIT + 52_000), false);
 
         seen.controller.undoStop();
         const undo = seen.recorded.at(-1);

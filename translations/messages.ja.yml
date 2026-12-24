@@ -24611,6 +24611,8 @@ online_devices:
         pictures: "タイムは保存されました。"
         time: "タイムは保存されました。"
         pieces: "結果は保存されました。"
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "保存しました。やっぱり続けますか？数秒の間は戻れます。"
     decided:
         time: "主催者がタイムを確定しました"
         result: "主催者が結果を確定しました"

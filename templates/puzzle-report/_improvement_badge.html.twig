@@ -27,7 +27,7 @@
     {% set image_height = image_height|default(null) %}
     {% set image_words = image_width is null or image_height is null ? 'image_needs_improvement' : (image_part_of_photo|default(false) ? 'image_small_in_photo' : 'image_low_resolution') %}
     {{ include('_label.html.twig', {
-        icon: 'bi-image',
+        icon: 'photo',
         label: ('puzzles_needing_improvement.badge.' ~ image_words)|trans({'%width%': image_width, '%height%': image_height}),
         attributes: {
             id: 'improvement-image-' ~ puzzle_id,

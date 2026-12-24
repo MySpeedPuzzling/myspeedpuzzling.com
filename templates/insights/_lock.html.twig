@@ -6,7 +6,7 @@
 #}
 {% set profile = logged_user.profile %}
 <div class="ins-lock" data-testid="{{ testid }}">
-    <i class="ci-locked ins-lock__icon" aria-hidden="true"></i>
+    {{ own_icon('lock', 'line', 'bi ins-lock__icon') }}
     <p class="ins-lock__title">{{ title }}</p>
     <p class="ins-lock__text">{{ text }}</p>
 

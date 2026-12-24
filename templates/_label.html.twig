@@ -16,7 +16,7 @@
                 count | unread: the number beside a word - grey is only a number, coral waits for you
                 left out: a plain fact, only its words
     label       the words; needed where the kind has none of its own (see `words` below)
-    icon        a Bootstrap glyph where no drawing of ours has the meaning ('bi-link-45deg')
+    icon        a drawing of ours by its bare name ('photo'), a Bootstrap glyph where none has the meaning ('bi-link-45deg')
     icon_color  only for a collection of the player's own: the colour they gave it
     url         the label leads somewhere: a link around it, an arrow after the words, 44px high to hit
     class       of the page around it: a margin, a place - never a colour or a size
@@ -58,7 +58,9 @@
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
 {%- endif -%}
-    {%- if icon is not null -%}
+    {%- if icon is not null and not (icon starts with 'bi') -%}
+        {{ own_icon(icon) }}
+    {%- elseif icon is not null -%}
         <i class="{{ icon starts with 'bi ' ? icon : 'bi ' ~ icon }}"{% if icon_color|default(null) %} style="color: {{ icon_color }}"{% endif %} aria-hidden="true"></i>
     {%- elseif kind == 'live' -%}
         <span class="live-dot" aria-hidden="true"></span>

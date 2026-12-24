@@ -17,7 +17,7 @@
             {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
             <button type="submit" class="lu-row{{ is_current ? ' is-current' }}"{% if is_current %} aria-current="true"{% endif %} data-testid="estimates-for-solo">
                 {%- if radio -%}<span class="lu-radio{{ is_current ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
-                <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--self"><i class="ci-user"></i></span></span>
+                <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--self">{{ own_icon('one', 'line', 'bi') }}</span></span>
                 <span class="lu-row__body">
                     <span class="lu-row__name">{{ 'insights.line_up.estimates_for.solo'|trans }}</span>
                 </span>

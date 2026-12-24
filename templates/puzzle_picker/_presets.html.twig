@@ -24,7 +24,7 @@
             </span>
         {% else %}
             <button type="button" class="btn btn-sm rounded-pill btn-outline-secondary puzzle-picker-preset" data-preset="{{ preset.value }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                <i class="ci-locked me-1"></i>{{ label }}
+                {{ own_icon('lock', 'line', 'bi me-1') }}{{ label }}
             </button>
         {% endif %}
     {% endfor %}

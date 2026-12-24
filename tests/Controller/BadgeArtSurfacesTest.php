@@ -86,7 +86,8 @@ final class BadgeArtSurfacesTest extends WebTestCase
         self::assertCount(1, $teaser);
         self::assertStringContainsString('You have earned achievements.', $teaser->text());
         self::assertCount(1, $teaser->filter('a[href="/en/membership"]'));
-        self::assertCount(0, $teaser->filter('.ci-locked'));
+        // The medal in front of the line and nothing else: no lock
+        self::assertCount(1, $teaser->filter('.own-icon'));
     }
 
     public function testTheExplainerShowsTheClickedBadgeBigElseTheFirstTierLocked(): void

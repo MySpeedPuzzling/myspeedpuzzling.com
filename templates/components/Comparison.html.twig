@@ -77,7 +77,7 @@
                                 data-testid="comparison-tab-{{ tab }}"
                             >
                                 <i class="bi {{ icon }}" aria-hidden="true"></i>{{ ('comparison.tabs.' ~ tab)|trans }}
-                                {%- if tab == 'charts' and not this.isMember %} <i class="ci-locked cmp-tab__lock" aria-hidden="true"></i>{% endif %}
+                                {%- if tab == 'charts' and not this.isMember %} {{ own_icon('lock', 'line', 'bi cmp-tab__lock') }}{% endif %}
                             </button>
                         {% endfor %}
                     </div>

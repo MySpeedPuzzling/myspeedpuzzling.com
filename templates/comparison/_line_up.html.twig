@@ -37,7 +37,7 @@
 
         {% if this.lockedCount > 0 %}
             <button type="button" class="cmp-chip cmp-chip--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="comparison-chip-locked">
-                <i class="ci-locked" aria-hidden="true"></i>
+                {{ own_icon('lock', 'line', 'bi') }}
                 {{ 'comparison.line_up.locked'|trans({'%count%': this.lockedCount}) }}
             </button>
         {% endif %}

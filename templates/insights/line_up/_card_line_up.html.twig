@@ -19,7 +19,7 @@
 {%- set people_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, people: 1}) -%}
 {%- if line_up is null -%}
     <div class="lu-empty" data-testid="estimate-card-line-up-empty">
-        <span class="lu-empty__icon" aria-hidden="true">{% for i in 1..(kind == 'pair' ? 2 : 3) %}<i class="ci-user"></i>{% endfor %}</span>
+        <span class="lu-empty__icon" aria-hidden="true">{% for i in 1..(kind == 'pair' ? 2 : 3) %}<i class="bi bi-person"></i>{% endfor %}</span>
         <p class="lu-empty__text mb-1">{{ ('insights.line_up.empty.' ~ kind)|trans }}</p>
         {%- if is_web() -%}
             <button type="button" class="btn btn-link btn-sm p-0 lu-empty__action" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>

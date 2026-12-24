@@ -36,6 +36,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `ships` (ships to you) | `ship` | given |
 | `private` (only you, not shared, hidden until ...) | `hidden` - never the lock, that is "members only" | given |
 | `partner` (looking for a partner) | `pplus` | given |
+| `event` (belongs to an event, somebody goes there) | `event` | given |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |
 
@@ -59,6 +60,20 @@ series or organization page is a link around the label. `assets/events_index.js`
 partial and only shows or hides its "Results". On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
 grey, only "Going" is coral.
 
+## On a photo and in small places
+
+A label may lie on a photo (the cover, "Hidden from the event"): it is white inside, so no dark or coral ground is needed.
+The page's class only says where (`gallery-cover-mark`, `ep-team-mark`, `result-photos-cover`).
+A small photo gets a short word ("Not shown yet"); the whole sentence is there for a screen reader
+(`event_photos/_labels.html.twig`), and the page says it once in full above the photos.
+
+"New" has two looks, by whom it is about: coral where something is new for the one who looks (their own achievement, a brand
+they solved for the first time), grey where it is a fact for everybody (an achievement of the newest drop, a puzzler's first
+result). "Qualified" in a table is a short "Q" with the whole word for screen readers, the legend below explains it.
+
+A script that builds a row itself (`comparison_add_controller.js`, `result_photos_controller.js`) writes the same markup:
+`<span class="label-pill"><span>words</span></span>`.
+
 ## On which ground
 
 A label is white inside on every ground, so its words read the same on a white card, on the grey page and in the pale
@@ -79,4 +94,5 @@ size smaller, a whole one would cover the icon.
 - "Needs verification" and an import's "check first" and "waiting for your answer": somebody has to act, the warning stays.
 - A label that is a link ("On marketplace", how a collection is shared, "ask to borrow"): not drawn yet, it keeps its look.
 - "EAN missing" and "Check the picture" on the list of puzzles that need improving: the same, they ask for help.
+- "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
 - The organiser's own state pills (`mng-pill`) and the admin pages.

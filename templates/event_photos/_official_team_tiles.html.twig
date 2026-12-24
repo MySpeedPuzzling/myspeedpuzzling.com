@@ -7,6 +7,7 @@
 
     Variables: official_photos (list<OfficialEventPhoto>), competition_id, event_name, route, route_parameters, view, page
 #}
+{%- import 'event_photos/_labels.html.twig' as event_photos_labels -%}
 {%- set alt = 'event_photos.official.alt'|trans({'%event%': event_name}) -%}
 {%- set token = csrf_token('event_photos_manage_' ~ competition_id|lower) -%}
 {#- Back to this very address (the Community tab's Hide does the same): never a second copy of the page -#}
@@ -32,7 +33,7 @@
                     <img alt="{{ alt }}" src="{{ photo.path|thumbnail('puzzle_small') }}" srcset="{{ photo.path|thumbnail('puzzle_small') }} 200w, {{ photo.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async" draggable="false">
                 </a>
                 {%- if photo.held -%}
-                    <span class="ep-team-badge ep-held-badge" data-testid="event-photos-held-badge">{{ 'event_photos.official.held_badge'|trans }}</span>
+                    {{ include('_label.html.twig', {kind: 'waiting', label: event_photos_labels.on_photo('event_photos.official.held_short'|trans, 'event_photos.official.held_badge'|trans), class: 'ep-team-mark', attributes: {'data-testid': 'event-photos-held-badge'}}, with_context = false) }}
                 {%- endif -%}
             </div>
             <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" class="ep-team-action" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.official.delete_confirm'|trans }}">

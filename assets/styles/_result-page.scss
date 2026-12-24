@@ -146,20 +146,15 @@
   }
 }
 
-.rp-tag {
+.rp-tag--faster {
   display: inline-flex;
   align-items: center;
   gap: .3rem;
   padding: .2rem .65rem;
   border-radius: 50rem;
-  background: $white;
   box-shadow: 0 .2rem .6rem -.1rem rgba($dark, .25);
-  color: $dark;
   font-size: .8125rem;
   font-weight: 500;
-}
-
-.rp-tag--faster {
   background: #c9f3df;
   color: #0a5c3a;
 }

@@ -23,7 +23,7 @@
 {% set groups = synergy.pairs|merge(synergy.teams) %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-pairs" data-testid="insights-section-pairs">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge_text: 'insights.badge.members'}) }}
 
     {% if results_count == 0 and together.isEmpty %}
         <p class="ins-take">{{ 'insights.pairs.none'|trans }}</p>

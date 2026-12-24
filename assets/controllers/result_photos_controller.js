@@ -222,8 +222,10 @@ export default class extends Controller {
         body.setAttribute('data-action', 'click->result-photos#tapped keydown->result-photos#keyed');
 
         const cover = document.createElement('span');
-        cover.className = 'result-photos-cover badge';
-        cover.textContent = this.textsValue.cover || '';
+        cover.className = 'label-pill result-photos-cover';
+        const coverWord = document.createElement('span');
+        coverWord.textContent = this.textsValue.cover || '';
+        cover.append(coverWord);
 
         const remove = document.createElement('button');
         remove.type = 'button';

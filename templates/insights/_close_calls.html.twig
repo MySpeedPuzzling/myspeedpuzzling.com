@@ -4,7 +4,7 @@
 #}
 {% set calls = this.report.closeCalls %}
 <section class="ins-sec" id="insights-close-calls" data-testid="insights-section-close-calls">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.close_calls.question', title: 'insights.close_calls.title', badge: 'free', badge_text: 'insights.badge.free'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.close_calls.question', title: 'insights.close_calls.title', badge_text: 'insights.badge.free'}) }}
 
     {% set closest = calls.items|first %}
     {% set closest_puzzle = closest ? this.puzzle(closest.puzzleId) : null %}

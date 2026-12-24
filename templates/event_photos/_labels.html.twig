@@ -1,0 +1,5 @@
+{# The label on a small photo: a short word that fits, the whole sentence for a screen reader
+   (docs/design-system/labels.md). `sentence` and `words` are translations - no value of a player goes into them. #}
+{% macro on_photo(words, sentence) -%}
+    <span aria-hidden="true">{{ words }}</span><span class="visually-hidden">{{ sentence }}</span>
+{%- endmacro %}

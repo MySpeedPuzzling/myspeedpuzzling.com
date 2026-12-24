@@ -123,7 +123,7 @@
                     {% endfor %}
                 </ul>
                 {% if view.viewerIsEntrant %}
-                    <p class="small mb-0 mt-1"><span class="badge rounded-pill competitor-page-you" data-competitor-own>{{ 'competitor_page.page.your_page'|trans }}</span></p>
+                    <p class="small mb-0 mt-1">{{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.page.your_page'|trans, attributes: {'data-competitor-own': ''}}, with_context = false) }}</p>
                 {% endif %}
                 {% if view.claimable is not empty %}
                     {#- "This is me" (participant-linking.md §6.4, R9): a signed-in viewer not on this person or line-up, for each

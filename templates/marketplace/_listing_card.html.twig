@@ -80,14 +80,16 @@
             {% endif %}
             {% if chosen_event is not null and item.bringing %}
                 <div class="offer-badge">
-                    <span class="badge bg-dark mpe-badge" data-testid="listing-bringing"><i class="bi bi-bag-check me-1"></i>{{ 'marketplace_events.label.bringing'|trans }}</span>
+                    {{ include('_label.html.twig', {icon: 'bi-bag-check', label: 'marketplace_events.label.bringing'|trans, attributes: {'data-testid': 'listing-bringing'}}, with_context = false) }}
                 </div>
             {% elseif chosen_event is null and item.sellerGoesTo is not null and viewer is not null %}
                 {% set seller_goes_to = item.sellerGoesTo %}
                 <div class="offer-badge">
-                    <span class="badge mpe-badge mpe-badge-outline" data-testid="listing-seller-goes-to" title="{{ 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.name, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)}) }}">
-                        {{- 'marketplace_events.label.seller_goes_to'|trans({'%event%': '<span class="mpe-badge-event">' ~ seller_goes_to.shortName|e ~ '</span>', '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)|e})|raw -}}
-                    </span>
+                    {{ include('_label.html.twig', {
+                        kind: 'event',
+                        label: 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.shortName, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)}),
+                        attributes: {'data-testid': 'listing-seller-goes-to', title: 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.name, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)})},
+                    }, with_context = false) }}
                 </div>
             {% endif %}
         </a>

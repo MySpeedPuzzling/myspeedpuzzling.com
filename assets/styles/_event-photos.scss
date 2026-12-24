@@ -63,28 +63,37 @@
 }
 
 .ep-team-count,
-.ep-team-badge {
+.ep-team-mark {
     position: absolute;
     left: 6px;
+    pointer-events: none;
+}
+
+.ep-team-count {
+    top: 6px;
     padding: 1px 6px;
     border-radius: $border-radius-pill;
     background: rgba($black, .6);
     color: $white;
     font-size: .6875rem;
     line-height: 1.5;
-    pointer-events: none;
 }
 
-.ep-team-count {
-    top: 6px;
-}
-
-.ep-team-badge {
+.ep-team-mark {
     bottom: 6px;
     max-width: calc(100% - 12px);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+
+    // Three small photos in a row on the narrowest phone: the word has the room, not the drawing
+    @media (max-width: 359.98px) {
+        left: 4px;
+        max-width: calc(100% - 8px);
+        padding-inline: 4px;
+
+        > .bi,
+        > .own-icon {
+            display: none;
+        }
+    }
 }
 
 .ep-team-item-hidden img {
@@ -128,14 +137,7 @@
     font-size: 1.5rem;
 }
 
-// The team's Official tab (E2): a held photo's mark wraps (it is a sentence), the photo stays clear
-.ep-held-badge {
-    right: 6px;
-    white-space: normal;
-    text-overflow: clip;
-    background: rgba($primary, .85);
-}
-
+// The team's Official tab (E2)
 .ep-official-held img {
     opacity: .8;
 }

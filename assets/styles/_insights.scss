@@ -402,38 +402,6 @@ $ins-primary-ink: #d63c42;
     }
 }
 
-.ins-badge {
-    padding: .1875rem .5rem;
-    border-radius: 999px;
-    font-size: .6875rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-
-    &--free {
-        background: $ins-surface-2;
-        color: $ins-ink-2;
-    }
-
-    &--member {
-        background: $ins-primary-soft;
-        color: $ins-primary-ink;
-    }
-
-    &--mixed {
-        background: $ins-ref-soft;
-        color: $ins-ref;
-    }
-
-    &--preview {
-        border: 1px dashed $ins-neutral;
-        color: $ins-muted;
-        font-weight: 500;
-        text-transform: none;
-        letter-spacing: 0;
-    }
-}
-
 .ins-take {
     margin: .625rem 0 0;
     max-width: 75ch;

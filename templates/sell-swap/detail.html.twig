@@ -70,10 +70,8 @@
                             <div class="text-muted small mb-1">{{ own_icon('country', 'line', 'bi me-1') }}{{ 'sell_swap_list.settings.ships_to'|trans }}</div>
                             <div class="d-flex flex-wrap gap-1">
                                 {% for code in settings.shippingCountries %}
-                                    <span class="badge bg-light text-dark border">
-                                        <small class="shadow-custom fi fi-{{ code }}"></small>
-                                        {{ code|upper|country_name }}
-                                    </span>
+                                    {% set country %}<small class="shadow-custom fi fi-{{ code }}"></small> {{ code|upper|country_name }}{% endset %}
+                                    {{ include('_label.html.twig', {label: country}, with_context = false) }}
                                 {% endfor %}
                             </div>
                         </div>

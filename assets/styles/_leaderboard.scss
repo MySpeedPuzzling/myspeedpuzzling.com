@@ -992,13 +992,15 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     color: #5e3512;
 }
 
-.official-qualified-badge {
-    background: #d9f2e3;
-    color: #17633a;
-}
-
 .lb-table .official-profile-action {
     margin: 4px 0 2px $lb-indent;
+}
+
+// On a phone the button reaches under the result: it stands below the "Extra time" label there, not behind it
+@include media-breakpoint-down(sm) {
+    .lb-table tr:has([data-official-extra-time]) .official-profile-action {
+        margin-top: 1.75rem;
+    }
 }
 
 // A pick round's chosen puzzles on the public round page (competition toolkit A5, round_results/_entry_puzzles.html.twig)

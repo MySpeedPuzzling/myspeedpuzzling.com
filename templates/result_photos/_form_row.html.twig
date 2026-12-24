@@ -69,7 +69,7 @@
                         <i class="bi bi-image" aria-hidden="true"></i>
                     {% endif %}
                 </div>
-                <span class="result-photos-cover badge">{{ 'result_photos.cover'|trans }}</span>
+                {{ include('_label.html.twig', {label: 'result_photos.cover'|trans, class: 'result-photos-cover'}, with_context = false) }}
                 <button type="button" class="result-photos-remove btn-close" data-action="result-photos#remove" aria-label="{{ 'photo_stash.remove'|trans }}"></button>
                 {# A cover kept from a refused submit travels in the form's own field, as before - on the add and the
                    edit form alike, so a browser without the script still saves it (with the script the row's commit

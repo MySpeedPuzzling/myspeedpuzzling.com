@@ -5,7 +5,7 @@
 {% import 'insights/_macros.html.twig' as ins %}
 {% set histogram = this.report.histogram %}
 <section class="ins-sec" id="insights-median" data-testid="insights-section-median">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.median.question', title: 'insights.median.title', badge: 'mixed', badge_text: 'insights.badge.median'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.median.question', title: 'insights.median.title', badge_text: 'insights.badge.median'}) }}
 
     {% if histogram.notSureYet %}
         <p class="ins-take">{{ 'insights.median.not_sure_yet'|trans }}</p>

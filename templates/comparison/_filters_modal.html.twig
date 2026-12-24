@@ -4,7 +4,7 @@
 {% set criteria = this.criteria %}
 {% set is_member = this.isMember %}
 {% set subjects_count = this.compared|length %}
-{% set members_tag %}<span class="cmp-members-tag"><i class="ci-locked" aria-hidden="true"></i>{{ 'membership.members_exclusive_short'|trans }}</span>{% endset %}
+{% set members_tag = include('members_only/_tag.html.twig', with_context = false) %}
 <div class="modal fade cmp-sheet" id="comparison-filters" tabindex="-1" aria-labelledby="comparison-filters-title" aria-hidden="true" data-testid="comparison-filters">
     <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">

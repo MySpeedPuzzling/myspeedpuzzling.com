@@ -163,35 +163,6 @@ $cmp-b-tint: #eef0fb;
     }
 }
 
-.cmp-tag {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    height: 18px;
-    padding: 0 .4rem;
-    border-radius: 999px;
-    background: rgba($primary, .12);
-    color: darken($primary, 22%);
-    font-size: .6875rem;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.cmp-members-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: .2rem;
-    height: 20px;
-    padding: 0 .45rem;
-    border-radius: 999px;
-    background: $gray-200;
-    color: $cmp-muted;
-    font-size: .6875rem;
-    font-weight: 500;
-    vertical-align: middle;
-    white-space: nowrap;
-}
-
 // --- Line-up strip ----------------------------------------------------------------------------------------------------
 
 // The page's container pads 1rem on each side: the strips scroll edge to edge on a phone
@@ -1508,9 +1479,15 @@ $cmp-bleed: 1rem;
     font-size: .875rem;
     text-align: left;
 
-    span:not(.cmp-members-tag, .members-tag) {
+    span:not(.members-tag) {
         flex: 1 1 auto;
     }
+}
+
+// "You're in it" beside a name that is cut: the label keeps its words
+.cmp-you {
+    flex: none;
+    white-space: nowrap;
 }
 
 .cmp-locked-line {

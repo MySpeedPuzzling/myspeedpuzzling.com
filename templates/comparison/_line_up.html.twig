@@ -18,7 +18,7 @@
                     {{ include('comparison/_subject_avatar.html.twig', {subject: subject, label: label, role: this.roleOf(subject.ref)}) }}
                     <span class="cmp-chip__name">{{ label }}</span>
                     {% if subject.isTeam and subject.includesViewer %}
-                        <span class="cmp-tag">{{ 'comparison.youre_in_it'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'you', label: 'comparison.youre_in_it'|trans, class: 'cmp-you'}, with_context = false) }}
                     {% endif %}
                     {% if chip.removable %}
                         {{ include('comparison/_chip_remove.html.twig', {row_id: chip.rowId, label: label, self: subject.isViewer}) }}

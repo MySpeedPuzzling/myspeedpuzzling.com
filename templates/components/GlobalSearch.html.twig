@@ -142,7 +142,7 @@
 
                                 <div class="text-md-center">
                                     {% for tag in tags[puzzle.puzzleId] ?? [] %}
-                                        <span class="badge text-wrap bg-primary rounded-pill mt-1">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</span>
+                                        {{ include('_label.html.twig', {kind: 'event', label: tag.name, class: 'mt-1'}, with_context = false) }}
                                     {% endfor %}
                                 </div>
                             </div>

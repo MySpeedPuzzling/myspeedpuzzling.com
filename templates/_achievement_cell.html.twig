@@ -81,9 +81,9 @@
     <a href="{{ path('achievement_info', {type: row.type.value, tier: shown_tier ? shown_tier.value : null, player: player_id|default(null), from: 'shelf'}|merge(sheet_return|default({}))) }}"
        data-turbo-frame="modal-frame" class="achievement-cell-link" aria-label="{{ label|join(', ') }}">
         {% if personal and row.newlyEarned %}
-            <span class="achievement-cell-new" aria-hidden="true">{{ 'badges.shelf.new'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'new', label: 'badges.shelf.new'|trans, class: 'achievement-cell-new', attributes: {'aria-hidden': 'true'}}, with_context = false) }}
         {% elseif new_type %}
-            <span class="achievement-cell-new is-drop" aria-hidden="true">{{ 'badges.drop.new'|trans }}</span>
+            {{ include('_label.html.twig', {label: 'badges.drop.new'|trans, class: 'achievement-cell-new is-drop', attributes: {'aria-hidden': 'true'}}, with_context = false) }}
         {% endif %}
         {# Tiers 4 and 5 shine once on load: a light sweep masked by the seal's own picture (same file as the 2x src) #}
         <span class="achievement-cell-seal{{ row.shines ? ' achievement-shine' }}" aria-hidden="true"

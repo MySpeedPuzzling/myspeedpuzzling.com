@@ -185,6 +185,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::NATIONALS_PAGE);
         self::assertSelectorTextContains('[data-registration-leave="paid"]', 'the organiser keeps the record of your payment');
+        self::assertSelectorCount(2, '[data-registration-leave] .btn-delete');
 
         // A bare POST (no token) cancels nothing
         $browser->request('POST', '/en/leave-event/' . self::NATIONALS);

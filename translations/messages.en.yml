@@ -770,7 +770,8 @@ comparison:
         count: "%count% / %cap%"
         clear: "Clear"
         clear_title: "Empty this line-up"
-        clear_confirm: "Remove 1 from the line-up?|Remove all %count%?"
+        clear_confirm: "Remove 1 from the line-up? Their results stay as they are.|Remove all %count% from the line-up? Their results stay as they are."
+        clear_yes: "Remove"
     notice:
         not_available: "This one can't be compared."
         not_found: "That one is no longer in your line-up."

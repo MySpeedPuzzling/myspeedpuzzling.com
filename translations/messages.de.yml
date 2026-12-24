@@ -707,7 +707,8 @@ loading_place:
     "count": "%count% / %cap%"
     "clear": "Leeren"
     "clear_title": "Diese Aufstellung leeren"
-    "clear_confirm": "1 aus der Aufstellung entfernen?|Alle %count% entfernen?"
+    "clear_confirm": "1 aus der Aufstellung entfernen? Die Ergebnisse bleiben, wie sie sind.|Alle %count% aus der Aufstellung entfernen? Die Ergebnisse bleiben, wie sie sind."
+    "clear_yes": "Entfernen"
   "notice":
     "not_available": "Das lässt sich nicht vergleichen."
     "not_found": "Das ist nicht mehr in deiner Aufstellung."

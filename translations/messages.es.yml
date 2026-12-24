@@ -709,7 +709,8 @@ loading_place:
     "count": "%count% / %cap%"
     "clear": "Vaciar"
     "clear_title": "Vaciar esta selección"
-    "clear_confirm": "¿Quitar 1 de la selección?|¿Quitar a los %count%?"
+    "clear_confirm": "¿Quitar 1 de la selección? Sus resultados se quedan como están.|¿Quitar a los %count% de la selección? Sus resultados se quedan como están."
+    "clear_yes": "Quitar"
   "notice":
     "not_available": "Esto no se puede comparar."
     "not_found": "Ya no está en tu selección."

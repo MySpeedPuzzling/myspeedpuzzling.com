@@ -63,7 +63,7 @@
             <button type="button" class="link-button link-button--quiet" title="{{ 'comparison.line_up.clear_title'|trans }}"
                 data-action="live#action" data-live-action-param="clear"
                 data-turbo-confirm="{{ 'comparison.line_up.clear_confirm'|trans({'%count%': this.clearableCount}) }}"
-                data-native-confirm-button="{{ 'comparison.line_up.clear'|trans }}"
+                data-native-confirm-button="{{ 'comparison.line_up.clear_yes'|trans }}"
                 data-native-confirm-style="destructive"
                 onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()"
                 data-testid="comparison-clear">

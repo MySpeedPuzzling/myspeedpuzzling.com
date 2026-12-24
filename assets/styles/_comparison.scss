@@ -753,6 +753,7 @@ $cmp-bleed: 1rem;
 }
 
 .cmp-rank {
+    container: cmp-rank / inline-size;
     margin: .625rem 0 0;
     padding: 0;
     list-style: none;
@@ -806,6 +807,17 @@ $cmp-bleed: 1rem;
 
     .cmp-time {
         font-size: .9375rem;
+    }
+
+    // The smallest phones: the names get the room of the pictures, as in the league table
+    @container cmp-rank (max-width: 280px) {
+        &__row {
+            grid-template-columns: 16px minmax(0, 1fr);
+        }
+
+        .cmp-avatar {
+            display: none;
+        }
     }
 }
 

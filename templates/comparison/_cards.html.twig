@@ -15,7 +15,7 @@
                             {{ include('comparison/_subject_avatar.html.twig', {subject: this.subjectOf(cell.subject), label: label, role: this.roleOf(cell.subject), size: 'sm'}) }}
                             <div class="cmp-rank__body">
                                 <div class="cmp-rank__top">
-                                    <span class="cmp-rank__name">{{ label }}</span>
+                                    <span class="cmp-rank__name" title="{{ label }}">{{ label }}</span>
                                     {{ include('comparison/_time_link.html.twig', {cell: cell, win: cell.rank == 1 and row.solvedBy > 1}) }}
                                     <span class="cmp-rank__delta">{{ cell.deltaSeconds > 0 ? cell.deltaSeconds|gapTime }}</span>
                                 </div>

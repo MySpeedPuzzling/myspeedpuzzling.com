@@ -167,8 +167,8 @@ final class ComparisonTest extends WebTestCase
         $crawler = $component->render()->crawler();
         $clear = $crawler->filter('[data-testid="comparison-clear"]');
         self::assertCount(1, $clear);
-        self::assertSame('Remove all 2?', $clear->attr('data-turbo-confirm'));
-        self::assertSame('Clear', $clear->attr('data-native-confirm-button'));
+        self::assertSame('Remove all 2 from the line-up? Their results stay as they are.', $clear->attr('data-turbo-confirm'));
+        self::assertSame('Remove', $clear->attr('data-native-confirm-button'));
         self::assertSame('destructive', $clear->attr('data-native-confirm-style'));
         self::assertStringContainsString('askFirstOnClick(event)', (string) $clear->attr('onclick'), 'The question comes before the live action');
 

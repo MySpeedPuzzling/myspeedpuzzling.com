@@ -758,7 +758,8 @@ comparison:
         count: "%count% / %cap%"
         clear: "Vyprázdnit"
         clear_title: "Vyprázdnit tuto sestavu"
-        clear_confirm: "Odebrat 1 ze sestavy?|Odebrat všechny %count%?|Odebrat všech %count%?"
+        clear_confirm: "Odebrat 1 ze sestavy? Výsledky zůstanou, jak jsou.|Odebrat všechny %count% ze sestavy? Výsledky zůstanou, jak jsou.|Odebrat všech %count% ze sestavy? Výsledky zůstanou, jak jsou."
+        clear_yes: "Odebrat"
     notice:
         not_available: "Tohle porovnat nejde."
         not_found: "Tohle už ve tvé sestavě není."

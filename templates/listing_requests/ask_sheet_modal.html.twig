@@ -96,8 +96,8 @@
                             </details>
                         {% endif %}
 
-                        <label class="visually-hidden" for="listing-note-{{ seller_id }}">{{ 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}) }}</label>
-                        <textarea class="form-control form-control-sm" id="listing-note-{{ seller_id }}" name="notes[{{ seller_id }}]" rows="2"
+                        {{ include('form/_label.html.twig', {words: 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}), for: 'listing-note-' ~ seller_id, mark: 'optional'}, with_context: false) }}
+                        <textarea class="form-control" id="listing-note-{{ seller_id }}" name="notes[{{ seller_id }}]" rows="2"
                                   maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\ListingRequest::NOTE_MAX_LENGTH') }}"
                                   placeholder="{{ 'listing_request.sheet.note_placeholder'|trans }}"></textarea>
                     </div>
@@ -109,12 +109,7 @@
 
                 <p class="fs-sm text-muted">{{ 'listing_request.sheet.what_happens'|trans }}</p>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary" data-listing-ask-sheet-target="submit" data-loading-text="{{ 'forms.saving'|trans }}">
-                        {{ 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}) }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}), main_attributes: {'data-listing-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         {% endif %}
 

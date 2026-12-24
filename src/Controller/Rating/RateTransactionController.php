@@ -83,14 +83,12 @@ final class RateTransactionController extends AbstractController
             }
 
             if ($stars < 1 || $stars > 5) {
-                $this->addFlash('danger', $this->translator->trans('rating.invalid_stars'));
-
                 $template = $isTurboFrameRequest
                     ? 'rating/_rate_transaction_modal.html.twig'
                     : 'rating/rate_transaction.html.twig';
 
                 // 422: Turbo Drive discards a 200 answer to a full-page form submission
-                return $this->render($template, $templateParams, new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+                return $this->render($template, ['stars_wrong' => true, 'review_text' => $reviewText, 'return_url' => $returnUrl] + $templateParams, new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
             try {

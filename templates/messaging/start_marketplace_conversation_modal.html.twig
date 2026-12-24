@@ -151,20 +151,13 @@
                   action="{{ path('start_marketplace_conversation', {sellSwapListItemId: sell_swap_list_item.id}) }}"
                   data-turbo="true"
                   data-turbo-frame="modal-frame">
-                <div class="mb-3">
-                    <label for="message" class="form-label">{{ 'messaging.message_label'|trans }}</label>
-                    <textarea name="message" id="message" class="form-control" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
-                    <div class="form-text">{{ 'messaging.max_characters'|trans }}</div>
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+                    <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
+                    {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
                     <div class="form-text d-none d-md-block"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
                 </div>
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-send me-1"></i> {{ 'messaging.send_message'|trans }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        {{ 'messaging.cancel'|trans }}
-                    </button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         </div>
     {% endif %}

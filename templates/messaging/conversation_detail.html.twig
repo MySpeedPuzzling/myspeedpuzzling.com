@@ -205,8 +205,8 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="reportReason" class="form-label">{{ 'messaging.report_reason'|trans }}</label>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'messaging.report_reason'|trans, for: 'reportReason'}, with_context: false) }}
                             <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"></textarea>
                         </div>
                     </div>

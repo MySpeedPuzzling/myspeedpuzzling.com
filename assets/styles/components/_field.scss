@@ -101,6 +101,14 @@
 }
 
 
+// The stars of a rating (rating/_rate_transaction_form.html.twig): the circle is not seen, its star shows where the keys are
+.star-radio:focus-visible + .star-label {
+  outline: 2px solid var(--field-ink, #{$field-ink});
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+
 // Year, month and day in one row: each as wide as its longest answer, the day goes under them where they do not fit
 .mark-solved-when {
   flex-wrap: wrap;

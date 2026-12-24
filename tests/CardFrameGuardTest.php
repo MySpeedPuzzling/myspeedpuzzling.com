@@ -122,6 +122,27 @@ final class CardFrameGuardTest extends TestCase
         self::assertSame(0, self::shadowedCards('{# <div class="card shadow"> #}'));
     }
 
+    public function testAButtonHasNoShadow(): void
+    {
+        $glowing = [];
+
+        foreach (new Finder()->files()->in([__DIR__ . '/../templates', __DIR__ . '/../assets', __DIR__ . '/../src'])->name(['*.twig', '*.scss', '*.js', '*.php'])->contains('/(?<![\w-])btn-shadow(?![\w-])/') as $file) {
+            $glowing[] = $file->getRelativePathname();
+        }
+
+        self::assertSame([], self::found(self::shadowedButtons(...)), 'Buttons have no shadow (DESIGN.md "The One Box Rule"): leave out shadow, shadow-sm, shadow-lg and shadow-custom. One that floats over a picture, a chart or the camera takes $shadow-disc or $shadow-pill in its own style.');
+        self::assertSame([], $glowing, 'Buttons have no shadow (DESIGN.md "The One Box Rule"): the class btn-shadow is gone. Something that floats over the page takes $shadow-pill in its own style.');
+    }
+
+    public function testItSeesAShadowClassOnAButton(): void
+    {
+        self::assertSame(1, self::shadowedButtons('<button class="btn btn-light shadow-sm">'));
+        self::assertSame(1, self::shadowedButtons("{{ include('_x.html.twig', {class: 'btn shadow'}) }}"));
+
+        self::assertSame(0, self::shadowedButtons('<button class="btn btn-light">'));
+        self::assertSame(0, self::shadowedButtons('<div class="btn-group shadow-sm">'));
+    }
+
     public function testItSeesEveryWayACardWasColoured(): void
     {
         self::assertSame(1, self::colouredCards('<div class="card border-primary shadow-sm">'));
@@ -199,16 +220,26 @@ final class CardFrameGuardTest extends TestCase
             && preg_match('/(?<![\w-])(card|btn|badge|alert|form-control|dropdown-menu)(?![\w-])/', $classes) !== 1));
     }
 
-    /** A shadow class beside `card`, in class="…" or in a Twig `class: '…'` */
     private static function shadowedCards(string $template): int
+    {
+        return self::withAShadowClass('card', $template);
+    }
+
+    private static function shadowedButtons(string $template): int
+    {
+        return self::withAShadowClass('btn', $template);
+    }
+
+    /** A shadow class beside $class, in class="…" or in a Twig `class: '…'` */
+    private static function withAShadowClass(string $class, string $template): int
     {
         $markup = (string) preg_replace('/\{#.*?#\}/s', '', $template);
         preg_match_all('/\sclass="([^"]*)"|(?<![\w-])class: ?\'([^\']*)\'/', $markup, $elements, PREG_SET_ORDER);
 
-        return count(array_filter($elements, static function (array $element): bool {
+        return count(array_filter($elements, static function (array $element) use ($class): bool {
             $classes = ($element[1] ?? '') . ' ' . ($element[2] ?? '');
 
-            return preg_match('/(?<![\w-])card(?![\w-])/', $classes) === 1
+            return preg_match('/(?<![\w-])' . $class . '(?![\w-])/', $classes) === 1
                 && preg_match('/(?<![\w-])shadow(-sm|-lg|-custom)?(?![\w-])/', $classes) === 1;
         }));
     }

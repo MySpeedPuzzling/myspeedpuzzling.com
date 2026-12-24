@@ -74,7 +74,7 @@ $home-subline: #1f2430;
     padding: .5rem 1.125rem .5rem .5625rem;
     border-radius: 999px;
     background: $white;
-    box-shadow: 0 12px 28px -10px rgba($gray-900, .38);
+    box-shadow: $shadow-pill;
     font-size: .9375rem;
     line-height: 1.3;
     color: $gray-700;
@@ -567,7 +567,7 @@ main:has(.home-closing) ~ .site-footer {
     background: #fff;
     border: 1px solid rgba($primary, .25);
     border-radius: 50rem;
-    box-shadow: 0 .5rem 1.5rem rgba(#373f50, .18);
+    box-shadow: $shadow-pill;
     transform: translateX(-50%);
 
     // It sits where the global search drops down - no banner over the search

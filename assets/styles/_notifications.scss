@@ -522,7 +522,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     border: 0;
     border-radius: 50%;
     background: $white;
-    box-shadow: 0 1px 4px rgba($gray-900, .35);
+    box-shadow: $shadow-disc;
     color: $gray-800;
     font-size: .6875rem;
     line-height: 1;

@@ -33,7 +33,7 @@ $gift-coral-ink: $primary-ink;
     width: 100%;
     height: auto;
     border-radius: .375rem;
-    box-shadow: 0 .25rem .75rem rgba($gray-900, .1);
+    box-shadow: $shadow-picture;
   }
 }
 

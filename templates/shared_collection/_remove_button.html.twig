@@ -7,6 +7,6 @@
       data-turbo-confirm="{{ 'shared_collection.remove_confirm'|trans({'%name%': item.puzzleName}) }}{{ goes_along ? ' ' ~ goes_along|trans({'%count%': item.copies}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_collection.remove'|trans }}">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\SharedCollection\\AddToSharedCollectionController::CSRF_TOKEN_ID')) }}">
     <input type="hidden" name="puzzleId" value="{{ item.puzzleId }}">
-    <button type="submit" class="btn btn-icon btn-outline-secondary shadow btn-xs" data-testid="shared-collection-remove"
+    <button type="submit" class="btn btn-icon btn-outline-secondary btn-xs" data-testid="shared-collection-remove"
             title="{{ 'shared_collection.remove'|trans }}" aria-label="{{ 'shared_collection.remove_label'|trans({'%name%': item.puzzleName}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
 </form>

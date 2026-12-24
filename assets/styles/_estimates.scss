@@ -453,7 +453,7 @@ $est-mint-text: #116b48;
     &--ios .lu-list {
         border-radius: .75rem;
         background: #fff;
-        box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+        box-shadow: $shadow-card;
     }
 }
 
@@ -740,7 +740,7 @@ $est-mint-text: #116b48;
             overflow-y: auto;
             border: 1px solid $est-grid;
             border-radius: .75rem;
-            box-shadow: 0 .75rem 2rem -.5rem rgba(43, 52, 69, .28);
+            box-shadow: $shadow-action-list;
         }
 
         .lu-sheet__grabber {

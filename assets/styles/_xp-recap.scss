@@ -275,7 +275,7 @@
   padding: 1.5rem 1.25rem 1.25rem;
   border-radius: 1.25rem;
   background: radial-gradient(circle at 50% 0%, $xp-indigo, $xp-navy);
-  box-shadow: 0 -.5rem 2rem rgba($black, .25);
+  box-shadow: $shadow-sheet;
   color: $white;
   text-align: center;
   pointer-events: auto;

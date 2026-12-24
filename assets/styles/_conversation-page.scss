@@ -90,7 +90,12 @@ body.conversation-page {
     border: 1px solid $gray-300;
     border-radius: 50%;
     background-color: $white;
+    box-shadow: $shadow-disc;
     font-size: 1.125rem;
+
+    &:focus-visible {
+        box-shadow: $shadow-disc;
+    }
 
     &[hidden] {
         display: none;

@@ -111,7 +111,7 @@
   height: auto;
   max-height: var(--rp-height);
   border-radius: $border-radius-lg;
-  box-shadow: 0 .9rem 1.9rem -.6rem rgba($dark, .5);
+  box-shadow: $shadow-picture-big;
 
   // The row keeps its height while the picture is on its way
   .rp-picture:not(.is-empty) & { align-self: center; }
@@ -120,7 +120,7 @@
     // What follows starts higher on a low window
     max-height: clamp(20rem, 100svh - 17rem, 36rem);
     border-radius: $border-radius-xl;
-    box-shadow: 0 1.75rem 3.5rem -1.25rem rgba($dark, .5);
+    box-shadow: $shadow-picture-big;
   }
 }
 
@@ -331,7 +331,7 @@
   border: 2px solid $white;
   border-radius: .5625rem;
   background: $white;
-  box-shadow: 0 .875rem 1.75rem -.625rem rgba($dark, .42), 0 .125rem .375rem rgba($dark, .14);
+  box-shadow: $shadow-picture-big;
   overflow: hidden;
   container-type: inline-size;
   transform: rotate(-3deg);
@@ -444,9 +444,6 @@
   b { display: block; font-weight: 600; }
 }
 
-.rp-share__main {
-  box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
-}
 
 .rp-columns {
   // Over the first screen's glow, which reaches down here; no z-index, the level sheet inside has to stay on top of the page

@@ -52,6 +52,14 @@ export function escapeHtml(text) {
 }
 
 /**
+ * What stands in one line of a list (DESIGN.md "The List Rule"), as templates/action_list/_line.html.twig prints it.
+ * `icon`: a Bootstrap icon's class, null = a list of words alone.
+ */
+export function listLineHtml(icon, label, note = null) {
+    return `${icon ? `<span class="action-list-icon"><i class="bi ${escapeHtml(icon)}" aria-hidden="true"></i></span>` : ''}<span class="action-list-words">${escapeHtml(label)}${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>`;
+}
+
+/**
  * A list that highlights only an exact match (review D-m2): the column says so (`autoHighlight: 'exact'`), or its
  * options carry the flags (`exact` / `moves` on any of them - the round tabs' people).
  */

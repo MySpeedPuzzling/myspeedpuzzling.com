@@ -123,6 +123,19 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
 - Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
 
+### A sheet from the bottom
+
+A Bootstrap window comes from the bottom on a phone by itself (`_window.scss`). A sheet of another kind (the filters, the list
+behind ⋯, a player's card, the scanner's sheets) says in its own file when it is open:
+
+```scss
+@include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
+```
+
+Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
+everything, so a sheet from the bottom is better no `<dialog>`.
+
 ### Shadows, rings and bars
 
 All in `assets/styles/_variables.scss`. Take the name that says what the thing is, not the one that looks close; nothing fits:

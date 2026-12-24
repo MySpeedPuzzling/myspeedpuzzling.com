@@ -275,7 +275,9 @@ not fit on a phone is a round button with only its icon. The label says what hap
 dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.
 
 - Phones, in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
-  (28px in the apps). A tall one leaves a strip of the page. A grab handle only where a finger can pull
+  (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
+  the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
+  a photo over the whole screen goes on in its black. A grab handle only where a finger can pull
   the window down (the achievement); anywhere else it promises a drag that is not there.
 - From 576px: a card in the middle, 16px corners, 1.5rem inside.
 - The buttons of a window are always in view: in one that can be taller than the screen they stand in the `.modal-footer` and only

@@ -485,11 +485,13 @@
 
     &.offcanvas {
         @include filter-sheet-from-the-bottom;
+        @include sheet-behind-the-menu('.filter-sheet.offcanvas:is(.showing, .show:not(.hiding))');
     }
 
     &.offcanvas-lg {
         @include media-breakpoint-down(lg) {
             @include filter-sheet-from-the-bottom;
+            @include sheet-behind-the-menu('.filter-sheet.offcanvas-lg:is(.showing, .show:not(.hiding))');
         }
 
         @include media-breakpoint-up(lg) {

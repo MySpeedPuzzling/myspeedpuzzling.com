@@ -468,6 +468,12 @@
         flex-direction: column;
     }
 
+    // A <dialog> lies above the page's own edge: the strip behind the iPhone app's menu goes on in black (_window.scss)
+    > .bottom-edge {
+        display: block;
+        background: $black;
+    }
+
     .copy-photos-lightbox-bar {
         display: flex;
         align-items: center;

@@ -266,6 +266,10 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     to { translate: 0 0; opacity: 1; }
 }
 
+@media (max-width: 767.98px) {
+    @include sheet-behind-the-menu('.multiscan-sheet:not(.d-none)');
+}
+
 .multiscan-teaser-viewfinder {
     height: 180px;
     background: repeating-linear-gradient(45deg, $gray-200, $gray-200 10px, $shape-bar 10px, $shape-bar 20px);

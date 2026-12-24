@@ -716,6 +716,10 @@ html.ev-sheet-open {
     }
 }
 
+@include media-breakpoint-down(lg) {
+    @include sheet-behind-the-menu('.ev-sheet:is(.is-open, :target)');
+}
+
 .ev-sheet-panel {
     display: flex;
     flex-direction: column;

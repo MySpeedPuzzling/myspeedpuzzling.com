@@ -86,6 +86,8 @@
 .lg-backdrop { z-index: $zindex-lightbox-backdrop; }
 .lg-outer { z-index: $zindex-lightbox-content; }
 .lg-on { overflow: hidden; }
+// The strip behind the iPhone app's menu is as dark as the viewer, also over a white window (_window.scss)
+html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display: block; background: $black; }
 .lg-item:focus, .lg:focus, .lg-outer:focus,
 .lg-inner:focus { outline: none; }
 

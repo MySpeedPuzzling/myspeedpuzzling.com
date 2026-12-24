@@ -182,7 +182,8 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   chips jump there before it loads). Twig `insights_frame(part, criteria)` gives its id and src.
 - **The frame id is keyed by the filters the part reads** (`InsightsLazyPart::frameId()`). The live component leaves a
   frame with the same id alone (`data-live-ignore`); when a filter the part reads changes, the id changes, Live puts
-  the placeholder back with the new `src` and Turbo loads it again. A filter the part ignores never reloads it.
+  the placeholder back with the new `src` and Turbo loads it again. Live never removes an ignored element, so the frame
+  stands in a plain wrapper with the same key (`<frame id>-place`): that one goes, and the old part with it. A filter the part ignores never reloads it.
 - **The top row** needs no rating model in the first response: the MSP rating tile reads the stored 500-piece rating
   and its place on today's ladder from the context statement (`GetInsightsContext`, the header's
   `GetPlayerRatingRanking::sqlRankOf()` as one more column - the first response stays 10 statements). The "Try next"

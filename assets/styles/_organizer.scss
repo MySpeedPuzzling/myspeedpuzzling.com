@@ -6,8 +6,9 @@ $mng-ink: $gray-900;
 $mng-muted: #5b616d;
 $mng-line: $gray-300;
 $mng-sunken: $gray-100;
-$mng-coral-ink: #c9393f;
-$mng-coral-soft: #fff0f0;
+// The site's one coral: $primary for fillings, lines and icons, these two for words and for pale backgrounds
+$mng-coral-ink: $primary-ink;
+$mng-coral-soft: $primary-tint;
 $mng-ok: #17714a;
 $mng-ok-soft: #e4f6ec;
 $mng-warn: #875300;
@@ -19,13 +20,13 @@ $mng-radius: .875rem;
 // Where one card ends and the next starts is seen at arm's length: a darker edge, a soft shadow below
 $mng-edge: $gray-400;
 $mng-shadow: 0 1px 2px rgba($gray-900, .06), 0 .375rem 1.125rem -.25rem rgba($gray-900, .12);
-$mng-focus: 0 0 0 3px rgba(#c9393f, .28);
+$mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // ---- Page --------------------------------------------------------------------------------------------------------
 
-// The live entry page (templates/live_results, its styles are in the template) is read in a hall: the same darker coral
+// The live entry page (templates/live_results, its styles are in the template) is read in a hall: a darker coral
 .lr {
-    --btn-icon: #{$mng-coral-ink};
+    --btn-icon: #c9393f;
 
     // The template keeps these buttons' words coral, so their line stays coral too
     .btn-outline-primary {
@@ -34,8 +35,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 }
 
 .mng {
-    --btn-icon: #{$mng-coral-ink};
-
     color: $mng-ink;
 
     h1,
@@ -678,10 +677,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 }
 
 .mng-day--today {
-    border-color: $mng-coral-ink;
+    border-color: $primary;
 
     .mng-day-name {
-        background: $mng-coral-ink;
+        background: $primary;
         color: $white;
     }
 }
@@ -2114,7 +2113,7 @@ html:has(.has-bar) {
 
     &[aria-pressed='true'],
     &[aria-current='true'] {
-        background: #ffecec;
+        background: $mng-coral-soft;
         color: $mng-coral-ink;
         font-weight: 600;
     }
@@ -4215,7 +4214,7 @@ html:has(.has-bar) {
 
     > .bi {
         margin-top: .0625rem;
-        color: $mng-coral-ink;
+        color: $primary;
         font-size: 1.125rem;
         line-height: 1.3;
     }

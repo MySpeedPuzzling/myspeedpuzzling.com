@@ -265,7 +265,7 @@ a.wz-step-line {
 
     .mng-option:has(> .mng-option-label > input:checked) & {
         background: $white;
-        color: $mng-coral-ink;
+        color: $primary;
     }
 }
 
@@ -525,7 +525,7 @@ a.wz-step-line {
 
     > .bi {
         flex: none;
-        color: $mng-coral-ink;
+        color: $primary;
         font-size: 1.125rem;
     }
 }

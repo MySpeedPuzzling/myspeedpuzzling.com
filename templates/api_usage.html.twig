@@ -8,7 +8,7 @@
         <p class="web-back mb-2">
             <a href="{{ path('settings_developers') }}" class="fs-sm"><i class="bi bi-arrow-left me-1"></i>{{ 'api_usage.back_to_profile'|trans }}</a>
         </p>
-        <h1 class="h2">{{ 'api_usage.title'|trans }}</h1>
+        <h1 class="page-title mb-2">{{ 'api_usage.title'|trans }}</h1>
         <p class="text-muted fs-sm">{{ 'api_usage.description'|trans }}</p>
 
         {% set query = selected is not null ? {show: selected.key} : {} %}
@@ -17,7 +17,7 @@
             {% if month.previous is not null %}
                 <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.previous.value})) }}" aria-label="{{ 'api_usage.previous_month'|trans }}"><i class="bi bi-chevron-left"></i></a>
             {% endif %}
-            <h2 class="h5 mb-0 text-capitalize">{{ month.start|format_date(pattern: 'LLLL y') }}</h2>
+            <h2 class="part-title mb-0 text-capitalize">{{ month.start|format_date(pattern: 'LLLL y') }}</h2>
             {% if month.next is not null %}
                 <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.next.value})) }}" aria-label="{{ 'api_usage.next_month'|trans }}"><i class="bi bi-chevron-right"></i></a>
             {% endif %}

@@ -1,0 +1,12 @@
+{# Behind the ⋯ of My data (_page_head.html.twig). Unlisted puzzles have their own page, which says what they are
+   (docs/features/data-import/unlisted-puzzles.md); both are only links, nothing is read for them #}
+<li>
+    <a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="my-data-import">
+        {{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.import_button'|trans }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted">
+        <i class="bi bi-bookmark me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.title'|trans }}
+    </a>
+</li>

@@ -7,8 +7,7 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" :compact="true" />
 
-    <h1 class="h3 mb-4">
-        {{ own_icon('export', 'line', 'bi me-2') }}
+    <h1 class="page-title mb-4">
         {{ 'export.heading'|trans }}
     </h1>
 
@@ -18,7 +17,7 @@
 
     {# The other direction (docs/features/data-import/entry-points.md): links only, nothing is read for it #}
     <section class="card card-body shadow-sm mb-5" aria-labelledby="export-bring-in-heading" data-testid="bring-data-in">
-        <h2 class="h5 mb-2" id="export-bring-in-heading">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'import_guide.export_card.title'|trans }}</h2>
+        <h2 class="part-title mb-2" id="export-bring-in-heading">{{ 'import_guide.export_card.title'|trans }}</h2>
         <p class="text-muted mb-3">{{ 'import_guide.export_card.text'|trans }}</p>
         <div class="d-grid d-sm-flex flex-wrap align-items-center gap-2">
             <a class="btn btn-outline-primary text-wrap" href="{{ path('data_imports') }}">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a>
@@ -27,7 +26,7 @@
     </section>
 
     <section class="mb-5" aria-labelledby="export-results-heading">
-        <h2 class="h5 mb-3" id="export-results-heading">{{ 'export.results.heading'|trans }}</h2>
+        <h2 class="part-title mb-3" id="export-results-heading">{{ 'export.results.heading'|trans }}</h2>
 
         <div class="row">
             <div class="col-md-7 col-lg-8">
@@ -69,7 +68,7 @@
 
             <div class="col-md-5 col-lg-4 mt-4 mt-sm-0">
                 <div class="card card-body shadow">
-                    <h3 class="h5 mb-3">{{ 'export.data_included'|trans }}</h3>
+                    <h3 class="h6 mb-3">{{ 'export.data_included'|trans }}</h3>
                     <ul class="list-unstyled text-muted small">
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.result_id'|trans }}</li>
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.puzzle_info'|trans }}</li>
@@ -92,7 +91,7 @@
     </section>
 
     <section id="puzzle-library" aria-labelledby="export-library-heading">
-        <h2 class="h5 mb-3" id="export-library-heading">{{ 'export.library.heading'|trans }}</h2>
+        <h2 class="part-title mb-3" id="export-library-heading">{{ 'export.library.heading'|trans }}</h2>
 
         <div class="row">
             <div class="col-md-7 col-lg-8">
@@ -134,7 +133,7 @@
 
             <div class="col-md-5 col-lg-4 mt-4 mt-sm-0">
                 <div class="card card-body shadow">
-                    <h3 class="h5 mb-3">{{ 'export.data_included'|trans }}</h3>
+                    <h3 class="h6 mb-3">{{ 'export.data_included'|trans }}</h3>
                     <ul class="list-unstyled text-muted small">
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.library.data.collections'|trans }}</li>
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.library.data.wishlist'|trans }}</li>

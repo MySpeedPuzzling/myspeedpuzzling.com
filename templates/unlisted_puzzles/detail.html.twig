@@ -39,14 +39,14 @@
 ]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-puzzle-page" data-unlisted-left="{{ puzzle.unlistedLeft }}" data-working="{{ working is not null ? working.state : '' }}">
-    <h1 class="h3 mb-1 text-break" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
-    <p class="text-muted mb-2 text-break">
+    <h1 class="page-title mb-1" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
+    <p class="text-muted mb-2 text-break facts-line">
         {%- set facts = [] -%}
         {%- if puzzle.brandText is not null %}{% set facts = facts|merge([puzzle.brandText]) %}{% endif -%}
         {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|format_number})]) %}{% endif -%}
         {%- if puzzle.eans is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.eans'|trans({'%codes%': puzzle.eans|join(', ')})]) %}{% endif -%}
         {%- if puzzle.brandCodes is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.brand_codes'|trans({'%codes%': puzzle.brandCodes|join(', ')})]) %}{% endif -%}
-        {{ facts|join(' · ') }}
+        {%- for fact in facts %} <span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor -%}
     </p>
     <p class="fs-sm d-flex gap-2 p-2 rounded-2 bg-secondary" data-testid="unlisted-only-you">
         <i class="bi bi-eye-slash flex-shrink-0" aria-hidden="true"></i>
@@ -72,7 +72,7 @@
     {# --- The catalogue puzzle it was paired with, and what came of it --- #}
     {% if puzzle.pairedAt is not null %}
         <div class="card card-body shadow-sm mb-3" data-testid="unlisted-paired">
-            <h2 class="h6 mb-2">{{ 'unlisted_puzzles.paired.title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'unlisted_puzzles.paired.title'|trans }}</h2>
             {% if paired is not null %}
                 <a href="{{ path('puzzle_detail', {puzzleId: paired.puzzleId}) }}" class="d-block text-reset text-decoration-none mb-2" data-testid="unlisted-paired-puzzle">
                     {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: paired, file_pieces: puzzle.piecesCount}, with_context = false) }}
@@ -131,7 +131,7 @@
 
     {# --- Its results --- #}
     <div class="card card-body shadow-sm mb-3" data-testid="unlisted-results">
-        <h2 class="h6 mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
+        <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
         {% if puzzle.results is empty %}
             <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.detail.no_results'|trans }}</p>
         {% else %}
@@ -164,7 +164,7 @@
     {# --- Owned / wished --- #}
     {% if puzzle.marks is not empty %}
         <div class="card card-body shadow-sm mb-3" data-testid="unlisted-marks">
-            <h2 class="h6 mb-2">{{ 'unlisted_puzzles.detail.marks'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.marks'|trans }}</h2>
             <ul class="list-unstyled mb-0">
                 {% for mark in puzzle.marks %}
                     <li class="py-1" data-testid="unlisted-mark" data-kind="{{ mark.kind }}" data-unlisted="{{ mark.unlisted ? 'true' : 'false' }}">
@@ -191,7 +191,7 @@
     {# --- It is this catalogue puzzle --- #}
     {% if can_choose %}
         <div class="card card-body shadow-sm mb-3" id="match" style="scroll-margin-top: 80px;" data-testid="unlisted-pair">
-            <h2 class="h5 mb-1">{{ 'unlisted_puzzles.pair.title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'unlisted_puzzles.pair.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.pair.hint'|trans }}</p>
 
             {% if suggested is not null %}
@@ -244,7 +244,7 @@
     {# --- Not in the catalogue at all: add it, with a photo of its box (a page of its own from here) --- #}
     {% if can_choose %}
         <div class="card card-body shadow-sm mb-3" data-testid="unlisted-add-to-catalogue">
-            <h2 class="h5 mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.catalogue.card_hint'|trans }}</p>
             <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-inline-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-to-catalogue-link">
                 <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.button'|trans }}

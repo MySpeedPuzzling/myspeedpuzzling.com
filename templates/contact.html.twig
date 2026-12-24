@@ -12,11 +12,11 @@
 
 {% block content %}
     <div class="support-page mx-auto" style="max-width: 46rem;" data-testid="support-page">
-        <h1 class="h2 mb-2">{{ 'support.title'|trans }}</h1>
+        <h1 class="page-title mb-2">{{ 'support.title'|trans }}</h1>
         <p class="text-muted mb-4">{{ 'support.intro'|trans }}</p>
 
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-faq">
-            <h2 class="h5" id="support-faq">{{ own_icon('faq', 'line', 'bi me-2 text-primary') }}{{ 'support.faq.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-faq">{{ 'support.faq.title'|trans }}</h2>
             <p class="mb-2">{{ 'support.faq.text'|trans }}</p>
             <p class="mb-0 d-flex flex-wrap gap-2">
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('faq') }}">{{ 'support.faq.faq_link'|trans }}</a>
@@ -25,7 +25,7 @@
         </section>
 
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-write">
-            <h2 class="h5" id="support-write">{{ own_icon('mail', 'line', 'bi me-2 text-primary') }}{{ 'support.write.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-write">{{ 'support.write.title'|trans }}</h2>
             <p class="mb-1">{{ 'support.write.general'|trans }}</p>
             <p class="mb-1"><a class="fw-medium" href="mailto:{{ support_email }}" data-testid="support-email">{{ support_email }}</a></p>
             <p class="text-muted small mb-3">{{ 'support.write.account_hint'|trans }}</p>
@@ -38,14 +38,14 @@
         </section>
 
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-report">
-            <h2 class="h5" id="support-report"><i class="bi bi-flag me-2 text-primary" aria-hidden="true"></i>{{ 'support.report.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-report">{{ 'support.report.title'|trans }}</h2>
             <p class="mb-2">{{ 'support.report.text'|trans|raw }}</p>
             <p class="mb-2">{{ 'support.report.block'|trans }}</p>
             <p class="mb-0">{{ 'support.report.bug'|trans }}</p>
         </section>
 
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-delete">
-            <h2 class="h5" id="support-delete"><i class="bi bi-person-x me-2 text-primary" aria-hidden="true"></i>{{ 'support.delete.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-delete">{{ 'support.delete.title'|trans }}</h2>
             <p class="mb-2">{{ 'support.delete.text'|trans }}</p>
             <p class="mb-0 d-flex flex-wrap gap-2">
                 {% if logged_user.profile is not null %}
@@ -56,13 +56,13 @@
         </section>
 
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-ideas">
-            <h2 class="h5" id="support-ideas">{{ own_icon('tip', 'line', 'bi me-2 text-primary') }}{{ 'support.ideas.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-ideas">{{ 'support.ideas.title'|trans }}</h2>
             <p class="mb-2">{{ 'support.ideas.text'|trans }}</p>
             <p class="mb-0"><a class="btn btn-sm btn-outline-primary" href="{{ path('feature_requests') }}">{{ 'support.ideas.link'|trans }}</a></p>
         </section>
 
         <section class="mt-4" aria-labelledby="support-legal">
-            <h2 class="h6 text-muted" id="support-legal">{{ 'support.legal.title'|trans }}</h2>
+            <h2 class="part-title mb-2" id="support-legal">{{ 'support.legal.title'|trans }}</h2>
             {{ include('_legal_links.html.twig', {variant: 'inline', with_support: false}) }}
         </section>
     </div>

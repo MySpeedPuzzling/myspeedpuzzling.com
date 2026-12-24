@@ -24,10 +24,8 @@
     {{ include('_page_head.html.twig', {
         title: 'my_data.title'|trans,
         buttons: [{label: 'my_data.to_export'|trans, icon: ['export'], url: path('export_puzzler_data', {playerId: player.playerId})}],
+        menu: include('my_data/_more_menu.html.twig', with_context = false),
     }, with_context = false) }}
-    {# Unlisted puzzles have their own page (docs/features/data-import/unlisted-puzzles.md) - a link, shown to everybody: nothing is read for it #}
-    <p class="fs-sm mb-2"><a href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted"><i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.title'|trans }}</a> · <a href="{{ path('data_imports') }}" data-testid="my-data-import">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a></p>
-    {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, fold: true, testid: 'my-data-explain-unlisted'}, with_context = false) }}
     <p class="text-muted fs-sm mb-3">{{ 'my_data.intro'|trans }}</p>
 
     {{ include('my_data/_tabs.html.twig', {active: tab}, with_context = false) }}

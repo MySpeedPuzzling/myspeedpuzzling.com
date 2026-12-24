@@ -20,11 +20,11 @@
 ]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-remove-page" data-results="{{ results }}" data-marks="{{ marks }}" data-real="{{ real }}">
-    <h1 class="h3 mb-2">{{ 'unlisted_puzzles.remove.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'unlisted_puzzles.remove.title'|trans }}</h1>
     <p class="fw-medium text-break mb-3" data-testid="unlisted-remove-name">{{ puzzle.name }}</p>
 
     <div class="card card-body shadow-sm mb-3">
-        <h2 class="h6 mb-2">{{ 'unlisted_puzzles.remove.what'|trans }}</h2>
+        <h2 class="part-title mb-2">{{ 'unlisted_puzzles.remove.what'|trans }}</h2>
         <ul class="list-unstyled mb-2">
             <li class="d-flex justify-content-between gap-2 py-1"><span>{{ own_icon('time', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.remove.results'|trans }}</span><strong>{{ results|format_number }}</strong></li>
             <li class="d-flex justify-content-between gap-2 py-1"><span>{{ own_icon('box', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.remove.marks'|trans }}</span><strong>{{ marks|format_number }}</strong></li>

@@ -7,8 +7,8 @@
 {% block content %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('feature_request_detail', {'featureRequestId': feature_request.id}), fallbackTitle: feature_request.title}) }}
 
-    <h1 class="h3 mb-3">
-        <i class="bi bi-pencil me-2"></i>{{ 'feature_requests.edit_title'|trans }}
+    <h1 class="page-title mb-3">
+        {{ 'feature_requests.edit_title'|trans }}
     </h1>
 
     {% form_theme form 'form/fields.html.twig' %}

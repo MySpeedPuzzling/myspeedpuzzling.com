@@ -2237,9 +2237,6 @@ hub:
     seo_suffix: "- Speed Puzzling Community"
 
 statistics:
-    puzzle_solved: "Puzzle solved"
-    total_pieces: "Total pieces"
-    time_spent: "Time spent solving"
     change_in_settings: "Change in settings"
     all_brands: "All Brands"
     timed_count: "%count% timed"
@@ -5115,7 +5112,6 @@ messaging:
     accept: "Accept"
     ignore: "Ignore"
     new_message: "New message"
-    no_conversations: "You don't have any conversations yet."
     no_requests: "You don't have any pending requests."
     pending_status: "Pending"
     pending_notice: "This conversation request is waiting for approval."
@@ -5199,7 +5195,6 @@ rating:
     sold_to: "Sold to"
     swapped_with: "Swapped with"
     bought_from: "Bought from"
-    back_to_profile: "Back to profile"
     review_help: "Up to 500 characters."
     role:
         seller: "Seller"
@@ -9412,7 +9407,6 @@ puzzle_search:
         show_results: "{0}No puzzles to show|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles"
     # The removable chips of the filters in use
     chips:
-        label: "Active filters"
         remove: "Remove filter %filter%"
         pieces: "%pieces% pieces"
     list:
@@ -22357,7 +22351,6 @@ result_photos:
     not_image: "Only photos can be added here."
     too_large: "This photo is too large to upload."
     lost: "A photo could not be kept this time - please add it again.|%count% photos could not be kept this time - please add them again."
-    more: "1 more photo|%count% more photos"
     flash:
         not_saved: "Your result is saved, but a photo could not be uploaded - add it again by editing the result.|Your result is saved, but %count% photos could not be uploaded - add them again by editing the result."
         save_failed: "Your result is saved, but its other photos could not be saved - add them again by editing the result."

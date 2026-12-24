@@ -15,11 +15,6 @@
   &:focus, &:hover {
     color: $pagination-color;
   }
-  &.page-link-static:hover {
-    border-color: transparent;
-    background-color: $pagination-bg;
-    color: $pagination-color;
-  }
   > i {
     margin-top: -.125rem;
     vertical-align: middle;

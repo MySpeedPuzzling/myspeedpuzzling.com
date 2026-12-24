@@ -2096,9 +2096,6 @@ competition_referees:
   "welcome_back": "おかえりなさい"
   "seo_suffix": "- スピードパズリングコミュニティ"
 "statistics":
-  "puzzle_solved": "解いたパズル"
-  "total_pieces": "総ピース数"
-  "time_spent": "解決に費やした時間"
   "all_brands": "すべてのブランド"
   "timed_count": "タイム計測 %count%"
   "relax_count": "リラックス %count%"
@@ -4473,7 +4470,6 @@ badges:
   "message_label": "メッセージ"
   "more_actions": "その他の操作"
   "new_message": "新しいメッセージ"
-  "no_conversations": "まだ会話がありません。"
   "no_messages_yet": "まだメッセージはありません。最初のメッセージを書いてみましょう。"
   "load_older_messages": "以前のメッセージを読み込む"
   "no_requests": "保留中のリクエストはありません。"
@@ -4529,7 +4525,6 @@ badges:
 "rating":
   "already_rated": "この取引は既に評価済みです。"
   "average": "平均評価"
-  "back_to_profile": "プロフィールに戻る"
   "bought_from": "購入先"
   "cannot_rate": "この取引を評価できません。既に評価済みか、評価期間が終了している可能性があります。"
   "count": "%count%件の評価"
@@ -8893,7 +8888,6 @@ puzzle_search:
         show_results: "{0}パズルがありません|]0,Inf[%count%件のパズルを表示"
     # The removable chips of the filters in use
     chips:
-        label: "適用中のフィルター"
         remove: "フィルター「%filter%」を解除"
         pieces: "%pieces%ピース"
     list:
@@ -22068,7 +22062,6 @@ result_photos:
     not_image: "ここには写真のみ追加できます。"
     too_large: "この写真は大きすぎてアップロードできません。"
     lost: "今回は%count%枚の写真を保持できませんでした。もう一度追加してください。"
-    more: "他%count%枚"
     flash:
         not_saved: "結果は保存されましたが、%count%枚の写真をアップロードできませんでした。結果を編集して、もう一度追加してください。"
         save_failed: "結果は保存されましたが、他の写真を保存できませんでした。結果を編集して、もう一度追加してください。"

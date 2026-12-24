@@ -1720,9 +1720,6 @@ competition_referees:
   "seo_suffix": "- Comunidad Speed Puzzling"
   "welcome_back": "Bienvenido de vuelta"
 "statistics":
-  "puzzle_solved": "Rompecabezas resueltos"
-  "total_pieces": "Total de piezas"
-  "time_spent": "Tiempo gastado resolviendo"
   "all_brands": "Todas las marcas"
   "timed_count": "%count% con tiempo"
   "relax_count": "%count% relax"
@@ -4484,7 +4481,6 @@ badges:
   "message_label": "Mensaje"
   "more_actions": "Más acciones"
   "new_message": "Nuevo mensaje"
-  "no_conversations": "Aún no tienes conversaciones."
   "no_messages_yet": "Aún no hay mensajes. Escribe el primero."
   "load_older_messages": "Cargar mensajes anteriores"
   "no_requests": "No tienes solicitudes pendientes."
@@ -4540,7 +4536,6 @@ badges:
 "rating":
   "already_rated": "Ya has calificado esta transacción."
   "average": "Calificación promedio"
-  "back_to_profile": "Volver al perfil"
   "bought_from": "Comprado de"
   "cannot_rate": "No puedes calificar esta transacción. Es posible que ya haya sido calificada o que el plazo de calificación haya expirado."
   "count": "%count% calificaciones"
@@ -8904,7 +8899,6 @@ puzzle_search:
         show_results: "{0}No hay puzzles|{1}Ver 1 puzzle|]1,Inf[Ver %count% puzzles"
     # The removable chips of the filters in use
     chips:
-        label: "Filtros activos"
         remove: "Quitar el filtro %filter%"
         pieces: "%pieces% piezas"
     list:
@@ -22107,7 +22101,6 @@ result_photos:
     not_image: "Aquí solo se pueden añadir fotos."
     too_large: "Esta foto es demasiado grande para subirla."
     lost: "Esta vez no se pudo conservar una foto; vuelve a añadirla.|Esta vez no se pudieron conservar %count% fotos; vuelve a añadirlas."
-    more: "1 foto más|%count% fotos más"
     flash:
         not_saved: "Tu resultado está guardado, pero no se pudo subir una foto; añádela de nuevo editando el resultado.|Tu resultado está guardado, pero no se pudieron subir %count% fotos; añádelas de nuevo editando el resultado."
         save_failed: "Tu resultado está guardado, pero no se pudieron guardar sus otras fotos; añádelas de nuevo editando el resultado."

@@ -1775,9 +1775,6 @@ competition_referees:
   "welcome_back": "Vítej zpět"
   "seo_suffix": "- Speed Puzzling Komunita"
 "statistics":
-  "puzzle_solved": "Složených puzzlí"
-  "total_pieces": "Celkem dílků"
-  "time_spent": "Čas strávený skládáním"
   "all_brands": "Všechny značky"
   "timed_count": "%count% na čas"
   "relax_count": "%count% relax"
@@ -4563,7 +4560,6 @@ recap_progress:
   "message_label": "Zpráva"
   "more_actions": "Další akce"
   "new_message": "Nová zpráva"
-  "no_conversations": "Zatím nemáš žádné konverzace."
   "no_messages_yet": "Zatím žádné zprávy. Napiš první."
   "load_older_messages": "Načíst starší zprávy"
   "no_requests": "Nemáš žádné čekající žádosti."
@@ -4619,7 +4615,6 @@ recap_progress:
 "rating":
   "already_rated": "Tuto transakci už máš ohodnocenou."
   "average": "Průměrné hodnocení"
-  "back_to_profile": "Zpět na profil"
   "bought_from": "Koupeno od"
   "cannot_rate": "Tuto transakci nemůžeš ohodnotit. Mohla již být ohodnocena nebo vypršela lhůta pro hodnocení."
   "count": "%count% hodnocení"
@@ -8983,7 +8978,6 @@ puzzle_search:
         show_results: "{0}Žádné puzzle k zobrazení|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|]4,Inf[Zobrazit %count% puzzlí"
     # The removable chips of the filters in use
     chips:
-        label: "Aktivní filtry"
         remove: "Zrušit filtr %filter%"
         pieces: "%pieces% dílků"
     list:
@@ -22103,7 +22097,6 @@ result_photos:
     not_image: "Přidat sem jde jen fotky."
     too_large: "Tahle fotka je na nahrání příliš velká."
     lost: "Fotku se tentokrát nepodařilo uchovat - přidej ji prosím znovu.|%count% fotky se tentokrát nepodařilo uchovat - přidej je prosím znovu.|%count% fotek se tentokrát nepodařilo uchovat - přidej je prosím znovu."
-    more: "1 další fotka|%count% další fotky|%count% dalších fotek"
     flash:
         not_saved: "Výsledek je uložený, ale jednu fotku se nepodařilo nahrát - přidej ji znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotky se nepodařilo nahrát - přidej je znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotek se nepodařilo nahrát - přidej je znovu úpravou výsledku."
         save_failed: "Výsledek je uložený, ale jeho další fotky se nepodařilo uložit - přidej je znovu úpravou výsledku."

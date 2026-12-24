@@ -26568,12 +26568,12 @@ nothing_here:
     others:
         puzzles: "Pas encore de puzzles ici."
     fits:
-        puzzles: "{1}Aucun puzzle ne correspond à ce filtre|{2}Aucun puzzle ne correspond aux deux filtres|]2,Inf[Aucun puzzle ne correspond aux %count% filtres"
-        people: "{1}Personne ne correspond à ce filtre|{2}Personne ne correspond aux deux filtres|]2,Inf[Personne ne correspond aux %count% filtres"
-        requests: "{1}Aucune suggestion ne correspond à ce filtre|{2}Aucune suggestion ne correspond aux deux filtres|]2,Inf[Aucune suggestion ne correspond aux %count% filtres"
+        puzzles: "[0,1]Aucun puzzle ne correspond à ce filtre|{2}Aucun puzzle ne correspond aux deux filtres|]2,Inf[Aucun puzzle ne correspond aux %count% filtres"
+        people: "[0,1]Personne ne correspond à ce filtre|{2}Personne ne correspond aux deux filtres|]2,Inf[Personne ne correspond aux %count% filtres"
+        requests: "[0,1]Aucune suggestion ne correspond à ce filtre|{2}Aucune suggestion ne correspond aux deux filtres|]2,Inf[Aucune suggestion ne correspond aux %count% filtres"
     found:
         title: "Aucun résultat pour « %query% »"
-        with_filters: "{1}Aucun résultat pour « %query% » avec ce filtre|]1,Inf[Aucun résultat pour « %query% » avec ces filtres"
+        with_filters: "[0,1]Aucun résultat pour « %query% » avec ce filtre|]1,Inf[Aucun résultat pour « %query% » avec ces filtres"
         hint: "Essayez avec un mot du nom."
         hint_scan: "Essayez avec un mot du nom ou scannez le code-barres de la boîte."
         scan: "Scanner le code-barres"

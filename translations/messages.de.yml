@@ -26572,12 +26572,12 @@ nothing_here:
     others:
         puzzles: "Hier sind noch keine Puzzles."
     fits:
-        puzzles: "{1}Kein Puzzle passt zu diesem Filter|{2}Kein Puzzle passt zu beiden Filtern|]2,Inf[Kein Puzzle passt zu allen %count% Filtern"
-        people: "{1}Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
-        requests: "{1}Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
+        puzzles: "[0,1]Kein Puzzle passt zu diesem Filter|{2}Kein Puzzle passt zu beiden Filtern|]2,Inf[Kein Puzzle passt zu allen %count% Filtern"
+        people: "[0,1]Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
+        requests: "[0,1]Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
     found:
         title: "Nichts gefunden für „%query%“"
-        with_filters: "{1}Mit diesem Filter nichts gefunden für „%query%“|]1,Inf[Mit diesen Filtern nichts gefunden für „%query%“"
+        with_filters: "[0,1]Mit diesem Filter nichts gefunden für „%query%“|]1,Inf[Mit diesen Filtern nichts gefunden für „%query%“"
         hint: "Versuche es mit einem Wort des Namens."
         hint_scan: "Versuche es mit einem Wort des Namens oder scanne den Barcode auf der Schachtel."
         scan: "Barcode scannen"

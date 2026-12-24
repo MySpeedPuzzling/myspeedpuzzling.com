@@ -26575,12 +26575,12 @@ nothing_here:
     others:
         puzzles: "Aquí todavía no hay puzzles."
     fits:
-        puzzles: "{1}Ningún puzzle cumple este filtro|{2}Ningún puzzle cumple los dos filtros|]2,Inf[Ningún puzzle cumple los %count% filtros"
-        people: "{1}Nadie cumple este filtro|{2}Nadie cumple los dos filtros|]2,Inf[Nadie cumple los %count% filtros"
-        requests: "{1}Ninguna sugerencia cumple este filtro|{2}Ninguna sugerencia cumple los dos filtros|]2,Inf[Ninguna sugerencia cumple los %count% filtros"
+        puzzles: "[0,1]Ningún puzzle cumple este filtro|{2}Ningún puzzle cumple los dos filtros|]2,Inf[Ningún puzzle cumple los %count% filtros"
+        people: "[0,1]Nadie cumple este filtro|{2}Nadie cumple los dos filtros|]2,Inf[Nadie cumple los %count% filtros"
+        requests: "[0,1]Ninguna sugerencia cumple este filtro|{2}Ninguna sugerencia cumple los dos filtros|]2,Inf[Ninguna sugerencia cumple los %count% filtros"
     found:
         title: "No se encontró nada para «%query%»"
-        with_filters: "{1}No se encontró nada para «%query%» con este filtro|]1,Inf[No se encontró nada para «%query%» con estos filtros"
+        with_filters: "[0,1]No se encontró nada para «%query%» con este filtro|]1,Inf[No se encontró nada para «%query%» con estos filtros"
         hint: "Prueba con una palabra del nombre."
         hint_scan: "Prueba con una palabra del nombre o escanea el código de barras de la caja."
         scan: "Escanear el código de barras"

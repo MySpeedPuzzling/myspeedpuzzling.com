@@ -26836,12 +26836,12 @@ nothing_here:
     others:
         puzzles: "No puzzles here yet."
     fits:
-        puzzles: "{1}No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
-        people: "{1}Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
-        requests: "{1}No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
+        puzzles: "[0,1]No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
+        people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
+        requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
     found:
         title: "Nothing found for “%query%”"
-        with_filters: "{1}Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"
+        with_filters: "[0,1]Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"
         hint: "Try one word of the name."
         hint_scan: "Try one word of the name, or scan the barcode on the box."
         scan: "Scan the barcode"

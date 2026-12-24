@@ -26572,12 +26572,12 @@ nothing_here:
     others:
         puzzles: "Zatím tu nejsou žádná puzzle."
     fits:
-        puzzles: "{1}Tomuto filtru neodpovídá žádné puzzle|{2}Oběma filtrům neodpovídá žádné puzzle|]2,Inf[Všem %count% filtrům neodpovídá žádné puzzle"
-        people: "{1}Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
-        requests: "{1}Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
+        puzzles: "[0,1]Tomuto filtru neodpovídá žádné puzzle|{2}Oběma filtrům neodpovídá žádné puzzle|]2,Inf[Všem %count% filtrům neodpovídá žádné puzzle"
+        people: "[0,1]Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
+        requests: "[0,1]Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
     found:
         title: "Pro „%query%“ jsme nic nenašli"
-        with_filters: "{1}Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"
+        with_filters: "[0,1]Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"
         hint: "Zkus jedno slovo z názvu."
         hint_scan: "Zkus jedno slovo z názvu, nebo naskenuj čárový kód z krabice."
         scan: "Naskenovat čárový kód"

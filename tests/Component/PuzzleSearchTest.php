@@ -432,6 +432,11 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertSame(['/en/puzzle-add?ean=4099999999999'], $code->filter('a')->extract(['href']));
         self::assertCount(0, $code->filter('button'));
 
+        // As printed on the box, with gaps - but never two numbers of pieces, or a brand's code with a letter
+        foreach (['4 099999 999999' => '?ean=4099999999999', '978-99-99999-99-9' => '?ean=9789999999999', '7001-7002' => '', '99999-9999-X' => ''] as $typed => $query) {
+            self::assertSame(['/en/puzzle-add' . $query], $this->nothingFound($client, null, ['search' => $typed])->filter('a')->extract(['href']), $typed);
+        }
+
         $filtered = $this->nothingFound($client, null, ['pieces' => '7001-7002', 'search' => 'Zyxwvut']);
         self::assertSame('Nothing found for “Zyxwvut” with this filter', $filtered->filter('.nothing-here-title')->text());
         self::assertSame('Clear all', $filtered->filter('button[data-live-action-param="clearFilters"]')->text());

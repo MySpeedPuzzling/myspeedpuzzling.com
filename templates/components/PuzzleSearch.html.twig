@@ -272,8 +272,9 @@
     {% elseif this.totalCount == 0 %}
         {# A scanned or typed barcode comes along to the form. "Scan the barcode" presses the button in the search field #}
         {% set ps_typed = this.search|default('')|trim %}
-        {% set ps_code = ps_typed matches '/^\\d{8,14}$/' %}
-        {% set ps_add = {url: path('puzzle_add', ps_code ? {ean: ps_typed} : {}), label: 'nothing_here.found.add_puzzle'|trans, attributes: {rel: 'nofollow'}} %}
+        {% set ps_digits = ps_typed|replace({' ': '', '-': ''}) %}
+        {% set ps_code = ps_typed matches '/^\\d{8,14}$/' or ps_digits matches '/^\\d{12,14}$/' %}
+        {% set ps_add = {url: path('puzzle_add', ps_code ? {ean: ps_digits} : {}), label: 'nothing_here.found.add_puzzle'|trans, attributes: {rel: 'nofollow'}} %}
         {% set ps_scan = {
             label: 'nothing_here.found.scan'|trans,
             attributes: {'data-controller': 'press', 'data-press-for-value': '.puzzle-search [data-barcode-scanner-target="toggleButton"]', 'data-action': 'press#press'},

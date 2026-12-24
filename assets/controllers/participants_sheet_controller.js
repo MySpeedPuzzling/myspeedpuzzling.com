@@ -1416,7 +1416,7 @@ export default class extends Controller {
 
         this.problemsPanel.innerHTML = `<div class="sheet-problems-head">
                 <h2 class="h6 mb-0"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${escapeHtml(core.tc('status_attention', problems.length))}</h2>
-                <button type="button" class="btn btn-sm btn-link" data-problem-action="toggle" aria-expanded="${this.problemsOpen ? 'true' : 'false'}">${escapeHtml(core.t(this.problemsOpen ? 'problems_hide' : 'problems_show'))}</button>
+                <button type="button" class="link-button link-button--quiet" data-problem-action="toggle" aria-expanded="${this.problemsOpen ? 'true' : 'false'}">${escapeHtml(core.t(this.problemsOpen ? 'problems_hide' : 'problems_show'))}</button>
             </div>
             <ul class="sheet-problems-list list-unstyled mb-0"${this.problemsOpen ? '' : ' hidden'}>${items}</ul>`;
     }

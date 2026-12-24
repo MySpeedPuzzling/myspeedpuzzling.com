@@ -367,7 +367,7 @@ export function openSuggestionsDialog(host, { entries, labels, onSubmit = () => 
             <p class="small text-muted mb-2">${escape(entries.length > 0 ? labels.help : labels.empty)}</p>
             <ul class="list-group mb-3" data-suggestions-list>${suggestionsHtml(entries, selection, labels)}</ul>
             <div class="d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-secondary btn-sm" data-suggestions-cancel>${escape(labels.cancel)}</button>
+                <button type="button" class="btn btn-quiet btn-sm" data-suggestions-cancel>${escape(labels.cancel)}</button>
                 <button type="button" class="btn btn-primary btn-sm" data-suggestions-submit></button>
             </div>
         </form>`;

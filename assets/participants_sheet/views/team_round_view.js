@@ -1619,7 +1619,7 @@ export class TeamRoundView {
             ['sameName', problems.sameName, this.tc('filter_same_name', problems.sameName), false],
         ].filter(([key, count]) => count > 0 || this.filter === key);
         const filterHtml = filters.map(([key, , text, warn]) => `<button type="button" class="btn btn-sm sheet-round-filter${this.filter === key ? ' active' : ''}" data-filter="${key}" aria-pressed="${this.filter === key ? 'true' : 'false'}">${warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : ''}${escapeHtml(text)}</button>`).join('');
-        const clearFilter = this.filter !== null ? `<button type="button" class="btn btn-sm btn-link" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : '';
+        const clearFilter = this.filter !== null ? `<button type="button" class="link-button link-button--quiet ms-2" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : '';
         const sizeMarker = this.context.markerFor(`round:${this.roundId}:teamSize`);
         const teamSize = round.category === 'team' ? `<label class="sheet-round-size">${escapeHtml(this.t('team_size_label'))}
                 <select class="form-select form-select-sm" data-team-size aria-describedby="sheet-team-size-hint-${escapeHtml(this.roundId)}">

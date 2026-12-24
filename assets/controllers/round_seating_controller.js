@@ -600,7 +600,7 @@ export default class extends Controller {
     problemButton(text, action) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'btn btn-link btn-sm p-0 ms-2 align-baseline';
+        button.className = 'link-button link-button--quiet ms-2';
         button.dataset.action = action;
         button.textContent = text;
 
@@ -681,7 +681,7 @@ export default class extends Controller {
             if (problem.takeOver) {
                 const takeOver = document.createElement('button');
                 takeOver.type = 'button';
-                takeOver.className = 'btn btn-link btn-sm p-0 ms-2 align-baseline';
+                takeOver.className = 'link-button link-button--quiet ms-2';
                 takeOver.dataset.action = 'round-seating#takeOver';
                 takeOver.textContent = this.t('swapThem');
                 problemElement.append(takeOver);

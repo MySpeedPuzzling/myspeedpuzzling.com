@@ -119,7 +119,7 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
                 <input type="text" class="form-control" readonly value="${escape(url)}" aria-label="${escape(title)}" data-claim-link-url>
                 <button type="button" class="btn btn-outline-primary" data-claim-link-copy>${escape(copyLabel)}</button>
             </div>
-            <div class="text-end"><button type="button" class="btn btn-secondary btn-sm" data-claim-link-close>${escape(closeLabel)}</button></div>
+            <div class="text-end"><button type="button" class="btn btn-outline-secondary btn-sm btn-hit" data-claim-link-close>${escape(closeLabel)}</button></div>
         </div>`;
     host.append(dialog);
 

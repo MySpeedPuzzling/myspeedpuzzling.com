@@ -40,10 +40,10 @@ body:has(> main .participants-sheet) {
   }
 
   &__back {
+    display: inline-flex;
     flex: 0 0 auto;
-    padding-left: .25rem;
-    padding-right: .25rem;
-    text-decoration: none;
+    align-items: center;
+    justify-content: center;
 
     .bi {
       margin-right: .25rem;
@@ -165,6 +165,7 @@ body:has(> main .participants-sheet) {
     }
 
     // An icon alone: a circle
+    &__back,
     &__help {
       width: 2.75rem;
       padding-inline: 0;

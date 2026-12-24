@@ -5,7 +5,7 @@
       - context: EventResultClaimContext
       - viewer_id: string
       - error: null|string - why the claim was refused
-      - in_modal: bool
+      - in_modal: bool - the buttons (_end.html.twig) are then in the window's foot
 #}
 {{ include('event_result_claim/_error.html.twig') }}
 {{ include('event_result_claim/_result_summary.html.twig') }}
@@ -15,7 +15,7 @@
 {% elseif not context.hasSpotLeft %}
     <p class="fs-sm mb-0" data-testid="event-result-team-full">{{ (context.isSolo ? 'event_result_solo.taken' : 'event_result_claim.refused.team_full')|trans }}</p>
 {% else %}
-    <form method="post" action="{{ path('event_result_claim', {timeId: context.timeId}) }}" data-testid="event-result-claim-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
+    <form method="post" id="event-result-form" action="{{ path('event_result_claim', {timeId: context.timeId}) }}" data-testid="event-result-claim-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf_token('event_result_claim') }}">
 
         <p class="fs-sm">{{ (context.isSolo ? 'event_result_solo.intro' : 'event_result_claim.claim.intro')|trans }}</p>
@@ -47,9 +47,6 @@
             </fieldset>
         {% endif %}
 
-        {{ include('form/_end.html.twig', {
-            main: (context.isSolo ? 'event_result_solo.submit' : 'event_result_claim.claim.submit')|trans,
-            cancel: in_modal ? {words: 'event_result_claim.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}} : null,
-        }, with_context: false) }}
+        {% if not in_modal %}{{ include('event_result_claim/_end.html.twig', {kind: 'claim', context: context, in_modal: false}, with_context: false) }}{% endif %}
     </form>
 {% endif %}

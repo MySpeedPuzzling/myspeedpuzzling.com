@@ -10,6 +10,6 @@
 {% block content %}
     <div class="container py-3" style="max-width: 640px;">
         <h1 class="h4 mb-3">{{ title }}</h1>
-        {{ include(body_template, {in_modal: false}) }}
+        {{ include('event_result_claim/_' ~ kind ~ '_body.html.twig', {in_modal: false}) }}
     </div>
 {% endblock %}

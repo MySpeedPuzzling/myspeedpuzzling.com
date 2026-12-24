@@ -36,7 +36,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | Part | Use it for |
 |---|---|
 | `_header.html.twig` (embed, block `actions`) | name, state pill, one line of facts, at most one button + ⋯ menu |
-| `_tabs.html.twig` | the page's tabs; `count` and `attention` (a dot with its text) per tab |
+| `_tabs.html.twig` | the page's tabs in the site's one row (`templates/_tabs.html.twig`); `count` and `waiting` (a coral number) per tab |
 | `_section_head.html.twig` (embed, block `actions`) | title + one line of help above a card |
 | `mng-card`, `mng-card--list` | a card; `--list` when rows run from edge to edge |
 | `mng-card-head`, `-title`, `-sub`, `-foot` | a card that has its own name, and "+ Add …" under its rows |

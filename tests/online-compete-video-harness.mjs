@@ -62,7 +62,7 @@ import {
 } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
-import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
+import { CompeteVideoPage, TALKING_RELEASE_MS } from '../assets/online/compete_video_page.js';
 import { OPENED_GRACE_MS, openFailure, TalkingCamera } from '../assets/online/talking_camera.js';
 import { LEFT_RETRY_MS, LeftStudios } from '../assets/online/studio_left.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
@@ -2246,10 +2246,17 @@ const scenarios = {
         assert.equal(page.applied.at(-1).camera, track, 'the talking camera goes to the hall');
         assert.equal(page.page.canStand(), true);
 
-        // The server has not shown it yet: kept for the grace, then closed unless the Lounge shows it
+        // The server has not shown it yet: kept for the grace, then closed unless the Lounge shows it - never on one look
         clock += OPENED_GRACE_MS;
         page.page.plan(finished);
-        assert.equal(track.stops, 1, 'nothing holds it: the lens goes off');
+        assert.equal(track.stops, 0, 'one look with nothing holding it closes nothing');
+        assert.ok(page.waits.some((wait) => wait.ms > TALKING_RELEASE_MS), 'looked at again by itself');
+        page.clock += TALKING_RELEASE_MS - 1;
+        page.page.plan(finished);
+        assert.equal(track.stops, 0);
+        page.clock += 1;
+        page.page.plan(finished);
+        assert.equal(track.stops, 1, 'nothing held it for a while: the lens goes off');
         assert.equal(page.page.talkingCamera().live, false);
 
         // Shown by the Lounge: kept
@@ -2260,6 +2267,16 @@ const scenarios = {
         clock += 10 * OPENED_GRACE_MS;
         page.page.plan(finished);
         assert.equal(second.stops, 0);
+
+        // The Lounge mounted again on the next screen (time's up, after): a moment without its answer keeps the camera
+        page.page.lounge({});
+        page.page.plan({ ...finished, screen: 'after' });
+        page.clock += TALKING_RELEASE_MS / 2;
+        page.page.plan({ ...finished, screen: 'after' });
+        page.page.lounge({ owns: true, showCamera: true });
+        page.clock += TALKING_RELEASE_MS;
+        page.page.plan({ ...finished, screen: 'after' });
+        assert.equal(second.stops, 0, 'shown again in time: kept');
 
         // The countdown of the next round: off at once
         page.page.plan({ ...finished, screen: 'countdown' });

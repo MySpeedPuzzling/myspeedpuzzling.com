@@ -63,9 +63,11 @@ interface OnlinePresence
      * The devices each of these people was seen() on (one round trip) - nobody without one. `sinceMs`: since when that
      * device beats without being gone (OnlineEventSigns::isGone() - a silence of ours is none of its), so a device that was
      * gone and came back is told from one that stayed. `connection`: the id its last connection to the video hall has there - null when it reported none.
+     * `connectionAtMs`: when the device last reported that connection (a page reports it only while it sends a camera into
+     * the hall, so an old one means the camera stopped going out - StageGuestRules) - null with no connection.
      *
      * @param list<string> $participantIds
-     * @return array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>> lower-case participant id => by device id
+     * @return array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string, connectionAtMs: null|int}>> lower-case participant id => by device id
      */
     public function devicesOfPeople(string $competitionId, array $participantIds): array;
 

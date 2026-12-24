@@ -284,6 +284,8 @@ LUA;
                         'sinceMs' => (int) $seen[0],
                         'lastMs' => (int) $seen[1],
                         'connection' => is_string($seen[2] ?? null) ? $seen[2] : null,
+                        // SEEN_SCRIPT's entry[5]: the beat that last reported the connection
+                        'connectionAtMs' => is_string($seen[2] ?? null) && is_numeric($seen[4] ?? null) ? (int) $seen[4] : null,
                     ];
                 }
             }

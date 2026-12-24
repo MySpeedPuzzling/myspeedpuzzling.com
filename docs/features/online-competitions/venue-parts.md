@@ -1789,12 +1789,14 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   only a device that publishes). A refusal sends nothing to the server and says why (blocked / no camera / didn't start);
   an open camera is then shown (`ShowLoungeCamera`). It goes out by the runtime's own rule (`showsCameraNow()`: the
   Lounge shows it, or the person stands on the Stage), at the Lounge camera's size. It closes at the countdown of the next
-  round, on the Lounge's Camera off (the lens at once), and once nothing holds it (20 s after the tap at the latest unless
-  the Lounge shows it). Shown on the server but not open on this page (a reload): the button says "Show my camera" again.
+  round, on the Lounge's Camera off (the lens at once), and once nothing has held it for 8 s (`TALKING_RELEASE_MS`; the
+  tap holds it 20 s until the Lounge shows it) - never on one look, so the Lounge mounting again on time's up / after, a
+  failed read or a stream that came back keeps it. Shown on the server but not open on this page (a reload): the button says "Show my camera" again.
   Standing on the Stage after a reload opens it again (their Join was the tap; the permission was given).
 - **Bring to the stage** (Lounge moderation's "Ask to the stage"): `StageGuestRules` `camera_not_ready` asks, for a
   round without a puzzle camera, `talkingCameraIsOut()` - the Lounge camera row is shown, its device beats and reported a
-  hall connection (presence keeps the last one while the device beats) - instead of `cameraDeviceIsHere()` (a ready phone
+  hall connection within the last 62 s (presence keeps the last one while the device beats, `connectionAtMs` says when
+  it was reported; the page reports one only while it sends a camera, so a closed lens or a reload is refused) - instead of `cameraDeviceIsHere()` (a ready phone
   proves nothing there). The phone asks its own question on top: Join only while the talking camera is open there
   (`compete_video_page.js canStand()`), else the prompt's "Your camera isn't set up on this phone." The guest then goes out
   with camera and microphone, and Mute, Leave, Thank you and the tidy are the camera round's (the code is shared). A Thank

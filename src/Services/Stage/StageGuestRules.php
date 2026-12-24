@@ -115,10 +115,10 @@ final readonly class StageGuestRules
      * A simple-timer round (venue-parts.md §3 "As built: A4"): "I'm ready" opens no camera there, so a device holding the
      * entry proves nothing. Their camera is real only while their Lounge camera is shown (OnlineLoungeCamera, turned on by
      * their own tap after the browser's permission) and the device it was turned on from beats now **with a connection
-     * in the hall** - its page reports one once it published a camera there (compete_video_runtime.js ownConnection();
-     * presence keeps the last one while the device beats). The page asks its own question on top: Join only while the
-     * camera is open there (compete_video_page.js canStand()). Presence that does not answer is no reason to refuse, as
-     * above.
+     * in the hall reported within GONE_AFTER_MS** - its page reports one only while it publishes a camera there
+     * (compete_video_runtime.js ownConnection(); presence keeps the last one, `connectionAtMs` says when it came). The
+     * page asks its own question on top: Join only while the camera is open there (compete_video_page.js canStand()).
+     * Presence that does not answer is no reason to refuse, as above.
      */
     private function talkingCameraIsOut(LoungeDay $day, string $participantId): bool
     {
@@ -134,9 +134,13 @@ final readonly class StageGuestRules
             return true;
         }
 
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+
         return $seen !== null
             && $seen['connection'] !== null
-            && RoundClock::milliseconds($this->clock->now()) - $seen['lastMs'] <= OnlinePresence::GONE_AFTER_MS;
+            && $seen['connectionAtMs'] !== null
+            && $nowMs - $seen['lastMs'] <= OnlinePresence::GONE_AFTER_MS
+            && $nowMs - $seen['connectionAtMs'] <= OnlinePresence::GONE_AFTER_MS;
     }
 
     /**

@@ -48,6 +48,8 @@ import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
 // Marks this chunk (the bundle check looks for it)
 export const VIDEO_CHUNK_NAME = 'msp-compete-video-runtime';
+// A simple timer's talking camera nothing holds closes after this long, never on one look (releaseTalkingCamera())
+export const TALKING_RELEASE_MS = 8_000;
 
 export class CompeteVideoPage {
     /**
@@ -113,6 +115,8 @@ export class CompeteVideoPage {
         this.stageLive = false;
         this.stageHeard = false;
         this.talking = talkingCamera ?? new TalkingCamera({ onChange: () => this.requestRender() });
+        this.talkingUnheldSinceMs = null;
+        this.timers = timers;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
@@ -168,12 +172,7 @@ export class CompeteVideoPage {
         const inStudio = studioHoldsPhone(this.studio);
         const talking = talkingHall(input.state);
 
-        // A simple timer's talking camera: closed on a screen of the solve (the countdown on) and once nothing holds it - the
-        // Lounge does not show it, the person does not stand on the Stage, no tap a moment ago (talking_camera.js)
-        if (!talking || !talkingCameraAllowed(input.screen) || input.preview || input.linkDead || input.takenOver
-            || !(this.loungeHoldsCamera || this.stageHoldsCamera === true || this.talking.justOpened())) {
-            this.talking.stop();
-        }
+        this.releaseTalkingCamera(input, talking);
 
         this.hall = hallPlan({
             available: true,
@@ -469,6 +468,38 @@ export class CompeteVideoPage {
         this.requestRender();
 
         return outcome;
+    }
+
+    /**
+     * A simple timer's talking camera closes at once on a screen of the solve (the countdown on), in a preview, a dead
+     * link or a takeover; else only once nothing has held it for TALKING_RELEASE_MS - the Lounge does not show it, the
+     * person does not stand on the Stage, no tap a moment ago (talking_camera.js). Never on one look: the Lounge mounted
+     * again on the next screen, a read that failed or a stream that came back say nothing for a moment
+     */
+    releaseTalkingCamera(input, talking) {
+        if (!talking || !talkingCameraAllowed(input.screen) || input.preview || input.linkDead || input.takenOver) {
+            this.talking.stop();
+            this.talkingUnheldSinceMs = null;
+
+            return;
+        }
+
+        if (this.loungeHoldsCamera || this.stageHoldsCamera === true || this.talking.justOpened() || !this.talking.isLive()) {
+            this.talkingUnheldSinceMs = null;
+
+            return;
+        }
+
+        const nowMs = this.serverNow();
+
+        if (this.talkingUnheldSinceMs === null || this.talkingUnheldSinceMs === undefined) {
+            this.talkingUnheldSinceMs = nowMs;
+            // Looked at again even if nothing else draws the page meanwhile
+            this.timers.set(() => this.requestRender(), TALKING_RELEASE_MS + 100);
+        } else if (nowMs - this.talkingUnheldSinceMs >= TALKING_RELEASE_MS) {
+            this.talking.stop();
+            this.talkingUnheldSinceMs = null;
+        }
     }
 
     /** The Lounge's Camera turned off: the lens goes off at once, not after the server's answer */

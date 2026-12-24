@@ -27,7 +27,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
     private array $devices = [];
 
-    /** @var array<string, array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>>> competition id => participant id => device id */
+    /** @var array<string, array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string, connectionAtMs: null|int}>>> competition id => participant id => device id */
     private array $people = [];
 
     /** @var array<string, array{sinceMs: int, reportedAtMs: int}> "competition participant device" => of its connection */
@@ -88,6 +88,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
             'sinceMs' => $before !== null && $signs->isGone($before['lastMs'], $nowMs) === false ? $before['sinceMs'] : $nowMs,
             'lastMs' => $nowMs,
             'connection' => $before['connection'] ?? null,
+            'connectionAtMs' => $before['connectionAtMs'] ?? null,
         ];
         $key = strtolower($competitionId . ' ' . $participantId) . ' ' . $deviceId;
         $known = $devices[$deviceId]['connection'] === null ? null : ($this->connections[$key] ?? null);
@@ -100,6 +101,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
                 || $nowMs - $known['reportedAtMs'] > self::GONE_AFTER_MS)
         ) {
             $devices[$deviceId]['connection'] = $connection->id;
+            $devices[$deviceId]['connectionAtMs'] = $nowMs;
             $this->connections[$key] = ['sinceMs' => min($connection->sinceMs, $nowMs), 'reportedAtMs' => $nowMs];
         }
 

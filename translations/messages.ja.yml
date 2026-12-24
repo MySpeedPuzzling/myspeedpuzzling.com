@@ -14848,7 +14848,6 @@ my_fields:
         not_saved: "結果は保存されました。マイ項目は保存できませんでした。結果のページで入力できます。"
         invite: "マイ項目を追加"
         invite_note: "メモ、評価、タグなど。見られるのは自分だけです"
-        dialog_label: "マイ項目"
         dialog_loading: "読み込み中…"
         dialog_unavailable: "ここでは開けませんでした。"
         dialog_done: "完了"

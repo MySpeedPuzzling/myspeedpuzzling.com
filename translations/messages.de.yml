@@ -14857,7 +14857,6 @@ my_fields:
         not_saved: "Dein Ergebnis ist gespeichert. Deine eigenen Felder konnten nicht gespeichert werden - du kannst sie beim Ergebnis ausfüllen."
         invite: "Eigenes Feld hinzufügen"
         invite_note: "eine Notiz, eine Bewertung, Tags - nur du siehst es"
-        dialog_label: "Deine eigenen Felder"
         dialog_loading: "Wird geladen…"
         dialog_unavailable: "Das ließ sich hier nicht öffnen."
         dialog_done: "Fertig"

@@ -17,6 +17,7 @@
     border-radius: 50%;
 
     &:focus-visible {
+        position: relative; // the ring stands over the white of the body right under it
         box-shadow: inset 0 0 0 2px $primary;
     }
 }
@@ -196,6 +197,26 @@
     }
 }
 
+// The same window in a <dialog>, for one over a form or over another window, where Bootstrap would take the focus away:
+// `<dialog class="modal">` with .modal-dialog and .modal-content inside, opened with showModal(). A tap beside the content
+// lands on the dialog itself. It lies above the page's own edge, so the iPhone app's strip stands in it
+dialog.modal {
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+
+    &[open] {
+        display: block;
+    }
+
+    &::backdrop {
+        background: var(--question-dim, #{rgba($gray-900, $window-dim)});
+    }
+}
+
 // The iPhone app's page ends above its glass menu; WebKit fills the strip behind the menu with the colour of the fixed box it
 // finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
 // colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, iPhone app only). It has to stay
@@ -225,6 +246,11 @@ $edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims i
 
     // From the bottom or full screen, all of them are white
     @include sheet-behind-the-menu('.modal.show > .modal-dialog:not(.modal-question)');
+
+    dialog.modal[open] > .bottom-edge {
+        display: block;
+        background: $modal-content-bg;
+    }
 
     // A question inside a window dims that window too (_question.scss)
     body:where(:has(.modal .modal.show > .modal-question)) > .bottom-edge {

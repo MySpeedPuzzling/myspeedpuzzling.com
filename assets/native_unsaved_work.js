@@ -24,7 +24,7 @@ const FORM_PAGE = 'meta[name="msp-language"][data-keeps-page]';
 const ACTIONS = ['pointerdown', 'focusin'];
 const FIELDS = 'input:not([type="search"]):not([type="hidden"]), textarea, select';
 // Closed without saving: given up by the player
-const CLOSED = '.modal:not(.show)';
+const CLOSED = '.modal:not(.show, dialog[open])';
 
 export function installNativeUnsavedWork(win = window) {
     const doc = win.document;

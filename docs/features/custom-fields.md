@@ -241,6 +241,8 @@ lose anything typed.
   when the form is in a Bootstrap modal (a modal takes the focus back from anything outside it), else to `<body>` -
   before anything is loaded into it.
 - A native `<dialog>` (`showModal()`, top layer), not the site's `modal-frame`: that frame may be what holds the form.
+  It looks as every window does (`dialog.modal` in `_window.scss`): title and × in the head, Done always in view in the
+  foot, only the middle scrolls.
 - Closing it (Done, ×, Esc, the backdrop) after a form in it was submitted fetches `my_fields_add_form_block` (`AddFormMyFieldsBlockController`: the
   block alone, empty inputs, never a value, `no-store`, clears the session's "has none" memo) and swaps it into the
   form; what was typed into the old inputs is put back by input name (a choice taken off the list is not).

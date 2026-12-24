@@ -74,6 +74,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   phones, for the web and the apps. Values: `$window-*`, `$shadow-window`, `$shadow-sheet`. It is imported before the pages' own
   styles; only the iPhone app's keyboard rules live elsewhere (`_native-app.scss`). A page adds no corners, shadow or place.
 - A phone browser's keyboard lies over the window's end: `assets/window_keyboard.js` gives it that much room (`docs/features/mobile-apps/keyboard.md`).
+- One that has to be a `<dialog>` (over a form, over another window): `<dialog class="modal">` around the same inside, `showModal()`.
+  It never has `.show`: a script asks for `dialog[open]` too. Its `.bottom-edge` for the iPhone app stands inside it.
 - `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
 
 ## The list behind ⋯ (`templates/action_list/`, `assets/action_list.js`, DESIGN.md "The List Rule")

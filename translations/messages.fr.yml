@@ -14852,7 +14852,6 @@ my_fields:
         not_saved: "Votre résultat est enregistré. Vos propres champs n’ont pas pu être enregistrés - vous pouvez les remplir sur le résultat."
         invite: "Ajouter votre propre champ"
         invite_note: "une note, une évaluation, des tags - vous seul(e) le voyez"
-        dialog_label: "Vos propres champs"
         dialog_loading: "Chargement…"
         dialog_unavailable: "Impossible de l’ouvrir ici."
         dialog_done: "Terminé"

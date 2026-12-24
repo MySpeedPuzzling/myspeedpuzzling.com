@@ -9,7 +9,7 @@
 import { KEYBOARD_UP, sheetDelta } from './native_keyboard_keep.js';
 
 const ROOM = '--window-keyboard-room';
-const OPEN = '.modal.show, .action-list[popover]';
+const OPEN = '.modal.show, dialog.modal[open], .action-list[popover]';
 
 /** What the keyboard covers at the end of the layout viewport: less once the browser has moved its view up, 0 without one */
 export function coveredByKeyboard(viewport, layoutHeight) {
@@ -57,4 +57,5 @@ export function installWindowKeyboard() {
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     document.addEventListener('hidden.bs.modal', update);
+    document.addEventListener('close', update, true); // a <dialog>, its event does not bubble
 }

@@ -14,31 +14,8 @@
     when there is one (a Bootstrap modal takes the focus back from anything outside it), else to the end of the page.
 
     Speed puzzling and relax only. The form's JavaScript hides the comment/photo card (the next element) in
-    collection mode - this follows it through the sibling rule below, so the form's controller stays as it is.
+    collection mode - this follows it through a sibling rule (_result-form.scss), so the form's controller stays as it is.
 #}
-<style>
-    .own-fields-area:has(+ [data-puzzle-add-form-target="commonSection"].d-none) { display: none; }
-    dialog.own-fields-dialog {
-        border: 0;
-        border-radius: .75rem;
-        padding: 0;
-        width: min(640px, calc(100vw - 16px));
-        max-width: none;
-        max-height: calc(100vh - 16px);
-        max-height: calc(100dvh - 16px);
-        background: var(--cz-body-bg, #fff);
-        color: var(--cz-body-color, inherit);
-        box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
-    }
-    dialog.own-fields-dialog::backdrop { background: rgba(0, 0, 0, .55); }
-    dialog.own-fields-dialog .own-fields-dialog-bar { position: sticky; z-index: 2; background: inherit; }
-    dialog.own-fields-dialog .own-fields-dialog-bar.is-top { top: 0; border-bottom: 1px solid var(--cz-border-color, #dee2e6); }
-    dialog.own-fields-dialog .own-fields-dialog-bar.is-bottom { bottom: 0; border-top: 1px solid var(--cz-border-color, #dee2e6); }
-    /* "One of a list" is the only type with choices: where the browser can tell, the box shows for it alone */
-    @supports selector(:has(*)) {
-        form[name="custom_field_form"]:has(select[name="custom_field_form[type]"]):not(:has(select[name="custom_field_form[type]"] option[value="choice"]:checked)) .field:has(textarea[name="custom_field_form[choices]"]) { display: none; }
-    }
-</style>
 <div class="own-fields-area"
      data-controller="my-fields-panel"
      data-my-fields-panel-panel-url-value="{{ path('my_fields') }}"
@@ -56,23 +33,29 @@
         </span>
     </p>
 
-    <dialog class="own-fields-dialog" data-my-fields-panel-target="dialog" aria-label="{{ 'my_fields.add_form.dialog_label'|trans }}">
-        <div class="own-fields-dialog-bar is-top d-flex justify-content-end p-2">
-            <button type="button" class="btn-close" style="width: 28px; height: 28px;" data-own-fields-close aria-label="{{ 'forms.close'|trans }}"></button>
-        </div>
-        <div class="px-3 pt-3">
-            <turbo-frame id="my-fields-panel" data-own-fields-frame>
-                <p class="text-muted" data-own-fields-loading>{{ 'my_fields.add_form.dialog_loading'|trans }}</p>
-            </turbo-frame>
-            <p class="d-none" data-own-fields-unavailable>
-                {{ 'my_fields.add_form.dialog_unavailable'|trans }}
-                <a href="{{ path('my_fields') }}" target="_blank" rel="noopener">{{ 'my_fields.manage_link'|trans }}</a>
-            </p>
-        </div>
-        <div class="own-fields-dialog-bar is-bottom d-flex justify-content-end p-2">
-            <button type="button" class="btn btn-primary" style="min-height: 44px;" data-own-fields-close>
-                <i class="bi bi-check-lg me-1"></i>{{ 'my_fields.add_form.dialog_done'|trans }}
-            </button>
-        </div>
+    {# The site's window (_window.scss `dialog.modal`), one that lies over a form or over another window #}
+    <dialog class="modal own-fields-dialog" data-my-fields-panel-target="dialog" aria-labelledby="own-fields-title">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="own-fields-title">{{ 'my_fields.title'|trans }}</h2>
+                    <button type="button" class="btn-close" data-own-fields-close aria-label="{{ 'forms.close'|trans }}"></button>
+                </div>
+                <div class="modal-body">
+                    <turbo-frame id="my-fields-panel" data-own-fields-frame>
+                        <p class="text-muted" data-own-fields-loading>{{ 'my_fields.add_form.dialog_loading'|trans }}</p>
+                    </turbo-frame>
+                    <p class="d-none" data-own-fields-unavailable>
+                        {{ 'my_fields.add_form.dialog_unavailable'|trans }}
+                        <a href="{{ path('my_fields') }}" target="_blank" rel="noopener">{{ 'my_fields.manage_link'|trans }}</a>
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-own-fields-close>
+                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'my_fields.add_form.dialog_done'|trans }}
+                    </button>
+                </div>
+            </div>
+        </div>{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}
     </dialog>
 </div>

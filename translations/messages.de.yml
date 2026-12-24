@@ -7484,7 +7484,6 @@ guides:
         home: "Startseite"
         guides: "Guides"
     ui:
-        eyebrow: "Guide"
         updated: "Aktualisiert am %date%"
         data_note: "Live-Daten der Community"
         read_next: "Als Nächstes lesen"

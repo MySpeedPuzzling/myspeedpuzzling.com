@@ -228,6 +228,30 @@ export function pageFinish(state, progress, deviceId) {
 }
 
 /**
+ * Whether this device's pieces still count (extra-time.md): pieces sent in the extra time answer a stop - they count only
+ * while a stop from before them stands (another device's "Back, I'm still going" took them along on the server). Pieces
+ * of any other moment, or of a round without extra time, always count.
+ */
+export function localPiecesStand(state, progress, view) {
+    const pieces = progress?.pieces;
+
+    if (pieces === null || pieces === undefined) {
+        return false;
+    }
+
+    const inExtraTime = Number.isFinite(view?.extraEndsAtMs) && Number.isFinite(view?.endsAtMs) && Number.isFinite(pieces.momentMs)
+        && pieces.momentMs >= view.endsAtMs && pieces.momentMs < view.extraEndsAtMs;
+
+    if (!inExtraTime) {
+        return true;
+    }
+
+    const stop = pageStop(state, progress);
+
+    return stop !== null && stop.momentMs <= pieces.momentMs;
+}
+
+/**
  * The "I have not finished" that stands in the extra time (docs/features/online-competitions/extra-time.md) - of any device
  * of the entry: the state's `entry.runStops` and this device's own stops the server may not have yet, an undo known on
  * either side counting (this device's own carry theirs, another device's taken back here is in `progress.takenBack`). The
@@ -583,7 +607,7 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     // the pieces. Pieces count there only while a stop stands: a stop taken back takes its pieces along
     const extra = view?.screen === 'ended' && view.inExtraTime === true;
     const stop = extra ? pageStop(state, progress) : null;
-    const reported = ((progress?.pieces !== null && progress?.pieces !== undefined)
+    const reported = (localPiecesStand(state, progress, view)
         || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined))
         && (!extra || stop !== null);
 
@@ -605,8 +629,9 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
     }
 
-    // Not in the round when it reached the limit, answered already, or a person decided: it is over for this page
-    if (extra && (!ready || !consent || reported || decided)) {
+    // Answered already, or a person decided: it is over for this page. A page not ready (a new or reloaded device) gets
+    // ready and takes over as while the round runs - the extra time is still the round
+    if (extra && (reported || decided)) {
         return 'after';
     }
 
@@ -636,7 +661,7 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
             return 'taken_over';
         }
 
-        return ['countdown', 'running'].includes(view?.screen) ? 'countdown' : 'waiting';
+        return ['countdown', 'running'].includes(view?.screen) || extra ? 'countdown' : 'waiting';
     }
 
     if (extra) {
@@ -712,11 +737,12 @@ export function asksReadyOf(state) {
  * @returns {'now'|'wait'|null}
  */
 export function autoReadyStep({ asksReady, view, ready, welcomeDone, hasEntry, preview = false, linkDead = false, secondScreen = false, holderKnown, heldElsewhere, controls = false, cameraMissing = false, clockSynced, withCamera = false, cameraLive = false, waitedMs = 0 }) {
-    if (ready || !welcomeDone || !hasEntry || preview || linkDead || secondScreen || view?.screen === 'ended') {
+    // The extra time is still the round (extra-time.md): a device that comes in it gets ready as in a running round
+    if (ready || !welcomeDone || !hasEntry || preview || linkDead || secondScreen || (view?.screen === 'ended' && view.inExtraTime !== true)) {
         return null;
     }
 
-    const starting = view?.screen === 'countdown' || view?.screen === 'running';
+    const starting = view?.screen === 'countdown' || view?.screen === 'running' || view?.inExtraTime === true;
 
     if (asksReady && !starting) {
         return null;

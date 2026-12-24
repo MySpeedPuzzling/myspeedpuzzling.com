@@ -127,6 +127,7 @@ import {
     PAIRED_BUFFER_SECONDS,
     PAIRED_POLL_MS,
     pageFinish,
+    localPiecesStand,
     pageStop,
     stopAccepted,
     stopBack,
@@ -141,7 +142,6 @@ import {
     rolesStale,
     saveDeviceMode,
     takenByPartner,
-    UNDO_GUARD_MS,
     unpairedElsewhere,
     waitReason,
     withoutEndedPairs,
@@ -683,7 +683,7 @@ export default class extends Controller {
      * Ready by itself (compete_flow.js autoReadyStep(), ready-step.md) - asked on every frame, before the screen is chosen
      */
     autoReady(view) {
-        const starting = view?.screen === 'countdown' || view?.screen === 'running';
+        const starting = view?.screen === 'countdown' || view?.screen === 'running' || view?.inExtraTime === true;
 
         if (!starting || this.autoReadyWaitSince === undefined) {
             this.autoReadyWaitSince = null;
@@ -719,6 +719,17 @@ export default class extends Controller {
 
     asksReady() {
         return asksReadyOf(this.state);
+    }
+
+    /**
+     * Pieces sent after a stop that another device took back went with it on the server (extra-time.md): this device
+     * forgets them too, so a new stop or the extra time's end asks again
+     */
+    dropTakenBackPieces(view) {
+        if (this.progress.pieces && !localPiecesStand(this.state, this.progress, view)) {
+            this.progress.pieces = null;
+            this.saveProgress();
+        }
     }
 
     /**
@@ -967,12 +978,6 @@ export default class extends Controller {
             return;
         }
 
-        // "Back, I'm still going" sits where Finished comes back: the second tap of a double tap there is no finish
-        // (extra-time.md, UNDO_GUARD_MS)
-        if (Number.isFinite(this.backFromStopAt) && perf - this.backFromStopAt < UNDO_GUARD_MS) {
-            return;
-        }
-
         const stamp = this.clock.stamp(perf);
         const eventId = uuidv7(stamp.clientMs);
         this.progress.finishes.push({ eventId, momentMs: stamp.clientMs, undone: false, continued: false });
@@ -1075,7 +1080,6 @@ export default class extends Controller {
         }
 
         this.saveProgress();
-        this.backFromStopAt = performance.now();
         this.record('timeup.stopped.undone', { eventId: stop.eventId }, { stamp: at });
         this.render();
     }
@@ -3221,6 +3225,7 @@ export default class extends Controller {
             this.view = view;
             // Ready by itself before the screen is chosen (ready-step.md): the countdown, never the Get ready screen
             this.autoReady(view);
+            this.dropTakenBackPieces(view);
             const screen = screenFor({
                 state: this.state,
                 view,
@@ -3450,7 +3455,8 @@ export default class extends Controller {
                 return;
             }
 
-            if (startBeepsHere(this.deviceStorage, this.soundsHere())) {
+            // Today's time's-up rule: the device with the sound, through the silent switch - the 2-minute grace needs it
+            if (this.soundsHere()) {
                 this.away.alarm();
             }
 

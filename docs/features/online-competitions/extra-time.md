@@ -107,17 +107,21 @@ as the server says, and adds `inExtraTime`, `extraLeftMs`, `totalMs` - a reader 
 "keep this page open").
 
 **The screens** (`compete_flow.js` `screenFor()`, extra branch):
-- At the limit the page stays on the round screen: **one alarm** (`away.alarm()`, the time's-up sound, only with the
-  "Beeps before the start" switch on, the device with the sound, through the silent switch, not when the page came
-  more than 10 s after the limit) and, on the same terms, an end photo at the limit; the clock runs on as the total time in the warning
+- At the limit the page stays on the round screen: **one alarm** (`away.alarm()`, today's time's-up rule: the device
+  with the sound, through the silent switch - not the start beeps' switch, the 2-minute grace needs the signal; not when
+  the page came more than 10 s after the limit) and, on the same terms, an end photo at the limit; the clock runs on as the total time in the warning
   colour, "Time is up · up to 1:48 more" under it (one line, fits 360 px in every locale). Finished stays, unchanged.
 - **"I have not finished"** (`btn-outline-secondary` under Finished, a completed tap like Finished - `FinishTap`, never
   on pointerdown; ignored for 1.5 s after the limit) sends `timeup.stopped` at once and opens the pieces question
   without "Stop puzzling.". **"Back, I'm still going"** sends `timeup.stopped.undone` (the pieces go with it, as on the
   server) and is offered until the pieces are sent and for 10 s after (a countdown in its label), never in the first
-  1.5 s after the stop; a Finished tap in the 1.5 s after it is ignored (the button sits where Finished comes back). The
+  1.5 s after the stop. A Finished tap right after it counts (never swallowed - a wrong one has its undo). The
   stop that stands is `pageStop()`: the state's `runStops` + this device's own + its taken-back ones, the latest not
-  undone - so every device of a pair/team asks for the pieces and only one stop is sent.
+  undone - so every device of a pair/team asks for the pieces and only one stop is sent. Pieces sent in the extra time
+  count only while a stop from before them stands (`localPiecesStand()`): another device's way back drops them on this
+  one too, so a new stop or the extra time's end asks again.
+- A device not ready in the extra time (a new phone, a reload) gets ready and takes over as in a running round
+  (`autoReadyStep()`, the lobby / "I'm ready", "Use this device instead") until the extra time's end.
 - A Finished tap in the extra time = the round's usual finish screen with its undo, then "Thank you!". A finish within
   the limit goes to "Thank you!" at the limit once its undo window passed, as without extra time; a person's decision
   too.

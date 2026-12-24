@@ -26,7 +26,7 @@ globalThis.require = { context: () => Object.assign(() => ({}), { keys: () => []
 const { default: CompeteController } = await import('../assets/controllers/compete_controller.js');
 const { deriveView, heartbeatEveryMs, HEARTBEAT_WITHOUT_STREAM_MS, nextStateCheckAt, readClock } = await import('../assets/online/round_state.js');
 const {
-    emptyProgress, FinishTap, loadProgress, memoryStorage, nextDisplayChangeAt, pageStop, periodicGapMs, practiceAllowed, saveProgress,
+    autoReadyStep, emptyProgress, FinishTap, loadProgress, localPiecesStand, memoryStorage, nextDisplayChangeAt, pageStop, periodicGapMs, practiceAllowed, saveProgress,
     screenFor, stopAccepted, stopBack, UNDO_GUARD_MS, UNDO_WINDOW_MS, wakeTapText,
 } = await import('../assets/online/compete_flow.js');
 
@@ -96,6 +96,8 @@ function page({ theState = state(), progress = ready(), nowMs, screen = null, so
     const draw = () => {
         const view = deriveView(controller.state, now);
         controller.view = view;
+        // As render() does before it picks the screen
+        controller.dropTakenBackPieces(view);
         controller.screen = screen ?? screenFor({ state: controller.state, view, consent: true, progress: controller.progress, finish: undefined });
         controller.paintExtraTime(controller.screen, view, now);
         // As effects() calls it: once the round reached its limit, in a round with extra time
@@ -175,8 +177,53 @@ const scenarios = {
         assert.equal(heartbeatEveryMs({ ...theState, mercure: null }, deriveView(theState, LIMIT + 5_000), false), HEARTBEAT_WITHOUT_STREAM_MS);
         assert.equal(nextStateCheckAt(theState, LIMIT + 5_000), EXTRA_END + 1_000);
 
-        // Who never got ready, or did not take part: it is over for them
-        assert.equal(screenAt(theState, LIMIT + 5_000, { ...emptyProgress(), consentSent: true }), 'after');
+    },
+
+    'a new or reloaded device in the extra time gets ready and takes over, as while the round runs'() {
+        const theState = state();
+        const fresh = { ...emptyProgress(), consentSent: true };
+        const view = deriveView(theState, LIMIT + 60_000);
+        const autoInput = { asksReady: false, view, ready: false, welcomeDone: true, hasEntry: true, holderKnown: true, heldElsewhere: false, clockSynced: true };
+        // No "I'm ready" step: the lobby, then ready by itself - Finished and "I have not finished" come back
+        assert.equal(screenFor({ state: theState, view, consent: true, progress: fresh, finish: undefined, asksReady: false }), 'countdown');
+        assert.equal(autoReadyStep(autoInput), 'now');
+        // The "I'm ready" step, and "Use this device instead" while another device holds the entry
+        assert.equal(screenFor({ state: theState, view, consent: true, progress: fresh, finish: undefined, asksReady: true }), 'checklist');
+        assert.equal(screenFor({ state: theState, view, consent: true, progress: fresh, finish: undefined, asksReady: false, heldElsewhere: true }), 'taken_over');
+        assert.equal(screenFor({ state: theState, view, consent: true, progress: ready(), finish: undefined, takenOver: true }), 'taken_over');
+        assert.equal(screenFor({ state: theState, view, consent: false, progress: { ...emptyProgress() }, finish: undefined }), 'welcome');
+        // Over once the extra time is
+        assert.equal(autoReadyStep({ ...autoInput, view: deriveView(theState, EXTRA_END + 1_000) }), null);
+        assert.equal(screenFor({ state: theState, view: deriveView(theState, EXTRA_END + 1_000), consent: true, progress: fresh, finish: undefined }), 'after');
+        // Once ready: the round screen with Finished and "I have not finished"
+        const seen = page({ nowMs: LIMIT + 60_000, progress: { ...fresh, ready: true } });
+        assert.equal(seen.draw(), 'running');
+        assert.equal(seen.shown('notFinished'), true);
+    },
+
+    'pieces of a stop another device took back count no more: asked again at a new stop and at the extra time\'s end'() {
+        const pieces = { measure: 'left', pieces: 7, eventId: 'p1', momentMs: LIMIT + 40_000 };
+        const own = ready({ stops: [stop('s1', LIMIT + 30_000)], pieces });
+        const standing = state({ entry: { runStops: [{ eventId: 's1', momentMs: LIMIT + 30_000, deviceId: 'a', undone: false }] } });
+        const undone = state({ entry: { runStops: [{ eventId: 's1', momentMs: LIMIT + 30_000, deviceId: 'a', undone: true }] } });
+        assert.equal(localPiecesStand(standing, own, deriveView(standing, LIMIT + 50_000)), true);
+        assert.equal(screenAt(standing, LIMIT + 50_000, own), 'after');
+        // B's "Back, I'm still going" reached A's state: A keeps going, then the extra time's end asks for the pieces
+        assert.equal(localPiecesStand(undone, own, deriveView(undone, LIMIT + 50_000)), false);
+        assert.equal(screenAt(undone, LIMIT + 50_000, own), 'running');
+        assert.equal(screenAt(undone, EXTRA_END + 1_000, own), 'timeup');
+        // A second stop on A asks again (its moment is after those pieces)
+        const again = ready({ stops: [stop('s1', LIMIT + 30_000, true), stop('s2', LIMIT + 60_000)], pieces });
+        assert.equal(screenAt(undone, LIMIT + 61_000, again), 'timeup');
+        // Pieces at the extra time's end, and in a round without extra time, always count
+        const atEnd = ready({ pieces: { ...pieces, momentMs: EXTRA_END + 2_000 } });
+        assert.equal(screenAt(state(), EXTRA_END + 3_000, atEnd), 'after');
+        assert.equal(screenAt(state({ extra: false }), LIMIT + 3_000, ready({ pieces: { ...pieces, momentMs: LIMIT + 2_000 } })), 'after');
+
+        // The page drops them, so nothing shows them as sent
+        const seen = page({ theState: undone, nowMs: LIMIT + 50_000, progress: own });
+        assert.equal(seen.draw(), 'running');
+        assert.equal(seen.controller.progress.pieces, null);
     },
 
     'a finish in the extra time: the finished screen with its undo window, as before the limit'() {
@@ -276,12 +323,12 @@ const scenarios = {
         assert.deepEqual(seen.sounds, ['alarm'], 'once');
     },
 
-    'the beep follows the Beeps switch and the device with the sound; a page opened late does not beep'() {
+    'the alarm at the limit follows the device with the sound, as today\'s time\'s up - not the start beeps; a page opened late does not beep'() {
         const off = page({ nowMs: LIMIT + 200 });
         off.controller.deviceStorage.setItem('msp:compete:start-beeps', 'off');
         off.draw();
-        assert.deepEqual(off.sounds, []);
-        assert.equal(off.stills.length, 1, 'the photo all the same');
+        assert.deepEqual(off.sounds, ['alarm'], 'the 2-minute grace needs the signal');
+        assert.equal(off.stills.length, 1);
 
         const silent = page({ nowMs: LIMIT + 200, sound: false });
         silent.draw();
@@ -324,14 +371,11 @@ const scenarios = {
         assert.equal(seen.at(LIMIT + 53_000), 'running');
         assert.equal(seen.shown('notFinished'), true);
 
-        // Finished comes back where the way back was: the second tap of a double tap there is no finish
+        // Last piece placed, "Back, I'm still going", Finished at once: the finish counts (a wrong one has its undo)
         Object.assign(seen.controller, { finishTap: new FinishTap(), captureFinishEvidence() {}, scheduleStateCheck() {} });
-        const before = seen.recorded.length;
-        seen.controller.finish(undefined);
-        assert.equal(seen.recorded.length, before, 'no finish right after "Back, I\'m still going"');
-        seen.controller.backFromStopAt -= 2_000;
         seen.controller.finish(undefined);
         assert.equal(seen.recorded.at(-1).type, 'finish.button');
+        assert.equal(seen.at(LIMIT + 53_500), 'finished');
     },
 
     '"I have not finished" counts only after the shift, never on another screen or after the extra time'() {

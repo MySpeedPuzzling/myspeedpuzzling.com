@@ -98,6 +98,7 @@ loading_place:
     slow: "Trvá to déle než obvykle."
     failed: "Tohle se nenačetlo."
     again: "Zkusit znovu"
+    action_lost: "Spojení vypadlo. Zkontroluj, jestli se to povedlo."
 "show_less": "Skrýt"
 "page_head":
   "show_all": "Zobrazit vše"

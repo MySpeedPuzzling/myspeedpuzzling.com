@@ -102,6 +102,7 @@ loading_place:
     slow: "This takes longer than usual."
     failed: "This did not load."
     again: "Try again"
+    action_lost: "The connection dropped. Check if it worked."
 show_less: "Show less"
 page_head:
     show_all: "Show all"

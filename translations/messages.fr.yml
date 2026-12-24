@@ -100,6 +100,7 @@ loading_place:
     slow: "C'est plus long que d'habitude."
     failed: "Ceci ne s'est pas chargé."
     again: "Réessayer"
+    action_lost: "La connexion a été coupée. Vérifiez si cela a fonctionné."
 "show_less": "Afficher moins"
 "page_head":
   "show_all": "Tout afficher"

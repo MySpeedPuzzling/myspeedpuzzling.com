@@ -6343,7 +6343,7 @@ live_results:
   table: "Tisch %number%"
   no_table: "Kein Tisch"
   entrant_not_in_round: "%name% ist nicht in %round%."
-  leave_unsent: "Einige Ergebnisse sind noch nicht gesendet. Trotzdem verlassen? Sie bleiben auf diesem Gerät und werden gesendet, wenn du diese Seite wieder öffnest."
+  leave_unsent: "Einige Ergebnisse sind noch nicht gesendet. Trotzdem verlassen? Sie bleiben auf diesem Gerät und werden gesendet, wenn Sie diese Seite wieder öffnen."
   stopwatch:
     running: "Läuft"
     stopped: "Gestoppt"
@@ -6566,7 +6566,7 @@ live_results:
     type: "Zeit eingeben"
     save: "Zeit speichern"
     toast: "%label% fertig bei %time%"
-    out_of_order: "Diese Zeit liegt vor dem Ende des vorherigen Puzzles – jedes Puzzle ist nach dem vorherigen fertig. Tippst du sie ein? Nimm die Zeit der Rundenuhr, nicht die eigene Zeit des Puzzles."
+    out_of_order: "Diese Zeit liegt vor dem Ende des vorherigen Puzzles – jedes Puzzle ist nach dem vorherigen fertig. Tippen Sie die Zeit selbst ein? Nehmen Sie dann die Zeit der Rundenuhr, nicht die eigene Zeit des Puzzles."
     pick_remaining: "Welches Puzzle wurde zuletzt fertig? Tippen Sie zuerst auf seinen Chip und speichern Sie dann die Zeit."
     whole_round: "Damit ist die ganze Runde beendet – für ein einzelnes Puzzle dessen eigenes „Gerade fertig“ verwenden."
   proposals:
@@ -6767,7 +6767,7 @@ results_desk:
       solo: "1 von %total% Personen hat noch keine Zeit: %names%.|%count% von %total% Personen haben noch keine Zeit: %names%."
       duo: "1 von %total% Paaren hat noch keine Zeit: %names%.|%count% von %total% Paaren haben noch keine Zeit: %names%."
       team: "1 von %total% Teams hat noch keine Zeit: %names%.|%count% von %total% Teams haben noch keine Zeit: %names%."
-    missing_later: "Sie erscheinen in der Liste, sobald du die Zeit einträgst."
+    missing_later: "Sie erscheinen in der Liste, sobald Sie die Zeit eintragen."
     at_table: "%name% (Tisch %table%)"
     more_names: "und 1 weitere|und %count% weitere"
     confirm_missing: "%done% von %total% veröffentlichen"
@@ -6924,7 +6924,7 @@ results_desk:
       balanced: "Gleichmäßig nach Ergebnis verteilen"
       balanced_help: "Bei zwei Runden: der 1. Platz in die erste Runde, der 2. und 3. in die zweite, der 4. in die erste und so weiter."
       by_source: "Nach der Runde, aus der sie kommen"
-      by_source_help: "Die Qualifizierten jeder Runde kommen in die Runde, die du dafür wählst."
+      by_source_help: "Die Qualifizierten jeder Runde kommen in die Runde, die Sie dafür wählen."
     map_label: "Runde für die Qualifizierten von %round%"
     map_choose: "Runde wählen…"
     plan:

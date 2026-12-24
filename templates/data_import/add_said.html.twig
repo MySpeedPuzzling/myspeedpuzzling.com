@@ -36,7 +36,7 @@
                     <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" data-turbo-frame="_top">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="code" value="said_already_on_profile">
-                        <button type="submit" class="btn btn-link text-wrap p-0" style="min-height: 44px;" data-testid="import-add-said-change">{{ 'data_import.once.change'|trans }}</button>
+                        <button type="submit" class="link-button" style="min-height: 44px;" data-testid="import-add-said-change">{{ 'data_import.once.change'|trans }}</button>
                     </form>
                 {% else %}
                     <p class="fw-medium mb-1" data-testid="import-add-said-count">

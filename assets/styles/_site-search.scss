@@ -5,7 +5,7 @@
     --ss-ink: #{$gray-900};
     --ss-text: #{$body-color};
     --ss-muted: #7d879c;
-    --ss-faint: #9aa5b5;
+    --ss-faint: #{$gray-600};
     --ss-line: #e3e9ef;
     --ss-soft: #f3f5f9;
     --ss-hover: #{$gray-100};
@@ -264,7 +264,7 @@
 }
 
 .ss-label-count {
-    color: var(--ss-faint);
+    color: $text-soft;
     font-weight: 500;
 }
 
@@ -320,7 +320,7 @@
     padding: .5rem .25rem .5rem .75rem;
     border: 0;
     background: none;
-    color: var(--ss-faint);
+    color: $text-soft;
     font-size: .75rem;
 }
 

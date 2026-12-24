@@ -142,7 +142,7 @@ $rb-mint-text: #116b48;
         // Ends at its line
         &--slow {
             right: calc(100% - var(--at) * 1%);
-            color: #5b667b;
+            color: $text-soft;
         }
     }
 
@@ -194,7 +194,7 @@ $rb-mint-text: #116b48;
     }
 
     &--rough &__label {
-        color: #5b667b;
+        color: $text-soft;
     }
 }
 

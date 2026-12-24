@@ -6,7 +6,7 @@
 //
 
 $est-ink: #2b3445;
-$est-muted: #6b7488;
+$est-muted: $text-soft;
 $est-ref: #4e54c8;
 $est-grid: #e3e9ef;
 $est-mint: #42d697;
@@ -180,7 +180,7 @@ $est-mint-text: #116b48;
         border-radius: 12px;
         background: rgba($est-mint, .12);
         // Grey enough on mint
-        color: #5b667b;
+        color: $text-soft;
         font-size: .8125rem;
         line-height: 1.4;
 

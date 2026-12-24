@@ -194,6 +194,8 @@ final class StandingEmbedTest extends WebTestCase
                 'lb-stripe' => '#f9fafb',
                 'lb-silver' => '#e2e5ea',
                 'lb-line-colour' => '#dee2e6',
+                'lb-guest-ink' => '#6c727f',
+                'lb-secondary' => '#5b616d',
             ],
             'league' => [
                 'lg-line' => '#dee2e6',
@@ -206,6 +208,8 @@ final class StandingEmbedTest extends WebTestCase
                 'lg-stripe' => '#fafbfc',
                 'lg-hover' => '#f1f4f8',
                 'lg-pill' => '#eef0f4',
+                'lg-pill-ink' => '#4b5160',
+                'lg-muted' => '#5b616d',
                 'lg-total-hover' => '#e9edf3',
             ],
         ];

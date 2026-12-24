@@ -6,7 +6,7 @@ $ntf-avatar: 40px;
 $ntf-gap: 12px;
 $ntf-pad: 16px;
 $ntf-picture: 56px;
-$ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
+$ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
 .ntf-list {
     margin: 0;

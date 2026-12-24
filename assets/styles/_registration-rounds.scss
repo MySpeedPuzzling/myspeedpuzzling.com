@@ -67,7 +67,7 @@
 .rr-month-count {
     margin-left: auto;
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 }
 
 .rr-row {
@@ -151,7 +151,7 @@
 
     .rr-name {
         text-decoration: line-through;
-        color: #5f6b80;
+        color: $text-soft;
     }
 }
 
@@ -188,7 +188,7 @@
 .rr-facts,
 .rr-left {
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 }
 
 .rr-state {
@@ -246,7 +246,7 @@
 
     small {
         display: block;
-        color: #5f6b80;
+        color: $text-soft;
     }
 }
 
@@ -306,7 +306,7 @@
     grid-row: 2;
     grid-column: 3;
     font-size: .875rem;
-    color: #5f6b80;
+    color: $text-soft;
 
     .form-control {
         width: 6.5rem;

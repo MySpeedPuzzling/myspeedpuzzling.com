@@ -415,7 +415,7 @@ a.xp-avatar-ring:focus-visible {
 
 .achievements-showcase-empty {
     margin: 0;
-    color: #6b7488;
+    color: $text-soft;
     font-size: .875rem;
 }
 
@@ -424,7 +424,7 @@ a.xp-avatar-ring:focus-visible {
     display: flex;
     align-items: baseline;
     gap: .5rem;
-    color: #6b7488;
+    color: $text-soft;
     font-size: .875rem;
 
     a {

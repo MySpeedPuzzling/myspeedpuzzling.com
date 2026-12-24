@@ -7,7 +7,7 @@
 $cmp-a: #fe4042;
 $cmp-b: $accent;
 $cmp-text: #111;
-$cmp-muted: #5b616d;
+$cmp-muted: $text-soft;
 $cmp-line: $gray-300;
 $cmp-self-tint: rgba($primary, .08);
 $cmp-b-tint: #eef0fb;
@@ -75,7 +75,7 @@ $cmp-b-tint: #eef0fb;
         height: 28px;
         border-radius: 50%;
         background: $gray-200;
-        color: #4b5160;
+        color: $gray-700;
         font-size: .9375rem;
 
         &--unavailable {

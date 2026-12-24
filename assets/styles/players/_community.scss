@@ -4,7 +4,7 @@
 // Every control has a 44 pt hit area on iOS and the web, 48 dp on Android (M3 chips stay 32 dp visually).
 
 // Small print on white needs 4.5:1 - $gray-600 has 3.6:1
-$community-muted: #6b7488;
+$community-muted: $text-soft;
 // Links in small text: $primary (#fe696a) has 2.9:1 on white, this darker coral 5.6:1
 $community-link: $primary-ink;
 $community-card-radius: .75rem;

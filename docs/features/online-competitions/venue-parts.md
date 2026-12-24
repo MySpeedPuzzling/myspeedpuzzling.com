@@ -1778,7 +1778,13 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   "Hear the stage" plays a live Stage (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound only,
   never a camera there; in the lobby (waiting) only with "Hear the stage" switched on while the Stage is live, or after
   their own tap in the Lounge (talking camera open, Microphone let speak, sat down at a table) - never because the Stage
-  is live or the Lounge open, also between two rounds (the Lounge there shows no one's camera until such a tap); on Done, time's up and after
+  is live or the Lounge open, also between two rounds (the Lounge there shows no one's camera until such a tap). **A
+  live Stage in the lobby offers "Watch the stage here"** (the pair partner's button and words, `compete.stage.watch_here`,
+  without its line about a partner's phone): the tap joins the hall with the device's camera role, publishing nothing,
+  for the Stage's picture and sound alone (`talkingHallPlan()` `stageOnly`, `compete_video_page.js lobbyWatchable()`;
+  the runtime gets the Lounge panel's "leaving" plan meanwhile - `forwardLounge()` - so no Lounge voice or tile), until
+  the Stage panel goes at the countdown; from there "Hear the stage" decides as while solving. The tap is also the one
+  the browser needs for sound. Nothing reads or polls for it; on Done, time's up and after
   while the person is inside the Lounge, their talking camera is open, or the Stage is live with "Hear the stage" on.
   RealtimeKit bills every connection, so what this costs is: nothing for a phone in the lobby or solving with "Hear the
   stage" off (no hall connection, no `video-token` request); one receiving connection for each finisher in the Lounge and
@@ -1823,7 +1829,9 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   to the Stage then; the control room's console has no camera tiles for such a round, so Bring is in the Lounge
   moderation only.
 - Tests: `tests/online-compete-video-harness.mjs` (the plan per screen and wish, the talking camera from tap to
-  countdown, its close told at once, a camera arriving after its stop, "Hear the stage" sound only),
+  countdown, its close told at once, a camera arriving after its stop, "Hear the stage" sound only, the lobby's "Watch
+  the stage here" without the Lounge until the countdown), `tests/online-stage-harness.mjs` (the lobby's offer without
+  the partner line),
   `tests/online-lounge-panel-harness.mjs` (the line before the browser's question, a refusal sends nothing, a reload,
   the own tile "You"), `StageGuestHandlersTest` (refused without a camera going out, right after a `cameraOff` beat,
   standing with one), `OnlineHeartbeatTest` (`cameraOff`), the presence tests (a `cameraOff` beat forgets the connection), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
@@ -1833,7 +1841,9 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
 - Walked 2026-12-24 with real RealtimeKit (two phones at 390 px, a host and a spectator at 1280 px, the browsers' fake
   camera): waiting with the Stage live = no `video-token`, no meeting, the Stage card says "The hosts are speaking."
   without picture or sound (main: "The stage is empty."; the first walk joined the hall here, changed after review), with
-  "Hear the stage" on = in the hall with the host's picture, nothing sent, no camera asked; solving
+  "Hear the stage" on = in the hall with the host's picture, nothing sent, no camera asked; "Watch the stage here" there =
+  one `video-token` on the tap, the host's video and (unmuted) audio subscribed, 0 bytes sent, no `getUserMedia`, the
+  meeting left at the countdown with "Hear the stage" off; solving
   without "Hear the stage" = no hall; with it = an audio-only subscription, 0 bytes sent; after Done the Lounge offers
   "Show my camera" (main: "This round has no video, so the lounge is the chat"), its line comes before any `getUserMedia`,
   "Turn on camera" asks once (video only) and sends 480×360, another finisher's Lounge plays it as a tile, their

@@ -173,7 +173,8 @@ export function hallPlan({
  * - in the lobby (`waiting`): only with "Hear the stage" on (`hearSetting`) while the Stage is live on the page
  *   (`stage`), with their own talking camera open (`camera`: their tap), or their own tap in the Lounge (`speaks`: the
  *   Microphone the server let speak, a table they sat down at) - a live Stage or the Lounge being open is no reason
- *   there, also between two rounds;
+ *   there, also between two rounds; "Watch the stage here" tapped (`watch`) while the Stage is live = the Stage alone
+ *   (`stageOnly`: the page gives the runtime nothing of the Lounge), until the countdown;
  * - after Done (finished, time's up, after): inside the Lounge (`lounge`), their own camera open (`camera`, or standing
  *   on the Stage), or the Stage live with "Hear the stage" on.
  * The device holding the entry only ("I'm ready" here, not taken over), never a second screen (a pair's partner phone
@@ -181,8 +182,8 @@ export function hallPlan({
  * lounge's and the stage's own rules (compete_video_runtime.js showsCameraNow()).
  *
  * @param {object} input
- * @param {{stage?: boolean, hear?: boolean, hearSetting?: boolean, lounge?: boolean, speaks?: boolean, camera?: boolean}|null} input.wants
- * @returns {{room: 'camera'|null, publish: false, talking: true}}
+ * @param {{stage?: boolean, hear?: boolean, hearSetting?: boolean, lounge?: boolean, speaks?: boolean, camera?: boolean, watch?: boolean}|null} input.wants
+ * @returns {{room: 'camera'|null, publish: false, talking: true, stageOnly?: true}}
  */
 export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen = false, inStudio = false, wants = null }) {
     const none = { room: null, publish: false, talking: true };
@@ -202,7 +203,12 @@ export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen
     const heardStage = wants?.hearSetting === true && (wants?.stage === true || wants?.hear === true);
 
     if (screen === 'waiting') {
-        return heardStage || wants?.camera === true || wants?.speaks === true ? { ...none, room: 'camera' } : none;
+        if (heardStage || wants?.camera === true || wants?.speaks === true) {
+            return { ...none, room: 'camera' };
+        }
+
+        // "Watch the stage here" tapped (stage_panel.js): the Stage's picture and sound alone, never the Lounge
+        return wants?.watch === true && wants?.stage === true ? { ...none, room: 'camera', stageOnly: true } : none;
     }
 
     return wants?.lounge === true || wants?.camera === true || heardStage ? { ...none, room: 'camera' } : none;

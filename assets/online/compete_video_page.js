@@ -101,6 +101,9 @@ export class CompeteVideoPage {
         // running (the server shows it to the lounge)
         this.loungeOwnsCameras = false;
         this.loungeHoldsCamera = false;
+        // The Lounge panel's last plan, and whether the runtime gets nothing of it now (forwardLounge())
+        this.loungePlan = null;
+        this.loungeMuted = false;
         // ... and the stage's, while this person stands on it (stage())
         this.stageHoldsCamera = false;
         // The cameras the stage shows on this page (stage())
@@ -202,8 +205,16 @@ export class CompeteVideoPage {
                 lounge: this.loungeOwnsCameras,
                 speaks: this.loungeTapped === true,
                 camera: this.talking.isLive() || this.stageHoldsCamera === true,
+                // "Watch the stage here" tapped in the lobby (stage_panel.js; it ends with the panel at the countdown)
+                watch: this.stageWatch === true,
             } : null,
         });
+
+        // Watching the Stage alone: the runtime gets nothing of the Lounge (and all of it again once that ends)
+        if ((this.hall.stageOnly === true) !== (this.loungeMuted === true)) {
+            this.loungeMuted = this.hall.stageOnly === true;
+            this.forwardLounge();
+        }
 
         // "Watch the stage here" (stage_panel.js, a pair's phone that only follows the one that competes): in the hall as a
         // screen, for the stage alone - only after the tap, never by itself
@@ -424,7 +435,9 @@ export class CompeteVideoPage {
 
     /**
      * "Watch the stage here" (§4.1, a pair's partner phone): this page joins the hall as a screen for the stage only -
-     * after the tap, until the stage panel goes (false). Nothing of the page's own role changes.
+     * after the tap, until the stage panel goes (false). Nothing of the page's own role changes. A simple timer's own
+     * phone in the lobby (A4, lobbyWatchable()) joins with its camera role, publishing nothing, for the Stage alone
+     * (talkingHallPlan() `stageOnly`) - the panel goes at the countdown, so "Hear the stage" takes over from there.
      */
     watchStage(on) {
         if (this.stageWatch === (on === true)) {
@@ -550,7 +563,21 @@ export class CompeteVideoPage {
      * competes) - never a person's own phone before its "I'm ready", never without an entry (the key would refuse it)
      */
     stageWatchOffered() {
-        return this.hall.room === null && this.input !== null && this.stageWatchable(this.input);
+        return this.hall.room === null && this.input !== null && (this.stageWatchable(this.input) || this.lobbyWatchable(this.input));
+    }
+
+    /**
+     * A simple timer's own phone in the lobby (A4): out of the hall unless asked, so a live Stage there is watched by the
+     * same one tap - the device holding the entry ("I'm ready" here), before the countdown
+     */
+    lobbyWatchable(input) {
+        return talkingHall(input.state) && input.screen === 'waiting' && input.ready === true && input.claimPending !== true
+            && !input.takenOver && !input.secondScreen && !input.preview && !input.linkDead;
+    }
+
+    /** Which "Watch the stage here" it is: the lobby's needs no line about a partner's phone */
+    stageWatchInLobby() {
+        return this.input !== null && this.lobbyWatchable(this.input);
     }
 
     stageWatchable(input) {
@@ -603,8 +630,25 @@ export class CompeteVideoPage {
         this.loungeHoldsCamera = showCamera === true;
         // Their own tap in the Lounge: the Microphone the server let speak, or a table they sat down at
         this.loungeTapped = owns === true && (speak === true || table !== null);
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused });
+        this.loungePlan = { voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused };
+        this.forwardLounge();
         this.requestRender();
+    }
+
+    /**
+     * The Lounge's plan to the runtime - while the phone watches the Stage alone ("Watch the stage here" in the lobby,
+     * `stageOnly`) what the Lounge panel says on its way out: no voices, no tiles, nothing said
+     */
+    forwardLounge() {
+        const plan = this.loungePlan ?? null;
+
+        if (plan === null) {
+            return;
+        }
+
+        this.video.lounge?.(this.loungeMuted === true
+            ? { voices: null, hear: false, speak: false, speakAsOfMs: plan.speakAsOfMs, onHallJoined: null, cameras: null, cameraConnections: null, camerasAsOfMs: plan.camerasAsOfMs, showCamera: false, cameraAsOfMs: plan.cameraAsOfMs, tiles: [], table: null, onTableRefused: null }
+            : plan);
     }
 
     /**

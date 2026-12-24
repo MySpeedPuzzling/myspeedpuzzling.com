@@ -2404,6 +2404,69 @@ const scenarios = {
         assert.equal(page.applied.at(-1).hall, null);
     },
 
+    'a simple timer\'s lobby: "Watch the stage here" by one tap - the Stage alone, never the Lounge, until the countdown'() {
+        const storage = memoryStorage();
+        const page = videoPage({ storage, talkingCamera: new TalkingCamera({ getUserMedia: async () => { throw new Error('never'); } }) });
+        const waiting = { ...pageInput(), state: simpleTimerState(), screen: 'waiting', cameraTrack: null, cameraStatus: 'off' };
+        const box = {};
+        // Between two rounds the Lounge is open for them - its plan reaches the page as ever
+        page.page.lounge({ owns: true, hear: true, voices: ['p:someone'], tiles: [{ identity: 'p:someone' }] });
+
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'nothing live: no hall');
+        assert.equal(page.page.stageWatchOffered(), true, 'the offer waits for the Stage panel to show it with a live Stage');
+        assert.equal(page.page.stageWatchInLobby(), true);
+
+        // The Stage goes live: still no connection until the tap
+        page.page.stage({ live: true, container: box, cameras: ['h:host'] });
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'a live Stage alone connects nobody');
+        assert.equal(page.page.stageWatchOffered(), true);
+
+        page.page.watchStage(true);
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera', 'in the hall on the tap');
+        assert.equal(page.applied.at(-1).publish, false, 'nothing sent');
+        assert.equal(page.applied.at(-1).camera, null);
+        assert.equal(page.applied.at(-1).strip, false);
+        assert.equal(page.lounge.hear, false, 'never the Lounge: no voices of it');
+        assert.deepEqual(page.lounge.tiles, [], 'no tiles of it');
+        assert.equal(page.lounge.voices, null);
+        assert.equal(page.page.stageWatchOffered(), false, 'watching: no second offer');
+
+        // The Lounge reads again meanwhile: still nothing of it reaches the runtime
+        page.page.lounge({ owns: true, hear: true, voices: ['p:someone'], tiles: [{ identity: 'p:someone' }] });
+        assert.equal(page.lounge.hear, false);
+
+        // The countdown: the Stage panel goes (stage_panel.js unmount) - out of the hall, the Lounge's plan as it was
+        page.page.stage({});
+        page.page.watchStage(false);
+        page.page.plan({ ...waiting, screen: 'countdown' });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, null, '"Hear the stage" off: no connection while solving');
+        assert.equal(page.lounge.hear, true, 'given back unchanged');
+
+        // "Hear the stage" on: the solve hears it from the countdown on, sound only (lounge_talk_panel.js)
+        storage.setItem('msp:compete:hear-talk', 'on');
+        page.page.stage({ live: true, voices: ['h:host'] });
+        page.page.plan({ ...waiting, screen: 'running' });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera');
+        assert.equal(page.applied.at(-1).camera, null);
+
+        // Never offered: before "I'm ready" here, taken over, a camera round's phone (in the hall anyway)
+        assert.equal(page.page.lobbyWatchable({ ...waiting, ready: false }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, takenOver: true }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, screen: 'running' }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, state: state() }), false);
+        // The tap with the Stage not live: nothing to watch, no connection
+        assert.equal(plan({ state: simpleTimerState(), screen: 'waiting', wants: { watch: true } }).room, null);
+        assert.equal(plan({ state: simpleTimerState(), screen: 'finished', wants: { watch: true, stage: true } }).room, null, 'after Done the Lounge decides');
+    },
+
     // ---- the page's part (compete_video_page.js): the controller's input in, the runtime's plan and the painting out
 
     async 'the page: an invitation from the heartbeat is offered after the finish, Join takes the phone into the studio'() {

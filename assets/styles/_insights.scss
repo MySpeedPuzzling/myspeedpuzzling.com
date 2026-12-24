@@ -99,7 +99,7 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
-// --- Findings, tiles --------------------------------------------------------------------------------------------------
+// --- Findings --------------------------------------------------------------------------------------------------------
 
 .ins-findings {
     display: grid;
@@ -126,10 +126,8 @@ $ins-primary-ink: $primary-ink;
     }
 
     &__kicker {
-        font-size: .6875rem;
+        font-size: .75rem;
         font-weight: 500;
-        letter-spacing: .06em;
-        text-transform: uppercase;
         color: $ins-muted;
     }
 
@@ -149,50 +147,6 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
-.ins-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: .75rem;
-    margin-top: 1rem;
-}
-
-.ins-tile {
-    padding: .875rem 1rem;
-    border: 1px solid $ins-line;
-    border-radius: .5rem;
-    background: $white;
-
-    p {
-        margin: 0;
-    }
-
-    &__label {
-        font-size: .8125rem;
-        color: $ins-muted;
-    }
-
-    &__value {
-        margin-top: .125rem !important;
-        font-size: 1.625rem;
-        font-weight: 600;
-        line-height: 1.15;
-        letter-spacing: -.02em;
-
-        &.is-faster {
-            color: $ins-faster;
-        }
-
-        &.is-slower {
-            color: $ins-slower;
-        }
-    }
-
-    &__sub {
-        font-size: .8125rem;
-        color: $ins-ink-2;
-    }
-}
-
 // --- Sections ---------------------------------------------------------------------------------------------------------
 
 .ins-sec {
@@ -206,27 +160,14 @@ $ins-primary-ink: $primary-ink;
         padding: 1.25rem 1.25rem 1.375rem;
     }
 
+    // What of it is free can be a whole sentence: it goes under the name where it does not fit beside it
     &__head {
-        display: flex;
         flex-wrap: wrap;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: .5rem 1rem;
+        margin-bottom: 0;
     }
 
-    &__question {
-        margin: 0 0 .125rem;
-        font-size: .75rem;
-        font-weight: 600;
-        letter-spacing: .06em;
-        text-transform: uppercase;
-        color: $ins-primary-ink;
-    }
-
-    &__title {
-        margin: 0;
-        font-size: 1.1875rem;
-        text-wrap: balance;
+    &__head > .part-head-text {
+        flex: 1 1 14rem;
     }
 }
 
@@ -491,25 +432,6 @@ $ins-primary-ink: $primary-ink;
         left: 0;
         border-radius: 4px;
         background: $ins-you;
-    }
-}
-
-.ins-totals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .75rem 1.25rem;
-    margin-top: .75rem;
-
-    div {
-        font-size: .8125rem;
-        color: $ins-muted;
-    }
-
-    b {
-        display: block;
-        font-size: 1.375rem;
-        font-weight: 600;
-        color: $ins-ink;
     }
 }
 
@@ -895,7 +817,7 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
     }
 }
 
-// --- Nudges, empty state ----------------------------------------------------------------------------------------------
+// --- Nudges -----------------------------------------------------------------------------------------------------------
 
 .ins-nudges {
     display: grid;
@@ -952,10 +874,3 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
     }
 }
 
-.ins-empty {
-    p {
-        margin: .5rem 0 .875rem;
-        max-width: 64ch;
-        color: $ins-ink-2;
-    }
-}

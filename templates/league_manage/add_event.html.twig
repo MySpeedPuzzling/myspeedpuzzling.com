@@ -16,8 +16,7 @@
         {label: 'events.title'|trans, url: path('events')},
         {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'league_manage.add_event.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig') }}
+    ], way_back: true}) }}
 
     <div class="mng mng-narrow pb-4" data-league-add-event>
         {{ include('organizer/_header.html.twig', {title: 'league_manage.add_event.title'|trans}, with_context: false) }}

@@ -15,9 +15,7 @@
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
         {label: 'league_manage.list.title'|trans},
-    ]}) }}
-    {# Opened from an event menu: back where it was opened (return= / return_title=, safe_return_url) #}
-    {{ include('_return_back_button.html.twig') }}
+    ], way_back: true}) }}
 
     <div class="mng pb-4" data-league-list>
         {# Somebody who only manages leagues of others came for those #}

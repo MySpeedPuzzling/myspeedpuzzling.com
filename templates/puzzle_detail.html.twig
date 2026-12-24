@@ -239,16 +239,25 @@
 {% endblock %}
 
 {% block content %}
-    <div data-nosnippet>
-        {{ include('_return_back_button.html.twig') }}
-    </div>
+    {# Opened from another page: Back in words where no trail stands (a phone), else the round arrow in front of the trail #}
+    {% set way_back_url = safe_return_url(app.request.query.get('return')) %}
+    {% if way_back_url is not null %}
+        {% set way_back_title = app.request.query.get('return_title')|default('')|trim|slice(0, 80) %}
+        <div class="d-sm-none" data-nosnippet>
+            {{ include('_return_back_button.html.twig') }}
+        </div>
+    {% endif %}
 
     {# One short line that never wraps - the top of the page stays the puzzle itself. Long names end in an ellipsis,
        below sm the database is just an icon and below md the puzzle's own name is left out (the H1 says it right
        underneath). The BreadcrumbList JSON-LD above carries the same levels. The icon stands alone, so it is centred on
        the line (its glyph sits too high on the baseline) without the theme's gap for a following label. #}
     {# Phones skip it: "500 pieces · Brand" right under the name links to the same two pages #}
-    <nav aria-label="breadcrumb" class="puzzle-breadcrumb mb-3 d-none d-sm-block">
+    {% if way_back_url is not null %}
+        <div class="page-crumbs mb-3 d-none d-sm-flex">
+        {{ include('_back_round.html.twig', {url: way_back_url, title: way_back_title, came: true}, with_context = false) }}
+    {% endif %}
+    <nav aria-label="breadcrumb" class="puzzle-breadcrumb {{ way_back_url is null ? 'mb-3 d-none d-sm-block' : 'min-w-0' }}">
         <ol class="breadcrumb flex-nowrap align-items-center mb-0" style="font-size: 0.8rem;">
             {% for level in breadcrumb %}
                 {% if loop.first %}
@@ -263,6 +272,7 @@
             {% endfor %}
         </ol>
     </nav>
+    {% if way_back_url is not null %}</div>{% endif %}
 
     {# Desktop (992 px+): the puzzle on the left - large image, the core facts (name, pieces, brand, difficulty) and the
        two things people come to do (add a time, start the stopwatch) - and its rankings on the right, so a leaderboard

@@ -94,6 +94,15 @@ $numbers-down:  #a8393b;
     font-size: 1rem;
     font-weight: $font-weight-medium;
     line-height: 1.25;
+
+    // The value is a change itself ("↑ 5 %")
+    &.is-up {
+        color: $numbers-up;
+    }
+
+    &.is-down {
+        color: $numbers-down;
+    }
 }
 
 .numbers__sub {
@@ -110,6 +119,13 @@ $numbers-down:  #a8393b;
     .numbers__value {
         font-size: 1.25rem;
     }
+}
+
+// Inside a white card: only the lines. The words stand under the card's own, so the lines reach out a little to both sides
+.numbers--bare {
+    margin-inline: -.75rem;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .numbers__grid > .numbers__own {

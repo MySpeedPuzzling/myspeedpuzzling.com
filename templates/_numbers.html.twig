@@ -9,11 +9,13 @@
 
     items       label and value, then what the number has of: icon (of our set: puzzle | pieces | time |
                 cal | streak | best | team | place; the statistics' own signs: stat-med | stat-avg), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
-                it is compared with}), testid (on the value), sub_testid
+                it is compared with}), testid (on the value), sub_testid,
+                direction (up | down: the value itself is a change for the better or worse, "↑ 5 %" - green or red, its arrow and words stay)
                 A value with markup of its own (the statistics' `duration` macro) goes in as it is, never through |raw
     own         one more, yours: above the others on a phone, before them where all fit in one row; its value on the right.
                 With link: {href, and any other attribute of the link} a tap anywhere on it goes there
     big         where the numbers are the point of the page (statistics, your week), not a step before a list
+    bare        true inside a white card: the thin lines only, no background, corners or shadow of its own (no cards in cards)
     class       of the page around it: a margin - never a colour or a size
     attributes  {name: value}: data-testid, aria-label ...
 -#}
@@ -41,12 +43,12 @@
                 <span>{{ item.label }}</span>
             {%- endif -%}
         </dt>
-        <dd class="numbers__value"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>
+        <dd class="numbers__value{{ {up: ' is-up', down: ' is-down'}[item.direction|default('')]|default('') }}"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>
         {%- if item.sub|default(null) %}<dd class="numbers__sub"{% if item.sub_testid|default(null) %} data-testid="{{ item.sub_testid }}"{% endif %}>{{ item.sub }}</dd>{% endif %}
         {%- if item.change|default(null) %}<dd class="numbers__sub">{{ _self.change(item.change) }}</dd>{% endif -%}
     </div>
 {%- endmacro -%}
-<div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ class|default('') != '' ? ' ' ~ class }}"
+<div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ bare|default(false) ? ' numbers--bare' }}{{ class|default('') != '' ? ' ' ~ class }}"
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
     <dl class="numbers__grid numbers__grid--{{ items|length }}{{ own|default(null) ? ' has-own' }}">

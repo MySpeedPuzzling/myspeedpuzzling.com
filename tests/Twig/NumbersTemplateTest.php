@@ -71,6 +71,17 @@ final class NumbersTemplateTest extends KernelTestCase
         self::assertSame('/stat-icons-sprite.svg#stat-med', $card->filter('dt svg use')->attr('href'));
     }
 
+    public function testANumberThatIsAChangeItselfIsGreenOrRed(): void
+    {
+        $card = $this->numbers(['items' => [
+            ['label' => 'Form', 'value' => '↑ 5 %', 'direction' => 'up'],
+            ['label' => 'Form', 'value' => '↓ 5 %', 'direction' => 'down'],
+            ['label' => 'Pieces', 'value' => '500'],
+        ]]);
+
+        self::assertSame(['numbers__value is-up', 'numbers__value is-down', 'numbers__value'], $card->filter('dd')->extract(['class']));
+    }
+
     public function testOnlyWhatANumberHasIsPrintedAndTextIsEscaped(): void
     {
         $card = $this->numbers([

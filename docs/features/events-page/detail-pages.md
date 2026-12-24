@@ -77,8 +77,8 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 - **Breadcrumb**: series page "Events"; edition page "Events › {series}"; event page "Events". An item under an
   organization adds it after "Events" (series "Events › {organization}", edition "Events › {organization} › {series}",
   event "Events › {organization}") while the organization is publicly visible - its team also sees it while it is not.
-  When the URL carries a valid `?return=` the existing back button (`_return_back_button.html.twig`) shows above it, as
-  today.
+  When the URL carries a valid `?return=` the round Back stands in front of it (`_page_crumbs.html.twig`), never a second
+  line "Back to ..." (`OneWayBackTest`).
 - **Byline** (under the H1, `{% block byline %}` of `event_parts/_detail_header.html.twig`, each part only when it has
   something): **Organized by {organization}** (`_organized_by.html.twig` - a link to `organization_detail`; publicly
   visible organizations only, its team also sees a non-public one tagged "Not public"; an edition's organization is its
@@ -484,7 +484,7 @@ Resolved here (flag to Jan in the PR):
    `EXPLAIN ANALYZE` before merging; fallback: the per-round flag only in `forSeries()`.
 6. **JSON-LD dating** moves from `date_from` to `OccurrenceDates` (equal in the common case) and editions dated only
    by rounds gain an `Event`. `subEvent` URLs carry `#round-<id>`.
-7. **Breadcrumb vs the back button**: both - the breadcrumb always, the `?return=` button above it when present.
+7. **Breadcrumb vs the back button**: both - the breadcrumb always, with a `?return=` the round Back in front of it.
 8. **Series page rows have no star** (they would all follow the same series); the header star does it.
 9. **Signed-in series page +1 statement** (viewer rows + permissions vs today's none); guests save one.
 

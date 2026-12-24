@@ -234,6 +234,9 @@ final class OrganizationFormsTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', self::EDIT_RIVERBEND . '?return=/en/you-organize');
+        self::assertSame(['/en/you-organize'], $crawler->filter('.web-back')->extract(['href']), 'one Back, the round one before the trail');
+        self::assertSame('Back', $crawler->filter('.web-back')->attr('aria-label'));
+        self::assertSame('Back to You organize', $browser->request('GET', self::EDIT_RIVERBEND . '?return=/en/you-organize&return_title=You+organize')->filter('.web-back')->attr('aria-label'));
 
         $browser->submit($crawler->selectButton('Save changes')->form([
             'organization_form[slug]' => 'Riverbend Jigsaw',

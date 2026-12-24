@@ -125,6 +125,8 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertCount(0, $rating->filter('.ins-lock'), 'no locks for a member');
         self::assertStringContainsString("today's ladder", $rating->filter('[data-testid="insights-rating-takeaway"]')->text());
         self::assertGreaterThan(0, $rating->filter('[data-testid="insights-rating-moves"] .ins-moves__list--points li')->count(), 'moves');
+        self::assertSame(['points', 'hour'], $rating->filter('[data-testid="insights-rating-moves"] .seg-switch input')->extract(['value']), 'one list or the other');
+        self::assertCount(4, $rating->filter('[data-testid="insights-section-rating"] .numbers--bare dt'));
         self::assertCount(1, $rating->filter('[data-testid="insights-rating-strips"]'));
         self::assertGreaterThan(0, $rating->filter('[data-testid="insights-rating-strips"] rect')->count());
         self::assertCount(1, $rating->filter('[id^="ins-chart-forecast-"]'), 'forecast chart');

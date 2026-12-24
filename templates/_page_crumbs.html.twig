@@ -41,7 +41,6 @@
     {%- set back_url = null -%}
     {%- set back_title = '' -%}
 {%- endif -%}
-{%- set back_label = back_title != '' ? 'page_crumbs.back_to'|trans({'%title%': back_title}) : 'page_crumbs.back'|trans -%}
 
 {%- set trail_beside -%}
     {%- block trail %}
@@ -52,7 +51,7 @@
             {%- if loop.index == 2 and loop.length > 2 %}
             <li class="page-crumbs-fold" aria-hidden="true">…</li>
             {%- endif %}
-            <li{% if not loop.first and not loop.last %} class="page-crumbs-middle"{% endif %}><a href="{{ level.url }}"{% if (level.label ?? level.name) != level.name %} title="{{ level.name }}"{% endif %}>{{ level.label ?? level.name }}</a></li>
+            <li{% if not loop.first and not loop.last %} class="page-crumbs-middle"{% elseif loop.first and (level.label ?? level.name)|length <= 8 %} class="page-crumbs-short"{% endif %}><a href="{{ level.url }}"{% if (level.label ?? level.name) != level.name %} title="{{ level.name }}"{% endif %}>{{ level.label ?? level.name }}</a></li>
             {%- endfor %}
         </ol>
     </nav>
@@ -66,8 +65,7 @@
     {%- if back_url is not null %}
     {# Alone it says where it goes (_back_button.html.twig); beside a trail it is the round one #}
     {% if beside -%}
-    <a class="page-crumbs-back web-back" href="{{ back_url }}" aria-label="{{ back_label }}" title="{{ back_label }}"
-        {%- if return_url is not null %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+    {{ include('_back_round.html.twig', {url: back_url, title: back_title, came: return_url is not null}, with_context = false) }}
     {%- else -%}
     {{ include('_back_button.html.twig', {url: back_url, title: back_title, class: '', attr: {'data-testid': 'page-back'}|merge(return_url is null ? {} : {'data-controller': 'page-back', 'data-action': 'page-back#back'})}, with_context = false) }}
     {%- endif %}

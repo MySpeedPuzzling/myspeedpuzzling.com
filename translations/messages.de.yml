@@ -13719,7 +13719,7 @@ insights:
         first_place: "Platz 1"
         meta: "#%rank% · beste %best% · %brand%"
         totals:
-            first: "erste Plätze"
+            first: "Erste Plätze"
             podium: "Podestplätze"
             top_ten: "Top-10-Plätze"
             puzzles: "Puzzles in dieser Auswahl"
@@ -13865,7 +13865,7 @@ insights:
         totals:
             first_tries: "Einträge erster Versuche"
             best_times: "Bestzeit-Einträge"
-            leaving: "fallen in 2 Monaten weg"
+            leaving: "Fallen in 2 Monaten weg"
             averages: "Schnitt erste Versuche / Bestzeiten"
         path:
             title: "Auf dem Weg zur Rangliste"

@@ -13718,10 +13718,10 @@ insights:
         first_place: "prvního místa"
         meta: "#%rank% · nejlepší %best% · %brand%"
         totals:
-            first: "první místa"
-            podium: "místa na stupních vítězů"
-            top_ten: "místa v top 10"
-            puzzles: "puzzle v tomto výběru"
+            first: "První místa"
+            podium: "Místa na stupních vítězů"
+            top_ten: "Místa v top 10"
+            puzzles: "Puzzle v tomto výběru"
         note: "Sestaveno z veřejných žebříčků puzzle, jen místa. Ostatní puzzleři cíle posouvají, takže se můžou kdykoli změnit."
     learning:
         question: "Kolik získám opakováním puzzle?"
@@ -13862,10 +13862,10 @@ insights:
             moves_place: "Nejlepších 5 tahů níže by přidalo zhruba <b>+%five%</b>, nejlepších 10 zhruba <b>+%ten%</b> – %place%. místo na dnešním žebříčku."
             first_tries: "První pokusy váží třikrát víc než nejlepší časy, takže nové puzzle z poličky obvykle vynese víc než opakování."
         totals:
-            first_tries: "položek prvních pokusů"
-            best_times: "položek nejlepších časů"
-            leaving: "vypadne do 2 měsíců"
-            averages: "průměr prvních pokusů / nejlepších časů"
+            first_tries: "Položky prvních pokusů"
+            best_times: "Položky nejlepších časů"
+            leaving: "Vypadne do 2 měsíců"
+            averages: "Průměr prvních pokusů / nejlepších časů"
         path:
             title: "Cesta na žebříček"
             first_tries: "První pokusy: %have% z %needed%"

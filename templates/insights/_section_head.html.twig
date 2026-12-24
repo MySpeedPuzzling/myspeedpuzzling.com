@@ -1,15 +1,13 @@
 {#
-    The head of an Insights section: the question it answers, its title and what of it is free.
+    The head of an Insights section (_part_head.html.twig): its name, the question it answers as the quiet line under it, and
+    what of it is free.
     Variables: question (key), title (key), badge_text (key: what of it is free)
 #}
-<div class="ins-sec__head">
-    <div>
-        <p class="ins-sec__question">{{ question|trans }}</p>
-        <h2 class="ins-sec__title">{{ title|trans }}</h2>
-    </div>
-    {% if badge_text == 'insights.badge.members' %}
+{% set for_whom %}
+    {%- if badge_text == 'insights.badge.members' -%}
         {{ include('members_only/_tag.html.twig', with_context = false) }}
-    {% else %}
+    {%- else -%}
         {{ include('_label.html.twig', {label: badge_text|trans}, with_context = false) }}
-    {% endif %}
-</div>
+    {%- endif -%}
+{% endset %}
+{{ include('_part_head.html.twig', {title: title|trans, note: question|trans, aside: for_whom, class: 'ins-sec__head'}, with_context = false) }}

@@ -1,0 +1,8 @@
+{#- The round Back in front of a trail (_page_crumbs, _breadcrumb with way_back, the puzzle page): it shows no words, so its name says
+    where it goes. Without a trail beside it Back is in words: _back_button.html.twig.
+    url    where it goes
+    title  the name of that page ('' or missing = a plain "Back")
+    came   true: url is the reader's own `?return=`, so a page we just came from is a step back in the history (page_back_controller.js) -#}
+{%- set label = title|default('') != '' ? 'page_crumbs.back_to'|trans({'%title%': title}) : 'page_crumbs.back'|trans -%}
+<a class="page-crumbs-back web-back" href="{{ url }}" aria-label="{{ label }}" title="{{ label }}"
+    {%- if came|default(false) %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left" aria-hidden="true"></i></a>

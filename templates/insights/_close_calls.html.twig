@@ -21,12 +21,12 @@
         {%- endif -%}
     </p>
 
-    <div class="ins-totals">
-        <div><b>{{ calls.firstPlaceCount }}</b>{{ 'insights.close_calls.totals.first'|trans }}</div>
-        <div><b>{{ calls.podiumCount }}</b>{{ 'insights.close_calls.totals.podium'|trans }}</div>
-        <div><b>{{ calls.topTenCount }}</b>{{ 'insights.close_calls.totals.top_ten'|trans }}</div>
-        <div><b>{{ calls.puzzleCount }}</b>{{ 'insights.close_calls.totals.puzzles'|trans }}</div>
-    </div>
+    {{ include('_numbers.html.twig', {items: [
+        {label: 'insights.close_calls.totals.first'|trans, value: calls.firstPlaceCount},
+        {label: 'insights.close_calls.totals.podium'|trans, value: calls.podiumCount},
+        {label: 'insights.close_calls.totals.top_ten'|trans, value: calls.topTenCount},
+        {label: 'insights.close_calls.totals.puzzles'|trans, value: calls.puzzleCount},
+    ], bare: true, class: 'my-3'}, with_context = false) }}
 
     {% set shown = calls.items|filter(item => item.targetRank is not null and this.puzzle(item.puzzleId) is not null) %}
     {% if shown is not empty %}

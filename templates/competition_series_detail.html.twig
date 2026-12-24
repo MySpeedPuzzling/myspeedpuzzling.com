@@ -39,8 +39,6 @@
             logo: event_logo(null, series.logo, show_organization ? organization.logo : null).path ?? null,
             name: series.name,
             description: series.description,
-            return_fallback_url: path('events'),
-            return_fallback_title: 'events.title'|trans,
         } %}
             {% block byline %}
                 {{- include('event_parts/_organized_by.html.twig', {organization: organization}) -}}

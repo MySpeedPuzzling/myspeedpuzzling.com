@@ -28,16 +28,12 @@
         {% if hidden_lists > 0 %}<p class="rk-own" data-ranking-hidden-names>{{ own_icon('hidden', 'line', 'bi') }}<span>{{ 'league_ranking.preview.hidden_names'|trans({'%count%': hidden_lists}) }} <a href="{{ path('ranking_import', {leagueId: head.id}) }}">{{ 'league_ranking.preview.hidden_names_link'|trans }}</a></span></p>{% endif %}
     {% endif %}
 
-    {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [
+        {name: 'league_public.crumb_events'|trans, url: path('events')},
+        {name: head.home.name, url: home_url},
+    ]}, with_context = false) }}
 
     <div class="rk-page" data-league-ranking>
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb small mb-1" data-league-crumb>
-                <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
-                <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
-            </ol>
-        </nav>
-
         <h1 class="page-title mb-2 text-break" data-league-title>{{ head.name }}</h1>
         {% if can_manage %}<p class="small mb-2"><a href="{{ path('ranking_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_ranking.manage_link'|trans }}</a></p>{% endif %}
         {% if head.description %}<p class="rk-about text-break" data-league-description>{{ head.description|nl2br }}</p>{% endif %}

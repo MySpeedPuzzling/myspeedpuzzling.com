@@ -13962,10 +13962,10 @@ insights:
         first_place: "first place"
         meta: "#%rank% · best %best% · %brand%"
         totals:
-            first: "first places"
-            podium: "podium places"
-            top_ten: "top-10 places"
-            puzzles: "puzzles in this selection"
+            first: "First places"
+            podium: "Podium places"
+            top_ten: "Top-10 places"
+            puzzles: "Puzzles in this selection"
         note: "Built from the public puzzle leaderboards, places only. Other solvers move the targets, so they can change any time."
     learning:
         question: "How much do I gain from repeating a puzzle?"
@@ -14106,10 +14106,10 @@ insights:
             moves_place: "The best 5 moves below would add about <b>+%five%</b>, the best 10 about <b>+%ten%</b> - place #%place% on today's ladder."
             first_tries: "First tries weigh three times as much as best times, so a new puzzle from your shelf usually beats a re-solve."
         totals:
-            first_tries: "first-try entries"
-            best_times: "best-time entries"
-            leaving: "leave within 2 months"
-            averages: "first-try / best-time average"
+            first_tries: "First-try entries"
+            best_times: "Best-time entries"
+            leaving: "Leave within 2 months"
+            averages: "First-try / best-time average"
         path:
             title: "On the way to the ladder"
             first_tries: "First tries: %have% of %needed%"

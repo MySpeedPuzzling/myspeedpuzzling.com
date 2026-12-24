@@ -44,7 +44,7 @@ final class LeaguePublicPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, trim($crawler->filter('[data-league-title]')->text()));
-        self::assertSame(LeagueFixture::SERIES_BROOKFIELD_NAME, $crawler->filter('[data-league-home]')->text());
+        self::assertSame(['Events', LeagueFixture::SERIES_BROOKFIELD_NAME], $crawler->filter('.page-crumbs-trail a')->each(static fn (Crawler $node): string => $node->text()));
         self::assertCount(2, $crawler->filter('[data-league-table]'));
         // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" before the tabs
         self::assertSame(['Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, 'Division: ' . LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
@@ -566,8 +566,13 @@ final class LeaguePublicPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
-        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('[data-league-home]')->text());
-        self::assertSame('/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, $crawler->filter('[data-league-home]')->attr('href'));
+        $home = '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('.page-crumbs-trail a')->last()->text());
+        self::assertSame($home, $crawler->filter('.page-crumbs-trail a')->last()->attr('href'));
+
+        // One Back beside the trail: to the home, or to where the reader came from
+        self::assertSame([$home], $crawler->filter('.web-back')->extract(['href']));
+        self::assertSame(['/en/events'], $browser->request('GET', self::PAGE . '?return=/en/events&return_title=Events')->filter('.web-back')->extract(['href']));
     }
 
     /**

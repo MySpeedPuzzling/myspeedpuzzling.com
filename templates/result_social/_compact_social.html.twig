@@ -15,8 +15,9 @@
         secret puzzle), nothing for a masked row (nobody of its people shown to the viewer) or a row without a result
     Carries the time id only - never a player id (the canaries).
 
-    The wrapper is `data-live-ignore` (a Live re-render neither undoes an applause the stream answer morphed in nor keeps
-    a node twice) with an id of its surface and result, so a morph never keeps one row's control on another row;
+    The inner element is `data-live-ignore`: a Live re-render does not undo an applause the stream answer morphed in. Live
+    never removes such an element, so the wrapper around it carries the id of its surface and result and no ignore: a row
+    that shows another attempt gets that one's control and the old one goes (LiveIgnoreGuardTest);
     `data-row-link-ignore`: a near miss between the icons never opens the row.
 
     Inputs:
@@ -41,7 +42,7 @@
     {%- set show_rx = reactions_shown() and (mode == 'react' or rx.applause > 0) -%}
     {%- set show_rc = comments_shown() and rc is not null and rc.threadShown and (mode == 'react' or rc.count > 0) -%}
     {%- if (show_rx or show_rc) and (own or names is not empty) -%}
-        <span class="social-compact{{ is_android() ? ' is-android' }}" id="sc-{{ surface }}-{{ tid }}" data-live-ignore data-row-link-ignore>
+        <span class="social-compact{{ is_android() ? ' is-android' }}" id="sc-{{ surface }}-{{ tid }}" data-row-link-ignore><span class="social-compact-parts" data-live-ignore>
             {%- if show_rx -%}
                 {{ include('result_social/_reactions.html.twig', {
                     time_id: tid,
@@ -61,6 +62,6 @@
                     in_modal: is_web(),
                 }) }}
             {%- endif -%}
-        </span>
+        </span></span>
     {%- endif -%}
 {%- endif -%}

@@ -565,11 +565,11 @@
                         </div>
                         {# One searchable brand field: every brand (most puzzles first, with logos) is fetched once by the
                            picker; a typed name that is no brand becomes a new one. Kept by data-live-ignore so Tom Select
-                           survives re-renders - the id carries the code, so another box gets a fresh picker #}
+                           survives re-renders - the id around it carries the code, so another box gets a fresh picker #}
                         {% set selected_brand = this.selectedBrand %}
-                        <div class="field">
+                        <div class="field" id="multiscan-new-brand-place-{{ this.resolvingEan }}">
                             {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.brand'|trans, for: 'multiscan-new-brand-' ~ this.resolvingEan}, with_context: false) }}
-                            <div data-live-ignore id="multiscan-new-brand-wrap-{{ this.resolvingEan }}">
+                            <div data-live-ignore>
                                 <select id="multiscan-new-brand-{{ this.resolvingEan }}"
                                         class="form-select"
                                         data-model="on(change)|newBrand"

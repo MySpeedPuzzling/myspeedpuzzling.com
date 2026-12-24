@@ -365,6 +365,11 @@ a.rx-count-link {
         margin-left: 0;
     }
 
+    // Only there for Live (_compact_social.html.twig): no box of its own
+    .social-compact-parts {
+        display: contents;
+    }
+
     .rx-row {
         height: var(--post-icon);
         margin-right: 0;

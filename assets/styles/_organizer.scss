@@ -15,7 +15,8 @@ $mng-warn: #875300;
 $mng-warn-soft: #fff3dc;
 $mng-info: #1f5f9f;
 $mng-info-soft: $info-tint;
-$mng-danger: #b92740;
+$mng-danger: $danger-ink;
+$mng-danger-soft: #fdeaee;
 $mng-radius: .875rem;
 // Where one card ends and the next starts is seen at arm's length: a darker edge, a soft shadow below
 $mng-edge: $gray-400;
@@ -756,7 +757,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 }
 
 .mng-pill--danger {
-    background: #fdeaee;
+    background: $mng-danger-soft;
     color: $mng-danger;
 }
 
@@ -777,7 +778,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // Not a colour alone: a cross and an edge
 .mng-pill--rejected {
-    background: #fdeaee;
+    background: $mng-danger-soft;
     color: $mng-danger;
     box-shadow: inset 0 0 0 1px rgba($mng-danger, .35);
 }
@@ -840,7 +841,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     border-color: rgba($mng-danger, .45);
 
     .mng-notice-icon {
-        background: #fdeaee;
+        background: $mng-danger-soft;
         color: $mng-danger;
     }
 }

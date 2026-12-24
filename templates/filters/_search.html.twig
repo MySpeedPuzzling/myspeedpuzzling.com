@@ -12,7 +12,7 @@
 {%- set scanner = scanner|default(null) -%}
 {%- set can_scan = scanner is not null and logged_user.profile is not null and logged_user.profile.activeMembership -%}
 <div class="search-field{{ scanner is not null ? ' search-field--scan' }}" data-controller="search-field{{ can_scan ? ' barcode-scanner' }}"{% if can_scan %}{{ include('_barcode_scanner_report_attributes.html.twig', {surface: scanner}, with_context = false) }}{% endif %}>
-    <i class="bi bi-search search-field-icon" aria-hidden="true"></i>
+    {{ own_icon('search', 'line', 'bi search-field-icon') }}
     <input
         type="search"
         id="{{ id }}"

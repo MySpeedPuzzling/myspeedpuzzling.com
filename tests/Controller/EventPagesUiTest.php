@@ -509,6 +509,6 @@ final class EventPagesUiTest extends WebTestCase
         $crawler = $browser->request('GET', self::HILLTOP_URL);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('main .btn-outline-secondary .ci-arrow-left'));
+        self::assertCount(0, $crawler->filter('main .btn-outline-secondary .bi-chevron-left'));
     }
 }

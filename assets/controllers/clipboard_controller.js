@@ -12,7 +12,8 @@ export default class extends Controller {
         event.preventDefault();
         this.inputTarget.select(); // Ensure the input content is selected
         navigator.clipboard.writeText(this.inputTarget.value).then(() => {
-            this.buttonIconTarget.classList.replace("ci-share", "ci-check");
+            this.buttonIconTarget.classList.remove('ci-share', 'bi-box-arrow-up');
+            this.buttonIconTarget.classList.add('bi', 'bi-check-lg');
         }).catch(err => {
             console.error('Failed to copy: ', err);
         });

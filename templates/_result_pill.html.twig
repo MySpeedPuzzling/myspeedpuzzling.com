@@ -34,7 +34,7 @@
     {%- set hidden_words = 'result_photos.leaderboard.photos'|trans({'%count%': count}) -%}
 {%- elseif kind == 'verification' -%}
     {#- "Needs verification" - a check waiting, never an accusation (docs/features/suspicious-times.md) -#}
-    {%- set modifier = 'verification' -%}{%- set icon = 'bi-hourglass-split' -%}{%- set words = 'badge.suspicious'|trans -%}
+    {%- set modifier = 'verification' -%}{%- set icon = 'wait' -%}{%- set words = 'badge.suspicious'|trans -%}
 {%- endif -%}
 {%- set words = label is defined and label is not null ? label : words -%}
 {%- set tag = href is defined and href is not null ? 'a' : 'span' -%}

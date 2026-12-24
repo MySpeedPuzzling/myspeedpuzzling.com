@@ -6,7 +6,7 @@
 {% if items|length > 0 and not (compact and is_native_app()) %}
     {% if compact and items|length > 1 %}
         {% set parent = items[items|length - 2] %}
-        <a class="breadcrumb-back d-md-none" href="{{ parent.url }}"><i class="ci-arrow-left" aria-hidden="true"></i>{{ parent.label }}</a>
+        <a class="breadcrumb-back d-md-none" href="{{ parent.url }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ parent.label }}</a>
     {% endif %}
     <nav aria-label="breadcrumb" class="mb-2{{ compact ? ' d-none d-md-block' }}">
         <ol class="breadcrumb mb-0" style="font-size: 0.8rem;">

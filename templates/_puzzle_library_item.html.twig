@@ -367,7 +367,7 @@
                         {% if show_solving_actions %}
                             <li>
                                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: item.puzzleId}) }}">
-                                    {{ include('action_list/_line.html.twig', {icon: 'ci-add', label: 'add_solving'|trans}, with_context = false) }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'add_solving'|trans}, with_context = false) }}
                                 </a>
                             </li>
                             <li>
@@ -428,7 +428,7 @@
                         {% elseif page_context == 'sell-swap' %}
                             <li>
                                 <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}">
-                                    {{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: 'edit'|trans}, with_context = false) }}
+                                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                                 </a>
                             </li>
                             {% if item.reserved %}

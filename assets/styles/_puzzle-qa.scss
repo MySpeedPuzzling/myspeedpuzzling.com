@@ -456,10 +456,6 @@ $qa-avatar: 28px;
     margin-top: 1rem;
 }
 
-.qa-composer-label {
-    font-weight: $font-weight-semibold;
-}
-
 .qa-field {
     resize: vertical;
 }
@@ -477,12 +473,6 @@ $qa-avatar: 28px;
     color: $gray-700;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
-}
-
-.qa-error {
-    margin: .25rem 0 0;
-    color: $danger;
-    font-size: .875rem;
 }
 
 .qa-form-language {

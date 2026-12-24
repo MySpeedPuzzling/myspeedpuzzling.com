@@ -3,38 +3,44 @@
     then the muted lines and, after them, "Already asked" (so nothing pushes the field under the keyboard). An unsent draft
     is kept per puzzle and kind in sessionStorage (puzzle_qa_form_controller.js). In the apps the page is a native modal:
     `native_modal` makes the POST answer /refresh_historical_location. -#}
+{#- What is wrong with the words stands under them, everything else (a question still open, too many in a short time) above -#}
+{%- set text_wrong = error in ['puzzle_qa.error.empty', 'puzzle_qa.error.too_long'] -%}
 {%- set field_label = is_edit ? ('puzzle_qa.form.edit_label.' ~ kind)|trans : ('puzzle_qa.form.label.' ~ kind)|trans -%}
 <form method="post" action="{{ action }}" class="qa-form" data-controller="puzzle-qa-form"
       data-puzzle-qa-form-max-value="{{ max_length }}" data-puzzle-qa-form-draft-key-value="{{ is_edit ? '' : 'qa-' ~ kind ~ '-' ~ puzzle.puzzleId }}"
       data-action="turbo:submit-end->puzzle-qa-form#submitted"{% if in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
     {% if native_modal %}<input type="hidden" name="native_modal" value="1">{% endif %}
-    {% if error is not null %}
-        <div class="alert alert-warning qa-form-error" role="alert">
-            {{ error|trans({'%max%': max_length}) }}
-            {% if open_question_id is not null %}
-                <a href="{{ path('puzzle_qa_question', {puzzleId: puzzle.puzzleId, questionId: open_question_id}) }}" data-turbo-frame="_top">{{ 'puzzle_qa.open_your_question'|trans }}</a>
-            {% endif %}
+    {% if error is not null and not text_wrong %}
+        <div class="mb-3" role="alert">
+            {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: error|trans({'%max%': max_length}), puzzle_id: puzzle.puzzleId, open_question_id: open_question_id} only %}
+                {% block actions %}
+                    {%- if open_question_id is not null -%}
+                        <a class="notice-link" href="{{ path('puzzle_qa_question', {puzzleId: puzzle_id, questionId: open_question_id}) }}" data-turbo-frame="_top">{{ 'puzzle_qa.open_your_question'|trans }}</a>
+                    {%- endif -%}
+                {% endblock %}
+            {% endembed %}
         </div>
     {% endif %}
-    <label class="form-label" for="qa-form-text">{{ field_label }}</label>
-    <textarea class="form-control qa-field" id="qa-form-text" name="text" rows="4" maxlength="{{ max_length }}" autofocus
-              aria-describedby="qa-form-counter qa-form-lines"
+    {{ include('form/_label.html.twig', {words: field_label, for: 'qa-form-text'}, with_context: false) }}
+    <textarea class="form-control qa-field{{ text_wrong ? ' is-invalid' }}" id="qa-form-text" name="text" rows="4" maxlength="{{ max_length }}" autofocus
+              aria-describedby="{{ text_wrong ? 'qa-form-error ' }}qa-form-counter qa-form-lines"{% if text_wrong %} aria-invalid="true"{% endif %}
               data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#input keydown->puzzle-qa-form#keydown">{{ text }}</textarea>
+    {% if text_wrong %}
+        {{ include('form/_error.html.twig', {words: error|trans({'%max%': max_length}), id: 'qa-form-error', attributes: {role: 'alert'}}, with_context: false) }}
+    {% endif %}
+    <div class="qa-counter" id="qa-form-counter" data-puzzle-qa-form-target="counter" aria-live="polite"></div>
     {% if kind != 'answer' %}
         <div class="qa-form-language">
-            <label class="form-label mb-0" for="qa-form-language">{{ 'puzzle_qa.form.written_in'|trans }}</label>
-            <select class="form-select form-select-sm" id="qa-form-language" name="language">
+            {{ include('form/_label.html.twig', {words: 'puzzle_qa.form.written_in'|trans, for: 'qa-form-language', class: 'mb-0'}, with_context: false) }}
+            <select class="form-select" id="qa-form-language" name="language">
                 {% for code in languages %}
                     <option value="{{ code }}"{% if code == language %} selected{% endif %}>{{ code|language_name(app.request.locale)|capitalize }}</option>
                 {% endfor %}
             </select>
         </div>
     {% endif %}
-    <div class="qa-composer-foot">
-        <span class="qa-counter" id="qa-form-counter" data-puzzle-qa-form-target="counter" aria-live="polite"></span>
-        <button type="submit" class="btn btn-primary">{{ (is_edit ? 'puzzle_qa.form.save' : 'puzzle_qa.form.submit.' ~ kind)|trans }}</button>
-    </div>
+    {{ include('form/_end.html.twig', {main: (is_edit ? 'puzzle_qa.form.save' : 'puzzle_qa.form.submit.' ~ kind)|trans, class: 'mb-3'}, with_context: false) }}
     <div id="qa-form-lines">
         {% if kind == 'question' and not is_edit %}<p class="qa-muted mb-1">{{ 'puzzle_qa.routing_line'|trans }}</p>{% endif %}
         {#- Who reads it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): a public writer's words

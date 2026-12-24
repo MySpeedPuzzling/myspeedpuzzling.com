@@ -162,12 +162,12 @@ $lb-tints: (
 }
 
 .lb-avatar-private {
-    background: #eceef2;
+    background: $shape-bar;
     color: #8a909c;
 }
 
 .lb-tint-guest {
-    background: #eceef2;
+    background: $shape-bar;
     color: #6c727f;
 }
 
@@ -539,7 +539,7 @@ a.lb-event-link:focus-visible {
 .lb-table,
 .ps-table {
     > tbody > tr:nth-of-type(even):not(.table-active-player) > * {
-        background-color: #f9fafb;
+        background-color: $gray-100;
     }
 }
 
@@ -871,7 +871,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 }
 
 .lb-rank-podium-2 {
-    background: #e2e5ea;
+    background: $progress-track;
     color: #383d45;
 }
 
@@ -913,7 +913,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     column-gap: 4px;
     max-width: 100%;
     padding: 1px 8px;
-    border: 1px solid var(--#{$prefix}border-color, #dee2e6);
+    border: 1px solid var(--#{$prefix}border-color, $gray-300);
     // Not a full pill: on a phone a chip may take two lines
     border-radius: .75rem;
     background: var(--#{$prefix}body-bg, #fff);

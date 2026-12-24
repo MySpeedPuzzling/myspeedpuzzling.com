@@ -2,8 +2,8 @@
 // Mobile first: icon left, text right, the faces + button wrap under the text. Variants: highlighted right after
 // "I'm going" (F2) and the dashed empty card a seller gets when nothing is on the way yet.
 
-$event-offers-border: #e3e6ec;
-$event-offers-bg: #fcfcfe;
+$event-offers-border: $gray-300;
+$event-offers-bg: $white;
 $event-offers-coral-soft: mix($primary, $white, 12%);
 $event-offers-highlight-bg: mix($primary, $white, 6%);
 $event-offers-highlight-border: mix($primary, $white, 40%);

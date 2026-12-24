@@ -8,7 +8,7 @@ $cmp-a: #fe4042;
 $cmp-b: $accent;
 $cmp-text: #111;
 $cmp-muted: #5b616d;
-$cmp-line: #eceef2;
+$cmp-line: $gray-300;
 $cmp-self-tint: rgba($primary, .08);
 $cmp-b-tint: #eef0fb;
 
@@ -74,7 +74,7 @@ $cmp-b-tint: #eef0fb;
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: #eef0f4;
+        background: $gray-200;
         color: #4b5160;
         font-size: .9375rem;
 
@@ -409,7 +409,7 @@ $cmp-bleed: 1rem;
     }
 
     &__bar-tie {
-        background: #c3c8d1;
+        background: $edge;
     }
 
     // "3 ties" - the grey of the bar, so the three numbers visibly add up to the puzzles both solved
@@ -423,7 +423,7 @@ $cmp-bleed: 1rem;
         height: 8px;
         margin-right: .25rem;
         border-radius: 4px;
-        background: #c3c8d1;
+        background: $edge;
         vertical-align: 1px;
     }
 
@@ -561,7 +561,7 @@ $cmp-bleed: 1rem;
 .cmp-tabs {
     display: flex;
     margin-top: .75rem;
-    border-bottom: 1px solid #e3e6ec;
+    border-bottom: 1px solid $gray-300;
 }
 
 .cmp-tab {

@@ -637,7 +637,7 @@
 
   path {
     fill: none;
-    stroke: #c6cfda;
+    stroke: $edge;
     stroke-dasharray: 0 10;
     stroke-linecap: round;
     stroke-width: 8.2;
@@ -687,7 +687,7 @@
     width: .5rem;
     height: .5rem;
     border-radius: 50%;
-    background: #c6cfda;
+    background: $edge;
   }
 }
 
@@ -705,14 +705,14 @@
     position: relative;
     width: .9375rem;
     height: .9375rem;
-    border: 1.5px dashed #c6cfda;
+    border: 1.5px dashed $edge;
     border-radius: 50%;
     font-style: normal;
   }
 
   .is-taken {
     border: 0;
-    background: #c6cfda;
+    background: $edge;
   }
 
   .is-own {
@@ -779,7 +779,7 @@
     border-radius: 4px;
   }
 
-  i { background: #d5dce4; }
+  i { background: $gray-400; }
 
   @media (min-width: 992px) { height: 1.25rem; }
 }
@@ -843,7 +843,7 @@
   width: 100%;
 
   .is-placed { fill: $primary; }
-  .is-open { fill: #dde3ea; }
+  .is-open { fill: $gray-400; }
 }
 
 .rp-people-title {
@@ -1148,7 +1148,7 @@
     left: -.375rem;
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(90deg, #e1e7ed, #c3ccd7);
+    background: linear-gradient(90deg, $gray-300, $edge);
     content: "";
   }
 
@@ -1180,7 +1180,7 @@
   i {
     flex: 1;
     border-radius: 3px;
-    background: #e1e7ed;
+    background: $gray-300;
   }
 
   .is-done { background: tint-color($primary, 50%); }

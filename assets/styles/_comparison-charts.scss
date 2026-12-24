@@ -8,7 +8,7 @@ $cmp-b: #4e54c8;
 $cmp-ink: #111;
 $cmp-ink-body: #4b566b;
 $cmp-ink-muted: #5b616d;
-$cmp-divider: #eceef2;
+$cmp-divider: $gray-300;
 
 // Charts
 
@@ -202,7 +202,7 @@ $cmp-divider: #eceef2;
 }
 
 .cmp-tier-h2h-tie {
-    background: #c3c8d1;
+    background: $edge;
 }
 
 .cmp-tier-h2h-none {
@@ -258,7 +258,7 @@ $cmp-divider: #eceef2;
 }
 
 .cmp-matrix-none {
-    background: #fafbfc;
+    background: $gray-100;
 }
 
 // ComparisonChartsFactory::RAMP; white text only on the two darkest steps

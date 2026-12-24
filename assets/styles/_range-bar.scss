@@ -56,11 +56,11 @@ $rb-mint-text: #116b48;
         }
 
         &--within {
-            background: #d9e0ea;
+            background: $gray-400;
         }
 
         &--long {
-            background: #eceff5;
+            background: $shape-bar;
         }
 
         &--before {

@@ -22,7 +22,7 @@
     align-self: flex-start;
     margin-top: .75rem;
     padding: .375rem .75rem;
-    border: 1px solid #c9d0db;
+    border: 1px solid $edge;
     border-radius: .5rem;
     background: #f3f5f9;
     color: #4b566b;
@@ -39,12 +39,12 @@
     &:hover,
     &:focus-visible {
       border-color: #9aa5b8;
-      background: #e8ecf2;
+      background: $shape-bar;
       color: #373f50;
     }
 
     &:active {
-      background: #dde2ea;
+      background: $progress-track;
     }
   }
 

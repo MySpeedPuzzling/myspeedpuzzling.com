@@ -5,7 +5,7 @@
 
 $pfg-ink: #2b3245;
 $pfg-soft-ink: #5b6478;
-$pfg-line: #e3e6ec;
+$pfg-line: $gray-300;
 $pfg-coral-ink: #d63c42;
 $pfg-coral-wash: mix($primary, $white, 9%);
 $pfg-coral-line: mix($primary, $white, 28%);
@@ -25,7 +25,7 @@ $pfg-coral-line: mix($primary, $white, 28%);
     border-radius: 1rem;
     background:
         radial-gradient(110% 130% at 0% 0%, rgba($primary, .16) 0%, rgba($primary, 0) 58%),
-        linear-gradient(135deg, $pfg-coral-wash 0%, mix($primary, $white, 4%) 55%, #fdfcff 100%);
+        linear-gradient(135deg, $pfg-coral-wash 0%, mix($primary, $white, 4%) 55%, $white 100%);
 
     @include media-breakpoint-up(md) {
         margin: 0 0 2rem;

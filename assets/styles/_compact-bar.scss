@@ -25,7 +25,7 @@
     // Under the site header (.sticky-top, $zindex-sticky 1020) and its dropdowns, over the page's content
     z-index: $zindex-sticky - 10;
     background: #fff;
-    border-bottom: 1px solid #eceef2;
+    border-bottom: 1px solid $gray-300;
     box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
     transform: translateY(-110%);
     opacity: 0;

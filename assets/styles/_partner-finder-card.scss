@@ -6,11 +6,11 @@
 // "I'm going": a touch warmer, a coral rail), plain (browse), .pf-card-listed (one status line).
 // Imported after _event-parts.scss: its $ev-* tokens are the page's - coral text is $ev-coral-ink (5.2:1 on white).
 
-$pf-card-border: #e3e6ec;
-$pf-card-bg: #fcfcfe;
+$pf-card-border: $gray-300;
+$pf-card-bg: $white;
 $pf-card-accent-border: mix($primary, $white, 28%);
 $pf-card-accent-from: mix($primary, $white, 9%);
-$pf-card-accent-to: #fdfcff;
+$pf-card-accent-to: $white;
 $pf-card-face: 28px;
 
 // ---- The card ------------------------------------------------------------------------------------------------------

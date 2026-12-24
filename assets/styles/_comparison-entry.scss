@@ -26,7 +26,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     display: flex;
     align-items: center;
     height: $comparison-launcher-height;
-    border: 1px solid #e3e6ec;
+    border: 1px solid $gray-300;
     border-radius: 999px;
     background: #fff;
     box-shadow: 0 .5rem 1.5rem rgba(#373f50, .18), 0 1px 3px rgba(#373f50, .12);
@@ -152,7 +152,7 @@ $comparison-launcher-hit: 48px;
         left: 0;
         top: 25%;
         bottom: 25%;
-        border-left: 1px solid #e3e6ec;
+        border-left: 1px solid $gray-300;
     }
 
     &::after {
@@ -254,7 +254,7 @@ $comparison-launcher-hit: 48px;
 .comparison-launcher-face-icon {
     align-items: center;
     justify-content: center;
-    background: #eceef2;
+    background: $shape-bar;
     color: #6c727f;
     font-size: .75rem;
 }

@@ -3,7 +3,7 @@
 // 14 px name in #111, 12 px #CODE in $lb-secondary - but a name wraps instead of being cut: it is all the row has to say.
 // Never scrolls sideways, 320 px included.
 
-$fp-divider: #eceef2;
+$fp-divider: $gray-300;
 
 // The quiet line stands right under the header's tabs
 .fp-status {
@@ -27,7 +27,7 @@ $fp-divider: #eceef2;
     min-width: 1.5rem;
     padding: 1px 7px;
     border-radius: 999px;
-    background: #eef0f4;
+    background: $gray-200;
     color: #4b5160;
     font-size: .75rem;
     font-weight: 500;
@@ -64,7 +64,7 @@ $fp-divider: #eceef2;
 
     &:hover,
     &:focus-visible {
-        background: #f9fafb;
+        background: $gray-100;
         color: #111;
 
         .fp-name {

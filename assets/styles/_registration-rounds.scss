@@ -22,7 +22,7 @@
     flex: none;
     min-height: 2.75rem;
     padding: .375rem 1rem;
-    border: 1px solid #dee2e6;
+    border: 1px solid $gray-300;
     border-radius: 2rem;
     background: #fff;
     color: #4b566b;
@@ -77,7 +77,7 @@
     min-height: 4rem;
     margin: 0;
     padding: .5rem 1rem;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
     cursor: pointer;
 
     &[hidden] {
@@ -231,7 +231,7 @@
     flex: 1 0 100%;
     margin: 0;
     padding-bottom: .75rem;
-    border-bottom: 1px solid #eceef2;
+    border-bottom: 1px solid $gray-300;
     line-height: 1.4;
 
     &[hidden] {
@@ -258,7 +258,7 @@
     gap: .25rem .75rem;
     align-items: center;
     padding: .625rem 0;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     &:first-child {
         border-top: 0;
@@ -315,7 +315,7 @@
 }
 
 .rr-setting-month {
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     > summary {
         display: flex;
@@ -432,7 +432,7 @@
     align-items: center;
     gap: .25rem .5rem;
     padding: .375rem 0;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid $gray-300;
 
     &:first-child {
         border-top: 0;

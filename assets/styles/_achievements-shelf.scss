@@ -235,7 +235,7 @@ $shelf-press: scale(.97);
 
     &:hover,
     &:focus-visible {
-        border-color: #c4ccd6;
+        border-color: $edge;
         box-shadow: 0 2px 4px rgba(43, 52, 69, .08), 0 8px 20px rgba(43, 52, 69, .08);
         color: inherit;
     }
@@ -302,7 +302,7 @@ $shelf-press: scale(.97);
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: #dfe4ec;
+        background: $progress-track;
 
         &.is-held {
             background: $shelf-ink;

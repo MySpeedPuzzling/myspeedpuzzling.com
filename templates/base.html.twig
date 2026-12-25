@@ -577,11 +577,11 @@
              data-controller="dynamic-modal">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
-                    {# Shown by dynamic_modal_controller.js when a response takes longer than 150 ms #}
-                    <div class="dynamic-modal-loading" data-dynamic-modal-target="loading" hidden>
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">{{ 'loading'|trans }}</span>
-                        </div>
+                    {# Shown by dynamic_modal_controller.js when a response takes longer than 300 ms: grey shapes of a window, or of a question where the button says it opens one #}
+                    <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="{{ 'forms.close'|trans }}"></button>
+                        {% set window_shapes %}<i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i>{% endset %}
+                        {{ include('_loading.html.twig', {shapes: window_shapes, again: 'dynamic-modal#retry'}, with_context = false) }}
                     </div>
                     {# Shown by dynamic_modal_controller.js when the content could not be loaded (network error) #}
                     <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>

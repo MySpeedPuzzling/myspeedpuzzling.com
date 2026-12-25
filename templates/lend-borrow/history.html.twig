@@ -1,5 +1,10 @@
 {% extends 'base.html.twig' %}
 
+{#
+    What the player lent and borrowed, newest first, the player's own page (LendBorrowHistoryController). What happened is rows
+    that say it as a sentence below 992 px, a calm table from there; both are rendered, CSS shows one.
+#}
+
 {% block title %}{{ 'lend_borrow.history.title'|trans }}{% endblock %}
 
 {% block content %}
@@ -12,101 +17,61 @@
     {% if items is empty %}
         {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.lend_history'|trans}, with_context = false) }}
     {% else %}
-        <div class="card table-bleed">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
+        {# Whose puzzle it is needs a column only when some are somebody else's #}
+        {% set with_owner = items|filter(item => item.hasForeignOwner(player.playerId)) is not empty %}
+        <div class="small-table-card d-none d-lg-block" data-testid="history-table">
+            <table class="small-table small-table-words history-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'lend_borrow.history.puzzle'|trans }}</th>
+                        <th scope="col">{{ 'lend_borrow.history.type'|trans }}</th>
+                        <th scope="col">{{ 'lend_borrow.history.from'|trans }}</th>
+                        <th scope="col">{{ 'lend_borrow.history.to'|trans }}</th>
+                        {% if with_owner %}<th scope="col">{{ 'lend_borrow.history.owner'|trans }}</th>{% endif %}
+                        <th scope="col">{{ 'lend_borrow.history.date'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
                         <tr>
-                            <th>{{ 'lend_borrow.history.puzzle'|trans }}</th>
-                            <th>{{ 'lend_borrow.history.type'|trans }}</th>
-                            <th>{{ 'lend_borrow.history.from'|trans }}</th>
-                            <th>{{ 'lend_borrow.history.to'|trans }}</th>
-                            <th>{{ 'lend_borrow.history.owner'|trans }}</th>
-                            <th>{{ 'lend_borrow.history.date'|trans }}</th>
+                            <th scope="row">
+                                {{ include('_history_puzzle.html.twig', {item: item, position: loop.index}, with_context = false) }}
+                            </th>
+                            <td>{{ ('lend_borrow.history.type_' ~ item.transferType.value)|trans }}</td>
+                            {% for person in with_owner ? [item.giver, item.receiver, item.owner] : [item.giver, item.receiver] %}
+                                <td>
+                                    {%- if person is not null -%}
+                                        {{ include('_history_person.html.twig', {person: person, viewer_id: player.playerId}, with_context = false) }}
+                                    {%- else -%}
+                                        <span class="text-muted">–</span>
+                                    {%- endif -%}
+                                </td>
+                            {% endfor %}
+                            <td>{{ include('_history_when.html.twig', {at: item.transferredAt}, with_context = false) }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in items %}
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        {% if item.image %}
-                                            {{ lazy_puzzle_image(
-                                                item.image,
-                                                'puzzle_small',
-                                                item.puzzleName,
-                                                loop.index,
-                                                40,
-                                                'rounded me-2',
-                                                null,
-                                                item.imageRatio
-                                            ) }}
-                                        {% endif %}
-                                        <div>
-                                            {% if item.puzzleId %}
-                                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">
-                                                    {{ item.puzzleName }}
-                                                </a>
-                                            {% else %}
-                                                <span class="text-muted">{{ 'lend_borrow.history.puzzle_deleted'|trans }}</span>
-                                            {% endif %}
-                                            {% if item.piecesCount %}
-                                                <br>
-                                                <small class="text-muted">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    {% if item.transferType.value == 'initial_lend' %}
-                                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.history.type_initial_lend'|trans}, with_context = false) }}
-                                    {% elseif item.transferType.value == 'pass' %}
-                                        {{ include('_label.html.twig', {icon: 'bi-arrow-right', label: 'lend_borrow.history.type_pass'|trans}, with_context = false) }}
-                                    {% elseif item.transferType.value == 'return' %}
-                                        {{ include('_label.html.twig', {icon: 'bi-arrow-return-left', label: 'lend_borrow.history.type_return'|trans}, with_context = false) }}
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if item.fromPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.fromPlayerId}) }}"{{ player_card(item.fromPlayerId, hidden: item.fromPlayerIsPrivate) }}>
-                                            {{ item.fromPlayerName }}
-                                        </a>
-                                    {% elseif item.fromPlayerName %}
-                                        {{ item.fromPlayerName }}
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if item.toPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.toPlayerId}) }}"{{ player_card(item.toPlayerId, hidden: item.toPlayerIsPrivate) }}>
-                                            {{ item.toPlayerName }}
-                                        </a>
-                                    {% elseif item.toPlayerName %}
-                                        {{ item.toPlayerName }}
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if item.ownerPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.ownerPlayerId}) }}"{{ player_card(item.ownerPlayerId, hidden: item.ownerPlayerIsPrivate) }}>
-                                            {{ item.ownerPlayerName }}
-                                        </a>
-                                    {% elseif item.ownerPlayerName %}
-                                        {{ item.ownerPlayerName }}
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {{ item.transferredAt|format_datetime('short', 'short') }}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
+
+        <ul class="result-rows result-rows-small history-rows list-unstyled d-lg-none mb-0" data-testid="history-rows">
+            {% for item in items %}
+                {% set sentence = item.sentenceFor(player.playerId) %}
+                {% set what -%}
+                    {%- if sentence is null -%}
+                        {{ ('lend_borrow.history.type_' ~ item.transferType.value)|trans }}
+                    {%- else -%}
+                        {#- The names are links of _history_person.html.twig, escaped there -#}
+                        {{ ('lend_borrow.history.sentence.' ~ sentence)|trans({
+                            '%from%': item.giver is not null ? include('_history_person.html.twig', {person: item.giver, viewer_id: player.playerId, inline: true}, with_context = false) : '',
+                            '%to%': item.receiver is not null ? include('_history_person.html.twig', {person: item.receiver, viewer_id: player.playerId, inline: true}, with_context = false) : '',
+                        })|raw }}
+                    {%- endif -%}
+                {%- endset %}
+                {# Lent, borrowed and returned name the owner already; handed on between borrowers it is said #}
+                {% set owner = item.transferType.value == 'pass' and item.hasForeignOwner(player.playerId) ? item.owner : null %}
+                {{ include('_history_row.html.twig', {item: item, at: item.transferredAt, what: what, facts: owner is not null ? ['lend_borrow.history.owner_is'|trans({'%name%': owner.name})] : [], position: loop.index}, with_context = false) }}
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endblock %}

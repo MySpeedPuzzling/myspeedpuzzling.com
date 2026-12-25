@@ -3962,6 +3962,7 @@ badges:
     "title": "売却・交換済み履歴"
     "type": "タイプ"
     "unknown_buyer": "不明"
+    "price_is": "価格：%price%"
   "listing_type":
     "both": "売却または交換"
     "sell": "売却"
@@ -4108,6 +4109,16 @@ badges:
     "type_initial_lend": "貸出"
     "type_pass": "受け渡し"
     "type_return": "返却"
+    "owner_is": "所有者：%name%"
+    "you": "あなた"
+    "sentence":
+      "borrowed": "%from%さんから借用"
+      "lent": "%to%さんに貸出"
+      "passed": "%from%さんから%to%さんへ受け渡し"
+      "passed_by_you": "%to%さんへ受け渡し"
+      "passed_to_you": "%from%さんから受け取り"
+      "returned": "%from%さんから返却"
+      "returned_by_you": "%to%さんへ返却"
   "lend":
     "button": "プレイヤーに貸す"
     "description": "このパズルを別のプレイヤーに貸し出します。相手はさらに他の人に渡したり、あなたに返却したりできます。"

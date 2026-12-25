@@ -30,6 +30,19 @@
 }
 
 // A line that picks the person
+// A cell of a table: the table brings the room, the name is one of several in its row
+.player-line--cell {
+    display: inline-flex;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+
+    .lb-avatar {
+        width: 28px;
+        height: 28px;
+    }
+}
+
 button.player-line {
     width: 100%;
     border: 0;

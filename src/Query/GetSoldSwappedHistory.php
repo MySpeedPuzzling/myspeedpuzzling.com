@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\HistoryPerson;
 use SpeedPuzzling\Web\Results\SoldSwappedItemOverview;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ListingType;
@@ -43,6 +44,8 @@ SELECT
     bp.id as buyer_player_id,
     bp.name as buyer_player_name,
     bp.code as buyer_player_code,
+    CASE WHEN {$buyerIsPrivate} THEN NULL ELSE bp.country END as buyer_player_country,
+    CASE WHEN {$buyerIsPrivate} THEN NULL ELSE bp.avatar END as buyer_player_avatar,
     COALESCE({$buyerIsPrivate}, false) as buyer_player_is_private
 FROM sold_swapped_item ssi
 JOIN puzzle p ON ssi.puzzle_id = p.id
@@ -73,6 +76,8 @@ SQL;
              *     buyer_player_id: string|null,
              *     buyer_player_name: string|null,
              *     buyer_player_code: string|null,
+             *     buyer_player_country: string|null,
+             *     buyer_player_avatar: string|null,
              *     buyer_player_is_private: bool,
              * } $row
              */
@@ -88,11 +93,15 @@ SQL;
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 listingType: ListingType::from($row['listing_type']),
                 price: $row['price'] !== null ? (float) $row['price'] : null,
-                buyerPlayerId: $row['buyer_player_id'],
-                buyerPlayerName: $row['buyer_player_name'],
-                buyerPlayerCode: $row['buyer_player_code'],
-                buyerPlayerIsPrivate: $row['buyer_player_is_private'],
-                buyerName: $row['buyer_name'],
+                buyer: HistoryPerson::of(
+                    playerId: $row['buyer_player_id'],
+                    playerName: $row['buyer_player_name'],
+                    playerCode: $row['buyer_player_code'],
+                    playerCountry: $row['buyer_player_country'],
+                    playerAvatar: $row['buyer_player_avatar'],
+                    isPrivate: $row['buyer_player_is_private'],
+                    typedName: $row['buyer_name'] !== '' ? $row['buyer_name'] : null,
+                ),
                 soldAt: new DateTimeImmutable($row['sold_at']),
             );
         }, $data);

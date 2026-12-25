@@ -1207,6 +1207,32 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         return $id;
     }
 
+    /**
+     * The lending and the sold history: somebody without an account is the name the player typed, in the table and inside the
+     * sentence of a row (a translation printed raw around the names)
+     */
+    public function testTheNamesInTheHistories(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $me = PlayerFixture::PLAYER_WITH_FAVORITES;
+        $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'pass', 'from_player_name' => 'From ' . self::PAYLOAD, 'to_player_name' => 'To ' . self::PAYLOAD, 'owner_player_id' => $me, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+        $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'pass', 'from_player_name' => 'Noah', 'to_player_id' => $me, 'owner_name' => 'Owner ' . self::PAYLOAD, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+        $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => 'sell', 'sold_at' => TestClock::sqlParameter(), 'seller_id' => $me, 'buyer_name' => 'Buyer ' . self::PAYLOAD, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+        TestingLogin::asPlayer($browser, $me);
+
+        foreach (['/en/lend-borrow-history/' => ['From', 'To', 'Owner'], '/en/sold-swapped-history/' => ['Buyer']] as $url => $people) {
+            $rows = $browser->request('GET', $url . $me)->filter('[data-testid="history-rows"]')->html();
+            $html = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($html, $url);
+
+            foreach ($people as $who) {
+                self::assertSame(2, substr_count($html, $who . ' ' . self::ESCAPED), "{$url}: {$who} in the table and in the row");
+                self::assertStringContainsString($who . ' &lt;img', $rows);
+            }
+        }
+    }
+
     private function assertEscaped(string $html, string $surface): void
     {
         self::assertStringContainsString(self::ESCAPED, $html, "$surface does not print the typed text at all - it is no canary.");

@@ -4062,6 +4062,16 @@ recap_progress:
     "type_initial_lend": "Půjčeno"
     "type_pass": "Předáno"
     "type_return": "Vráceno"
+    "owner_is": "Vlastník: %name%"
+    "you": "Ty"
+    "sentence":
+      "borrowed": "Vypůjčeno od %from%"
+      "lent": "Půjčeno: %to%"
+      "passed": "%from% předal(a) dál: %to%"
+      "passed_by_you": "Předáno dál: %to%"
+      "passed_to_you": "%from% ti předal(a)"
+      "returned": "Vráceno od %from%"
+      "returned_by_you": "Vráceno vlastníkovi: %to%"
 "wish_list":
   "meta":
     "title": "Seznam přání"
@@ -4194,6 +4204,7 @@ recap_progress:
     "buyer": "Kupec"
     "type": "Typ"
     "unknown_buyer": "Neznámý"
+    "price_is": "Cena: %price%"
   "flash":
     "added": "Puzzle bylo přidáno na tvůj seznam k prodeji/výměně."
     "removed": "Puzzle bylo odebráno z tvého seznamu k prodeji/výměně."

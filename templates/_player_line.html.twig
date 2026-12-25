@@ -10,6 +10,8 @@
                 playerAvatar and isPrivate = a private profile hidden from the viewer, listed by code only - or without
                 any code or id where the page must not have them (`link_hidden` is false then)
       - link_hidden (bool, optional, default true): false = a hidden player's line leads nowhere
+      - name (string, optional): these words in place of the name and #CODE - "You", or the name of a private player on a list
+        between two people who know each other (lending, sales): it stays named, the face is the hat all the same
       - star (bool, optional): a star before the name when the viewer has the player in favorites
       - note (markup, optional): one more line under the code
       - hidden_testid (string, optional): data-testid of a hidden player's name
@@ -17,7 +19,8 @@
       - button (map, optional): the line picks the person instead of leading to the profile - a button with these attributes
 #}
 {%- set hidden = player.isPrivate -%}
-{%- set name = hidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.playerCode) -%}
+{%- set given_name = name ?? null -%}
+{%- set name = given_name is not null ? given_name : hidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.playerCode) -%}
 {%- set country = hidden ? null : (player.playerCountry ?? null) -%}
 {%- set button = button ?? null -%}
 {%- set linked = button is null and (not hidden or (link_hidden ?? true)) -%}
@@ -33,14 +36,14 @@
         hidden: hidden,
     }, with_context = false) -}}
     <span class="player-line__text">
-        <span class="player-line__name{{ hidden ? ' player-line__name--hidden' }}"{% if hidden and (hidden_testid ?? '') != '' %} data-testid="{{ hidden_testid }}"{% endif %}>
+        <span class="player-line__name{{ hidden and given_name is null ? ' player-line__name--hidden' }}"{% if hidden and (hidden_testid ?? '') != '' %} data-testid="{{ hidden_testid }}"{% endif %}>
             {%- if in_favorites -%}
                 {{ own_icon('fav', 'on', 'bi me-1') }}
                 <span class="visually-hidden">{{ 'favorite_puzzlers.followers.in_your_favorites'|trans }}:</span>
             {%- endif -%}
             {{- name -}}
         </span>
-        {%- if player.playerCode is not null and (hidden or player.playerName is not null) %} <span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endif -%}
+        {%- if given_name is null and player.playerCode is not null and (hidden or player.playerName is not null) %} <span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endif -%}
         {%- if (note ?? '') != '' %} {{ note }}{% endif -%}
     </span>
 </{{ tag }}>

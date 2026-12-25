@@ -1,0 +1,20 @@
+{#
+    The puzzle in the table of a history (lend-borrow/history, sell-swap/history): picture, name, pieces. The puzzle of a loan may
+    be gone from the catalogue, then it has neither name nor link.
+
+      item      puzzleId, puzzleName, piecesCount, manufacturerName, image, imageRatio
+      position  int: the first pictures of a page load at once
+#}
+<div class="history-puzzle">
+    {% if item.puzzleId is not null %}
+        {{ lazy_puzzle_image(item.image, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (item.manufacturerName is not null ? item.manufacturerName ~ ' ') ~ item.puzzleName}), position, 40, 'rounded-1 flex-shrink-0', null, item.imageRatio) }}
+    {% endif %}
+    <div>
+        {% if item.puzzleId is not null %}
+            <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
+            <div class="history-small">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</div>
+        {% else %}
+            <span class="text-muted">{{ 'lend_borrow.history.puzzle_deleted'|trans }}</span>
+        {% endif %}
+    </div>
+</div>

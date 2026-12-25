@@ -883,6 +883,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
         $event = CompetitionFixture::COMPETITION_WJPC_2024;
+        $database->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg' WHERE id = :owner", ['owner' => self::OWNER]);
         $database->executeStatement("INSERT INTO sell_swap_list_item (id, listing_type, condition, added_at, player_id, puzzle_id) VALUES (:id, 'swap', 'like_new', " . TestClock::SQL_NOW . ', :owner, :puzzle) ON CONFLICT DO NOTHING', ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_9000]);
         $database->insert('competition_referee', ['id' => Uuid::uuid7()->toString(), 'added_at' => TestClock::sqlParameter(), 'competition_id' => $event, 'player_id' => self::OWNER]);
 
@@ -908,6 +909,16 @@ final class PrivateProfileCanaryTest extends WebTestCase
                     self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content, $url);
                 } else {
                     self::assertStringNotContainsString(self::HER_CARD, $content, "{$url}: {$who} gets a card that opens for nobody but her friends.");
+                }
+
+                if (str_contains($url, '-history/')) {
+                    // The histories draw a face and a flag: hers for the friend, the hat for the others
+                    $her = $browser->getCrawler()->filter('.history-table a.player-line[href$="' . self::OWNER . '"]');
+                    self::assertCount(1, $her, $url);
+                    self::assertCount($who === 'friend' ? 0 : 1, $her->filter('.lb-avatar-private'), "{$url}: {$who}");
+                    self::assertCount($who === 'friend' ? 1 : 0, $her->filter('img'), "{$url}: {$who}");
+                    self::assertCount($who === 'friend' ? 1 : 0, $her->filter('.fi'), "{$url}: {$who}");
+                    self::assertSame($who === 'friend', str_contains($content, 'portrait-of-jane-canary'), "{$url}: {$who}");
                 }
             }
         }

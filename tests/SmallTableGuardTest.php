@@ -22,8 +22,6 @@ final class SmallTableGuardTest extends TestCase
         'components/MspRatingLadder.html.twig' => 2,
         'league/_tables.html.twig' => 2,
         'league/_week_ranking.html.twig' => 2,
-        'lend-borrow/history.html.twig' => 1,
-        'sell-swap/history.html.twig' => 1,
         'standing/_public_stages.html.twig' => 1,
         'standing/_public_table.html.twig' => 2,
         'standing/_stages_table.html.twig' => 2,

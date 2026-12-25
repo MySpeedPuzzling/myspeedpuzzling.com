@@ -373,6 +373,38 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
+// Personal info (player_profile/_info.html.twig): "About" of the event pages (.ev-side-facts), as wide as one can read
+.player-info {
+    margin-top: 1rem;
+
+    .ev-side-facts {
+        max-width: 40rem;
+    }
+
+    dd.player-info-long {
+        margin-bottom: .375rem;
+    }
+
+    // What they wrote about themselves: under its name on a phone, beside it is a column of single words
+    @media (max-width: 575.98px) {
+        .player-info-long {
+            grid-column: 1 / -1;
+        }
+
+        dt.player-info-long {
+            margin-bottom: -.25rem;
+        }
+    }
+}
+
+.player-info-add {
+    margin: 0;
+
+    .ev-side-facts + & {
+        margin-top: .75rem;
+    }
+}
+
 // The skill tier and the MSP Rating (player_profile/_standing_card.html.twig): side by side from 768 px, like the two charts
 // under them; the rating alone takes the whole width
 .profile-standing-cards {

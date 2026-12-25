@@ -151,89 +151,47 @@
             </div>
         {% endif %}{% if is_own_profile or profile_galleries is not empty %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: is_own_profile}, with_context = false) }}{% endif %}
 
-        {# The same page shown in another way: Bootstrap's own tabs switch the panels, kept_tab_controller.js keeps the open
-           one for Back #}
-        {{ include('_seg_switch.html.twig', {
-            role: 'tablist',
-            class: 'mt-4',
-            attributes: {'data-controller': 'kept-tab', 'data-action': 'show.bs.tab->kept-tab#keep'},
-            chosen: {class: ['active'], 'aria-selected': 'true'},
-            other: {'aria-selected': 'false'},
-            options: {'recent-activity': 'profile.recent_activity', info: 'profile.personal_info'}|map((label, pane) => {
-                label: label|trans,
-                selected: pane == 'recent-activity',
-                attributes: {id: pane ~ '-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#' ~ pane, 'aria-controls': pane},
-            }),
-        }, with_context = false) }}
+        {# What the player filled in; a value of spaces only is none #}
+        {% set info_facts = {
+            bio: player.bio|default('')|trim is not empty,
+            city: player.city|default('')|trim is not empty,
+            country: player.countryCode is not null,
+            facebook: player.facebook|default('')|trim is not empty,
+            instagram: player.instagram|default('')|trim is not empty,
+            twitch: player.twitch|default('')|trim is not empty,
+        }|filter(filled => filled) %}
+        {% if is_own_profile or info_facts is not empty %}
+            {# The same page shown in another way: Bootstrap's own tabs switch the panels, kept_tab_controller.js keeps the
+               open one for Back #}
+            {{ include('_seg_switch.html.twig', {
+                role: 'tablist',
+                class: 'mt-4',
+                attributes: {'data-controller': 'kept-tab', 'data-action': 'show.bs.tab->kept-tab#keep'},
+                chosen: {class: ['active'], 'aria-selected': 'true'},
+                other: {'aria-selected': 'false'},
+                options: {'recent-activity': 'profile.recent_activity', info: 'profile.personal_info'}|map((label, pane) => {
+                    label: label|trans,
+                    selected: pane == 'recent-activity',
+                    attributes: {id: pane ~ '-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#' ~ pane, 'aria-controls': pane},
+                }),
+            }, with_context = false) }}
 
-        <div class="tab-content">
-            <div class="tab-pane fade show active" id="recent-activity" role="tabpanel" aria-labelledby="recent-activity-tab">
-                <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
-            </div>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="recent-activity" role="tabpanel" aria-labelledby="recent-activity-tab">
+                    <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
+                </div>
 
-            <div class="tab-pane fade" id="info" role="tabpanel" aria-labelledby="info-tab">
-                <div class="card border-0 p-3 mt-3">
-                    <div class="row">
-                        <div class="col-sm">
-                            <p>
-                                <b>{{ 'profile.about_me'|trans }}</b><br>
-                                {% if player.bio is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    {{ player.bio|nl2br }}
-                                {% endif %}<br>
-                            </p>
-                        </div>
-
-                        <div class="col-sm">
-                            <p>
-                                <b>{{ 'profile.location'|trans }}</b><br>
-                                {% if player.city is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    {{ player.city }}
-                                {% endif %}
-                            </p>
-
-                            <p>
-                                <b>{{ 'profile.nationality'|trans }}</b><br>
-                                {% if player.countryCode is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    {{ player.countryCode.localizedName(app.request.locale) }}
-                                    <span class="shadow-custom fi fi-{{ player.countryCode.name }}"></span>
-                                {% endif %}
-                            </p>
-
-                            <p>
-                                <b>Facebook</b><br>
-                                {% if player.facebook is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    {{ player.facebook|facebook }}
-                                {% endif %}<br>
-                            </p>
-
-                            <p>
-                                <b>Instagram</b><br>
-                                {% if player.instagram is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    {{ player.instagram|instagram }}
-                                {% endif %}<br>
-                            </p>
-
-                            {% if player.twitch is not null %}
-                                <p class="mb-0">
-                                    <b>Twitch</b><br>
-                                    {{ player.twitch|twitch }}<br>
-                                </p>
-                            {% endif %}
-                        </div>
-                    </div>
+                <div class="tab-pane fade" id="info" role="tabpanel" aria-labelledby="info-tab">
+                    {{ include('player_profile/_info.html.twig', {player: player, facts: info_facts, own: is_own_profile}, with_context = false) }}
                 </div>
             </div>
-        </div>
+        {% else %}
+            {# Nothing filled in: a switch with one choice is none #}
+            {{ include('_part_head.html.twig', {title: 'profile.recent_activity'|trans, class: 'mt-4'}, with_context = false) }}
+            <div id="recent-activity">
+                <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
+            </div>
+        {% endif %}
 
         {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
         {% if affiliate_supporters is not null and shows_referral_program() %}

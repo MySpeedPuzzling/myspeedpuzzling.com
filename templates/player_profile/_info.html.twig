@@ -1,0 +1,23 @@
+{#
+    "Personal info" of a profile: what the player filled in, name and value like "About" on the event pages. An empty field
+    is no line; its owner gets one link to the edit form while something is empty.
+
+      player   PlayerProfile
+      facts    the filled fields, {name: true} (player_profile.html.twig decides by them whether the part is there at all)
+      own      true for the owner
+#}
+<div class="ev-side-card player-info">
+    {% if facts is not empty %}
+        <dl class="ev-side-facts">
+            {% if facts.bio is defined %}<dt class="player-info-long">{{ 'profile.about_me'|trans }}</dt><dd class="player-info-long">{{ player.bio|trim|nl2br }}</dd>{% endif %}
+            {% if facts.city is defined %}<dt>{{ 'profile.location'|trans }}</dt><dd>{{ player.city }}</dd>{% endif %}
+            {% if facts.country is defined %}<dt>{{ 'profile.nationality'|trans }}</dt><dd>{{ player.countryCode.localizedName(app.request.locale) }} <span class="shadow-custom fi fi-{{ player.countryCode.name }}"></span></dd>{% endif %}
+            {% if facts.facebook is defined %}<dt>Facebook</dt><dd>{{ player.facebook|facebook }}</dd>{% endif %}
+            {% if facts.instagram is defined %}<dt>Instagram</dt><dd>{{ player.instagram|instagram }}</dd>{% endif %}
+            {% if facts.twitch is defined %}<dt>Twitch</dt><dd>{{ player.twitch|twitch }}</dd>{% endif %}
+        </dl>
+    {% endif %}
+    {% if own and facts|length < 6 %}
+        <p class="player-info-add"><a class="link-button" href="{{ path('edit_profile') }}" data-testid="profile-info-add">{{ 'profile.add_more'|trans }}</a></p>
+    {% endif %}
+</div>

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The owner's buttons in "Hidden for now" (docs/features/hidden-results.md §6) through real requests: POST + stateless
@@ -60,6 +61,11 @@ final class HiddenResultProfileActionsTest extends WebTestCase
         $delete = $row->filter('form[action="/en/hidden-results/' . $id . '/delete"]');
         self::assertStringContainsString('never be shown', (string) $delete->attr('data-turbo-confirm'));
         self::assertSame('destructive', $delete->attr('data-native-confirm-style'));
+
+        // One button; the rest is in the row's list, named by its puzzle - several stand on the page
+        self::assertSame(['Show now'], $row->filter('.result-rows-buttons > form > button')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertStringContainsString($row->filter('.puzzle-row-name')->text(), (string) $row->filter('.puzzle-row-menu > button')->attr('aria-label'));
+        self::assertSame(['Change time', 'Edit', 'Delete'], $row->filter('.action-list .dropdown-item')->each(static fn (Crawler $line): string => $line->text()));
     }
 
     public function testFromThePuzzlePageEveryActionGoesBackThere(): void

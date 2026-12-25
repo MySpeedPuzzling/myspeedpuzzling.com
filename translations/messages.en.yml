@@ -1664,7 +1664,7 @@ faq:
 profile:
     add_to_favorites: "Add to favorites"
     remove_from_favorites: "Remove from favorites"
-    not_filled: "Not filled"
+    add_more: "Add more about you"
     about_me: "About me"
     location: "Location"
     nationality: "Nationality"

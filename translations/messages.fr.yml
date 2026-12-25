@@ -1217,7 +1217,7 @@ competition_referees:
 "profile":
   "add_to_favorites": "Ajouter aux favoris"
   "remove_from_favorites": "Retirer des favoris"
-  "not_filled": "Non renseigné"
+  "add_more": "Ajoutez des informations sur vous"
   "about_me": "À propos de moi"
   "location": "Lieu"
   "nationality": "Nationalité"

@@ -679,10 +679,34 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// One button and the row's ⋯: beside each other, on a phone and a tablet the ⋯ at the right edge
 .result-rows-buttons {
+    --row-button-height: 44px;
     display: flex;
     flex: 1 0 100%;
     flex-wrap: wrap;
     gap: .5rem;
+    align-items: center;
     padding-bottom: .75rem;
+
+    @include media-breakpoint-down(lg) {
+        .btn {
+            min-height: var(--row-button-height);
+        }
+
+        > .puzzle-row-menu {
+            margin-left: auto;
+        }
+    }
+
+    // In a list edge to edge the ⋯ ends at the edge of the screen; beside the button it keeps the row's gap
+    @include media-breakpoint-up(lg) {
+        .puzzle-row-menu-button {
+            margin-right: 0;
+        }
+    }
+}
+
+.result-rows-buttons-android {
+    --row-button-height: 48px;
 }

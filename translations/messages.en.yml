@@ -25047,6 +25047,7 @@ online_venue:
         check_failed: "We couldn't confirm you are not a robot. Please try again."
         check_unavailable: "The robot check isn't answering right now. Please try again in a moment."
         check_not_loaded: "The robot check didn't load. Reload the page, or try another browser."
+        check_not_confirmed: "The robot check didn't go through this time. It tries again by itself - if it keeps happening, reload the page."
         too_many: "Too many tries. Please wait a few minutes."
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         not_on_list: "We can't check you in with this name. Talk to the organiser."

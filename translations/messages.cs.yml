@@ -24787,6 +24787,7 @@ online_venue:
         check_failed: "Nepodařilo se ověřit, že nejsi robot. Zkus to prosím znovu."
         check_unavailable: "Ověření teď neodpovídá. Zkus to prosím za chvilku."
         check_not_loaded: "Ověření se nenačetlo. Načti stránku znovu, nebo zkus jiný prohlížeč."
+        check_not_confirmed: "Kontrola, že nejsi robot, tentokrát neprošla. Zkusí to znovu sama - když se to bude opakovat, načti stránku znovu."
         too_many: "Příliš mnoho pokusů. Počkej prosím pár minut."
         account_required: "Tahle soutěž je jen pro účty MySpeedPuzzling. Přihlas se a pustíme tě dál."
         not_on_list: "S tímhle jménem tě pustit nemůžeme. Domluv se s pořadatelem."

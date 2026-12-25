@@ -102,13 +102,14 @@ function click(selector) {
 // fields hidden; held = the server just left a pass for its answer (VenuePartnerStepPass), checkInFirst = a refusal about
 // the check-in step's fields after it (the partner step along, out of sight). robotCheck = a guest's Turnstile (with a
 // partner step: its widget under both steps); folded = a guest's form behind "Check in as a guest"; match = "Is this you?".
-async function venueForm({ partners = false, robotCheck = false, folded = false, match = false, held = false, checkInFirst = false } = {}) {
+async function venueForm({ partners = false, robotCheck = false, folded = false, match = false, held = false, checkInFirst = false, failedLine = true } = {}) {
     const busyButton = (attributes, label) => `<button type="submit" ${attributes} data-venue-busy-button><span data-venue-busy-label>${label}</span><span data-venue-busy hidden>…</span></button>`;
     const checked = robotCheck;
     const checkNow = checked && !folded;
     const partnersShown = partners && !checkInFirst;
     const away = partnersShown || match ? ' hidden' : '';
-    const robotWidget = '<div data-turnstile-target="widget"></div><p data-turnstile-target="unavailable" hidden></p>';
+    const robotWidget = '<div data-turnstile-target="widget"></div><p data-turnstile-target="unavailable" hidden></p>'
+        + (failedLine ? '<p data-turnstile-target="failed" hidden></p>' : '');
     turnstile.widgets = [];
     turnstile.resets = 0;
     document.body.innerHTML = `
@@ -332,6 +333,42 @@ scenarios['the partner step just asked is answered at once; shown again, after a
     document.querySelector('[data-online-venue-form-target="back"]').click();
     assert.equal(document.querySelector('[data-turnstile-target="widget"]').closest('[hidden]'), null, 'the widget is still shown');
     assert.equal(document.querySelector('[data-venue-submit]').disabled, false, 'the check passed already');
+};
+
+scenarios['a check that ran and did not confirm has its own words, never "didn\'t load"; a narrow card gets the compact widget'] = async () => {
+    const lines = () => ['unavailable', 'failed'].filter((target) => document.querySelector(`[data-turnstile-target="${target}"]`)?.hidden === false);
+    await venueForm({ robotCheck: true });
+    const button = document.querySelector('[data-venue-submit]');
+    // Turnstile's codes: 300xxx / 600xxx = the check failed (also a number), 200500 = its iframe never loaded
+    widget()['error-callback']('300030');
+    assert.deepEqual(lines(), ['failed']);
+    assert.equal(button.disabled, true);
+    widget()['error-callback'](600010);
+    assert.deepEqual(lines(), ['failed']);
+    widget()['error-callback']('200500');
+    assert.deepEqual(lines(), ['unavailable']);
+    widget().callback();
+    assert.deepEqual(lines(), [], 'passed: no line');
+    assert.equal(button.disabled, false);
+
+    // A form without the failed line (the newsletter, sign-in, ...) keeps its one line for both
+    await venueForm({ robotCheck: true, failedLine: false });
+    widget()['error-callback']('300030');
+    assert.deepEqual(lines(), ['unavailable']);
+    widget().callback();
+    assert.deepEqual(lines(), []);
+
+    // Turnstile needs 300 px: a narrower place (a 320 px phone's card) gets the compact widget
+    const measure = window.HTMLElement.prototype.getBoundingClientRect;
+    try {
+        for (const [width, size] of [[246, 'compact'], [300, 'flexible'], [316, 'flexible']]) {
+            window.HTMLElement.prototype.getBoundingClientRect = () => ({ width, height: 65, top: 0, left: 0, right: width, bottom: 65, x: 0, y: 0 });
+            await venueForm({ robotCheck: true });
+            assert.equal(widget().size, size, `${width} px`);
+        }
+    } finally {
+        window.HTMLElement.prototype.getBoundingClientRect = measure;
+    }
 };
 
 scenarios['a refusal about the check-in step\'s fields opens there, the partners going along'] = async () => {

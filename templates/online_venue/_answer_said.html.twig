@@ -1,0 +1,8 @@
+{#
+    What a host's answer sent without the page's script said (AnswersTheHost, venue.md §3): the 303 lands here
+    (#venue-answer), right above the group the answer came from - a flash above the page would be out of sight.
+    Parameters: answer ({level: 'success'|'warning', message})
+#}
+<div class="mb-3" id="{{ constant('SpeedPuzzling\\Web\\Controller\\OnlineVenue\\OnlineVenueAnswerController::ANSWER_PLACE') }}" tabindex="-1" role="{{ answer.level == 'warning' ? 'alert' : 'status' }}" data-venue-answer="{{ answer.level }}">
+    {{ include('_notice.html.twig', {kind: answer.level == 'warning' ? 'waiting' : 'done', text: answer.message}, with_context = false) }}
+</div>

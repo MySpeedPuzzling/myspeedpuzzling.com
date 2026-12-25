@@ -1,6 +1,7 @@
 {#
     Displays & overlays (lane C: D1) - R §1.4 card 2: the event's displays with their links and buttons, "New display",
-    and the full displays page. Variables: competition, rounds, displays, add_display_form, displays_return.
+    and the full displays page. Variables: competition, rounds, displays, add_display_form, displays_return (the toolkit's
+    own address - the settings page names it in its "Back to").
 #}
 <li data-toolkit-card="displays">
     {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
@@ -12,7 +13,7 @@
         unset: displays is empty,
     }} %}
         {% block panel %}
-            {{ include('competition_toolkit/_displays_table.html.twig') }}
+            {{ include('competition_toolkit/_displays_table.html.twig', {displays_return_title: 'competition_toolkit.title'|trans}) }}
             {{ include('competition_toolkit/_display_add_form.html.twig') }}
             {% if displays is not empty %}
                 <ul class="mng-tool-part mng-links"><li><a href="{{ path('competition_displays', {competitionId: competition.id}) }}" data-displays-page-link>{{ 'competition_display.list.all'|trans }}</a></li></ul>

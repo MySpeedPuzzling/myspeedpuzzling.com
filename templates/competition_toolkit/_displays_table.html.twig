@@ -1,7 +1,8 @@
 {#
     An event's displays (D-displays-overlays.md §8.1) - in the toolkit's Displays line and on the displays page.
     Variables: displays (list<CompetitionDisplayOverview>), rounds (list<CompetitionRoundForManagement>), displays_return
-    (where the row buttons come back to). The link is the display's capability - organisers only.
+    (where the row buttons come back to), displays_return_title (that page's name, for "Back to …" on the settings page).
+    The link is the display's capability - organisers only.
 #}
 {% set round_names = {} %}
 {% for round in rounds %}
@@ -40,7 +41,7 @@
                     {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': display.name})} %}
                         {% block items %}
                             <li><a href="{{ display_url }}" class="mng-menu-item" target="_blank" rel="noopener noreferrer" data-turbo="false" data-display-open-link><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>{{ 'competition_display.list.open'|trans }}</a></li>
-                            <li><a href="{{ path('competition_display_settings', {displayId: display.id, return: displays_return}) }}" class="mng-menu-item" data-display-settings-link><i class="bi bi-gear" aria-hidden="true"></i>{{ 'competition_display.list.settings'|trans }}</a></li>
+                            <li><a href="{{ path('competition_display_settings', {displayId: display.id, return: displays_return, return_title: displays_return_title}) }}" class="mng-menu-item" data-display-settings-link><i class="bi bi-gear" aria-hidden="true"></i>{{ 'competition_display.list.settings'|trans }}</a></li>
                             <li>
                                 <form method="post" action="{{ path('duplicate_competition_display', {displayId: display.id}) }}">
                                     <input type="hidden" name="_token" value="{{ display_token }}">

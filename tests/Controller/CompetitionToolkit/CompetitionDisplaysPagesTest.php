@@ -191,6 +191,30 @@ final class CompetitionDisplaysPagesTest extends WebTestCase
         self::assertSame(OfficialResultsFixture::ROUND_FINAL, $display->pinnedRoundId);
     }
 
+    public function testEveryWayToTheSettingsNamesThePageItCameFrom(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
+        $displayId = $this->addDisplay('Hall A');
+        $editor = '/en/display-editor/' . $displayId;
+
+        $ways = [
+            [self::HUB, '[data-display-settings-link]', 'Competition toolkit'],
+            [self::LIST, '[data-display-settings-link]', 'Screens & stream'],
+            [$editor, '[data-display-editor-settings]', 'Display editor'],
+        ];
+
+        foreach ($ways as [$from, $link, $title]) {
+            $href = (string) $browser->request('GET', $from)->filter($link)->attr('href');
+            parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
+            self::assertSame(['return' => $from, 'return_title' => $title], $query, $from);
+
+            $back = $browser->request('GET', $href)->filter('.page-crumbs a')->first();
+            self::assertResponseIsSuccessful();
+            self::assertSame($from, $back->attr('href'));
+            self::assertStringContainsString('Back to ' . $title, $back->text() . ' ' . $back->attr('aria-label'), $from);
+        }
+    }
+
     public function testTheSettingsFollowASubsetOfRounds(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);

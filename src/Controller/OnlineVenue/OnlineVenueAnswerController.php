@@ -42,6 +42,14 @@ final class OnlineVenueAnswerController extends AbstractController
 
     public const string CSRF_TOKEN_ID = 'submit';
 
+    /**
+     * What a host's answer said when it came without the page's script: a flash of its own ({level, message, at}), shown
+     * by the attendance list right above the group it came from, where the 303 lands (ANSWER_PLACE) - base.html.twig never
+     * shows it above the page, out of sight
+     */
+    public const string ANSWER_FLASH = 'venue_answer';
+    public const string ANSWER_PLACE = 'venue-answer';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,

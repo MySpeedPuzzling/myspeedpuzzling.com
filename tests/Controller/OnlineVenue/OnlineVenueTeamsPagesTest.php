@@ -734,7 +734,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertStringEndsWith(self::ATTENDANCE . '#venue-partners', (string) $card->filter('a')->attr('href'));
         self::assertSame(1, $this->toConfirmIn($pairs));
         $this->browser->submit($page->filter('[data-venue-together] form')->form());
-        self::assertResponseRedirects(self::ATTENDANCE . '#venue-partners', 303);
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-answer', 303);
         self::assertSame(0, $this->toConfirmIn($pairs));
         self::assertSame(2, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant_round WHERE team_id = :id', ['id' => $noras]));
     }
@@ -771,7 +771,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertSame($pairs, $urgent->attr('data-venue-urgent'));
         $form = $urgent->filter('[data-venue-confirm-as="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]')->form();
         $this->browser->submit($form);
-        self::assertResponseRedirects(self::ATTENDANCE . '#venue-partners', 303);
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-answer', 303);
         self::assertSame(0, $this->toConfirmIn($pairs));
 
         [$round, $awaits, $entry] = $this->stateOf('Gus Harbour');
@@ -1111,9 +1111,12 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertSame('Pairs (2): Eve Entered, Ida Undecided', trim((string) preg_replace('/\s+/', ' ', $crawler->filter('[data-venue-without-partner] .mng-card')->text())));
         self::assertSame('nobody', $this->partnersOn($this->browser->request('GET', '/en/compete/' . $this->tokenOf('Ida Undecided')))[0]['state'] ?? null);
 
-        // One tap; the page without the script comes back to the same place
+        // One tap; the page without the script comes back to the same place: its words right above the pairs still to confirm
         $this->browser->request('POST', self::ATTENDANCE . '/' . $arthur . '/partners', ['_token' => 'csrf-token', 'decision' => 'yes', 'partners' => [$pairs => [$doubles[1]]]]);
-        self::assertResponseRedirects(self::ATTENDANCE . '#venue-partners', 303);
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-answer', 303);
+        $landed = $this->browser->followRedirect();
+        self::assertCount($landed->filter('#venue-partners')->count(), $landed->filter('#venue-answer[data-venue-answer="success"] + #venue-partners'));
+        self::assertCount(1, $landed->filter('#venue-answer'));
         self::assertSame('with', $this->partnersOn($this->browser->request('GET', '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS))[0]['state'] ?? null);
 
         // A hint before the start, above all and with the way there
@@ -1154,8 +1157,10 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());
         $this->browser->request('POST', self::ATTENDANCE . '/' . $olivia, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $doubles[0]]);
-        self::assertResponseRedirects(self::ATTENDANCE . '#venue-waiting', 303);
-        self::assertStringContainsString('no longer on the list', $this->browser->followRedirect()->filter('[data-flash="warning"]')->text());
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-answer', 303);
+        $landed = $this->browser->followRedirect();
+        self::assertStringContainsString('no longer on the list', $landed->filter('#venue-answer[data-venue-answer="warning"]')->text());
+        self::assertCount(1, $landed->filter('#venue-answer + #venue-waiting'));
         $this->browser->request('POST', self::ATTENDANCE . '/take-back/' . $doubles[0], ['_token' => 'csrf-token'], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());

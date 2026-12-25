@@ -49,6 +49,9 @@
              data-online-venue-live-failed-value="{{ 'online_venue.attendance.not_sent'|trans }}"
              data-online-venue-live-changed-value="{{ 'online_venue.attendance.list_changed'|trans }}"
              data-action="submit->online-venue-live#answer">
+            {# An answer sent without the page's script (AnswersTheHost): the list says it where the 303 lands - never the list part (?part=list) #}
+            {% set answers_said = app.request.hasPreviousSession ? app.flashes(constant('SpeedPuzzling\\Web\\Controller\\OnlineVenue\\OnlineVenueAnswerController::ANSWER_FLASH')) : [] %}
+            {% set venue_answer = answers_said is empty ? null : answers_said|last %}
             <div data-online-venue-live-target="list">
                 {{ include('online_venue/_attendance_list.html.twig') }}
             </div>

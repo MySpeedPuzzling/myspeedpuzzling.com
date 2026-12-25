@@ -18,7 +18,7 @@
     <div data-competition-displays>
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'competition_toolkit.cards.displays.help'|trans}, with_context: false) }}
         <div class="mng-card">
-            {{ include('competition_toolkit/_displays_table.html.twig') }}
+            {{ include('competition_toolkit/_displays_table.html.twig', {displays_return_title: page_title}) }}
             {{ include('competition_toolkit/_display_add_form.html.twig', {next: displays is empty}) }}
         </div>
 

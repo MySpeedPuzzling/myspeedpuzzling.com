@@ -221,7 +221,7 @@
                             </a>
                             <div class="flex-grow-1 min-w-0">
                                 <a class="fw-semibold d-block text-truncate" href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}">{{ result.puzzleName }}</a>
-                                <span class="fs-sm text-body-secondary d-block">{{ result.brandName }} · {{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }}</span>
+                                <span class="fs-sm text-body-secondary d-block">{{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }} · {{ result.brandName }}</span>
                                 {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
                                 <span class="result-pills mt-1">
                                     {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}

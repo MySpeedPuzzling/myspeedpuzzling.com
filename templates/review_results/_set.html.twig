@@ -29,15 +29,7 @@
 {% set own_copies = set.countTrackedBy(player_id) %}
 
 <div class="card card-body mb-3" data-testid="duplicate-set">
-    <div class="d-flex align-items-center gap-2 mb-2">
-        {% if puzzle.image is not null %}
-            <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">
-        {% endif %}
-        <div class="low-line-height">
-            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="h6 mb-0">{{ puzzle.name }}</a><br>
-            <small class="text-muted">{{ puzzle.manufacturerName|upper }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</small>
-        </div>
-    </div>
+    {{ include('review_results/_puzzle.html.twig', {puzzle: puzzle}, with_context = false) }}
 
     <p class="fs-sm mb-2">
         <strong>{{ (set.isLikely ? 'review_results.duplicates.likely' : 'review_results.duplicates.possible')|trans }}</strong>

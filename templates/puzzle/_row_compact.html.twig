@@ -7,7 +7,7 @@
       - puzzle_id, name; image (null|string), ratio (null|float), brand (null|string, for the picture's alt), names
         (null|PuzzleNames: the name in the viewer's language stands below). Without puzzle_id: a row without a picture and a link
       - href (optional): the puzzle's page is the default; the whole row opens it
-      - number (string), note (null|string): a few words under the number. A longer note is the first of `facts`
+      - number (null|string: a row that is only the puzzle), note (null|string): a few words under the number. A longer note is the first of `facts`
       - bar (null|int): percent of a bar before the number where the list is wide, a picture of the same number
       - meta, facts (lists): two lines of facts; a fact is its words, or {text, wide: true} for one that a phone leaves out
       - lead (markup, optional): before the name, in its line
@@ -29,10 +29,12 @@
             {%- endif %}
             {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names}, with_context = false) }}{% endif %}
         </div>
-        <div class="puzzle-row-time">
-            {% if bar|default(null) is not null %}<span class="puzzle-row-bar" aria-hidden="true"><span style="width: {{ bar }}%"></span></span>{% endif %}
-            <span>{{ number }}{% if note|default(null) %}<small>{{ note }}</small>{% endif %}</span>
-        </div>
+        {% if number|default(null) is not null %}
+            <div class="puzzle-row-time">
+                {% if bar|default(null) is not null %}<span class="puzzle-row-bar" aria-hidden="true"><span style="width: {{ bar }}%"></span></span>{% endif %}
+                <span>{{ number }}{% if note|default(null) %}<small>{{ note }}</small>{% endif %}</span>
+            </div>
+        {% endif %}
         {{ under_name|default('') }}
         {% for line in [meta|default([]), facts|default([])] %}
             {% set line = line|filter(fact => (fact is iterable ? fact.text : fact) is not empty) %}

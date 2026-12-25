@@ -1,0 +1,17 @@
+{#
+    The puzzle a card of "Check your results" is about: the shared row in its compact size, the whole of it opens the
+    puzzle. While its picture is held back there is neither a picture nor a link that says which puzzle it is.
+
+    Inputs: puzzle (FirstTryPuzzle)
+#}
+{% set pieces %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+<div class="puzzle-rows-compact mb-2">
+    {{ include('puzzle/_row_compact.html.twig', {
+        puzzle_id: puzzle.imageHidden ? null : puzzle.puzzleId,
+        name: puzzle.name,
+        image: puzzle.image,
+        ratio: puzzle.imageRatio,
+        brand: puzzle.manufacturerName,
+        meta: [pieces, puzzle.manufacturerName],
+    }, with_context = false) }}
+</div>

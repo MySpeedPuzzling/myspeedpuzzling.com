@@ -79,7 +79,7 @@ $puzzle-rows-compact-narrow: 312px;
     padding: 0;
     list-style: none;
 
-    > li {
+    > * {
         min-width: 0;
         container: puzzle-rows-compact / inline-size;
     }

@@ -41,15 +41,7 @@
             {% set edit_params = {timeId: item.timeId, context: 'review-results'} %}
 
             <div class="card card-body mb-3" data-testid="suspicious-time" data-time-id="{{ item.timeId }}">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    {% if puzzle.image is not null %}
-                        <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">
-                    {% endif %}
-                    <div class="low-line-height">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="h6 mb-0">{{ puzzle.name }}</a><br>
-                        <small class="text-muted">{{ puzzle.manufacturerName|upper }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</small>
-                    </div>
-                </div>
+                {{ include('review_results/_puzzle.html.twig', {puzzle: puzzle}, with_context = false) }}
 
                 <p class="fs-sm mb-2">{{ _self.time_line(item) }}</p>
 
@@ -129,7 +121,7 @@
             {% for item in answered_suspicious_times %}
                 <div class="card card-body mb-2 py-2 fs-sm" data-testid="suspicious-time-answered" data-time-id="{{ item.timeId }}">
                     <span>
-                        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzle.puzzleId}) }}" class="fw-medium">{{ item.puzzle.name }}</a>
+                        {% if item.puzzle.imageHidden %}<span class="fw-medium">{{ item.puzzle.name }}</span>{% else %}<a href="{{ path('puzzle_detail', {puzzleId: item.puzzle.puzzleId}) }}" class="fw-medium">{{ item.puzzle.name }}</a>{% endif %}
                         · {{ _self.time_line(item) }}
                     </span>
                     <span class="d-block">

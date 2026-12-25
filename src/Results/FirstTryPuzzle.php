@@ -12,6 +12,9 @@ readonly final class FirstTryPuzzle
         public string $manufacturerName,
         public int $piecesCount,
         public null|string $image,
+        public null|float $imageRatio = null,
+        /** Its picture is held back until a date: the pages show neither a picture nor a link to it */
+        public bool $imageHidden = false,
     ) {
     }
 }

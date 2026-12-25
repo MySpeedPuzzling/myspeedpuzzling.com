@@ -12,18 +12,6 @@
     {%- endif -%}
 {%- endmacro -%}
 
-{%- macro puzzle_heading(puzzle) -%}
-    <div class="d-flex align-items-center gap-2 mb-2">
-        {% if puzzle.image is not null %}
-            <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">
-        {% endif %}
-        <div class="low-line-height">
-            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="h6 mb-0">{{ puzzle.name }}</a><br>
-            <small class="text-muted">{{ puzzle.manufacturerName|upper }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</small>
-        </div>
-    </div>
-{%- endmacro -%}
-
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\FirstTry\\FirstTryConflictsController::CSRF_TOKEN_ID')) %}
 
 {% if conflicts is not empty %}
@@ -32,14 +20,14 @@
 {% endif %}
 {% for conflict in conflicts %}
     <div class="card card-body mb-3" data-testid="first-try-conflict">
-        {{ _self.puzzle_heading(conflict.puzzle) }}
+        {{ include('review_results/_puzzle.html.twig', {puzzle: conflict.puzzle}, with_context = false) }}
 
-        <p class="fs-sm mb-2" id="first-try-question-{{ conflict.puzzle.puzzleId }}">{{ 'first_try.page.question'|trans({'%count%': conflict.times|length}) }}</p>
+        <p class="fs-sm mb-2" id="first-try-question-{{ loop.index }}">{{ 'first_try.page.question'|trans({'%count%': conflict.times|length}) }}</p>
 
         <form method="post" action="{{ path('first_try_conflict_resolve', {puzzleId: conflict.puzzle.puzzleId}) }}">
             <input type="hidden" name="_token" value="{{ csrf }}">
 
-            <fieldset aria-labelledby="first-try-question-{{ conflict.puzzle.puzzleId }}">
+            <fieldset aria-labelledby="first-try-question-{{ loop.index }}">
                 {% for time in conflict.times %}
                     {% set result_words %}
                         <strong>{{ result_date(time.solvedAt, time.datePrecision) }}</strong>
@@ -61,7 +49,7 @@
 
                 {{ include('form/_choice.html.twig', {
                     kind: 'circle',
-                    id: 'keep-none-' ~ conflict.puzzle.puzzleId,
+                    id: 'keep-none-' ~ loop.index,
                     name: 'keep',
                     value: 'none',
                     required: true,
@@ -88,13 +76,13 @@
 {% if late_first_tries is not empty %}
     <div class="fold-list mt-4 mb-4">
         {% embed '_fold.html.twig' with {fold: {title: 'first_try.page.late_title'|trans({'%count%': late_first_tries|length}), wide: true, test_id: 'first-try-late'}} %}
-        {% from 'first_try/_conflicts.html.twig' import puzzle_heading, result_label %}
+        {% from 'first_try/_conflicts.html.twig' import result_label %}
         {% block body %}
         <p class="fs-sm text-muted">{{ 'first_try.page.late_intro'|trans }}</p>
 
         {% for late in late_first_tries %}
             <div class="card card-body mb-2 py-2">
-                {{ puzzle_heading(late.puzzle) }}
+                {{ include('review_results/_puzzle.html.twig', {puzzle: late.puzzle}, with_context = false) }}
                 <p class="fs-sm mb-2">
                     <strong>{{ result_date(late.time.solvedAt, late.time.datePrecision) }}</strong>
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}

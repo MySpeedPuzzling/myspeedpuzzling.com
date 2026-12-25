@@ -121,8 +121,9 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         foreach ([100 => 1.0, 40 => 1.1, 0 => 1.05] as $daysAgo => $rating) {
             $this->connection($browser)->executeStatement(
-                "INSERT INTO player_rating_snapshot (id, player_id, pieces_count, snapshot_date, computed_at, elo_rating)
-                VALUES (gen_uuid_v7(), :id, 500, CURRENT_DATE - CAST(:daysAgo AS int), NOW(), :rating)",
+                'INSERT INTO player_rating_snapshot (id, player_id, pieces_count, snapshot_date, computed_at, elo_rating)
+                VALUES (gen_uuid_v7(), :id, 500, ' . TestClock::SQL_TODAY . ' - CAST(:daysAgo AS int), ' . TestClock::SQL_NOW . ', :rating)
+                ON CONFLICT (player_id, pieces_count, snapshot_date) DO UPDATE SET elo_rating = EXCLUDED.elo_rating',
                 ['id' => self::MEMBER, 'daysAgo' => $daysAgo, 'rating' => $rating],
             );
         }

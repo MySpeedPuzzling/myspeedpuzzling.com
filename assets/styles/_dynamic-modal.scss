@@ -51,23 +51,25 @@
     }
 }
 
-// data-modal-sheet: on phones a near full screen sheet - a strip of the dimmed page stays visible above it,
-// so it still reads as a layer over the page (iOS "page sheet"), not as a new page
+// data-modal-sheet (a window written into its page, the stopwatch's puzzle search: `.modal-sheet-sm-down` on its dialog): on
+// phones a near full screen sheet - a strip of the dimmed page stays visible above it, so it still reads as a layer over the
+// page (iOS "page sheet"), not as a new page
 //
 // iOS Safari sizes `position: fixed; height: 100%` by the viewport with the toolbar *expanded*: once the page was
 // scrolled and the toolbar collapsed, a strip at the bottom stayed uncovered and the dialog could scroll inside the
 // modal. The sheet is therefore sized by the dynamic viewport (dvh, 100% where unsupported) and the modal itself never
 // scrolls - only the sheet's body does.
 @media (max-width: 575.98px) {
-    #dynamic-modal-container:has(.modal-sheet-sm-down) {
+    :is(#dynamic-modal-container, .modal):has(> .modal-sheet-sm-down) {
         height: 100%;
         height: 100dvh;
         overflow: hidden;
     }
 
-    #dynamic-modal-container .modal-dialog.modal-sheet-sm-down {
+    :is(#dynamic-modal-container, .modal) > .modal-dialog.modal-sheet-sm-down {
         height: calc(100% - 12px);
         height: calc(100dvh - 12px);
+        min-height: 0;
         margin: 12px 0 0;
         padding-top: 0;
         align-items: stretch;
@@ -75,6 +77,12 @@
         .modal-content {
             height: 100%;
             max-height: 100%;
+        }
+
+        // Written into its page, without `modal-dialog-scrollable`
+        .modal-content > .modal-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
     }
 }

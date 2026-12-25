@@ -75,7 +75,7 @@
             One block above the clock, always there and always the same height (4rem): Start, Stop, Continue and renaming
             change only what is inside it, so the clock and its button never move under the thumb. Before Start it shows
             the title the stopwatch will have (no pencil until it exists); the second line is which puzzle - a small link
-            while the clock runs, an accent line after Stop.
+            while the clock runs, a line of its own after Stop.
         #}
         <div class="stopwatch-header d-flex align-items-center gap-3 px-3 py-2{{ active_stopwatch is null ? ' is-fresh' : '' }}" data-stopwatch-target="header">
             {% if active_puzzle is not null %}
@@ -108,7 +108,7 @@
                     {% if active_puzzle is not null %}
                         {# The puzzle's words shorten, "· Change" always stays whole #}
                         <span class="text-truncate">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
-                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="link-button stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
+                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="link-button link-button--quiet stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
                     {% else %}
                         <button type="button" class="link-button link-button--quiet stopwatch-pick-compact{{ stopwatch_status != 'running' ? ' d-none' : '' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
                             {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
@@ -289,15 +289,15 @@
             the title in its bar, the system Back closes it - native_overlay_controller.js); a desktop: the centred dialog.
         #}
         <div class="modal fade stopwatch-puzzle-picker" id="stopwatch-puzzle-picker" tabindex="-1" aria-labelledby="stopwatch-puzzle-picker-title" aria-hidden="true" data-stopwatch-target="puzzlePicker">
-            <div class="modal-dialog {{ is_android() ? 'modal-fullscreen' : (is_ios() ? '' : 'modal-dialog-centered stopwatch-sheet-sm-down') }}">
+            <div class="modal-dialog {{ is_android() ? 'modal-fullscreen' : (is_ios() ? '' : 'modal-dialog-centered modal-sheet-sm-down') }}">
                 <div class="modal-content">
                     {% if is_android() %}
-                        <div class="modal-header stopwatch-m3-bar">
-                            <button type="button" class="stopwatch-m3-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-                            <h2 class="modal-title h5 mb-0" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
+                        <div class="modal-header gap-2">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"></button>
+                            <h2 class="modal-title h5 me-auto" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
                         </div>
                     {% else %}
-                        <div class="modal-header border-0 pb-0">
+                        <div class="modal-header">
                             <h2 class="modal-title h5" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"></button>
                         </div>
@@ -317,7 +317,7 @@
                            raises the keyboard only for a focus inside the tap) #}
                         <div class="stopwatch-name-instead mt-3">
                             <span class="small text-muted">{{ 'stopwatch.puzzle.not_found'|trans }}</span>
-                            <span class="small"><button type="button" class="link-button" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button></span>
+                            <span class="small"><button type="button" class="link-button link-button--quiet" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button></span>
                             <p class="small text-muted mt-1 mb-0">{{ 'stopwatch.puzzle.not_found_later'|trans }}</p>
                         </div>
                         {% if active_puzzle is not null and active_stopwatch is not null %}
@@ -373,7 +373,7 @@
         <span class="d-flex align-items-center flex-shrink-0">
             {# Both rendered: the one that fits shows, and swaps when the row is stopped or continued from this page #}
             <button type="button"
-                class="btn btn-outline-accent stopwatch-round-btn{{ running ? ' d-none' : '' }}"
+                class="btn btn-outline-primary stopwatch-round-btn{{ running ? ' d-none' : '' }}"
                 data-stopwatch-shelf-continue
                 data-action="stopwatch#continueOther"
                 data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"

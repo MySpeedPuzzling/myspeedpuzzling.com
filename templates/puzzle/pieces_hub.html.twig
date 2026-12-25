@@ -20,7 +20,7 @@
     {% set pieces_meta_description = 'pieces_hub.meta.description'|trans({
         '%pieces%': stats.piecesCount,
         '%median%': stats.medianSeconds|compactTime,
-        '%solves%': stats.solvesCount,
+        '%solves%': 'pieces_hub.meta.solves'|trans({'%count%': stats.solvesCount, '%number%': stats.solvesCount}),
         '%count%': stats.puzzlesCount,
     }) %}
 {% else %}

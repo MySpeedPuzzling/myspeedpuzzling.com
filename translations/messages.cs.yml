@@ -1366,7 +1366,7 @@ competition_referees:
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
-    "meta_description": "%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
+    "meta_description": "{1}%name%: 1 puzzle v jedné krabici. Podívej se na obrázek a nejlepší časy.|[2,4]%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|[0,Inf[%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
     "add": "Přidat krabici do sbírky"
@@ -7223,7 +7223,7 @@ seating:
     loading: "Prohlížím další kola…"
     none: "Tato kategorie nemá žádné další kolo, které používá čísla stolů."
     not_seated: "Nejdřív přidělte stůl každému záznamu tohoto kola."
-    target: "%round%: %matched% z %entries% dostane stůl odsud, mění se %changes% stolů"
+    target: "%round% – stoly převzaté odsud: %matched% z %entries%, změněné stoly: %changes%"
     copy: "Zkopírovat stoly"
     cancel: "Zrušit"
     nothing_chosen: "Vyberte alespoň jedno kolo."
@@ -7485,7 +7485,7 @@ official_results:
 "brand_hub":
   "meta":
     "title": "Puzzle %brand% – Časy skládání a obtížnost"
-    "description": "Puzzle %brand% na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky.|Puzzle %brand% na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky.|Puzzle %brand% na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky."
+    "description": "{1}Puzzle %brand% na MySpeedPuzzling: 1 puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů a obtížnost.|[2,4]Puzzle %brand% na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky.|[0,Inf[Puzzle %brand% na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky."
     "paged_description": "Všech %count% puzzlí %brand% se skutečnými časy skládání od speed puzzlerů, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %brand% – Časy skládání a obtížnost"
   "paged_title": "Puzzle %brand% – strana %page%"
@@ -7501,7 +7501,8 @@ official_results:
 "pieces_hub":
   "meta":
     "title": "Puzzle %pieces% dílků – Skutečné časy skládání"
-    "description": "Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzle se skutečnými časy.|Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzle se skutečnými časy.|Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzlí se skutečnými časy."
+    "description": "{1}Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves%. Prohlédni si 1 puzzle se skutečnými časy.|[2,4]Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves%. Prohlédni si %count% puzzle se skutečnými časy.|[0,Inf[Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves%. Prohlédni si %count% puzzlí se skutečnými časy."
+    "solves": "{1}1 zaznamenaného složení|[0,Inf[%number% zaznamenaných složení"
     "description_no_median": "Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů z celého světa.|Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů z celého světa.|Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů z celého světa."
     "paged_description": "Všech %count% puzzlí o %pieces% dílcích se skutečnými časy skládání od speed puzzlerů, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %pieces% dílků – Skutečné časy skládání"
@@ -7511,8 +7512,9 @@ official_results:
 "brand_pieces_hub":
   "meta":
     "title": "Puzzle %brand% %pieces% dílků – Časy skládání"
-    "description": "Puzzle %brand% o %pieces% dílcích – počet puzzlí: %count%, zaznamenaná složení: %solves%, medián sólo času: %median%. Prohlédni si všechna se skutečnými časy skládání od speed puzzlerů."
-    "description_no_median": "Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling se skutečnými časy skládání od speed puzzlerů. Počet puzzlí: %count%."
+    "description": "{1}Puzzle %brand% o %pieces% dílcích: 1 puzzle, %solves% a medián sólo času %median%. Se skutečnými časy skládání od speed puzzlerů.|[2,4]Puzzle %brand% o %pieces% dílcích: %number% puzzle, %solves% a medián sólo času %median%. Prohlédni si všechna se skutečnými časy skládání od speed puzzlerů.|[0,Inf[Puzzle %brand% o %pieces% dílcích: %number% puzzlí, %solves% a medián sólo času %median%. Prohlédni si všechna se skutečnými časy skládání od speed puzzlerů."
+    "solves": "{1}1 zaznamenané složení|[2,4]%number% zaznamenaná složení|[0,Inf[%number% zaznamenaných složení"
+    "description_no_median": "{1}Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling: 1 puzzle se skutečnými časy skládání od speed puzzlerů.|[2,4]Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling: %number% puzzle se skutečnými časy skládání od speed puzzlerů.|[0,Inf[Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling: %number% puzzlí se skutečnými časy skládání od speed puzzlerů."
     "paged_description": "Všech %count% puzzlí %brand% o %pieces% dílcích se skutečnými časy skládání, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %brand% %pieces% dílků"
   "paged_title": "Puzzle %brand% %pieces% dílků – strana %page%"
@@ -8893,7 +8895,7 @@ multiscan:
         invalid: "%ean% není platný čárový kód - zkus ten druhý kód na krabici."
         full: "Zásobník je plný (%max% puzzlí). Nejdřív použij nějakou akci."
         check_failed: "Čárový kód se nepodařilo ověřit - zůstává v seznamu a zkusíme to znovu."
-        rechecked: "Rozpoznáno %count% neznámých čárových kódů."
+        rechecked: "Rozpoznané neznámé čárové kódy: %count%."
         forbidden: "Multiscan je funkce jen pro členy."
         connection_lost: "Spojení se ztratilo – obnov stránku. Naskenované puzzle ti zůstanou."
         restored: "Naskenovaná puzzle jsou zpátky v seznamu: %count%."
@@ -11575,9 +11577,9 @@ my_activity:
     share: "Sdílet"
     share_copied: "Odkaz zkopírován"
     share_title:
-        week: "Můj týden na MySpeedPuzzling – puzzle: %puzzles%, dílky: %pieces%"
-        two_weeks: "Moje dva týdny na MySpeedPuzzling – puzzle: %puzzles%, dílky: %pieces%"
-        month: "Můj měsíc na MySpeedPuzzling – puzzle: %puzzles%, dílky: %pieces%"
+        week: "Můj týden na MySpeedPuzzling: %puzzles%, %pieces%"
+        two_weeks: "Moje dva týdny na MySpeedPuzzling: %puzzles%, %pieces%"
+        month: "Můj měsíc na MySpeedPuzzling: %puzzles%, %pieces%"
     digest_on:
         weekly: "Tohle ti chodí do schránky každé pondělí."
         every_two_weeks: "Tohle ti chodí do schránky každé druhé pondělí."
@@ -15447,7 +15449,7 @@ data_import:
     puzzles:
         title: "Puzzle"
         open: "Přiřadit puzzle"
-        we_found: "Přiřazená puzzle: %found% z %puzzles%."
+        we_found: "{1}Tvoje puzzle zatím není přiřazené.|[2,4]Přiřazená puzzle: %found% z %puzzles%.|[0,Inf[Přiřazená puzzle: %found% z %puzzles%."
         back_to_summary: "Zpět na puzzle"
         need_look: "Řádky, které se nám nepodařilo přečíst: %number%"
         already_yours: "Už je na tvém profilu: %number%"
@@ -18384,7 +18386,7 @@ event_wizard:
         override_manual: "Tajné – odhalí se, až ho ručně odhalím"
         change_secret: "Změnit pro toto kolo"
         automatic_at: "Automatické odhalení v tomto kole: %time%"
-        to_solve_too_many: "Kolo bude mít %count% puzzle – zvolte tolik nebo méně.|Kolo bude mít %count% puzzle – zvolte tolik nebo méně.|Kolo bude mít %count% puzzlí – zvolte tolik nebo méně."
+        to_solve_too_many: "{1}Kolo bude mít 1 puzzle – zvolte 1.|[2,4]Kolo bude mít %count% puzzle – zvolte tolik nebo méně.|[0,Inf[Kolo bude mít %count% puzzlí – zvolte tolik nebo méně."
         reveal_changed: "Začátek některého kola se mezitím změnil – zkontroluj časy odhalení níže a ulož znovu."
         no_rounds: "Tato událost zatím nemá žádná kola – nejdřív je přidej:"
         decide_later: "Ještě nemáš vybráno? Nech prázdné – přidat ho můžeš později."

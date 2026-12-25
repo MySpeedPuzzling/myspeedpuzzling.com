@@ -23,15 +23,17 @@
     {% set brand_pieces_meta_description = 'brand_pieces_hub.meta.description'|trans({
         '%brand%': brand.brandName,
         '%pieces%': stats.piecesCount,
-        '%count%': stats.puzzlesCount|plain_number,
-        '%solves%': stats.solvesCount|plain_number,
+        '%count%': stats.puzzlesCount,
+        '%number%': stats.puzzlesCount|plain_number,
+        '%solves%': 'brand_pieces_hub.meta.solves'|trans({'%count%': stats.solvesCount, '%number%': stats.solvesCount|plain_number}),
         '%median%': stats.medianSeconds|compactTime,
     }) %}
 {% else %}
     {% set brand_pieces_meta_description = 'brand_pieces_hub.meta.description_no_median'|trans({
         '%brand%': brand.brandName,
         '%pieces%': stats.piecesCount,
-        '%count%': stats.puzzlesCount|plain_number,
+        '%count%': stats.puzzlesCount,
+        '%number%': stats.puzzlesCount|plain_number,
     }) %}
 {% endif %}
 

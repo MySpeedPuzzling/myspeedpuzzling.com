@@ -38,7 +38,7 @@
             {%- if overview.puzzles > 0 and overview.matched == overview.puzzles -%}
                 {{ 'data_import.flow.puzzles.all_matched'|trans({'%count%': overview.puzzles, '%number%': overview.puzzles|plain_number}) }}
             {%- else -%}
-                {{ 'data_import.puzzles.we_found'|trans({'%found%': overview.matched|plain_number, '%puzzles%': overview.puzzles|plain_number}) }}
+                {{ 'data_import.puzzles.we_found'|trans({'%count%': overview.puzzles, '%found%': overview.matched|plain_number, '%puzzles%': overview.puzzles|plain_number}) }}
             {%- endif -%}
         </p>
         {% if overview.puzzles > 0 %}

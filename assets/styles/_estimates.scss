@@ -460,6 +460,12 @@ $est-mint-text: $success-ink;
 
     .lu-row {
         gap: .625rem;
+        font-weight: $font-weight-normal; // of the chosen one only the name stands out
+    }
+
+    // Beside its button: a dozen line-ups stay in the window, the list scrolls
+    &:not([popover]) {
+        max-height: min(75vh, 25rem);
     }
 
     &[popover] {

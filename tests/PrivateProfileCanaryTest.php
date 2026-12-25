@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\InviteToStudio;
@@ -851,17 +852,68 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 }
             }
         }
-
-        // The recap of a pair result names who was there
-        $browser->getCookieJar()->clear();
-        $this->assertCardOnlyForTheFriend($browser, '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_12);
     }
 
-    private function assertCardOnlyForTheFriend(KernelBrowser $browser, string $url): void
+    /**
+     * The page after a result without a time: 404 for everybody who is not in the result, an admin too. Its own people
+     * see her as on the page after a time - by name, with her card, only when she let them in, whoever saved it.
+     */
+    public function testThePageAfterARelaxResultNamesHerToAFriendInTheResultOnly(): void
     {
-        foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewerId) {
-            TestingLogin::asPlayer($browser, $viewerId);
-            self::assertSame($who === 'friend', str_contains($this->get($browser, $url), 'data-player-card="' . self::HER_CARD . '"'), "{$url} for {$who}");
+        $browser = self::createClient();
+        $ids = [];
+
+        foreach (['friend' => 'player3', 'stranger' => 'player4'] as $partner => $code) {
+            $partnersOwn = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleTracking(
+                trackingId: $partnersOwn,
+                userId: $partner === 'friend' ? PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID : PlayerFixture::PLAYER_WITH_STRIPE_USER_ID,
+                puzzleId: PuzzleFixture::PUZZLE_1500_01,
+                comment: null,
+                finishedPuzzlesPhoto: null,
+                groupPlayers: ['#player2'],
+                finishedAt: null,
+            ));
+            $hers = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleTracking(
+                trackingId: $hers,
+                userId: PlayerFixture::PLAYER_PRIVATE_USER_ID,
+                puzzleId: PuzzleFixture::PUZZLE_1500_02,
+                comment: 'Her own words',
+                finishedPuzzlesPhoto: null,
+                groupPlayers: ['#' . $code],
+                finishedAt: null,
+            ));
+            $ids[$partner] = [$partnersOwn->toString(), $hers->toString()];
+        }
+
+        foreach ($ids['stranger'] as $id) {
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $content = $this->get($browser, '/en/tracking-added/' . $id);
+            self::assertStringContainsString('Hidden Puzzler', $content);
+
+            foreach ([self::OWNER_NAME, self::OWNER, '#PLAYER2'] as $needle) {
+                self::assertStringNotContainsString($needle, $content, 'She solved it with her, but never let her in.');
+            }
+
+            foreach ([self::STRANGERS['admin'], self::FRIEND] as $viewerId) {
+                TestingLogin::asPlayer($browser, $viewerId);
+                $browser->request('GET', '/en/tracking-added/' . $id);
+                self::assertResponseStatusCodeSame(404);
+            }
+        }
+
+        foreach ($ids['friend'] as $id) {
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $content = $this->get($browser, '/en/tracking-added/' . $id);
+            self::assertStringContainsString(self::OWNER_NAME, $content);
+            self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content);
+
+            foreach (self::STRANGERS as $viewerId) {
+                TestingLogin::asPlayer($browser, $viewerId);
+                $browser->request('GET', '/en/tracking-added/' . $id);
+                self::assertResponseStatusCodeSame(404);
+            }
         }
     }
 

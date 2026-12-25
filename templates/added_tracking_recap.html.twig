@@ -51,16 +51,13 @@
                         </p>
                     {% endif %}
                     {% if tracked_puzzle.players %}
-                        <p class="mb-0">
-                            <strong>{{ 'added_tracking_recap.group_puzzlers'|trans }}:</strong>
-                            {% for player in tracked_puzzle.players %}
-                                {% if player.playerId %}
-                                    <a href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: player.isPrivate) }}>{{ player_display_name(player.playerName, player.playerCode) }}</a>{% if not loop.last %}, {% endif %}
-                                {% else %}
-                                    {{ player.playerName }}{% if not loop.last %}, {% endif %}
-                                {% endif %}
-                            {% endfor %}
-                        </p>
+                        {# Everybody but the viewer, named as on the page after a time (result_page/_hero.html.twig): a player hidden from them stays "Hidden Puzzler" #}
+                        {% set people = saved_by is null ? [] : [{playerId: saved_by.playerId, playerName: saved_by.playerName, playerCode: saved_by.code, playerCountry: saved_by.country, playerAvatar: saved_by.avatar, isPrivate: saved_by.isPrivate}] %}
+                        <strong>{{ 'added_tracking_recap.group_puzzlers'|trans }}:</strong>
+                        <div class="rp-people" data-testid="result-people">
+                            {% for puzzler in people|merge(tracked_puzzle.players|filter(p => p.anonymousSlot is null and p.playerId != viewer_player_id)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false}) }}{% endfor %}
+                            {{ include('_anonymous_puzzlers.html.twig', {players: tracked_puzzle.players}, with_context = false) }}
+                        </div>
                     {% endif %}
                 </div>
             </div>

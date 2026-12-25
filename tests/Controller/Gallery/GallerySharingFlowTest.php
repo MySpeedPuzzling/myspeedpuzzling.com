@@ -146,6 +146,38 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertNoStore($browser);
     }
 
+    /**
+     * Chosen by her code, private to the owner: the row says "Hidden Puzzler" and leads nowhere
+     */
+    public function testAHiddenPlayersRowLeadsNowhere(): void
+    {
+        $browser = $this->browser();
+        $this->connection()->executeStatement("UPDATE player SET avatar = 'avatars/jane.jpg', country = 'gb' WHERE id = :id", ['id' => self::JANE]);
+        $album = $this->create(self::JOHN, 'For two', GalleryVisibility::Chosen);
+
+        foreach ([self::JANE, self::MICHAEL] as $chosen) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new ShareGalleryWith($album, self::JOHN, $chosen));
+        }
+
+        TestingLogin::asPlayer($browser, self::JOHN);
+        $people = $this->page($browser, '/en/my-galleries/' . $album . '/people')->filter('[data-testid="gallery-sharing-person"]');
+        self::assertCount(2, $people);
+        $row = $people->reduce(static fn (Crawler $person): bool => $person->filter('[data-testid="gallery-sharing-masked"]')->count() === 1);
+        self::assertCount(1, $row);
+        self::assertSame('Hidden Puzzler', trim($row->filter('[data-testid="gallery-sharing-masked"]')->text()));
+        self::assertCount(0, $row->filter('a, .fi, [data-player-card]'));
+
+        // Her id stands only in the owner's own forms
+        $shown = (string) preg_replace('~<form\b.*?</form>~s', '', $row->html());
+
+        foreach (['Jane Smith', 'jane.jpg', self::JANE] as $needle) {
+            self::assertStringNotContainsString($needle, $shown);
+        }
+
+        // Somebody public is a link to the profile
+        self::assertCount(1, $people->filter('a[href="/en/player-profile/' . self::MICHAEL . '"]'));
+    }
+
     public function testTheProfileRowFollowsTheProfilesGates(): void
     {
         $browser = $this->browser();

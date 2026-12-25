@@ -214,9 +214,16 @@ export function statusText(props, view, texts, stillGoing = null) {
 // it (it never starts a wrapped line), as round_stopwatch_controller.js setExtraLine() writes it
 function extraTimeLine(view, texts, stillGoing) {
     const time = extraTimeText(texts.extraTimeLeft, view.extraLeftMs);
-    const going = Number.isInteger(stillGoing) && stillGoing >= 0 && typeof texts.stillGoing?.message === 'string'
-        ? chooseTranslation(texts.stillGoing.message, stillGoing, typeof texts.stillGoing.locale === 'string' ? texts.stillGoing.locale : 'en')
-        : null;
+    let going = null;
+
+    // A browser too old for the plural helper (a TV, an old OBS) keeps the time alone - a throw here would stop the clock
+    try {
+        going = Number.isInteger(stillGoing) && stillGoing >= 0 && typeof texts.stillGoing?.message === 'string'
+            ? chooseTranslation(texts.stillGoing.message, stillGoing, typeof texts.stillGoing.locale === 'string' ? texts.stillGoing.locale : 'en')
+            : null;
+    } catch {
+        going = null;
+    }
 
     return typeof going === 'string' && going !== '' ? `${time}\u00a0· ${going}` : time;
 }
@@ -1862,6 +1869,9 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
                     break;
                 case 'status':
                     setText(view, 'text', view.refs.text, statusText(element.props, ctx.clock, state.texts ?? {}, state.stillGoing ?? null));
+                    // The extra time's line counts down every second: digits of one width, so it neither wobbles nor
+                    // changes its shrunk size each second
+                    setStyle(view.body, 'fontVariantNumeric', ctx.clock.inExtraTime === true ? 'tabular-nums' : '');
                     break;
                 case 'progress':
                     updateProgress(view, element, ctx.clock);

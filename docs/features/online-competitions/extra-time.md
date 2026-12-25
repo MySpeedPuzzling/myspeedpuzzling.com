@@ -305,8 +305,12 @@ past the limit like the Stopwatch screen, with the same parts, never a copy of t
   "Extra time 1:48 · 3 still going" (`extraTimeText()`; the number only once an answer said it) - also over an organiser's
   own times_up text, which was written for the end and comes back after it. The line always shrinks to fit its frame
   (`fitText()`, as `fit: shrink` does - the OBS lower third's narrow status cut "Nachspielzeit 1:46 · 1 macht weiter" off)
-  and gets the element's own size back after. `nextChangeMs()` ticks every second while the extra time runs. Same
-  element, same style, no new colour.
+  and gets the element's own size back after; its digits are tabular meanwhile, so neither the line nor its shrunk size
+  wobbles each second. A plural helper that throws (an old TV engine) leaves the time alone, never a stopped clock.
+  `nextChangeMs()` ticks every second while the extra time runs. Same element, same style, no new colour; the timer keeps
+  the design's times_up colour.
+- **Sandbox.** `SandboxGate` opens `/round-stopwatch-still-going/{roundId}` like the display's own JSON: fetched without
+  cookies, closed it would never say "N still going" on a sandbox display.
 - **`runtime.js`** asks `stillGoingUrl` at once and then every 5 s (`STILL_GOING_POLL_MS`, one timer slot) while the
   extra time runs - never per tick, never while the page is hidden, rate limited (429) or the link invalid; an answer after
   the end or for another round is dropped, a failed one keeps the last number. The number rides into the picture as the

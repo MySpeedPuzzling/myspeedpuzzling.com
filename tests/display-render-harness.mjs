@@ -397,9 +397,18 @@ check('extra time: the line shrinks to fit a narrow status (an overlay\'s), and 
     Object.defineProperty(body, 'scrollWidth', { configurable: true, get: () => 600 });
     renderer.render(state, START + 1_000);
     equal(body.style.fontSize, '16px', 'shrunk to fit');
+    equal(body.style.fontVariantNumeric, 'tabular-nums', 'digits of one width while it counts down');
     renderer.render(state, START + 9 * 60_000);
     equal(text(node('ex000031')), "Time's up", 'over');
     equal(body.style.fontSize, '32px', 'its own size again');
+    equal(body.style.fontVariantNumeric, '', 'and its own digits');
+});
+
+check('extra time: a plural message the helper cannot read keeps the time alone - the clock never stops', () => {
+    const view = { phase: 'times_up', countdownMs: 0, inExtraTime: true, extraLeftMs: 107_500 };
+    // A message whose getter throws stands for a browser without what the helper needs (an old TV)
+    const texts = { extraTimeLeft: 'Extra time %time%', stillGoing: { get message() { throw new Error('old engine'); }, locale: 'en' } };
+    equal(statusText({}, view, texts, 3), 'Extra time 1:48', 'the time alone');
 });
 
 check('extra time: a round without it keeps "Time\'s up" at the limit and a clock that stands still', () => {

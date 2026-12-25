@@ -9,7 +9,7 @@
 {% set address = {importId: import_id} %}
 {% set tabs = tabs|filter(tab => tab.makes is null or tab.count > 0 or filters.makes|default(null) == tab.makes) %}
 {% set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
-<div class="filter-place mb-3" data-controller="filter-sheet">
+{% set filters_search %}
     <form method="get" action="{{ path(route, address) }}" role="search"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-search">
         {% for name, value in filters|filter((value, name) => name != 'q') %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         {{ include('filters/_search.html.twig', {
@@ -22,36 +22,40 @@
 
     {# "All" alone is no choice #}
     {% if tabs|length > 1 %}
-        <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ title }}" data-testid="{{ test_id }}-tabs">
-            {% for tab in tabs %}
-                <a class="filter-pill" href="{{ path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})) }}" rel="nofollow"
-                   {%- if filters.makes|default(null) == tab.makes %} aria-current="true"{% endif %}{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}">
-                    <span>{{ tab.label }}</span> <span class="filter-pill-n">{{ tab.count|plain_number }}</span>
-                </a>
-            {% endfor %}
-        </div>
+        {{ include('filters/_one_of_few.html.twig', {
+            attributes: {role: 'group', 'aria-label': title, 'data-testid': test_id ~ '-tabs'},
+            pills: tabs|map(tab => {
+                words: tab.label,
+                count: tab.count|plain_number,
+                url: path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})),
+                chosen: filters.makes|default(null) == tab.makes,
+                attributes: {rel: 'nofollow', 'data-testid': test_id ~ '-tab', 'data-makes': tab.makes ?? 'all', 'data-count': tab.count}|merge(in_app),
+            }),
+        }, with_context = false) }}
     {% endif %}
+{% endset %}
 
-    {# A chosen sheet that has no row left here keeps its pill: its × is the way back #}
-    {% if sheets|length > 1 or filters.sheet is defined %}
-        {% set choices = {} %}
-        {% set counts = {} %}
-        {% for sheet in sheets %}
-            {% set choices = choices + {(sheet.id): sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans} %}
-            {% set counts = counts + {(sheet.id): sheet.rows} %}
-        {% endfor %}
-        {% set all_sheets = path(route, address|merge(filters|filter((value, name) => name != 'sheet'))) %}
-        {% set label = 'data_import.add_list.sheet.label'|trans %}
-        <div class="filter-row">
-            {{ include('filters/_bar.html.twig', {
-                pills: [filters.sheet is defined
-                    ? list_filter_choice('sheet', 'data', choices[filters.sheet]|default(label), filters.sheet, all_sheets)
-                    : list_filter_opens('sheet', 'data', 'data_import.add_list.sheet.label')],
-                sheet: test_id ~ '-filters',
-                ids: test_id,
-                only_pills: true,
-            }, with_context = false) }}
-        </div>
+{# A chosen sheet that has no row left here keeps its pill: its × is the way back #}
+{% if sheets|length > 1 or filters.sheet is defined %}
+    {% set choices = {} %}
+    {% set counts = {} %}
+    {% for sheet in sheets %}
+        {% set choices = choices + {(sheet.id): sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans} %}
+        {% set counts = counts + {(sheet.id): sheet.rows} %}
+    {% endfor %}
+    {% set all_sheets = path(route, address|merge(filters|filter((value, name) => name != 'sheet'))) %}
+    {% set label = 'data_import.add_list.sheet.label'|trans %}
+    {% set filters_bar %}
+        {{ include('filters/_bar.html.twig', {
+            pills: [filters.sheet is defined
+                ? list_filter_choice('sheet', 'data', choices[filters.sheet]|default(label), filters.sheet, all_sheets)
+                : list_filter_opens('sheet', 'data', 'data_import.add_list.sheet.label')],
+            sheet: test_id ~ '-filters',
+            ids: test_id,
+            only_pills: true,
+        }, with_context = false) }}
+    {% endset %}
+    {% set filters_sheet %}
         {% set field %}{{ include('filters/_choices.html.twig', {
             id_prefix: test_id ~ '-sheet',
             field_name: 'sheet',
@@ -68,5 +72,12 @@
             clear_words: 'puzzle_search.filters.clear_all'|trans,
             form: {action: path(route, address), hidden: filters|filter((value, name) => name != 'sheet'), at_once: true},
         }, with_context = false) }}
-    {% endif %}
-</div>
+    {% endset %}
+{% endif %}
+
+{{ include('filters/_place.html.twig', {
+    class: 'mb-3',
+    search: filters_search,
+    bar: filters_bar|default(''),
+    sheet: filters_sheet|default(''),
+}, with_context = false) }}

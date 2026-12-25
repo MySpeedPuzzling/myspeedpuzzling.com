@@ -16,12 +16,16 @@
                         {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'first', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
                     {% elseif pill.key == 'brand' %}
                         {% set average_brand %}
-                            <select id="average-time-brand" class="form-select" data-model="on(change)|brand" aria-label="{{ 'forms.brand'|trans }}">
+                            {% set lines %}
                                 <option value="">{{ 'statistics.all_brands'|trans }}</option>
                                 {% for brand_id, brand_name in this.availableBrands %}
                                     <option value="{{ brand_id }}"{{ this.brand == brand_id ? ' selected' }}>{{ brand_name }}</option>
                                 {% endfor %}
-                            </select>
+                            {% endset %}
+                            {{ include('filters/_select.html.twig', {
+                                attributes: {id: 'average-time-brand', 'data-model': 'on(change)|brand', 'aria-label': 'forms.brand'|trans},
+                                options: lines,
+                            }, with_context = false) }}
                         {% endset %}
                         {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: average_chosen.brand|default(null), field: average_brand}, with_context = false) }}
                     {% elseif pill.key == 'pieces' %}
@@ -33,12 +37,14 @@
                     {% endif %}
                 {% endfor %}
             {% endset %}
-            <div class="filter-place filter-place--card mb-2" data-controller="filter-sheet">
-                <div class="filter-row">
-                    {{ include('filters/_bar.html.twig', {ids: 'average-time-filter', pills: average_pills, sheet: 'average-time-filters', action: 'toggleFilter', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
-                </div>
+            {% set average_sheet %}
                 {{ include('filters/_sheet.html.twig', {id: 'average-time-filters', parts: average_parts, show: 'records.show'|trans, clear: 'clearFilters', is_filtered: average_filtered}, with_context = false) }}
-            </div>
+            {% endset %}
+            {{ include('filters/_place.html.twig', {
+                class: 'filter-place--card mb-2',
+                bar: include('filters/_bar.html.twig', {ids: 'average-time-filter', pills: average_pills, sheet: 'average-time-filters', action: 'toggleFilter', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false),
+                sheet: average_sheet,
+            }, with_context = false) }}
         {% endif %}
 
         {% if this.hasTimes == false %}

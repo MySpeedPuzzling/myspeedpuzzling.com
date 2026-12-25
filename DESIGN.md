@@ -315,7 +315,8 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
   "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
 - After a tap the focus stands on the first new row and nothing scrolls.
 - A link to another page that has the whole list: the words and › (`_show_all.html.twig`), at the right of the part's name or under its
-  first rows. Never an arrow →, never a button.
+  first rows. Words that may need two lines stand on a line of their own, the › right behind the last word (`is-sentence`). Never an
+  arrow →, never a button.
 - The one exception to "never a button": a row of photos that slides sideways on a phone ends with a tile as large as a photo,
   "Show all" and the number under it (`.rp-tile-all` in `result_photos/_strip.html.twig`), only when there are more photos than the
   row holds and always besides the link in the part's head, never instead of it; on a computer the last photo in the row says "+N".

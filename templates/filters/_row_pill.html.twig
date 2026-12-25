@@ -1,0 +1,22 @@
+{#
+    One pill of a row that is no filter bar (_one_of_few.html.twig): a link, or a button where a script or a Live action answers.
+
+    Inputs:
+      - words (string, translated, or markup with a flag or an icon in it)
+      - count (string): how many there are, small behind the words
+      - url (string): a link when given
+      - chosen (bool): said to a screen reader too, `aria-current="true"` on a link, `aria-pressed` on a button. A page that means
+        "this page" or whose script writes it sets `aria-current` in `attributes`
+      - taken_away (bool): a tap takes the choice away again, so a chosen one has a ×
+      - attributes (array): hooks, `rel`, a `class` of the page's own - never a colour or a size
+#}
+{%- set url = url|default(null) -%}
+{%- set chosen = chosen|default(false) -%}
+{%- set count = count|default('') -%}
+{%- set attributes = attributes|default({}) -%}
+<{{ url is null ? 'button' : 'a' }} {{ html_attr(url is null
+    ? {type: 'button', 'aria-pressed': chosen ? 'true' : 'false'}
+    : {href: url}|merge(chosen ? {'aria-current': 'true'} : {}), attributes, {class: ('filter-pill ' ~ attributes.class|default(''))|trim}) }}>
+    {{- words }}{% if count != '' %} <span class="filter-pill-n">{{ count }}</span>{% endif %}
+    {%- if chosen and taken_away|default(false) %} <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
+</{{ url is null ? 'button' : 'a' }}>

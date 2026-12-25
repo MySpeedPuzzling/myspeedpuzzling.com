@@ -476,7 +476,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-tile.is-preparing .result-photos-tile-body,
 .result-photos-tile.is-uploading .result-photos-tile-body img { opacity: .75; }
 
-// Custom from-to of the piece-count filter (_pieces_filter_*.html.twig):
+// Custom from-to of the piece-count filter (filters/_pieces.html.twig):
 // as tall as the chips next to it, just wide enough for "100000"
 // (text inputs, so no spinner to make room for)
 .pieces-filter-bound {

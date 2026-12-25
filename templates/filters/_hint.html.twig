@@ -1,0 +1,6 @@
+{#
+    A line under the fields of a filter: what it leaves out, where its numbers come from.
+
+    Inputs: text (string, translated, or markup), class (string): a hook
+#}
+<p class="filter-part-hint mt-2 mb-0{{ class|default('') != '' ? ' ' ~ class }}">{{ text }}</p>

@@ -88,7 +88,7 @@
             min: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01',
             max: today,
         }, with_context = false) }}
-        <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
+        {{ include('filters/_hint.html.twig', {text: 'statistics.page.own_dates_help'|trans}, with_context = false) }}
     {% endset %}
     {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'filters.custom_dates'|trans, field: field}, with_context = false) }}
 {% endset %}

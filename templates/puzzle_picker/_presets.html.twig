@@ -10,13 +10,13 @@
         {% set is_active = active_preset is not null and active_preset.value == preset.value %}
         {% set label = ('puzzle_picker.presets.' ~ preset.value)|trans %}
         {% if not preset.requiresPredictions or criteria.predictionsAllowed %}
-            <a class="filter-pill puzzle-picker-preset"
-               rel="nofollow"
-               data-preset="{{ preset.value }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}
-               {% if is_active %}aria-current="true"{% endif %}
-               href="{{ path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))) }}">
-                {{ include('_icon_named.html.twig', {name: preset.icon}, with_context = false) }}{{ label }}
-            </a>
+            {% set words %}{{ include('_icon_named.html.twig', {name: preset.icon}, with_context = false) }}{{ label }}{% endset %}
+            {{ include('filters/_row_pill.html.twig', {
+                words: words,
+                url: path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))),
+                chosen: is_active,
+                attributes: {class: 'puzzle-picker-preset', rel: 'nofollow', 'data-preset': preset.value}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}),
+            }, with_context = false) }}
         {% elseif criteria.insightsAllowed %}
             <span class="filter-pill puzzle-picker-preset text-muted" data-preset="{{ preset.value }}" title="{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}">
                 {{ own_icon('hidden', 'line', 'bi') }}{{ label }}

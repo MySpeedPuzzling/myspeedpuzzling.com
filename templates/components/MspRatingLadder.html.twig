@@ -2,35 +2,20 @@
     {# The search, then the filters as pills (docs/design-system/filters.md) #}
     {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set rating_country = this.activeCountry %}
-    <div class="filter-place mb-3" data-controller="filter-sheet">
-        {{ include('filters/_search.html.twig', {
-            id: 'rating-search',
-            model: 'search',
-            value: this.search,
-            placeholder: 'puzzle_intelligence.elo.search_placeholder'|trans,
-        }, with_context = false) }}
-
-        <div class="filter-row">
-            {{ include('filters/_bar.html.twig', {
-                pills: this.filterPills,
-                sheet: 'rating-filters',
-                action: 'toggleFilter',
-                remove: 'removeFilter',
-                clear: this.entries is empty ? null : 'clearFilters',
-                locked: not isMember,
-            }, with_context = false) }}
-        </div>
-
+    {% set rating_sheet %}
         {% if isMember %}
             {% set rating_country_field %}
-                <div data-live-ignore>
-                    <select id="rating-country" class="form-select" data-model="on(change)|country" data-controller="country-select" aria-label="{{ 'ladder.country'|trans }}">
-                        <option value="">{{ 'puzzle_intelligence.elo.all_countries'|trans }}</option>
-                        {% for c in this.countries %}
-                            <option value="{{ c.code }}" data-icon="fi fi-{{ c.code }}"{{ this.country == c.code ? ' selected' }}>{{ c.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
+                {% set rating_countries %}
+                    <option value="">{{ 'puzzle_intelligence.elo.all_countries'|trans }}</option>
+                    {% for c in this.countries %}
+                        <option value="{{ c.code }}" data-icon="fi fi-{{ c.code }}"{{ this.country == c.code ? ' selected' }}>{{ c.name }}</option>
+                    {% endfor %}
+                {% endset %}
+                {{ include('filters/_select.html.twig', {
+                    kept: true,
+                    attributes: {id: 'rating-country', 'data-model': 'on(change)|country', 'data-controller': 'country-select', 'aria-label': 'ladder.country'|trans},
+                    options: rating_countries,
+                }, with_context = false) }}
             {% endset %}
             {% set rating_parts %}
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: rating_country is not null ? rating_country.name|upper|country_name : null, field: rating_country_field}, with_context = false) }}
@@ -45,7 +30,25 @@
                 is_filtered: this.country != '' or this.onlyFavorites,
             }, with_context = false) }}
         {% endif %}
-    </div>
+    {% endset %}
+    {{ include('filters/_place.html.twig', {
+        class: 'mb-3',
+        search: include('filters/_search.html.twig', {
+            id: 'rating-search',
+            model: 'search',
+            value: this.search,
+            placeholder: 'puzzle_intelligence.elo.search_placeholder'|trans,
+        }, with_context = false),
+        bar: include('filters/_bar.html.twig', {
+            pills: this.filterPills,
+            sheet: 'rating-filters',
+            action: 'toggleFilter',
+            remove: 'removeFilter',
+            clear: this.entries is empty ? null : 'clearFilters',
+            locked: not isMember,
+        }, with_context = false),
+        sheet: rating_sheet,
+    }, with_context = false) }}
 
     <div class="ls-list">
     {# Where am I: the viewer's place in the list on screen (its filters), the next milestone and a jump to their row #}

@@ -1,0 +1,20 @@
+{#
+    The line under the pills on a phone, their end on a computer: how many the list has, "Clear all" on a phone, the order.
+
+    Inputs:
+      - count (string): "128 puzzles". '' = nothing to say now, but the line stays: a screen reader speaks only what changes inside
+        a line it knows. Left out = no line at all
+      - count_attributes (array): its id, hooks of tests, `class: ['ls-list']` where a Live component counts
+      - clear, clear_url, script: as in _bar.html.twig, null while nothing is on or nothing is found
+      - after (string): the order (_sort.html.twig)
+#}
+{%- set count = count ?? null -%}
+<div class="filter-row-end{{ count is null or count is same as('') ? ' filter-row-end--empty' }}">
+    {% if count is not null %}
+        <div {{ html_attr({class: ['filter-count'], role: 'status'}, count_attributes|default({})) }}>{{ count }}</div>
+    {% endif %}
+    {% if clear|default(null) is not null or clear_url|default(null) is not null or script|default(null) is not null %}
+        {{ include('filters/_clear.html.twig', {action: clear|default(null), url: clear_url|default(null), script: script|default(null), class: 'd-lg-none'}, with_context = false) }}
+    {% endif %}
+    {{ after|default('') }}
+</div>

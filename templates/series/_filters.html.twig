@@ -9,46 +9,42 @@
 #}
 {% if page.filter %}
     {% set filter = page.filter %}
-    <div class="filter-place ev-series-filters" role="search" aria-label="{{ 'series_pages.filter_label'|trans }}" data-series-filter-target="bar" hidden>
-        {{ include('filters/_search.html.twig', {
-            id: 'series-filter-search',
-            value: '',
-            placeholder: 'series_pages.search_placeholder'|trans,
-            attributes: {'data-series-filter-target': 'search', 'data-action': 'input->series-filter#search keydown.enter->series-filter#keepEnter'},
-        }, with_context = false) }}
-        {% set has_months = filter.upcomingMonths is not empty or filter.pastMonths is not empty %}
-        {% if has_months or page.showsCategories %}
-            <div class="filter-row">
-                {% if has_months %}
-                    <div>
-                        <label class="visually-hidden" for="series-filter-month">{{ 'series_pages.jump_to'|trans }}</label>
-                        <select id="series-filter-month" class="form-select filter-period" data-series-filter-target="jump" data-action="series-filter#jump">
-                            <option value="">{{ 'series_pages.jump_to'|trans }}</option>
-                            {% if filter.upcomingMonths is not empty %}
-                                <optgroup label="{{ 'series_page.upcoming'|trans }}">
-                                    {% for month in filter.upcomingMonths %}<option value="upcoming-{{ month|date('Y-m', false) }}">{{ month|events_date('yMMMM') }}</option>{% endfor %}
-                                </optgroup>
-                            {% endif %}
-                            {% if filter.pastMonths is not empty %}
-                                <optgroup label="{{ 'series_page.past'|trans }}">
-                                    {% for month in filter.pastMonths %}<option value="past-{{ month|date('Y-m', false) }}">{{ month|events_date('yMMMM') }}</option>{% endfor %}
-                                </optgroup>
-                            {% endif %}
-                        </select>
-                    </div>
+    {% set filters_before %}
+        {% if filter.upcomingMonths is not empty or filter.pastMonths is not empty %}
+            {% set lines %}
+                <option value="">{{ 'series_pages.jump_to'|trans }}</option>
+                {% if filter.upcomingMonths is not empty %}
+                    <optgroup label="{{ 'series_page.upcoming'|trans }}">
+                        {% for month in filter.upcomingMonths %}<option value="upcoming-{{ month|date('Y-m', false) }}">{{ month|events_date('yMMMM') }}</option>{% endfor %}
+                    </optgroup>
                 {% endif %}
-                {% if page.showsCategories %}
-                    <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ 'series_pages.categories_label'|trans }}">
-                        <button type="button" class="filter-pill" aria-pressed="true" data-category="" data-series-filter-target="chip" data-action="series-filter#chooseCategory">{{ 'series_pages.all'|trans }}</button>
-                        {% for category in page.categories %}
-                            <button type="button" class="filter-pill" aria-pressed="false" data-category="{{ category }}" data-series-filter-target="chip" data-action="series-filter#chooseCategory">
-                                {{- ({solo: 'series_pages.solo', duo: 'series_pages.pairs', team: 'series_pages.teams'}[category] ?? category)|trans -}}
-                            </button>
-                        {% endfor %}
-                    </div>
+                {% if filter.pastMonths is not empty %}
+                    <optgroup label="{{ 'series_page.past'|trans }}">
+                        {% for month in filter.pastMonths %}<option value="past-{{ month|date('Y-m', false) }}">{{ month|events_date('yMMMM') }}</option>{% endfor %}
+                    </optgroup>
                 {% endif %}
-            </div>
+            {% endset %}
+            {{ include('filters/_period.html.twig', {
+                id: 'series-filter-month',
+                label: 'series_pages.jump_to'|trans,
+                attributes: {'data-series-filter-target': 'jump', 'data-action': 'series-filter#jump'},
+                options: lines,
+            }, with_context = false) }}
         {% endif %}
+    {% endset %}
+    {% set filters_bar %}
+        {% if page.showsCategories %}
+            {% set chip = {'data-series-filter-target': 'chip', 'data-action': 'series-filter#chooseCategory'} %}
+            {{ include('filters/_one_of_few.html.twig', {
+                attributes: {'aria-label': 'series_pages.categories_label'|trans},
+                pills: [{words: 'series_pages.all'|trans, chosen: true, attributes: {'data-category': ''}|merge(chip)}]|merge(page.categories|map(category => {
+                    words: ({solo: 'series_pages.solo', duo: 'series_pages.pairs', team: 'series_pages.teams'}[category] ?? category)|trans,
+                    attributes: {'data-category': category}|merge(chip),
+                })),
+            }, with_context = false) }}
+        {% endif %}
+    {% endset %}
+    {% set filters_nothing %}
         {% set show_all = {label: 'series_pages.show_all'|trans, attributes: {'data-action': 'series-filter#reset'}} %}
         {# The Next card is not filtered: while it fits the chosen category itself, no OTHER date does #}
         {% set next_details = page.next ? page.detailsOf(page.next.row.indexIds) : null %}
@@ -65,5 +61,18 @@
                 </div>
             {% endfor %}
         </div>
-    </div>
+    {% endset %}
+    {{ include('filters/_place.html.twig', {
+        class: 'ev-series-filters',
+        attributes: {'data-controller': null, role: 'search', 'aria-label': 'series_pages.filter_label'|trans, 'data-series-filter-target': 'bar', hidden: ''},
+        search: include('filters/_search.html.twig', {
+            id: 'series-filter-search',
+            value: '',
+            placeholder: 'series_pages.search_placeholder'|trans,
+            attributes: {'data-series-filter-target': 'search', 'data-action': 'input->series-filter#search keydown.enter->series-filter#keepEnter'},
+        }, with_context = false),
+        before: filters_before,
+        bar: filters_bar,
+        sheet: filters_nothing,
+    }, with_context = false) }}
 {% endif %}

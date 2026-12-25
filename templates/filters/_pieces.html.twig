@@ -1,0 +1,46 @@
+{#
+    The number of pieces: the usual ones as choices, and any other from - to under them. One range behind both: a choice fills the
+    fields, a typed number takes the choice away (the Live component or the script keeps them together). The fields count once they are
+    left, not while typing: "to" shorter than "from" for a moment would turn the range round.
+
+    Inputs:
+      - id_prefix (string)
+      - presets (list<PiecesRange>), all of them when left out
+      - current (null|string): PiecesRange::toParam() of the chosen one
+      - pieces_model, min_model, max_model (string): the Live properties, min_value, max_value (null|int)
+      - or attributes, min_attributes, max_attributes (array) where a script reads the fields; a choice says its bounds then
+#}
+{%- set scripted = attributes is defined -%}
+<div class="d-flex flex-wrap align-items-center gap-1">
+    {% for preset in [null]|merge(presets ?? pieces_presets()) %}
+        {% set param = preset is null ? '' : preset.toParam %}
+        {% set id = id_prefix ~ '-' ~ (preset is null ? 'any' : param) %}
+        <div class="form-check form-option form-check-inline mb-0">
+            <input type="radio" class="form-check-input" id="{{ id }}" name="{{ id_prefix }}" value="{{ param }}" {{ html_attr(scripted
+                ? attributes|merge({'data-min': preset is null ? '' : preset.minPieces ?? '', 'data-max': preset is null ? '' : preset.maxPieces ?? ''})
+                : {'data-model': pieces_model}) }}{{ current|default('') == param ? ' checked' }}>
+            <label class="form-option-label" for="{{ id }}">{{ preset is null ? 'filters.any'|trans : preset.label }}</label>
+        </div>
+    {% endfor %}
+    <div class="pieces-filter-own">{{ 'filters.own_range'|trans }}</div>
+    <div class="d-flex align-items-center gap-1">
+        {% for side, field in {
+            from: scripted ? min_attributes : {'data-model': 'on(change)|' ~ min_model, value: min_value ?? ''},
+            to: scripted ? max_attributes : {'data-model': 'on(change)|' ~ max_model, value: max_value ?? ''},
+        } %}
+            <input {{ html_attr({
+                type: 'text',
+                class: 'form-control form-control-sm pieces-filter-bound',
+                'data-controller': 'digits-only',
+                'data-action': 'input->digits-only#sanitize',
+                inputmode: 'numeric',
+                pattern: '[0-9]*',
+                maxlength: 6,
+                autocomplete: 'off',
+                placeholder: ('pieces_filter.' ~ side)|trans,
+                'aria-label': ('pieces_filter.' ~ side ~ '_label')|trans,
+            }, field) }}>
+            {% if loop.first %}<span class="text-muted" aria-hidden="true">–</span>{% endif %}
+        {% endfor %}
+    </div>
+</div>

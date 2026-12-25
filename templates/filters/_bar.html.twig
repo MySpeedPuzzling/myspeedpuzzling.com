@@ -56,15 +56,15 @@
             {{ include('filters/_pill.html.twig', {pill: pill, action: action|default(null), sheet: sheet, remove: remove|default(null), script: script, hidden: pill.key in hidden, ids: ids}, with_context = false) }}
         {%- endfor -%}
         {%- if script is not null -%}
-            <button type="button" class="filter-clear d-none d-lg-inline-flex" data-action="{{ script }}#clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {{ include('filters/_clear.html.twig', {script: script, class: 'd-none d-lg-inline-flex'}, with_context = false) }}
             {%- for state in states -%}
                 <template data-filter-state="{{ state.key }}" data-value="{{ state.value ?? 'on' }}">{{ include('filters/_pill.html.twig', {pill: state, sheet: sheet, script: script, ids: ids}, with_context = false) }}</template>
             {%- endfor -%}
         {%- endif -%}
         {%- if clear_url|default(null) is not null -%}
-            <a class="filter-clear d-none d-lg-inline-flex" rel="nofollow" href="{{ clear_url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ clear_words }}</a>
+            {{ include('filters/_clear.html.twig', {url: clear_url, words: clear_words, class: 'd-none d-lg-inline-flex'}, with_context = false) }}
         {%- elseif clear|default(null) is not null and pills_on is not empty -%}
-            <button type="button" class="filter-clear d-none d-lg-inline-flex" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {{ include('filters/_clear.html.twig', {action: clear, class: 'd-none d-lg-inline-flex'}, with_context = false) }}
         {%- endif -%}
     {%- endif -%}
 </div>

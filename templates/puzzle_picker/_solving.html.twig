@@ -10,12 +10,7 @@
         ? 'insights.line_up.estimates_for.solo_short'|trans
         : (solving.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel})) -%}
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
-        <div class="dropdown filter-pills{{ is_android() ? ' filter-pills--android' }}">
-            <button class="filter-pill" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
-                {{ own_icon(solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team')) }}
-                <span class="filter-pill-words">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label}) }}</span>
-                <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
-            </button>
+        {% set menu %}
             <ul class="dropdown-menu action-list lu-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
                 {%- for line_up in [null]|merge(line_up_choices.lineUps) -%}
                     {%- set chosen = line_up is null ? solving is null : (solving is not null and solving.teamId == line_up.teamId) -%}
@@ -26,7 +21,12 @@
                     </li>
                 {%- endfor -%}
             </ul>
-        </div>
+        {% endset %}
+        {{ include('filters/_setting.html.twig', {
+            icon: solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team'),
+            words: 'puzzle_picker.solving.label'|trans({'%who%': current_label}),
+            menu: menu,
+        }, with_context = false) }}
         {%- if budget_ignores_line_up|default(false) -%}
             <small class="text-muted" data-testid="picker-solving-budget-note">{{ 'puzzle_picker.solving.budget_solo'|trans }}</small>
         {%- endif -%}

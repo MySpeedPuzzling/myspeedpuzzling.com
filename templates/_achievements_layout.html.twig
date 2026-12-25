@@ -65,15 +65,16 @@
 
     <div class="achievements-layout-main">
         {% if filters is not empty %}
-        <nav class="filter-bar{{ is_android() ? ' filter-bar--android' }} achievements-filter" aria-label="{{ 'badges.catalogue.filter_label'|trans }}">
-            {% for option in filters %}
-                <a href="{{ path(filter_route, filter_params|merge({show: option.value})) }}"
-                   class="filter-pill"{{ is_native_app() ? ' data-turbo-action="replace"' }}
-                   {% if option == filter %}aria-current="page"{% endif %}>
-                    {{ option.translationKey()|trans }}{% if filter_counts[option.value] is defined %} <span class="filter-pill-n">{{ filter_counts[option.value]|plain_number }}</span>{% endif %}
-                </a>
-            {% endfor %}
-        </nav>
+        {{ include('filters/_one_of_few.html.twig', {
+            slides: true,
+            attributes: {class: 'achievements-filter', 'aria-label': 'badges.catalogue.filter_label'|trans},
+            pills: filters|map(option => {
+                words: option.translationKey()|trans,
+                count: filter_counts[option.value] is defined ? filter_counts[option.value]|plain_number : '',
+                url: path(filter_route, filter_params|merge({show: option.value})),
+                attributes: (option == filter ? {'aria-current': 'page'} : {})|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}),
+            }),
+        }, with_context = false) }}
         {% endif %}
 
         {% if rows|length == 0 and shown_singles is empty %}

@@ -140,7 +140,7 @@
         {# The chosen country's name, from its pill: also a country nobody on the board is from #}
         {% set selected_country_name = selected_country is not null ? (filter_pills|filter(pill => pill.key == 'country')|first).label : null %}
         {% set field_country %}
-            <select id="board-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">
+            {% set lines %}
                 <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
                 {# Nobody of that country is on the board: without its option the form would drop it #}
                 {% if selected_country is not null and countries|filter(country => country.code == selected_country) is empty %}
@@ -149,7 +149,11 @@
                 {% for country in countries %}
                     <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" {{ selected_country == country.code ? 'selected' }}>{{ country.name }}</option>
                 {% endfor %}
-            </select>
+            {% endset %}
+            {{ include('filters/_select.html.twig', {
+                attributes: {id: 'board-country', name: 'country', 'data-controller': 'country-select', 'aria-label': 'badges.detail.country_filter'|trans},
+                options: lines,
+            }, with_context = false) }}
         {% endset %}
         {% set filter_parts %}
             {% if tab.hasKarmaFilters() %}
@@ -165,15 +169,7 @@
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
             {% endif %}
         {% endset %}
-        <div class="filter-place mb-3" data-controller="filter-sheet" data-nosnippet>
-            <div class="filter-row">
-                {{ include('filters/_bar.html.twig', {
-                    pills: filter_pills,
-                    sheet: 'board-filters',
-                    clear_url: has_filters and entries is not empty ? filters_clear_url : null,
-                    clear_words: 'puzzle_search.filters.clear_all'|trans,
-                }, with_context = false) }}
-            </div>
+        {% set board_sheet %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'board-filters',
                 parts: filter_parts,
@@ -183,7 +179,18 @@
                 clear_words: 'puzzle_search.filters.clear_all'|trans,
                 form: {action: path(app.request.attributes.get('_route')), hidden: {period: list_params.period}, at_once: true},
             }, with_context = false) }}
-        </div>
+        {% endset %}
+        {{ include('filters/_place.html.twig', {
+            class: 'mb-3',
+            attributes: {'data-nosnippet': ''},
+            bar: include('filters/_bar.html.twig', {
+                pills: filter_pills,
+                sheet: 'board-filters',
+                clear_url: has_filters and entries is not empty ? filters_clear_url : null,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+            }, with_context = false),
+            sheet: board_sheet,
+        }, with_context = false) }}
 
         {% if xp_period.value == 'month' %}
             <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>

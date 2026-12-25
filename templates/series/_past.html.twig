@@ -20,15 +20,15 @@
             {{- 'series_page.past'|trans }} <span class="ev-section-n">{{ page.pastCount }}</span>
         </h2>
         {% if page.pastYears|length > 1 %}
-            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }} ev-years" role="group" aria-label="{{ 'series_page.years'|trans }}" data-series-archive-target="chips" hidden>
-                {% for year in page.pastYears %}
-                    <button type="button" class="filter-pill" data-year="{{ year.year }}" aria-controls="series-past-{{ year.year }}"
-                            aria-pressed="{{ loop.first ? 'true' : 'false' }}"
-                            data-series-archive-target="chip" data-action="series-archive#choose">
-                        {{- year.year }} <span class="filter-pill-n">{{ year.lines|length }}</span>
-                    </button>
-                {% endfor %}
-            </div>
+            {{ include('filters/_one_of_few.html.twig', {
+                attributes: {class: 'ev-years', 'aria-label': 'series_page.years'|trans, 'data-series-archive-target': 'chips', hidden: ''},
+                pills: page.pastYears|map((year, index) => {
+                    words: year.year,
+                    count: year.lines|length,
+                    chosen: index == 0,
+                    attributes: {'data-year': year.year, 'aria-controls': 'series-past-' ~ year.year, 'data-series-archive-target': 'chip', 'data-action': 'series-archive#choose'},
+                }),
+            }, with_context = false) }}
         {% endif %}
         {% for year in page.pastYears %}
             <section class="ev-series-year" id="series-past-{{ year.year }}" data-year="{{ year.year }}" aria-labelledby="series-past-{{ year.year }}-title" data-series-archive-target="year">

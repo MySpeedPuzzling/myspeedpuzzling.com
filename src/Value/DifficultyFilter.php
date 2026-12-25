@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The difficulty chips of live-component filters (_difficulty_filter_live.html.twig: profile results, marketplace).
+ * The difficulty chips of live-component filters (filters/_difficulty.html.twig: profile results, marketplace).
  * Values are strings, as checkboxes send them: a DifficultyTier value, or "0" = not rated yet - the meaning of
  * PuzzleSearchCriteria::UNRATED_DIFFICULTY on the puzzle search.
  */

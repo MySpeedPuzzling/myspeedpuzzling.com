@@ -100,13 +100,13 @@
         {% endset %}
         {% set field_country %}
             {# Type to find a country - the site's country picker (country_select_controller.js, TomSelect with flags) #}
-            <select id="holder-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">{{ country_options }}</select>
+            {{ include('filters/_select.html.twig', {
+                attributes: {id: 'holder-country', name: 'country', 'data-controller': 'country-select', 'aria-label': 'badges.detail.country_filter'|trans},
+                options: country_options,
+            }, with_context = false) }}
         {% endset %}
 
-        <div class="filter-place filter-place--has-plain mb-3" data-controller="filter-sheet" data-nosnippet>
-            <div class="filter-row">
-                {{ include('filters/_bar.html.twig', {pills: filter_pills, sheet: 'holder-filters', only_pills: true}, with_context = false) }}
-            </div>
+        {% set holder_sheet %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'holder-filters',
                 parts: include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: country_name, field: field_country}, with_context = false),
@@ -116,7 +116,13 @@
                 clear_words: 'puzzle_search.filters.clear_all'|trans,
                 form: {action: path('achievement_detail', {type: type.value}), hidden: way_back, at_once: true},
             }, with_context = false) }}
-        </div>
+        {% endset %}
+        {{ include('filters/_place.html.twig', {
+            class: 'filter-place--has-plain mb-3',
+            attributes: {'data-nosnippet': ''},
+            bar: include('filters/_bar.html.twig', {pills: filter_pills, sheet: 'holder-filters', only_pills: true}, with_context = false),
+            sheet: holder_sheet,
+        }, with_context = false) }}
         {# The panel needs the script: without it a plain field with its button #}
         <noscript>
             <form method="get" action="{{ path('achievement_detail', {type: type.value}) }}" class="mb-3 d-flex flex-wrap align-items-center gap-2">

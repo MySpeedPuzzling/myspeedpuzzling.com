@@ -1,0 +1,25 @@
+{#
+    The place of a list's filters (docs/design-system/filters.md): the search, under it one row with the pills, the count and the
+    order, and the sheet with every filter. Everything is handed over ready, each from its own file here.
+
+    Inputs:
+      - search (string): _search.html.twig, in a form of its own where it is the page's address
+      - before (string): what stands before the pills: a period (_period.html.twig) and its days
+      - bar (string): the pills, _bar.html.twig
+      - end (string): the count and the order, _row_end.html.twig
+      - sheet (string): _sheet.html.twig. What the page has to say about its filters stands before it
+      - attributes (array): hooks of scripts and tests. `data-controller` is filter-sheet when left out, null = none
+      - class (string): a margin, a hook - never a colour or a size
+#}
+{%- set class = class|default('') -%}
+<div class="filter-place{{ class != '' ? ' ' ~ class }}" {{ html_attr({'data-controller': 'filter-sheet'}|merge(attributes|default({}))) }}>
+    {{ search|default('') }}
+    {% if (before|default('') ~ bar|default('') ~ end|default(''))|trim != '' %}
+        <div class="filter-row">
+            {{ before|default('') }}
+            {{ bar|default('') }}
+            {{ end|default('') }}
+        </div>
+    {% endif %}
+    {{ sheet|default('') }}
+</div>

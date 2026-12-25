@@ -9,11 +9,19 @@
 
 <section class="lpp-plan" aria-label="{{ 'league_manage.tabs.puzzle_plan'|trans }}" data-league-puzzle-plan-target="plan" data-used="{{ used_by_night|json_encode }}" data-already="{{ 'league_manage.puzzle_plan.picker.already'|trans({'%week%': '%week%'}) }}" data-league-plan-grid>
     {% if many_weeks %}
-        <div class="filter-bar{{ is_android() ? ' filter-bar--android' }} lpp-weeks" role="group" aria-label="{{ 'league_manage.tabs.weeks'|league_trans }}">
-            {% for week_id, week in plan.weeks %}
-                <button type="button" class="filter-pill" data-league-puzzle-plan-target="week" data-week="{{ week_id }}" data-action="league-puzzle-plan#showWeek" aria-pressed="{{ week_id == current_week_id ? 'true' : 'false' }}">{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false) }}</button>
-            {% endfor %}
-        </div>
+        {% set pills = [] %}
+        {% for week_id, week in plan.weeks %}
+            {% set pills = pills|merge([{
+                words: include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false),
+                chosen: week_id == current_week_id,
+                attributes: {'data-league-puzzle-plan-target': 'week', 'data-week': week_id, 'data-action': 'league-puzzle-plan#showWeek'},
+            }]) %}
+        {% endfor %}
+        {{ include('filters/_one_of_few.html.twig', {
+            slides: true,
+            attributes: {class: 'lpp-weeks', 'aria-label': 'league_manage.tabs.weeks'|league_trans},
+            pills: pills,
+        }, with_context = false) }}
     {% endif %}
 
     {% for block in blocks %}

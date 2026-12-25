@@ -54,39 +54,46 @@
 {%- endfor -%}
 
 {%- set count_key = unit == 'offers' ? 'marketplace.offers_count' : 'brand_directory.puzzles_count' -%}
-<div class="filter-place filter-place--script mb-3" data-controller="filter-sheet" data-collection-filter-target="place" data-action="list-filter-pills:drawn->filter-sheet#redrawn">
+{% set search %}
     {{ include('filters/_search.html.twig', {
         id: 'list-search',
         value: '',
         placeholder: 'filters.text_search_placeholder'|trans,
         attributes: {'data-collection-filter-target': 'search', 'data-action': 'input->collection-filter#typed'},
     }, with_context = false) }}
+{% endset %}
 
-    <div class="filter-row">
-        {{ include('filters/_bar.html.twig', {pills: pills, states: states, hidden: hidden, script: 'collection-filter', sheet: sheet_id}, with_context = false) }}
+{% set end %}
+    {% set order %}
+        {% if sorts|default([]) is not empty %}
+            {% set lines = [] %}
+            {% for value, words in sorts %}
+                {% set lines = lines|merge([{
+                    label: words,
+                    chosen: value is same as(''),
+                    attributes: {'data-action': 'collection-filter#sort', 'data-collection-filter-target': 'sortChoice', 'data-sort': value},
+                }]) %}
+            {% endfor %}
+            {{ include('filters/_sort.html.twig', {chosen: sorts|first, choices: lines, id: 'list-sort'}, with_context = false) }}
+        {% endif %}
+    {% endset %}
+    {{ include('filters/_row_end.html.twig', {
+        count: count_key|trans({'%count%': count, '%formatted_count%': count|plain_number}),
+        count_attributes: {class: ['ls-list'], 'data-collection-filter-target': 'visibleCount', 'data-filter-words': browser_translation(count_key)|json_encode},
+        script: 'collection-filter',
+        after: order,
+    }, with_context = false) }}
+{% endset %}
 
-        <div class="filter-row-end">
-            <div class="filter-count ls-list" role="status" data-collection-filter-target="visibleCount" data-filter-words="{{ browser_translation(count_key)|json_encode }}">
-                {{- count_key|trans({'%count%': count, '%formatted_count%': count|plain_number}) -}}
-            </div>
-            <button type="button" class="filter-clear d-lg-none" data-action="collection-filter#clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-            {% if sorts|default([]) is not empty %}
-                {% set lines = [] %}
-                {% for value, words in sorts %}
-                    {% set lines = lines|merge([{
-                        label: words,
-                        chosen: value is same as(''),
-                        attributes: {'data-action': 'collection-filter#sort', 'data-collection-filter-target': 'sortChoice', 'data-sort': value},
-                    }]) %}
-                {% endfor %}
-                {{ include('filters/_sort.html.twig', {chosen: sorts|first, choices: lines, id: 'list-sort'}, with_context = false) }}
-            {% endif %}
-        </div>
-    </div>
-
+{% set sheet %}
     {% set parts %}
         {% set field %}
-            {{ include('_pieces_filter_client.html.twig', with_context = false) }}
+            {{ include('filters/_pieces.html.twig', {
+                id_prefix: 'pieces',
+                attributes: {'data-collection-filter-target': 'piecesChip', 'data-action': 'change->collection-filter#pickPieces'},
+                min_attributes: {'data-collection-filter-target': 'piecesMin', 'data-action': 'input->digits-only#sanitize change->collection-filter#customPieces'},
+                max_attributes: {'data-collection-filter-target': 'piecesMax', 'data-action': 'input->digits-only#sanitize change->collection-filter#customPieces'},
+            }, with_context = false) }}
         {% endset %}
         {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field, hidden: not can.pieces}, with_context = false) }}
 
@@ -104,18 +111,23 @@
 
         {% if price is not null %}
             {% set field %}
-                <div class="filter-range">
-                    {% for side, target in {from: 'priceMin', to: 'priceMax'} %}
-                        <input type="number" class="form-control" min="0" step="0.01" inputmode="decimal" data-collection-filter-target="{{ target }}" data-action="change->collection-filter#filter" placeholder="{{ ('pieces_filter.' ~ side)|trans }}" aria-label="{{ 'marketplace.filter.price'|trans }}: {{ ('pieces_filter.' ~ side)|trans }}">
-                        {% if loop.first %}<span aria-hidden="true">–</span>{% endif %}
-                    {% endfor %}
-                </div>
+                {{ include('filters/_range.html.twig', {
+                    label: 'marketplace.filter.price'|trans,
+                    attributes: {min: 0, step: '0.01', 'data-action': 'change->collection-filter#filter'},
+                    from: {'data-collection-filter-target': 'priceMin'},
+                    to: {'data-collection-filter-target': 'priceMax'},
+                }, with_context = false) }}
             {% endset %}
             {{ include('filters/_part.html.twig', {key: 'price', icon: 'price', label: 'marketplace.filter.price'|trans, field: field, hidden: not price}, with_context = false) }}
         {% endif %}
 
         {% if with_difficulty %}
-            {% set field %}{{ include('_difficulty_filter_chips.html.twig', with_context = false) }}{% endset %}
+            {# "Not rated yet" too, the last one: the cards carry data-difficulty-tier="0" #}
+            {% set field %}{{ include('filters/_difficulty.html.twig', {
+                id_prefix: 'list-difficulty',
+                options: enum('SpeedPuzzling\\Web\\Value\\DifficultyTier').cases()|merge([null])|map(tier => {value: tier is null ? '0' : tier.value, tier: tier}),
+                attributes: {'data-collection-filter-target': 'difficultyTier', 'data-action': 'change->collection-filter#filter'},
+            }, with_context = false) }}{% endset %}
             {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field, hidden: not can.difficulty}, with_context = false) }}
         {% endif %}
 
@@ -123,9 +135,11 @@
         {% for line in [{key: 'brand', label: 'forms.brand', target: 'manufacturer', offered: can.brand}, {key: 'artist', label: 'artists.filter.label', target: 'artist', offered: can.artist}] %}
             {% if line.key == 'brand' or line.offered %}
                 {% set field %}
-                    <select class="form-select" data-collection-filter-target="{{ line.target }}" data-action="change->collection-filter#filter" aria-label="{{ line.label|trans }}">
-                        <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
-                    </select>
+                    {% set options %}<option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>{% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        attributes: {'data-collection-filter-target': line.target, 'data-action': 'change->collection-filter#filter', 'aria-label': line.label|trans},
+                        options: options,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: line.key, icon: line.key, label: line.label|trans, line: true, field: field, hidden: not line.offered}, with_context = false) }}
             {% endif %}
@@ -148,4 +162,13 @@
         script: 'collection-filter',
         is_filtered: false,
     }, with_context = false) }}
-</div>
+{% endset %}
+
+{{ include('filters/_place.html.twig', {
+    class: 'filter-place--script mb-3',
+    attributes: {'data-collection-filter-target': 'place', 'data-action': 'list-filter-pills:drawn->filter-sheet#redrawn'},
+    search: search,
+    bar: include('filters/_bar.html.twig', {pills: pills, states: states, hidden: hidden, script: 'collection-filter', sheet: sheet_id}, with_context = false),
+    end: end,
+    sheet: sheet,
+}, with_context = false) }}

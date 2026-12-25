@@ -25,16 +25,27 @@
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
     {% if league.part %}
         {# A league shown in parts (side-tables.md): one at a time, as on its page #}
-        <nav class="filter-pills{{ is_android() ? ' filter-pills--android' }} mb-3" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
-            {% for part in league.parts %}<a class="filter-pill" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans }}</a>{% endfor %}
-        </nav>
+        {{ include('filters/_one_of_few.html.twig', {
+            attributes: {class: 'mb-3', 'aria-label': 'league_public.parts.label'|trans, id: 'league-parts'},
+            pills: league.parts|map(part => {
+                words: part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans,
+                url: path('league_manage', {leagueId: league.leagueId, table: part.key}) ~ '#league-parts',
+                chosen: part.key == league.part.key,
+                attributes: {'data-turbo-action': 'replace', 'data-league-part-link': part.key},
+            }),
+        }, with_context = false) }}
     {% endif %}
     {% if switched %}
         {# Without JavaScript every table stands here under its name #}
         <noscript><style>.mng-switch { display: none !important; } [data-organizer-switch-target=panel] { display: block !important; }</style></noscript>
-        <div class="filter-pills{{ is_android() ? ' filter-pills--android' }} mng-switch" role="group" aria-label="{{ 'league_manage.tabs.divisions'|trans }}">
-            {% for entry in overview_tables %}<button type="button" class="filter-pill" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-switch-target="button" data-action="organizer-switch#show"{% if entry.overall %} data-league-overview-overall{% endif %}>{{ entry.overall ? overall_name : division_names[entry.table.divisionId] ?? '' }}</button>{% endfor %}
-        </div>
+        {{ include('filters/_one_of_few.html.twig', {
+            attributes: {class: 'mng-switch', 'aria-label': 'league_manage.tabs.divisions'|trans},
+            pills: overview_tables|map((entry, index) => {
+                words: entry.overall ? overall_name : division_names[entry.table.divisionId] ?? '',
+                chosen: index == 0,
+                attributes: {'data-organizer-switch-target': 'button', 'data-action': 'organizer-switch#show'}|merge(entry.overall ? {'data-league-overview-overall': ''} : {}),
+            }),
+        }, with_context = false) }}
     {% endif %}
     {% for entry in overview_tables %}
         {% set table = entry.table %}

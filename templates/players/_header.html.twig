@@ -93,27 +93,23 @@
     {% if platform == 'android' %}
         {# One of a few, always in sight (docs/design-system/filters.md); the row wraps, so "More" (the scope sheet, a
            native modal: system Back closes it) is never scrolled off-screen #}
-        <nav class="filter-pills filter-pills--android community-scope-pills" aria-label="{{ 'players.scope.label'|trans }}">
-            <a href="{{ path('players') }}" class="filter-pill"{% if scope.isWorld %} aria-current="page"{% endif %}>
-                {{- own_icon('country', 'line') }} {{ 'players.scope.world'|trans -}}
-            </a>
-            {% if home_country is not null %}
-                {% set is_home = scope.country == home_country %}
-                <a href="{{ path('players', {scope: home_country.name}) }}" class="filter-pill community-scope-choice"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
-                    <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>
-                    <span class="community-scope-button-name">{{ home_country.localizedName(locale) }}</span>
-                </a>
-            {% endif %}
-            {% if scope.country is not null and scope.country != home_country %}
-                <a href="{{ path('players', {scope: scope.country.name}) }}" class="filter-pill community-scope-choice" aria-current="page">
-                    <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
-                    <span class="community-scope-button-name">{{ scope.country.localizedName(locale) }}</span>
-                </a>
-            {% endif %}
-            <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="filter-pill" data-testid="community-scope-more">
-                {{- 'players.scope.more'|trans }} <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
-            </a>
-        </nav>
+        {% set pills = [] %}
+        {% set words %}{{ own_icon('country', 'line') }} {{ 'players.scope.world'|trans }}{% endset %}
+        {% set pills = pills|merge([{words: words, url: path('players'), attributes: scope.isWorld ? {'aria-current': 'page'} : {}}]) %}
+        {% for country in [home_country]|merge(scope.country != home_country ? [scope.country] : [])|filter(country => country is not null) %}
+            {% set is_chosen = scope.country == country %}
+            {% set words %}<i class="shadow-custom fi fi-{{ country.name }}" aria-hidden="true"></i> <span class="community-scope-button-name">{{ country.localizedName(locale) }}</span>{% endset %}
+            {% set pills = pills|merge([{
+                words: words,
+                url: path('players', {scope: country.name}),
+                attributes: {class: 'community-scope-choice'}|merge(is_chosen ? {'aria-current': 'page'} : (pushed_country ? {'data-turbo-action': 'replace'} : {})),
+            }]) %}
+        {% endfor %}
+        {% set words %}{{ 'players.scope.more'|trans }} <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>{% endset %}
+        {{ include('filters/_one_of_few.html.twig', {
+            attributes: {class: 'community-scope-pills', 'aria-label': 'players.scope.label'|trans},
+            pills: pills|merge([{words: words, url: path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}), attributes: {'data-testid': 'community-scope-more'}}]),
+        }, with_context = false) }}
     {% endif %}
 
     {{ include('players/_search.html.twig') }}

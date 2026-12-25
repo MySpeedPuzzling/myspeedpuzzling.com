@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SoldSwappedItemFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -113,6 +114,22 @@ final class ConversationSecretPuzzleTest extends WebTestCase
                 '_token' => 'csrf-token',
             ], server: self::STREAM);
         }];
+    }
+
+    public function testRatingTheSaleNamesThePuzzleWithoutItsPicture(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE sold_swapped_item SET puzzle_id = :puzzle WHERE id = :id', ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'id' => SoldSwappedItemFixture::SOLD_RECENT]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([false, true] as $secret) {
+            $this->picture($database, $secret);
+            $page = $browser->request('GET', '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_RECENT);
+            self::assertResponseIsSuccessful();
+            self::assertSame($secret ? 0 : 1, substr_count((string) $browser->getResponse()->getContent(), self::PICTURE));
+            self::assertCount(1, $page->filter('#main-content input[name="stars"]')->first());
+        }
     }
 
     private function picture(Connection $database, bool $secret): void

@@ -125,9 +125,10 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
                 'month' => (int) $day->format('n'),
                 'selectedDay' => $day->format('Y-m-d'),
             ], $viewer);
-            $solves = $crawler->filter('li a.diff-corner-host');
+            $solves = $crawler->filter('[data-testid="calendar-day-results"] > li a.puzzle-row-picture');
 
             self::assertGreaterThan(0, $solves->count());
+            $this->assertCorners($isMember ? $solves->count() : 0, $solves, $viewer);
             $this->assertCorners($isMember ? $solves->count() : 0, $crawler, $viewer);
         }
     }

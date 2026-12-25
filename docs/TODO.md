@@ -93,7 +93,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
 - [x] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile) - held while the host is at the grid, a click on a tile that just moved does nothing (2026-12-25, venue-parts.md §3 "As built: the control room's tiles stand still")
-- [ ] Control room's held tiles: walk them with real live video (a host's mouse resting on a tile while phones finish; an iPad's taps) - built and pinned by the script test only
+- [ ] Control room's held tiles with phones' cameras going out and an iPad's taps - walked 2026-12-25 in headless Chrome on the dev RealtimeKit app without cameras (finishes put into the page's answers): a mouse resting on a tile held the order through a finish, leaving brought it 3.4 s later, a click on a tile that had just moved did nothing and the same click a second later opened the spotlight
 - [x] The Stage's results: the "Extra time" tag and the four groups' order
 - [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
 - [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting

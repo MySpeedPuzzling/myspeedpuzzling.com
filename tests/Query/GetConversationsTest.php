@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetConversations;
+use SpeedPuzzling\Web\Results\ConversationOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -15,6 +17,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetConversationsTest extends KernelTestCase
 {
+    private const string LETTERS_239 = 'ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé ěščřžýáíé';
+    private const string LETTERS_240 = self::LETTERS_239 . 'ů';
+
     private GetConversations $getConversations;
 
     protected function setUp(): void
@@ -131,5 +136,43 @@ final class GetConversationsTest extends KernelTestCase
 
         self::assertNotNull($marketplaceConversation);
         self::assertNotNull($marketplaceConversation->puzzleName);
+    }
+
+    /**
+     * The row cuts the message to its own width with "…", so the text must be longer than the widest row - and a text
+     * that ends before the row does must say so itself.
+     */
+    #[TestWith(["Hello!\n\nIs the puzzle\tstill  free? ", 'Hello! Is the puzzle still free?'], 'line breaks are spaces')]
+    #[TestWith([self::LETTERS_240, self::LETTERS_240], 'the longest one that stays whole')]
+    #[TestWith([self::LETTERS_240 . 'é', self::LETTERS_239 . '…'], 'one letter more')]
+    #[TestWith([self::LETTERS_240 . "\n" . self::LETTERS_240, self::LETTERS_239 . '…'], 'a long one')]
+    public function testTheLastMessageIsOneLineAndNeverJustStops(string $message, string $preview): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE chat_message SET content = :content WHERE conversation_id IN (:accepted, :pending)',
+            ['content' => $message, 'accepted' => ConversationFixture::CONVERSATION_ACCEPTED, 'pending' => ConversationFixture::CONVERSATION_PENDING],
+        );
+        $connection->executeStatement(
+            "UPDATE conversation SET status = 'ignored' WHERE id = :id",
+            ['id' => ConversationFixture::CONVERSATION_PENDING],
+        );
+
+        self::assertSame($preview, $this->previewOf(ConversationFixture::CONVERSATION_ACCEPTED, $this->getConversations->forPlayer(PlayerFixture::PLAYER_REGULAR)));
+        self::assertSame($preview, $this->previewOf(ConversationFixture::CONVERSATION_PENDING, $this->getConversations->ignoredForPlayer(PlayerFixture::PLAYER_REGULAR)));
+    }
+
+    /**
+     * @param array<ConversationOverview> $conversations
+     */
+    private function previewOf(string $conversationId, array $conversations): null|string
+    {
+        foreach ($conversations as $conversation) {
+            if ($conversation->conversationId === $conversationId) {
+                return $conversation->lastMessagePreview;
+            }
+        }
+
+        self::fail('The conversation is not in the list.');
     }
 }

@@ -25,8 +25,8 @@
                             {{ stimulus_target('players-country-nudge', 'select') }}
                     >
                         <option value="">{{ 'players.nudge.choose'|trans }}</option>
-                        {% for country in countries %}
-                            <option value="{{ country.name }}">{{ country.value }}</option>
+                        {% for code, name in countries %}
+                            <option value="{{ code }}">{{ name }}</option>
                         {% endfor %}
                     </select>
                     <button type="submit" class="btn btn-outline-secondary">{{ 'players.nudge.save'|trans }}</button>

@@ -68,19 +68,15 @@ final class PastEventFormType extends AbstractType
             'field_mark' => FieldMark::Needed,
         ]);
 
-        $countries = [];
-        foreach (CountryCode::cases() as $country) {
-            $countries[$country->value] = $country->name;
-        }
-
         $builder->add('locationCountryCode', ChoiceType::class, [
             'label' => 'competition.form.country',
-            'choices' => $countries,
+            'choices' => array_flip(CountryCode::choices($this->translator->getLocale())),
             'required' => false,
             'placeholder' => $this->translator->trans('competition.form.country_placeholder'),
             'autocomplete' => true,
             'choice_translation_domain' => false,
-            'choice_attr' => static fn (string $countryCode): array => ['data-icon' => 'fi fi-' . $countryCode],
+            'choice_attr' => CountryChoices::choiceAttr(...),
+            'tom_select_options' => CountryChoices::TOM_SELECT_OPTIONS,
         ]);
 
         $builder->add('partOf', CheckboxType::class, [

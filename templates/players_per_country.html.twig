@@ -7,7 +7,7 @@
     languages say the country's own name, after a colon where a sentence would need its grammar.
 #}
 
-{% set country_name = app.request.locale == 'en' ? country.value : country.localizedName(app.request.locale) %}
+{% set country_name = country.localizedName(app.request.locale) %}
 
 {% block title %}{{ 'players_per_country.meta.title'|trans({'%country%': country_name}) }}{% endblock %}
 {% block meta_description %}{{ 'players_per_country.meta.description'|trans({'%country%': country_name}) }}{% endblock %}

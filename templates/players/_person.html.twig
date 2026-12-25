@@ -14,7 +14,7 @@
       - highlight_query (string, optional): marks the searched text in the name (instant search)
 #}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
-{%- set country_name = player.playerCountry is null ? null : (player.playerCountry.value ?? null) -%}
+{%- set country_name = player.playerCountry.value is defined ? player.playerCountry.localizedName(app.request.locale) : null -%}
 {%- set name = player_display_name(player.playerName, player.playerCode) -%}
 <a class="players-person"
    href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: false) }}>

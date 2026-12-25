@@ -8,9 +8,9 @@
     <tr id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope' }}">
         <td class="players-cup-position">{{ row.position ?? '–' }}</td>
         <th scope="row" class="players-cup-country">
-            <a href="{{ path('players', {scope: row.country.name}) }}" title="{{ row.country.value }}">
+            <a href="{{ path('players', {scope: row.country.name}) }}" title="{{ row.country.localizedName(app.request.locale) }}">
                 <i class="fi fi-{{ row.country.name }}" aria-hidden="true"></i>
-                <span class="players-cup-country-name">{{ row.country.value }}</span>
+                <span class="players-cup-country-name">{{ row.country.localizedName(app.request.locale) }}</span>
             </a>
             {%- if row.isViewerCountry %}<span class="visually-hidden"> {{ 'players.cup.your_country'|trans }}</span>{% endif -%}
         </th>
@@ -176,7 +176,7 @@
         <p class="players-cup-note">
             <span data-players-tabs-target="panel" data-tab-measure="per_puzzler">{{ 'players.cup.note_minimum'|trans({'%minimum%': minimum}) }}</span>
             {% if viewer_country is not null %}
-                {{ 'players.cup.note_your_country'|trans({'%country%': viewer_country.value}) }}
+                {{ 'players.cup.note_your_country'|trans({'%country%': viewer_country.localizedName(app.request.locale)}) }}
             {% elseif this.signedIn %}
                 <a href="{{ path('edit_profile') }}">{{ 'players.cup.note_no_country'|trans }}</a>
             {% else %}

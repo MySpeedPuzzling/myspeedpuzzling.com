@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component\Players;
 
-use Collator;
 use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\HintType;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -29,6 +29,7 @@ final class CountryNudge
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private IsHintDismissed $isHintDismissed,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -53,17 +54,13 @@ final class CountryNudge
     }
 
     /**
-     * Every country, by name (a collator, so Åland Islands sits under A). The browser preselects its guess
+     * Every country, by its name in the page's language. The browser preselects its guess
      * (players_country_nudge_controller.js).
      *
-     * @return list<CountryCode>
+     * @return array<string, string> code => name
      */
     public function getCountries(): array
     {
-        $collator = new Collator('en');
-        $countries = CountryCode::cases();
-        usort($countries, static fn (CountryCode $a, CountryCode $b): int => (int) $collator->compare($a->value, $b->value));
-
-        return $countries;
+        return CountryCode::choices($this->translator->getLocale());
     }
 }

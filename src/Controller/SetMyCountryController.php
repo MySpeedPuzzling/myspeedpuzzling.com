@@ -73,7 +73,7 @@ final class SetMyCountryController extends AbstractController
         assert($country !== null);
 
         $this->addFlash('success', $this->translator->trans('players.nudge.flash.saved', [
-            '%country%' => $country->value,
+            '%country%' => $country->localizedName($request->getLocale()),
         ]));
 
         return $this->redirectToRoute('players', ['scope' => $country->name]);

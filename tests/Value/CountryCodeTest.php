@@ -24,6 +24,20 @@ final class CountryCodeTest extends TestCase
         }
     }
 
+    public function testChoicesAreInTheLanguageAndSortedAsItSortsThem(): void
+    {
+        $german = CountryCode::choices('de');
+
+        self::assertCount(count(CountryCode::cases()), $german);
+        self::assertSame('Deutschland', $german['de']);
+        self::assertSame('Vereinigte Staaten', $german['us']);
+
+        // Österreich among the countries with O, not behind Zypern
+        $order = array_flip(array_keys($german));
+        self::assertLessThan($order['pl'], $order['at']);
+        self::assertGreaterThan($order['nl'], $order['at']);
+    }
+
     #[DataProvider('trickyInputs')]
     public function testMatchesTheOriginalLinearScan(null|string $input): void
     {

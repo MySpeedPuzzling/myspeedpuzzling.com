@@ -82,9 +82,8 @@ final class EditSellSwapListSettingsFormType extends AbstractType
             'autocomplete' => true,
             'choices' => $this->getCountryChoicesGroupedByRegion(),
             'choice_translation_domain' => false,
-            'choice_attr' => static function (string $countryCode): array {
-                return ['data-icon' => 'fi fi-' . $countryCode];
-            },
+            'choice_attr' => CountryChoices::choiceAttr(...),
+            'tom_select_options' => CountryChoices::TOM_SELECT_OPTIONS,
         ]);
 
         $builder->add('shippingCost', TextType::class, [
@@ -140,30 +139,18 @@ final class EditSellSwapListSettingsFormType extends AbstractType
             $this->translator->trans('sell_swap_list.settings.region.north_america') => $northAmerica,
         ];
 
-        // Collect all codes used in groups
-        $usedCodes = [];
-        foreach ($groups as $countries) {
-            foreach ($countries as $country) {
-                $usedCodes[] = $country->name;
-            }
-        }
-
-        // Remaining countries
-        $restOfWorld = [];
-        foreach (CountryCode::cases() as $country) {
-            if (!in_array($country->name, $usedCodes, true)) {
-                $restOfWorld[] = $country;
-            }
-        }
-
-        $groups[$this->translator->trans('sell_swap_list.settings.region.rest_of_world')] = $restOfWorld;
-
+        $names = CountryCode::choices($this->translator->getLocale());
+        $restOfWorld = $names;
         $choices = [];
+
         foreach ($groups as $groupName => $countries) {
             foreach ($countries as $country) {
-                $choices[$groupName][$country->value] = $country->name;
+                $choices[$groupName][$names[$country->name]] = $country->name;
+                unset($restOfWorld[$country->name]);
             }
         }
+
+        $choices[$this->translator->trans('sell_swap_list.settings.region.rest_of_world')] = array_flip($restOfWorld);
 
         return $choices;
     }

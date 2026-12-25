@@ -11,7 +11,7 @@
     name: player_display_name(player.playerName, player.code),
     avatar: player.avatar,
     country_code: player.countryCode ? player.countryCode.name : null,
-    country_name: player.countryCode ? player.countryCode.value : null,
+    country_name: player.countryCode ? player.countryCode.localizedName(app.request.locale) : null,
     hidden: this.isHidden,
 } %}
 

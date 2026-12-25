@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use Collator;
 use Symfony\Component\Intl\Countries;
 
 enum CountryCode: string
@@ -269,7 +270,7 @@ enum CountryCode: string
             $choices[$country->name] = $country->localizedName($locale);
         }
 
-        asort($choices, SORT_LOCALE_STRING);
+        new Collator($locale)->asort($choices);
 
         return $choices;
     }
@@ -298,8 +299,8 @@ enum CountryCode: string
     }
 
     /**
-     * The country's name in $locale (Symfony Intl), else the English name of the case - the events page shows localised
-     * names, other places still show the English value.
+     * The country's name in $locale (Symfony Intl), else the English name of the case. Every page shows this one; the case's
+     * own value is only for the search, so that the English name is found on a page in any language.
      */
     public function localizedName(string $locale): string
     {

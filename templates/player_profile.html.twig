@@ -252,7 +252,7 @@
                                 {% if player.countryCode is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
-                                    {{ player.countryCode.value }}
+                                    {{ player.countryCode.localizedName(app.request.locale) }}
                                     <span class="shadow-custom fi fi-{{ player.countryCode.name }}"></span>
                                 {% endif %}
                             </p>

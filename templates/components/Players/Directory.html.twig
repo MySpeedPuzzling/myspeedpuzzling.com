@@ -144,13 +144,13 @@
                                 name: name,
                                 avatar: card.playerAvatar,
                                 country_code: card.playerCountry is null ? null : card.playerCountry.name,
-                                country_name: card.playerCountry is null ? null : card.playerCountry.value,
+                                country_name: card.playerCountry is null ? null : card.playerCountry.localizedName(app.request.locale),
                                 size: 'lg',
                             }) -}}
                             <span class="players-directory-card-who">
                                 <span class="players-directory-card-name">{{ name }}</span>
                                 {%- if not scopeFixed and card.playerCountry is not null -%}
-                                    <span class="players-directory-card-country">{{ card.playerCountry.value }}</span>
+                                    <span class="players-directory-card-country">{{ card.playerCountry.localizedName(app.request.locale) }}</span>
                                 {%- endif -%}
                             </span>
                         </span>
@@ -209,7 +209,7 @@
         {% else %}
             {{ include('_nothing_here.html.twig', {
                 rows: 'people',
-                title: criteria.scope.country is not null ? 'players_per_country.empty'|trans({'%country%': app.request.locale == 'en' ? criteria.scope.country.value : criteria.scope.country.localizedName(app.request.locale)}) : 'players.directory.empty'|trans,
+                title: criteria.scope.country is not null ? 'players_per_country.empty'|trans({'%country%': criteria.scope.country.localizedName(app.request.locale)}) : 'players.directory.empty'|trans,
             }, with_context = false) }}
         {% endif %}
     {% endif %}

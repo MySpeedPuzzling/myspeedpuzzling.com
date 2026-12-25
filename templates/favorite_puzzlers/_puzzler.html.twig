@@ -17,7 +17,7 @@
             name: name,
             avatar: hidden ? null : player.playerAvatar,
             country_code: hidden or player.playerCountry is null ? null : player.playerCountry.name,
-            country_name: hidden or player.playerCountry is null ? null : player.playerCountry.value,
+            country_name: hidden or player.playerCountry is null ? null : player.playerCountry.localizedName(app.request.locale),
             hidden: hidden,
         }) -}}
         <span class="fp-text">

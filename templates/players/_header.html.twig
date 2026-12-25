@@ -50,7 +50,7 @@
                  data-players-scope-guess-current-value="{{ scope.key }}"
                  data-players-scope-guess-url-value="{{ path('players') }}"
             >
-                <button type="button" class="filter-pill community-scope-pill" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="community-scope-button">
+                <button type="button" class="filter-pill community-scope-choice" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="community-scope-button">
                     {%- if scope.country is null -%}
                         {{ own_icon('country', 'line', 'bi') }}
                     {%- else -%}
@@ -99,13 +99,13 @@
             </a>
             {% if home_country is not null %}
                 {% set is_home = scope.country == home_country %}
-                <a href="{{ path('players', {scope: home_country.name}) }}" class="filter-pill community-scope-pill"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
+                <a href="{{ path('players', {scope: home_country.name}) }}" class="filter-pill community-scope-choice"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
                     <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>
                     <span class="community-scope-button-name">{{ home_country.localizedName(locale) }}</span>
                 </a>
             {% endif %}
             {% if scope.country is not null and scope.country != home_country %}
-                <a href="{{ path('players', {scope: scope.country.name}) }}" class="filter-pill community-scope-pill" aria-current="page">
+                <a href="{{ path('players', {scope: scope.country.name}) }}" class="filter-pill community-scope-choice" aria-current="page">
                     <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
                     <span class="community-scope-button-name">{{ scope.country.localizedName(locale) }}</span>
                 </a>

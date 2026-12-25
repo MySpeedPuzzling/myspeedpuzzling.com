@@ -39,9 +39,6 @@
     align-items: flex-start;
     gap: .375rem;
     margin: 0;
-    padding: .3125rem .5rem;
-    border-radius: .375rem;
-    background: rgba($accent, .08);
     color: $gray-700;
     font-size: .8125rem;
     line-height: 1.35;
@@ -50,7 +47,6 @@
     .bi {
         flex: none;
         margin-top: .0625rem;
-        color: $accent;
     }
 }
 
@@ -81,8 +77,6 @@
 // Before they come (_loading.html.twig): the cards' own boxes in grey
 .players-suggestions .ls {
     .lb-avatar-img { width: 100%; height: 100%; }
-
-    .players-suggestion-reason { background: none; }
 
     .btn { border-radius: 50rem; background: $shape-bar; }
 

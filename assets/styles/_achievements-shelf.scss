@@ -47,10 +47,9 @@ $shelf-press: scale(.97);
     align-items: center;
     gap: .75rem 1rem;
     padding: .875rem 1rem;
-    border-radius: .75rem;
-    background: #fff7ec;
-    color: #4b3a14;
     font-size: .875rem;
+
+    @include grey-tile;
 
     > p {
         flex: 1 1 15rem;

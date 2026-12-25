@@ -40,7 +40,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
         'membership/native_store.html.twig' => [1, self::TRIAL],
-        'messaging/_system_message_bubble.html.twig' => [1, 'a line of the conversation, not decided yet'],
         'puzzle-report/pending_proposals_modal.html.twig' => [1, self::PICTURE],
         'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, 'the white ground of the puzzle in a coral button'],
     ];

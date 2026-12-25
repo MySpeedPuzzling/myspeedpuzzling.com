@@ -298,12 +298,24 @@
     width: 100%;
 }
 
+// The question on its grey tile: the green is for "Propose" and for the puzzles that are picked
 .competitor-propose-sheet {
-    border: 2px solid $success;
-    border-radius: .5rem;
-    padding: .75rem;
-    background: rgba($success, .06);
+    @include grey-tile;
+    padding: .875rem;
     text-align: center;
+}
+
+// The puzzles of a result: plain lines, as in a round's results (_times.scss)
+.competitor-page .official-entry-puzzle-list {
+    flex-direction: column;
+    gap: .125rem;
+}
+
+.competitor-page .official-entry-puzzle {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
 
 .competitor-propose-question {
@@ -388,7 +400,7 @@
 
     &.is-on {
         border-color: $success;
-        background: rgba($success, .12);
+        background: mix($success, $white, 12%);
     }
 }
 

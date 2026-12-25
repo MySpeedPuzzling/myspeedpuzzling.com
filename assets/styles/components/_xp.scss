@@ -85,10 +85,10 @@ $xp-level-bands: (
   display: flex;
   align-items: center;
   gap: .5rem;
-  background: rgba($xp-sky, .12);
-  border-radius: .5rem;
   padding: .6rem .8rem;
   font-size: .875rem;
+
+  @include grey-tile;
 }
 
 

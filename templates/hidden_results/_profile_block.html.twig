@@ -93,7 +93,7 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: null, picture: row.secretPuzzle ? null : row.puzzleImage}, with_context = false) }}>
             {% if row.needsAttention and row.firstTryTaken %}<li>{{ _self.show_now(row, 'dropdown-item', true) }}</li>{% endif %}
-            <li><a class="dropdown-item" href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}">{{ include('action_list/_line.html.twig', {icon: 'bi-clock', label: 'hidden_results.block.change_time'|trans}, with_context = false) }}</a></li>
+            <li><a class="dropdown-item" href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}">{{ include('action_list/_line.html.twig', {icon: 'cal', label: 'hidden_results.block.change_time'|trans}, with_context = false) }}</a></li>
             <li><a class="dropdown-item" href="{{ path('hidden_result_edit', {hiddenResultId: row.id}) }}" data-testid="hidden-result-edit-link">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'hidden_results.block.edit'|trans}, with_context = false) }}</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>

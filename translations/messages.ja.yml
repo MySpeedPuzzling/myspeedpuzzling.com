@@ -15202,7 +15202,6 @@ data_import:
             undo_ticked_plain: "チェックした行を取り消す"
             undo_ticked_hint: "取り消す前に、何が削除されるかを確認できます。"
             none_ticked: "先に 1 行以上チェックしてください。"
-            no_such: "該当する行はありません。"
             confirm:
                 title: "この %number% 行を取り消しますか？"
                 button: "この %number% 行を取り消す"
@@ -16220,11 +16219,8 @@ data_import:
             wish: "ほしい物リスト"
         search:
             label: "パズルを検索"
-            go: "検索"
-            clear: "すべて表示に戻す"
         sheet:
             label: "シート"
-            all: "すべてのシート"
             rows: "%number% 行"
             leave_out: "すべてインポートしない"
             confirm: "「%title%」の %number% 行をインポートしませんか？ステップ2で変更できます。"
@@ -16245,7 +16241,6 @@ data_import:
             will_add: "{0}追加されるものはありません|[1,Inf[%number% 件が追加されます"
             done: "完了 - 確認に戻る"
         empty: "追加の準備ができたものはまだありません。"
-        no_hit: "そのパズルの行はありません。"
         reading_again: "行を読み取っています - 少々お待ちください。読み取りが終わるまで、ここには数えられません。"
         reading_again_file: "ファイルを読み直しています - 少々お待ちください。読み終わるまで、その行はここに数えられません。"
         taking_longer: "時間がかかっています。"

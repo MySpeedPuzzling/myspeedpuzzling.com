@@ -888,7 +888,7 @@ before the Add, undo after it.**
   "Solo 500"? You can change this in step 2."*
 - **Sticky bar:** "470 will be added" (moves with each tick) and **Done - back to the check** (to step 5). The Add
   button itself stays on step 5 only - one place adds.
-- Empty: "Nothing is ready to add yet." Search without a hit: "No row with that puzzle."
+- Empty: "Nothing is ready to add yet." Search without a hit: the shared "Nothing found for …" (`_nothing_found.html.twig`).
 - **Build:** **[small]** `GetImportAddScreen::readyRows(importId, playerId, makes, sheetId, search, limit, offset)`
   over the engine's own `sqlReadyRows()` (so the list *is* what the Add takes) plus the rows the player left out
   (shown unticked in place, so a mistake is one tap to mend) - read only, the page's statements constant in size.

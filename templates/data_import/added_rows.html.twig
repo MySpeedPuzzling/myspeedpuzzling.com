@@ -30,46 +30,20 @@
     {% if counts.added == 0 and not filtered %}
         <p class="text-muted" data-testid="import-added-none">{{ 'data_import.added.none'|trans }}</p>
     {% else %}
-        {# What a row made #}
-        <nav class="d-flex flex-wrap mb-2 {{ is_android() ? 'filter-pills--android' : 'gap-2' }}" aria-label="{{ 'data_import.added.title'|trans }}" data-testid="import-added-tabs">
-            {% for makes, label in {all: 'data_import.add_list.tab.all', results: 'data_import.add_list.tab.results', collection: 'data_import.add_list.tab.collection', wish: 'data_import.add_list.tab.wish'} %}
-                {% set count = tabs[makes] %}
-                {% set active = filters.makes|default('all') == makes %}
-                {% if makes == 'all' or count > 0 or active %}
-                    <a href="{{ path('data_import_added', {importId: import.importId}|merge(filters|filter((value, key) => key != 'makes'))|merge(makes == 'all' ? {} : {makes: makes})) }}"
-                       class="filter-pill"
-                       data-testid="import-added-tab" data-makes="{{ makes }}" data-count="{{ count }}"{% if active %} aria-current="true"{% endif %}>
-                        {{ label|trans }} <span class="ms-1{{ active ? '' : ' text-muted' }}">{{ count|format_number }}</span>
-                    </a>
-                {% endif %}
-            {% endfor %}
-        </nav>
-
-        {# Search and sheet: a plain GET form - the player's own text is the only thing of a file an address holds #}
-        <form action="{{ path('data_import_added', {importId: import.importId}) }}" method="get" class="mb-2" data-testid="import-added-search" role="search">
-            {% for name in ['batch', 'makes', 'select'] %}
-                {% if filters[name] is defined %}<input type="hidden" name="{{ name }}" value="{{ filters[name] }}">{% endif %}
-            {% endfor %}
-            <div class="d-flex gap-2">
-                <input type="search" name="q" value="{{ filters.q|default('') }}" maxlength="100" class="form-control" style="min-height: 44px; font-size: 16px;"
-                       placeholder="{{ 'data_import.add_list.search.label'|trans }}" aria-label="{{ 'data_import.add_list.search.label'|trans }}" autocomplete="off" data-testid="import-added-q">
-                <button type="submit" class="btn btn-outline-primary flex-shrink-0" style="min-height: 44px;" data-testid="import-added-go">{{ 'data_import.add_list.search.go'|trans }}</button>
-            </div>
-            {% if sheets|length > 1 %}
-                <label class="fs-sm text-muted mt-2 mb-1" for="import-added-sheet">{{ 'data_import.add_list.sheet.label'|trans }}</label>
-                <select name="sheet" id="import-added-sheet" class="form-select" style="min-height: 44px; font-size: 16px;" data-testid="import-added-sheet">
-                    <option value="">{{ 'data_import.add_list.sheet.all'|trans }}</option>
-                    {% for sheet in sheets %}
-                        <option value="{{ sheet.id }}"{% if filters.sheet|default('') == sheet.id %} selected{% endif %}>{% if sheet.title != '' %}{{ sheet.title }}{% else %}{{ 'data_import.sheets.untitled'|trans }}{% endif %} ({{ sheet.rows|format_number }})</option>
-                    {% endfor %}
-                </select>
-            {% elseif filters.sheet is defined %}
-                <input type="hidden" name="sheet" value="{{ filters.sheet }}">
-            {% endif %}
-            {% if filters.q is defined or filters.sheet is defined %}
-                <a href="{{ path('data_import_added', {importId: import.importId}|merge(filters|filter((value, key) => key not in ['q', 'sheet']))) }}" class="d-inline-flex align-items-center fs-sm mt-1" style="min-height: 44px;" data-testid="import-added-clear">{{ 'data_import.add_list.search.clear'|trans }}</a>
-            {% endif %}
-        </form>
+        {{ include('data_import/_list_filters.html.twig', {
+            route: 'data_import_added',
+            import_id: import.importId,
+            filters: filters,
+            tabs: [
+                {makes: null, label: 'data_import.add_list.tab.all'|trans, count: tabs.all},
+                {makes: 'results', label: 'data_import.add_list.tab.results'|trans, count: tabs.results},
+                {makes: 'collection', label: 'data_import.add_list.tab.collection'|trans, count: tabs.collection},
+                {makes: 'wish', label: 'data_import.add_list.tab.wish'|trans, count: tabs.wish},
+            ],
+            sheets: sheets,
+            title: 'data_import.added.title'|trans,
+            test_id: 'import-added',
+        }, with_context = false) }}
 
         {# One row at a time - or several with one Undo #}
         <p class="mb-3">
@@ -81,7 +55,7 @@
         </p>
 
         {% if rows is empty %}
-            <p class="text-muted" data-testid="import-added-no-hit">{{ (filters.q is defined ? 'data_import.add_list.no_hit' : 'data_import.after.list.no_such')|trans }}</p>
+            {{ include('data_import/_list_nothing_found.html.twig', {route: 'data_import_added', import_id: import.importId, filters: filters, test_id: 'import-added-no-hit'}, with_context = false) }}
         {% else %}
             {% if selecting %}
                 {# What the button says for 0, 1, 2 … ticked boxes - rendered here, so the script needs no plural rules #}

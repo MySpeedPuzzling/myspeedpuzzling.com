@@ -15210,7 +15210,6 @@ data_import:
             undo_ticked_plain: "Vrátit zaškrtnuté"
             undo_ticked_hint: "Než se cokoli vrátí, uvidíš, co se odebere."
             none_ticked: "Nejdřív zaškrtni aspoň jeden řádek."
-            no_such: "Žádný takový řádek."
             confirm:
                 title: "{1}Vrátit tento řádek?|[2,4]Vrátit tyto %number% řádky?|[0,Inf[Vrátit těchto %number% řádků?"
                 button: "{1}Vrátit tento řádek|[2,4]Vrátit tyto %number% řádky|[0,Inf[Vrátit těchto %number% řádků"
@@ -16228,11 +16227,8 @@ data_import:
             wish: "Seznam přání"
         search:
             label: "Hledat puzzle"
-            go: "Hledat"
-            clear: "Zobrazit zase vše"
         sheet:
             label: "List"
-            all: "Všechny listy"
             rows: "{1}1 řádek|[2,4]%number% řádky|[0,Inf[%number% řádků"
             leave_out: "Neimportovat žádný"
             confirm: "{1}Neimportovat 1 řádek listu „%title%“? Můžeš to změnit v kroku 2.|[2,4]Neimportovat %number% řádky listu „%title%“? Můžeš to změnit v kroku 2.|[0,Inf[Neimportovat %number% řádků listu „%title%“? Můžeš to změnit v kroku 2."
@@ -16253,7 +16249,6 @@ data_import:
             will_add: "{0}Nepřidá se nic|[0,Inf[Přidá se: %number%"
             done: "Hotovo - zpět na kontrolu"
         empty: "Zatím není nic připraveno k přidání."
-        no_hit: "Žádný řádek s takovým puzzle."
         reading_again: "Tvoje řádky se čtou - okamžik. Dokud nebudou přečtené, tady se nepočítají."
         reading_again_file: "Tvůj soubor se právě čte znovu - chviličku. Jeho řádky se tu nepočítají, dokud není přečtený."
         taking_longer: "Trvá to déle."

@@ -1,0 +1,17 @@
+{#
+    A list of an import's rows that the search or a filter emptied. "Clear all" leaves what was typed (_nothing_found.html.twig).
+
+    Variables: route, import_id, filters, test_id
+#}
+{% set address = {importId: import_id} %}
+{% set last = ['makes', 'sheet'] %}
+{{ include('_nothing_found.html.twig', {
+    rows: 'puzzles',
+    fits: 'puzzles',
+    filters: filters|filter((value, name) => name in last)|length,
+    query: filters.q|default(null),
+    clear: {url: path(route, address|merge(filters|filter((value, name) => name not in last))), attributes: {rel: 'nofollow'}},
+    clear_search: {url: path(route, address|merge(filters|filter((value, name) => name != 'q'))), label: 'filters.clear_search'|trans, attributes: {rel: 'nofollow'}},
+    second: true,
+    test_id: test_id,
+}, with_context = false) }}

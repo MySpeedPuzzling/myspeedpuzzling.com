@@ -231,7 +231,8 @@ organizations the player is on the team of - the choices of the "Organization" s
 Events › Organizations                                         (crumbs; the H1 is the organization)
 [logo]  Riverbend Jigsaw Association                           (H1)
         Association · [us] Riverbend Valley, United States · RJA
-        [☆ Follow]  [Website ↗]  [ig] [discord] …  [⋯]        (⋯ for the team: Edit, Add event, Publish/Unpublish, Delete; admins: Approve/Reject while pending)
+        [☆ Follow]  [Share]  [⋯]                              (⋯ for the team: Edit, Add event, Publish/Unpublish, Delete; admins: Approve/Reject while pending)
+        Website ↗  ig  discord …                               (a quiet row of links)
 About                                                          (plain text, line breaks kept)
 Coming up                                                      (rows like the series page: leaf · name · place · tags (Who can enter, Recurring, registration…) · when · ⋯)
 What we run                                                    (cards)
@@ -244,9 +245,10 @@ Past                                                           year chips; newes
 ```
 
 - **Header**: crumbs "Events › Organizations", logo (decorative), H1 = name, a facts line (kind, flag + region and
-  country, short name), actions: the labelled follow star (only when publicly visible), Website ↗, one icon link per
-  social link (its platform's name as the accessible name, else its host; two links of one platform get distinct
-  names), ⋯ for the team.
+  country, short name), actions: the labelled follow star and Share (only when publicly visible), "Your profile" and ⋯
+  for the team. Its other places on the web are links, not buttons, in one quiet row of their own (`.ev-detail-links`,
+  block `links`; under the buttons on a phone, under the facts on a computer): Website ↗, then one icon link per social
+  link (its platform's name as the accessible name, else its host; two links of one platform get distinct names).
 - **Coming up**: every live and upcoming occurrence of the organization's series and one-time events from
   `GetEventOccurrences::forOrganization()` - the series page's sessions and month headers: Live first, then by month,
   then Ongoing, then "Date not set" (editions with neither a date nor a round). Rows link the occurrence; no per-row

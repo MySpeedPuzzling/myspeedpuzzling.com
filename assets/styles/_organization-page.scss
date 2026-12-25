@@ -77,10 +77,34 @@
 .ev-org-social {
     display: flex;
     flex-wrap: wrap;
-    gap: .375rem;
     margin: 0;
     padding: 0;
     list-style: none;
+
+    a {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        color: $ev-ink-2;
+        font-size: 1.25rem;
+
+        &:hover {
+            background: $gray-100;
+            color: $ev-coral-ink;
+        }
+
+        html.platform-android & {
+            width: 48px;
+            height: 48px;
+        }
+    }
+
+    // The first drawing stands at the edge of the text when no "Website" is before it
+    &:first-child {
+        margin-left: -.75rem;
+    }
 }
 
 // ---- organization page: body ---------------------------------------------------------------------------------------------

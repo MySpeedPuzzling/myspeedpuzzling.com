@@ -326,7 +326,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     @include ev-whole-name;
 }
 
-// "Kraków, Poland · In 10 days · 64 going"; on a computer the place under the name, the rest at its right
+// "Kraków, Poland · 13:00 Central Time · In 10 days · 64 going"; on a computer the place and the time under the name, the
+// rest at its right. A time that does not fit beside a long address goes to the next line as a whole
 .ev-row-facts {
     @include media-breakpoint-down(lg) {
         margin-top: .125rem;
@@ -340,6 +341,10 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 
     @include media-breakpoint-up(lg) {
         display: contents;
+
+        > .ev-row-meta {
+            @include ev-flow(".ev-place, .ev-time, .ev-row-tba");
+        }
     }
 }
 

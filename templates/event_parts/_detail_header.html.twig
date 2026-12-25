@@ -6,6 +6,7 @@
         {% block byline %}…{% endblock %}
         {% block facts %}…{% endblock %}
         {% block actions %}…{% endblock %}
+        {% block links %}…{% endblock %}
     {% endembed %}
 
     The byline (docs/features/organizations/README.md: "Organized by", "Who can enter", "When it happens") sits between
@@ -15,7 +16,8 @@
     H1 = the organiser's name (.page-title), `name_attributes` ({name: value}) are its own. Description: plain text, line breaks
     kept (nl2br escapes first). The block `state` stands under the facts: a label ("Waiting for approval").
     The buttons are the site's own (`btn btn-outline-secondary`, the main one `btn-primary`): a row of their own below on
-    phones, beside the name on a computer. `header_class`: a page's hook.
+    phones, beside the name on a computer. `links`: the ways to its other places on the web, quiet, a row of their own
+    (.ev-detail-links; the organization page). `header_class`: a page's hook.
 #}
 {{ include('event_parts/_crumbs.html.twig', {items: crumbs, way_back: true}) }}
 <header class="ev-detail-header{{ header_class|default ? ' ' ~ header_class }}">
@@ -30,7 +32,8 @@
         {% if facts|trim is not empty %}<p class="ev-detail-facts facts-line facts-line--auto">{{ facts }}</p>{% endif %}
         {% block state %}{% endblock %}
     </div>
-    <div class="ev-detail-actions">{% block actions %}{% endblock %}</div>
+    <div class="ev-detail-actions">{% block actions %}{% endblock %}</div>{% block links %}{% endblock %}
+
 </header>
 {% if description %}
     <p class="ev-detail-description" data-event-description>{{ description|nl2br }}</p>

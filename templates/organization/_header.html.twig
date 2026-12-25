@@ -3,8 +3,8 @@
     the detail pages' shared header (event_parts/_detail_header.html.twig) with the organization's id on
     the H1. Crumbs: Events › Organizations. Facts: kind · [flag] region, country · short name.
     Actions: the labelled Follow star and Share (only while publicly visible), "Online check-in" (`/play/{slug}`, once
-    its online venue is turned on), Website ↗, one icon link per social link (its
-    platform's name, else its host, as the accessible name), ⋯ for its team.
+    its online venue is turned on), "Your profile" and ⋯ for its team. Under them one quiet row: Website ↗ and one icon
+    link per social link (its platform's name, else its host, as the accessible name).
     Variables: organization (OrganizationDetail), page (OrganizationPage), can_manage, manage (ManageRef)
 #}
 {% embed 'event_parts/_detail_header.html.twig' with {
@@ -36,10 +36,6 @@
             {#- Its online venue's lasting address (venue.md §3), once turned on - never its passcode, nor whether it is open -#}
             <a class="btn btn-outline-secondary" rel="nofollow" href="{{ path('online_venue_link', {slug: organization.onlineVenueSlug}) }}" data-org-online-check-in><i class="bi bi-door-open me-1" aria-hidden="true"></i>{{ 'organization_page.header.online_check_in'|trans }}</a>
         {%- endif -%}
-        {%- if organization.website %}
-            <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ organization.website }}" data-org-website>{{ 'organization_page.header.website'|trans }}<span aria-hidden="true"> ↗</span></a>
-        {%- endif -%}
-        {{- include('organization/_social_links.html.twig', {links: organization.socialLinks, name: organization.name}) -}}
         {%- if can_manage and is_web() %}
             {#- Back to the person behind it, for its team only (in the apps the Me tab is one tap away) -#}
             <a class="btn btn-outline-secondary" href="{{ path('my_profile') }}" data-org-own-profile>{{ 'organization_page.header.own_profile'|trans }}</a>
@@ -47,5 +43,15 @@
         {%- if can_manage %}
             {{ include('event_parts/_manage_button.html.twig', {class: 'btn btn-outline-secondary btn-icon', manage: manage, return_title: organization.name, delete_return: path('organizations')}) }}
         {%- endif -%}
+    {% endblock %}
+    {% block links %}
+        {% if organization.website or organization.socialLinks is not empty %}
+            <div class="ev-detail-links">
+                {%- if organization.website %}
+                    <a class="link-button link-button--quiet" target="_blank" rel="noopener noreferrer" href="{{ organization.website }}" data-org-website>{{ 'organization_page.header.website'|trans }}<span aria-hidden="true"> ↗</span></a>
+                {%- endif -%}
+                {{- include('organization/_social_links.html.twig', {links: organization.socialLinks, name: organization.name}) -}}
+            </div>
+        {% endif %}
     {% endblock %}
 {% endembed %}

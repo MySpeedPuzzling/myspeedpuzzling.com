@@ -45,6 +45,8 @@ final class OrganizationPageTest extends WebTestCase
         self::assertSame('https://www.instagram.com/riverbendjigsaw', $instagram->attr('href'));
         self::assertCount(1, $instagram->filter('i.bi-instagram[aria-hidden="true"]'));
         self::assertSame('Discord', $crawler->filter('[data-org-social-link="discord"]')->attr('aria-label'));
+        self::assertCount(3, $crawler->filter('.ev-org-header > .ev-detail-links a:not(.btn)'), 'links in a row of their own, not buttons');
+        self::assertCount(0, $crawler->filter('.ev-detail-actions a[target="_blank"]'));
 
         // A guest gets the labelled follow star (a sign-in link), no ⋯
         self::assertCount(1, $crawler->filter('.ev-org-header .ev-star-labelled'));

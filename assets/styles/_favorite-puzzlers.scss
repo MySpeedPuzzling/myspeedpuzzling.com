@@ -1,6 +1,6 @@
 // Favorite puzzlers (templates/player_favorite_puzzlers.html.twig, favorite_puzzlers/_puzzler.html.twig): the owner's
 // favorites and who has them in favorites. The rankings' building blocks - avatar with the country flag on its corner,
-// 14 px name in #111, 12 px #CODE in $lb-secondary - but a name wraps instead of being cut: it is all the row has to say.
+// 14 px name in $gray-900, 12 px #CODE in $lb-secondary - but a name wraps instead of being cut: it is all the row has to say.
 // Never scrolls sideways, 320 px included.
 
 $fp-divider: $gray-300;

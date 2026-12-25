@@ -6,7 +6,7 @@
     min-width: 0;
     min-height: 52px;
     padding: 8px 4px;
-    color: #111;
+    color: $gray-900;
     text-decoration: none;
 
     // One step bigger than in a ranking row: here it stands beside two lines of text
@@ -32,7 +32,7 @@
 a.player-line:hover,
 a.player-line:focus-visible {
     background: $gray-100;
-    color: #111;
+    color: $gray-900;
 
     .player-line__name {
         text-decoration: underline;
@@ -51,7 +51,7 @@ a.player-line:focus-visible {
 }
 
 .player-line__name {
-    color: #111;
+    color: $gray-900;
     font-size: .875rem;
     line-height: 1.3;
 }

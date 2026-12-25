@@ -356,6 +356,11 @@ final class PuzzleAddControllerTest extends WebTestCase
             ['player_id' => PlayerFixture::PLAYER_REGULAR, 'device' => 'web_computer'],
             self::getContainer()->get(Connection::class)->fetchAssociative('SELECT player_id, device FROM result_entry WHERE result_id = :id', ['id' => $trackingId]),
         );
+
+        // The page it leads to is only for the people of the result
+        $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.rp-next');
     }
 
     public function testSubmitLinksTheTimeToASeriesEdition(): void

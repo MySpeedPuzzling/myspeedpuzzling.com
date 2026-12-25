@@ -83,7 +83,8 @@ Two equal columns from 992 px, the same as the first screen's. What next is one 
 and the tries, second the board, achievements, level + month, where you stand, the one lock. Without the tries' bars the
 board stands in their place in the first column. A phone shows the prediction, the tries (or the board), what next, the rest.
 What next (`result_page/_next.html.twig`) is also what the page after a relax offers (`added_tracking_recap.html.twig`), without
-"Edit this result".
+"Edit this result". That page is only for the people of the result (whoever saved it and every registered partner,
+`SolvedPuzzleDetail::isOwnedBy()`; 404 for everybody else, admins too) and names the others as the first screen here does.
 Cards are the site's white card (`@include white-card`): its hairline and shadow keep white on white from fading away.
 
 - **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it

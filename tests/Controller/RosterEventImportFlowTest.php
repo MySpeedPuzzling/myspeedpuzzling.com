@@ -76,6 +76,13 @@ final class RosterEventImportFlowTest extends WebTestCase
         self::assertStringNotContainsString('Checked In', $page);
         $this->assertStashHoldsNo(['555-01', 'Checked In', 'Buyer Email']);
 
+        // A ticket type without a round says so in words, nothing is red before somebody made a mistake
+        $open = $crawler->filter('[data-ticket-open]');
+        self::assertGreaterThan(0, $open->count());
+        self::assertSame('Choose a round…', trim($open->first()->text()));
+        self::assertCount($open->count(), $crawler->filter('[data-roster-ticket-rounds][aria-describedby]'));
+        self::assertCount(0, $crawler->filter('#participant-import-tickets .is-invalid, #participant-import-tickets [aria-invalid]'));
+
         // Every ticket type: both Monday rounds, the untitled one (only in the questionnaire) is skipped
         $tickets = [];
         foreach (['Monday Night - Competitive', 'Monday Night - Relaxed', 'Tuesday Night - Competitive'] as $title) {
@@ -86,6 +93,7 @@ final class RosterEventImportFlowTest extends WebTestCase
         $crawler = $this->browser->request('GET', $location . '?' . http_build_query([...$this->state($crawler), 'tickets' => $tickets]));
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-ticket="' . ColumnMapping::ticketKey('Monday Night - Competitive') . '"] input[type="checkbox"]:checked'));
+        self::assertCount(0, $crawler->filter('[data-ticket-open]'), 'Every ticket type is answered');
 
         $this->browser->submit($crawler->filter('#participant-import-confirm form')->form());
         $this->assertResponseRedirects(self::MANAGE_URL);

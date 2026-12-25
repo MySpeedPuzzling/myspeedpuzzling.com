@@ -77,6 +77,12 @@ A switch that gives a result a pill (1st try, Unboxed) shows that pill before it
 `pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
 no link and no tooltip in it, a tap on it turns the switch.
 
+A list whose rows are ticked has the same tick at the start of a row: embed `form/_choice.html.twig`, the block `words` holds the
+row's name (and its pill), `more` its facts. The row's button stands beside the line (`results_import/_event_list.html.twig`).
+
+A question nobody has answered yet is no mistake: no red, the select or a dark line says "Choose a round…". Red only comes back with
+a refused form.
+
 A setting that saves at once is not a form: it stays a row with its switch on the right (`settings/_rows.html.twig`).
 
 ## The end of a form

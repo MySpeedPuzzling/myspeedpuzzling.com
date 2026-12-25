@@ -79,7 +79,8 @@ would commit immediately, and lending sends a notification that cannot be unsent
   - Pickers stay Tom Select typeaheads inside `data-live-ignore` (visibility on an outer element), dropdowns open
     upwards. The person picker suggests the people you lend to / borrow from first, then favourites, searches any
     player, and takes a plain name; the collection picker lists yours and creates a typed one (no × - cleared would
-    mean the system collection anyway).
+    mean the system collection anyway). A re-render that moves a field in the page builds its Tom Select anew:
+    `multiscan_picker_controller.js` puts what was picked or typed back into the select first.
 - **Suggested action** (`MultiscanTray::suggestedAction()`, recomputed after every scan until the player picks one -
   `action` = '' means not picked): `hint=return` → Return; `hint=wishlist` → Add to wishlist; every scanned puzzle
   lent out or borrowed → Return; a puzzle not in the page's collection (`context`), or without one not in the library

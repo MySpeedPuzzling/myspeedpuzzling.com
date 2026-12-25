@@ -13,7 +13,6 @@
 
     {# Camera off (not started, denied, stopped): a slim bar so the card never collapses to nothing #}
     <div class="multiscan-scanner-idle align-items-center gap-2 ps-3 text-muted small" data-action="click->barcode-scanner#toggle" role="button">
-        <i class="bi-camera-video-off"></i>
         <span>{{ 'multiscan.scanner.idle'|trans }}</span>
     </div>
 
@@ -42,7 +41,7 @@
                 data-action="click->barcode-scanner#toggle"
                 title="{{ 'multiscan.scanner.camera'|trans }}"
                 aria-label="{{ 'multiscan.scanner.camera'|trans }}">
-            <i class="bi-camera-video"></i>
+            {{ own_icon('video', 'line', 'bi') }}
         </button>
     </div>
 

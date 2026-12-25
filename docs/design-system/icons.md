@@ -113,7 +113,7 @@ an icon that has one.
 | `mail` | e-mail |
 | `tip` | tip, idea |
 | `gallery` | gallery |
-| `video` | live video |
+| `video` | live video, the camera on or off |
 | `saved` | reserved |
 | `stats` | statistics |
 | `medal` | achievements |

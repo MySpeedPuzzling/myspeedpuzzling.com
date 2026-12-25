@@ -263,7 +263,7 @@
                    not picked = the page's collection, else the one holding most of them #}
                 {% if action and action.needsSourceCollection %}
                     {% set source_id = this.effectiveSourceCollectionId %}
-                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-source-collection">{{ 'multiscan.bar.from'|trans }}</label>
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-source-collection">{{ 'multiscan.bar.from'|trans }}<span class="visually-hidden">: {{ 'forms.add_puzzle_to_collection.collection'|trans }}</span></label>
                     <select id="multiscan-source-collection" class="form-select flex-grow-1" data-model="on(change)|sourceCollectionId">
                         {% if source_id is null %}
                             <option value="" selected>{{ 'multiscan.field.collection_from_none'|trans }}</option>
@@ -304,7 +304,7 @@
                 {# Collection picker: rendered once and kept by data-live-ignore (Tom Select must survive re-renders);
                    only its visibility follows the action #}
                 <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsTargetCollection %}d-none{% endif %}">
-                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-collection">{{ 'multiscan.bar.to'|trans }}</label>
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-collection">{{ 'multiscan.bar.to'|trans }}<span class="visually-hidden">: {{ 'forms.add_puzzle_to_collection.collection'|trans }}</span></label>
                     <div data-live-ignore class="flex-grow-1">
                         <select id="multiscan-collection"
                                 class="form-select"
@@ -325,7 +325,7 @@
                 </div>
 
                 <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsPerson %}d-none{% endif %}">
-                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-person">{{ (action and action.value == 'borrow' ? 'multiscan.bar.from' : 'multiscan.bar.to')|trans }}</label>
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-person">{{ (action and action.value == 'borrow' ? 'multiscan.bar.from' : 'multiscan.bar.to')|trans }}<span class="visually-hidden">: {{ (action and action.value == 'borrow' ? 'lend_borrow.form.owner_code' : 'lend_borrow.form.borrower_code')|trans }}</span></label>
                     <div data-live-ignore class="flex-grow-1">
                         <select id="multiscan-person"
                                 class="form-select"
@@ -592,7 +592,7 @@
                                 <label for="multiscan-new-photo" class="link-button link-button--quiet small">{{ 'multiscan.resolve.photo.retake'|trans }}</label>
                             </div>
                             <div class="multiscan-photo-working d-none small text-muted mt-1">
-                                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'multiscan.resolve.photo.preparing'|trans }}
+                                {{ 'multiscan.resolve.photo.preparing'|trans }}
                             </div>
                             {# The background upload's progress (multiscan_controller.js, docs/features/photo-uploads/README.md) #}
                             <div class="multiscan-photo-upload small text-muted mt-1" role="status" aria-live="polite"></div>

@@ -138,10 +138,17 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     const rowsShown = people();
     keys.forEach((key) => press(tom, key));
     const value = select.value;
+
+    // A re-render that moves the field: the controller goes off and on again, Tom Select is built anew
+    select.remove();
+    await pause(20);
+    document.body.append(select);
+    await pause(20);
+    const afterMove = { rebuilt: select.tomselect !== tom, value: select.value, shown: select.tomselect.control.querySelector('.item .text-truncate')?.textContent ?? null };
     application.stop();
     select.remove();
 
-    return { beforeTyping, whileSearching, rows: rowsShown, value };
+    return { beforeTyping, whileSearching, rows: rowsShown, value, afterMove };
 }
 
 const results = [];

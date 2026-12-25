@@ -8,9 +8,7 @@
 #}
 {% if lines is not empty %}
     <section class="pstats-card" aria-labelledby="pstats-own-title" data-testid="statistics-own-fields">
-        <div class="pstats-card__head">
-            <h2 class="pstats-card__title" id="pstats-own-title">{{ 'own_field_filter.heading'|trans }}</h2>
-        </div>
+        {{ include('_part_head.html.twig', {title: 'own_field_filter.heading'|trans, id: 'pstats-own-title'}, with_context = false) }}
         {% for line in lines %}
             <div class="pstats-own" data-testid="statistics-own-field" data-field="{{ line.field.id }}">
                 <h3 class="pstats-own__label">{{ line.field.label }}</h3>

@@ -254,46 +254,16 @@ $pstats-soft: $primary-tint;
     }
 }
 
-.pstats-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .25rem .75rem;
-    margin-bottom: .75rem;
-}
-
-.pstats-card__title {
-    margin: 0;
-    color: $pstats-ink;
-    font-size: $heading-size;
-    font-weight: $font-weight-medium;
-    line-height: $heading-line-height;
-}
-
-.pstats-card__period {
-    color: $pstats-muted;
-    font-weight: $font-weight-normal;
-}
-
-// "Filtered: …" - the whole width under the title, one line
+// "Filtered: …" - a line of its own under the title
 .pstats-card__filtered {
-    flex: 1 0 100%;
-    margin: 0;
+    display: block;
     overflow: hidden;
-    color: $pstats-muted;
-    font-size: .75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 
     .bi-funnel {
         color: $primary;
     }
-}
-
-.pstats-card__meta {
-    color: $pstats-muted;
-    font-size: .8125rem;
 }
 
 .pstats-card__hint {

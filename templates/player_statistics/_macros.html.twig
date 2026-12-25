@@ -65,11 +65,16 @@
     </li>
 {%- endmacro %}
 
-{# "Filtered: 1st tries, 500 pc" under a card's title while the members' filters narrow it #}
-{% macro filtered(note) -%}
-    {%- if note is not empty -%}
-        <p class="pstats-card__filtered"><i class="bi bi-funnel" aria-hidden="true"></i> {{ 'statistics.page.filtered'|trans({'%filters%': note}) }}</p>
-    {%- endif -%}
+{# A card's heading, the shared one. `words`: a few quiet words under it; `filter`: "Filtered: 1st tries, 500 pc" on a
+   line of its own while the members' filters narrow the card; `aside`: the card's own switch #}
+{% macro head(title, id, words = '', filter = '', aside = '') -%}
+    {%- set note -%}
+        {{- words -}}
+        {%- if filter is not empty -%}
+            <span class="pstats-card__filtered"><i class="bi bi-funnel" aria-hidden="true"></i> {{ 'statistics.page.filtered'|trans({'%filters%': filter}) }}</span>
+        {%- endif -%}
+    {%- endset -%}
+    {{- include('_part_head.html.twig', {title: title, id: id, note: note, aside: aside}, with_context = false) -}}
 {%- endmacro %}
 
 {# One personal best (members): the puzzle's picture, name, size · date · the time it beat, and the new time #}

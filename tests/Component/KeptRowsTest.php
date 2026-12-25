@@ -101,7 +101,7 @@ final class KeptRowsTest extends WebTestCase
 
             for ($tap = 0; $tap < $taps; $tap++) {
                 $button = $opened->filter($tapped)->first();
-                $address = $button->attr('href') ?? $button->attr('action') . '?' . http_build_query(array_combine($button->filter('input')->extract(['name']), $button->filter('input')->extract(['value'])));
+                $address = $button->attr('href') ?? $button->attr('action') . '?' . implode('&', $button->filter('input')->each(static fn (Crawler $input): string => $input->attr('name') . '=' . rawurlencode((string) $input->attr('value'))));
                 $opened = $this->client->request('GET', $address, server: ['HTTP_TURBO_FRAME' => ltrim($frame, '#')])->filter($frame);
             }
 

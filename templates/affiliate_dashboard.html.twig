@@ -121,23 +121,20 @@
                                 </p>
                             {% endif %}
 
-                            <div class="list-group list-group-flush">
+                            <ul class="people-rows">
                                 {% for supporter in supporters.public_supporters %}
-                                    <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
-                                       class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-0">
-                                        {{ include('_player_avatar.html.twig', {
-                                            player_id: supporter.player_id,
-                                            name: player_display_name(supporter.player_name, supporter.player_code),
-                                            avatar: supporter.player_avatar,
-                                            country_code: null,
-                                        }, with_context = false) }}
-                                        <div class="flex-grow-1">
-                                            <span class="fw-medium">{{ player_display_name(supporter.player_name, supporter.player_code) }}</span>
-                                        </div>
-                                        <small class="text-muted">{{ supporter.created_at|ago }}</small>
-                                    </a>
+                                    <li>{{ include('players/_person.html.twig', {
+                                        player: {
+                                            playerId: supporter.player_id,
+                                            playerName: supporter.player_name,
+                                            playerCode: supporter.player_code,
+                                            playerCountry: null,
+                                            playerAvatar: supporter.player_avatar,
+                                        },
+                                        value: supporter.created_at|ago,
+                                    }, with_context = false) }}</li>
                                 {% endfor %}
-                            </div>
+                            </ul>
                         </div>
                     </div>
                 {% endif %}

@@ -79,9 +79,11 @@
                     {% if people|length >= people_limit %}
                         <p class="mb-0">{{ 'event_collection.people.limit'|trans({'%count%': people_limit}) }}</p>
                     {% else %}
+                        {% form_theme people_form 'form/fields.html.twig' %}
                         {{ form_start(people_form, {action: app.request.requestUri}) }}
                             <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">{{ form_row(people_form.players) }}</div>
-                            <button type="submit" class="btn btn-primary mt-3">{{ 'collection_sharing.add_submit'|trans }}</button>
+                            {# White: the page's own button is "Save" above #}
+                            {{ include('form/_end.html.twig', {second: {words: 'collection_sharing.add_submit'|trans}}, with_context: false) }}
                         {{ form_end(people_form) }}
                     {% endif %}
                 </div>
@@ -93,12 +95,22 @@
                             {% for person in people %}
                                 {% set person_name = person.playerId is null ? 'secret_puzzler_name'|trans : player_display_name(person.playerName, person.playerCode) %}
                                 <li class="mng-row">
-                                    {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: person_name, avatar: person.playerAvatar, country_code: person.playerCountry ? person.playerCountry.name : null, hidden: person.playerId is null}, with_context: false) }}
-                                    <div class="mng-row-main">{% if person.playerId is null %}{{ person_name }}{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: person.playerId is null) }}>{{ person_name }}</a>{% endif %}</div>
+                                    {{ include('_player_line.html.twig', {
+                                        player: {
+                                            playerId: person.playerId,
+                                            playerName: person.playerName,
+                                            playerCode: person.playerCode,
+                                            playerCountry: person.playerCountry,
+                                            playerAvatar: person.playerAvatar,
+                                            isPrivate: person.playerId is null,
+                                        },
+                                        link_hidden: false,
+                                        class: 'mng-row-main',
+                                    }, with_context: false) }}
                                     <form method="post" action="{{ path('event_collection_person_remove', {personId: person.personId}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
                                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                        <button type="submit" class="mng-quiet" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': person_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': person_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
                                     </form>
                                 </li>
                             {% endfor %}

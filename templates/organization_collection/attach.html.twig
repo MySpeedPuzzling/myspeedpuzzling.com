@@ -28,18 +28,20 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                 <input type="hidden" name="action" value="attach">
 
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-base">{{ 'organization_collection.attach.which'|trans }}</legend>
+                <fieldset class="field">
+                    {{ include('form/_label.html.twig', {tag: 'legend', words: 'organization_collection.attach.which'|trans}, with_context: false) }}
                     {% for choice in choices %}
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="organizationId" value="{{ choice.id }}" id="org-{{ choice.id }}" required {{ loop.first ? 'checked' }}>
-                            <label class="form-check-label" for="org-{{ choice.id }}">
-                                {{ choice.name }}
-                                {% if (loans_moving[choice.id] ?? 0) > 0 %}
-                                    <small class="d-block text-muted">{{ 'organization_collection.attach.loans_moving'|trans({'%count%': loans_moving[choice.id]}) }}</small>
-                                {% endif %}
-                            </label>
-                        </div>
+                        {% set moving = loans_moving[choice.id] ?? 0 %}
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'circle',
+                            words: choice.name,
+                            id: 'org-' ~ choice.id,
+                            name: 'organizationId',
+                            value: choice.id,
+                            checked: loop.first,
+                            required: true,
+                            help: moving > 0 ? 'organization_collection.attach.loans_moving'|trans({'%count%': moving}) : null,
+                        }, with_context: false) }}
                     {% endfor %}
                 </fieldset>
 
@@ -53,7 +55,7 @@
                     {% endif %}
                 </ul>
 
-                <button type="submit" class="btn btn-primary" data-testid="organization-collection-attach">{{ 'organization_collection.attach.button'|trans }}</button>
+                {{ include('form/_end.html.twig', {main: 'organization_collection.attach.button'|trans, main_attributes: {'data-testid': 'organization-collection-attach'}}, with_context: false) }}
             </form>
         {% endif %}
     </div>

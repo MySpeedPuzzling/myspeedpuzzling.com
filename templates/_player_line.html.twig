@@ -1,13 +1,14 @@
 {#
     One person in a list where the name is what the row has to say: the avatar with the country flag on its corner, the name
     and #CODE under it, all of it one link to the profile (with the player card). The name wraps instead of being cut.
-    Used by the favorite puzzlers and by the people chosen for a private profile or a collection. The list around it draws
+    Used by the favorite puzzlers, by the people chosen for a private profile or a collection and by its librarians. The list around it draws
     its rows and what can be done in them; a row with facts or numbers has a part of its own (players/_person,
     _leaderboard_player).
 
     Inputs:
-      - player: anything with playerId, playerCode, playerName, playerCountry (CountryCode or null), playerAvatar and
-                isPrivate = a private profile hidden from the viewer, listed by code only
+      - player: anything with playerId, playerCode, playerName, playerCountry (CountryCode or null, may be left out),
+                playerAvatar and isPrivate = a private profile hidden from the viewer, listed by code only - or without
+                any code or id where the page must not have them (`link_hidden` is false then)
       - link_hidden (bool, optional, default true): false = a hidden player's line leads nowhere
       - star (bool, optional): a star before the name when the viewer has the player in favorites
       - note (markup, optional): one more line under the code
@@ -16,7 +17,7 @@
 #}
 {%- set hidden = player.isPrivate -%}
 {%- set name = hidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.playerCode) -%}
-{%- set country = hidden ? null : player.playerCountry -%}
+{%- set country = hidden ? null : (player.playerCountry ?? null) -%}
 {%- set linked = not hidden or (link_hidden ?? true) -%}
 {%- set in_favorites = (star ?? false) and logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers -%}
 <{{ linked ? 'a' : 'span' }} class="player-line{{ (class ?? '') != '' ? ' ' ~ class }}"{% if linked %} href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: hidden) }}{% endif %}>
@@ -36,7 +37,7 @@
             {%- endif -%}
             {{- name -}}
         </span>
-        {%- if hidden or player.playerName is not null %} <span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endif -%}
+        {%- if player.playerCode is not null and (hidden or player.playerName is not null) %} <span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endif -%}
         {%- if (note ?? '') != '' %} {{ note }}{% endif -%}
     </span>
 </{{ linked ? 'a' : 'span' }}>

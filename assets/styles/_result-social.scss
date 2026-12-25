@@ -461,19 +461,11 @@ a.rx-count-link {
     letter-spacing: 0;
 }
 
-.rx-who-row.is-you .rx-who-name {
-    font-weight: $font-weight-semibold;
-}
-
-.rx-who-star {
-    flex: none;
-    font-size: .75rem;
-}
-
 .rx-who-all {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    color: $primary-ink;
     font-weight: $font-weight-medium;
 }
 
@@ -542,28 +534,18 @@ a.rx-count-link {
     margin-bottom: .25rem;
 }
 
-.rx-who-row + .rx-who-row {
-    border-top: 1px solid $gray-200;
+.rx-who {
+    margin-bottom: 0;
 }
 
-.rx-who-link {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
+.rx-who-row.is-you .players-person-name {
+    font-weight: $font-weight-semibold;
+}
+
+// Eight people and "Show all" without scrolling
+.rx-popover .players-person {
     min-height: 44px;
-    color: $gray-900;
-    text-decoration: none;
-
-    &:hover .rx-who-name {
-        text-decoration: underline;
-    }
-}
-
-.rx-who-name {
-    font-weight: $font-weight-medium;
-    min-width: 0;
-    // Names are never cut - a long one wraps
-    overflow-wrap: anywhere;
+    padding-block: .125rem;
 }
 
 // Share: its own icon + text button, the size of the feed's ⋯ (≥ 44 px)

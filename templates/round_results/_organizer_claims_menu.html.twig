@@ -19,7 +19,7 @@
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'event_result_claim.organizer_menu'|trans}, with_context = false) }}>
         {%- for claimer in claimers %}
         <li>
-            <a class="dropdown-item action-list-danger" href="{{ path('event_result_claim_remove', {timeId: result.timeId, playerId: claimer.playerId}) }}" data-turbo-frame="modal-frame" data-testid="event-result-remove-link" rel="nofollow">
+            <a class="dropdown-item action-list-danger" href="{{ path('event_result_claim_remove', {timeId: result.timeId, claimMark: event_result_claim_mark(result.timeId, claimer.playerId)}) }}" data-turbo-frame="modal-frame" data-testid="event-result-remove-link" rel="nofollow">
                 {{- include('action_list/_line.html.twig', {
                     icon: 'bi-person-x',
                     label: (result.players|length == 1 ? 'event_result_solo.remove_button' : 'event_result_claim.remove.button')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}),

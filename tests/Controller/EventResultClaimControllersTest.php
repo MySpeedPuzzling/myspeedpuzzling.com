@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Events\EventResultSlotClaimed;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenEventResultSlotClaimed;
+use SpeedPuzzling\Web\Services\EventResultsImport\EventResultClaimMark;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -308,9 +309,11 @@ final class EventResultClaimControllersTest extends WebTestCase
         );
 
         $crawler = $this->browser->request('GET', '/en/result/' . $timeId);
-        self::assertCount(1, $crawler->filter('[data-testid="event-result-remove-link"]'), 'Next to the other claimer');
+        $link = $crawler->filter('[data-testid="event-result-remove-link"]');
+        self::assertCount(1, $link, 'Next to the other claimer');
+        self::assertSame($this->removeUrl($timeId, PlayerFixture::PLAYER_WITH_FAVORITES), $link->attr('href'));
 
-        $this->browser->request('POST', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_WITH_FAVORITES, ['_token' => 'csrf-token', 'reason' => 'Not at the event'], server: self::MODAL);
+        $this->browser->request('POST', (string) $link->attr('href'), ['_token' => 'csrf-token', 'reason' => 'Not at the event'], server: self::MODAL);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
         self::assertSame(
@@ -325,7 +328,10 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $text, 'Never by whom');
     }
 
-    public function testAStrangerGetsNoRemoveLinkAndIsRefused(): void
+    /**
+     * The page of a claim's removal is there for whom may remove it only - opened and sent, by its true address
+     */
+    public function testAStrangerGetsNoRemoveLinkAndNoSuchPage(): void
     {
         [$pals] = $this->seed();
         $timeId = $pals->id->toString();
@@ -336,9 +342,76 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="event-result-remove-link"]'));
         self::assertCount(1, $crawler->filter('[data-testid="event-result-claim-button"]'));
 
-        $this->browser->request('POST', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, ['_token' => 'csrf-token'], server: self::MODAL);
-        self::assertResponseStatusCodeSame(422);
+        $url = $this->removeUrl($timeId, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', $url, server: self::MODAL);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::MODAL);
+        self::assertResponseStatusCodeSame(404);
+        // With or without the form's token
+        $this->browser->request('POST', $url, server: self::MODAL);
+        self::assertResponseStatusCodeSame(404);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals));
+    }
+
+    /**
+     * An address names one claim of one result: none by a player, none of another result, and the claimer's own is
+     * "Remove from my profile"
+     */
+    public function testOnlyTheAddressOfTheClaimOpensItsRemoval(): void
+    {
+        [$pals, $crew] = $this->seed();
+        $timeId = $pals->id->toString();
+        $this->bus()->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_REGULAR));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $this->browser->request('GET', $this->removeUrl($timeId, PlayerFixture::PLAYER_REGULAR));
+        self::assertResponseIsSuccessful();
+
+        foreach (
+            [
+            '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR,
+            str_replace($crew->id->toString(), $timeId, $this->removeUrl($crew->id->toString(), PlayerFixture::PLAYER_REGULAR)),
+            $this->removeUrl($timeId, PlayerFixture::PLAYER_WITH_STRIPE),
+            ] as $url
+        ) {
+            foreach (['GET', 'POST'] as $method) {
+                $this->browser->request($method, $url, $method === 'POST' ? ['_token' => 'csrf-token'] : [], server: self::MODAL);
+                self::assertResponseStatusCodeSame(404, $method . ' ' . $url);
+            }
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $this->removeUrl($timeId, PlayerFixture::PLAYER_REGULAR));
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals));
+    }
+
+    /**
+     * A relay team's claim is one for all its results (solo-and-relays.md §2) - the address of each of them opens it
+     */
+    public function testARelayTeamsClaimIsRemovedThroughAnyOfItsResults(): void
+    {
+        $round = $this->seedTrackerlessEvent(self::PUZZLE, secondPuzzleId: PuzzleFixture::PUZZLE_1500_02);
+        [$first, $second] = $this->seedTrackerlessRelay($round, [self::PUZZLE, PuzzleFixture::PUZZLE_1500_02], 'Relay Rockets', 5025, size: 3);
+        $this->bus()->dispatch(new ClaimEventResultSlot($first->id->toString(), PlayerFixture::PLAYER_REGULAR));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $link = $this->browser->request('GET', '/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG)
+            ->filter('[data-testid="round-result-organizer-menu"] [data-testid="event-result-remove-link"]');
+        self::assertCount(1, $link);
+        $urls = array_map(fn (PuzzleSolvingTime $time): string => $this->removeUrl($time->id->toString(), PlayerFixture::PLAYER_REGULAR), [$first, $second]);
+        self::assertContains($link->attr('href'), $urls);
+
+        foreach ($urls as $url) {
+            $action = $this->browser->request('GET', $url, server: self::MODAL)->filter('[data-testid="event-result-remove-form"]')->attr('action');
+            self::assertContains($action, $urls);
+        }
+
+        $this->browser->request('POST', $urls[1], ['_token' => 'csrf-token'], server: self::MODAL);
+        self::assertResponseIsSuccessful();
+        self::assertSame(3, $this->anonymousCount($first->id->toString()));
     }
 
     /**
@@ -400,17 +473,19 @@ final class EventResultClaimControllersTest extends WebTestCase
             self::assertCount(1, $crawler->filter('[data-testid="round-result-organizer-menu"]'), 'Only the row with a claimer');
             $link = $crawler->filter('[data-testid="round-result-organizer-menu"] [data-testid="event-result-remove-link"]');
             self::assertCount(1, $link);
-            self::assertSame('/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, $link->attr('href'));
+            self::assertSame($this->removeUrl($timeId, PlayerFixture::PLAYER_REGULAR), $link->attr('href'));
             self::assertSame('modal-frame', $link->attr('data-turbo-frame'));
         }
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $this->browser->request('GET', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, server: self::MODAL);
+        $url = $this->removeUrl($timeId, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', $url, server: self::MODAL);
         self::assertResponseIsSuccessful();
+        self::assertSame($url, $crawler->filter('[data-testid="event-result-remove-form"]')->attr('action'));
         self::assertCount(1, $crawler->filter('textarea[name="reason"]'));
         $this->assertTheFootSends($crawler, 'event-result-remove-form');
 
-        $this->browser->request('POST', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, ['_token' => 'csrf-token', 'reason' => 'Not on the sheet'], server: self::MODAL);
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token', 'reason' => 'Not on the sheet'], server: self::MODAL);
         self::assertResponseIsSuccessful();
         self::assertNull($this->trackerOf($pals));
         self::assertSame(4, $this->anonymousCount($timeId));
@@ -470,6 +545,11 @@ final class EventResultClaimControllersTest extends WebTestCase
             $crawler->filter('.modal-footer button[type="submit"]')->attr('form'),
         );
         self::assertCount(1, $crawler->filter('button[type="submit"]'), 'Not once more under the text');
+    }
+
+    private function removeUrl(string $timeId, string $playerId): string
+    {
+        return '/en/event-result/' . $timeId . '/not-on-our-team/' . self::getContainer()->get(EventResultClaimMark::class)->of($timeId, $playerId);
     }
 
     private function trackerOf(PuzzleSolvingTime $time): null|string

@@ -14,7 +14,7 @@
                 <span class="players-tile-country">{{ country.localizedName(app.request.locale) }}</span>
             </span>
             {% if order == 'rising' %}
-                <span class="players-tile-value">{{ change > 0 ? '+' }}{{ change|plain_number }}%</span>
+                <span class="players-tile-value">{{ change > 0 ? '+' }}{{ (change / 100)|format_percent_number }}</span>
                 <span class="players-tile-label">{{ 'players.countries.rising_label'|trans }}</span>
             {% elseif order == 'most_puzzlers' %}
                 <span class="players-tile-value">{{ statistics.registeredPlayers|plain_number }}</span>

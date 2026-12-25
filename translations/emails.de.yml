@@ -237,7 +237,7 @@ feature_request_completed:
     admin_comment: |
         <p><strong>Kommentar vom Team:</strong> %adminComment%</p>
     github_note: |
-        <p>Da wir öffentlich und zu 100% transparent entwickeln, kannst du, falls du neugierig auf den Code und die technischen Details dieser Änderung bist, gerne <a href="%githubUrl%" class="link-underline">auf GitHub vorbeischauen</a>. Ansonsten ignoriere das einfach :)</p>
+        <p>Da wir öffentlich und zu 100 % transparent entwickeln, kannst du, falls du neugierig auf den Code und die technischen Details dieser Änderung bist, gerne <a href="%githubUrl%" class="link-underline">auf GitHub vorbeischauen</a>. Ansonsten ignoriere das einfach :)</p>
     upvoter:
         subject: "Ein Feature-Wunsch, für den du gestimmt hast, wurde veröffentlicht: %title%"
         preheader: "Der Feature-Wunsch „%featureRequestTitle%“, für den du gestimmt hast, ist jetzt live."
@@ -248,7 +248,7 @@ feature_request_completed:
         admin_comment: |
             <p><strong>Kommentar vom Team:</strong> %adminComment%</p>
         github_note: |
-            <p>Da wir öffentlich und zu 100% transparent entwickeln, kannst du, falls du neugierig auf den Code und die technischen Details dieser Änderung bist, gerne <a href="%githubUrl%" class="link-underline">auf GitHub vorbeischauen</a>. Ansonsten ignoriere das einfach :)</p>
+            <p>Da wir öffentlich und zu 100 % transparent entwickeln, kannst du, falls du neugierig auf den Code und die technischen Details dieser Änderung bist, gerne <a href="%githubUrl%" class="link-underline">auf GitHub vorbeischauen</a>. Ansonsten ignoriere das einfach :)</p>
     follower:
         subject: "Ein Funktionsvorschlag wurde veröffentlicht: %title%"
         preheader: "„%featureRequestTitle%“ ist jetzt auf MySpeedPuzzling verfügbar."
@@ -259,7 +259,7 @@ feature_request_completed:
         admin_comment: |
             <p><strong>Kommentar vom Team:</strong> %adminComment%</p>
         github_note: |
-            <p>Da wir öffentlich entwickeln und zu 100 % transparent sind: Wenn Sie der Code und die technischen Details hinter dieser Änderung interessieren, <a href="%githubUrl%" class="link-underline">schauen Sie gerne auf GitHub vorbei</a>. Ansonsten ignorieren Sie das einfach :)</p>
+            <p>Da wir öffentlich entwickeln und zu 100 % transparent sind: Wenn Sie der Code und die technischen Details hinter dieser Änderung interessieren, <a href="%githubUrl%" class="link-underline">schauen Sie gerne auf GitHub vorbei</a>. Ansonsten ignorieren Sie das einfach :)</p>
 
 feature_request_declined:
     subject: "Dein Feature-Wunsch wurde abgelehnt: %title%"

@@ -66,7 +66,7 @@ export default class extends Controller {
         uploadCsrfToken: { type: String, default: '' },
         reportUrl: { type: String, default: '' },
         uploadTexts: { type: Object, default: {} },
-        uploadingText: { type: String, default: 'Uploading photos... %percent% %' },
+        uploadingText: { type: String, default: 'Uploading photos... %percent%%' },
         retryingText: { type: String, default: 'Saving...' },
         stillSavingText: { type: String, default: '' },
     };

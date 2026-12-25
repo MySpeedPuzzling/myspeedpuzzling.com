@@ -595,7 +595,7 @@ puzzle_result:
   "compressing_images": "Komprimace fotek..."
   "photo_too_large": "Tahle fotka je na nahrání příliš velká (%size% MB), a proto jsme ji odebrali. Vyber menší fotku, nebo ulož bez ní - ostatní vyplněné údaje zůstávají."
   "save_did_not_finish": "Uložení se nedokončilo - připojení bylo příliš pomalé nebo se přerušilo. Všechny vyplněné údaje tu zůstávají, zkus to prosím znovu. Pokud se to opakuje, zkus jiné připojení (Wi-Fi nebo mobilní data)."
-  "uploading_photos": "Nahrávám fotky… %percent% %"
+  "uploading_photos": "Nahrávám fotky… %percent% %"
   "saving_again": "Ukládám… zkouším to ještě jednou"
   "still_saving": "Ukládání na tomhle připojení trvá déle než obvykle. Nech prosím stránku otevřenou - všechny vyplněné údaje tu zůstávají."
   "drop_file": "Přetáhni sem soubor pro nahrání"
@@ -785,8 +785,8 @@ comparison:
         wins: "výhry"
         bar_label: "Výhry – %a%: %wins_a%, %b%: %wins_b% z %count% puzzle složeného oběma|Výhry – %a%: %wins_a%, %b%: %wins_b% z %count% puzzlí složených oběma|Výhry – %a%: %wins_a%, %b%: %wins_b% z %count% puzzlí složených oběma"
         shared: "{0}Zatím žádné puzzle složené oběma|{1}1 puzzle složené oběma|[2,4]%count% puzzle složená oběma|[5,Inf[%count% puzzlí složených oběma"
-        you_faster: "jsi o %percent% % rychlejší"
-        faster: "%name% je o %percent% % rychlejší"
+        you_faster: "jsi o %percent% % rychlejší"
+        faster: "%name% je o %percent% % rychlejší"
         on_median: "v mediánu"
         dead_heat: "v mediánu nerozhodně"
         ties: "1 remíza|%count% remízy|%count% remíz"
@@ -1245,8 +1245,8 @@ competition_referees:
   "private_profile_info_2": "Chceš vědět víc? Potkej ho osobně a zkus ho přesvědčit, aby se podělil. Tady ti nic dalšího prozradit nemůžeme."
   "placing_summary": "Medián umístění: %share% (%count% puzzle)|Medián umístění: %share% (%count% puzzle)|Medián umístění: %share% (%count% puzzlí)"
   "latest_attempt_prediction":
-    faster: "Naposledy: o %percent% % rychleji než předpověď"
-    slower: "Naposledy: o %percent% % pomaleji než předpověď"
+    faster: "Naposledy: o %percent% % rychleji než předpověď"
+    slower: "Naposledy: o %percent% % pomaleji než předpověď"
     on_target: "Naposledy: přesně podle předpovědi"
 "my_profile":
   "meta":
@@ -1542,7 +1542,7 @@ competition_referees:
     "active_of": "aktivních z %registered%"
     "registered_active": "registrovaných · %active% aktivních"
     "rising_label": "složení oproti předchozím 30 dnům"
-    "trend": "%change%% složení"
+    "trend": "%change% % složení"
     "rising_empty": "Žádná země neměla v předchozích 30 dnech aspoň %minimum% složení, se kterými by šlo srovnávat."
     "all": "{1}1 země|[2,4]Všechny %count% země|[0,Inf[Všech %count% zemí"
     "country": "Země"
@@ -1667,15 +1667,15 @@ competition_referees:
       "caption": "nejrušnější den v týdnu"
       "sentence": "Nejrušnější den v týdnu %window%: %day%"
     "favourite_pieces":
-      "caption": "nejoblíbenější počet dílků · %share% % puzzlí"
-      "sentence": "%pieces% dílků byl nejoblíbenější počet dílků %window%: %share% % puzzlí"
+      "caption": "nejoblíbenější počet dílků · %share% % puzzlí"
+      "sentence": "%pieces% dílků byl nejoblíbenější počet dílků %window%: %share% % puzzlí"
     "country_rank":
       "caption": "{1}z 1 země|]1,Inf[z %number% zemí|{0}z %number% zemí"
       "sentence": "%rank%. z %number% zemí podle složených puzzlí %window%"
     "world_share":
-      "value": "%share% %"
+      "value": "%share% %"
       "caption": "všech puzzlí světa"
-      "sentence": "%share% % puzzlí celého světa %window% složili puzzleři z této země"
+      "sentence": "%share% % puzzlí celého světa %window% složili puzzleři z této země"
     "upcoming_events": "{1}1 nadcházející event|[2,4]%number% nadcházející eventy|[5,Inf[%number% nadcházejících eventů|{0}Žádné nadcházející eventy"
     "empty": "Zatím žádná složená puzzle %window%."
     "below_floor":
@@ -2678,8 +2678,8 @@ recap_progress:
   "claimed":
     "free_months": "Voucher uplatněn! K tvému členství jsme přidali %count% měsíc zdarma.|Voucher uplatněn! K tvému členství jsme přidali %count% měsíce zdarma.|Voucher uplatněn! K tvému členství jsme přidali %count% měsíců zdarma."
     "lifetime": "Voucher uplatněn! Teď máš doživotní členství. Případné předplatné jsme zrušili a už ti nebude nic strženo."
-    "discount_applied": "Voucher uplatněn! Sleva %discount% % byla použita na tvoje předplatné."
-    "discount_waiting": "Voucher uplatněn! Sleva %discount% % se automaticky uplatní, až si předplatné pořídíš."
+    "discount_applied": "Voucher uplatněn! Sleva %discount% % byla použita na tvoje předplatné."
+    "discount_waiting": "Voucher uplatněn! Sleva %discount% % se automaticky uplatní, až si předplatné pořídíš."
     "lifetime_store": "Voucher uplatněn! Teď máš doživotní členství. Tvoje předplatné ale dál účtuje %store% – to za tebe zastavit nemůžeme: zruš prosím předplatné ve svých předplatných v %store%, ať ti nic dalšího nestrhne."
     "free_months_store": "{1}Voucher uplatněn! %count% měsíc zdarma začne, až skončí období zaplacené přes %store%. Vypni obnovování ve svých předplatných v %store%, ať ti během něj nic nestrhne.|[2,4]Voucher uplatněn! %count% měsíce zdarma začnou, až skončí období zaplacené přes %store%. Vypni obnovování ve svých předplatných v %store%, ať ti během nich nic nestrhne.|[0,Inf[Voucher uplatněn! %count% měsíců zdarma začne, až skončí období zaplacené přes %store%. Vypni obnovování ve svých předplatných v %store%, ať ti během nich nic nestrhne."
     "already_claimed": "Dobrá zpráva – voucher %code% už máš na svém účtu uplatněný. Vše je v pořádku, nemusíš nic dalšího dělat."
@@ -2731,9 +2731,9 @@ recap_progress:
     "text": "Tohle je jedna z funkcí pro členy. Členství ti dá také:"
   "have_voucher_code": "Máš slevový kód?"
   "redeem_voucher": "Zadat kód voucheru"
-  "discount_ready": "Sleva %discount% % je připravena!"
+  "discount_ready": "Sleva %discount% % je připravena!"
   "discount_ready_info": "Sleva se automaticky uplatní při platbě."
-  "discount_applied": "Sleva %discount% % na každou platbu"
+  "discount_applied": "Sleva %discount% % na každou platbu"
   "discount_applied_info": "Platí po celou dobu tohoto předplatného."
   "voucher":
     "title": "Měsíce zdarma z voucheru"
@@ -2747,7 +2747,7 @@ recap_progress:
     "voucher_code": "Voucher"
     "next_payment": "Další platba"
     "next_payment_info": "Poté předplatné pokračuje za běžnou cenu."
-    "next_payment_info_discounted": "Poté předplatné pokračuje se slevou %discount% %."
+    "next_payment_info_discounted": "Poté předplatné pokračuje se slevou %discount% %."
     "membership_ends": "Konec členství"
     "membership_ends_info": "Žádná automatická platba – členství prostě skončí."
   "hero":
@@ -3696,7 +3696,7 @@ recap_progress:
     "meta_title": "Největší výpadek v naší historii"
     "meta_description": "17. února 2025 byl MySpeedPuzzling téměř 10 hodin mimo provoz. Celý příběh: co se stalo, jak jsme našli viníka a co jsme se z toho naučili."
     "title": "Největší výpadek v historii MySpeedPuzzling"
-    "content": "<h2 class=\"h5\">Dne 17.2. jsme měli nejdelší výpadek v historii MySpeedPuzzling ...</h2>\n<h4 class=\"h6\">Nejdříve ze všeho vám chci všem moc poděkovat za vaší trpělivost a důvěru! Věřte, že těch 7 hodin kdy jsme věděli, že MSP nefunguje, pro nás bylo velmi stresujících!</h4>\n<p>Dnes jsme měli téměř 10 hodin výpadek celé platformy. Jedná se o nejdelší výpadek v historii MySpeedPuzzlingu. Nebyla to naše chyba... nebo jo?</p>\n<p>Protože se snažíme být 100% transparentní, popíšeme vše jak se stalo, krok za krokem.</p>\n<p>Šel jsem spát zhruba v 1:30 (bohužel chvilku předtím, než se to celé stalo), kdy jsem dokončil další z novinek na MySpeedPuzzling. Kolem 5 ráno, kdy se jedno z dětí vzbudilo na toaletu, Simona automaticky zkontrolovala na elefonu notifikace, často se dívá kdo přidal nové časy a jak rychle stihl puzzle složit. Ano i v 5 ráno... Čekalo ji však nemilé překvapení - stránka, která se nenačítá. Simona do mě strčila se slovy: MySpeedPuzzling nefunguje! Taková\
+    "content": "<h2 class=\"h5\">Dne 17.2. jsme měli nejdelší výpadek v historii MySpeedPuzzling ...</h2>\n<h4 class=\"h6\">Nejdříve ze všeho vám chci všem moc poděkovat za vaší trpělivost a důvěru! Věřte, že těch 7 hodin kdy jsme věděli, že MSP nefunguje, pro nás bylo velmi stresujících!</h4>\n<p>Dnes jsme měli téměř 10 hodin výpadek celé platformy. Jedná se o nejdelší výpadek v historii MySpeedPuzzlingu. Nebyla to naše chyba... nebo jo?</p>\n<p>Protože se snažíme být 100 % transparentní, popíšeme vše jak se stalo, krok za krokem.</p>\n<p>Šel jsem spát zhruba v 1:30 (bohužel chvilku předtím, než se to celé stalo), kdy jsem dokončil další z novinek na MySpeedPuzzling. Kolem 5 ráno, kdy se jedno z dětí vzbudilo na toaletu, Simona automaticky zkontrolovala na elefonu notifikace, často se dívá kdo přidal nové časy a jak rychle stihl puzzle složit. Ano i v 5 ráno... Čekalo ji však nemilé překvapení - stránka, která se nenačítá. Simona do mě strčila se slovy: MySpeedPuzzling nefunguje! Taková\
       \ slova mě velmi rychle probrala. Beru do ruky telefon, zkouším a opravdu, nefunguje! Jdu pro notebook, zkontrolovat blíže co se děje. V 1:59 v noci nám přišla automatická notifikace z monitoringu, to většinou nevěstí nic nového. Bohužel jsem si jí nevšiml, protože jsem šel spát chvíli předtím. Navíc úprava, kterou jsem prováděl nebyla vůbec destruktivního rázu a nemohla způsobit takovýto výpadek. Takto tedy začal náš pondělní výpadek, který trval téměř až do 12:00.</p>\n<h5>Technické detaily pro geeky:</h5>\n<p><em>(pomůže vám to nahlédnout do naší serverové infrastruktury)</em></p>\n<p>Před týdnem, jsem instaloval na náš MySpeedPuzzling fyzický server i mail server - jako přípravu na migraci z Auth0 na vlastní autentizační službu + newsletter a další věci - posílat desetitisíce e-mailů měsíčně už není en tak a je potřeba se na to řádně připravit. Jak se nakonec ukázalo, může za to právě onen Mail server, ale nepředbíhejme.</p>\n<p>První zjištění bylo, že timeoutují porty 443 a 80\
       \ - na celém serveru běží více aplikací a týkalo se to všech aplikací, nejen MSP - to je nemilé. Další, o dost nepříjemnější zjištění bylo, že se na server nedostanu pomocí SH - port také timeoutoval.</p>\n<p>Co teď? Začíná panika a říkám Simoně, že tohle je průšvih.</p>\n<p>Okamžitě notifikuji poskytovatele serveru s tím, že tento server nefunguje - vše v tuto chvíli vypadalo na jasný problém u poskytovatele, protože server se vůbec nehlásil, zatímco ostatní servery ve stejné serverovně byly tále dostupné - mé podezření padlo na hardwarovou chybu, třeba síťová karta, vykopnutý kabel (i to už se mí už v minulosti stalo...), nebo zabanování ze strany poskytovatele z důvodů podezřelé aktivity.</p>\n<p>Poskytovatel reagoval do pár minut, že u nich nic neevidují, byli se podívat v serverovně, server běží a hlásí se - z jeho pohledu vše v pořádku. Skvělé, vše je v pořádku, ale MSP server je nedostupný a nedá se na něj řihlásit...</p>\n<p>Rychle jsem nahodil rescue systém vedle serveru,\
       \ ze kterého jsem se úspěšně namountoval filesystém MSP serveru a začalo hledání v kupce sena. Věděl jsem, že k výpadku došlo cca v 1:58-1:59. Začal jsem hledat změněné oubory v tom čase, jestli nás třeba někdo náhodou nehacknul. Nic jsem nenašel. Celé to vůbec nedávalo smysl a nedařilo se mi nic najít. Kolem 8:00 se ke mě přidal kolega z práce, aby mi pomohl. Společně jsme zjistili, že SMTP na portu 25 (ten slouží k odesílání e-mailů) běží a netimeoutuje - dokonce jsem si byl schopen poslat e-mail a ten opravdu byl doručen.</p>\n<p>O to více jsme byli oba zmatení - server tedy běží a funguje, \"pouze\" se na něj nedá přihlásit a jsou zablokované také porty 80 a 443. Teď už jsme si byli téměř jistí, že za to může problém v nastavení sítě - stále vše ale ypadalo \"normálně\", ale měli jsme hlavního podezřelého - Mail server!</p>\n<p>A taky že ano. Vše na serveru nám běží v Docker containerech, kdo Docker zná, ten možná ví, že jeho síťování může být složité. Mail server, který jsem zvolil,\
@@ -4912,9 +4912,9 @@ puzzle_intelligence:
         subtitle_portfolio: "Počítá se z výsledků na puzzlích s 500 dílky za posledních 24 měsíců: první pokusy mají trojnásobnou váhu oproti nejlepším časům a těžší puzzle se počítají víc."
     human:
         about_average: "Průměrná obtížnost"
-        easier_than_avg: "O %percent%% snazší než průměr"
-        harder_than_avg: "O %percent%% těžší než průměr"
-        faster_than_players: "Rychlejší než %percent%% hráčů"
+        easier_than_avg: "O %percent% % snazší než průměr"
+        harder_than_avg: "O %percent% % těžší než průměr"
+        faster_than_players: "Rychlejší než %percent% % hráčů"
         box_dep_high: "Krabice hodně pomáhá"
         box_dep_medium: "Krabice trochu pomáhá"
         box_dep_low: "Krabice téměř nerozhoduje"
@@ -4982,14 +4982,14 @@ puzzle_intelligence:
         overview_elo_desc: "Portfoliové soutěžní hodnocení. Tvoje nejlepší výsledky za posledních 24 měsíců, váženo obtížností s časovým úbytkem."
         section_baseline_title: "Základ hráče"
         section_baseline_desc: "Základ každého hráče je <strong>vážený medián</strong> jeho časů prvních pokusů při sólo skládání pro konkrétní počet dílků. Novější složení mají větší váhu díky exponenciálnímu váhování."
-        section_baseline_formula: "Složení staré 18 měsíců má váhu ~37%. Složení ze včerejška má váhu ~100%."
+        section_baseline_formula: "Složení staré 18 měsíců má váhu ~37 %. Složení ze včerejška má váhu ~100 %."
         section_baseline_minimum: "<strong>Minimum:</strong> 5 různých puzzlí složených (první pokus, sólo) na počet dílků. Predikce času na něj nečekají: začínají už od tvých úplně prvních složení (sekce 5)."
         baseline_decay_title: "Časový úbytek s 3měsíční plošinou"
         baseline_decay_desc: "Složení z posledních 3 měsíců se počítají s plnou váhou. Poté starší složení postupně ztrácejí vliv, takže tvůj základ odráží tvoji aktuální rychlost."
         baseline_decay_formula_note: "Základ je <strong>vážený medián</strong> tvých časů prvních pokusů při sólo skládání pro každý počet dílků. Novější složení posouvají medián více než starší."
         age: "{1}%count% měsíc|[2,4]%count% měsíce|[0,Inf[%count% měsíců"
         age_up_to: "{1}0 – %count% měsíc|[2,4]0 – %count% měsíce|[0,Inf[0 – %count% měsíců"
-        age_weight: "váha %percent% %"
+        age_weight: "váha %percent% %"
         baseline_exotic_title: "Neobvyklé počty dílků"
         baseline_exotic_desc: "U puzzlí s neobvyklým počtem dílků (např. 631 dílků) většina hráčů nemá 5 složení s přesně tímto počtem. Řešíme to odhadem jejich základu z blízkých počtů dílků, pro které <em>mají</em> data, pomocí interpolace v logaritmickém měřítku. Díky tomu získá hodnocení obtížnosti více puzzlí. Predikce času jdou ještě o krok dál a využívají všechny tvoje počty dílků (sekce 5)."
         section_difficulty_title: "Obtížnost puzzle"
@@ -5001,7 +5001,7 @@ puzzle_intelligence:
         difficulty_example_time: "Tvůj čas na tomto puzzle:"
         difficulty_example_baseline: "Tvůj základ:"
         difficulty_example_index: "Index obtížnosti:"
-        difficulty_example_meaning: "O 15% těžší než je pro tebe průměr"
+        difficulty_example_meaning: "O 15 % těžší než je pro tebe průměr"
         section_confidence_title: "Úrovně spolehlivosti"
         section_skill_title: "Dovednosti hráče"
         section_skill_desc: "Dovednosti hráče měří, jak si vedeš <strong>ve srovnání s ostatními hráči na každém puzzle</strong>, váženo obtížností puzzle. Těžší puzzle mají vyšší váhu."
@@ -5018,20 +5018,20 @@ puzzle_intelligence:
         skill_example_age: "Složení je 3 měsíce staré (v rámci plošiny) — váha stáří = <strong>1,00</strong>"
         skill_example_result: "Tvoje skóre dovedností = vážený medián všech takových záznamů, kde novější složení mají větší vliv."
         section_elo_title: "MSP Rating žebříček"
-        section_elo_desc: "Soutěžní <strong>portfoliové</strong> hodnocení. Vyhodnocují se tvoje nejlepší výsledky z posledních 24 měsíců, a to výkon prvních pokusů (75%) spolu s nejlepšími časy (25%). Těžší puzzle mají vyšší váhu. Novější výsledky mají větší váhu díky jemnému časovému úbytku."
+        section_elo_desc: "Soutěžní <strong>portfoliové</strong> hodnocení. Vyhodnocují se tvoje nejlepší výsledky z posledních 24 měsíců, a to výkon prvních pokusů (75 %) spolu s nejlepšími časy (25 %). Těžší puzzle mají vyšší váhu. Novější výsledky mají větší váhu díky jemnému časovému úbytku."
         section_elo_formula: "K = 60 pro prvních 10 zápasů (umístění), K = 30 poté. Výchozí hodnocení: 1000."
         section_elo_minimum: "<strong>Minimum:</strong> 20 prvních pokusů + 50 kvalifikovaných puzzlí v 24měsíčním okně. Každé puzzle musí mít 20+ hráčů."
         section_elo_periods: "Dvě období k dispozici: <strong>Měsíční</strong> (nový začátek každý měsíc) a <strong>Za celou dobu</strong> (trvalé)."
-        elo_fa_title: "První pokusy (75%)"
+        elo_fa_title: "První pokusy (75 %)"
         elo_fa_desc: "Složení puzzle napoprvé má nejvyšší váhu — je to nejčistší měřítko dovedností. Hodnotí se 100 tvých nejlepších výsledků prvních pokusů."
-        elo_bt_title: "Nejlepší časy (25%)"
+        elo_bt_title: "Nejlepší časy (25 %)"
         elo_bt_desc: "Počítá se i tvůj nejrychlejší čas na každém puzzle — skutečné zlepšení cvičením je odměněno, ale s nižší váhou než skládání napoprvé."
         elo_decay_title: "Váhování aktuálnosti Rating"
         elo_decay_desc: "Záznamy v portfoliu jsou jemně oslabovány stářím, takže novější výsledky mají větší váhu, zatímco starší silné výsledky se stále počítají. 3měsíční plošina udržuje velmi nedávné výsledky na plné hodnotě."
         elo_decay_cutoff: "Pevný limit 24 měsíců — složení starší než 24 měsíců jsou zcela vyloučena."
         elo_antigaming_title: "Ochrana proti zneužití"
         elo_antigaming_easy: "<strong>Farmení snadných puzzlí:</strong> Váhování obtížnosti dává těžším puzzlím vyšší hodnotu při stejném percentilu."
-        elo_antigaming_grinding: "<strong>Opakované skládání stejného puzzle:</strong> Ovlivňuje pouze jeden záznam nejlepšího času (25% váha). Skóre prvního pokusu je neměnné."
+        elo_antigaming_grinding: "<strong>Opakované skládání stejného puzzle:</strong> Ovlivňuje pouze jeden záznam nejlepšího času (25 % váha). Skóre prvního pokusu je neměnné."
         elo_antigaming_volume: "<strong>Hromadění objemu:</strong> Limit 100. Po 100 puzzlích pomáhají další složení pouze pokud jsou lepší než tvůj nejslabší záznam."
         elo_antigaming_inactivity: "<strong>Neaktivita:</strong> Časový úbytek postupně snižuje starší výsledky. Hodnocení si udržíš tím, že budeš dál skládat."
         elo_example_title: "Příklad: Studený řešitel vs. Grinder"
@@ -5051,7 +5051,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Rozsah"
         prediction_personal_title: "Osobní predikce (1+ předchozí složení)"
         prediction_personal_desc: "Když už puzzle máš složené, predikujeme tvůj další čas pomocí <strong>poměrů zlepšení</strong> kombinovaných s <strong>Holtovým tlumeným trendovým vyhlazováním</strong>. S méně předchozími pokusy dominuje poměr zlepšení. S více historií přebírá trendový model."
-        prediction_personal_formula: "ratio_prediction = poslední_čas × poměr_zlepšení(N→N+1, odstup)\n\nKombinace s Holtovým tlumeným trendem (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100% poměr zlepšení\n  N = 2-5: kombinace (váha Holt = (N-1)/5)\n  N ≥ 6:   100% Holtův tlumený trend\n\nMinimum: max(predikce, nejlepší_čas × 0,70)"
+        prediction_personal_formula: "ratio_prediction = poslední_čas × poměr_zlepšení(N→N+1, odstup)\n\nKombinace s Holtovým tlumeným trendem (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % poměr zlepšení\n  N = 2-5: kombinace (váha Holt = (N-1)/5)\n  N ≥ 6:   100 % Holtův tlumený trend\n\nMinimum: max(predikce, nejlepší_čas × 0,70)"
         prediction_personal_dampening: "Kombinace zajišťuje plynulé přechody: s málo daty vedou vzory zlepšování napříč puzzly. Jak roste historie konkrétního puzzle, přebírá trendový model. Pak přijdou úpravy laděné každou noc: zohledňují, jak dávno bylo tvoje poslední složení, jak se od té doby změnilo tvoje tempo, tvoje poslední časy na něm a o kolik se naše dřívější predikce u tebe mýlily."
         prediction_statistical_title: "Predikce prvního pokusu (puzzle, které ještě nemáš složené)"
         prediction_statistical_desc: "Když toto puzzle ještě nemáš složené, vycházíme z tvého tempa a obtížnosti puzzle a pak to zpřesníme tím, co o tobě víme:"
@@ -5117,7 +5117,7 @@ puzzle_intelligence:
         not_available: "Slož ještě %count% %pieces%-dílkových puzzlí a odemkneš si předpovědi"
         predicted_label: "Předpověď"
         last_time: "Tvůj poslední čas: %time%"
-        expected_improvement: "↓ %delta% rychleji (%percent%%)"
+        expected_improvement: "↓ %delta% rychleji (%percent% %)"
         not_available_generic: "Abychom předpověděli tvůj čas, potřebujeme víc tvých výsledků s tímto počtem dílků."
         time_predictions_opted_out: "Předpovědi časů jsou vypnuté."
         difficulty_for_you: "Obtížnost pro tvoji úroveň"
@@ -5134,10 +5134,10 @@ puzzle_intelligence:
         target_baseline: "Cíl"
         highest_tier_reached: "Dosažena nejvyšší úroveň!"
         next_tier: "Další:"
-        next_tier_gap: "Zbývá %gap%%"
-        next_tier_threshold: "Top %threshold%%"
+        next_tier_gap: "Zbývá %gap% %"
+        next_tier_threshold: "Top %threshold% %"
         improve_by: "Zlepši se o ~%minutes% min"
-        improved_by: "Tvoje zlepšení za posledních %months% měsíců: %percent%%!"
+        improved_by: "Tvoje zlepšení za posledních %months% měsíců: %percent% %!"
         improvement_title: "Tvoje zlepšení"
         progress_title: "Kvalifikace na úroveň dovedností"
         progress_qualifying: "Puzzle složená alespoň %count% dalšími hráči"
@@ -6272,7 +6272,7 @@ event_photos:
         unavailable: "Nahrávání fotek teď není k dispozici. Zkus to prosím později."
         waiting: "Čeká"
         uploading: "Nahrává se…"
-        progress_one: "Nahrává se %percent% %"
+        progress_one: "Nahrává se %percent% %"
         added: "Přidáno"
         failed: "Nenahráno"
         summary: "Nahráno %done% z %total%"
@@ -6739,7 +6739,7 @@ name_tags:
   print: "Tisk"
   table: "Stůl"
   empty: "Zatím není koho tisknout - nejdřív přidejte účastníky."
-  hint: "Tiskni na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhej podle přerušovaných čar. Na telefonu organizátora otevře QR kód daného člověka a rovnou zadáš jeho čas; kdokoli jiný, kdo ho naskenuje, skončí na stránce události."
+  hint: "Tiskni na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhej podle přerušovaných čar. Na telefonu organizátora otevře QR kód daného člověka a rovnou zadáš jeho čas; kdokoli jiný, kdo ho naskenuje, skončí na stránce události."
   toolkit:
     kind: "Tisk"
     kinds:
@@ -6761,8 +6761,8 @@ name_tags:
     hint_lineups: "Jedna jmenovka na dvojici nebo tým pro celou soutěž. QR kód patří právě těmto lidem: provází je všemi koly, která hrají spolu."
     hint_tables: "Jedna kartička na stůl pro celou soutěž. QR kód ukazuje toho, kdo u stolu sedí v aktuálním kole - kartička zůstává na svém stole."
     hint_entries: "Jedna jmenovka na soutěžícího zvoleného kola, s jeho stolem. QR kód patří tomuto soutěžícímu jen v tomto kole."
-    hint_tags: "Tiskněte na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhejte podle přerušovaných čar."
-    hint_tents: "Tiskněte na A4 na šířku ve 100 % (bez „přizpůsobit stránce“), přeložte podle přerušované čáry uprostřed a postavte kartičku na stůl: horní polovina je vytištěná vzhůru nohama, takže se dá číst z obou stran."
+    hint_tags: "Tiskněte na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhejte podle přerušovaných čar."
+    hint_tents: "Tiskněte na A4 na šířku ve 100 % (bez „přizpůsobit stránce“), přeložte podle přerušované čáry uprostřed a postavte kartičku na stůl: horní polovina je vytištěná vzhůru nohama, takže se dá číst z obou stran."
     lineups_first_round_note: "Stůl na jmenovce je stůl prvního kola dané dvojice nebo týmu - pro tisk stolů jiného kola toto kolo vyberte."
     lineup_changes_title: "Dvojice nebo týmy se mezi koly změnily"
     lineup_changes_text: "Jmenovka sestavy patří přesně jejím lidem. Když někdo později hraje s někým jiným, stará jmenovka už tato kola neukazuje - vytiskněte jmenovku i pro novou dvojici nebo tým."
@@ -7989,7 +7989,7 @@ comparison_charts:
     axis:
         minutes: "%count% min"
         seconds: "%count% s"
-        percent: "%value% %"
+        percent: "%value% %"
     lead_lag:
         title: "Kdo vede, puzzle po puzzle"
         summary: "Rozdíl časů na každém puzzle, %a% vs. %b%, seřazený od největšího náskoku (%a%) po největší náskok (%b%)."
@@ -8029,8 +8029,8 @@ comparison_charts:
         title: "Tempo podle počtu dílků"
         summary: "Medián tempa oproti mediánu sestavy pro každý počet dílků (%buckets%). Vlevo od nuly rychleji, vpravo pomaleji."
         bucket: "%pieces% dílků"
-        faster: "%name%: o %percent% % rychleji než medián sestavy"
-        slower: "%name%: o %percent% % pomaleji než medián sestavy"
+        faster: "%name%: o %percent% % rychleji než medián sestavy"
+        slower: "%name%: o %percent% % pomaleji než medián sestavy"
         even: "%name%: na úrovni mediánu sestavy"
         puzzles: "%count% porovnané puzzle|%count% porovnaná puzzle|%count% porovnaných puzzlí"
         axis_start: "← rychleji"
@@ -8089,7 +8089,7 @@ comparison_similar:
     tier_title: "Úroveň pro %pieces% dílků"
     reason:
         speed: "Podobná rychlost"
-        skill: "Top %their% % u %pieces% dílků, ty jsi v top %yours% %"
+        skill: "Top %their% % u %pieces% dílků, ty jsi v top %yours% %"
         baseline: "Obvykle %their% u %pieces% dílků, ty %yours%"
         shared: "%count% puzzle, které jste skládali oba|%count% puzzle, která jste skládali oba|%count% puzzlí, která jste skládali oba"
         shared_detail: "Dost na férové vzájemné srovnání"
@@ -9105,12 +9105,12 @@ copy_photos:
         retry: "Zkusit znovu"
         too_many: "{1}Místo ještě pro 1 fotku - přidává se první vybraná.|[2,4]Místo ještě pro %count% fotky - přidávají se první vybrané.|[0,Inf[Místo ještě pro %count% fotek - přidávají se první vybrané."
         unreadable: "Tuhle fotku nejde ze zařízení načíst. Vyber ji znovu z galerie."
-        uploading: "Nahrávám fotku… %percent% %"
-        uploading_many: "Nahrávám fotky (%count%)… %percent% %"
+        uploading: "Nahrávám fotku… %percent% %"
+        uploading_many: "Nahrávám fotky (%count%)… %percent% %"
     upload_button: "Nahrát"
 photo_upload:
-    uploading: "Nahrávám fotku… %percent% %"
-    uploading_slow: "Pomalé připojení - nahrávám fotku… %percent% %. Klidně vyplňuj formulář dál."
+    uploading: "Nahrávám fotku… %percent% %"
+    uploading_slow: "Pomalé připojení - nahrávám fotku… %percent% %. Klidně vyplňuj formulář dál."
     retrying: "Připojení vypadlo - za chvíli to zkusím znovu…"
     waiting: "Teď nejde internet - fotka se nahraje, jakmile se připojení vrátí."
     done: "Fotka je nahraná."
@@ -13417,7 +13417,7 @@ insights:
     only_you: "Tuhle stránku vidíš jen ty."
     loading: "Načítám…"
     see_why: "Proč? Podívej se do svých postřehů"
-    percent: "%value% %"
+    percent: "%value% %"
     none_in_selection: "V tomto výběru nic"
     empty:
         title: "Postřehy začínají od %count% výsledků"
@@ -13479,20 +13479,20 @@ insights:
         time_of_day_hint: "Denní doba zápisu u výsledků zapsaných ve stejný den, kdy bylo puzzle složené."
     versus:
         median:
-            faster: "o %percent% % rychleji než medián"
-            slower: "o %percent% % pomaleji než medián"
+            faster: "o %percent% % rychleji než medián"
+            slower: "o %percent% % pomaleji než medián"
             level: "stejně jako medián"
         usual:
-            faster: "o %percent% % rychleji než obvykle"
-            slower: "o %percent% % pomaleji než obvykle"
+            faster: "o %percent% % rychleji než obvykle"
+            slower: "o %percent% % pomaleji než obvykle"
             level: "přesně jako obvykle"
         expected:
-            faster: "o %percent% % rychleji, než se čekalo"
-            slower: "o %percent% % pomaleji, než se čekalo"
+            faster: "o %percent% % rychleji, než se čekalo"
+            slower: "o %percent% % pomaleji, než se čekalo"
             level: "přesně podle očekávání"
         year_ago:
-            faster: "o %percent% % rychlejší než před rokem"
-            slower: "o %percent% % pomalejší než před rokem"
+            faster: "o %percent% % rychlejší než před rokem"
+            slower: "o %percent% % pomalejší než před rokem"
             level: "stejně rychlé jako před rokem"
     findings:
         label: "Hlavní zjištění"
@@ -13534,7 +13534,7 @@ insights:
         consistency:
             label: "Vyrovnanost"
             sub: "prostřední polovina tvých výsledků kolem tvého obvyklého tempa"
-            percentile: "vyrovnanější než %percent% % puzzlerů"
+            percentile: "vyrovnanější než %percent% % puzzlerů"
             not_enough: "Potřebuje %count% výsledků"
     profile:
         question: "Jaký jsem puzzler?"
@@ -13658,12 +13658,12 @@ insights:
             better: "Rychleji, než se čekalo"
             worse: "Pomaleji, než se čekalo"
         vs: "%actual% vs. %expected%"
-        margin: "Predikce z doby před naším kalibrovaným modelem byly pro většinu speed puzzlerů pomalé. Tvoje časy byly v mediánu %percent% % pod nimi, takže jejich očekávané časy tady s tím počítají – zelená znamená lépe než tvůj typický první pokus. Novější predikce už tvoje tempo znají."
+        margin: "Predikce z doby před naším kalibrovaným modelem byly pro většinu speed puzzlerů pomalé. Tvoje časy byly v mediánu %percent% % pod nimi, takže jejich očekávané časy tady s tím počítají – zelená znamená lépe než tvůj typický první pokus. Novější predikce už tvoje tempo znají."
         note: "Očekávaný čas = predikce uložená u každého výsledku, upravená o tvou obvyklou rezervu u starších predikcí."
         accuracy:
             not_sure_yet: "Jak často se trefíš do svého pravděpodobného rozmezí, se ukáže, až %count% tvých výsledků bude mít kalibrovanou predikci."
-            hits: "Ve tvém pravděpodobném rozmezí: %hits% z %count% (%percent% %) - rozmezí slibuje polovinu."
-            hits80: "V rozmezí 80 %: %hits% z %count% (%percent% %) - slibuje 4 z 5."
+            hits: "Ve tvém pravděpodobném rozmezí: %hits% z %count% (%percent% %) - rozmezí slibuje polovinu."
+            hits80: "V rozmezí 80 %: %hits% z %count% (%percent% %) - slibuje 4 z 5."
         lock:
             title: "{0}Tvoje překvapení|{1}1 puzzle šlo lépe, než se čekalo|[2,4]%count% puzzle šla lépe, než se čekalo|[5,Inf[%count% puzzlí šlo lépe, než se čekalo"
             text: "Každý výsledek proti tomu, co se u tebe čekalo, a puzzle, která šla mnohem lépe nebo pomaleji."
@@ -13701,8 +13701,8 @@ insights:
         title: "Tvoje křivka učení"
         not_sure_yet: "Křivka učení se ukáže, jakmile složíš pár puzzle víckrát."
         takeaway:
-            second: "Tvůj druhý pokus je <b>o %percent% % rychlejší</b> než první (všichni puzzleři: %community% %)."
-            fourth: "Čtvrtý je <b>o %percent% % rychlejší</b>."
+            second: "Tvůj druhý pokus je <b>o %percent% % rychlejší</b> než první (všichni puzzleři: %community% %)."
+            fourth: "Čtvrtý je <b>o %percent% % rychlejší</b>."
             selection: "{1}V tomto výběru je 1 puzzle složené víckrát.|[2,4]V tomto výběru jsou %count% puzzle složená víckrát.|[0,Inf[V tomto výběru je %count% puzzlí složených víckrát."
         chart_label: "Tvůj čas v každém pokusu proti prvnímu, ty a všichni puzzleři"
         legend:
@@ -13794,14 +13794,14 @@ insights:
             pace: "Tempo proti obvyklému"
             against_median: "Proti mediánu"
         profile:
-            better_than: "Lepší než %percent% % puzzlerů"
+            better_than: "Lepší než %percent% % puzzlerů"
             not_enough: "Zatím málo výsledků"
         form:
             median_solver: "medián"
         histogram:
             axis: "← pomaleji · rychleji než medián →"
-            faster: "o %from%-%to% % rychleji"
-            slower: "o %from%-%to% % pomaleji"
+            faster: "o %from%-%to% % rychleji"
+            slower: "o %from%-%to% % pomaleji"
         expected:
             axis_x: "očekávaný"
             axis_y: "tvůj čas"
@@ -13814,7 +13814,7 @@ insights:
             attempt_4: "4.+"
             first: "První pokus"
             first_short: "1."
-            faster: "O %percent% % rychleji než první pokus"
+            faster: "O %percent% % rychleji než první pokus"
     rating:
         ask: "Kde můžu získat body ratingu?"
         question: "Kde můžu získat body MSP Ratingu?"
@@ -13854,7 +13854,7 @@ insights:
             on_shelf: "na tvojí poličce"
             makes_it_count: "tvým prvním pokusem se začne počítat"
             meta:
-                first_try: "%window% · rychleji než %percent% % z jeho %count% puzzlerů"
+                first_try: "%window% · rychleji než %percent% % z jeho %count% puzzlerů"
                 resolve: "nejlepší %best% → %window%"
                 defend: "[0,1]vypadne z ratingu do jednoho dne · nejlepší %best%|[2,4]vypadne z ratingu za %count% dny · nejlepší %best%|[5,Inf[vypadne z ratingu za %count% dní · nejlepší %best%"
         kind:
@@ -13910,8 +13910,8 @@ insights:
             pace:
                 name: "Tempo na %pieces% dílcích k %date%"
                 meta: "teď %pace% · před rokem %ago%"
-                faster: "o %percent% % rychleji za rok"
-                slower: "o %percent% % pomaleji za rok"
+                faster: "o %percent% % rychleji za rok"
+                slower: "o %percent% % pomaleji za rok"
                 flat: "stabilní"
             results:
                 name: "%count% výsledků"
@@ -13920,8 +13920,8 @@ insights:
             target:
                 name: "%pieces% dílků pod %target%"
                 meta: "%under% z tvých %count% výsledků za poslední 3 měsíce"
-                trend: "– při tvém trendu zhruba %percent% % za 6 měsíců"
-                share: "%percent% % tvých výsledků"
+                trend: "– při tvém trendu zhruba %percent% % za 6 měsíců"
+                share: "%percent% % tvých výsledků"
                 not_yet: "zatím ne"
             leaving:
                 name: "Položky ratingu, které brzy vypadnou"
@@ -13967,7 +13967,7 @@ insights:
         takeaway:
             often: "{0}Nejčastěji skládáš v této sestavě: %name%.|{1}Nejčastěji skládáš v této sestavě: %name% – 1 společný výsledek.|[2,4]Nejčastěji skládáš v této sestavě: %name% – %count% společné výsledky.|[5,Inf[Nejčastěji skládáš v této sestavě: %name% – %count% společných výsledků."
             free: "{0}V tomto výběru nemáš žádné puzzle složené ve dvojici ani v týmu.|{1}V tomto výběru máš ve dvojici nebo týmu složené <b>1</b> puzzle. Členové uvidí, s kým jim to jde nejlépe.|[2,Inf[V tomto výběru máš ve dvojici nebo týmu složených puzzlí: <b>%count%</b>. Členové uvidí, s kým jim to jde nejlépe."
-            best: "Nejlépe vám to jde v této sestavě: %name% – společně jste o <b>%percent% % rychlejší</b>, než odpovídá predikci ze sólo temp."
+            best: "Nejlépe vám to jde v této sestavě: %name% – společně jste o <b>%percent% % rychlejší</b>, než odpovídá predikci ze sólo temp."
             alone: "To je %times%× rychleji než sólo."
             none_stands_out_yet: "Zatím žádná dvojice ani tým nevyčnívá."
             apart: "%name%: každý zvlášť jste rychlejší než společně."
@@ -13987,9 +13987,9 @@ insights:
             note: "Vaše tempa dohromady = sólo tempa všech sečtená jako rychlosti plus to, co stojí sdílení stolu při prvním pokusu (%costs%, z výsledků všech). Procento říká, o kolik jste společně rychlejší nebo pomalejší, ze všech vašich společných výsledků – nejvíc váží ty nedávné, výsledek starý 6 měsíců napůl. Filtry stránky ho nemění. Pod 5 porovnatelnými výsledky je to zatím nejisté; host nemá sólo tempo, se kterým by šlo porovnávat. Je to stejné číslo, které vstupuje do vašich odhadů pro dvojice a týmy."
             early_note: "První odhad se zatím opírá o to, jak se každému z vás daří v ostatních dvojicích a týmech, a s dalšími společnými výsledky se zpřesní."
             cost:
-                pair: "dvojice +%percent% %"
-                team: "týmy po %size% +%percent% %"
-                team_more: "týmy po %size% a více +%percent% %"
+                pair: "dvojice +%percent% %"
+                team: "týmy po %size% +%percent% %"
+                team_more: "týmy po %size% a více +%percent% %"
         team_of: "tým · %count%"
         verdict:
             great_match: "Skvělá souhra"
@@ -14006,8 +14006,8 @@ insights:
             pairs: "Nejlepší výsledky ve dvojici, proti sólo tempům"
             teams: "Nejlepší výsledky v týmu, proti sólo tempům"
             with: "s: %name%"
-            faster: "o %percent% % rychleji"
-            slower: "o %percent% % pomaleji"
+            faster: "o %percent% % rychleji"
+            slower: "o %percent% % pomaleji"
             level: "podle predikce"
     improvement:
         ask: "Kdy jsem se zlepšil(a)?"
@@ -14019,12 +14019,12 @@ insights:
             text: "Jak se tvoje tempo měnilo s každým prvním pokusem, tvoje největší skoky a na kterých puzzle, proti typickému puzzlerovi – a tvůj rating v čase."
         takeaway:
             curve: "Tvoje tempo na %pieces% dílcích se změnilo z %first% na %now% (prvních pokusů: %count%): %change%."
-            typical: "Typický puzzler je po stejném počtu prvních pokusů zhruba o %percent% % rychlejší."
+            typical: "Typický puzzler je po stejném počtu prvních pokusů zhruba o %percent% % rychlejší."
             plateau: "Od %date% se drží v rozmezí 2 % (prvních pokusů: %count%)."
             average_puzzle: "Na puzzle průměrné obtížnosti se změnilo z %first% na %now%: %change%."
         change:
-            faster: "o %percent% % rychleji"
-            slower: "o %percent% % pomaleji"
+            faster: "o %percent% % rychleji"
+            slower: "o %percent% % pomaleji"
             same: "zhruba stejně"
         chart_label: "Tvoje tempo na %pieces% dílcích podle prvních pokusů, proti typickému puzzlerovi"
         legend:
@@ -14056,7 +14056,7 @@ insights:
             now: "Teď"
             today: "Dnes"
             forecast_point: "%when%: zhruba %rating%"
-            resolve_times: "Nejlepší %best% → %window% (−%percent% %)"
+            resolve_times: "Nejlepší %best% → %window% (−%percent% %)"
             resolve_last: "{0}Naposledy složeno tento měsíc|{1}Naposledy složeno před 1 měsícem|[2,Inf[Naposledy složeno před %count% měsíci"
             months: "%count% měs."
             pace: "Tempo %pace%"
@@ -14081,7 +14081,7 @@ insights:
     top:
         try_next:
             kicker: "Zkus příště"
-            text: "Z tvojí poličky ti sedne %puzzle%. %window%, rychleji než zhruba %percent% % jeho puzzlerů."
+            text: "Z tvojí poličky ti sedne %puzzle%. %window%, rychleji než zhruba %percent% % jeho puzzlerů."
             text_no_share: "Z tvojí poličky ti sedne %puzzle%. %window%."
             locked: "{0}Puzzle z tvojí poličky vybrané pro tebe. Členové uvidí které.|{1}Výběr z 1 nesloženého puzzle na poličce. Členové uvidí které.|[2,Inf[Výběr z %count% nesložených puzzlí na poličce. Členové uvidí které."
         rating:
@@ -14161,8 +14161,8 @@ msp_rating:
       count: "1 výsledek|%count% výsledky|%count% výsledků"
       first_attempt: "První pokus"
       best_time: "Nejlepší čas"
-      faster_than: "rychlejší než %percent% %"
-      difficulty: "%percent% % za obtížnost"
+      faster_than: "rychlejší než %percent% %"
+      difficulty: "%percent% % za obtížnost"
       more: "a 1 další výsledek|a %count% další výsledky|a %count% dalších výsledků"
 
 rank_share:
@@ -19400,9 +19400,9 @@ native_app:
         privacy: "Ochrana osobních údajů"
         standard_price: "Běžná cena:"
         discount:
-            offered: "Tvoje sleva %discount% % je připravena. Ceny níže už ji obsahují a zůstane ti po celou dobu předplatného."
-            app_update_needed: "Tahle verze aplikace ještě tvou slevu %discount% % neumí použít. Nejdřív aplikaci aktualizuj, ať neplatíš plnou cenu."
-            not_in_this_store: "Slevu %discount% % nejde použít při nákupu v téhle aplikaci. Ceny níže jsou plné ceny."
+            offered: "Tvoje sleva %discount% % je připravena. Ceny níže už ji obsahují a zůstane ti po celou dobu předplatného."
+            app_update_needed: "Tahle verze aplikace ještě tvou slevu %discount% % neumí použít. Nejdřív aplikaci aktualizuj, ať neplatíš plnou cenu."
+            not_in_this_store: "Slevu %discount% % nejde použít při nákupu v téhle aplikaci. Ceny níže jsou plné ceny."
         restore_nothing: "Nenašli jsme žádné nákupy k obnovení."
         result:
             active: "Vítej mezi členy! Tvoje členství je aktivní."
@@ -22186,9 +22186,9 @@ puzzled:
             kicker: "V roce %year% má %player% na kontě"
         community:
             kicker: "%player% a %puzzlers% puzzler položili|%player% a %puzzlers% puzzleři položili|%player% a %puzzlers% puzzlerů položili"
-            percentile: "%player% má víc složených puzzlí než zhruba %percent% % z nich."
+            percentile: "%player% má víc složených puzzlí než zhruba %percent% % z nich."
         reason:
-            weekender: "%percent% % puzzlí bylo o sobotách a nedělích"
+            weekender: "%percent% % puzzlí bylo o sobotách a nedělích"
             explorer: "Puzzle od %count% značky|Puzzle od %count% různých značek|Puzzle od %count% různých značek"
             event_regular: "%count% z celkových %total% puzzlí bylo na akci|%count% z celkových %total% puzzlí byla na akcích|%count% z celkových %total% puzzlí bylo na akcích"
             no_peeking: "%count% z celkových %total% puzzlí bylo naslepo, bez koukání na obrázek|%count% z celkových %total% puzzlí byla naslepo, bez koukání na obrázek|%count% z celkových %total% puzzlí bylo naslepo, bez koukání na obrázek"
@@ -22301,7 +22301,7 @@ puzzled:
             kicker: "Ty a %puzzlers% puzzler jste položili|Ty a %puzzlers% puzzleři jste položili|Ty a %puzzlers% puzzlerů jste položili"
             kicker_guest: "Společně %puzzlers% puzzler položil|Společně %puzzlers% puzzleři položili|Společně %puzzlers% puzzlerů položilo"
             pieces: "dílků v roce %year%"
-            percentile: "Máš víc složených puzzlí než zhruba %percent% % z nich."
+            percentile: "Máš víc složených puzzlí než zhruba %percent% % z nich."
             podium: "Puzzle roku"
             puzzlers: "1 puzzler|%puzzlers% puzzleři|%puzzlers% puzzlerů"
         invite:
@@ -22322,7 +22322,7 @@ puzzled:
         weekender:
             name: "Víkendový skládač"
             line: "Soboty a neděle patří puzzlím."
-            reason: "%percent% % tvých puzzlí bylo o sobotách a nedělích"
+            reason: "%percent% % tvých puzzlí bylo o sobotách a nedělích"
         explorer:
             name: "Objevitel"
             line: "Zkoušíš jednu značku za druhou."
@@ -22366,7 +22366,7 @@ puzzled:
         days: "den se skládáním|dny se skládáním|dní se skládáním"
         puzzlers: "puzzler|puzzleři|puzzlerů"
         reason:
-            weekender: "%percent% % mých puzzlí bylo o víkendu"
+            weekender: "%percent% % mých puzzlí bylo o víkendu"
             explorer: "Puzzle od %number% značky|Puzzle od %number% různých značek|Puzzle od %number% různých značek"
             event_regular: "%number% z mých %total% puzzlí bylo na akci|%number% z mých %total% puzzlí byla na akcích|%number% z mých %total% puzzlí bylo na akcích"
             no_peeking: "%number% z mých %total% puzzlí bylo naslepo, bez obrázku|%number% z mých %total% puzzlí byla naslepo, bez obrázku|%number% z mých %total% puzzlí bylo naslepo, bez obrázku"
@@ -22753,7 +22753,7 @@ recap_prediction:
         faster_than_most: "Rychleji než většina prvních pokusů na tomto puzzle"
         among_first: "Patříš k prvním 5 lidem, kteří tu tohle puzzle složili!"
         milestone: "Puzzle číslo %count%, paráda!"
-        harder: "Těžší kousek: asi o %percent% % těžší než průměrné puzzle s %pieces% dílky"
+        harder: "Těžší kousek: asi o %percent% % těžší než průměrné puzzle s %pieces% dílky"
         this_month: "%count%. puzzle tento měsíc"
         one_more: "Další puzzle je hotové!"
         together: "%count%. společné puzzle!"
@@ -22805,10 +22805,10 @@ recap_prediction:
         last_time: "Tvůj minulý čas na tomto puzzle"
         last_time_on: "Tvůj minulý čas na tomto puzzle (%date%)"
         expected_gain: "O kolik rychlejší čas jsme tentokrát čekali"
-        expected_gain_value: "asi o %percent% %"
+        expected_gain_value: "asi o %percent% %"
         difficulty: "Tohle puzzle proti průměrnému s %pieces% dílky"
-        harder_value: "asi o %percent% % těžší"
-        easier_value: "asi o %percent% % lehčí"
+        harder_value: "asi o %percent% % těžší"
+        easier_value: "asi o %percent% % lehčí"
         average_value: "zhruba stejné"
         from_players: "podle času %count% puzzlera|podle časů %count% puzzlerů|podle časů %count% puzzlerů"
         from_few: "podle pár časů a podobných puzzle"
@@ -23663,7 +23663,7 @@ result_page:
         soon: "Už se blíží"
         rating_progress: "%first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
         skill: "Úroveň na %pieces% dílcích"
-        top: "Nejlepších %percent% %"
+        top: "Nejlepších %percent% %"
     locked:
         title: "Co jsme ti předpověděli?"
         title_other: "Co jsme předpověděli?"

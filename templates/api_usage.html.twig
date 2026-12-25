@@ -54,7 +54,7 @@
 
             {{ include('_numbers.html.twig', {class: 'mb-3', attributes: {'data-testid': 'api-usage-numbers'}, items: [
                 {label: 'api_usage.requests'|trans, value: totals.requests|plain_number},
-                {label: 'api_usage.failed'|trans, value: totals.failed|plain_number, sub: totals.failedPercent is not null ? totals.failedPercent ~ ' %'},
+                {label: 'api_usage.failed'|trans, value: totals.failed|plain_number, sub: totals.failedPercent is not null ? (totals.failedPercent / 100)|format_percent_number({max_fraction_digit: 1})},
                 {label: 'api_usage.peak_per_minute'|trans, value: totals.peakRequestsPerMinute ?? '-'},
                 {label: 'api_usage.last_request'|trans, value: totals.lastRequestAt is not null ? totals.lastRequestAt|format_date('medium') : '-', sub: totals.lastRequestAt is not null ? totals.lastRequestAt|format_time('short')},
             ]}, with_context = false) }}
@@ -90,7 +90,7 @@
                                     <td role="cell" class="fw-medium">{{ operation.requests|plain_number }}</td>
                                     <td role="cell" data-label="{{ 'api_usage.failed'|trans }}">
                                         {{- operation.failed|plain_number }}
-                                        {%- if operation.failed > 0 %} <small class="text-muted">({{ operation.failedPercent }} %)</small>{% endif -%}
+                                        {%- if operation.failed > 0 %} <small class="text-muted">({{ (operation.failedPercent / 100)|format_percent_number({max_fraction_digit: 1}) }})</small>{% endif -%}
                                     </td>
                                     <td role="cell" data-label="{{ 'api_usage.average_time'|trans }}">{{ operation.averageMs is not null ? operation.averageMs ~ ' ms' : '-' }}</td>
                                 </tr>

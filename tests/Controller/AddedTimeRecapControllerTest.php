@@ -258,7 +258,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertStringContainsString('2:13:20', $facts);
         self::assertStringContainsString('Your first time on this puzzle', $facts);
         // (8000 - 7300) / 8000 = 8.75 %
-        self::assertStringContainsString('about 9 %', $facts);
+        self::assertStringContainsString('about 9%', $facts);
         self::assertStringContainsString('The wider range we expected', $facts);
         self::assertDoesNotMatchRegularExpression('/\b\d+ in \d+\b/', $facts, 'The odds are on the methodology page only');
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-facts"] a[href="/en/methodology"]'));
@@ -334,7 +334,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertStringContainsString('Based on your pace at other piece counts and the picture - nobody had solved this one before', $crawler->filter('[data-testid="recap-prediction"]')->text());
         $facts = $crawler->filter('[data-testid="recap-prediction-facts"]')->text();
         self::assertStringContainsString('This puzzle next to an average 1500-piece one (judging by the picture)', $facts);
-        self::assertStringContainsString('about 12 % harder', $facts);
+        self::assertStringContainsString('about 12% harder', $facts);
     }
 
     public function testAFirstTryOfTheCandidateModelIsTunedToPuzzlesLikeThis(): void
@@ -350,7 +350,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('From your pace and 14 other times here', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
         $facts = $crawler->filter('[data-testid="recap-prediction-facts"]')->text();
         self::assertStringContainsString('(from the times of 14 puzzlers)', $facts);
-        self::assertStringContainsString('about 10 % easier', $facts);
+        self::assertStringContainsString('about 10% easier', $facts);
         self::assertStringContainsString('We also looked at which kinds of puzzles suit you.', $facts);
     }
 

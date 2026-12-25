@@ -21,6 +21,7 @@ readonly final class PuzzleQaGuestQuestion
         public string $manufacturerName,
         public int $piecesCount,
         public null|string $puzzleImage,
+        public null|float $puzzleImageRatio = null,
     ) {
     }
 }

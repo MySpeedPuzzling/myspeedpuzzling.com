@@ -5,7 +5,6 @@
     apps' native sheet (`in_sheet`) /refresh_historical_location. Masked members carry no player id in here.
     Inputs: line_ups, current_team_id, puzzle_id, solo_estimate, estimates (by index), return_path, in_frame
 #}
-{%- set radio = is_android() -%}
 {%- set action = path('change_estimates_line_up', return_path is not null ? {return: return_path} : {}) -%}
 {%- set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimatesLineUpController::CSRF_TOKEN_ID')) -%}
 <ul class="lu-list" data-testid="estimates-for-rows">
@@ -16,13 +15,7 @@
             <input type="hidden" name="team" value="">
             {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
             <button type="submit" class="lu-row{{ is_current ? ' is-current' }}"{% if is_current %} aria-current="true"{% endif %} data-testid="estimates-for-solo">
-                {%- if radio -%}<span class="lu-radio{{ is_current ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
-                <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--self">{{ own_icon('one', 'line', 'bi') }}</span></span>
-                <span class="lu-row__body">
-                    <span class="lu-row__name">{{ 'insights.line_up.estimates_for.solo'|trans }}</span>
-                </span>
-                {%- if solo_estimate is not null -%}<span class="lu-row__time">{{ solo_estimate|estimate_range }}</span>{%- endif -%}
-                {%- if not radio and is_current -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}
+                {{- include('insights/line_up/_choice_row.html.twig', {line_up: null, chosen: is_current, estimate: solo_estimate}, with_context = false) -}}
             </button>
         </form>
     </li>
@@ -35,22 +28,7 @@
                 <input type="hidden" name="team" value="{{ line_up.teamId }}">
                 {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
                 <button type="submit" class="lu-row{{ is_current ? ' is-current' }}"{% if is_current %} aria-current="true"{% endif %} data-testid="estimates-for-row">
-                    {%- if radio -%}<span class="lu-radio{{ is_current ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
-                    {{- include('insights/line_up/_avatars.html.twig', {line_up: line_up}, with_context = false) -}}
-                    <span class="lu-row__body">
-                        <span class="lu-row__name">{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}</span>
-                        <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
-                    </span>
-                    {%- if puzzle_id is not null -%}
-                        <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
-                            {%- if estimate is not null -%}
-                                {{ estimate|estimate_range }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
-                            {%- else -%}
-                                <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
-                            {%- endif -%}
-                        </span>
-                    {%- endif -%}
-                    {%- if not radio and is_current -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}
+                    {{- include('insights/line_up/_choice_row.html.twig', {line_up: line_up, chosen: is_current, for_puzzle: puzzle_id is not null, estimate: estimate}, with_context = false) -}}
                 </button>
             </form>
         </li>

@@ -1,0 +1,35 @@
+{#
+    What stands in one row of a list where the viewer picks whose times: themselves or one of their line-ups - faces, name,
+    how often together, the time where the list is about one puzzle, a tick on the chosen one (Android a radio). Goes into
+    the button or link with the class `lu-row` (and `is-current`): "Estimates for", the Puzzle Picker's "Who's solving?".
+    Inputs: line_up (null|LineUp - null = the viewer alone), chosen (bool),
+            for_puzzle (bool, optional) + estimate (null|PersonalEstimate|LineUpEstimate, optional): the time at the end
+#}
+{%- set radio = is_android() -%}
+{%- set estimate = estimate ?? null -%}
+{%- if radio -%}<span class="lu-radio{{ chosen ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
+{%- if line_up is null -%}
+    <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--self">{{ own_icon('one', 'line', 'bi') }}</span></span>
+{%- else -%}
+    {{- include('insights/line_up/_avatars.html.twig', {line_up: line_up}, with_context = false) -}}
+{%- endif -%}
+<span class="lu-row__body">
+    {%- if line_up is null -%}
+        <span class="lu-row__name">{{ 'insights.line_up.estimates_for.solo'|trans }}</span>
+    {%- else -%}
+        <span class="lu-row__name">{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}</span>
+        <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
+    {%- endif -%}
+</span>
+{%- if line_up is null and estimate is not null -%}
+    <span class="lu-row__time">{{ estimate|estimate_range }}</span>
+{%- elseif line_up is not null and (for_puzzle ?? false) -%}
+    <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
+        {%- if estimate is not null -%}
+            {{ estimate|estimate_range }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
+        {%- else -%}
+            <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
+        {%- endif -%}
+    </span>
+{%- endif -%}
+{%- if not radio and chosen -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}

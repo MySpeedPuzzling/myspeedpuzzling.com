@@ -439,9 +439,41 @@ $est-mint-text: $success-ink;
     padding: 0;
     list-style: none;
 
-    // Between two rows in sight: the search hides rows, and the first one left has none above it
-    > li:not([hidden]) ~ li:not([hidden]) {
+    // Between two rows in sight: the search hides rows, and the first one left has none above it, nor has the first under
+    // the name of the list behind a button
+    > li:not([hidden], .action-list-head) ~ li:not([hidden]) {
         border-top: 1px solid $est-grid;
+    }
+}
+
+// The same rows in a list behind a button (the Puzzle Picker's "Who's solving?")
+.dropdown-menu.action-list.lu-list {
+    --#{$prefix}dropdown-item-padding-x: .5rem;
+    --#{$prefix}dropdown-item-padding-y: .5rem;
+    --list-line-height: 52px;
+
+    max-width: 380px;
+
+    > li:not(.action-list-head) {
+        margin-inline: .5rem;
+    }
+
+    .lu-row {
+        gap: .625rem;
+        font-weight: $font-weight-normal; // of the chosen one only the name stands out
+    }
+
+    // Beside its button: a dozen line-ups stay in the window, the list scrolls
+    &:not([popover]) {
+        max-height: min(75vh, 25rem);
+    }
+
+    &[popover] {
+        max-width: none;
+
+        > li:not(.action-list-head) {
+            margin-inline: 1rem;
+        }
     }
 }
 

@@ -675,15 +675,7 @@ $shelf-press: scale(.97);
 // "How achievements work" on top of the reference: open until hidden, then one line that opens it again
 // (collapsible_hint_controller.js)
 .achievements-explainer {
-    background: $progression-achievements-bg;
-    box-shadow: none;
     font-size: .875rem;
-
-    .fold-line,
-    .fold-arrow,
-    .fold-body {
-        color: #4b3a14;
-    }
 
     p {
         margin-bottom: .5rem;
@@ -703,21 +695,8 @@ $shelf-press: scale(.97);
         color: $primary-ink;
     }
 
-    // A real button on the cream card: white, a warm border, darker on hover
     .achievements-explainer-hide {
-        --cz-btn-color: #4b3a14;
-        --cz-btn-bg: #{$white};
-        --cz-btn-border-color: rgba(138, 90, 18, .25);
-        --cz-btn-hover-color: #4b3a14;
-        --cz-btn-hover-bg: #fff8ec;
-        --cz-btn-hover-border-color: rgba(138, 90, 18, .45);
-        --cz-btn-active-color: #4b3a14;
-        --cz-btn-active-bg: #fdf0d8;
-        --cz-btn-active-border-color: rgba(138, 90, 18, .45);
         min-height: 44px;
         margin-left: auto;
-        padding-inline: 1rem;
-        box-shadow: 0 1px 2px rgba(75, 58, 20, .08);
-        font-weight: 500;
     }
 }

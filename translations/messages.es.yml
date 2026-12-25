@@ -11338,7 +11338,7 @@ recap_progress:
     level:
         title: "Nivel %level%"
         xp_gained: "+%xp% XP"
-        to_next: "%current% de %needed% XP para el Nivel %level%"
+        to_next: "%current% de %needed% XP para el Nivel %level%"
         max: "El nivel máximo – tus XP siguen sumando"
         late: "Tus XP por este tiempo aún se están contando. Aparecerán en tu historial de XP en un momento."
         announce: "+%xp% XP por este tiempo."

@@ -347,7 +347,7 @@
     {# --- What adding does: open before the import's first Add, folded afterwards --- #}
     {% if not nothing_left and not all_added %}
     {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.what_adding_does'|trans, card: true, class: 'mb-3 fs-sm', open: not add.hasAdded, test_id: 'import-add-what'}} %}
-        {% block lead %}{{ own_icon('info', 'line', 'bi text-muted') }}{% endblock %}
+        {% block lead %}{{ own_icon('info', 'line', 'bi d-flex align-items-center text-muted') }}{% endblock %}
         {% block body %}
         {% if add.onlyKeeps %}
             {# Nothing of this tap goes to the profile or a leaderboard: what keeping does #}

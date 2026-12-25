@@ -102,7 +102,7 @@
                 {% elseif visibility == 'chosen' %}
                     <p class="mb-2" data-testid="my-gallery-state"><i class="bi bi-people me-1" aria-hidden="true"></i><strong>{{ 'gallery.manage.chosen_state'|trans }}</strong></p>
                     <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-primary btn-sm" href="{{ path('gallery_sharing', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-people">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'gallery.manage.choose_people'|trans }}</a>
+                        <a class="btn btn-primary btn-sm" href="{{ path('gallery_sharing', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-people">{{ own_icon('shared', 'line', 'bi me-1') }}{{ 'gallery.manage.choose_people'|trans }}</a>
                         {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
                     </div>
                 {% elseif visibility == 'profile' %}

@@ -194,6 +194,8 @@ an icon that has one.
 - 24 × 24 grid, line 1.5, round ends. Mark the shape that takes the filling `own-icon__tone` and a line that lies on the
   filling `own-icon__in`; everything else is a plain line.
 - Lines meet on their middle or stand 1.5 apart (a line's width of white between them): lines that nearly touch run together when small.
+- A stroke through the shape stays visible when the icon is `on`: the filling keeps 2 units away from it (`unboxed`, `hidden`), or on
+  one side where the outline touches it (`noedit`).
 - A head too small for an open ring (its hole would be under 1 unit) is a solid dot in the line's colour, white when the icon is `on`.
 - No `id`, `mask`, `clipPath` or `<use>`: an icon is printed many times on a page, and an id inside a `display: none` part takes the
   drawing with it. No white shapes either: a gap is really cut out, so the icon works on a grey pill and on a picture.

@@ -118,7 +118,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 ## Back on the web (`back_in_place()`, 2026-12-24)
 
-Back and Forward on the website return to the old place in a list (`assets/back_in_place.js`). On in dev, in tests and on the sandbox (`SandboxMode`), **off on production**; no env var. `BackInPlaceTwigExtension` decides, `base.html.twig` puts `data-back-in-place` on `<html>` (never in the apps, they always worked this way), the scripts ask `backReturnsToPlace()`: `app.js` through `installBackOnTheWeb()`, `analytics_controller.js` (page views), `puzzle_load_more_controller.js` and `rows_in_steps.js` (remembered rows). Off = every Back is a full page load that starts at the top. Tests: `BackOnTheWebTest`, both states.
+Back and Forward on the website return to the old place in a list (`assets/back_in_place.js`). On in dev, in tests and on the sandbox (`SandboxMode`), **off on production**; no env var. `BackInPlaceTwigExtension` decides, `base.html.twig` puts `data-back-in-place` on `<html>` (never in the apps, they always worked this way), the scripts ask `backReturnsToPlace()`: `app.js` through `installBackOnTheWeb()`, `analytics_controller.js` (page views), `puzzle_load_more_controller.js` and `rows_in_steps.js` (remembered rows), `app.js` for `kept_rows.js` (the rows Back asks for). Off = every Back is a full page load that starts at the top. Tests: `BackOnTheWebTest` (both states), `KeptRowsTest`.
 
 **Remove after Jan's iPhone try** on the sandbox (`docs/TODO.md` "Back on the web"): the extension, the attribute (also in `tests/Controller/golden/`), `backReturnsToPlace()` and the old handler in `installBackOnTheWeb()`, `gaLoadsAgain`.
 

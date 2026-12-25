@@ -6,7 +6,7 @@
     'data-puzzle-kind-switch-kind-value': this.estimateCard.tab.value|default(''),
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
     'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
-} : {}) }}>
+} : {}).defaults({'data-kept-rows': this.keptRows}) }}>
     {% if this.cardHasKinds %}
         {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
         <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">

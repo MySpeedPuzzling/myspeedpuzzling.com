@@ -31,12 +31,14 @@ use SpeedPuzzling\Web\Value\ShowAll;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -300,8 +302,29 @@ final class PlayerSolvedPuzzles
         readonly private GetCollectionPuzzleIds $getCollectionPuzzleIds,
         readonly private TranslatorInterface $translator,
         readonly private EventsPageDates $dates,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
         $this->personalBests = new PersonalBests();
+    }
+
+    // Back: as many rows as were shown. Another list (keepTheShownRowsOfTheSameList()) starts from its top
+    #[PostMount(priority: 30)]
+    public function openAsItWasLeft(): void
+    {
+        $kept = $this->requestedKeptRows->of('results');
+
+        if ($kept !== null) {
+            $this->pagedList = $kept->list;
+            $this->limit = max(self::PAGE_SIZE, $kept->rows);
+        }
+    }
+
+    /**
+     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        return $this->limit > self::PAGE_SIZE ? new KeptRows($this->pagedList, $this->limit)->attribute('results') : null;
     }
 
     /**

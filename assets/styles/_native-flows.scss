@@ -113,7 +113,7 @@ html.native-app {
         .barcode-scanner-hint {
             padding: 0 1rem;
             background: none;
-            color: $text-muted;
+            color: $text-soft;
             font-size: .875rem;
         }
 
@@ -134,7 +134,7 @@ html.native-app {
         right: 1rem;
         z-index: 19;
         margin: 0;
-        color: $text-muted;
+        color: $text-soft;
         font-size: .875rem;
         line-height: 1.4;
         text-align: center;

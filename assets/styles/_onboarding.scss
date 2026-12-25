@@ -91,7 +91,7 @@
     }
 
     &.is-done {
-        color: $text-muted;
+        color: $text-soft;
         text-decoration: line-through;
 
         > i:first-child {
@@ -180,7 +180,7 @@
 .guide-step-where {
     margin: .625rem 0 0;
     font-size: $font-size-sm;
-    color: $text-muted;
+    color: $text-soft;
 }
 
 .guide-tiles {
@@ -223,7 +223,7 @@
 
     small {
         display: block;
-        color: $text-muted;
+        color: $text-soft;
     }
 
     &:hover {

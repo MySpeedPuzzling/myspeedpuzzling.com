@@ -32,7 +32,7 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 | Gray 300 | `#e3e9ef` | `$gray-300` / `$border-color` | Borders, dividers |
 | Gray 400 | `#dae1e7` | `$gray-400` | Disabled borders |
 | Gray 500 | `#aeb4be` | `$gray-500` | Decoration only, too pale for words. Grey words, also the ones inside an empty field: `$text-soft` |
-| Gray 600 | `#7d879c` | `$gray-600` | Secondary text, captions |
+| Gray 600 | `#7d879c` | `$gray-600` | Icons, ⋯, marks, lines, what is switched off. Never words |
 | Gray 700 | `#4b566b` | `$gray-700` / `$body-color` | Body text |
 | Gray 800 | `#373f50` | `$gray-800` / `$dark` / `$headings-color` | Headings, emphasis text |
 | Gray 900 | `#2b3445` | `$gray-900` | Strongest contrast, near-black |
@@ -72,7 +72,7 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - **Headings**: `#373f50` (gray-800) - dark blue-gray, strong but not black
 - **Body text**: `#4b566b` (gray-700) - softer blue-gray for comfortable reading
 - **Links**: `#fe696a` (primary coral), no underline, darken 10% on hover
-- **Captions/secondary**: `#7d879c` (gray-600)
+- **Captions/secondary**: `#5b6478` (`$text-soft`, `.text-muted`)
 
 ## Spacing & Layout
 

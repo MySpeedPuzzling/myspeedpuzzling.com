@@ -115,7 +115,7 @@
 .ns-section-lead {
     margin: -.25rem 0 .5rem;
     font-size: .8125rem;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 // --- Rows ---------------------------------------------------------------------------------------------------------------
@@ -160,7 +160,7 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    color: $gray-600;
+    color: $text-soft;
     font-size: .9375rem;
 
     &:hover,
@@ -583,7 +583,7 @@ form.ns-row-action {
 
 .settings-code-prefix {
     padding-left: .875rem;
-    color: $gray-600;
+    color: $text-soft;
     white-space: nowrap;
 }
 
@@ -827,7 +827,7 @@ html.native-keyboard-up .set-save.is-stuck {
 
 .set-preview-code {
     margin-bottom: .5rem;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 .set-preview-social {

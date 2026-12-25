@@ -195,7 +195,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     &[aria-checked="false"] {
         border: 1px dashed $gray-500;
         background: $white;
-        color: $gray-600;
+        color: $text-soft;
         text-decoration: line-through;
     }
 }

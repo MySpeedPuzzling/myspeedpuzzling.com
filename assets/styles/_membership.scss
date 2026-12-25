@@ -204,7 +204,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   display: block;
   font-size: $font-size-ms;
   font-weight: $font-weight-normal;
-  color: $gray-600;
+  color: $text-soft;
 }
 
 .membership-plan-price {
@@ -215,7 +215,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
-  s { font-size: $font-size-ms; font-weight: $font-weight-normal; color: $gray-600; }
+  s { font-size: $font-size-ms; font-weight: $font-weight-normal; color: $text-soft; }
 }
 
 // ---------- in-app paywall (membership/native_store.html.twig): the store's prices arrive after the page ----------
@@ -365,7 +365,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   padding-top: .5rem;
   border-top: 1px dashed $gray-300;
   font-size: $font-size-ms;
-  color: $gray-600;
+  color: $text-soft;
 }
 
 .membership-bars {
@@ -412,7 +412,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   align-items: center;
   gap: .5rem;
   font-size: $font-size-ms;
-  color: $gray-600;
+  color: $text-soft;
 
   span { font-family: $font-family-monospace; letter-spacing: .05em; color: $headings-color; }
 }
@@ -473,7 +473,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 .membership-group-count {
   display: block;
   font-size: $font-size-ms;
-  color: $gray-600;
+  color: $text-soft;
 }
 
 .membership-benefit-list {
@@ -534,7 +534,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 }
 
 .membership-shortcut-title { font-weight: $font-weight-medium; font-size: $font-size-sm; }
-.membership-shortcut-text { font-size: $font-size-ms; color: $gray-600; }
+.membership-shortcut-text { font-size: $font-size-ms; color: $text-soft; }
 
 // free forever
 .membership-free {
@@ -604,7 +604,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   color: $headings-color;
 
   strong { display: block; font-weight: $font-weight-medium; }
-  span { font-size: $font-size-ms; color: $gray-600; }
+  span { font-size: $font-size-ms; color: $text-soft; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -55,7 +55,7 @@ $msp-move-new: #6a5bd6;
 }
 
 .msp-head-note {
-    color: $gray-600;
+    color: $text-soft;
 }
 
 // "Get your MSP Rating": folds to one line, remembered (collapsible_hint_controller.js)
@@ -164,7 +164,7 @@ $msp-move-new: #6a5bd6;
 .msp-story-note {
     margin: 0;
     font-size: .75rem;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 // "What counts" under the rating's story: folded to one line, a short list when open
@@ -189,7 +189,7 @@ $msp-move-new: #6a5bd6;
 
 .msp-what-counts-foot {
     margin: .25rem 0 0;
-    color: $gray-600;
+    color: $text-soft;
     font-size: .75rem;
 }
 

@@ -7,6 +7,8 @@
 // the variables.
 @import 'user-variables';
 @import 'variables';
+// The online event's pages keep their grey for now
+$text-muted: $gray-600;
 @import 'bootstrap/scss/variables';
 
 // ---------------------------------------------------------------- C1: online timing settings, personal links

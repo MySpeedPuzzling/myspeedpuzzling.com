@@ -72,7 +72,7 @@ body:has(> main .participants-sheet) {
 
   &__subtitle {
     flex: 0 0 auto;
-    color: $text-muted;
+    color: $text-soft;
     font-size: .875rem;
     font-weight: $font-weight-normal;
   }
@@ -188,5 +188,5 @@ body:has(> main .participants-sheet) {
 .participants-sheet__loading {
   margin: 0;
   padding: 1rem;
-  color: $text-muted;
+  color: $text-soft;
 }

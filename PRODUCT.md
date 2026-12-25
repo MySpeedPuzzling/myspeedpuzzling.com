@@ -80,7 +80,8 @@ own collection are one connected thing: a time means something because others so
 
 ## Accessibility & Inclusion
 
-- **Text people read meets WCAG AA contrast**, with two exceptions Jan chose on 2026-12-22 after seeing the alternatives: coral
-  (white on coral buttons, coral links) stays, and so does the grey #7d879c on pages not moved yet. Coral never carries information
-  alone.
+- **Text people read meets WCAG AA contrast**, with one exception Jan chose on 2026-12-22 after seeing the alternatives: coral
+  (white on coral buttons, coral links) stays. Coral never carries information alone. Grey words are #5b6478 (Jan, 2026-12-25), not
+  yet on the online event's pages and displays; the embedded table keeps its grey. The paler grey is for icons, lines and what is
+  switched off.
 - Touch targets of 44 px, visible keyboard focus, meaning never carried by colour alone, reduced motion respected.

@@ -4,7 +4,7 @@
 .ss {
     --ss-ink: #{$gray-900};
     --ss-text: #{$body-color};
-    --ss-muted: #{$gray-600};
+    --ss-muted: #{$text-soft};
     --ss-faint: #{$gray-600};
     --ss-line: #{$gray-300};
     --ss-soft: #{$gray-200};
@@ -44,7 +44,7 @@
 }
 
 .ss-field-icon {
-    color: var(--ss-muted);
+    color: var(--ss-faint);
     font-size: 1.05rem;
 }
 
@@ -546,7 +546,7 @@
     text-decoration: none;
 
     i {
-        color: var(--ss-muted);
+        color: var(--ss-faint);
     }
 }
 

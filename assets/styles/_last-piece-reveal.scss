@@ -56,7 +56,7 @@ $lpr-navy: $gray-900;
 .lpr-result {
   min-height: 1.5em;
   margin: .125rem 0 0;
-  color: $gray-600;
+  color: $text-soft;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
 }
@@ -400,7 +400,7 @@ $xpl-indigo: #4e54c8;
 }
 
 .xpl-progress {
-  color: $gray-600;
+  color: $text-soft;
   font-size: $font-size-sm;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -570,7 +570,7 @@ $xpl-indigo: #4e54c8;
 
 .xpl-hint {
   margin: .5rem 0 0;
-  color: $gray-600;
+  color: $text-soft;
   font-size: .8125rem;
 }
 
@@ -613,7 +613,7 @@ $xpl-indigo: #4e54c8;
 }
 
 .xpl-grid-tier {
-  color: $gray-600;
+  color: $text-soft;
   font-size: .8125rem;
 }
 

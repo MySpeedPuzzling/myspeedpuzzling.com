@@ -56,7 +56,7 @@
 .stopwatch-title-icon {
     flex-shrink: 0;
     font-size: .875rem;
-    color: $text-muted;
+    color: $gray-600;
 }
 
 // Exactly as tall as the title line, in the title's size: opening it moves nothing
@@ -166,7 +166,7 @@
 .stopwatch-separator {
     font-size: calc(clamp(2.5rem, 12vw, 5.5rem) * var(--stopwatch-scale));
     font-weight: 300;
-    color: $text-muted;
+    color: $gray-600;
     opacity: 0.6;
 }
 
@@ -189,7 +189,7 @@
     font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
     font-size: 0.85em;
-    color: $text-muted;
+    color: $text-soft;
 }
 
 .stopwatch-actions {
@@ -275,7 +275,7 @@
     align-items: center;
     justify-content: center;
     background: var(--#{$prefix}gray-100);
-    color: $text-muted;
+    color: $gray-600;
     font-size: 1.25rem;
 }
 

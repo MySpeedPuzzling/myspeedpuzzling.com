@@ -49,6 +49,9 @@ $dark:                  $gray-800 !default;
 // docs/design-system/colour-unification.md). Buttons and links stay $primary. Never another hand-made shade.
 $primary-ink:           #c7393b !default;
 $text-soft:             #5b6478 !default;
+// Words are never $gray-600 (3.6:1 on white): that one is for icons, lines and what is switched off (PaleGreyWordsGuardTest)
+$text-muted:            $text-soft !default;
+$blockquote-footer-color: $text-soft !default;
 // Coral and green on our dark blue: an action or a trouble sign, a tick (both over 7:1 on $gray-900)
 $primary-on-dark:       #ffb3b3 !default;
 $success-on-dark:       #7fe3b8 !default;
@@ -563,7 +566,7 @@ $navbar-tool-text-font-size:          $font-size-sm !default;
 
 $navbar-light-tool-color:             $gray-700 !default;
 $navbar-light-tool-hover-color:       $gray-900 !default;
-$navbar-light-tool-text-small-color:  $gray-600 !default;
+$navbar-light-tool-text-small-color:  $text-soft !default;
 
 $navbar-dark-tool-color:              $white !default;
 $navbar-dark-tool-hover-color:        $white !default;
@@ -690,7 +693,7 @@ $breadcrumb-margin-bottom:            0 !default;
 $breadcrumb-color:                    $gray-700 !default;
 $breadcrumb-hover-color:              var(--#{$prefix}primary) !default;
 $breadcrumb-divider-color:            $text-soft !default;
-$breadcrumb-active-color:             $gray-600 !default;
+$breadcrumb-active-color:             $text-soft !default;
 $breadcrumb-divider:                  quote("›") !default; // as in the other trail (_page-crumbs.scss)
 $breadcrumb-light-color:              $white !default;
 $breadcrumb-light-hover-color:        $white !default;
@@ -747,7 +750,7 @@ $popover-header-padding-y:            .75rem !default;
 $popover-header-padding-x:            1rem !default;
 $popover-header-font-size:            ($font-size-base * .9375) !default;
 
-$popover-body-color:                  $gray-600 !default;
+$popover-body-color:                  $text-soft !default;
 $popover-arrow-outer-color:           darken($popover-border-color, 5%) !default;
 
 

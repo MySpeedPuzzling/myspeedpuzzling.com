@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\EventSubscriber;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\Tests\Controller\SiteSearch\SiteSearchControllerTest;
 use SpeedPuzzling\Web\EventSubscriber\StaleLiveComponentPageSubscriber;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\DataCollector\LoggerDataCollector;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\Profiler\Profile;
+use Symfony\Component\PropertyAccess\Exception\InvalidTypeException;
+use stdClass;
 
 /**
  * Drives real live component requests through the kernel, with props taken from a
@@ -134,6 +141,75 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
     }
 
     /**
+     * The signature is ours, but the prop had another type when the page was rendered: null, where it is a string now
+     */
+    public function testPropOfATypeTheComponentNoLongerTakesReloadsThePage(): void
+    {
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
+        $props = $this->signedWithNullQuery($this->globalSearchPropsFromPage($client));
+
+        $client->enableProfiler();
+        $this->requestGlobalSearch($client, $props);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT);
+        self::assertResponseHeaderSame('X-Live-Redirect', '1');
+        self::assertResponseHeaderSame('Location', self::PAGE);
+        self::assertSame(0, $this->loggedErrors($client));
+        self::assertSame(self::PAGE, $this->reloadCookie($client)->getValue());
+
+        // Again right after the reload: a bug, logged once (→ Sentry). A 500, not the 400 of a wrong checksum
+        $client->enableProfiler();
+        $this->requestGlobalSearch($client, $props);
+        self::assertResponseStatusCodeSame(Response::HTTP_INTERNAL_SERVER_ERROR);
+        self::assertSame(1, $this->loggedErrors($client));
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    #[DataProvider('provideMomentsOfATypeError')]
+    public function testTypeErrorAfterTheComponentIsHydratedStaysAnError(array $attributes, bool $reloads): void
+    {
+        $request = Request::create('/en/_components/GlobalSearch', 'POST', server: [
+            'HTTP_ACCEPT' => 'application/vnd.live-component+html',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+            'HTTP_X_LIVE_URL' => self::PAGE,
+        ]);
+        $request->attributes->add(['_live_component' => 'GlobalSearch', ...$attributes]);
+        $event = new ExceptionEvent(
+            self::createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            new InvalidTypeException('string', 'null', 'query'),
+        );
+
+        new StaleLiveComponentPageSubscriber(new NullLogger())->onKernelException($event);
+
+        self::assertSame($reloads, $event->hasResponse());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function provideMomentsOfATypeError(): iterable
+    {
+        yield 'while the props are hydrated' => [[], true];
+        yield 'in the action or the template' => [['_mounted_component' => new stdClass()], false];
+    }
+
+    /**
+     * @param array<string, mixed> $props
+     * @return array<string, mixed>
+     */
+    private function signedWithNullQuery(array $props): array
+    {
+        self::assertSame('', $props['query']);
+        $props['query'] = null;
+
+        return $this->resigned($props, self::getContainer()->getParameter('kernel.secret'));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function globalSearchPropsFromPage(KernelBrowser $client): array
@@ -153,40 +229,24 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
     }
 
     /**
-     * The same props, signed the way the library signs them but with another key -
+     * The same props, signed the way the library signs them - by default with another key,
      * what a page rendered before an APP_SECRET rotation still carries.
      *
      * @param array<string, mixed> $props
      * @return array<string, mixed>
      */
-    private function resigned(array $props): array
+    private function resigned(array $props, string $secret = self::PREVIOUS_SECRET): array
     {
         unset($props['@checksum']);
-        $signed = $props;
-        self::sortKeysRecursively($signed);
 
         $props['@checksum'] = base64_encode(hash_hmac(
             'sha256',
-            "GlobalSearch\0props\0" . json_encode($signed, JSON_THROW_ON_ERROR),
-            self::PREVIOUS_SECRET,
+            "GlobalSearch\0props\0" . json_encode($props, JSON_THROW_ON_ERROR),
+            $secret,
             true,
         ));
 
         return $props;
-    }
-
-    /**
-     * @param array<mixed> $data
-     */
-    private static function sortKeysRecursively(array &$data): void
-    {
-        foreach ($data as &$value) {
-            if (is_array($value)) {
-                self::sortKeysRecursively($value);
-            }
-        }
-
-        ksort($data);
     }
 
     /**

@@ -14,10 +14,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\PropertyAccess\Exception\InvalidTypeException;
+use Throwable;
 
 /**
- * Reloads a page whose live components were signed with a key or algorithm that
- * is no longer in use, instead of failing every one of its re-renders.
+ * Reloads a page whose live components come from an older release and cannot be
+ * re-rendered any more, instead of failing every one of its re-renders.
  *
  * Every live component embeds its props with an HMAC checksum. A re-render whose
  * checksum does not verify comes from a page rendered before the signing changed
@@ -39,16 +41,22 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Being a server-side protocol, this also reaches the stale pages themselves,
  * which by definition run a JavaScript bundle from before any fix.
  *
+ * The same goes for a page whose checksum still verifies but whose props no longer
+ * fit the component: a release that narrows the type of a LiveProp (null|string to
+ * string, 2026-12-24) cannot take the null an older page was signed with. The
+ * hydrator ignores a value the visitor sent that does not fit, so an
+ * InvalidTypeException while it hydrates is always about the signed props.
+ *
  * Not a Sentry issue: the redirect is the complete remedy, and the caches that
  * serve old documents have their own detector (StaleDocumentController). Logged
  * at info only.
  *
- * A checksum that fails again on the page that was just reloaded is not
- * staleness but a bug - a prop that does not survive the JSON round trip through
- * the browser, web replicas disagreeing on APP_SECRET. A short-lived cookie
- * remembers the reload per page path; a repeat failure within that window is
- * logged as an error here (so in Sentry) and left to answer the uncaught 400 it
- * always was, which also rules out a reload loop.
+ * A failure that comes again on the page that was just reloaded is not staleness
+ * but a bug - a prop that does not survive the JSON round trip through the
+ * browser, web replicas disagreeing on APP_SECRET. A short-lived cookie remembers
+ * the reload per page path; a repeat failure within that window reaches Sentry
+ * and is left to answer the uncaught 400 or 500 it always was, which also rules
+ * out a reload loop.
  */
 final readonly class StaleLiveComponentPageSubscriber implements EventSubscriberInterface
 {
@@ -97,14 +105,13 @@ final readonly class StaleLiveComponentPageSubscriber implements EventSubscriber
 
         $exception = $event->getThrowable();
 
-        if (
-            !$exception instanceof BadRequestHttpException
-            || !in_array($exception->getMessage(), self::CHECKSUM_MISMATCH_MESSAGES, true)
-        ) {
+        $request = $event->getRequest();
+        $isChecksumMismatch = $exception instanceof BadRequestHttpException
+            && in_array($exception->getMessage(), self::CHECKSUM_MISMATCH_MESSAGES, true);
+
+        if (!$isChecksumMismatch && !self::isPropOfAnotherType($exception, $request)) {
             return;
         }
-
-        $request = $event->getRequest();
 
         if (!self::isSentByLiveController($request)) {
             return;
@@ -119,18 +126,21 @@ final readonly class StaleLiveComponentPageSubscriber implements EventSubscriber
         $pagePath = explode('?', $pageUrl->path, 2)[0];
 
         if ($request->cookies->get(self::RELOAD_COOKIE) === $pagePath) {
-            // Logged here because Symfony logs an uncaught 400 at info only (framework.php)
-            $this->logger->error('Live component checksum failed again right after the page was reloaded', [
-                'component' => $request->attributes->get('_live_component'),
-                'action' => $request->attributes->get('_live_action'),
-                'page' => $pageUrl->path,
-                'exception' => $exception,
-            ]);
+            // Logged here because Symfony logs an uncaught 400 at info only (framework.php); the 500 of a prop that
+            // does not fit is logged by Symfony itself
+            if ($isChecksumMismatch) {
+                $this->logger->error('Live component checksum failed again right after the page was reloaded', [
+                    'component' => $request->attributes->get('_live_component'),
+                    'action' => $request->attributes->get('_live_action'),
+                    'page' => $pageUrl->path,
+                    'exception' => $exception,
+                ]);
+            }
 
             return;
         }
 
-        $this->logger->info('Live component re-render carried a stale checksum, reloading the page', [
+        $this->logger->info('Live component re-render came from a page of an older release, reloading the page', [
             'component' => $request->attributes->get('_live_component'),
             'action' => $request->attributes->get('_live_action'),
             'page' => $pageUrl->path,
@@ -154,9 +164,19 @@ final readonly class StaleLiveComponentPageSubscriber implements EventSubscriber
     }
 
     /**
+     * LiveComponentSubscriber sets _mounted_component once the component is hydrated: the same exception after that
+     * comes from an action or the template and is a bug
+     */
+    private static function isPropOfAnotherType(Throwable $exception, Request $request): bool
+    {
+        return $exception instanceof InvalidTypeException
+            && !$request->attributes->has('_mounted_component');
+    }
+
+    /**
      * Mirrors LiveComponentSubscriber::isLiveComponentRequest() outside test mode:
      * only the Stimulus controller, which understands X-Live-Redirect, gets the
-     * redirect. Anything else keeps the plain 400.
+     * redirect. Anything else keeps the plain error.
      */
     private static function isSentByLiveController(Request $request): bool
     {

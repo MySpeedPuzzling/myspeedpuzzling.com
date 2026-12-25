@@ -22,7 +22,7 @@ final class ThousandsGuardTest extends TestCase
         'competitor_page/_round.html.twig' => [1, 'a place in words ("3rd")'],
         'components/Players/Facts.html.twig' => [1, 'a value with decimals'],
         'home_feed/cards/listing.html.twig' => [1, 'a price'],
-        'homepage.html.twig' => [2, 'exact numbers beside the rounded ones ("49,000+"), RoundedDownCount'],
+        'homepage.html.twig' => [1, 'an exact number beside the rounded ones ("49,000+"), RoundedDownCount'],
         'insights/frames/pairs.html.twig' => [2, 'a value with decimals'],
         'insights/frames/rating.html.twig' => [9, 'a value with decimals'],
         'insights/frames/top.html.twig' => [1, 'a value with decimals'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Query\GetDifficultyRankings;
 use SpeedPuzzling\Web\Results\DifficultyRankingBrand;
@@ -102,6 +103,10 @@ final class GetDifficultyRankingsTest extends KernelTestCase
         // Unapproved brand ("unknown-brand") - never gets a list, however many rated puzzles
         $this->seedRatedPuzzles($container, ManufacturerFixture::MANUFACTURER_UNAPPROVED, 1000, 4, 'Unapproved brand');
 
+        $container->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET logo = 'brand-logo/trefl-logo.png' WHERE slug = 'trefl'",
+        );
+
         $brands = $this->query->brandsWithRatedPuzzles(2);
 
         self::assertSame(['trefl', 'ravensburger'], array_map(
@@ -111,6 +116,8 @@ final class GetDifficultyRankingsTest extends KernelTestCase
         self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $brands[0]->brandId);
         self::assertSame('Trefl', $brands[0]->brandName);
         self::assertSame(3, $brands[0]->ratedPuzzlesCount);
+        self::assertSame('brand-logo/trefl-logo.png', $brands[0]->logo);
+        self::assertNull($brands[1]->logo);
 
         self::assertCount(1, $this->query->brandsWithRatedPuzzles(3));
     }

@@ -49,7 +49,8 @@ readonly final class PuzzleDifficultyRankings
 
     public function availability(): DifficultyRankingsAvailability
     {
-        return $this->difficultyRankingsCache->get('availability', function (ItemInterface $item): DifficultyRankingsAvailability {
+        // v2: the brands got their logo - a new shape under a new key, as below
+        return $this->difficultyRankingsCache->get('availability_v2', function (ItemInterface $item): DifficultyRankingsAvailability {
             $item->expiresAfter(self::CACHE_TTL);
 
             $brands = [];

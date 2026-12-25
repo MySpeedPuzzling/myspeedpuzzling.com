@@ -164,6 +164,36 @@ final class CatalogueCrossLinksTest extends WebTestCase
         // Under the list
         $html = (string) $browser->getResponse()->getContent();
         self::assertGreaterThan(strrpos($html, 'puzzle-list-item'), strpos($html, 'puzzle-catalogue-browse'));
+
+        // The number beside a brand is the number of puzzles its page lists
+        $count = $browse->filter('a[href="/en/puzzle/brand/ravensburger"] .place-link-count')->text();
+        self::assertSame($count . ' puzzles', $browse->filter('a[href="/en/puzzle/brand/ravensburger"] .place-link-words')->text(), 'In words under the name on a phone, and for screen readers');
+        $brandPage = $browser->request('GET', '/en/puzzle/brand/ravensburger')->filter('#main-content')->text();
+        self::assertStringContainsString(sprintf('of %s, most solved first', $count), $brandPage);
+    }
+
+    public function testEveryListOfBrandsHasTheLogoOrTheInitialInFront(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET logo = 'brand-logo/trefl-logo.png' WHERE slug = 'trefl'",
+        );
+        self::clearCatalogueStatsCache($browser->getContainer());
+        self::pinDifficultyLists([500, 1000], [
+            self::ravensburgerLists(),
+            new DifficultyRankingBrand(ManufacturerFixture::MANUFACTURER_TREFL, 'Trefl', 'trefl', 60, 'brand-logo/trefl-logo.png'),
+        ]);
+
+        // The difficulty lists first: they are pinned for the first request only
+        foreach (['/en/puzzle/500-pieces/hardest', '/en/puzzle', '/en/puzzle/500-pieces'] as $page) {
+            $lists = $browser->request('GET', $page)->filter('.place-links--logo');
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $lists, $page);
+            self::assertCount($lists->filter('.place-link')->count(), $lists->filter('.place-link > [data-brand-logo]'), $page);
+            self::assertSame('', $lists->filter('a:contains("Trefl") [data-brand-logo] img')->attr('alt'), $page);
+            self::assertSame('R', $lists->filter('a:contains("Ravensburger") [data-brand-logo]')->text(), $page);
+        }
     }
 
     public function testSignedInPlayerSeesNoCatalogueBrowseUnderTheList(): void
@@ -266,7 +296,7 @@ final class CatalogueCrossLinksTest extends WebTestCase
 
         /** @var CacheInterface $cache */
         $cache = self::getContainer()->get('difficulty_rankings_cache');
-        $cache->delete('availability');
-        $cache->get('availability', static fn (): DifficultyRankingsAvailability => $availability);
+        $cache->delete('availability_v2');
+        $cache->get('availability_v2', static fn (): DifficultyRankingsAvailability => $availability);
     }
 }

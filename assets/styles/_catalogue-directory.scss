@@ -1,27 +1,25 @@
 // The A–Z directories (templates/puzzle/brands_directory.html.twig, templates/artist/directory.html.twig): brand logos
-// in fixed squares and the realtime search box (directory_search_controller.js, templates/_directory_search.html.twig)
+// in small circles and the realtime search box (directory_search_controller.js, templates/_directory_search.html.twig)
 
-// A logo (or the brand's initial) in a fixed square, so the names line up whether a brand has a logo or not
+// A logo (or the brand's initial) in a small circle, so the names line up whether a brand has a logo or not. The box of
+// the picture fits into the circle with its corners: a wide logo gets smaller, it is never cut
 .brand-directory-logo {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid $edge;
+    border-radius: 50%;
     background: $white;
-    object-fit: contain;
-}
-
-.brand-directory-logo-sm {
-    width: 24px;
-    height: 24px;
     font-size: .75rem;
-}
 
-.brand-directory-logo-md {
-    width: 32px;
-    height: 32px;
-    font-size: .875rem;
+    > img {
+        width: 20px;
+        height: 17px;
+        object-fit: contain;
+    }
 }
 
 .brand-directory-logo-empty {
@@ -56,7 +54,7 @@
     }
 }
 
-// The letters (A, B, … "0–9 & other"): three rows on a phone - there one row swiped sideways, like the chips below
+// The letters (A, B, … "0–9 & other"): three rows on a phone - there one row swiped sideways
 .directory-letters {
     @include media-breakpoint-down(md) {
         display: flex;
@@ -73,62 +71,6 @@
         > li {
             flex-shrink: 0;
         }
-    }
-}
-
-// "Most popular brands": one row - wrapping on wide screens, swiped sideways on phones (12 chips took five lines)
-.brand-directory-popular {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-
-    @include media-breakpoint-down(md) {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        // To the screen's edges, the first chip still lined up with the text
-        margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
-        margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
-        padding: 0 var(--#{$prefix}gutter-x, .75rem) .25rem;
-        scroll-padding-inline: var(--#{$prefix}gutter-x, .75rem);
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-
-        > li {
-            flex-shrink: 0;
-        }
-    }
-}
-
-// "Most popular brands": logo + name chips
-.brand-directory-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    padding: 5px .875rem 5px 5px; // the same white around the 32px logo
-    border: 1px solid $edge; // the line and the mouse's grey of the second button
-    border-radius: 2rem;
-    background: $white;
-    color: $headings-color;
-    font-weight: 500;
-    text-decoration: none;
-
-    .brand-directory-logo {
-        border-radius: 50%;
-    }
-
-    &:hover {
-        background: $gray-200;
-        color: $headings-color;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -1px; // inside: the row that is swiped on a phone cuts what stands out of it
     }
 }
 

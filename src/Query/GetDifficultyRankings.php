@@ -97,6 +97,7 @@ SELECT
     manufacturer.id AS brand_id,
     manufacturer.name AS brand_name,
     manufacturer.slug AS brand_slug,
+    manufacturer.logo AS brand_logo,
     COUNT(*) AS rated_puzzles
 FROM puzzle_difficulty
 INNER JOIN puzzle ON puzzle.id = puzzle_difficulty.puzzle_id
@@ -104,12 +105,12 @@ INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 WHERE manufacturer.approved = true
     AND manufacturer.slug IS NOT NULL
     AND {$condition}
-GROUP BY manufacturer.id, manufacturer.name, manufacturer.slug
+GROUP BY manufacturer.id, manufacturer.name, manufacturer.slug, manufacturer.logo
 HAVING COUNT(*) >= :minimumPuzzles
 ORDER BY COUNT(*) DESC, manufacturer.name ASC
 SQL;
 
-        /** @var list<array{brand_id: string, brand_name: string, brand_slug: string, rated_puzzles: int|string}> $rows */
+        /** @var list<array{brand_id: string, brand_name: string, brand_slug: string, brand_logo: null|string, rated_puzzles: int|string}> $rows */
         $rows = $this->database
             ->executeQuery($query, [
                 'minimumPuzzles' => $minimumPuzzles,
@@ -124,6 +125,7 @@ SQL;
                 brandName: $row['brand_name'],
                 slug: $row['brand_slug'],
                 ratedPuzzlesCount: (int) $row['rated_puzzles'],
+                logo: $row['brand_logo'],
             );
         }, $rows);
     }

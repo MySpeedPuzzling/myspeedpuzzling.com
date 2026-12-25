@@ -49,21 +49,17 @@
         </div>
 
         {{ include('_part_head.html.twig', {title: 'puzzle_overview.browse.by_brand'|trans}, with_context = false) }}
-        <p class="mb-3">
-            {% for brand in popular_brands %}
-                <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
-            {% endfor %}
-            <a class="small d-inline-block ms-1" href="{{ path('puzzle_brands') }}">{{ 'brand_directory.all_brands_link'|trans }}</a>
-        </p>
+        {{ include('_place_links.html.twig', {
+            items: popular_brands|map(brand => {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.puzzlesCount, brand: brand}),
+            more: {url: path('puzzle_brands'), label: 'homepage.database.all_brands'|trans({'%count%': catalogue.brands|plain_number})},
+        }, with_context = false) }}
 
         {{ include('_part_head.html.twig', {title: 'puzzle_overview.browse.by_size'|trans}, with_context = false) }}
-        <p class="mb-0">
-            {% for pieces in allowed_pieces %}
-                <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('pieces_puzzles', {pieces: pieces}) }}">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</a>
-            {% endfor %}
-            {# The guides are English-only - the label says so in every other language #}
-            <a class="small d-inline-block ms-1" href="{{ path('guide_average_puzzle_time') }}" hreflang="en">{{ 'catalogue.guide.average_time'|trans }}</a>
-        </p>
+        {# The guides are English-only - the label says so in every other language #}
+        {{ include('_place_links.html.twig', {
+            items: allowed_pieces|map(pieces => {pieces: pieces, url: path('pieces_puzzles', {pieces: pieces})}),
+            more: {url: path('guide_average_puzzle_time'), label: 'catalogue.guide.average_time'|trans, hreflang: 'en'},
+        }, with_context = false) }}
     </section>
     {% endif %}
 

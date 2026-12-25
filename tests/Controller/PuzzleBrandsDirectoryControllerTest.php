@@ -33,7 +33,9 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="#brands-r"]'), 'Letter navigation');
 
         // "Most popular brands" block at the top
-        self::assertGreaterThan(0, $crawler->filter('h2:contains("Most popular brands") + ul a[href="/en/puzzle/brand/ravensburger"]')->count());
+        $popular = $crawler->filter('h2:contains("Most popular brands") + .place-links a[href="/en/puzzle/brand/ravensburger"]');
+        self::assertCount(1, $popular);
+        self::assertCount(1, $popular->filter('[data-brand-logo]'), 'The logo or the initial stands in front');
 
         // Unknown Brand is unapproved with a single unsolved puzzle - its hub is noindex
         self::assertStringNotContainsString('unknown-brand', (string) $browser->getResponse()->getContent());
@@ -50,12 +52,12 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/brands');
 
         $this->assertResponseIsSuccessful();
-        $logo = $crawler->filter('#brands-t [data-brand-entry] img[data-brand-logo]');
+        $logo = $crawler->filter('#brands-t [data-brand-entry] [data-brand-logo] img');
         self::assertCount(1, $logo);
         self::assertStringEndsWith('/preset:puzzle_small/plain/brand-logo/trefl-logo.png', (string) $logo->attr('src'));
         self::assertSame('', $logo->attr('alt'));
-        // A brand without a logo: its initial in the same square
-        self::assertSame('R', $crawler->filter('#brands-r [data-brand-entry] span[data-brand-logo]')->first()->text());
+        // A brand without a logo: its initial in the same circle
+        self::assertSame('R', $crawler->filter('#brands-r [data-brand-entry] [data-brand-logo]')->first()->text());
     }
 
     /**

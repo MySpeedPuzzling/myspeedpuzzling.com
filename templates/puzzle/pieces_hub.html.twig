@@ -93,14 +93,11 @@
 
         {% if stats.topBrands|length > 0 %}
             <h2 class="part-title mb-2">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
-            <p class="mb-3">
-                {% for brand in stats.topBrands %}
-                    {# The brand's own page for this size when it is indexable, its hub otherwise #}
-                    <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ brand.hasIndexableBrandPiecesPage
-                        ? path('brand_pieces_puzzles', {slug: brand.slug, pieces: stats.piecesCount})
-                        : path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
-                {% endfor %}
-            </p>
+            {# The brand's own page for this size when it is indexable, its hub otherwise - the number is the opened page's #}
+            {{ include('_place_links.html.twig', {items: stats.topBrands|map(brand => brand.hasIndexableBrandPiecesPage
+                ? {label: brand.brandName, url: path('brand_pieces_puzzles', {slug: brand.slug, pieces: stats.piecesCount}), count: brand.puzzlesCount, brand: brand}
+                : {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.brandPuzzlesCount, brand: brand}
+            )}, with_context = false) }}
         {% endif %}
     {% endif %}
 

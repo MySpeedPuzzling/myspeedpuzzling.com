@@ -185,20 +185,20 @@
 
                 {% if other_pieces|length > 0 %}
                     <p class="small text-muted mb-1">{{ ('difficulty_ranking.more.' ~ direction ~ '_by_pieces')|trans }}</p>
-                    <p class="mb-3">
-                        {% for count in other_pieces %}
-                            <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('pieces_' ~ direction ~ '_puzzles', {pieces: count}) }}">{{ 'pieces_count'|trans({'%count%': count})|raw }}</a>
-                        {% endfor %}
-                    </p>
+                    {{ include('_place_links.html.twig', {items: other_pieces|map(count => {
+                        pieces: count,
+                        url: path('pieces_' ~ direction ~ '_puzzles', {pieces: count}),
+                    })}, with_context = false) }}
                 {% endif %}
 
                 {% if other_brands|length > 0 %}
                     <p class="small text-muted mb-1">{{ ('difficulty_ranking.more.' ~ direction ~ '_by_brand')|trans }}</p>
-                    <p class="mb-3">
-                        {% for other in other_brands %}
-                            <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_' ~ direction ~ '_puzzles', {slug: other.slug}) }}">{{ other.brandName }}</a>
-                        {% endfor %}
-                    </p>
+                    {# No numbers: the list shows only the first of a brand's rated puzzles #}
+                    {{ include('_place_links.html.twig', {items: other_brands|map(other => {
+                        label: other.brandName,
+                        url: path('brand_' ~ direction ~ '_puzzles', {slug: other.slug}),
+                        brand: other,
+                    })}, with_context = false) }}
                 {% endif %}
             {% endif %}
         </aside>

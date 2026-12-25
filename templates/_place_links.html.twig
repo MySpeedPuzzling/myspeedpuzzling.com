@@ -1,0 +1,39 @@
+{#
+    Places to go on to: a brand, a number of pieces. A list in columns with thin lines - no labels, no filters: a label
+    tells something, a filter changes the list on the page, these open another page. Names stand in two columns on a phone
+    and up to four on a computer, numbers of pieces in three and up to eight, by the room there is. Styles: assets/styles/_place-links.scss.
+
+        {{ include('_place_links.html.twig', {items: [{label: …, url: …, count: 12}], more: {url: …, label: …}}, with_context = false) }}
+
+      items   list of {label or pieces, url, count, brand}
+                pieces a number of pieces instead of a label: "500 pieces"
+                url    left out: the place has no page yet, a line without a link
+                count  how many puzzles wait there: the number at the right, in a narrow list "4812 puzzles" under the name;
+                       left out where that is not known or would not be true
+                brand  {brandName, logo} (e.g. BrandDirectoryEntry): its logo or its initial stands in front - every list of brands has it
+      more    {url, label, hreflang}: the page with all of them, under the list
+      six_on_phone  true: a phone shows the first six only (the page itself has all of them right under the list)
+      class   a class for the whole part
+#}
+{%- set short = items|filter(item => item.pieces is not defined)|length == 0 -%}
+{%- set with_logo = items|filter(item => item.brand is defined)|length > 0 -%}
+<div class="place-links{{ with_logo ? ' place-links--logo' }}{{ short ? ' place-links--short' }}{{ six_on_phone|default(false) ? ' place-links--six' }}{{ class|default ? ' ' ~ class }}">
+    <ul class="place-links-rows list-unstyled">
+        {% for item in items %}
+            {% set url = item.url|default(null) %}
+            <li>
+                <{{ url ? 'a' : 'span' }} class="place-link"{% if url %} href="{{ url }}"{% endif %}>
+                    {% if item.brand is defined %}{{ include('puzzle/_brand_logo.html.twig', {brand: item.brand}, with_context = false) }}{% endif %}
+                    <span class="place-link-text">
+                        <span class="place-link-name">{{ item.pieces is defined ? 'pieces_count'|trans({'%count%': item.pieces})|raw : item.label }}</span>
+                        {% if item.count is defined %}<small class="place-link-words">{{ 'brand_directory.puzzles_count'|trans({'%count%': item.count, '%formatted_count%': item.count|plain_number}) }}</small>{% endif %}
+                    </span>
+                    {% if item.count is defined %}<small class="place-link-count" aria-hidden="true">{{ item.count|plain_number }}</small>{% endif %}
+                </{{ url ? 'a' : 'span' }}>
+            </li>
+        {% endfor %}
+    </ul>
+    {% if more|default %}
+        {{ include('_show_all.html.twig', {url: more.url, words: more.label, class: 'is-sentence', attr: more.hreflang is defined ? {hreflang: more.hreflang} : {}}, with_context = false) }}
+    {% endif %}
+</div>

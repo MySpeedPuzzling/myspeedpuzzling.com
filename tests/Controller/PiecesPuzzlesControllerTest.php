@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class PiecesPuzzlesControllerTest extends WebTestCase
 {
@@ -102,11 +103,10 @@ final class PiecesPuzzlesControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertJsonLdIsValid($crawler);
 
-        $badges = $crawler->filter('h2:contains("Popular 500 piece puzzle brands") + p a');
+        $links = $crawler->filter('h2:contains("Popular 500 piece puzzle brands") + .place-links a');
         $targets = [];
-        foreach ($badges as $badge) {
-            assert($badge instanceof \DOMElement);
-            $targets[trim($badge->textContent)] = $badge->getAttribute('href');
+        foreach ($links->each(static fn (Crawler $link): array => [$link->filter('.place-link-name')->text(), (string) $link->attr('href')]) as [$brand, $href]) {
+            $targets[$brand] = $href;
         }
 
         // Ravensburger 500: 8 puzzles with solves - its own page; Trefl 500: 2 puzzles - the brand hub

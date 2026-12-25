@@ -121,7 +121,7 @@
             {% for item in answered_suspicious_times %}
                 <div class="card card-body mb-2 py-2 fs-sm" data-testid="suspicious-time-answered" data-time-id="{{ item.timeId }}">
                     <span>
-                        {% if item.puzzle.imageHidden %}<span class="fw-medium">{{ item.puzzle.name }}</span>{% else %}<a href="{{ path('puzzle_detail', {puzzleId: item.puzzle.puzzleId}) }}" class="link-dark fw-medium">{{ item.puzzle.name }}</a>{% endif %}
+                        {% if item.puzzle.imageHidden %}<span class="text-dark fw-medium">{{ item.puzzle.name }}</span>{% else %}<a href="{{ path('puzzle_detail', {puzzleId: item.puzzle.puzzleId}) }}" class="link-dark fw-medium">{{ item.puzzle.name }}</a>{% endif %}
                         · {{ _self.time_line(item) }}
                     </span>
                     <span class="d-block">

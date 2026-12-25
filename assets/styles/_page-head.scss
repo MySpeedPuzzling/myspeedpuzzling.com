@@ -287,6 +287,18 @@
     line-height: 1.4;
 }
 
+// Two of them, where the owner can also do something here: together on a line of their own when they do not fit beside
+// the name, so neither the name nor its count breaks
+.part-head-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 1rem;
+}
+
+.part-head:has(> .part-head-links) {
+    flex-wrap: wrap;
+}
+
 .part-head-link {
     position: relative;
     flex: none;

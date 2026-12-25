@@ -86,7 +86,7 @@
     <twig:AchievementsShowcase :player="player" class="mb-3" />
 
     {% if player.isPrivate and (logged_user.profile is null or logged_user.profile.playerId is not same as player.playerId) %}
-        {% embed '_notice.html.twig' with {kind: 'info', icon: 'hidden', title: 'secret_puzzler_name'|trans ~ '!', testid: 'private-profile'} only %}
+        {% embed '_notice.html.twig' with {kind: 'info', icon: 'hidden', testid: 'private-profile'} only %}
             {% block body %}
                 <p>{{ 'profile.private_profile_info_1'|trans }}</p>
                 <p>{{ 'profile.private_profile_info_2'|trans }}</p>
@@ -236,12 +236,12 @@
         {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
         {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
-                <h2 class="part-title mb-2">
-                    {{ 'referral.supporters.title'|trans }}
-                    {% if affiliate_supporters.total_count > 0 %}
-                        {{ include('_label.html.twig', {kind: 'count', label: affiliate_supporters.total_count, class: 'ms-1'}, with_context = false) }}
-                    {% endif %}
-                </h2>
+                {% set supporters_title %}{{ 'referral.supporters.title'|trans }}{% if affiliate_supporters.total_count > 0 %} <span class="part-count">{{ affiliate_supporters.total_count }}</span>{% endif %}{% endset %}
+                {{ include('_part_head.html.twig', {
+                    title: supporters_title,
+                    note: affiliate_supporters.public_supporters|length < affiliate_supporters.total_count
+                        ? 'referral.supporters.privacy_note'|trans({'%total%': affiliate_supporters.total_count, '%shown%': affiliate_supporters.public_supporters|length}) : null,
+                }, with_context = false) }}
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
                     {%- set referral_url = url('homepage', {'_locale': 'en', 'ref': player.code}) %}
@@ -254,12 +254,6 @@
                 {% endif %}
 
                 {% if affiliate_supporters.total_count > 0 %}
-                    {% if affiliate_supporters.public_supporters|length < affiliate_supporters.total_count %}
-                        <p class="text-muted small">
-                            {{ 'referral.supporters.privacy_note'|trans({'%total%': affiliate_supporters.total_count, '%shown%': affiliate_supporters.public_supporters|length}) }}
-                        </p>
-                    {% endif %}
-
                     <div class="d-flex flex-wrap gap-3">
                         {% for supporter in affiliate_supporters.public_supporters %}
                             <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}

@@ -5033,7 +5033,7 @@ puzzle_intelligence:
         gap_days: "%days% jours"
         confidence_qualified: "%players% joueurs qualifiés"
         confidence_players: "%players% joueurs"
-        tier_bottom: "%percent%% du bas"
+        tier_bottom: "%percent% du bas"
         tier_meaning:
             veryeasy: "Plus de 25 % plus facile"
             easy: "10–25 % plus facile"
@@ -5190,8 +5190,8 @@ puzzle_intelligence:
     skill:
         title: "Niveau de compétence"
         tier_label: "Niveau de compétence"
-        percentile_label: "Top %percentile%%"
-        faster_than_label: "Plus rapide que %percentile%% des joueurs"
+        percentile_label: "Top %percent%"
+        faster_than_label: "Plus rapide que %percent% des joueurs"
         not_enough_data: "Données insuffisantes pour %pieces% pièces"
         need_more_puzzles: "%count% puzzles qualifiants supplémentaires nécessaires"
         your_baseline: "Votre moyenne"
@@ -14149,7 +14149,6 @@ msp_rating:
         most_active_title: "Puzzles de 500 pièces résolus cette semaine qui comptent pour le MSP Rating"
     profile:
         heading: "MSP Rating dans le temps"
-        ladder_link: "Voir le classement"
     window_chip: "24 derniers mois"
     next_update: "Prochaine mise à jour"
     qualify:

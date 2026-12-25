@@ -7,12 +7,12 @@
             {% for skill in skills %}
                 {% set t_name = skill.skillTier.name|lower %}
                 {% set next_tier = skill.skillTier.nextTier %}
-                {% set title %}{{ 'pieces_count'|trans({'%count%': skill.piecesCount})|raw }}{% endset %}
+                {% set title %}{{ 'puzzle_intelligence.skill.title'|trans }} · {{ 'pieces_count'|trans({'%count%': skill.piecesCount})|raw }}{% endset %}
                 {% set body %}
                     <div class="standing-tier">
                         {{ include('_numbers.html.twig', {items: [{
-                            label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percentile%': skill.skillPercentile|number_format(1)}),
-                            value: 'puzzle_intelligence.skill.percentile_label'|trans({'%percentile%': (100 - skill.skillPercentile)|number_format(1)}),
+                            label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percent%': (skill.skillPercentile / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
+                            value: 'puzzle_intelligence.skill.percentile_label'|trans({'%percent%': ((100 - skill.skillPercentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
                         }], big: true, bare: true}, with_context = false) }}
                         {{ skill_badge(t_name, 'fs-6') }}
                     </div>

@@ -5525,8 +5525,8 @@ puzzle_intelligence:
     skill:
         title: "Skill tier"
         tier_label: "Skill tier"
-        percentile_label: "Top %percentile%%"
-        faster_than_label: "Faster than %percentile%% of players"
+        percentile_label: "Top %percent%"
+        faster_than_label: "Faster than %percent% of players"
         need_more_puzzles: "%count% more qualifying puzzles needed"
         not_enough_data: "Not enough data for %pieces%pc"
         progress_title: "Skill tier qualification"
@@ -5774,7 +5774,7 @@ puzzle_intelligence:
         gap_days: "%days% days"
         confidence_qualified: "%players% qualified solvers"
         confidence_players: "%players% solvers"
-        tier_bottom: "Bottom %percent%%"
+        tier_bottom: "Bottom %percent%"
         tier_meaning:
             veryeasy: "25%+ easier than typical"
             easy: "10–25% easier"
@@ -14397,7 +14397,6 @@ msp_rating:
         most_active_title: "500-piece puzzles solved this week that count for the MSP Rating"
     profile:
         heading: "MSP Rating over time"
-        ladder_link: "See the ladder"
     window_chip: "Last 24 months"
     next_update: "Next update"
     qualify:

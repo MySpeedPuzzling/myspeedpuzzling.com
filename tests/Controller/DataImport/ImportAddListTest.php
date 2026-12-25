@@ -132,6 +132,9 @@ final class ImportAddListTest extends WebTestCase
         self::assertMatchesRegularExpression('/^1:23:20 Mar(ch)? 2021 solo/', self::spaced(self::row($second, $both)->filter('.puzzle-row-more-facts')->first()->text()));
         self::assertStringContainsString('The result is added as “March 2021”', self::row($second, $both)->filter('[data-testid="import-explain-month-only"]')->text());
         self::assertSame('Kept just for you', self::note($second, $unlisted));
+        // The pieces of the catalogue and those the file says: escaped like everything here, with a real no-break space
+        self::assertStringStartsWith("500\u{A0}pieces", trim($first->filter('.puzzle-row-meta')->text()));
+        self::assertSame("500\u{A0}pieces", trim(self::row($second, $unlisted)->filter('.puzzle-row-meta')->text()));
         // Nothing of the file is in an address
         self::assertSame([], array_values(array_filter(
             [...$crawler->filter('[data-testid="import-add-list-page"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')), ...$crawler->filter('form')->each(static fn (Crawler $form): string => (string) $form->attr('action'))],

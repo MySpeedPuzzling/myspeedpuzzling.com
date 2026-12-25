@@ -8,8 +8,8 @@
 {% set said = row.said %}
 {% set title = row.puzzleName ?? said.text('name') %}
 {% set pieces = row.puzzleId is not null ? row.piecesCount : said.pieces %}
-{% set count = null %}
-{% if pieces is not null %}{% set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset %}{% endif %}
+{# Nothing on these pages is printed raw (ImportFlowScreensTest): the shared text's &nbsp; as the character itself #}
+{% set count = pieces is not null ? 'pieces_count'|trans({'%count%': pieces})|replace({'&nbsp;': "\xC2\xA0"}) %}
 {% set time %}<span class="import-add-row-time">{{ said.time }}</span>{% endset %}
 {%- set facts = [] -%}
 {%- if said.time is not null %}{% set facts = facts|merge([time]) %}{% endif -%}

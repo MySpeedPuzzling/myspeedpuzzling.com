@@ -173,6 +173,11 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     }
 }
 
+// Under fields: its icon stands on their left edge, the place to tap reaches outside
+.mng-quiet--edge {
+    margin-left: -.625rem;
+}
+
 .mng-quiet--danger,
 .mng-quiet--danger:hover,
 .mng-quiet--danger:focus-visible {
@@ -3998,10 +4003,6 @@ html:has(.has-bar) {
     border-top: 1px solid $mng-line;
 }
 
-.mng-checks {
-    display: grid;
-}
-
 // The order: a line is moved by its arrows; its number is typed only without JavaScript
 .mng-arrange {
     display: grid;
@@ -4198,45 +4199,6 @@ html:has(.has-bar) {
     }
 }
 
-// One of several things in a form's card (a question, a sponsor)
-.mng-subcard {
-    @include grey-tile;
-    display: grid;
-    gap: .75rem;
-    margin-bottom: .75rem;
-    padding: 1rem;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
-
-    > *:not(button) {
-        width: 100%;
-    }
-
-    // A file field is as wide as its file's name
-    .form-control {
-        min-width: 0;
-        max-width: 100%;
-    }
-}
-
-.mng-icon-btn {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 0;
-    border-radius: .5rem;
-    background: none;
-    color: $gray-700;
-
-    &:hover {
-        background: $gray-200;
-        color: $mng-danger;
-    }
-}
-
 .mng-grip {
     flex: none;
     margin: 0 -.375rem 0 -.5rem;
@@ -4244,27 +4206,6 @@ html:has(.has-bar) {
     color: $mng-muted;
     cursor: grab;
     touch-action: none;
-}
-
-.mng-arrows {
-    display: inline-flex;
-}
-
-.mng-arrow {
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 0;
-    border-radius: .5rem;
-    background: none;
-    color: $gray-700;
-
-    &:hover {
-        background: $gray-100;
-    }
-
-    &:disabled {
-        opacity: .3;
-    }
 }
 
 .mng-below-md {

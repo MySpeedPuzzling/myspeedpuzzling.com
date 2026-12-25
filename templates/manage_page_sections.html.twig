@@ -66,9 +66,9 @@
                         <div class="mng-row-aside">
                             <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-quiet mng-from-md" data-section-edit>{{ 'page_sections.edit'|trans }}<span class="visually-hidden">: {{ section_name }}</span></a>
                             {# On a phone in the ⋯ menu, the name needs the room #}
-                            <span class="mng-arrows mng-from-md">
-                                <button type="button" class="mng-arrow" data-action="page-sections-list#moveUp" data-move="up" title="{{ 'page_sections.move_up'|trans }}" aria-label="{{ 'page_sections.move_up'|trans }}: {{ section_name }}"{{ loop.first ? ' disabled' }}><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
-                                <button type="button" class="mng-arrow" data-action="page-sections-list#moveDown" data-move="down" title="{{ 'page_sections.move_down'|trans }}" aria-label="{{ 'page_sections.move_down'|trans }}: {{ section_name }}"{{ loop.last ? ' disabled' }}><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+                            <span class="d-none d-md-inline-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary btn-icon" data-action="page-sections-list#moveUp" data-move="up" title="{{ 'page_sections.move_up'|trans }}" aria-label="{{ 'page_sections.move_up'|trans }}: {{ section_name }}"{{ loop.first ? ' disabled' }}><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-secondary btn-icon" data-action="page-sections-list#moveDown" data-move="down" title="{{ 'page_sections.move_down'|trans }}" aria-label="{{ 'page_sections.move_down'|trans }}: {{ section_name }}"{{ loop.last ? ' disabled' }}><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
                             </span>
                             {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': section_name})} %}
                                 {% block items %}

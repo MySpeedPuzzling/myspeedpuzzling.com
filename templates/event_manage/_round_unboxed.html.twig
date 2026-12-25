@@ -22,9 +22,9 @@
             <form method="post" action="{{ path('change_round_unboxed', {roundId: round.id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-round-unboxed="{{ round.unboxed ? 'on' : (unboxed_some ? 'some' : 'off') }}"
                 {%- if round.keepsPicturesUnboxed %} data-mng-confirm="{{ 'event_manage.puzzles.unboxed_off_question'|trans }}" data-mng-confirm-text="{{ 'event_manage.puzzles.unboxed_off_text'|trans }}" data-mng-confirm-yes="{{ 'event_manage.puzzles.unboxed_off_yes'|trans }}" data-mng-confirm-when="form:has([name='unboxed'][value='0']:checked), form:has([name='unboxed'][value='some']:checked):has({{ round.unboxed ? "[name='unboxed_puzzles[]']" : '[data-was-unboxed]' }}:not(:checked))"{% endif %}>
                 <input type="hidden" name="_token" value="{{ csrf_token('change_round_unboxed_' ~ round.id) }}">
-                <fieldset>
-                    <legend class="mng-legend">{{ 'competition.round_puzzles.unboxed.label'|trans }}</legend>
-                    <p class="form-text mt-0 mb-3">{{ 'competition.round_puzzles.unboxed.help'|trans }}</p>
+                <fieldset class="field" aria-describedby="round-unboxed-help">
+                    {{ include('form/_label.html.twig', {words: 'competition.round_puzzles.unboxed.label'|trans, tag: 'legend'}, with_context: false) }}
+                    {{ include('form/_help.html.twig', {words: 'competition.round_puzzles.unboxed.help'|trans, id: 'round-unboxed-help', class: 'mt-0 mb-3'}, with_context: false) }}
                     <div class="mng-options">
                         {{ include('organizer/_option.html.twig', {name: 'unboxed', value: '0', checked: unboxed_choice == '0', title: 'competition.round_puzzles.unboxed.choice_off'|trans}, with_context: false) }}
                         {{ include('organizer/_option.html.twig', {name: 'unboxed', value: '1', checked: unboxed_choice == '1', title: 'competition.round_puzzles.unboxed.choice_all'|trans}, with_context: false) }}
@@ -32,12 +32,9 @@
                         {% if arranged|length > 1 or unboxed_some %}
                             {% embed 'organizer/_option.html.twig' with {name: 'unboxed', value: 'some', checked: unboxed_choice == 'some', title: 'competition.round_puzzles.unboxed.choice_some'|trans, text: 'competition.round_puzzles.unboxed.some_help'|trans} %}
                                 {% block more %}
-                                    <div class="mng-when-chosen mng-checks" data-round-unboxed-puzzles>
+                                    <div class="mng-when-chosen" data-round-unboxed-puzzles>
                                         {% for puzzle in arranged %}
-                                            <label class="mng-check">
-                                                <input class="form-check-input" type="checkbox" name="unboxed_puzzles[]" value="{{ puzzle.roundPuzzleId }}"{{ puzzle.unboxed and round.unboxed == false ? ' checked data-was-unboxed' }}>
-                                                <span>{{ puzzle.label }} – {{ puzzle.puzzleName }}</span>
-                                            </label>
+                                            {{ include('form/_choice.html.twig', {id: 'unboxed-puzzle-' ~ puzzle.roundPuzzleId, name: 'unboxed_puzzles[]', value: puzzle.roundPuzzleId, words: puzzle.label ~ ' – ' ~ puzzle.puzzleName, checked: puzzle.unboxed and round.unboxed == false, input_attributes: puzzle.unboxed and round.unboxed == false ? {'data-was-unboxed': ''} : {}}, with_context: false) }}
                                         {% endfor %}
                                     </div>
                                 {% endblock %}

@@ -14,28 +14,6 @@ $fp-divider: $gray-300;
     margin-bottom: 2rem;
 }
 
-.fp-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    margin-bottom: .5rem;
-}
-
-.fp-count {
-    display: inline-block;
-    min-width: 1.5rem;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: $gray-200;
-    color: $gray-700;
-    font-size: .75rem;
-    font-weight: 500;
-    line-height: 1.5;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
 .fp-list {
     margin: 0;
     padding: 0;

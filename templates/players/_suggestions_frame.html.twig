@@ -15,10 +15,7 @@
                  src="{{ path('players_suggestions', {return: app.request.requestUri}) }}"
     >
         <section class="players-section players-suggestions" aria-busy="true">
-            <div class="players-suggestions-head">
-                <h2 class="part-title">{{ 'players.suggestions.title'|trans }}</h2>
-                <p class="players-suggestions-hint">{{ 'players.suggestions.hint'|trans }}</p>
-            </div>
+            {{ include('_part_head.html.twig', {title: 'players.suggestions.title'|trans, note: 'players.suggestions.hint'|trans}, with_context = false) }}
 
             {% set shapes %}
             <ul class="players-suggestions-list">

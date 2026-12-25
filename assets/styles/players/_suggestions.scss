@@ -1,20 +1,5 @@
 // Suggested for you (stream S6): a card per person - the person, the reason, Favorite + Compare.
 // One column on phones, two from sm, four from lg; cards after the fourth only from lg (two rows of four).
-.players-suggestions-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .25rem 1rem;
-    margin-bottom: .75rem;
-}
-
-.players-suggestions-hint {
-    margin: 0;
-    font-size: .8125rem;
-    color: $gray-600;
-}
-
 .players-suggestions-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

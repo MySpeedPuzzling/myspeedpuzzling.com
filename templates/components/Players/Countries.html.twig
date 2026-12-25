@@ -50,8 +50,7 @@
              aria-labelledby="players-countries-title"
              data-controller="players-tabs"
     >
-        <div class="players-countries-head">
-            <h2 class="part-title" id="players-countries-title">{{ 'players.countries.title'|trans }}</h2>
+        {% set order_switch %}
             {{ include('_seg_switch.html.twig', {
                 label: 'players.countries.order_label'|trans,
                 role: 'tablist',
@@ -71,7 +70,8 @@
                     },
                 }),
             }, with_context = false) }}
-        </div>
+        {% endset %}
+        {{ include('_part_head.html.twig', {title: 'players.countries.title'|trans, id: 'players-countries-title', aside: order_switch, class: 'players-countries-head'}, with_context = false) }}
 
         {% for order, tiles in orders %}
             <div id="players-countries-{{ order }}"

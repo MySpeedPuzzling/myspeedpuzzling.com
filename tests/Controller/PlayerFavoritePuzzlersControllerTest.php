@@ -89,7 +89,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES_NAME, '+ 1 private puzzler'], $followers->filter('.player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
-        self::assertSame('2', $followers->filter('.fp-count')->text());
+        self::assertSame('2', $followers->filter('.part-count')->text());
 
         $content = (string) $browser->getResponse()->getContent();
 

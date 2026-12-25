@@ -3,12 +3,8 @@
 $players-countries-muted: $text-soft;
 
 .players-countries-head {
-    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: .5rem 1rem;
-    margin-bottom: .875rem;
 
     // Three longer labels take the phone's whole line
     > .seg-switch {

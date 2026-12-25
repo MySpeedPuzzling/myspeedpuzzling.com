@@ -161,7 +161,8 @@ The owner gets a bell notification "Your result for X is now shown" (D5).
 
 - **Own profile, results section:** a "Hidden for now" block at the top, only for the viewer themselves. Each row looks
   like a result row (puzzle, time, day, pair/team), with the badge **"Hidden until Sat 14 Dec, 10:00"** (or "…until
-  Prague Open starts, Sat 14 Dec, 10:00") in the viewer's own zone. Actions: **Show now**, **Change time**, **Delete**.
+  Prague Open starts, Sat 14 Dec, 10:00") in the viewer's own zone. Actions: **Show now** as the row's
+  one button (a refused first try: "Show it as not a first try"), **Change time**, **Edit** and **Delete** in its ⋯.
   A `needs_attention` row says why and offers the fix.
 - **Co-puzzlers** (D2): the same row in their own block, read-only, "Added by Jan, hidden until …".
 - **Not counted yet:** a line in the block says "It counts in your stats from then." (D1)

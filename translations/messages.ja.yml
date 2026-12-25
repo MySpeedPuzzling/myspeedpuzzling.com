@@ -1565,7 +1565,7 @@ competition_referees:
 "profile":
   "add_to_favorites": "お気に入りに追加"
   "remove_from_favorites": "お気に入りから削除"
-  "not_filled": "入力されていません"
+  "add_more": "プロフィール情報を追加"
   "about_me": "自己紹介"
   "location": "所在地"
   "nationality": "国籍"

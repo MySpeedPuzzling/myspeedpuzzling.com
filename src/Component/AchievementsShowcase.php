@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
-use SpeedPuzzling\Web\Query\GetBadges;
 use SpeedPuzzling\Web\Results\BadgeResult;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\BadgeType;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -46,7 +46,7 @@ final class AchievementsShowcase
     public bool $hasEarned = false;
 
     public function __construct(
-        readonly private GetBadges $getBadges,
+        readonly private AchievementsToReveal $achievementsToReveal,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private XpFeatureGate $xpFeatureGate,
     ) {
@@ -74,7 +74,7 @@ final class AchievementsShowcase
         }
 
         if ($player->activeMembership) {
-            $this->badges = self::bestFirst($this->getBadges->forPlayer($player->playerId));
+            $this->badges = self::bestFirst($this->achievementsToReveal->achievementsOf($player->playerId));
             // A member without any achievement yet: the owner gets the card with the way to the catalogue
             $this->mode = $this->badges !== [] || $this->ownProfile ? self::MODE_SHOWCASE : self::MODE_HIDDEN;
 

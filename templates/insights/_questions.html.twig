@@ -1,13 +1,13 @@
 {# The questions this page answers, folded into one line: each jumps to the part that answers it; a members-only answer has a
-   lock for free players. The line stays open after a tap and when a filter changes. At once, without a glide: the parts on
-   the way load as they come into view. In the apps `jump`: a link to the same page left to the shell loads the page again #}
+   lock for free players. The line stays open after a tap and when a filter changes. In the apps `jump`: a link to the same
+   page left to the shell loads the page again #}
 <nav class="fold-list ins-asks" aria-label="{{ 'insights.ask.label'|trans }}">
     {% embed '_fold.html.twig' with {fold: {title: 'insights.ask.label'|trans, count: this.questions|length, wide: true, test_id: 'insights-questions'}} %}
         {% block body %}
             <ul class="list-unstyled">
                 {% for question in this.questions %}
                     <li>
-                        <a href="#{{ question.anchor }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}" data-jump-link-instant-param="true">
+                        <a href="#{{ question.anchor }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}">
                             {% if question.free or this.isMember %}
                                 {{ question.key|trans }}
                             {% else %}

@@ -111,7 +111,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         // The questions are one closed line with their number, every one leads to a part of the page
         $questions = $page->filter('[data-testid="insights-questions"]');
         self::assertFolds([''], $questions);
-        $targets = $questions->filter('.fold-body a')->extract(['href']);
+        $targets = $questions->filter('.fold-body a')->each(static fn (Crawler $question): string => (string) $question->attr('href'));
         self::assertSame((string) count($targets), $questions->filter('.fold-count')->text());
         self::assertCount(0, $questions->filter('.fold-body .own-icon'), 'no lock for a member');
 

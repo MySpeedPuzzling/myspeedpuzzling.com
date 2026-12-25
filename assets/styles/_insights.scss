@@ -34,6 +34,12 @@ $ins-primary-ink: $primary-ink;
     margin: .5rem 0 0;
 }
 
+// No glide to a part of this page (app.scss): the lazy parts on the way load and grow as they come into view, and it
+// would end far past its place - from a question, a finding or a link from another page
+html:has(.ins-asks) {
+    scroll-behavior: auto;
+}
+
 .ins-asks {
     margin-top: 1rem;
 

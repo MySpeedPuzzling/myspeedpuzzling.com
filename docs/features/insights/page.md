@@ -266,8 +266,9 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 - The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;
   Jan's pick, 2026-12-25). Closed at first on every width, it stays open when a filter changes and after a tap on a question.
   Open: a question under the other, 44 px high (48 in the Android app), from 768 px in two columns, from 992 px in three, read
-  downwards. A tap jumps to its part at once (`jump-link`), without a glide: the lazy parts on the way load as they come
-  into view, and it ended up to 670 px past its title. In the apps `jump`: left to the shell such a link loads the page
-  again and the line would be closed.
+  downwards. In the apps a tap is `jump-link#jump`: left to the shell such a link loads the page again and the line would
+  be closed.
+- Nothing glides to a part of this page (`html:has(.ins-asks)` in `_insights.scss`), from a question, a finding or a link
+  from another page: the lazy parts on the way load as they come into view, and it ended up to 850 px past the title.
 - Checked 2026-10-19: no text overflow and no sideways page scroll in 6 locales × member / free × 320, 375, 390, 414,
   768, 992, 1200 px (buttons, labels, tags, the skill-map and pairs axes, every lazy frame).

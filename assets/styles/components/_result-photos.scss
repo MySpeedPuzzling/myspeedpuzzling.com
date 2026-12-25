@@ -86,6 +86,7 @@ $rp-tile-ground: $gray-200;
     align-items: center;
     justify-content: center;
     gap: 2px;
+    color: $primary-ink;
     font-size: .8125rem;
     font-weight: 500;
     text-align: center;
@@ -93,7 +94,7 @@ $rp-tile-ground: $gray-200;
 }
 
 .rp-tile-all-count {
-    color: $gray-600;
+    color: $text-soft;
     font-weight: 400;
 }
 

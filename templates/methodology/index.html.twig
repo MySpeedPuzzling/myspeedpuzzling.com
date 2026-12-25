@@ -153,7 +153,7 @@ puzzle_difficulty = median(all qualifying indices)
                 {% for tier in tiers %}
                     <div class="col-6 col-md-3 col-lg">
                         <div class="text-center">
-                            <span class="badge badge-tier-{{ tier.key }} w-100 py-2 text-wrap" style="font-size: 16px;">
+                            <span class="badge badge-tier-{{ tier.key }} methodology-tier w-100 py-2 text-wrap">
                                 <svg class="diff-icon" width="24" height="24" style="color: var(--cz-white)"><use href="/difficulty-icons-sprite.svg#{{ tier.icon }}"/></svg>
                                 {{ ('puzzle_intelligence.difficulty.tiers.' ~ tier.key)|trans }}
                             </span>
@@ -241,7 +241,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
                 {% for tier in skill_tiers %}
                     <div class="col-6 col-md-3 col-lg">
                         <div class="text-center">
-                            <span class="badge badge-skill-{{ tier.key }} w-100 py-2 text-wrap" style="font-size: 16px;">
+                            <span class="badge badge-skill-{{ tier.key }} methodology-tier w-100 py-2 text-wrap">
                                 <svg class="rank-icon" width="24" height="24" style="color: var(--cz-white)"><use href="/rank-icons-sprite.svg#rank-{{ tier.key }}"/></svg>
                                 {{ ('puzzle_intelligence.skill.tiers.' ~ tier.key)|trans }}
                             </span>

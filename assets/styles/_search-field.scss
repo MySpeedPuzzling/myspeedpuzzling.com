@@ -31,6 +31,11 @@
     background-color: $white;
     font-size: 1rem;
 
+    // An empty field has no ×: its words may use that room
+    &:placeholder-shown {
+        padding-right: .875rem;
+    }
+
     // A paler line than a form's field; while somebody types it has the edge of every field
     &:not(:focus) {
         border-color: $border-color;
@@ -77,6 +82,10 @@
 .search-field--scan {
     .search-field-input {
         padding-right: 88px;
+
+        &:placeholder-shown {
+            padding-right: 44px;
+        }
     }
 
     .search-field-clear {

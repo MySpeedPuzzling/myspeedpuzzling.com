@@ -1290,6 +1290,8 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
 .mng-options {
     display: grid;
+    // Never wider than the page: the device's own date field would push the cards out of a narrow phone
+    grid-template-columns: minmax(0, 1fr);
     gap: .5rem;
 }
 
@@ -1363,6 +1365,13 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 // What only the chosen option asks for
 .mng-option-more {
     padding: 0 .875rem .875rem 2.625rem;
+
+    // A field takes the whole card on a small phone: a date with its time is read whole
+    &:has(> .field) {
+        @media (max-width: 374.98px) {
+            padding-left: .875rem;
+        }
+    }
 
     > .field:last-child {
         margin-bottom: 0;

@@ -1305,6 +1305,12 @@ canvas {
         min-height: 44px;
         margin-bottom: 0;
 
+        // A name without a link, or the link itself: the same air around one line and two
+        &:not(:has(> a)),
+        > a {
+            padding-block: .625rem;
+        }
+
         > a {
             display: flex;
             align-items: center;

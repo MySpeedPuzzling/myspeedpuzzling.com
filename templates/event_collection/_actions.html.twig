@@ -5,7 +5,7 @@
 #}
 {% set home = collection.home %}
 {% if collection.offersAdding %}
-    <a class="btn btn-outline-primary {{ size|default('') }}" href="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" rel="nofollow"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_collection.add.button'|trans }}</a>
+    <a class="btn btn-outline-primary {{ size|default('') }}" href="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" rel="nofollow">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_collection.add.button'|trans }}</a>
 {% endif %}
 {% if total > 1 %}
     {# A signed-in draw carries its seed from the start: without one it is redirected to it, which the apps render twice #}

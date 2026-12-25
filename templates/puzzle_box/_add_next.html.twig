@@ -5,5 +5,5 @@
         <strong>{{ 'puzzle_box.next.title'|trans }}</strong>
         <span>{{ 'puzzle_box.next.text'|trans }}</span>
     </div>
-    <a rel="nofollow" class="btn btn-sm btn-outline-secondary btn-hit" href="{{ path('puzzle_add', {box_with: puzzle_id}) }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'puzzle_box.next.button'|trans }}</a>
+    <a rel="nofollow" class="btn btn-sm btn-outline-secondary btn-hit" href="{{ path('puzzle_add', {box_with: puzzle_id}) }}">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_box.next.button'|trans }}</a>
 </div>

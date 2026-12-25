@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
+import { ownIcon } from '../own_icon.js';
 import { tellPhotoJoined } from '../result_picture/joined.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
@@ -616,7 +617,7 @@ export default class extends Controller {
         const added = this.added.map((photo, index) => tile(photo.url, photo.url, photo.kept ? texts.mine : texts.new, ...(photo.kept ? [kept()] : this.canKeepValue ? [tick(photo, index)] : [])));
 
         rebuild(this.photosTarget,
-            node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('plus-lg')), this.textsValue.photo.add),
+            node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, ownIcon('plus')), this.textsValue.photo.add),
             ...(this.camera ? [node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#takePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('camera')), this.textsValue.photo.take)] : []),
             ...added.slice(0, this.comingAt),
             ...Array.from({ length: this.coming }, () => node('span', { class: 'rpe-thumb rpe-thumb--square' }, node('span', { class: 'rpe-thumb__add rpe-thumb__add--wait' }, node('span', { class: 'spinner-border spinner-border-sm' })), texts.new)),

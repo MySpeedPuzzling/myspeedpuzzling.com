@@ -86,7 +86,7 @@
                         {%- endfor %}
                     {%- endif %}
                     {%- if show_private %}
-                        <span><span class="facts-dot" aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}"><i class="bi bi-incognito" aria-hidden="true"></i> {{ 'player_header.private_profile'|trans }}</a></span>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}">{{ own_icon('hidden', 'line', 'bi') }} {{ 'player_header.private_profile'|trans }}</a></span>
                     {%- endif %}
                 </div>
 

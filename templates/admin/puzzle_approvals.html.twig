@@ -8,7 +8,7 @@
             Puzzle Approvals
             {% if pending_count > 0 %}<span class="badge bg-warning text-dark fs-6 align-middle">{{ pending_count }}</span>{% endif %}
         </h1>
-        <a class="btn btn-outline-primary btn-sm" href="{{ path('admin_add_puzzle') }}"><i class="bi bi-plus-lg me-1"></i> Add puzzle</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ path('admin_add_puzzle') }}">{{ own_icon('plus', 'line', 'bi me-1') }} Add puzzle</a>
     </div>
     <p class="text-muted small mb-3">
         Newly added puzzles are visible only to the player who added them until they are approved.

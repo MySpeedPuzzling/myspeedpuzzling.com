@@ -11,7 +11,7 @@
     {{ include('_page_head.html.twig', {
         title: 'feature_requests.title'|trans,
         facts: [limit_reached ? 'feature_requests.limit_reached'|trans : null],
-        buttons: [{label: 'feature_requests.create_button'|trans, icon: [is_member ? 'plusc' : 'lock']}|merge(
+        buttons: [{label: 'feature_requests.create_button'|trans, icon: [is_member ? 'plus' : 'lock']}|merge(
             not is_member ? {attr: {'data-bs-toggle': 'modal', 'data-bs-target': '#membersExclusiveModal'}}
             : (limit_reached ? {attr: {disabled: 'disabled'}} : {url: path('feature_request_create')})
         )],

@@ -15,7 +15,7 @@
             title: 'collections.title'|trans,
             title_hidden: true,
             buttons: [
-                {label: 'collections.add_puzzle_form.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection'},
+                {label: 'collections.add_puzzle_form.button'|trans, icon: ['plus'], url: path('puzzle_add') ~ '?mode=collection'},
                 {label: 'multiscan.entry.scan'|trans, icon: logged_user.profile.activeMembership ? 'bi-upc-scan' : ['lock'], url: path('multiscan'), badge: 'new_badge'|trans, attr: {title: 'multiscan.entry.scan_title'|trans}},
                 {label: 'puzzle_picker.menu_label'|trans, icon: ['next'], url: path('puzzle_picker'), class: 'puzzle-picker-entry', attr: {title: 'puzzle_picker.title'|trans}},
             ],
@@ -62,11 +62,11 @@
                 {% endif %}
                 {% if isOwnProfile and logged_user.profile.activeMembership %}
                     <a href="{{ path('create_collection') }}" class="btn btn-sm btn-primary library-create" data-turbo="true" data-turbo-frame="modal-frame" data-testid="library-create">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{{ 'collections.create.button'|trans }}</span>
+                        {{ own_icon('plus', 'line', 'bi') }}<span>{{ 'collections.create.button'|trans }}</span>
                     </a>
                 {% elseif isOwnProfile %}
                     <button type="button" class="btn btn-sm btn-outline-primary library-create" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="library-create">
-                        <i class="bi bi-plus-lg d-md-none" aria-hidden="true"></i>{{ own_icon('lock', 'line', 'bi d-none d-md-inline-block') }}<span>{{ 'collections.create.button'|trans }}</span>
+                        {{ own_icon('plus', 'line', 'bi d-md-none') }}{{ own_icon('lock', 'line', 'bi d-none d-md-inline-block') }}<span>{{ 'collections.create.button'|trans }}</span>
                     </button>
                 {% endif %}
             {% endset %}

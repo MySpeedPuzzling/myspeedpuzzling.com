@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 
@@ -1787,7 +1788,7 @@ export default class extends Controller {
             add.type = 'button';
             add.className = 'btn btn-outline-primary btn-sm mb-1';
             add.dataset.testid = 'scan-icecat-add';
-            add.innerHTML = '<i class="bi-plus-circle me-1"></i>';
+            add.innerHTML = ownIconHtml('plus', 'me-1');
             add.append(this._text('addIt'));
             add.addEventListener('click', () => {
                 add.disabled = true;
@@ -2033,10 +2034,7 @@ export default class extends Controller {
         }
         // Its own look and an icon: a white box with a line read as one more puzzle
         if (this._sharedCode.naming) {
-            const icon = document.createElement('i');
-            icon.className = 'bi bi-plus-lg me-1';
-            icon.setAttribute('aria-hidden', 'true');
-            wayOut.prepend(icon);
+            wayOut.prepend(ownIcon('plus', 'me-1'));
         } else if (this.hasSearchIconTarget) {
             wayOut.prepend(this.searchIconTarget.content.cloneNode(true));
         }

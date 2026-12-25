@@ -1,6 +1,6 @@
 # Our own icon set
 
-76 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
+100 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
@@ -41,6 +41,9 @@ share, delete, settings, report, warning, the plain tick and arrows).
 - The line and its colour are in the SVG, the coral and the red come with `app.css`. A page that does not load it shows the
   plain line, or imports `own-icons` after the theme's variables. Not for e-mails.
 
+- **The plus** of live results, online rounds, the overview of results, displays, the league wizard and the stopwatch is still a glyph:
+  those pages change after 28 February.
+
 ## Switch an icon in a script
 
 The markup is the same in every look, so a script toggles one class on the `<i>` and never swaps the SVG:
@@ -59,6 +62,9 @@ A controller that builds its own rows clones an icon the page printed - there is
 ```js
 if (this.hasFavoriteIconTarget) row.prepend(this.favoriteIconTarget.content.cloneNode(true));
 ```
+
+An icon that many scripts need (the plus) is printed once for all pages, as `<template data-own-icon="plus">` in `base.html.twig`:
+`ownIconHtml('plus', 'me-1')` or `ownIcon('plus')` of `assets/own_icon.js` clones it.
 
 The words for a screen reader stand in the same `<template>`. Without the template (a page from the cache of an older version) the
 row has no icon and still works. `OwnIconScriptTemplatesTest` keeps scripts and pages together.
@@ -98,7 +104,7 @@ an icon that has one.
 | `event` | event, competition, league (never the cup; a plain calendar, `cal`, is a date) |
 | `compare` | compare |
 | `thumb` | helpful, karma; for now also what somebody is good at (partner finder), waits for Jan |
-| `hidden` | hidden, private, secret |
+| `hidden` | hidden, private, secret - a private **player** in place of a photo is `private` |
 | `streak` | streak, nothing else |
 
 ### Lead somewhere: soft coral, or a line as a fact
@@ -136,10 +142,29 @@ an icon that has one.
 | `lang` | language, never a flag |
 | `info` | about, information |
 | `shield` | moderation |
+| `security` | sign-in settings: the password, the key to the account |
+| `token` | an access token for the API: a key on a card |
 | `wrench` | improve puzzles |
 | `insights` | Insights, a predicted time and why |
 | `next` | What next? |
 | `code` | developers |
+| `default` | the list new puzzles go to |
+| `unlisted` | my puzzles that are not in our catalogue; closes up when small, 20 px or more where the line has room |
+| `ordered` | ordered, on its way |
+| `arrived` | what I ordered has arrived |
+| `lent` | lent out, lend |
+| `borrowed` | borrowed, borrow, ask to borrow |
+| `several` | one box with several puzzles |
+| `series` | a series of events |
+| `organization` | an organisation, a club; 20 px or more where the line has room |
+| `public` | visible to everybody |
+| `shared` | shared with chosen people |
+| `voucher` | gift voucher, free trial |
+| `discount` | discount |
+| `memorability` | easier the second time |
+| `skillgap` | how much skill matters |
+| `predictable` | how well we can predict it |
+| `boxhelp` | how much the picture on the box helps |
 | `say` | speaking up: feedback, announcements (no page of the design shows it yet - ask Jan at its first use) |
 
 ### Only a line
@@ -156,13 +181,22 @@ an icon that has one.
 | `search` | search |
 | `bell` | notifications |
 | `edit` | edit |
-| `plusc` | add |
-| `out` | sign out (read from the drawing, the design has no label for it) |
+| `plus` | add: always the plain plus, the button around it is the circle |
+| `private` | a private player, in place of a photo, from 32 px |
+| `privatesmall` | the same in a face under 32 px and beside their name: fewer, stronger lines |
+| `unsolved` | not solved yet: a ring that is never filled, `on` is only its colour |
+| `noedit` | cannot be edited here |
+| `signin` | sign in - the sign-in settings are `security` |
+| `out` | sign out: the mirror of `signin` |
 
 ## Draw a new one
 
 - 24 × 24 grid, line 1.5, round ends. Mark the shape that takes the filling `own-icon__tone` and a line that lies on the
   filling `own-icon__in`; everything else is a plain line.
+- Lines meet on their middle or stand 1.5 apart (a line's width of white between them): lines that nearly touch run together when small.
+- A stroke through the shape stays visible when the icon is `on`: the filling keeps 2 units away from it (`unboxed`, `hidden`), or on
+  one side where the outline touches it (`noedit`).
+- A head too small for an open ring (its hole would be under 1 unit) is a solid dot in the line's colour, white when the icon is `on`.
 - No `id`, `mask`, `clipPath` or `<use>`: an icon is printed many times on a page, and an id inside a `display: none` part takes the
   drawing with it. No white shapes either: a gap is really cut out, so the icon works on a grey pill and on a picture.
 - `unboxed` is cut that way. Its edge stops before the slash on both sides, and the mountain is one slope.

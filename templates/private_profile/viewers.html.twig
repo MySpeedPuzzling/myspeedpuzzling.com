@@ -49,7 +49,7 @@
                         <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <button type="submit" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-plus-lg"></i>
+                                {{ own_icon('plus', 'line', 'bi') }}
                                 {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
                             </button>
                         </form>

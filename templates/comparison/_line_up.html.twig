@@ -6,7 +6,7 @@
     <div class="cmp-lineup" data-testid="comparison-line-up">
         {% if not this.isPreview %}
             <button type="button" class="cmp-chip cmp-chip--add" data-bs-toggle="modal" data-bs-target="#comparison-add-sheet" data-testid="comparison-add">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'comparison.line_up.add'|trans }}
+                {{ own_icon('plus', 'line', 'bi') }}{{ 'comparison.line_up.add'|trans }}
             </button>
         {% endif %}
 

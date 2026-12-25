@@ -27,7 +27,7 @@
                    data-copies-stepper-target="input" data-action="input->copies-stepper#sync">
             <button type="button" class="btn btn-outline-secondary your-copy-step" data-copies-stepper-target="more" data-action="copies-stepper#more"
                     aria-label="{{ 'your_copy.copies.more'|trans }}" aria-controls="your-copy-copies"{{ number is not null and number >= max ? ' disabled' }}>
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                {{ own_icon('plus', 'line', 'bi') }}
             </button>
         </div>
     </div>

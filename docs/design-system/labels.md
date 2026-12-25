@@ -125,7 +125,8 @@ size smaller, a whole one would cover the icon.
 - Achievement Points (amber, `ap-chip`) and the level (indigo, `xp-level-chip`): each has its colour so nobody mixes them up; the
   facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals. The highlight on the reveal card of the
   last piece (`xpl-highlight`) is part of that celebration, in its indigo.
-- Brands, numbers of pieces and events that lead to a list of puzzles: not drawn yet, they keep their look.
+- Brands and numbers of pieces are places to go on to, a list with thin lines (`_place_links.html.twig`). Events that lead to a list
+  of puzzles are not drawn yet, they keep their look.
 - "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
 - The admin pages, and the pages of an online event with the Results desk (`mng-pill`, `docs/TODO.md`): they keep their look for now.
 - A puzzle on the sheet that asks to borrow it: it has buttons of its own, to move it or take it out.

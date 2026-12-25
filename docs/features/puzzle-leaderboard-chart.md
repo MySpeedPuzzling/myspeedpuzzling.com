@@ -416,7 +416,7 @@ One row = rank · player · time, and **the table never scrolls sideways** (320 
   (`width: 100%; max-width: 0`) and names truncate with an ellipsis. No per-width media queries needed; the
   measured worst case (40-char name, rank 5667, time 181:18:00) fits at 320 px.
 - Every cell is top-aligned on the 28 px avatar line, so rank (black, monospace, no dot), name and time share one line.
-- Player = avatar (photo, else the initial on a tint picked by the last hex digit of the player id; incognito
+- Player = avatar (photo, else the initial on a tint picked by the last hex digit of the player id; hat and glasses
   for a private player) with the **country flag on the avatar's corner** (costs the name no width), skill tier
   icon, name - `_leaderboard_player.html.twig`. Pair/team members stack, one 28 px line each.
 - Under the name (`_leaderboard_time_badges.html.twig`): pair/team page pill, "Solved N×" pill (from 2 attempts),

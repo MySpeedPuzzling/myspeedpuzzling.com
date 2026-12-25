@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { ownIconHtml } from '../own_icon.js';
 
 // Compared like the server does (ManufacturerResolver): spacing and case only - "Cech" is not "Čech"
 const normalizeName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -150,7 +151,7 @@ export default class extends Controller {
     renderBrand(data, escape, item = false) {
         const logo = data.logo
             ? `<img class="multiscan-brand-logo me-2 flex-shrink-0" alt="" loading="lazy" src="${escape(data.logo)}">`
-            : `<span class="multiscan-brand-logo multiscan-brand-logo-empty me-2 flex-shrink-0" aria-hidden="true">${data.created ? '<i class="bi-plus-lg"></i>' : escape((data.text || '?').trim().charAt(0).toUpperCase())}</span>`;
+            : `<span class="multiscan-brand-logo multiscan-brand-logo-empty me-2 flex-shrink-0" aria-hidden="true">${data.created ? ownIconHtml('plus') : escape((data.text || '?').trim().charAt(0).toUpperCase())}</span>`;
         const count = !item && data.count ? `<small class="text-muted ms-auto ps-2 flex-shrink-0">${escape(String(data.count))}</small>` : '';
 
         return `<div class="d-flex align-items-center">${logo}<span class="text-truncate">${escape(data.text)}</span>${count}</div>`;

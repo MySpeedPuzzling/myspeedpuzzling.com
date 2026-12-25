@@ -338,7 +338,7 @@
                 <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.skip'|trans }}
             </button>
             <button type="button" class="btn btn-xs btn-outline-primary ms-auto" data-testid="import-column-include" data-action="data-import-columns#include" data-column-part="folded" aria-controls="column-{{ column.column }}" {% if not column.folded %}hidden{% endif %}>
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.import_it'|trans }}
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'data_import.columns.sheet.import_it'|trans }}
             </button>
         </div>
         <div class="mt-1" data-column-part="open" {% if column.folded %}hidden{% endif %}>

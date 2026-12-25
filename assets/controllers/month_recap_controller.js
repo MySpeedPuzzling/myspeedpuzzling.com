@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
+import { ownIcon } from '../own_icon.js';
 import * as carousel from '../result_picture/carousel.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
@@ -808,7 +809,7 @@ export default class extends Controller {
             node(
                 'div',
                 { class: 'mre-pick' },
-                node('button', { type: 'button', class: 'mre-pick__add', 'aria-label': this.textsValue.photo.add, 'data-action': 'month-recap#chooseFile' }, icon('plus-lg')),
+                node('button', { type: 'button', class: 'mre-pick__add', 'aria-label': this.textsValue.photo.add, 'data-action': 'month-recap#chooseFile' }, ownIcon('plus')),
                 ...this.photos.map(choice),
             ),
             ...(this.covers.length ? [node('h3', { class: 'mre-label' }, this.textsValue.picker.covers), node('div', { class: 'mre-pick' }, ...this.covers.map(choice))] : []),
@@ -1058,7 +1059,7 @@ export default class extends Controller {
                 'div',
                 { class: 'rpe-rail', 'data-action': 'pointerdown->month-recap#lift' },
                 ...set.pages.map((page, i) => node('button', { type: 'button', class: 'rpe-thumb', value: i, 'data-page': true, 'aria-pressed': String(i === current), 'data-action': 'month-recap#pickPage' }, this.thumbnail({ ...set, format: 'post' }, i), texts.pages[page.type])),
-                node('button', { type: 'button', class: 'rpe-thumb', 'data-action': 'month-recap#openAdder' }, node('span', { class: 'rpe-thumb__add' }, icon('plus-lg')), texts.addPage),
+                node('button', { type: 'button', class: 'rpe-thumb', 'data-action': 'month-recap#openAdder' }, node('span', { class: 'rpe-thumb__add' }, ownIcon('plus')), texts.addPage),
             ),
             node('div', { class: 'rpe-tools' }, tool('movePage', '-1', 'arrow-left', texts.earlier), tool('movePage', '1', 'arrow-right', texts.later), tool('removePage', '', 'trash', texts.remove)),
         ];

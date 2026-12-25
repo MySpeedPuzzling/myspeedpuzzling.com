@@ -7,7 +7,7 @@
       - can_edit: true shows "Edit this result"
 #}
 <nav class="rp-next" aria-label="{{ 'result_page.next.label'|trans }}">
-    <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'result_page.next.add'|trans }}</a>
+    <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add') }}">{{ own_icon('plus', 'line', 'bi') }}{{ 'result_page.next.add'|trans }}</a>
     <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: result.puzzleId}) }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'result_page.next.again'|trans }}</a>
     {% if shows_all %}<a class="rp-next__item" href="{{ puzzle_path_from_result(result.puzzleId, result.players is null ? 1 : result.players|length) }}"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'result_page.next.all'|trans }}</a>{% endif %}
     {% if can_edit %}

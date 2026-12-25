@@ -36,7 +36,7 @@
 {{ include('_page_head.html.twig', {
     title: page_title,
     buttons: is_member ? [
-        team.whole ? {label: 'pairs_and_teams.add_time'|trans, icon: ['plusc'], url: path('puzzle_add', {team: team.teamId})} : null,
+        team.whole ? {label: 'pairs_and_teams.add_time'|trans, icon: ['plus'], url: path('puzzle_add', {team: team.teamId})} : null,
         {label: (team.name is null ? 'pairs_and_teams.name_it' : 'pairs_and_teams.rename')|trans, icon: ['edit'], url: path('pairs_and_teams', {show: team.isPair ? 'pairs' : 'teams'})},
         can_pick_puzzle ? {label: 'puzzling_team.pick_puzzle'|trans, icon: ['next'], url: path('puzzle_picker', {solving: team.teamId}), attr: {'data-testid': 'team-pick-puzzle'}} : null,
     ] : [compare|trim is not empty ? {html: compare, label: 'comparison_entry.add'|trans} : null],

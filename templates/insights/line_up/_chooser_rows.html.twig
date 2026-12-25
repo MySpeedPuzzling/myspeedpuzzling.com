@@ -12,7 +12,7 @@
     <li>
         <a class="lu-row lu-row--action" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, people: 1, with: shown_codes, team: shown_team}) }}" data-testid="line-up-choose-people">
             {%- if radio -%}<span class="lu-radio lu-radio--blank" aria-hidden="true"></span>{%- endif -%}
-            <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--add"><i class="bi bi-plus-lg"></i></span></span>
+            <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--add">{{ own_icon('plus', 'line', 'bi') }}</span></span>
             <span class="lu-row__body"><span class="lu-row__name">{{ 'insights.line_up.choose_people'|trans }}</span></span>
             <i class="bi bi-chevron-right lu-row__chevron" aria-hidden="true"></i>
         </a>

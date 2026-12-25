@@ -64,6 +64,19 @@
     margin: -.125em;
 }
 
+// At the top of the page, beside the glyphs that are still there: the plus as large and as high as theirs
+.navbar-tool-icon.own-icon.bi {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+
+    > svg {
+        width: 1.5em;
+        height: 1.5em;
+    }
+}
+
 // First in a line that cuts what does not fit: a little smaller, so its left edge is whole and it stands clear of the word
 // without taking a pixel from the text
 .text-truncate > .own-icon.bi:first-child > svg,

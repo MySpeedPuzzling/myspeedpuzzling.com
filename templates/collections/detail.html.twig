@@ -87,7 +87,7 @@
     {% set buttons = [] %}
     {% set more = null %}
     {% if adds_here|default(false) %}
-        {% set buttons = buttons|merge([{label: 'event_collection.add.title'|trans, icon: ['plusc'], url: path('shared_collection_add', {collectionId: collection.collectionId}), attr: {'data-testid': 'shared-collection-add'}}]) %}
+        {% set buttons = buttons|merge([{label: 'event_collection.add.title'|trans, icon: ['plus'], url: path('shared_collection_add', {collectionId: collection.collectionId}), attr: {'data-testid': 'shared-collection-add'}}]) %}
     {% endif %}
     {% if organization is not null and looks_after %}
         {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal|merge({'data-testid': 'organization-collection-edit'})}]) %}
@@ -103,7 +103,7 @@
             {% set ask_to_borrow %}{{ include('wishlist/_ask_to_borrow_button.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endset %}
             {% set buttons = buttons|merge([{html: ask_to_borrow}]) %}
         {% endif %}
-        {% set buttons = buttons|merge([{label: 'collections.add_puzzle_here.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection&collection=' ~ (collection.collectionId ?? system_collection_id)}]) %}
+        {% set buttons = buttons|merge([{label: 'collections.add_puzzle_here.button'|trans, icon: ['plus'], url: path('puzzle_add') ~ '?mode=collection&collection=' ~ (collection.collectionId ?? system_collection_id)}]) %}
         {% if collection.visibility.value == 'public' %}
             {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
             {% set buttons = buttons|merge([{html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'}]) %}

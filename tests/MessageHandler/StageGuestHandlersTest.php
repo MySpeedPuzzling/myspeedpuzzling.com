@@ -31,12 +31,14 @@ use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
 use SpeedPuzzling\Web\Services\Stage\StageGuestRules;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\SharedAnswersOnTheirOwnCache;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -65,6 +67,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 final class StageGuestHandlersTest extends KernelTestCase
 {
     use LiveVideoTesting;
+    use SharedAnswersOnTheirOwnCache;
 
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -81,6 +84,8 @@ final class StageGuestHandlersTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // Never the people or the board an earlier test of this worker left in the on-disk cache (SharedAnswersOnTheirOwnCache)
+        self::giveSharedAnswersTheirOwnCache();
         $this->bus = self::getContainer()->get(MessageBusInterface::class);
         $this->connection = self::getContainer()->get(Connection::class);
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -251,12 +256,12 @@ final class StageGuestHandlersTest extends KernelTestCase
 
         // Without extra time the round is over for everybody: asked
         $this->connection->executeStatement('UPDATE online_round SET extra_minutes = NULL WHERE round_id = :id', ['id' => self::ROUND]);
-        $this->entityManager->clear();
+        $this->roundWritten();
         $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $this->ask(self::OLIVIA)->id->toString(), self::HOST));
 
         // 5 minutes of extra time: Olivia, not done, keeps going until 12:03
         $this->connection->executeStatement('UPDATE online_round SET extra_minutes = 5 WHERE round_id = :id', ['id' => self::ROUND]);
-        $this->entityManager->clear();
+        $this->roundWritten();
         $this->assertRefused('still_solving', fn () => $this->ask(self::OLIVIA), 'still puzzling in the extra time');
 
         // The extra time over: asked
@@ -632,11 +637,21 @@ final class StageGuestHandlersTest extends KernelTestCase
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:59:00' WHERE id = :id",
             ['id' => self::ROUND],
         );
-        $this->entityManager->clear();
+        $this->roundWritten();
         // The day holds its rounds as read: read it again, as the next request would
         $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
         self::assertNotNull($day);
         $this->day = $day;
+    }
+
+    /**
+     * The round's row written by SQL: the next read sees it, as one more than OnlineBoard::TTL_SECONDS later would - the
+     * test's own cache keeps an answer on the standing clock for good (SharedAnswersOnTheirOwnCache)
+     */
+    private function roundWritten(): void
+    {
+        $this->entityManager->clear();
+        self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
     }
 
     private function advance(string $modifier): void

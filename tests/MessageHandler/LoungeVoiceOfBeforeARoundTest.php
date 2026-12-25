@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\ScheduledStartKind;
+use SpeedPuzzling\Web\Tests\SharedAnswersOnTheirOwnCache;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -58,6 +59,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
 {
+    use SharedAnswersOnTheirOwnCache;
+
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
@@ -74,6 +77,8 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // Never the people or the board an earlier test of this worker left in the on-disk cache (SharedAnswersOnTheirOwnCache)
+        self::giveSharedAnswersTheirOwnCache();
         $this->connection = self::getContainer()->get(Connection::class);
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         /** @var ClockInterface $clock */

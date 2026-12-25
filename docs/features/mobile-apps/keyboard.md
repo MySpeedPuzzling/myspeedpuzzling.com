@@ -340,9 +340,16 @@ variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScri
 too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as a new puzzle" with it - `fit()` added
 `viewport.offsetTop` to client coordinates that already start at the visible part; it asks `visibleClientTop()` now, like
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
-unless the list would be left with less than 160 px. **Still open:** right after picking a brand, a tap
-on the puzzle field often brought no keyboard in the simulator (3 of 4 walks on main, 1 of 4 with this change) - not
-known whether a finger sees it too.
+unless the list would be left with less than 160 px.
+
+**A tap into a field whose list is open (2026-12-25).** It was noted here as "right after picking a brand, a tap on the
+puzzle field often brings no keyboard" - it is no fault of iOS: once a brand is chosen the form opens the puzzle list by
+itself, caret in the field and keyboard up, and Tom Select closes an open list when its field is tapped, the keyboard goes
+with it (the same with a mouse, in Safari and without this script). In both apps such a tap now does nothing
+(`isOpenPickersField()`, the click is stopped before Tom Select hears of it), like Tom Select itself does once something
+is typed. Only the text field: the ×, the arrow, a marked entry, a tap elsewhere and a picker without a text field work as
+before. In phone browsers the tap still closes the list. iOS answers such a tap with its own menu at the caret ("Paste |
+AutoFill"), as in every text field that has the caret already; it can lie over the first row, and the next tap may only close it.
 
 **2026-12-25, the same window in a `<dialog class="modal">`** (My fields, the participants sheet's pickers): the browser
 centres a `<dialog>` that is lower than the page, so the shortened window stood half behind the keyboard (165 px too low,

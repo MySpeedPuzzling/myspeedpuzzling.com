@@ -8,5 +8,5 @@
       - kept (bool): a picker on a Live component: re-renders leave it alone
 #}
 {%- if kept|default(false) %}<div data-live-ignore>{% endif -%}
-<select {{ html_attr({class: 'form-select'}, attributes) }}>{{ options }}</select>
+<select {{ html_attr({class: 'form-select'}, attributes, attributes['data-controller']|default == 'country-select' ? {'data-search-hint': 'forms.search'|trans} : {}) }}>{{ options }}</select>
 {%- if kept|default(false) %}</div>{% endif -%}

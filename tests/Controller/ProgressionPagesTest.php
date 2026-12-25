@@ -192,6 +192,8 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertContains('United Kingdom', $options);
         // The site's type-to-find country picker, with flags
         self::assertSelectorExists('select#holder-country[data-controller="country-select"] option[data-icon="fi fi-gb"]');
+        // The open list hides the chosen country: its search field has a hint instead of nothing
+        self::assertSelectorExists('select#holder-country[data-search-hint="Search"]');
         self::assertSelectorNotExists('select[onchange]');
         // The hero is the viewer's Silver, not the Diamond
         $hero = (string) $crawler->filter('.achievement-hero img.badge-art')->attr('src');

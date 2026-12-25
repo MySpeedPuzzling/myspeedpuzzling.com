@@ -14,16 +14,23 @@
     </p>
 
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-        <div class="btn-group btn-group-sm" role="group" aria-label="Field">
-            <a class="btn {{ field is null ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('admin_box_text_mismatches', {sort: sort.value}) }}">All</a>
-            {% for field_option in fields %}
-                <a class="btn {{ field == field_option ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('admin_box_text_mismatches', {field: field_option.value, sort: sort.value}) }}">{{ field_option.label }}</a>
-            {% endfor %}
-        </div>
-        <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Order">
-            <a class="btn {{ sort.value == 'most_solved' ? 'btn-secondary' : 'btn-outline-secondary' }}" href="{{ path('admin_box_text_mismatches', {field: field ? field.value : null, sort: 'most_solved'}) }}">Most solved first</a>
-            <a class="btn {{ sort.value == 'newest' ? 'btn-secondary' : 'btn-outline-secondary' }}" href="{{ path('admin_box_text_mismatches', {field: field ? field.value : null, sort: 'newest'}) }}">Newest first</a>
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'Field',
+            options: [{label: 'All', selected: field is null, href: path('admin_box_text_mismatches', {sort: sort.value})}]|merge(fields|map(field_option => {
+                label: field_option.label,
+                selected: field == field_option,
+                href: path('admin_box_text_mismatches', {field: field_option.value, sort: sort.value}),
+            })),
+        }, with_context = false) }}
+        {{ include('_seg_switch.html.twig', {
+            label: 'Order',
+            class: 'ms-sm-auto',
+            options: {most_solved: 'Most solved first', newest: 'Newest first'}|map((label, order) => {
+                label: label,
+                selected: sort.value == order,
+                href: path('admin_box_text_mismatches', {field: field ? field.value : null, sort: order}),
+            }),
+        }, with_context = false) }}
     </div>
 
     {% if mismatches is empty %}

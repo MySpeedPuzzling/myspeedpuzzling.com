@@ -1410,6 +1410,17 @@ canvas {
     text-align: start;
 }
 
+// Its second line starts under the words, not under the arrow
+.btn-back {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .4375rem;
+
+    > span {
+        min-width: 0;
+    }
+}
+
 // Privacy policy, terms, data deletion: a written-out URL breaks instead of widening the page on a phone
 .terms-of-service {
     overflow-wrap: break-word;

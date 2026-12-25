@@ -19,7 +19,6 @@
 {%- set wrapper = class ?? 'mb-2' -%}
 <div class="web-back{{ wrapper ? ' ' ~ wrapper }}">
         <a href="{{ url }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;"{% for key, value in attr|default({}) %} {{ key }}="{{ value }}"{% endfor %}>
-            <i class="bi bi-chevron-left me-1" aria-hidden="true"></i> {% if name == '' %}{{ 'page_crumbs.back'|trans }}{% else %}{% if before %}<small class="text-muted">{{ before }}</small> {% endif %}{{ name }}{% if after %} <small class="text-muted">{{ after }}</small>{% endif %}{% endif %}
-
+            <i class="bi bi-chevron-left" aria-hidden="true"></i><span>{% if name == '' %}{{ 'page_crumbs.back'|trans }}{% else %}{% if before %}<small class="text-muted">{{ before }}</small> {% endif %}{{ name }}{% if after %} <small class="text-muted">{{ after }}</small>{% endif %}{% endif %}</span>
         </a>
     </div>

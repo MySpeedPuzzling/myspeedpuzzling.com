@@ -464,7 +464,7 @@
             {% set has_used_at = used_at_lines is not empty or used_at_names is not empty %}
             {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page
                (photos; in the apps the tips and questions too). One line - on a phone it scrolls sideways #}
-            <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet>
+            <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet {{ stimulus_controller('scroll-tabs') }} data-scroll-tabs-target="scroller">
                 <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleInsights" aria-expanded="false" aria-controls="puzzleInsights">
                     {{ own_icon('insights') }}
                     {{ 'player_header.tabs.insights'|trans }}

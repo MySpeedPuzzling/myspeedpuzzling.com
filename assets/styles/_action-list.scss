@@ -71,6 +71,10 @@
         &[aria-current] {
             font-weight: $font-weight-medium;
 
+            small {
+                font-weight: $font-weight-normal;
+            }
+
             .action-list-icon {
                 color: $primary;
             }

@@ -443,6 +443,21 @@ $puzzle-head-gap: .75rem;
         display: none;
     }
 
+    // The edge that hides more fades, as with tabs (scroll_tabs_controller.js)
+    @include media-breakpoint-down(md) {
+        &.can-scroll-end {
+            mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        }
+
+        &.can-scroll-start {
+            mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+        }
+
+        &.can-scroll-start.can-scroll-end {
+            mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+        }
+    }
+
     @include media-breakpoint-up(md) {
         flex-wrap: wrap;
         justify-content: center;

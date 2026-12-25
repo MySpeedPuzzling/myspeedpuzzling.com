@@ -77,6 +77,9 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure?structure=every_round_counts');
         self::assertResponseIsSuccessful();
         self::assertSame('every_round_counts', $crawler->filter('input[name="event_wizard_structure[template]"][checked]')->attr('value'));
+        // Only the chosen way's questions are shown
+        self::assertSelectorNotExists('[data-event-wizard-categories][hidden]');
+        self::assertCount(2, $crawler->filter('[data-event-wizard-stages][hidden], [data-event-wizard-challenges][hidden]'));
         // No first start, no gap: nothing is computed
         self::assertSelectorNotExists('input[name="event_wizard_structure[startTime]"]');
         self::assertSelectorNotExists('input[name="event_wizard_structure[everyMinutes]"]');
@@ -615,6 +618,12 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $this->submitGrid($crawler, [], [$ids[0] => $three], toSolve: [$ids[0] => '4']);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->puzzlesCount($competitionId));
+
+        // "Pick some of them" without how many
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/puzzles');
+        $crawler = $this->submitGrid($crawler, [], [$ids[0] => $three], toSolve: [$ids[0] => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Enter how many puzzles each competitor solves.', $crawler->filter('#round-' . $ids[0])->text());
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/puzzles');
         $this->submitGrid($crawler, [], [$ids[0] => $three], toSolve: [$ids[0] => '2']);

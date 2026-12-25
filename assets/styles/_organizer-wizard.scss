@@ -1019,6 +1019,23 @@ html:has(.wz-bar) {
     }
 }
 
+// 48 dp to touch in the Android app; the bar at the end keeps its own height
+html.platform-android .wz-main--form {
+    .btn:not(.wz-bar > .btn, .btn-sm),
+    .mng-option-label {
+        min-height: 48px;
+    }
+}
+
+// It repeats and holds several puzzles: a card on a phone too, the other groups have only a line there
+.wz-main .field-group.wz-round {
+    @include media-breakpoint-down(md) {
+        @include white-card;
+        margin-top: 1rem;
+        padding: 1rem;
+    }
+}
+
 // The line under a puzzle is the one before the next
 .wz-picker-more {
     border-bottom: 0;
@@ -1030,6 +1047,10 @@ html:has(.wz-bar) {
     margin-right: .5rem;
     font-weight: 400;
     overflow-wrap: anywhere;
+}
+
+.wz-secret > .fold-body {
+    padding-top: .75rem;
 }
 
 .wz-main .wz-secret > .fold-line {

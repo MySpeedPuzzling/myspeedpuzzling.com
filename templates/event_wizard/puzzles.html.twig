@@ -126,7 +126,7 @@
                                     </li>
                                 {% endfor %}
                             </ul>
-                            <a class="link-button link-button--quiet mb-2" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
+                            <a class="link-button link-button--quiet d-inline-block mb-3" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
                         {% endif %}
 
                         {{ slots }}

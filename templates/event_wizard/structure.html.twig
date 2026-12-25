@@ -303,7 +303,7 @@
                     {#- A new round is never guessed into a step: a group, a semifinal or a final is the organiser's call -#}
                     <p class="form-text mb-0" data-event-wizard-steps-not-joined>
                         {{ 'event_wizard_more.schedule.steps_not_joined'|trans }}
-                        <a class="wz-link" href="{{ path('competition_advancement_steps_manage', {competitionId: competition_id}) }}">{{ 'event_wizard_more.schedule.manage_steps'|trans }}</a>
+                        <a class="link-button link-button--quiet" href="{{ path('competition_advancement_steps_manage', {competitionId: competition_id}) }}">{{ 'event_wizard_more.schedule.manage_steps'|trans }}</a>
                     </p>
                 {% endif %}
             </section>

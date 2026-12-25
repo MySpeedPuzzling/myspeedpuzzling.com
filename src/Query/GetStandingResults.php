@@ -427,7 +427,7 @@ SELECT
     r.puzzle_format,
     r.puzzles_to_solve,
     (SELECT COUNT(*) FROM competition_round_puzzle crp WHERE crp.round_id = r.id) AS puzzles_count,
-    (SELECT SUM(p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id) AS pieces_total,
+    (SELECT CASE WHEN bool_and(p.pieces_count > 0) THEN SUM(p.pieces_count) END FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id) AS pieces_total,
     (SELECT json_object_agg(crp.id, p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id) AS pieces_by_round_puzzle,
     CASE WHEN r.puzzle_format = 'pick' AND r.puzzles_to_solve >= 2 THEN (
         SELECT json_object_agg(placed.id, json_build_array(placed.place, placed.label))

@@ -59,6 +59,9 @@ final class OfficialResultsPuzzlesParityTest extends TestCase
             ['items' => [], 'round' => $round, 'result' => ['didNotStart' => true]],
             // K = N, all three
             ['items' => [['roundPuzzleId' => $c, 'done' => true, 'atSeconds' => 50], ['roundPuzzleId' => $b, 'done' => true], ['roundPuzzleId' => $a, 'done' => true, 'atSeconds' => 90]], 'round' => self::round(3, [500, 500, 1000]), 'result' => ['seconds' => 90]],
+            // A puzzle of 0 pieces = its count is not known: any positive number placed on it, no bound for the round
+            ['items' => [['roundPuzzleId' => $a, 'done' => true], ['roundPuzzleId' => $b, 'done' => false, 'piecesPlaced' => 1700]], 'round' => self::round(2, [500, 0]), 'result' => ['piecesPlaced' => 2200]],
+            ['items' => [['roundPuzzleId' => $b, 'done' => false, 'piecesPlaced' => 0]], 'round' => self::round(2, [500, 0]), 'result' => null],
         ];
     }
 
@@ -183,7 +186,7 @@ final class OfficialResultsPuzzlesParityTest extends TestCase
 
     /**
      * @param array{items: mixed, round: array{toSolve: int, puzzles: list<array{roundPuzzleId: string, piecesCount: int}>}, result: null|array<string, int|bool>} $case
-     * @return array{shape: null|string, items: null|string, consistency?: null|string, validate: null|string, total?: int, durations?: list<null|int>, maximum?: int}
+     * @return array{shape: null|string, items: null|string, consistency?: null|string, validate: null|string, total?: int, durations?: list<null|int>, maximum?: null|int}
      */
     private static function server(array $case): array
     {

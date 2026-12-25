@@ -775,10 +775,11 @@ readonly final class RecordRoundResultsHandler
         }
 
         if ($result->piecesPlaced !== null) {
-            // A `pick` round: K × its biggest puzzle − 1 - a record pins the exact sum (rule 6, puzzlesMismatches())
+            // A `pick` round: K × its biggest puzzle − 1 - a record pins the exact sum (rule 6, puzzlesMismatches()); a
+            // puzzle of 0 pieces is one whose count is not known - any number up to the typo bound
             $piecesCount = $format === null ? $round->singlePuzzlePiecesCount() : null;
             $maximum = match (true) {
-                $format !== null => RoundEntryPuzzles::unfinishedMaximum($format['toSolve'], $format['pieces']),
+                $format !== null => RoundEntryPuzzles::unfinishedMaximum($format['toSolve'], $format['pieces']) ?? self::MAX_PIECES_PLACED,
                 $piecesCount !== null => $piecesCount - 1,
                 default => self::MAX_PIECES_PLACED,
             };

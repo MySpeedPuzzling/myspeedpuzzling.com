@@ -69,7 +69,8 @@ LEFT JOIN competition_series cs ON cs.id = c.series_id
 LEFT JOIN LATERAL (
     SELECT
         COUNT(*) AS puzzles_count,
-        CASE WHEN COUNT(*) = 1 THEN MAX(puzzle.pieces_count) END AS pieces_count,
+        -- A puzzle of 0 pieces = its count is not known (results-desk.md "A puzzle of 0 pieces")
+        CASE WHEN COUNT(*) = 1 AND MIN(puzzle.pieces_count) > 0 THEN MAX(puzzle.pieces_count) END AS pieces_count,
         COUNT(*) FILTER (WHERE crp.hide_until_round_starts AND crp.reveal_mode = '%stopwatch%' AND crp.reveal_at IS NULL) AS stopwatch_reveal_left
     FROM competition_round_puzzle crp
     INNER JOIN puzzle ON puzzle.id = crp.puzzle_id

@@ -144,4 +144,26 @@ final class RoundEntryPuzzlesTest extends TestCase
         self::assertSame(1500, RoundEntryPuzzles::roundPiecesBound(2, self::PIECES));
         self::assertSame(2000, RoundEntryPuzzles::roundPiecesBound(3, self::PIECES));
     }
+
+    /**
+     * A puzzle of 0 pieces is one whose count nobody knows (results-desk.md "A puzzle of 0 pieces"): any positive number
+     * of pieces placed on it, and no total or bound is computed with it - never "of 0" or a negative missing.
+     */
+    public function testAPuzzleOfZeroPiecesHasAnUnknownCount(): void
+    {
+        $pieces = [self::A => 500, self::B => 0];
+        $puzzles = RoundEntryPuzzles::fromWire([
+            ['roundPuzzleId' => self::A, 'done' => true],
+            ['roundPuzzleId' => self::B, 'done' => false, 'piecesPlaced' => 1700],
+        ]);
+        self::assertNotNull($puzzles);
+
+        self::assertNull($puzzles->itemsRefusal(2, $pieces));
+        self::assertNull(RoundEntryPuzzles::consistencyRefusal(RoundEntryResult::unfinished(2200), $puzzles, 2, $pieces));
+        self::assertSame(2200, $puzzles->piecesPlaced($pieces));
+        self::assertNull($puzzles->piecesCount($pieces));
+        self::assertNull(RoundEntryPuzzles::unfinishedMaximum(2, $pieces));
+        self::assertNull(RoundEntryPuzzles::roundPiecesBound(1, $pieces));
+        self::assertSame('invalid_pieces_placed', RoundEntryPuzzles::fromWire([['roundPuzzleId' => self::B, 'done' => false, 'piecesPlaced' => 0]])?->itemsRefusal(2, $pieces));
+    }
 }

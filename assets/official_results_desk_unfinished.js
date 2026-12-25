@@ -54,7 +54,8 @@ export function entryPieces(format, roundPieces, record) {
     for (const item of items) {
         const count = piecesOf.get(key(item?.roundPuzzleId));
 
-        if (!Number.isInteger(count)) {
+        // One chosen puzzle of 0 pieces (nobody knows its count) = the entry's pieces are not known either
+        if (!Number.isInteger(count) || count < 1) {
             return null;
         }
 

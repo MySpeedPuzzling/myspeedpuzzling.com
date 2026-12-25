@@ -2080,6 +2080,13 @@ const scenarios = {
         assert.equal(entryPieces(format, null, [{ roundPuzzleId: 'C3', done: false }]), null, 'a puzzle without a piece count');
         assert.equal(entryPieces({ ...format, toSolve: 2 }, null, [{ roundPuzzleId: 'A1', done: true }, { roundPuzzleId: 'B2', done: false }]), 800);
 
+        // A puzzle of 0 pieces = nobody knows its count (results-desk.md "A puzzle of 0 pieces"): any count is placed,
+        // never "of 0" nor a negative missing - alone, and in a pick entry's sum
+        assert.equal(entryPieces(null, 0, null), null);
+        assert.equal(entryPieces({ ...format, toSolve: 2, puzzles: [...format.puzzles, { roundPuzzleId: 'D4', piecesCount: 0 }] }, null, [{ roundPuzzleId: 'A1', done: true }, { roundPuzzleId: 'D4', done: false }]), null);
+        assert.equal(piecesMode(MISSING, 0), PLACED);
+        assert.deepEqual(typedPieces('1700', PLACED, 0), { empty: false, placed: 1700, missing: null, error: false });
+
         // The league's line (LeagueUnfinishedTimes): 21 minutes + 10 s per missing piece - 457 missing = 1:37:10
         const leagues = [{ name: 'Winter Pairs', baseSeconds: 1260, secondsPerPiece: 10 }];
         assert.deepEqual(leagueTimes(leagues, 457), [{ name: 'Winter Pairs', seconds: 5830 }]);

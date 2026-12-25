@@ -103,13 +103,18 @@ readonly final class UnofficialResultRules
     }
 
     /**
-     * The round's pieces - all its puzzles together; null without a puzzle
+     * The round's pieces - all its puzzles together; null without a puzzle or with one whose piece count is not known
+     * (0 pieces)
      */
     public static function piecesOf(CompetitionRound $round): null|int
     {
         $pieces = 0;
 
         foreach ($round->roundPuzzles as $roundPuzzle) {
+            if ($roundPuzzle->puzzle->piecesCount < 1) {
+                return null;
+            }
+
             $pieces += $roundPuzzle->puzzle->piecesCount;
         }
 

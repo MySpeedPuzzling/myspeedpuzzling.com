@@ -102,7 +102,7 @@ SELECT
             'published', r.results_published_at IS NOT NULL,
             'recorded', EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.round_id = r.id AND cpr.result_entered_at IS NOT NULL)
                 OR EXISTS (SELECT 1 FROM competition_team ct WHERE ct.round_id = r.id AND ct.result_entered_at IS NOT NULL),
-            'pieces_total', (SELECT SUM(p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id),
+            'pieces_total', (SELECT CASE WHEN bool_and(p.pieces_count > 0) THEN SUM(p.pieces_count) END FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id),
             'pieces_by_round_puzzle', (SELECT json_object_agg(crp.id, p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = r.id),
             'puzzle_by_round_puzzle', (SELECT json_object_agg(crp.id, crp.puzzle_id) FROM competition_round_puzzle crp WHERE crp.round_id = r.id),
             'puzzles', (

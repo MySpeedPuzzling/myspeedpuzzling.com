@@ -19,8 +19,9 @@ final class UnfinishedPiecesCount
      */
     public static function of(bool $isPick, null|int $toSolve, array $chips, RoundPuzzlesNow $puzzles): null|int
     {
+        // A puzzle of 0 pieces is one whose count nobody knows - the result then reads "N pieces", nothing missing
         if ($isPick === false) {
-            return count($puzzles->slots) === 1 && count($puzzles->puzzles) === 1 ? $puzzles->puzzles[0]->piecesCount : null;
+            return count($puzzles->slots) === 1 && count($puzzles->puzzles) === 1 && $puzzles->puzzles[0]->piecesCount > 0 ? $puzzles->puzzles[0]->piecesCount : null;
         }
 
         if ($toSolve === null || count($chips) !== $toSolve) {
@@ -29,7 +30,7 @@ final class UnfinishedPiecesCount
 
         $pieces = 0;
         foreach ($chips as $chip) {
-            if ($chip->puzzle === null) {
+            if ($chip->puzzle === null || $chip->puzzle->piecesCount < 1) {
                 return null;
             }
 

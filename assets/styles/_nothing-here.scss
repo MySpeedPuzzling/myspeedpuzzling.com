@@ -153,6 +153,47 @@ $nothing-here-frame: $edge;
     margin-top: -.5rem;
 }
 
+// The iPhone app while the keyboard is up (native_keyboard_fields_controller.js): under a search field about 100 px are
+// left above the keyboard's bar. The faint row is a low one there, so the words are in view; they glide back once the
+// keyboard has gone. Never on Android, whose page shrinks by itself
+@media (prefers-reduced-motion: no-preference) {
+    .platform-ios .nothing-here--short {
+        .nothing-here-rows,
+        .nothing-here-rows > div,
+        .nothing-here-rows i,
+        .nothing-here-rows b,
+        .nothing-here-words {
+            transition: max-height .2s ease-out, height .2s ease-out, width .2s ease-out, padding .2s ease-out, margin .2s ease-out;
+        }
+    }
+}
+
+html.native-keyboard-up .nothing-here--short {
+    .nothing-here-rows {
+        max-height: 36px;
+        mask-image: linear-gradient(#000 60%, transparent);
+
+        > div {
+            padding: .125rem 0;
+        }
+
+        i {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+        }
+
+        b {
+            height: 6px;
+            margin: .3rem 0;
+        }
+    }
+
+    .nothing-here-words {
+        margin-top: .125rem;
+    }
+}
+
 @include media-breakpoint-up(sm) {
     .nothing-here-button {
         width: fit-content;

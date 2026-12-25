@@ -67,6 +67,11 @@
             background: $white;
             box-shadow: inset -1px 0 0 $border-color;
         }
+
+        // The ticked row's tint over its own white: nothing may show through it
+        .my-data-selected > .my-data-puzzle {
+            background-image: linear-gradient(rgba($primary, .08), rgba($primary, .08));
+        }
     }
 
     .my-data-puzzle {

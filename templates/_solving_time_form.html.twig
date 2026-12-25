@@ -316,7 +316,7 @@
                                             data-time-form-autocomplete-target="newPuzzleExtra"
                                             data-optional-rows-target="add"
                                             data-action="optional-rows#add">
-                                        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'puzzle_names.add_name_in_another_language'|trans -}}
+                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'puzzle_names.add_name_in_another_language'|trans -}}
                                     </button>
                                 </div>
                                 {{ form_widget(solving_time_form.puzzle, {'attr': puzzle_attr|merge({'aria-describedby': solving_time_form.puzzle.vars.id ~ (puzzle_wrong ? '_error1' : '_help')})|merge(puzzle_wrong ? {'aria-invalid': 'true'} : {})}) }}

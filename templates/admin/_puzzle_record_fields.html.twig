@@ -39,7 +39,7 @@
                 {% set first_code = field.widget.children|first %}
                 <div class="d-flex flex-wrap align-items-baseline gap-3">
                     <label class="form-label fw-semibold mb-0" {% if first_code %}for="{{ first_code.vars.id }}"{% endif %}>{{ field.label }}</label>
-                    <button type="button" class="link-button link-button--quiet label-row__link mb-0" data-optional-rows-target="add" data-action="optional-rows#add"><i class="bi bi-plus-lg" aria-hidden="true"></i> another</button>
+                    <button type="button" class="link-button link-button--quiet label-row__link mb-0" data-optional-rows-target="add" data-action="optional-rows#add"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>another</button>
                 </div>
             {% else %}
                 <label class="form-label fw-semibold mb-0" for="{{ field.widget.vars.id }}">{{ field.label }}</label>

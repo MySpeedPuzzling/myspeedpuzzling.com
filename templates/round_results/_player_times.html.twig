@@ -31,12 +31,16 @@
                 {%- if unfinished -%}
                     {%- if result.finishedLaterSeconds is not null %}<span class="times-fact">{{ 'round_results.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>{% endif -%}
                     {%- if result.placedInSeconds is not null -%}
-                        <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.placedInSeconds, people: result.players|length, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>
                         {%- if result.finishedLaterSeconds is null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: puzzle.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>{% endif -%}
+                        <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.placedInSeconds, people: result.players|length, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>
                     {%- endif -%}
                 {%- endif -%}
                 {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days -#}
                 {%- if event.isOnline and result.finishedAt is not null %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision) }}</time>{% endif -%}
+            {%- endset -%}
+            {#- As in the official results (official_results/_result.html.twig): the words are left to screen readers in a narrow list -#}
+            {%- set pieces -%}
+                {%- if unfinished %}<span class="times-pieces-words">{{ 'round_results.pieces_placed'|trans({'%placed%': result.piecesPlaced, '%total%': puzzle.piecesCount}) }}</span><span class="times-pieces-short" aria-hidden="true">{{ result.piecesPlaced }} / {{ puzzle.piecesCount }}</span>{% endif -%}
             {%- endset -%}
             {%- set actions -%}
                 {%- if unclaimed is not empty %}{{ include('event_result_claim/_claim_button.html.twig', {time_id: result.timeId, players: result.players, competition_id: event.id}) }}{% endif -%}
@@ -54,7 +58,7 @@
                 actions: actions,
                 gap: result.gap,
                 unfinished: unfinished,
-                value: unfinished ? 'round_results.pieces_placed'|trans({'%placed%': result.piecesPlaced, '%total%': puzzle.piecesCount}) : result.seconds|puzzlingTime,
+                value: unfinished ? pieces : result.seconds|puzzlingTime,
             }, with_context = false) }}
         {% endfor %}
         </tbody>

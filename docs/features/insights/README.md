@@ -129,7 +129,7 @@ Display: everything new behind INSIGHTS_PUBLIC (admins always)
 ## 6. Principles (carry into every phase)
 
 - **You against yourself first.** Every split is your time ÷ puzzle median, divided by your form at that moment. That removes puzzle difficulty and improvement.
-- **Every section answers one question** in the player's words, with a one-sentence takeaway above the chart; question chips jump to sections.
+- **Every section answers one question** in the player's words, with a one-sentence takeaway above the chart; the questions (one line that opens) jump to sections.
 - **Show how sure we are.** Ranges, sample sizes, "not sure yet". Nothing is a weak spot on fewer than ~10 results; small samples are shrunk toward your usual (n/(n+8)); strength / weak spot only when the whole range is beyond ±1.5 %.
 - **Every chart drills down** to the results behind it.
 - **Turn insight into a next step**: re-solve this, try this from your shelf, mark these first tries; links into the Puzzle Picker and puzzle pages.

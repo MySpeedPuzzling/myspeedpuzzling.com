@@ -104,9 +104,20 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertSame('/en/insights/rating', $page->filter('turbo-frame[data-testid="insights-frame-rating"]')->attr('src'));
         self::assertSame('/en/insights/re-solve?pieces=500', $page->filter('turbo-frame[data-testid="insights-frame-resolve"]')->attr('src'));
 
-        // The placeholders carry the chips' anchors, no section test id of the first response
+        // The placeholders carry the questions' anchors, no section test id of the first response
         self::assertCount(1, $page->filter('[data-testid="insights-findings"] turbo-frame[data-testid="insights-frame-top"]'), 'in the findings grid');
         self::assertCount(1, $page->filter('[data-testid="insights-tile-rating"]'), 'the rating tile is in the first response');
+
+        // The questions are one closed line with their number, every one leads to a part of the page
+        $questions = $page->filter('[data-testid="insights-questions"]');
+        self::assertFolds([''], $questions);
+        $targets = $questions->filter('.fold-body a')->each(static fn (Crawler $question): string => (string) $question->attr('href'));
+        self::assertSame((string) count($targets), $questions->filter('.fold-count')->text());
+        self::assertCount(0, $questions->filter('.fold-body .own-icon'), 'no lock for a member');
+
+        foreach ($targets as $target) {
+            self::assertCount(1, $page->filter($target), $target);
+        }
 
         foreach (['rating', 'forecast', 'try-next', 'resolve', 'pairs', 'improvement'] as $anchor) {
             self::assertCount(1, $page->filter('#insights-' . $anchor), $anchor);
@@ -239,6 +250,11 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertStringNotContainsString('insights-improvement-jumps', $html);
         self::assertStringNotContainsString('Insights Puzzle', $html, 'no puzzle of a suggestion');
         self::assertStringNotContainsString('insights-shelf-picks', $html);
+
+        // A question whose answer is for members says so, before anybody jumps there
+        $questions = $browser->request('GET', '/en/insights')->filter('[data-testid="insights-questions"] .fold-body a');
+        self::assertCount(15, $questions);
+        self::assertCount(8, $questions->reduce(static fn (Crawler $question): bool => $question->filter('.own-icon')->count() === 1 && str_ends_with($question->text(), '(members only)')));
 
         // The top row: both cards locked, with their counts; the rating tile locked
         $top = $this->frame($browser, '/en/insights/top-findings');

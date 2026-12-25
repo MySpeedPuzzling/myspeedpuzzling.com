@@ -10,6 +10,7 @@ readonly final class TransactionRatingView
 {
     public function __construct(
         public string $ratingId,
+        public string $reviewerId,
         public string $reviewerName,
         public string $reviewerCode,
         public null|string $reviewerAvatar,

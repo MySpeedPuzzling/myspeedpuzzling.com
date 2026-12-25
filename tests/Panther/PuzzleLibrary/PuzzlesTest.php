@@ -74,7 +74,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // Assert wishlist badge appears
         self::assertSelectorExists($badgesSelector . ' [data-status="wishlist"]');
@@ -90,7 +90,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // Assert wishlist badge removed
         self::assertSelectorNotExists($badgesSelector . ' [data-status="wishlist"]');
@@ -149,7 +149,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert collection badge still there
         self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
@@ -162,13 +162,11 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $newRemoveButtons = $client->getCrawler()->filter($dropdownActionsSelector . ' form[action*="collections"][action*="remove"]')->count();
         self::assertGreaterThan($initialRemoveButtons, $newRemoveButtons, 'Should have more remove buttons after adding to collection');
 
-        // Remove from one collection
-        $client->getCrawler()
-            ->filter($dropdownActionsSelector . ' form[action*="collections"][action*="remove"] button')
-            ->first()
-            ->click();
-
-        usleep(1500000);
+        // Remove from one collection: one remove button less afterwards
+        self::clickMenuItem($client, $dropdownActionsSelector . ' form[action*="collections"][action*="remove"] button');
+        self::acceptQuestion($client);
+        self::waitForDoneMessage($client);
+        self::assertCount($newRemoveButtons - 1, $client->getCrawler()->filter($dropdownActionsSelector . ' form[action*="collections"][action*="remove"]'));
 
         // Assert collection badge still there (still in other collections)
         self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
@@ -230,7 +228,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert borrowed badge appears
         self::assertSelectorExists($badgesSelector . ' [data-status="borrowed"]');
@@ -261,7 +259,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert borrowed badge removed
         self::assertSelectorNotExists($badgesSelector . ' [data-status="borrowed"]');
@@ -320,7 +318,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert lent badge appears
         $crawler = $client->getCrawler();
@@ -337,7 +335,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert lent badge removed
         $crawler = $client->getCrawler();
@@ -410,7 +408,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert "For Sale" badge appears
         self::assertSelectorExists($badgesSelector . ' [data-status="for-sale"]');
@@ -420,12 +418,9 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
-        $client->getCrawler()
-            ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="sell-swap"][action*="remove"] button')
-            ->first()
-            ->click();
-
-        usleep(1500000);
+        self::clickMenuItem($client, $puzzleCardSelector . ' .dropdown-menu form[action*="sell-swap"][action*="remove"] button');
+        self::acceptQuestion($client);
+        self::waitForDoneMessage($client);
 
         // Assert badge removed
         self::assertSelectorNotExists($badgesSelector . ' [data-status="for-sale"]');
@@ -485,7 +480,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Assert collection badge still there
         self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
@@ -499,12 +494,9 @@ final class PuzzlesTest extends AbstractPantherTestCase
         self::assertCount(2, $removeButtons, 'Should have 2 remove buttons after adding to second collection');
 
         // Click one "Remove from collection" button
-        $client->getCrawler()
-            ->filter($dropdownActionsSelector . ' form[action*="collections"][action*="remove"] button')
-            ->first()
-            ->click();
-
-        usleep(1500000);
+        self::clickMenuItem($client, $dropdownActionsSelector . ' form[action*="collections"][action*="remove"] button');
+        self::acceptQuestion($client);
+        self::waitForDoneMessage($client);
 
         // Assert collection badge still there
         self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');

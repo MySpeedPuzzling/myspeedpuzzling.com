@@ -3211,6 +3211,10 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
       SystemCollection failure was a **real bug**: "Borrow from player" on a collection page answered 500 after
       saving the borrow (stream rendered without the card) - fixed, `BorrowPuzzleControllerTest`. PuzzlesTest raced
       the debounced Live search (`searchPuzzles()` waits for the whole query's render).
+- [x] Panther suite red again (6 of 65, found and fixed 2026-12-25, 65/65 green, test drift only): four removals now
+      ask first (`acceptQuestion()`, `clickMenuItem()`), two tests looked for style classes that are gone. The fixed
+      waits of 1.5-2 s, too short on a busy Mac, are conditions now (`waitForDoneMessage()`). How to run it in a
+      worktree: `docs/worktrees.md` "Panther tests".
 
 ## Player header (#224)
 

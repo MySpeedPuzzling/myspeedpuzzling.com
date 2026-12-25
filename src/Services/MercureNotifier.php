@@ -102,6 +102,8 @@ final class MercureNotifier implements ResetInterface
             sentAt: $chatMessage->sentAt,
             readAt: null,
             isOwnMessage: false,
+            senderCode: $chatMessage->sender->code,
+            senderCountry: $chatMessage->sender->country,
         );
 
         $html = $this->twig->render('messaging/_new_message_stream.html.twig', [

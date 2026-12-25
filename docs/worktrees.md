@@ -93,6 +93,29 @@ mode), needs a router script to serve `/build` and always reads as `unhealthy`. 
 2 workers instead of 4 (default since 2026-12-24), three signed-in pages with their frames, median of 6 loads, two
 rounds on a busy Mac: 660 MB instead of 730 MB after the pages, all of a page there in 0.7-1.1 s instead of 0.7-0.9 s.
 
+## Panther tests: a real browser
+
+`tests/Panther` runs neither on CI nor in `checks`: only when asked. In a worktree it needs a server in the **test**
+environment and a Chrome of its own (the compose services `web-test` and `chrome` serve the main checkout's code). `<slug>`
+and the test database are what `bin/worktree status` prints; the server's name has `-` where the slug has `_`:
+
+```bash
+# .env.test.local (not in git), once:  PANTHER_SELENIUM_HOST=http://wt-<slug>-chrome:4444
+#                                      PANTHER_EXTERNAL_BASE_URI=http://wt-<slug>-serve:8080
+bin/worktree phpunit tests/DatabaseClockCoverageTest.php        # any test: makes the test database and its template
+docker run -d --rm --name wt-<slug>-chrome --network speedpuzzlingcz_default --shm-size=2g --cpus=3 --memory=3g \
+    -e SE_NODE_MAX_SESSIONS=4 seleniarm/standalone-chromium:latest
+APP_ENV=test bin/worktree serve -e FRANKENPHP_WORKER= --database sp_<slug>_test
+bin/worktree phpunit tests/Panther --testdox                    # 65 tests, 5-9 minutes; or one file
+bin/worktree serve stop && docker rm -f -v wt-<slug>-chrome
+```
+
+- **`FRANKENPHP_WORKER=` (empty) is needed**: every test has its own database, whose address the server reads anew with
+  each request (`var/panther_db_url.txt`, `public/index.php`); a worker would keep the first one.
+- The page's scripts and styles are the worktree's `public/build`, else the main checkout's: build your own when they differ.
+- Pictures of failed tests are in `var/error-screenshots/`, the server's errors in `var/log/test.log`. "Database
+  speedpuzzling_panther_… does not exist" there is a page's late request after its test had ended.
+
 ## Measured (2026-12-08, PHPStan 2.3.7, 4 CPUs, VM under load)
 
 | PHPStan run | Time |

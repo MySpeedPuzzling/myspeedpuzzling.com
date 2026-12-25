@@ -23,6 +23,9 @@ readonly final class MessageView
         public null|string $puzzleId = null,
         // To show: null while only the picture is a secret, too
         public null|ChatPuzzle $puzzle = null,
+        // For the picture of who wrote it: first letter and flag
+        public null|string $senderCode = null,
+        public null|string $senderCountry = null,
     ) {
     }
 }

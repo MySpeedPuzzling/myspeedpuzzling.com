@@ -3,7 +3,7 @@
         <div class="card-body">
             <div class="d-flex align-items-start">
                 <div class="me-3 flex-shrink-0 d-none d-sm-block">
-                    {{ include('messaging/_avatar.html.twig', {avatar: conversation.otherPlayerAvatar, size: 48}) }}
+                    {{ include('messaging/_avatar.html.twig', {player_id: conversation.otherPlayerId, name: conversation.otherPlayerName, avatar: conversation.otherPlayerAvatar, country: conversation.otherPlayerCountry}, with_context = false) }}
                 </div>
 
                 <div class="flex-grow-1 min-width-0">

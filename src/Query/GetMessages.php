@@ -57,7 +57,9 @@ SELECT * FROM (
         cm.id AS message_id,
         cm.sender_id,
         p.name AS sender_name,
+        p.code AS sender_code,
         p.avatar AS sender_avatar,
+        p.country AS sender_country,
         cm.content,
         cm.sent_at,
         cm.read_at,
@@ -107,7 +109,9 @@ SQL;
              *     message_id: string,
              *     sender_id: null|string,
              *     sender_name: null|string,
+             *     sender_code: null|string,
              *     sender_avatar: null|string,
+             *     sender_country: null|string,
              *     content: string,
              *     sent_at: string,
              *     read_at: null|string,
@@ -165,6 +169,8 @@ SQL;
                         $row['listing_currency'],
                     ),
                 ) : null,
+                senderCode: $row['sender_code'],
+                senderCountry: $row['sender_country'],
             );
         }, $data);
 

@@ -1,0 +1,117 @@
+# Why: messages, empty places, loading and what is locked
+
+Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
+there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#components).
+
+## What the site tells you
+
+### Messages after you did something (`msg`, 23 December, live)
+
+- **What:** short, dark, at the bottom, one button at most. "The Message Rule".
+- **The problem:** thirteen looks, some gone after three seconds, white words on light green.
+- **Why this one:** ours: easy to read on any page; the feed had it already and Android does it too.
+- **Turned down:** a white card at the bottom (easy to miss on a white page); from the top (covers the title, far from the
+  thumb).
+- **Use something else when:** it must be read (money, the account): a notice on the page. Where the thing itself is on the
+  screen: a line beside it.
+
+### A message and what opens after it (26 December, being built)
+
+- **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands
+  still.
+- **The problem:** the message lay over an open menu, and on a phone over the buttons of a window.
+- **Why this one:** ours: what somebody just opened is what they want now, and the Undo is not lost.
+- **Turned down:** the message moves aside: a phone has no room for it, and an Undo that moves is missed by the finger.
+
+### Notices on a page (`note`, `dnote`, 23 December, live)
+
+- **What:** a white card with a coloured icon, light grey inside a form; only one above the content. "The One Notice Rule".
+- **The problem:** seven colours, nearly everything looked like a warning, and three boxes pushed the list down.
+- **Why this one:** ours: calm and still easy to see, dark words, the icon says the kind. On a computer the button stands at
+  the right: the least height, always the same place.
+- **Turned down:** a soft colour behind it (seen first, but four colours are back); a line without a box (something important
+  is easy to miss).
+
+### The site's line in a conversation (`smc`, 25 December, live)
+
+- **What:** a white card with the puzzle, its buttons right below.
+- **The problem:** a yellow box that looked like a warning, for good news.
+- **Why this one:** reason not recorded. The lab said for it: you see which puzzle it is about; against it: it is taller than
+  any message. We had suggested a quiet line with an icon, as chat apps have.
+
+### Labels (`labels`, 23 December, live)
+
+- **What:** a thin grey line for a fact, coral for you, solid coral for new. [labels.md](../labels.md)
+- **The problem:** about ten colours, and the same colour meant different things.
+- **Why this one:** ours: easy to read, and what is about you stands out. **Cost:** "Reserved" or "Declined" do not shout,
+  you have to read them.
+- **Turned down:** icon and word without a box ("Draft" is easy to miss, several look like a sentence); soft colours (four to
+  learn, and beside "1st try" and Unboxed a row is colourful again).
+
+## When there is nothing, or not yet
+
+### Nothing here yet (`none`, 23 December, live)
+
+- **What:** a faint drawing of the rows that will be here, one sentence, one button. "The Nothing Here Rule".
+- **The problem:** some 35 ways to say it, mostly with nothing to tap, and a yellow warning after a search.
+- **Why this one:** reason not recorded. The lab said for it: nice for somebody new, it shows how the list will look. Against
+  it: it can look like loading, and after a filter it promises what isn't there. So the frames are dashed and stand still,
+  and after a filter there is one row only.
+- **Turned down:** a short white card (ours); in the middle with a big icon (the most room, and the button can end up under
+  the keyboard).
+
+### A page that says one thing (`one`, `done`, 23 December, live)
+
+- **What:** no card, a big thin icon, one sentence, one button, in the middle. "The One Thing Page Rule".
+- **Why this one:** reason not recorded. The lab said for it: even simpler, and on a phone it looks like a page of the app;
+  against it: a bit lost on a big screen.
+- **Turned down:** a white card (ours: tidy, the family of the notices); with the mascot (the friendliest, but he runs and
+  smiles also when you delete your account).
+
+### While something loads (`load`, 23 December, live)
+
+- **What:** nothing for a second, then grey shapes in the real places, after ten seconds "Try again". "The Loading Rule".
+- **Why this one:** ours: most things are there within a second and a flash only makes the site feel slower; the shapes say
+  what is coming, and nothing jumps.
+- **Turned down:** a small circle (says nothing about what comes); a thin line on top (an empty page under it looks broken).
+
+### Progress (`prog`, 23 December, live)
+
+- **What:** one thicker bar with its number, coral for you, grey for the rest; steps are numbers.
+  [progress.md](../progress.md)
+- **Why this one:** ours: a bar alone is a guess. "Full" is a word, not a colour.
+- **Turned down:** a ring (long numbers don't fit, two rings are hard to compare); small blocks (playful, but two near
+  numbers look the same).
+
+## What is locked, and who is hidden
+
+### For members only (`lock`, 23 December, live)
+
+- **What:** a blurred, made-up picture, the words and one button below. "The Glass Rule".
+- **The problem:** at least eight looks, most said only that it is for members and not what it is.
+- **Why this one:** Jan: behind it are only made-up things, never real data. Ours: the picture shows there is something nice,
+  the words say what.
+- **Turned down:** words on the picture (says less); one line (nobody gets curious).
+- **Use something else when:** the place is small: a lock and "Members". Or a person's own true number in plain words can
+  invite: the teaser on Insights, which Jan likes and which stays, and the quiet lines with a padlock on Statistics and
+  Compare.
+
+### Lending and selling without a membership (`lcs`, 25 December, live)
+
+- **What:** the same glass. **Why this one:** ours: a padlock says no, but not what you would get. Giving back, passing on
+  and closing old offers stay free: nobody is locked out of something they started.
+
+### The free trial (`smc`, 25 December, live)
+
+- **What:** its offer keeps the light coral ground, the one at the end of the page is a white card.
+- **Why this one:** ours: the first is the one thing on that page that should catch the eye; the second was the only dark box
+  on the site.
+
+### A private player in messages (`hname`, 25 December, live)
+
+- **What:** "Private player" until they answer. **Why this one:** ours: the conversation showed the name before they said
+  yes. Their answer shows who they are.
+
+### Difficulty for people without a membership (23 December, live)
+
+- **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.

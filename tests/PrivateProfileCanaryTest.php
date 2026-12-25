@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -3448,13 +3449,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
     /**
      * Galleries G3 (§4.3 "Block from content"): a stranger who blocked her (from a gallery she shared by link - she has
      * no profile they could block her from) sees her on their blocklist as a masked row - "Hidden Puzzler" and her code,
-     * never her name or picture - like every masked row of the site
+     * never her name, picture or flag - like every masked row of the site
      */
     public function testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer(): void
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg', country = 'is' WHERE id = :id", ['id' => self::OWNER]);
         $connection->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_random_uuid(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['blocker' => self::STRANGERS['member'], 'blocked' => self::OWNER],
@@ -3464,6 +3465,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $content = $this->get($browser, '/en/blocked-users');
         self::assertStringContainsString('data-testid="blocked-player-masked"', $content, 'No canary: no masked row');
         self::assertStringContainsString('Hidden Puzzler', $content);
+        $list = (new Crawler($content))->filter('main .list-group');
+        self::assertCount(1, $list->filter('.lb-avatar-private'), 'Her row has the hat');
+        self::assertStringNotContainsString('fi-is', $list->html());
 
         // The settings only count the blocks
         foreach (['/en/blocked-users', '/en/settings/privacy'] as $url) {
@@ -3576,6 +3580,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
                 if ($isFriend) {
                     self::assertStringContainsString(self::OWNER_NAME, $html, "No canary: {$url} - the friend sees her");
+                    self::assertStringContainsString('jane-avatar', $html, "No canary: {$url} - her picture");
+                    self::assertStringContainsString('fi-is', $html, "No canary: {$url} - her flag");
                     self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $html, $url);
                     continue;
                 }
@@ -3583,6 +3589,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertCount(1, $row->filter('[data-testid="' . $page . '-sharing-masked"]'), "{$url} for {$chooser}");
                 self::assertStringContainsString('Hidden Puzzler', $html, $url);
                 self::assertStringContainsString('#PLAYER2', $html, $url);
+                self::assertCount(1, $row->filter('.lb-avatar-private'), "{$url}: the hat");
                 self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$url} names her for {$chooser}");
                 self::assertStringNotContainsString('jane-avatar', $html, $url);
                 self::assertStringNotContainsString('fi-is', $html, $url);
@@ -3650,6 +3657,36 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $named = $this->get($browser, '/en/who-can-see-my-profile');
             self::assertStringContainsString(self::OWNER_NAME, $named, "No canary: {$member} on her list");
             self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $named);
+        }
+    }
+
+    /**
+     * Feature requests name their author, also a private one (docs/features/private-profile-allow-list.md "Left as is") - but
+     * the flag that stands for a missing photo would tell her country: strangers get her first letter, her friend the flag
+     */
+    public function testAFeatureRequestShowsHerCountryToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET avatar = NULL, country = 'is' WHERE id = :id", ['id' => self::OWNER]);
+        $connection->executeStatement('UPDATE feature_request SET author_id = :id', ['id' => self::OWNER]);
+        $connection->executeStatement('UPDATE feature_request_comment SET author_id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewer) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/feature-requests', '/en/feature-requests/' . FeatureRequestFixture::FEATURE_REQUEST_POPULAR] as $url) {
+                $page = (new Crawler($this->get($browser, $url)))->filter('main');
+                self::assertStringContainsString(self::OWNER_NAME, $page->text(), 'No canary: ' . $url);
+                $isFriend = $viewer === self::FRIEND;
+                self::assertSame($isFriend, $page->filter('.lb-avatar .fi-is')->count() > 1, "{$url} for " . ($viewer ?? 'a guest'));
+                self::assertSame($isFriend, $page->filter('.lb-avatar-initial')->count() === 0, "{$url} for " . ($viewer ?? 'a guest'));
+            }
         }
     }
 

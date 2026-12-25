@@ -9,12 +9,14 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\FeatureRequestNotFound;
 use SpeedPuzzling\Web\Results\FeatureRequestDetail;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 readonly final class GetFeatureRequestDetail
 {
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -27,6 +29,8 @@ readonly final class GetFeatureRequestDetail
             throw new FeatureRequestNotFound();
         }
 
+        // The author is named, they wrote in public - the country of a private profile stays theirs
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
 
         $query = <<<SQL
@@ -43,7 +47,7 @@ SELECT
     p.id AS author_id,
     COALESCE(p.name, '#' || UPPER(p.code)) AS author_name,
     p.avatar AS author_avatar,
-    p.country AS author_country
+    CASE WHEN {$isPrivate} THEN NULL ELSE p.country END AS author_country
 FROM feature_request fr
 JOIN player p ON fr.author_id = p.id
 WHERE fr.id = :featureRequestId

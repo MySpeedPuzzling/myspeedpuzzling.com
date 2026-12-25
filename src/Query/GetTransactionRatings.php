@@ -33,6 +33,7 @@ readonly final class GetTransactionRatings
         $query = <<<SQL
 SELECT
     tr.id AS rating_id,
+    reviewer.id AS reviewer_id,
     reviewer.name AS reviewer_name,
     reviewer.code AS reviewer_code,
     reviewer.avatar AS reviewer_avatar,
@@ -70,6 +71,7 @@ SQL;
         return array_map(static function (array $row): TransactionRatingView {
             /** @var array{
              *     rating_id: string,
+             *     reviewer_id: string,
              *     reviewer_name: null|string,
              *     reviewer_code: string,
              *     reviewer_avatar: null|string,
@@ -89,6 +91,7 @@ SQL;
 
             return new TransactionRatingView(
                 ratingId: $row['rating_id'],
+                reviewerId: $row['reviewer_id'],
                 reviewerName: PlayerDisplayName::of($row['reviewer_name'], $row['reviewer_code']),
                 reviewerCode: $row['reviewer_code'],
                 reviewerAvatar: $row['reviewer_avatar'],

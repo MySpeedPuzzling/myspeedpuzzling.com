@@ -113,9 +113,9 @@ loading_place:
 "fastest_time": "Nejrychlejší:"
 "average_time": "Průměrný:"
 "median_time": "Medián:"
-"only_favorite_players_filter": "Pouze oblíbení hráči"
-"only_my_pairs_filter": "Pouze moje dvojice"
-"only_my_teams_filter": "Pouze moje týmy"
+"only_favorite_players_filter": "Oblíbení hráči"
+"only_my_pairs_filter": "Moje dvojice"
+"only_my_teams_filter": "Moje týmy"
 "filtered_out_puzzlers_count_info": "Schováno <strong>%count% puzzlerů</strong> bez infa o 1. pokusu."
 "my_time": "Můj čas:"
 "puzzle_solved_count": "Počet složení:"
@@ -133,7 +133,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "back_to_top": "Zpět nahoru"
 "loading": "Načítám"
-"all_pieces": "Vše"
 
 pieces_filter:
     label: "Dílky"
@@ -1230,7 +1229,6 @@ competition_referees:
   "add_to_favorites": "Přidat do oblíbených"
   "remove_from_favorites": "Odebrat z oblíbených"
   "not_filled": "Nevyplněno"
-  "avatar": "Avatar"
   "about_me": "O mně"
   "location": "Lokace"
   "nationality": "Národnost"
@@ -2597,6 +2595,7 @@ badges:
   "title": "WJPC 2024"
   "connected_participants": "Propojení účastníci"
   "not_connected_participants": "Účastníci"
+  "not_connected": "Nepropojení"
   order_note: "Řazeno podle průměrného času na 500 dílků sólo za poslední 3 měsíce."
   average: "Průměr"
   best: "Nejlepší %time%"
@@ -3860,7 +3859,6 @@ recap_progress:
   remove_confirm: "Odebrat z %collection%? Tvůj komentář, počet kusů i fotky tvého kusu tam zmizí s ním."
   remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
-  "confirm_remove": "Opravdu chceš odebrat toto puzzle ze sbírky?"
   "items_count": "%count% puzzle|%count% puzzle|%count% puzzlí"
   "added_on": "Přidáno %date%"
   "back_to_library": "Knihovna puzzlí"
@@ -3959,7 +3957,6 @@ recap_progress:
     "grey": "Šedá"
 "unsolved_puzzles":
   "description": "Puzzle ve tvé sbírce, která ještě nemáš složená"
-  "description_other": "Puzzle, které %name% vlastní, ale ještě nesložil/a"
   "edit":
     "meta":
       "title": "Upravit viditelnost nesložených puzzlí"
@@ -4078,7 +4075,6 @@ recap_progress:
   "title_other": "Seznam přání hráče %name%"
   "name": "Seznam přání"
   "description": "Puzzle, která chceš získat"
-  "description_other": "Puzzle, která %name% chce získat"
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -4112,7 +4108,6 @@ recap_progress:
   "title": "Seznam k prodeji/výměně"
   "title_other": "Seznam k prodeji/výměně hráče %name%"
   "name": "Seznam k prodeji/výměně"
-  "description_other": "Puzzle, která %name% prodává nebo vyměňuje"
   "add":
     "title": "Přidat na seznam k prodeji/výměně"
     "button": "Přidat na seznam k prodeji/výměně"
@@ -4241,7 +4236,6 @@ recap_progress:
   "title": "Složené puzzle"
   "title_other": "Složené puzzle uživatele %name%"
   "description": "Všechna puzzle, která máš složená"
-  "description_other": "Všechny puzzle, které dokončil(a) %name%"
   "private": "Tento seznam složených puzzlí je soukromý"
   "edit":
     "meta":
@@ -4621,6 +4615,7 @@ recap_progress:
   "sold": "Prodáno"
   "sold_to": "Prodáno"
   "stars_label": "Hodnocení"
+  "star_count": "1 hvězdička|%count% hvězdičky|%count% hvězdiček"
   "submit_button": "Odeslat hodnocení"
   "swapped": "Vyměněno"
   "swapped_with": "Vyměněno s"
@@ -11017,7 +11012,7 @@ puzzle_selection:
     wishlist:
         remove:
             title: "Odebrat 1 puzzle ze seznamu přání?|Odebrat %count% puzzle ze seznamu přání?|Odebrat %count% puzzle ze seznamu přání?"
-            message: "Odejdou jen ze seznamu přání."
+            message: "Odejde jen ze seznamu přání.|Odejdou jen ze seznamu přání.|Odejdou jen ze seznamu přání."
             submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzle"
             done: "1 puzzle odebráno ze seznamu přání.|%count% puzzle odebrána ze seznamu přání.|%count% puzzle odebráno ze seznamu přání."
     sell_swap:

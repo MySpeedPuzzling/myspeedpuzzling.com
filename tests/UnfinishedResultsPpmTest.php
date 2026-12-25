@@ -94,7 +94,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::PPM));
-        self::assertStringContainsString('3.94', $content);
+        self::assertStringContainsString('>3.9 PPM<', $content);
     }
 
     public function testThePuzzlePageShowsThePpmNextToThePieces(): void
@@ -105,7 +105,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
 
         self::assertSame(1, substr_count($html, 'data-testid="unfinished-row"'));
         self::assertSame(1, substr_count($html, self::PPM));
-        self::assertStringContainsString('3.94', $html);
+        self::assertStringContainsString('>3.9 PPM<', $html);
     }
 
     public function testTheRoundPageShowsThePpmNextToThePieces(): void
@@ -126,7 +126,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::PPM));
-        self::assertMatchesRegularExpression('/PPM <span class="tabular-nums">7\.5<\/span>/', $content);
+        self::assertMatchesRegularExpression('/>7\.5 PPM</', $content);
     }
 
     public function testRoundResultsCarryTheLimitOfTheUnfinishedRowOnly(): void

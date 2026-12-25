@@ -243,6 +243,13 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         border-radius: 8px;
     }
 
+    // The three selects of a date take the whole line of a small phone; "No date" in the first one says what they are
+    @media (max-width: 374.98px) {
+        label[for="multiscan-solved-year"] {
+            @include visually-hidden;
+        }
+    }
+
     .multiscan-action-toggle {
         flex-shrink: 1; // a button keeps its width otherwise and pushes Apply off a small phone
         min-width: 0;

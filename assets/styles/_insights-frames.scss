@@ -132,31 +132,6 @@ a.ins-srow {
     }
 }
 
-.ins-kind {
-    display: inline-block;
-    margin-right: .375rem;
-    padding: 0 .375rem;
-    border-radius: 4px;
-    font-size: .6875rem;
-    font-weight: 600;
-    vertical-align: 1px;
-
-    &--first_try {
-        background: rgba($ins-faster, .14);
-        color: darken($ins-faster, 12%);
-    }
-
-    &--resolve {
-        background: $ins-ref-soft;
-        color: $ins-ref;
-    }
-
-    &--defend {
-        background: rgba($ins-slower, .14);
-        color: darken($ins-slower, 14%);
-    }
-}
-
 .ins-path {
     margin: 1rem 0;
 

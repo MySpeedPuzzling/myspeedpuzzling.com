@@ -6,9 +6,9 @@
     Inputs:
       - placed (int): pieces placed
       - limit_seconds (null|int): the time limit they were placed in
-      - people (int, optional): puzzlers of a pair/team - adds the per-person value, like a finished pair's "2× 1.97"
+      - people (int, optional): puzzlers of a pair/team - adds the per-person value, like a finished pair's "3.9 PPM (2× 2.0)"
 #}
 {%- set people = people|default(1) -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
-<span class="unfinished-result-ppm" title="{{ 'unfinished_result.ppm_title'|trans }}" data-testid="unfinished-result-ppm">PPM <span class="tabular-nums">{{ ppm(limit_seconds, placed) }}</span>{% if people > 1 %} <span class="text-nowrap">({{ people }}× <span class="tabular-nums">{{ ppm(limit_seconds, placed, people) }}</span>)</span>{% endif %}</span>
+<span class="unfinished-result-ppm" title="{{ 'unfinished_result.ppm_title'|trans }}" data-testid="unfinished-result-ppm"><span class="tabular-nums text-nowrap">{{ ppm(limit_seconds, placed)|plain_number(1) }} PPM</span>{% if people > 1 %} <span class="tabular-nums text-nowrap">({{ people }}× {{ ppm(limit_seconds, placed, people)|plain_number(1) }})</span>{% endif %}</span>
 {%- endif -%}

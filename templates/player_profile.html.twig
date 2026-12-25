@@ -219,16 +219,7 @@
                     <div class="row">
                         <div class="col-sm">
                             <p>
-                                <b>{{ 'profile.avatar'|trans }}:</b><br>
-                                {% if player.avatar is null %}
-                                    {{ 'profile.not_filled'|trans }}
-                                {% else %}
-                                    <img class="rounded-2" style="max-width: 150px;max-height: 150px;" alt="Avatar" src="{{ player.avatar|thumbnail('puzzle_small') }}">
-                                {% endif %}
-                            </p>
-
-                            <p class="mb-0">
-                                <b>{{ 'profile.about_me'|trans }}:</b><br>
+                                <b>{{ 'profile.about_me'|trans }}</b><br>
                                 {% if player.bio is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
@@ -239,7 +230,7 @@
 
                         <div class="col-sm">
                             <p>
-                                <b>{{ 'profile.location'|trans }}:</b><br>
+                                <b>{{ 'profile.location'|trans }}</b><br>
                                 {% if player.city is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
@@ -248,7 +239,7 @@
                             </p>
 
                             <p>
-                                <b>{{ 'profile.nationality'|trans }}:</b><br>
+                                <b>{{ 'profile.nationality'|trans }}</b><br>
                                 {% if player.countryCode is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
@@ -258,7 +249,7 @@
                             </p>
 
                             <p>
-                                <b>Facebook:</b><br>
+                                <b>Facebook</b><br>
                                 {% if player.facebook is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
@@ -267,7 +258,7 @@
                             </p>
 
                             <p>
-                                <b>Instagram:</b><br>
+                                <b>Instagram</b><br>
                                 {% if player.instagram is null %}
                                     {{ 'profile.not_filled'|trans }}
                                 {% else %}
@@ -277,7 +268,7 @@
 
                             {% if player.twitch is not null %}
                                 <p class="mb-0">
-                                    <b>Twitch:</b><br>
+                                    <b>Twitch</b><br>
                                     {{ player.twitch|twitch }}<br>
                                 </p>
                             {% endif %}

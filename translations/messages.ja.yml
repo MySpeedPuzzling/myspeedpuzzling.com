@@ -115,9 +115,9 @@ loading_place:
 "fastest_time": "最速:"
 "average_time": "平均:"
 "median_time": "中央値:"
-"only_favorite_players_filter": "お気に入りのみ"
-"only_my_pairs_filter": "自分のペアのみ"
-"only_my_teams_filter": "自分のチームのみ"
+"only_favorite_players_filter": "お気に入り"
+"only_my_pairs_filter": "自分のペア"
+"only_my_teams_filter": "自分のチーム"
 "filtered_out_puzzlers_count_info": "初回情報のない<strong>%count%人のパズラー</strong>を非表示にしています。"
 "my_time": "マイタイム:"
 "puzzle_solved_count": "完了回数:"
@@ -135,7 +135,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "back_to_top": "トップに戻る"
 "loading": "読み込み中"
-"all_pieces": "すべて"
 "solo_solved": "ソロ完了:"
 "first_attempt": "初回"
 "unboxed": "箱なし"
@@ -1569,7 +1568,6 @@ competition_referees:
   "add_to_favorites": "お気に入りに追加"
   "remove_from_favorites": "お気に入りから削除"
   "not_filled": "入力されていません"
-  "avatar": "アバター"
   "about_me": "自己紹介"
   "location": "所在地"
   "nationality": "国籍"
@@ -2813,6 +2811,7 @@ badges:
   "title": "WJPC 2024"
   "connected_participants": "接続済み参加者"
   "not_connected_participants": "参加者"
+  "not_connected": "未接続"
   order_note: "過去3か月の500ピースのソロ平均タイム順です。"
   average: "平均"
   best: "ベスト %time%"
@@ -3700,7 +3699,6 @@ badges:
   "already_in_system_message": "このパズルは既にパズルコレクションにあります。パズルを複数のコレクションに整理したいですか？メンバーシップでこの機能をアンロック！"
   "back_to_library": "パズルライブラリ"
   "collection_not_found": "コレクションが見つかりません"
-  "confirm_remove": "このパズルをコレクションから削除してもよろしいですか？"
   "copy_puzzle": "コレクションにパズルをコピー"
   "copy_puzzle_submit": "コピー"
   "copy_to_collection": "コレクションにコピー"
@@ -3869,7 +3867,6 @@ badges:
     "grey": "グレー"
 "unsolved_puzzles":
   "description": "コレクションにあるがまだ完成していないパズル"
-  "description_other": "%name%が所有しているがまだ完成していないパズル"
   "edit":
     "meta":
       "title": "未完成パズルの公開設定を編集"
@@ -3894,7 +3891,6 @@ badges:
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"
   "description": "入手したいパズル"
-  "description_other": "%name%が入手したいパズル"
   "edit":
     "meta":
       "title": "ウィッシュリストの表示設定を編集"
@@ -3932,7 +3928,6 @@ badges:
     "missing_pieces": "ピース欠け"
     "normal": "普通"
     "not_so_good": "やや難あり"
-  "description_other": "%name%が販売または交換しているパズル"
   "not_in_collection": "まずコレクションに追加してください"
   "edit_item":
     "meta":
@@ -4146,7 +4141,6 @@ badges:
   "view_owner": "所有者を表示"
 "solved_puzzles":
   "description": "完成させたすべてのパズル"
-  "description_other": "%name%が完成させたすべてのパズル"
   "edit":
     "meta":
       "title": "完成パズルの公開設定を編集"
@@ -4531,6 +4525,7 @@ badges:
   "sold": "売却済み"
   "sold_to": "売却先"
   "stars_label": "評価"
+  "star_count": "星%count%つ"
   "submit_button": "評価を送信"
   "swapped": "交換済み"
   "swapped_with": "交換相手"
@@ -13411,7 +13406,7 @@ insights:
     meta_title: "あなたのインサイト"
     title: "あなたのパズル、徹底分析"
     lead: "あなた自身の結果だけを、そのパズルを解いた他の人たち、そしてあなたのいつものペースと比べます。質問を選ぶか、スクロールして見てください。"
-    only_you: "このページはあなただけが見られます。"
+    only_you: "このページを見られるのはあなただけです。"
     loading: "読み込み中…"
     see_why: "理由はインサイトで確認"
     percent: "%value%%"

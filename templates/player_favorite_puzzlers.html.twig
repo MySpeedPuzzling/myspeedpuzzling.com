@@ -14,10 +14,8 @@
 
     <div class="row fp-sections">
         <section class="col-md-6 fp-section" aria-labelledby="fp-favorites-title">
-            <h2 class="part-title fp-title" id="fp-favorites-title">
-                {{ 'favorite_puzzlers.favorites.title'|trans }}
-                {%- if favorite_players is not empty %} <span class="fp-count">{{ favorite_players|length }}</span>{% endif -%}
-            </h2>
+            {% set title %}{{ 'favorite_puzzlers.favorites.title'|trans }}{% if favorite_players is not empty %} <span class="part-count">{{ favorite_players|length|plain_number }}</span>{% endif %}{% endset %}
+            {{ include('_part_head.html.twig', {title: title, id: 'fp-favorites-title'}, with_context = false) }}
 
             {% if favorite_players is empty %}
                 {{ include('_nothing_here.html.twig', {
@@ -36,10 +34,8 @@
         </section>
 
         <section class="col-md-6 fp-section" aria-labelledby="fp-followers-title">
-            <h2 class="part-title fp-title" id="fp-followers-title">
-                {{ 'favorite_puzzlers.followers.title'|trans }}
-                {%- if followers.total > 0 %} <span class="fp-count">{{ followers.total }}</span>{% endif -%}
-            </h2>
+            {% set title %}{{ 'favorite_puzzlers.followers.title'|trans }}{% if followers.total > 0 %} <span class="part-count">{{ followers.total|plain_number }}</span>{% endif %}{% endset %}
+            {{ include('_part_head.html.twig', {title: title, id: 'fp-followers-title'}, with_context = false) }}
 
             {% if followers.total == 0 %}
                 {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.followers'|trans}, with_context = false) }}

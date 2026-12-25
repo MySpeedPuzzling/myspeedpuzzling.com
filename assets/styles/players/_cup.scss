@@ -1,27 +1,10 @@
 // Country Cup (stream S4): templates/components/Players/CountryCup.html.twig. The colours come from _countries.scss.
 
 .players-cup-head {
-    display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    justify-content: space-between;
     gap: .75rem 1rem;
     margin-bottom: 1rem;
-
-    .part-title {
-        margin-bottom: .125rem;
-    }
-}
-
-.players-cup-heading {
-    min-width: 0;
-}
-
-// "Final standings · November" / "December so far · 22 days to go" - follows the month tab
-.players-cup-status {
-    margin: 0;
-    color: $players-countries-muted;
-    font-size: .875rem;
 }
 
 // Phones: the two switches stack, each on its own row

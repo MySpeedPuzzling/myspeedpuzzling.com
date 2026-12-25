@@ -51,22 +51,19 @@
              aria-labelledby="players-cup-title"
              data-controller="players-tabs"
     >
-        <div class="players-cup-head">
-            <div class="players-cup-heading">
-                <h2 class="part-title" id="players-cup-title">{{ 'players.cup.title'|trans }}</h2>
-                {# Follows the month tab: a closed month's standings are final, this month's still move - and for how long #}
-                <p class="players-cup-status">
-                    {%- for period in this.periods -%}
-                        <span data-players-tabs-target="panel" data-tab-period="{{ period.value }}"{{ period == default_period ? '' : ' hidden' }}>
-                            {%- if period.value == 'this_month' -%}
-                                {{- 'players.cup.status.this_month'|trans({'%month%': month_names[period.value]|capitalize, '%count%': this.daysLeft}) -}}
-                            {%- else -%}
-                                {{- 'players.cup.status.last_month'|trans({'%month%': month_names[period.value]}) -}}
-                            {%- endif -%}
-                        </span>
-                    {%- endfor -%}
-                </p>
-            </div>
+        {# Follows the month tab: a closed month's standings are final, this month's still move - and for how long #}
+        {% set status %}
+            {%- for period in this.periods -%}
+                <span data-players-tabs-target="panel" data-tab-period="{{ period.value }}"{{ period == default_period ? '' : ' hidden' }}>
+                    {%- if period.value == 'this_month' -%}
+                        {{- 'players.cup.status.this_month'|trans({'%month%': month_names[period.value]|capitalize, '%count%': this.daysLeft}) -}}
+                    {%- else -%}
+                        {{- 'players.cup.status.last_month'|trans({'%month%': month_names[period.value]}) -}}
+                    {%- endif -%}
+                </span>
+            {%- endfor -%}
+        {% endset %}
+        {% set switches %}
             <div class="players-cup-switches">
                 {# The months by name; the current one carries a live marker. The full label ("December so far") is the
                    tab's accessible name #}
@@ -124,7 +121,8 @@
                     options: measure_options,
                 }, with_context = false) }}
             </div>
-        </div>
+        {% endset %}
+        {{ include('_part_head.html.twig', {title: 'players.cup.title'|trans, id: 'players-cup-title', note: status, aside: switches, class: 'players-cup-head'}, with_context = false) }}
 
         <div id="players-cup-boards" class="players-cup-boards">
             {% for board in standings %}

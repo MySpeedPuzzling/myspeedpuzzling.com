@@ -8,13 +8,10 @@
 {% set people = this.people %}
 {% set country = scope.country %}
 <section {{ attributes.defaults({class: 'players-section community-most-active'}) }} aria-labelledby="community-most-active-title">
-    <h2 class="part-title" id="community-most-active-title">
-        {%- if country is null -%}
-            {{ 'players.most_active.title'|trans }}
-        {%- else -%}
-            {{ 'players.most_active.title_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
-        {%- endif -%}
-    </h2>
+    {{ include('_part_head.html.twig', {
+        title: country is null ? 'players.most_active.title'|trans : 'players.most_active.title_country'|trans({'%country%': country.localizedName(app.request.locale)}),
+        id: 'community-most-active-title',
+    }, with_context = false) }}
 
     {% for option in this.periods %}
         {% set list = people.forPeriod(option) %}

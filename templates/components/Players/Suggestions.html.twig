@@ -8,10 +8,7 @@
     {# Inside the page's frame the request is the frame's: Favorite comes back to the page it sits on #}
     {% set return_path = this.returnPath ?? app.request.requestUri %}
     <section {{ attributes.defaults({class: 'players-section players-suggestions', id: 'players-suggestions'}) }} aria-labelledby="players-suggestions-title">
-        <div class="players-suggestions-head">
-            <h2 class="part-title" id="players-suggestions-title">{{ 'players.suggestions.title'|trans }}</h2>
-            <p class="players-suggestions-hint">{{ 'players.suggestions.hint'|trans }}</p>
-        </div>
+        {{ include('_part_head.html.twig', {title: 'players.suggestions.title'|trans, id: 'players-suggestions-title', note: 'players.suggestions.hint'|trans}, with_context = false) }}
 
         <ul class="players-suggestions-list">
             {% for suggestion in suggestions %}

@@ -10,7 +10,7 @@
 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
 
 <section {{ attributes.defaults({class: 'players-section community-people'}) }} aria-labelledby="community-people-title">
-    <h2 class="part-title" id="community-people-title">{{ 'players.people.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'players.people.title'|trans, id: 'community-people-title'}, with_context = false) }}
 
     <div class="community-people-columns">
         {% for list in [

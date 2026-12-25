@@ -72,7 +72,7 @@
                     <dd data-event-wizard-review-puzzles>
                         {% for round_puzzle in round_puzzles %}
                             <div>
-                                {{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
+                                {{ round_puzzle.puzzleName }} <small>{{ 'pieces_count'|trans({'%count%': round_puzzle.piecesCount})|raw }} · {{ round_puzzle.manufacturerName }}</small>
                                 {% if round_puzzle.hideUntilRoundStarts %}
                                     <small class="d-block">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}</small>
                                 {% endif %}

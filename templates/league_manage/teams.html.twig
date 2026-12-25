@@ -2,7 +2,7 @@
 
 {#
     A league's teams (LeagueTeamsController). Variables: league (LeagueView, organiser view), page (LeagueTeamsPage -
-    LeagueTeamsOverview), team (the add form as posted), error.
+    LeagueTeamsOverview), team (the add form as posted), error, refused_entry (null|RefusedLeagueEntry).
     Above the list what waits for the organiser, each once; the list itself is a line per team that opens.
 #}
 
@@ -10,7 +10,11 @@
 {% set league_name = league.name %}
 {% set page_title = 'league_manage.tabs.teams'|trans %}
 {% set active = 'teams' %}
-{% set landing = error ? 'add-team' : '' %}
+{# The row whose "Decide" was refused opens again; an entry without a row (undone meanwhile) is said on top #}
+{% set look = refused_entry ? page.needsLook|filter(item => item.entryRef == refused_entry.entryRef)|keys : [] %}
+{% set left = refused_entry ? page.unlinked|filter(item => item.entry.entryRef == refused_entry.entryRef)|keys : [] %}
+{% set refused_row = look is not empty ? 'look-' ~ (look[0] + 1) : (left is not empty ? 'left-' ~ (left[0] + 1) : '') %}
+{% set landing = error ? 'add-team' : refused_row %}
 
 {% block league_content %}
     {{ include('league_wizard/_back_to_setup.html.twig', {league_id: league_id, head: head}, with_context: false) }}
@@ -36,6 +40,10 @@
     {% set unlinked_url = path('league_teams_from_entries', {leagueId: league_id}) %}
 
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.tabs.teams'|trans, help: 'league_link.teams.help'|league_trans}, with_context: false) }}
+
+    {% if refused_entry and not refused_row %}
+        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: refused_entry.message, attr: 'data-organizer-refused'}, with_context: false) }}
+    {% endif %}
 
     {% set adds %}
         <details class="mng-add" id="add-team"{{ error ? ' open' }} data-organizer-edit-form-panel data-league-team-add>
@@ -118,6 +126,7 @@
                                     league_id: league_id,
                                     entry_ref: item.entryRef,
                                     entry_id: 'look-' ~ loop.index,
+                                    refused: refused_row == 'look-' ~ loop.index ? refused_entry : null,
                                     label: names,
                                     teams: live_teams,
                                     team_divisions: item.teamDivisionIds,
@@ -194,6 +203,7 @@
                                 league_id: league_id,
                                 entry_ref: entry.entryRef,
                                 entry_id: 'left-' ~ loop.index,
+                                refused: refused_row == 'left-' ~ loop.index ? refused_entry : null,
                                 label: names,
                                 teams: live_teams,
                                 team_divisions: item.teamDivisionIds,

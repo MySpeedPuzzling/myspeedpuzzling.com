@@ -16,6 +16,8 @@ export default class extends Controller {
     static targets = ['editor', 'input', 'toolbar'];
 
     static values = {
+        label: String, // the ids of the name above the editor and of what is wrong with it
+        error: String,
         visitUrl: String,
         enterLink: String,
         editLink: String,
@@ -43,6 +45,7 @@ export default class extends Controller {
             },
         });
 
+        this.nameEditor();
         this.labelHeaderPicker();
         // No example address of Quill's own in the link field
         this.element.querySelector('.ql-tooltip input[type=text]')?.setAttribute('data-link', 'https://');
@@ -55,7 +58,32 @@ export default class extends Controller {
         this.form?.addEventListener('submit', this.syncOnSubmit);
     }
 
+    /**
+     * The box to type into is Quill's own element: it gets the name above it, which a click on that name reaches.
+     */
+    nameEditor() {
+        const label = document.getElementById(this.labelValue);
+        const box = this.quill.root;
+
+        box.setAttribute('role', 'textbox');
+        box.setAttribute('aria-multiline', 'true');
+        box.setAttribute('aria-required', 'true');
+
+        if (label) {
+            box.setAttribute('aria-labelledby', label.id);
+            this.focusBox = () => this.quill?.focus();
+            this.label = label;
+            label.addEventListener('click', this.focusBox);
+        }
+
+        if (this.errorValue) {
+            box.setAttribute('aria-invalid', 'true');
+            box.setAttribute('aria-describedby', this.errorValue);
+        }
+    }
+
     disconnect() {
+        this.label?.removeEventListener('click', this.focusBox);
         this.form?.removeEventListener('submit', this.syncOnSubmit);
         this.quill = null;
     }

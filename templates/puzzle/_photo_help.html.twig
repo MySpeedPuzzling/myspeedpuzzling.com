@@ -1,10 +1,11 @@
 {#
     What a good photo of a puzzle looks like, folded under the field that takes it: the add form's new puzzle and
-    "propose changes".
+    "propose changes". `adding`: a new puzzle, where a photo of the finished puzzle is fine too; a change of one that has its
+    picture takes only the box.
 #}
-{% embed '_fold.html.twig' with {fold: {title: 'puzzle_report.form.photo_help_toggle'|trans, more: true, id: 'photoHelp', class: 'fs-sm mt-1'}} only %}{% block body %}
+{% embed '_fold.html.twig' with {fold: {title: 'puzzle_report.form.photo_help_toggle'|trans, more: true, id: 'photoHelp', class: 'fs-sm mt-1'}, adding: adding ?? false} only %}{% block body %}
     <ul>
-        <li>{{ 'puzzle_report.form.photo_help_1'|trans }}</li>
+        <li>{{ (adding ? 'puzzle_report.form.photo_help_1_new' : 'puzzle_report.form.photo_help_1')|trans }}</li>
         <li>{{ 'puzzle_report.form.photo_help_2'|trans }}</li>
         <li>{{ 'puzzle_report.form.photo_help_3'|trans }}</li>
         <li>{{ 'puzzle_report.form.photo_help_4'|trans }}</li>

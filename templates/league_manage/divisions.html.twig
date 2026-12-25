@@ -60,7 +60,7 @@
                         {% endembed %}
                     {% endif %}
 
-                    <div class="mng-card mng-card--list">
+                    <div class="mng-card mng-card--list mng-narrow">
                         {% set n = 0 %}
                         {% for row in gone %}
                             <input type="hidden" name="items[{{ n }}][id]" value="{{ row.id }}"><input type="hidden" name="items[{{ n }}][name]" value="">
@@ -93,7 +93,7 @@
                                             {% if list == 'divisions' %}
                                                 {% set short = row.shortName is defined and row.shortName is not same as(false) ? row.shortName : (short_names[row.id] ?? '') %}
                                                 <div class="field">
-                                                    {{ include('form/_label.html.twig', {words: 'league_manage.divisions.short_name'|trans, for: list ~ '-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                    {{ include('form/_label.html.twig', {words: 'league_manage.divisions.short_name'|trans, for: list ~ '-' ~ n ~ '-shortName', mark: 'optional'}, with_context: false) }}
                                                     <input type="text" class="form-control mng-field-narrow" id="{{ list }}-{{ n }}-shortName" name="items[{{ n }}][shortName]" aria-describedby="{{ list }}-{{ n }}-shortName-help" value="{{ short }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueDivision::SHORT_NAME_MAX_LENGTH') }}" data-league-division-short-input>
                                                     {{ include('form/_help.html.twig', {words: 'league_manage.divisions.short_name_help'|league_trans, id: list ~ '-' ~ n ~ '-shortName-help'}, with_context: false) }}
                                                 </div>
@@ -156,7 +156,7 @@
                 {% if errors.settings %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: errors.settings, attr: 'data-league-moving-error'}, with_context: false) }}
                     <p><a href="{{ path('league_teams', {leagueId: league_id}) }}" class="btn btn-outline-secondary" data-league-moving-merge>{{ 'league_manage.divisions.moving.to_teams'|trans }}</a></p>
                 {% endif %}
-                <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card" data-league-moving-form>
+                <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card mng-narrow" data-league-moving-form>
                     <input type="hidden" name="_token" value="{{ csrf_token('league-divisions-' ~ league_id) }}">
                     <input type="hidden" name="list" value="settings">
                     <fieldset class="field">
@@ -181,7 +181,7 @@
                         {%- endembed -%}
                     </div>
                     {% if moving.events is not empty %}
-                        <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card" data-league-event-divisions-form>
+                        <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card mng-narrow" data-league-event-divisions-form>
                             <input type="hidden" name="_token" value="{{ csrf_token('league-divisions-' ~ league_id) }}">
                             <input type="hidden" name="list" value="event_divisions">
                             {% for event in moving.events %}
@@ -213,7 +213,7 @@
         {% if own_events is not empty %}
             <section class="mng-section" data-league-events-divisions>
                 {{ include('organizer/_section_head.html.twig', {title: 'league_manage.divisions.at_events.title'|trans, help: (moving.fromEvent ? 'league_manage.divisions.at_events.help_from_event' : 'league_manage.divisions.at_events.help')|trans}, with_context: false) }}
-                <div class="mng-card mng-card--list">
+                <div class="mng-card mng-card--list mng-narrow">
                     <ul class="mng-list">
                         {% for event in own_events %}
                             {{ include('event_manage/_link_row.html.twig', {

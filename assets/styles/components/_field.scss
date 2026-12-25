@@ -614,3 +614,8 @@ a.field-label-aside {
     --#{$prefix}btn-hover-border-color: transparent;
   }
 }
+
+// The colour picker's square at the end of its field (Coloris) has the field's round corners
+.clr-field button {
+  border-radius: 0 $input-border-radius $input-border-radius 0;
+}

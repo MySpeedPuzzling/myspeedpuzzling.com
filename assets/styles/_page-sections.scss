@@ -56,6 +56,11 @@
     }
 }
 
+// Refused: the red edge every field has
+.page-section-editor.is-invalid :is(.ql-toolbar, .ql-container).ql-snow {
+    border-color: var(--field-error, #{$field-error});
+}
+
 // The rich text editor (page_section_form.html.twig): Quill's snow theme writes the link tooltip's texts as CSS content
 // ("Visit URL:", "Edit", "Remove", "Enter link:", "Save") - the page's translations replace them through the custom
 // properties wysiwyg_controller.js sets. More specific than the theme's own rules, which load after this stylesheet.

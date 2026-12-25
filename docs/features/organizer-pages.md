@@ -113,6 +113,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **A refused save** (422) sets `refused-value="true"`, renders what was typed, the panel it is about `open` with the error in
   it, and `landing` = that panel's id. What is not in the league yet wears "Not saved" and offers nothing to do. Cancel and
   Undo then load the saved page: the typed values came with it as its own.
+  A form inside its panel, whose address only takes a save, names that page: `data-organizer-edit-form-page-value` ("Decide" of
+  an entry on the Teams page).
 - **Leaving** with something unsaved asks (`organizer_leave_guard.js`: links, Back, another form of the page, closing the
   tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo. Turbo prevents
   every submit it sends itself: `defaultPrevented` read after it has run says nothing about a refusal. A guard whose question is

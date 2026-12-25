@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueEntrantNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\LinkLeagueEntry;
+use SpeedPuzzling\Web\Results\LeagueManage\RefusedLeagueEntry;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
@@ -86,7 +87,22 @@ final class LeagueTeamsEntryLinkController extends AbstractController
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.entry_saved'));
         } catch (LeagueEntrantNotFound | LeagueInputRefused | LeagueLinkRefused $refused) {
-            $this->addFlash('danger', $this->refusals->message($refused, $leagueId));
+            // The teams page again, the entry's form open with what was chosen
+            $response = $this->forward(LeagueTeamsController::class, [
+                'leagueId' => $leagueId,
+                'refusedEntry' => new RefusedLeagueEntry(
+                    entryRef: $entry->toString(),
+                    entrantId: $entrantId,
+                    weekId: $weekId,
+                    substitute: $request->request->getBoolean('substitute'),
+                    message: $this->refusals->message($refused, $leagueId),
+                    aboutWeek: ($refused instanceof LeagueInputRefused && $refused->field === 'weekId')
+                        || ($refused instanceof LeagueLinkRefused && in_array($refused->reason, [LeagueLinkRefused::NOT_A_MAKE_UP, LeagueLinkRefused::NOT_AN_EARLIER_WEEK], true)),
+                ),
+            ]);
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+
+            return $response;
         }
 
         return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);

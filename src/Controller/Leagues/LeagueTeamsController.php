@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\LeagueTeamFormData;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
+use SpeedPuzzling\Web\Results\LeagueManage\RefusedLeagueEntry;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
@@ -60,7 +61,7 @@ final class LeagueTeamsController extends AbstractController
         requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT],
         methods: ['GET', 'POST'],
     )]
-    public function __invoke(Request $request, string $leagueId): Response
+    public function __invoke(Request $request, string $leagueId, null|RefusedLeagueEntry $refusedEntry = null): Response
     {
         $leagueId = strtolower($leagueId);
         $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
@@ -68,7 +69,8 @@ final class LeagueTeamsController extends AbstractController
         $error = null;
         $team = ['name' => '', 'divisionId' => '', 'groupId' => '', 'tickets' => ''];
 
-        if ($request->isMethod('POST')) {
+        // A refused entry comes from its own controller (LeagueTeamsEntryLinkController), as a POST too
+        if ($refusedEntry === null && $request->isMethod('POST')) {
             if ($this->isCsrfTokenValid('league-teams-' . $leagueId, $request->request->getString('_token')) === false) {
                 throw $this->createAccessDeniedException();
             }
@@ -103,6 +105,7 @@ final class LeagueTeamsController extends AbstractController
             'page' => $this->leagueTeamsOverview->of($view, $playerId),
             'team' => $team,
             'error' => $error,
+            'refused_entry' => $refusedEntry,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

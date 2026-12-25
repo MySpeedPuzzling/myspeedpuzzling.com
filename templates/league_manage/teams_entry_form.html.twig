@@ -3,34 +3,41 @@
     Variables: league_id, entry_ref, entry_id (what the ids of its fields start with - one entry can have two rows), label (who), teams (the live LeagueViewTeams), team_divisions (whose teams it may count
     for), selected (team id to preselect - a name suggestion or the team the entry counts for now; never applied without
     Save), substitute (bool), weeks (list of {id, label} - only for an entry of a make-up night: the earlier weeks it may
-    make up for; empty = no week to choose), week_selected (null|id).
+    make up for; empty = no week to choose), week_selected (null|id), refused (null|RefusedLeagueEntry: open, with what was
+    chosen and why it was not saved).
 #}
-<details class="mng-edit" data-organizer-edit-form-panel>
+{% set week_wrong = refused and refused.aboutWeek and weeks is not empty %}
+{% set team_wrong = refused and not week_wrong %}
+{% set chosen_team = refused ? refused.entrantId : selected %}
+{% set not_in_league = constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') %}
+<details class="mng-edit" id="{{ entry_id }}" data-organizer-edit-form-panel{{ refused ? ' open' }}>
     {{ include('organizer/_edit_summary.html.twig', {of: label, label: 'league_link.entry.decide'|trans}, with_context: false) }}
     <div class="mng-edit-panel">
-        <form method="post" action="{{ path('league_entry_link', {leagueId: league_id}) }}" data-league-entry-link="{{ entry_ref }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
+        <form method="post" action="{{ path('league_entry_link', {leagueId: league_id}) }}" data-league-entry-link="{{ entry_ref }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if refused %} data-organizer-refused data-organizer-edit-form-refused-value="true" data-organizer-edit-form-page-value="{{ path('league_teams', {leagueId: league_id}) }}"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
             <input type="hidden" name="entry" value="{{ entry_ref }}">
             <div class="mng-fields">
                 <div class="field">
                     {{ include('form/_label.html.twig', {words: 'league_link.entry.counts_for'|trans, for: entry_id ~ '-entrantId'}, with_context: false) }}
-                    <select class="form-select" id="{{ entry_id }}-entrantId" name="entrantId" required>
+                    <select class="form-select{{ team_wrong ? ' is-invalid' }}" id="{{ entry_id }}-entrantId" name="entrantId" required{% if team_wrong %} aria-invalid="true" aria-describedby="{{ entry_id }}-error"{% endif %}>
                         <option value="">{{ 'league_link.entry.choose'|trans }}</option>
-                        {% for team in teams|filter(t => team_divisions is empty or null in team_divisions or t.divisionId in team_divisions) %}<option value="{{ team.id }}"{{ team.id == selected ? ' selected' }}>{{ team.name }}</option>{% endfor %}
-                        <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') }}">{{ 'league_link.entry.not_in_league'|trans }}</option>
+                        {% for team in teams|filter(t => team_divisions is empty or null in team_divisions or t.divisionId in team_divisions) %}<option value="{{ team.id }}"{{ team.id == chosen_team ? ' selected' }}>{{ team.name }}</option>{% endfor %}
+                        <option value="{{ not_in_league }}"{{ chosen_team == not_in_league ? ' selected' }}>{{ 'league_link.entry.not_in_league'|trans }}</option>
                     </select>
+                    {% if team_wrong %}{{ include('form/_error.html.twig', {words: refused.message, id: entry_id ~ '-error', attributes: {'data-league-entry-error': ''}}, with_context: false) }}{% endif %}
                 </div>
                 {% if weeks is not empty %}
                     {# A make-up night: the week it makes up for (a regular night always counts for its own week) #}
                     <div class="field">
                         {{ include('form/_label.html.twig', {words: 'league_link.entry.which_week'|league_trans, for: entry_id ~ '-weekId'}, with_context: false) }}
-                        <select class="form-select" id="{{ entry_id }}-weekId" name="weekId" data-league-entry-week>
+                        <select class="form-select{{ week_wrong ? ' is-invalid' }}" id="{{ entry_id }}-weekId" name="weekId" data-league-entry-week{% if week_wrong %} aria-invalid="true" aria-describedby="{{ entry_id }}-error"{% endif %}>
                             <option value="">{{ 'league_link.entry.own_week'|league_trans }}</option>
-                            {% for week in weeks %}<option value="{{ week.id }}"{{ week.id == week_selected ? ' selected' }}>{{ week.label }}</option>{% endfor %}
+                            {% for week in weeks %}<option value="{{ week.id }}"{{ week.id == (refused ? refused.weekId : week_selected) ? ' selected' }}>{{ week.label }}</option>{% endfor %}
                         </select>
+                        {% if week_wrong %}{{ include('form/_error.html.twig', {words: refused.message, id: entry_id ~ '-error', attributes: {'data-league-entry-error': ''}}, with_context: false) }}{% endif %}
                     </div>
                 {% endif %}
-                {{ include('form/_choice.html.twig', {id: entry_id ~ '-substitute', name: 'substitute', checked: substitute, words: 'league_link.entry.substitute_label'|trans, help: 'league_link.entry.substitute_help'|trans, class: 'mng-field--wide'}, with_context: false) }}
+                {{ include('form/_choice.html.twig', {id: entry_id ~ '-substitute', name: 'substitute', checked: refused ? refused.substitute : substitute, words: 'league_link.entry.substitute_label'|trans, help: 'league_link.entry.substitute_help'|trans, class: 'mng-field--wide'}, with_context: false) }}
             </div>
             {{ include('organizer/_panel_end.html.twig', with_context: false) }}
         </form>

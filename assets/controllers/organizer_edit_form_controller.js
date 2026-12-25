@@ -17,6 +17,7 @@ const MAX_NAMES = 4;
  *   ([data-organizer-edit-form-position]), numbers ([data-organizer-edit-form-number]) and the placeholders that hold one
  *   ([data-organizer-edit-form-numbered]: the text with %n%, or %letter% for A, B, C …)
  * - `undo` puts everything back; after a refused save (`refused`: the typed values came with the page) it loads what is saved
+ *   (from `page`, where the form's own address only takes a save)
  * - `carry` on a link of a panel whose `return` address leads back to it: what was typed in the panel's fields with
  *   `data-organizer-edit-form-carry="name"` goes along as that query parameter of the way back (the page fills them in), and
  *   with nothing else unsaved nobody is asked
@@ -31,7 +32,7 @@ const MAX_NAMES = 4;
  */
 export default class extends Controller {
     static targets = ['names'];
-    static values = { refused: Boolean, leave: String, other: String, moved: String, order: String };
+    static values = { refused: Boolean, page: String, leave: String, other: String, moved: String, order: String };
 
     connect() {
         // A date picker turns its input into a hidden one, whose value IS its default - remembered here
@@ -39,6 +40,11 @@ export default class extends Controller {
         this.element.querySelectorAll('input[type="hidden"], input.date-picker').forEach(field => this.initial.set(field, field.value));
         this.order = this.items();
         this.refusedPanels = this.refusedValue ? this.panels().filter(panel => panel.open) : [];
+
+        // A form of its own in the panel: its Cancel goes to the page with the saved values too
+        if (this.refusedValue && this.pageValue) {
+            this.refusedPanels.push(this.element.closest('details[data-organizer-edit-form-panel]'));
+        }
 
         this.onInput = () => this.refresh();
         this.onToggle = event => this.opened(event.target);
@@ -138,7 +144,7 @@ export default class extends Controller {
 
     // Back to the row the refused panel belongs to (organizer_landing_controller.js takes an address's "#id")
     reload(panel) {
-        const url = new URL(this.element.action, window.location.href);
+        const url = new URL(this.pageValue || this.element.action, window.location.href);
         url.hash = panel?.parentElement.closest('li[id], section[id], [data-organizer-edit-form-item][id]')?.id ?? '';
         this.guard.leaving = true;
         visit(url, { action: 'replace' });

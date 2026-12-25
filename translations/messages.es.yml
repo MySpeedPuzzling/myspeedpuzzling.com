@@ -7102,7 +7102,7 @@ seating:
     proposing: "Preparando la propuesta…"
     no_data: "Un participante no tiene datos: se coloca después de los demás, por nombre.|%count% participantes no tienen datos: se colocan después de los demás, por nombre."
     pieces_assumed: "La ronda aún no tiene puzzle: se compara con tiempos de %pieces% piezas."
-    draw: "Sorteo n.º %seed%"
+    draw: "Sorteo n.º %seed%."
     draw_again: "Sortear de nuevo"
     apply: "Aplicar estas mesas"
     cancel: "Cerrar"

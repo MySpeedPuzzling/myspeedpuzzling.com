@@ -7697,7 +7697,7 @@ seating:
         proposing: "Preparing the proposal…"
         no_data: "One entry has no data - placed after the others, by name.|%count% entries have no data - placed after the others, by name."
         pieces_assumed: "The round has no puzzle yet - compared by %pieces%-piece times."
-        draw: "Draw no. %seed%"
+        draw: "Draw no. %seed%."
         draw_again: "Draw again"
         apply: "Apply these tables"
         cancel: "Close"

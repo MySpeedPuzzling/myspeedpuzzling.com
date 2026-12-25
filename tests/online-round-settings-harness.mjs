@@ -122,6 +122,18 @@ async function moved(bar) {
     return [...document.querySelector('form').classList].filter((name) => name !== 'is-ready');
 }
 
+// An empty label there is the letter of its place, so the letter shown in the empty field stays where it is when a line moves,
+// and after Z come numbers
+async function letters() {
+    const line = (index) => `<li data-organizer-edit-form-item><input name="n${index}" placeholder="?" data-organizer-edit-form-numbered="%letter%"><button type="button" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1">Down</button></li>`;
+    document.body.innerHTML = `<form action="/order" data-controller="organizer-edit-form"><ol>${Array.from({ length: 28 }, (_, index) => line(index)).join('')}</ol></form>`;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    document.querySelector('button').click();
+    const shown = [...document.querySelectorAll('input')].map((field) => [field.name, field.placeholder]);
+
+    return [...shown.slice(0, 3), ...shown.slice(25)];
+}
+
 const scenarios = {
     'late times show their days only while allowed': lateTimes,
     'extra time shows its minutes only while on': extraTime,
@@ -130,6 +142,7 @@ const scenarios = {
     // A league's "More options" closed over the row whose panel holds the number
     'the organiser forms do the same': async () => assert.deepEqual(await page(99, 'organizer-edit-form'), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
     'a move calls for the save bar only where there is one': async () => assert.deepEqual([await moved(true), await moved(false)], [['is-dirty', 'has-bar'], ['is-dirty']]),
+    'the letter in an empty label is the one of its place': async () => assert.deepEqual(await letters(), [['n1', 'A'], ['n0', 'B'], ['n2', 'C'], ['n25', 'Z'], ['n26', '27'], ['n27', '28']]),
     'a right one opens nothing': async () => assert.deepEqual(await page(3), { sent: 1, open: [], scrolled: [] }),
 };
 const results = {};

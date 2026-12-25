@@ -76,7 +76,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
 | `mng-row-tick` as the class of `form/_choice.html.twig` | a row whose name and facts tick it (nights to add, a roster's teams); its "Edit" or its selects stand beside the line |
-| `organizer/_panel_end.html.twig` | the end of a panel's or an "Add …" form: `form/_end` with Save, Cancel, the arrows and "Remove". The toolkit, the seating and the rounds' puzzles still have `mng-edit-actions` by hand |
+| `organizer/_panel_end.html.twig` | the end of a panel's or an "Add …" form: `form/_end` with Save, Cancel, the arrows, "Remove" and where there is one a `second` answer ("Reveal now"). Another small form's button names it (`form`), the form itself stands after. Displays and the settings of online timing still have `mng-edit-actions` by hand |
 | `mng-row-choices` | two or three short selects of a row, each a `.field` with `form/_label`; on a phone one line each |
 | `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-tick`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
 | `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
@@ -94,11 +94,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
         {{ include('organizer/_edit_summary.html.twig', {of: division.name}, with_context: false) }}
         <div class="mng-edit-panel">
             … fields …
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                <div class="mng-edit-rare">… move, remove …</div>
-            </div>
+            {{ include('organizer/_panel_end.html.twig', {move: true, remove: {…}}, with_context: false) }}
         </div>
     </details>
 </li>
@@ -255,7 +251,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Competition toolkit** (`competition_toolkit`, `templates/competition_toolkit/hub.html.twig`): a list of tools in three groups
   (people · screens and rankings · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
   its state now ("Off", "On - One code per table", "None yet", a number). A setting opens on its own under its row (one at a time,
-  `<details name>`) with **its own form and one Save** (`_tool_save.html.twig`); a tool with a page of its own is a link. A refused
+  `<details name>`) with **its own form and one Save** (`organizer/_panel_end.html.twig`); a tool with a page of its own is a link. A refused
   save answers 422 with its tool open, a saved one lands at it.
 - What a switch needs is asked only when it is on (CSS `:has()`), never removed from the form: what an open older page posts is the
   same. Something new (a display, a standing) opens from a button.

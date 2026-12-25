@@ -7091,7 +7091,7 @@ seating:
     proposing: "提案を作成しています…"
     no_data: "データのないエントリーが%count%件あります。他の後に、名前順で配置されます。"
     pieces_assumed: "このラウンドにはまだパズルがないため、%pieces%ピースのタイムで比較しています。"
-    draw: "抽選No.%seed%"
+    draw: "抽選No.%seed%。"
     draw_again: "もう一度抽選"
     apply: "このテーブルを適用"
     cancel: "閉じる"

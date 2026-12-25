@@ -7172,7 +7172,7 @@ seating:
     proposing: "Préparation de la proposition…"
     no_data: "Un concurrent n'a pas de données - placé après les autres, par nom.|%count% concurrents n'ont pas de données - placés après les autres, par nom."
     pieces_assumed: "La manche n'a pas encore de puzzle - comparaison selon les temps sur %pieces% pièces."
-    draw: "Tirage n° %seed%"
+    draw: "Tirage n° %seed%."
     draw_again: "Retirer au sort"
     apply: "Appliquer ces tables"
     cancel: "Fermer"

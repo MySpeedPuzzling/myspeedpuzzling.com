@@ -1114,34 +1114,6 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     }
 }
 
-// Moving and removing: at the end of the line, on a phone on a line of their own
-.mng-edit-rare {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-    align-items: center;
-    margin-left: auto;
-
-    @include media-breakpoint-down(md) {
-        flex: 1 0 100%;
-        margin: .25rem 0 -.5rem;
-        padding-top: .5rem;
-        border-top: 1px solid $mng-line;
-
-        > * {
-            margin-left: -.625rem;
-            margin-right: .625rem;
-        }
-    }
-
-    @include media-breakpoint-up(md) {
-        // (never the empty place of a status: it would narrow the line and wrap the buttons)
-        > :last-child:not(.mng-moved) {
-            margin-right: -.625rem;
-        }
-    }
-}
-
 // "Add …" under a list: the button, and its form where it stands
 .mng-add {
     > summary {
@@ -4078,13 +4050,6 @@ html:has(.has-bar) {
     }
 }
 
-// Beside a form of the panel, not in it
-.mng-edit-rare--own {
-    margin: 1rem 0 0;
-    padding-top: .5rem;
-    border-top: 1px solid $mng-line;
-}
-
 // The order: a line is moved by its arrows; its number is typed only without JavaScript
 .mng-arrange {
     display: grid;
@@ -4105,6 +4070,12 @@ html:has(.has-bar) {
 
         @include media-breakpoint-up(md) {
             grid-template-columns: 2rem minmax(0, 1fr) 12rem auto;
+        }
+
+        // Room for a puzzle's name beside the two arrows on a 320px phone
+        @include media-breakpoint-down(md) {
+            grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+            column-gap: .5rem;
         }
     }
 }
@@ -4139,10 +4110,10 @@ html:has(.has-bar) {
 
 .mng-arrange-move {
     display: none;
-    white-space: nowrap;
+    gap: .5rem;
 
     .is-ready & {
-        display: block;
+        display: flex;
     }
 }
 
@@ -4910,6 +4881,11 @@ html:has(.has-bar) {
 
     @include media-breakpoint-down(md) {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    // As wide as the three fields
+    + .form-end {
+        max-width: 38rem;
     }
 }
 

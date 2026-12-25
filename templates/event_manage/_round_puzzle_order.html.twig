@@ -16,25 +16,23 @@
                 {{ include('form/_help.html.twig', {words: 'competition_toolkit.round_format.arrange.help'|trans, class: 'mt-0 mb-3'}, with_context: false) }}
                 <ol class="mng-arrange">
                     {% for puzzle in arranged %}
+                        {# An empty label is the letter of its place (RoundPuzzleLabel), so a moved line shows the new place's #}
                         <li data-organizer-edit-form-item data-arrange-puzzle="{{ puzzle.roundPuzzleId }}">
                             <input class="form-control mng-arrange-position" type="number" min="1" max="{{ arranged|length }}" step="1" inputmode="numeric" name="position[{{ puzzle.roundPuzzleId }}]" value="{{ puzzle.position }}" aria-label="{{ 'competition_toolkit.round_format.arrange.position'|trans }}: {{ puzzle.puzzleName }}" data-organizer-edit-form-position>
                             <span class="mng-arrange-number" data-organizer-edit-form-number aria-hidden="true">{{ loop.index }}</span>
                             <span class="mng-arrange-name" data-organizer-edit-form-title>{{ puzzle.puzzleName }}</span>
-                            <input class="form-control mng-arrange-label" type="text" maxlength="40" name="label[{{ puzzle.roundPuzzleId }}]" value="{{ puzzle.customLabel }}" placeholder="{{ puzzle.label }}" aria-label="{{ 'competition_toolkit.round_format.arrange.label'|trans }}: {{ puzzle.puzzleName }}">
+                            <input class="form-control mng-arrange-label" type="text" maxlength="40" name="label[{{ puzzle.roundPuzzleId }}]" value="{{ puzzle.customLabel }}" placeholder="{{ ('A'..'Z')[loop.index0] ?? loop.index }}" data-organizer-edit-form-numbered="%letter%" aria-label="{{ 'competition_toolkit.round_format.arrange.label'|trans }}: {{ puzzle.puzzleName }}">
                             {% if arranged|length > 1 %}
                                 <span class="mng-arrange-move">
-                                    <button type="button" class="mng-quiet mng-quiet--icon" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.weeks.move_up'|trans }}: {{ puzzle.puzzleName }}</span></button>
-                                    <button type="button" class="mng-quiet mng-quiet--icon" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.weeks.move_down'|trans }}: {{ puzzle.puzzleName }}</span></button>
+                                    <button type="button" class="btn btn-outline-secondary btn-icon" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.weeks.move_up'|trans }}: {{ puzzle.puzzleName }}</span></button>
+                                    <button type="button" class="btn btn-outline-secondary btn-icon" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.weeks.move_down'|trans }}: {{ puzzle.puzzleName }}</span></button>
                                 </span>
                             {% endif %}
                             <span class="visually-hidden" role="status" data-organizer-edit-form-moved></span>
                         </li>
                     {% endfor %}
                 </ol>
-                <div class="mng-edit-actions">
-                    <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                </div>
+                {{ include('organizer/_panel_end.html.twig', with_context: false) }}
             </form>
         </div>
     </details>

@@ -30,12 +30,17 @@
         </ul>
         {% if not same %}<p class="mng-puzzle-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'hidden'}, with_context = false) }}<span>{{ short }}</span></p>{% endif %}
     </div>
+    {% set remove_form = 'remove-round-puzzle-' ~ puzzle.roundPuzzleId %}
+    {% set remove = {words: 'event_manage.puzzles.remove'|trans, attributes: {form: remove_form}} %}
+    {% set reveal_form = 'reveal-round-puzzle-' ~ puzzle.roundPuzzleId %}
+    {% set reveal_words %}<i class="bi bi-eye" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}{% endset %}
+    {# Beside the puzzle once the round is on, else its button stands beside "Save" of the panel #}
     {% set reveal_now %}
         {# Another round holding it longer: "Reveal now" lets it out on this round only #}
         {% if puzzle.hidden %}
-            <form method="post" action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (status.heldByAnotherRound and status.heldLonger ? 'event_manage.puzzles.reveal_text_held' : 'event_manage.puzzles.reveal_text')|trans }}">
+            <form method="post" id="{{ reveal_form }}"{{ started ? '' : ' hidden' }} action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (status.heldByAnotherRound and status.heldLonger ? 'event_manage.puzzles.reveal_text_held' : 'event_manage.puzzles.reveal_text')|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('reveal_round_puzzle_' ~ puzzle.roundPuzzleId) }}">
-                <button type="submit" class="{{ started ? 'btn btn-outline-primary' : 'mng-quiet' }}"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}</button>
+                {% if started %}<button type="submit" class="btn btn-outline-primary"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}</button>{% endif %}
             </form>
         {% endif %}
     {% endset %}
@@ -172,21 +177,20 @@
                         </div>
                         {{ include('form/_help.html.twig', {words: 'competition.reveal.form.participants_after_reveal'|trans, id: 'reveal-when-help-' ~ puzzle.roundPuzzleId, class: 'mt-2'}, with_context: false) }}
                     </fieldset>
-                    <div class="mng-edit-actions">
-                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                    </div>
+                    {{ include('organizer/_panel_end.html.twig', {
+                        second: puzzle.hidden and not started ? {words: reveal_words, attributes: {form: reveal_form}} : null,
+                        remove: remove,
+                    }, with_context: false) }}
                 </form>
             {% else %}
                 <p class="mng-row-sub mb-0">{{ ('event_manage.puzzles.shown_already' ~ (started ? '_started' : ''))|trans }}</p>
+                {{ include('organizer/_panel_end.html.twig', {main: false, cancel: false, remove: remove}, with_context: false) }}
             {% endif %}
-            <div class="mng-edit-rare mng-edit-rare--own">
-                {% if not started %}{{ reveal_now }}{% endif %}
-                <form method="post" action="{{ path('remove_puzzle_from_round', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.remove_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ 'event_manage.puzzles.remove_text'|trans }}" data-mng-confirm-danger>
-                    <input type="hidden" name="_token" value="{{ csrf_token('remove_puzzle_' ~ puzzle.roundPuzzleId) }}">
-                    <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'event_manage.puzzles.remove'|trans }}</button>
-                </form>
-            </div>
+            {# Forms of their own: their buttons stand at the end above and name them #}
+            {% if not started %}{{ reveal_now }}{% endif %}
+            <form method="post" id="{{ remove_form }}" hidden action="{{ path('remove_puzzle_from_round', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.remove_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ 'event_manage.puzzles.remove_text'|trans }}" data-mng-confirm-danger>
+                <input type="hidden" name="_token" value="{{ csrf_token('remove_puzzle_' ~ puzzle.roundPuzzleId) }}">
+            </form>
         </div>
     </details>
 </li>

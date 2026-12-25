@@ -470,6 +470,18 @@ a.field-label-aside {
     min-height: calc(var(--#{$prefix}btn-padding-y) * 2 + var(--#{$prefix}btn-font-size) * var(--#{$prefix}btn-line-height) + var(--#{$prefix}btn-border-width) * 2);
     line-height: 1.2;
   }
+
+  // An icon stands right before the first word, also where the words take two lines of a narrow phone
+  @include media-breakpoint-down(md) {
+    .btn:has(> i:first-child):not(.btn-icon-from-md) {
+      display: inline-block;
+      line-height: $btn-line-height;
+
+      > i {
+        margin-right: .5rem;
+      }
+    }
+  }
 }
 
 // Only after a refused form: how much is left, and the way there

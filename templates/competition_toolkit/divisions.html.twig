@@ -94,20 +94,19 @@
                                                 {{ include('form/_help.html.twig', {words: 'competition_toolkit.divisions.short_name_help'|trans, id: 'division-short-help-' ~ n}, with_context: false) }}
                                             </div>
                                         </div>
-                                        <div class="mng-edit-actions">
-                                            <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                            <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                            <div class="mng-edit-rare">
-                                                {% if listed|length > 1 %}
-                                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i>{{ 'organizer.move_up'|trans }}</button>
-                                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'organizer.move_down'|trans }}</button>
-                                                    <span class="visually-hidden" role="status" data-organizer-edit-form-moved></span>
-                                                {% endif %}
-                                                {# The pressed button's empty name comes after the field's, so it is the one read. Entries that carry it are asked about by the answer (in_use) #}
-                                                <button type="submit" class="mng-quiet mng-quiet--danger" name="divisions[{{ n }}][name]" value="" data-division-remove="{{ row.id }}"
-                                                        data-mng-confirm="{{ 'competition_toolkit.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ used > 0 ? 'competition_toolkit.divisions.remove_text'|trans({'%count%': used}) }}" data-mng-confirm-yes="{{ 'organizer.remove'|trans }}" data-mng-confirm-danger>{{ 'organizer.remove'|trans }}</button>
-                                            </div>
-                                        </div>
+                                        {# The pressed "Remove"'s empty name comes after the field's, so it is the one read. Entries that carry it are asked about by the answer (in_use) #}
+                                        {{ include('organizer/_panel_end.html.twig', {
+                                            move: listed|length > 1,
+                                            remove: {words: 'organizer.remove'|trans, attributes: {
+                                                name: 'divisions[' ~ n ~ '][name]',
+                                                value: '',
+                                                'data-division-remove': row.id,
+                                                'data-mng-confirm': 'competition_toolkit.divisions.remove_question'|trans({'%name%': name}),
+                                                'data-mng-confirm-text': used > 0 ? 'competition_toolkit.divisions.remove_text'|trans({'%count%': used}) : '',
+                                                'data-mng-confirm-yes': 'organizer.remove'|trans,
+                                                'data-mng-confirm-danger': '',
+                                            }},
+                                        }, with_context: false) }}
                                     </div>
                                 </details>
                             </li>
@@ -136,10 +135,7 @@
                                         {% set n = n + 1 %}
                                     {% endfor %}
                                     {{ include('form/_help.html.twig', {words: 'competition_toolkit.divisions.short_name_help'|trans ~ ' ' ~ 'competition_toolkit.divisions.at_most'|trans({'%max%': max_divisions}), id: 'division-new-help'}, with_context: false) }}
-                                    <div class="mng-edit-actions">
-                                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                        {% if listed is not empty %}<button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>{% endif %}
-                                    </div>
+                                    {{ include('organizer/_panel_end.html.twig', {cancel: listed is not empty}, with_context: false) }}
                                 </div>
                             </details>
                         </div>

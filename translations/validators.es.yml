@@ -69,6 +69,7 @@ organizer_form:
     too_long: "Usa como máximo {{ limit }} caracteres."
     link_invalid: "Escribe una dirección web completa, como https://example.com."
     positive: "Escribe un número mayor que 0."
+    number_required: "Introduce un número."
     number_range: "Escribe un número del {{ min }} al {{ max }}."
     minutes_required: "Escribe cuántos minutos tienen los participantes."
     reveal_minutes_required: "Escribe los minutos, o 0."

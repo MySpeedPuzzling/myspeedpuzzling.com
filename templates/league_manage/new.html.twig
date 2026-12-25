@@ -27,13 +27,14 @@
             {% endembed %}
         {% else %}
             <p class="mng-section-help mb-3">{{ 'league_manage.new.intro'|trans }}{% if competition %} <span data-league-new-for-event>{{ 'league_manage.new.for_event'|trans({'%event%': competition.name}) }}</span>{% endif %}</p>
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {attr: {'data-league-new-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
                 {{ form_errors(form) }}
                 {% if form.kind is defined %}
                     {# "Who plays" is asked for a season only - without :has() it shows and is not needed #}
                     <style>[data-league-new-form]:has(input[name$="[kind]"][value="rolling"]:checked) [data-league-new-season] { display: none; }</style>
                     <fieldset class="mb-3" data-league-new-kind>
-                        <legend class="form-label">{{ 'league_ranking.kind.label'|trans }}</legend>
+                        {{ include('form/_label.html.twig', {words: 'league_ranking.kind.label'|trans, tag: 'legend'}, with_context: false) }}
                         <div class="mng-options mng-options--short">
                             {% for choice in form.kind %}
                                 {{ include('organizer/_option.html.twig', {name: form.kind.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('league_ranking.kind.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
@@ -43,14 +44,15 @@
                         {% do form.kind.setRendered %}
                     </fieldset>
                 {% endif %}
-                <div class="mng-card">
-                    {{ form_row(form.name, {label: 'league_ranking.form.any_name', row_attr: {class: 'mb-3'}}) }}
-                    <fieldset class="mb-3" data-league-new-season>
-                        <legend class="form-label required">{{ 'league_manage.form.category'|trans }}</legend>
+                {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+                <div class="mng-card mng-form-card">
+                    {{ form_row(form.name, {label: 'league_ranking.form.any_name'}) }}
+                    <fieldset data-league-new-season>
+                        {{ include('form/_label.html.twig', {words: 'league_manage.form.category'|trans, tag: 'legend', mark: 'needed'}, with_context: false) }}
                         {{ include('league_manage/_category_options.html.twig', {field: form.category}, with_context: false) }}
                     </fieldset>
-                    {{ form_row(form.home, {label: 'league_ranking.form.any_home', help: 'league_ranking.form.any_home_help', row_attr: {class: 'mb-3'}}) }}
-                    {{ form_row(form.description, {row_attr: {class: 'mb-0'}}) }}
+                    {{ form_row(form.home, {label: 'league_ranking.form.any_home', help: 'league_ranking.form.any_home_help'}) }}
+                    {{ form_row(form.description) }}
                 </div>
                 <div class="mng-form-end">
                     <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>

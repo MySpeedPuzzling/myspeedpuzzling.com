@@ -29,6 +29,8 @@
 
 {% block league_content %}
 <div data-league-settings>
+    {# A row opens one or two fields that have their answer already: no marks #}
+    {% for field in [form.name, form.slug, form.description, form.home ?? null, form.rules.penaltySecondsPerPiece, form.rules.penaliseFinishedMissing, form.rules.order]|filter(field => field is not null) %}{% form_theme field 'form/fields.html.twig' %}{% endfor %}
     {% set rule_warnings = [] %}
     {% for family in resolved.unknownFamilies %}
         {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').UnknownRule, family: family, param: null}]) %}
@@ -62,10 +64,10 @@
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-name', title: 'league_manage.settings.row_name'|trans, value: league_name, text: url('league_detail', {slug: league.slug})|replace({'https://': '', 'http://': ''}), open: refused and (not form.name.vars.valid or not form.slug.vars.valid)} %}
-                        {% block panel %}{{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}{{ form_row(form.slug, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                        {% block panel %}{{ form_row(form.name, {field_mark: 'none'}) }}{{ form_row(form.slug, {field_mark: 'none', row_attr: {class: 'field mb-0'}}) }}{% endblock %}
                     {% endembed %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-description', title: 'league_manage.form.description'|trans, value: league.description ?: 'league_manage.settings.no_description'|trans, open: refused and not form.description.vars.valid} %}
-                        {% block panel %}{{ form_row(form.description, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                        {% block panel %}{{ form_row(form.description, {field_mark: 'none', row_attr: {class: 'field mb-0'}}) }}{% endblock %}
                     {% endembed %}
                     {% set category_locked = form.category.vars.disabled %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-category', title: 'league_manage.form.category'|trans, value: ('league_manage.form.category_choice.' ~ league.category.value)|trans, text: category_locked ? 'league_manage.form.category_locked'|trans : '', locked: category_locked, open: refused and not form.category.vars.valid} %}
@@ -75,7 +77,7 @@
                     {% if form.home is defined %}
                         {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}
                             {% block panel %}
-                                {{- form_row(form.home, {row_attr: {class: 'mb-0'}}) -}}
+                                {{- form_row(form.home, {field_mark: 'none', row_attr: {class: 'field mb-0'}}) -}}
                                 {%- if home_teams|filter(t => t.kind == constant('SpeedPuzzling\\Web\\Results\\LeagueManage\\LeagueHomeTeam::MANAGERS')) is not empty -%}
                                     <p class="form-text mb-0" data-league-managers-stay>{{ 'league_manage.managers.stay_on_move'|trans }}</p>
                                 {%- endif -%}

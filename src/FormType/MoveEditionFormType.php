@@ -38,6 +38,8 @@ final class MoveEditionFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => MoveEditionFormData::class,
             'series_choices' => [],
+            // One field is asked, the address only when it is taken
+            'field_marks' => false,
         ]);
         $resolver->setAllowedTypes('series_choices', 'array');
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\FormType;
 
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
+use SpeedPuzzling\Web\FormType\Extension\FieldMarkExtension;
 use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\FormType\WholeNumberTextType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
@@ -229,6 +230,7 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
+            ->addTypeExtension(new FieldMarkExtension())
             ->addType(new LeagueRulesFormType($families, new LeagueWords(new IdentityTranslator())))
             ->getFormFactory();
 

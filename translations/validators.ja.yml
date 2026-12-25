@@ -69,6 +69,7 @@ organizer_form:
     too_long: "{{ limit }}文字以内で入力してください。"
     link_invalid: "https://example.com のように、完全なウェブアドレスを入力してください。"
     positive: "0より大きい数を入力してください。"
+    number_required: "数字を入力してください。"
     number_range: "{{ min }}から{{ max }}までの数を入力してください。"
     minutes_required: "制限時間を分で入力してください。"
     reveal_minutes_required: "分数を入力してください（なければ0）。"

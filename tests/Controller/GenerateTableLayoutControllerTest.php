@@ -21,6 +21,23 @@ final class GenerateTableLayoutControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testAnEmptyAndATooBigNumberAreRefusedInOurWords(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/en/generate-table-layout/' . CompetitionRoundFixture::ROUND_CZECH_FINAL);
+        $browser->submit($crawler->filter('form[name="generate_table_layout_form"]')->form([
+            'generate_table_layout_form[numberOfRows]' => '',
+            'generate_table_layout_form[tablesPerRow]' => '3',
+            'generate_table_layout_form[spotsPerTable]' => '11',
+        ]));
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.field:has(> #generate_table_layout_form_numberOfRows) .invalid-feedback', 'Enter a number.');
+        $this->assertSelectorTextSame('.field:has(> #generate_table_layout_form_spotsPerTable) .invalid-feedback', 'Enter a number from 1 to 10.');
+    }
+
     public function testFormSubmissionGeneratesLayout(): void
     {
         $browser = self::createClient();

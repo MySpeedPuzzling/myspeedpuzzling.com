@@ -69,6 +69,7 @@ organizer_form:
     too_long: "Use at most {{ limit }} characters."
     link_invalid: "Enter a full web address, like https://example.com."
     positive: "Enter a number above 0."
+    number_required: "Enter a number."
     number_range: "Enter a number from {{ min }} to {{ max }}."
     minutes_required: "Enter how many minutes people have."
     reveal_minutes_required: "Enter how many minutes, or 0."

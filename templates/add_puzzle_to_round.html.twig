@@ -17,6 +17,7 @@
 }) : null %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ include('event_manage/_round_head.html.twig', {competition: competition, round_id: round.id.toString, current: null}, with_context: false) }}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
@@ -32,13 +33,14 @@
             <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
 
             {{ include('organizer/_section_head.html.twig', {title: 'competition.add_puzzle'|trans, help: 'event_manage.puzzles.add_help'|trans}, with_context: false) }}
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             <div class="mng-card mng-form-card" id="puzzle-which">
                 {{ form_row(form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
                 {{ form_row(form.puzzle, {'attr': {'data-time-form-autocomplete-target': 'puzzle'}}) }}
 
                 <div data-time-form-autocomplete-target="newPuzzle" class="mng-new-puzzle d-none">
-                    {{ form_row(form.piecesCount) }}
-                    <div class="mb-3">
+                    {{ form_row(form.piecesCount, {field_mark: 'needed', attr: {'aria-required': 'true'}}) }}
+                    <div class="field">
                         {{ form_label(form.puzzlePhoto) }}
                         {{ include('photo_stash/_photo_drop_area.html.twig', {
                             field: form.puzzlePhoto,
@@ -47,14 +49,15 @@
                         }, with_context = false) }}
                         {{ form_help(form.puzzlePhoto) }}
                     </div>
-                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans}, with_context = false) }}
-                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans}, with_context = false) }}
+                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans, mark: 'optional'}, with_context = false) }}
+                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans, mark: 'optional'}, with_context = false) }}
                 </div>
             </div>
 
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.puzzles.secret_title'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="puzzle-secret">
                 {{ form_row(form.hideUntilRoundStarts, {
+                    'help_stays': true,
                     'attr': {'data-action': 'change->time-form-autocomplete#toggleHideOptions'},
                     'help': revealed_right_away
                         ? 'competition.round_puzzle.form.hide_help_round_started'|trans({'%date%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)})

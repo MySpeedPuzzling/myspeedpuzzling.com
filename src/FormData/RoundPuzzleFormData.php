@@ -39,14 +39,19 @@ final class RoundPuzzleFormData
     }
 
     /**
-     * The codes of a new puzzle (a typed name, not a picked puzzle id) - the same rule as every other form
-     * (EanList::invalidCodes()); a picked puzzle keeps its own codes, so nothing typed under it blocks the save.
+     * A new puzzle (a typed name, not a picked puzzle id) needs its pieces, as in the event wizard, and its codes follow
+     * the rule of every other form (EanList::invalidCodes()); a picked puzzle keeps its own, so nothing typed under it
+     * blocks the save.
      */
     #[Assert\Callback]
-    public function validateCodes(ExecutionContextInterface $context): void
+    public function validateNewPuzzle(ExecutionContextInterface $context): void
     {
         if ($this->puzzle === null || Uuid::isValid($this->puzzle)) {
             return;
+        }
+
+        if ($this->piecesCount === null) {
+            $context->buildViolation('organizer_form.pieces_required')->atPath('piecesCount')->addViolation();
         }
 
         EanList::addInputViolations($context, 'puzzleEans', $this->puzzleEans, null);

@@ -28,12 +28,14 @@
         {% else %}
             {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
             {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'restructure.to_organization.intro'|trans({'%series%': series.name})}, with_context: false) }}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form) }}
                 {{ form_errors(form) }}
+                <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
                 <section class="mng-form-section">
                     {{ include('organizer/_section_head.html.twig', {title: 'restructure.to_organization.organization_legend'|trans}, with_context: false) }}
                     <div class="mng-card mng-form-card" id="new-organization">
-                        <div class="required">{{ form_row(form.name) }}</div>
+                        {{ form_row(form.name) }}
                         <div class="mng-fields">
                             {{ form_row(form.shortName) }}
                             {{ form_row(form.kind) }}
@@ -46,8 +48,9 @@
                 <section class="mng-form-section">
                     {{ include('organizer/_section_head.html.twig', {title: 'restructure.to_organization.series_legend'|trans}, with_context: false) }}
                     <div class="mng-card mng-form-card" id="new-series">
-                        {{ form_row(form.newSeriesName) }}
-                        {{ form_row(form.newSeriesSlug) }}
+                        {# They stand there filled in: "optional" would read as if a series could be without a name #}
+                        {{ form_row(form.newSeriesName, {field_mark: 'none'}) }}
+                        {{ form_row(form.newSeriesSlug, {field_mark: 'none'}) }}
                     </div>
                 </section>
                 <div class="mng-form-aside">

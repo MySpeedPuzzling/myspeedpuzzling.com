@@ -8,6 +8,7 @@
 {% set page_title = 'restructure.move_round.title'|trans %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ include('event_manage/_round_head.html.twig', {competition: {id: competition_id, isOnline: competition.isOnline}, round_id: round.id ~ '', current: null}, with_context: false) }}
     {% set back_url = safe_return_url(app.request.query.get('return'), path('manage_competition_rounds', {competitionId: competition_id})) %}
 

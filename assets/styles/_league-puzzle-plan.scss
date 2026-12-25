@@ -601,6 +601,16 @@ button.lpp-chip {
         align-items: center;
     }
 
+    // One line under both names, the week with its day is the higher one
+    .lpp-table thead tr {
+        align-items: flex-end;
+        border-bottom: 1px solid $lpp-line;
+
+        > * {
+            border-bottom: 0;
+        }
+    }
+
     .lpp-table tbody tr + tr {
         border-top: 1px solid $gray-200;
 

@@ -64,6 +64,8 @@ final class EventWizardRoundStartsFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardRoundStartsFormData::class,
+            // Every cell is filled in - the question above the rows says so once: no star and no "optional"
+            'field_marks' => false,
             'rows' => 0,
             // The event has rounds: these replace them
             'replace' => false,

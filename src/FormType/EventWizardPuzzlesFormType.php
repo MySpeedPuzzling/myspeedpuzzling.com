@@ -181,6 +181,8 @@ final class EventWizardPuzzlesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardPuzzlesFormData::class,
+            // Everything can be left empty, the line under the title says so: no star and no "optional"
+            'field_marks' => false,
             'stopwatch_reveal' => false,
             // Each new puzzle's label and "Unboxed" (COMPETITION_TOOLKIT_MANAGE, spws-wizard.md)
             'slot_extras' => false,

@@ -811,6 +811,10 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
   solo time and did not find it (mail of 2026-12-10). The review page and the form now name and link it.
 - [ ] "Which one was your first try?" sends its answer to an address with the puzzle's id, also for a secret puzzle (only
   somebody who solved it sees the form) - address the conflict by one of its results instead, if it ever matters
+- [ ] A result's own pages still lead to a puzzle whose picture is kept secret (`hide_image_until`): `/result/{id}` links it from the
+  picture's box and the name, and its id stands in the canonical and Back addresses (`puzzle_result/_puzzle`, `detail`);
+  `/time-added/{id}` links it from the name and "What next" (`result_page/_hero`, `_next`). Neither shows the picture, and the
+  puzzle page hides it by itself. "Check your results" links only the kept result.
 
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 

@@ -326,7 +326,7 @@
             </div>
         </section>
 
-        {# ============ Phones: the next step stays a thumb away ============ #}
+        {# ============ Phones: the next step stays a thumb away, white: the page's own button for it is the coral one ============ #}
         {% if not is_active and not store_living and (can_start_trial or not logged_user.profile.freeTrialAvailable or not is_web()) %}
             <div class="membership-sticky d-lg-none">
                 <div class="membership-sticky-text">
@@ -338,7 +338,7 @@
                         <span>{{ 'membership.sticky.plans_text'|trans }}</span>
                     {% endif %}
                 </div>
-                <a href="#membership-offer" class="btn btn-primary btn-sm"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>{{ (can_start_trial ? 'membership.sticky.trial_button' : 'membership.closing.button_plans')|trans }}</a>
+                <a href="#membership-offer" class="btn btn-outline-primary btn-sm"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>{{ (can_start_trial ? 'membership.sticky.trial_button' : 'membership.closing.button_plans')|trans }}</a>
             </div>
         {% endif %}
     </div>

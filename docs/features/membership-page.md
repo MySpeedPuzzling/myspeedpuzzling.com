@@ -33,7 +33,7 @@ the lines marked `shortcut: true`). The three-line summary
 | Free for everyone, always | everyone but paying members |
 | Closing call (trial button or "Choose a plan") | not active |
 | Questions (`<details>`; referral code input `ReferralCodeInput` inside one) | everyone; trial and referral items only for non-members |
-| Sticky bottom bar on phones (`.membership-sticky`, `d-lg-none`) | not active, when there is something to click |
+| Sticky bottom bar on phones (`.membership-sticky`, `d-lg-none`), its button white: the coral one is the page's own | not active, when there is something to click |
 
 **Gift vouchers** (docs/features/gift-vouchers.md, web only): no banner (the season is announced once by a modal,
 gift-vouchers.md "Announcement modal"), a small "Buy a gift voucher" link at the end of the offer card all year, the

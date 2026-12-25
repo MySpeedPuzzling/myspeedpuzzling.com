@@ -954,6 +954,10 @@
     align-items: center;
     margin-bottom: .375rem;
 
+    .field-label {
+        margin-bottom: 0;
+    }
+
     @include media-breakpoint-down(sm) {
         grid-template-columns: minmax(0, 1fr);
         gap: .125rem;

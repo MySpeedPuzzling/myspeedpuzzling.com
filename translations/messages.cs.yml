@@ -18019,7 +18019,7 @@ advancement_step:
     form:
         intro: "Stejné volby jako „Posunout postupující“ na Výsledkovém pultu, uložené pro událost. Postupující dál označuješ a posouváš ty - krok jen předvyplňuje."
         name: "Název"
-        name_help: "Nepovinné, například „Skupiny → Semifinále“. Bez názvu se krok jmenuje podle svých kol."
+        name_help: "Například „Skupiny → Semifinále“. Bez názvu se krok jmenuje podle svých kol."
         sources: "Z kola (kol)"
         targets: "Do kola (kol)"
         rounds_help: "Všechna kola jedné kategorie (jednotlivci, dvojice nebo týmy). Do kola může vést jen jeden krok."

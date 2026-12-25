@@ -52,6 +52,7 @@
             </ul>
         {% endif %}
         <div {% if referees is not empty %}class="mng-card-foot mng-card-foot--form"{% endif %}>
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: path('competition_referees', {competitionId: competition.id})}) }}
                 <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                     {{ form_row(form.players, {label: 'competition_referees.add.title'}) }}

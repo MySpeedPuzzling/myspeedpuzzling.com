@@ -27,10 +27,7 @@
                 </ul>
                 <p class="form-text mt-2 mb-0">{{ 'round_registration.delete_round.no_email'|trans }} <a href="{{ path('registrations_by_round', {competitionId: competition_id, roundId: round.id}) }}">{{ 'round_registration.delete_round.who'|trans }}</a></p>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="confirm_registrations" value="{{ registrations.hash }}" id="confirm-registrations" required>
-                <label class="form-check-label" for="confirm-registrations">{{ 'round_registration.delete_round.checkbox'|trans }}</label>
-            </div>
+            {{ include('form/_choice.html.twig', {id: 'confirm-registrations', name: 'confirm_registrations', value: registrations.hash, words: 'round_registration.delete_round.checkbox'|trans, required: true}, with_context: false) }}
             <div class="mng-form-end mt-0">
                 <button type="submit" class="btn btn-delete">{{ 'official_results.delete_round.submit'|trans }}</button>
                 <a href="{{ cancel_url }}" class="mng-quiet">{{ 'official_results.delete_round.cancel'|trans }}</a>

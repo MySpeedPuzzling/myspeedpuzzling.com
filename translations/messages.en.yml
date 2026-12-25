@@ -18269,7 +18269,7 @@ advancement_step:
     form:
         intro: "The same choices as “Advance the qualified” on the results desk, saved for the event. You still mark the qualified and advance them yourself - the step only prefills."
         name: "Name"
-        name_help: "Optional, for example “Groups → Semifinals”. Without one, the step is named by its rounds."
+        name_help: "For example “Groups → Semifinals”. Without one, the step is named by its rounds."
         sources: "From round(s)"
         targets: "Into round(s)"
         rounds_help: "All rounds of one category (solo, pairs or teams). A round can be fed by one step only."

@@ -9361,7 +9361,7 @@ marketplace_events:
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
 puzzle_codes:
-    add_another: "+ další"
+    add_another: "další"
     remove: "Odebrat tento kód"
     help:
         link: "Co to je?"
@@ -9378,7 +9378,7 @@ puzzle_names:
     main_title_language_not_set: "Angličtina, nebo neznámý jazyk"
     language_not_known: "Neznámý jazyk"
     other_names: "Další názvy"
-    add_name: "+ Přidat další název"
+    add_name: "Přidat další název"
     name: "Název"
     language: "Jazyk"
     make_main_title: "Nastavit jako hlavní"

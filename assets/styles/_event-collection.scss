@@ -215,35 +215,10 @@ a.ec-card-name:hover {
 .ec-search {
     display: flex;
     gap: .5rem;
-}
 
-.ec-search-field {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-
-    > i {
-        position: absolute;
-        top: 50%;
-        left: .875rem;
-        color: $ev-muted;
-        transform: translateY(-50%);
+    > .search-field {
+        flex: 1 1 auto;
     }
-
-    > .form-control {
-        height: 48px;
-        padding-left: 2.5rem;
-        // 16 px: iOS zooms into a smaller field
-        font-size: 1rem;
-    }
-}
-
-.ec-scan {
-    flex: none;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    font-size: 1.25rem;
 }
 
 .ec-add-bar {

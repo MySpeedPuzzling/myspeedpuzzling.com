@@ -6,20 +6,22 @@
       - id (string): of the field
       - model (string): the Live property it writes, without the debounce - or `attributes` (array<string, string>) where a script
         reads the field, or it is the `name` in a GET form: the × sends the form once something was searched for
-      - value (null|string), placeholder (string)
+      - value (null|string), placeholder (string), label (string): its name for a screen reader where the placeholder says less
       - scanner (null|string): surface of the barcode scanner (_barcode_scanner_report_attributes.html.twig) - its button at the
         end of the field. Members scan into the field, anybody else gets the members-only window
+      - scan_button (bool): only that button, for everybody - the page around the field has the scanner and shows its picture
 #}
 {%- set scanner = scanner|default(null) -%}
+{%- set scan_button = scan_button|default(false) -%}
 {%- set can_scan = scanner is not null and logged_user.profile is not null and logged_user.profile.activeMembership -%}
-<div class="search-field{{ scanner is not null ? ' search-field--scan' }}" data-controller="search-field{{ can_scan ? ' barcode-scanner' }}"{% if can_scan %}{{ include('_barcode_scanner_report_attributes.html.twig', {surface: scanner}, with_context = false) }}{% endif %}>
+<div class="search-field{{ scanner is not null or scan_button ? ' search-field--scan' }}" data-controller="search-field{{ can_scan ? ' barcode-scanner' }}"{% if can_scan %}{{ include('_barcode_scanner_report_attributes.html.twig', {surface: scanner}, with_context = false) }}{% endif %}>
     {{ own_icon('search', 'line', 'bi search-field-icon') }}
     <input
         type="search"
         id="{{ id }}"
         class="form-control search-field-input"
         placeholder="{{ placeholder }}"
-        aria-label="{{ placeholder }}"
+        aria-label="{{ label|default(placeholder) }}"
         value="{{ value }}"
         autocomplete="off"
         autocapitalize="off"
@@ -32,11 +34,13 @@
     <button type="button" class="search-field-clear" data-action="search-field#clear" aria-label="{{ 'filters.clear_search'|trans }}">
         <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
-    {%- if can_scan %}
+    {%- if can_scan or scan_button %}
         <button type="button" class="search-field-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
             <i class="bi bi-upc-scan" aria-hidden="true"></i>
         </button>
-        {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-2'}, with_context = false) }}
+        {%- if can_scan %}
+            {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-2'}, with_context = false) }}
+        {%- endif %}
     {%- elseif scanner is not null %}
         <button type="button" class="search-field-scan" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
             <i class="bi bi-upc-scan" aria-hidden="true"></i>{{ own_icon('lock', 'line', 'search-field-scan-lock') }}

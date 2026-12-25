@@ -32,13 +32,19 @@
             {% if is_private %}{{ include('event_collection/_private_note.html.twig', {collection: collection}, with_context: false) }}{% endif %}
             <div data-controller="barcode-scanner event-puzzle-search" data-action="barcode-scanner:scanned->event-puzzle-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'event_puzzles'}, with_context = false) }}>
                 <form method="get" action="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="event-puzzles-results">
-                    <label class="ec-search-field">
-                        <span class="visually-hidden">{{ 'event_collection.add.search'|trans }}</span>
-                        {{ own_icon('search', 'line', 'bi') }}
-                        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="{{ 'event_collection.add.search'|trans }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="200"
-                               data-event-puzzle-search-target="input" data-barcode-scanner-target="input" data-action="input->event-puzzle-search#typed">
-                    </label>
-                    <button type="button" class="btn btn-outline-primary ec-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}"><i class="bi-upc-scan" aria-hidden="true"></i></button>
+                    {{ include('filters/_search.html.twig', {
+                        id: 'event-puzzles-search',
+                        value: search,
+                        placeholder: 'event_collection.add.search'|trans,
+                        scan_button: true,
+                        attributes: {
+                            name: 'q',
+                            maxlength: 200,
+                            'data-event-puzzle-search-target': 'input',
+                            'data-barcode-scanner-target': 'input',
+                            'data-action': 'input->event-puzzle-search#typed',
+                        },
+                    }, with_context = false) }}
                     <noscript><button type="submit" class="btn btn-primary">{{ 'event_collection.add.search_button'|trans }}</button></noscript>
                 </form>
                 {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-3'}, with_context: false) }}

@@ -1,6 +1,6 @@
 {#
-    The names editor (docs/features/puzzle-names/README.md, "Writing names and codes"): the main title in a neutral panel
-    of its own (no accent colour - it read as an error), its language behind a quiet link under it, the other names as rows (name, language, "Make main title", remove) and
+    The names editor (docs/features/puzzle-names/README.md, "Writing names and codes"): the main title as
+    a field like the others, its language behind a quiet link under it, the other names as rows (name, language, "Make main title", remove) and
     "+ Add another name" (the "Other names" heading only once there is one). names_editor_controller.js adds, removes and swaps rows and shows the warnings; it never blocks a
     save. A 422 re-render brings the rows back from what was sent.
 
@@ -28,7 +28,7 @@
             {{- 'puzzle_names.make_main_title'|trans -}}
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm names-editor__remove" data-action="names-editor#remove" aria-label="{{ 'puzzle_names.remove_name'|trans }}" title="{{ 'puzzle_names.remove_name'|trans }}">
-            <span aria-hidden="true">&times;</span>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
         <div class="names-editor__row-note" data-role="duplicate" hidden>{{ 'puzzle_names.same_as_another_name'|trans }}</div>
         <div class="names-editor__row-note names-editor__row-note--warning" data-role="was-main" hidden>{{ 'puzzle_names.was_main_title'|trans }}</div>
@@ -106,7 +106,7 @@
         </div>
 
         <button type="button" class="btn btn-outline-primary btn-sm names-editor__add" data-names-editor-target="add" data-action="names-editor#add">
-            {{- 'puzzle_names.add_name'|trans -}}
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'puzzle_names.add_name'|trans -}}
         </button>
 
         {# Instead of "+ Add another name" at the cap, and when a split or a move would go past it (nothing moves then) #}

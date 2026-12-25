@@ -25,11 +25,10 @@ $event-offers-success: $success-ink;
     gap: .5rem;
     align-items: center;
     margin-bottom: .625rem;
-}
 
-.event-offers-picker-search {
-    flex: 1 1 12.5rem;
-    min-width: 0;
+    > .search-field {
+        flex: 1 1 12.5rem;
+    }
 }
 
 .event-offers-picker-actions {

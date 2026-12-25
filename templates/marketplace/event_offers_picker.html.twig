@@ -52,13 +52,15 @@
                  data-event-offers-picker-selected-text-value="{{ browser_translation('marketplace_events.picker.selected')|json_encode }}">
                 {# Outside the form: Enter in the search must never save #}
                 <div class="event-offers-picker-toolbar">
-                    <input type="search"
-                           class="form-control form-control-sm event-offers-picker-search"
-                           placeholder="{{ 'marketplace_events.picker.search'|trans({'%count%': choices|length}) }}"
-                           aria-label="{{ 'marketplace_events.picker.search'|trans({'%count%': choices|length}) }}"
-                           autocomplete="off"
-                           data-event-offers-picker-target="search"
-                           data-action="input->event-offers-picker#filter keydown.enter->event-offers-picker#ignoreEnter">
+                    {{ include('filters/_search.html.twig', {
+                        id: 'event-offers-search',
+                        value: '',
+                        placeholder: 'marketplace_events.picker.search'|trans({'%count%': choices|length}),
+                        attributes: {
+                            'data-event-offers-picker-target': 'search',
+                            'data-action': 'input->event-offers-picker#filter keydown.enter->event-offers-picker#ignoreEnter',
+                        },
+                    }, with_context = false) }}
                     <div class="event-offers-picker-actions">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-action="event-offers-picker#selectAll">
                             {{ 'marketplace_events.picker.select_all'|trans }}

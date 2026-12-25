@@ -231,32 +231,27 @@
     {% if chosen_event is not null %}
         {% set counts = this.counts %}
         {% set event_route = chosen_event.reference.routeName() %}
+        {# Without a `value`: the Live Component then reads true or false #}
+        {% set only_bringing %}<input type="checkbox" class="form-check-input" id="onlyBringingFilter" data-model="onlyBringing" {{ this.onlyBringing ? 'checked' }}>{% endset %}
         <div class="mpe-context mb-3" data-testid="marketplace-event-context">
-            <div class="d-flex align-items-start justify-content-between gap-2">
-                <div class="min-width-0">
-                    <div class="mpe-context-title">
-                        {{ own_icon('pin', 'line', 'bi me-1') }}
-                        {%- if event_route is not null -%}
-                            <a href="{{ path(event_route, chosen_event.reference.routeParameters()) }}">{{ chosen_event.reference.displayName() }}</a>
-                        {%- else -%}
-                            {{ chosen_event.reference.displayName() }}
-                        {%- endif -%}
-                    </div>
-                    <div class="mpe-context-meta">
-                        {%- if chosen_event.countryCode is not null %}<span class="fi fi-{{ chosen_event.countryCode.name }} me-1"></span>{% endif -%}
-                        {%- if chosen_event.location %}{{ chosen_event.location }} · {% endif -%}
-                        {{ event_dates(chosen_event.dateFrom, chosen_event.dateTo) }}
-                        {%- if counts.bringing > 0 %} · {{ 'marketplace_events.marketplace.coming'|trans({'%count%': counts.bringing}) }}{% endif -%}
-                        {%- if counts.toAsk > 0 %} · {{ 'marketplace_events.marketplace.to_ask'|trans({'%count%': counts.toAsk}) }}{% endif -%}
-                    </div>
-                    <div class="mpe-context-meta"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'marketplace_events.marketplace.context_hint'|trans }}</div>
+            <div class="mpe-context-head">
+                <div class="mpe-context-title">
+                    {%- if event_route is not null -%}
+                        <a href="{{ path(event_route, chosen_event.reference.routeParameters()) }}">{{ chosen_event.reference.displayName() }}</a>
+                    {%- else -%}
+                        {{ chosen_event.reference.displayName() }}
+                    {%- endif -%}
                 </div>
-                <button type="button" class="btn-close btn-close-white flex-shrink-0" aria-label="{{ 'marketplace_events.marketplace.any_event'|trans }}" title="{{ 'marketplace_events.marketplace.any_event'|trans }}" data-action="live#action" data-live-action-param="clearEvent"></button>
+                <button type="button" class="btn-close flex-shrink-0" aria-label="{{ 'marketplace_events.marketplace.any_event'|trans }}" title="{{ 'marketplace_events.marketplace.any_event'|trans }}" data-action="live#action" data-live-action-param="clearEvent"></button>
             </div>
-            <div class="form-check mt-2 mb-0">
-                <input type="checkbox" data-model="onlyBringing" class="form-check-input" id="onlyBringingFilter" {{ this.onlyBringing ? 'checked' }}>
-                <label class="form-check-label" for="onlyBringingFilter">{{ 'marketplace_events.marketplace.only_bringing'|trans }}</label>
+            <div class="facts-line facts-line--auto">
+                {%- if chosen_event.location or chosen_event.countryCode is not null %}<span>{% if chosen_event.countryCode is not null %}<span class="fi fi-{{ chosen_event.countryCode.name }} me-1"></span>{% endif %}{{ chosen_event.location }}</span>{% endif -%}
+                <span>{{ event_dates(chosen_event.dateFrom, chosen_event.dateTo) }}</span>
+                {%- if counts.bringing > 0 %}<span>{{ 'marketplace_events.marketplace.coming'|trans({'%count%': counts.bringing}) }}</span>{% endif -%}
+                {%- if counts.toAsk > 0 %}<span>{{ 'marketplace_events.marketplace.to_ask'|trans({'%count%': counts.toAsk}) }}</span>{% endif -%}
             </div>
+            <div>{{ 'marketplace_events.marketplace.context_hint'|trans }}</div>
+            {{ include('form/_choice.html.twig', {id: 'onlyBringingFilter', input: only_bringing, words: 'marketplace_events.marketplace.only_bringing'|trans}, with_context = false) }}
         </div>
     {% endif %}
 

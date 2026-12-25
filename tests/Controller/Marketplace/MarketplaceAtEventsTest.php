@@ -70,7 +70,8 @@ final class MarketplaceAtEventsTest extends WebTestCase
         self::assertCount(1, $header);
         self::assertStringContainsString('Puzzle Swap Fair', $header->text());
         self::assertStringContainsString('Olomouc', $header->text());
-        self::assertStringContainsString('2 coming · 10 to ask', $header->text());
+        self::assertStringContainsString('2 coming', $header->filter('.facts-line')->text());
+        self::assertStringContainsString('10 to ask', $header->filter('.facts-line')->text());
         self::assertStringContainsString('Pick up in person, shipping filters are off', $header->text());
         self::assertCount(1, $header->filter('input#onlyBringingFilter:not([checked])'));
         self::assertSame(self::FAIR, $crawler->filter('#marketplaceEventFilter option[selected]')->attr('value'));

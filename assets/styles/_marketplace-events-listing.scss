@@ -1,8 +1,4 @@
 // Marketplace at events: the marketplace event filter, labels and banner. See docs/features/marketplace/11-events.md
-// Dark = the theme's darkest slate, like the footer: white text 12.6:1, the muted line 6.6:1.
-
-$mpe-dark:       $gray-900;
-$mpe-muted-dark: #c5ccd8;
 
 // A badge whose event name ellipsizes while the rest ("Bringing to", the date) stays readable.
 // pre keeps the spaces between the flex items (the text around the name)
@@ -25,32 +21,31 @@ $mpe-muted-dark: #c5ccd8;
 
 // The chosen event above the results
 .mpe-context {
-  padding: .75rem 1rem;
-  border-radius: $border-radius-lg;
-  background-color: $mpe-dark;
-  color: $white;
+  @include white-card;
+  padding: .75rem 1rem .25rem;
+  color: $gray-700;
   font-size: $font-size-sm;
+}
 
-  a {
-    color: $white;
-    text-decoration: underline;
-  }
-
-  .form-check-input {
-    border-color: $mpe-muted-dark;
-  }
+.mpe-context-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
 }
 
 .mpe-context-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: $font-weight-semibold;
+  min-width: 0;
+  color: $gray-900;
   font-size: $font-size-base;
-}
+  font-weight: $font-weight-medium;
+  overflow-wrap: anywhere;
 
-.mpe-context-meta {
-  color: $mpe-muted-dark;
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
 }
 
 // Between what the sellers are bringing and what to ask them to bring

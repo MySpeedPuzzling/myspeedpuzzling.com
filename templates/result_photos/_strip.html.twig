@@ -15,7 +15,7 @@
 #}
 <section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
     {% set title_and_count %}{{ title }} <span class="part-count">{{ strip.count }}</span>{% endset %}
-    {% set links %}<span class="part-head-links">{% if share_url|default(null) %}<a class="part-head-link" href="{{ share_url }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a>{% endif %}<a class="part-head-link" href="{{ see_all_url }}" data-testid="result-photos-all">{{ 'result_photos.strip.see_all'|trans }}</a></span>{% endset %}
+    {% set links %}<span class="part-head-links">{% if share_url|default(null) %}<a class="part-head-link" href="{{ share_url }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a>{% endif %}<a class="part-head-link" href="{{ see_all_url }}" data-testid="result-photos-all">{{ 'page_head.show_all'|trans }}</a></span>{% endset %}
     {{ include('_part_head.html.twig', {title: title_and_count, id: 'result-photos-strip-title', aside: links}, with_context = false) }}
     <div class="rp-strip-row" data-testid="result-photos-strip">
         {{- include('result_photos/_tiles.html.twig', {
@@ -29,7 +29,7 @@
         {#- A phone scrolls the row: at its end the way to every photo -#}
         {%- if strip.count > strip.photos|length -%}
             <a class="rp-tile rp-tile-all" href="{{ see_all_url }}">
-                <span>{{ 'result_photos.strip.see_all'|trans }}</span>
+                <span>{{ 'page_head.show_all'|trans }}</span>
                 <span class="rp-tile-all-count">{{ strip.count }}</span>
             </a>
         {%- endif -%}

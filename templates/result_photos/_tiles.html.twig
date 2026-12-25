@@ -77,7 +77,7 @@
                         {%- if result.hiddenFromProfile -%}
                             <span class="rp-tile-hidden" data-testid="result-photos-hidden">{{ own_icon('hidden', 'line', 'bi') }} {{ 'result_photos.profile_hide.hidden_badge'|trans }}</span>
                         {%- endif -%}
-                        {#- The last square a wide screen's line holds says how many more and opens "See all" (a phone scrolls on) -#}
+                        {#- The last square a wide screen's line holds says how many more and opens "Show all" (a phone scrolls on) -#}
                         {%- if more_at -%}
                             {%- set more = total - index -%}
                             <a class="rp-tile-more rp-more-{{ more_at }}" href="{{ see_all_url }}" aria-label="{{ 'result_photos.strip.more'|trans({'%count%': more}) }}">+{{ more }}</a>

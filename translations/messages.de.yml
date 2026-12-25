@@ -22063,7 +22063,6 @@ result_photos:
         puzzle: "1 Foto von Puzzlern|%count% Fotos von Puzzlern"
     strip:
         player_title: "Fotos"
-        see_all: "Alle ansehen"
         more: "1 weiteres Foto - alle ansehen|%count% weitere Fotos - alle ansehen"
     grid:
         alt: "%puzzle%, gelegt von %player%"

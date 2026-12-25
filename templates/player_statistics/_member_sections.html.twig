@@ -138,7 +138,7 @@
                         <div class="pstats-mix__button is-static">
                     {% endif %}
                         <span class="pstats-mix__label">{{ ('statistics.page.mix.' ~ item.key)|trans }}</span>
-                        <span class="pstats-mix__value">{{ item.count|plain_number }} · {{ percent }} %</span>
+                        <span class="pstats-mix__value">{{ item.count|plain_number }} · {{ (percent / 100)|format_percent_number }}</span>
                         <span class="pstats-mix__track" aria-hidden="true">{% if item.count > 0 %}<span class="pstats-mix__fill" style="width: {{ percent }}%"></span>{% endif %}</span>
                     {% if item.key != 'with_photo' %}</button>{% else %}</div>{% endif %}
                 </li>

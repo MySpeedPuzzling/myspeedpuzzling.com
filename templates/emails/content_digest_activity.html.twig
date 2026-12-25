@@ -263,7 +263,7 @@
                                 {{ 'activity_digest.next_achievement_time'|trans({'%current%': next.progress.currentValue|puzzlingTime, '%target%': next.progress.targetValue|puzzlingTime}) }}
                             {%- else -%}
                                 {{ 'activity_digest.next_achievement_count'|trans({'%current%': next.progress.currentValue|plain_number, '%target%': next.progress.targetValue|plain_number}) }}
-                            {%- endif %} · {{ next.progress.percent }} %
+                            {%- endif %} · {{ (next.progress.percent / 100)|format_percent_number(locale: locale) }}
                         </span>
                     </td>
                 </tr>

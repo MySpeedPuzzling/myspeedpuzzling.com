@@ -237,7 +237,7 @@ feature_request_completed:
     admin_comment: |
         <p><strong>Comentario del equipo:</strong> %adminComment%</p>
     github_note: |
-        <p>Como desarrollamos en abierto y mantenemos todo 100% transparente, si tienes curiosidad por el código y los detalles técnicos detrás de este cambio, puedes <a href="%githubUrl%" class="link-underline">echarle un vistazo en GitHub</a>. Si no, simplemente ignora esto :)</p>
+        <p>Como desarrollamos en abierto y mantenemos todo 100 % transparente, si tienes curiosidad por el código y los detalles técnicos detrás de este cambio, puedes <a href="%githubUrl%" class="link-underline">echarle un vistazo en GitHub</a>. Si no, simplemente ignora esto :)</p>
     upvoter:
         subject: "Una solicitud de función que votaste ha sido publicada: %title%"
         preheader: "La función «%featureRequestTitle%», que votaste, ya está disponible en MySpeedPuzzling."
@@ -248,7 +248,7 @@ feature_request_completed:
         admin_comment: |
             <p><strong>Comentario del equipo:</strong> %adminComment%</p>
         github_note: |
-            <p>Como desarrollamos en abierto y mantenemos todo 100% transparente, si tienes curiosidad por el código y los detalles técnicos detrás de este cambio, puedes <a href="%githubUrl%" class="link-underline">echarle un vistazo en GitHub</a>. Si no, simplemente ignora esto :)</p>
+            <p>Como desarrollamos en abierto y mantenemos todo 100 % transparente, si tienes curiosidad por el código y los detalles técnicos detrás de este cambio, puedes <a href="%githubUrl%" class="link-underline">echarle un vistazo en GitHub</a>. Si no, simplemente ignora esto :)</p>
     follower:
         subject: "Se ha publicado una propuesta de función: %title%"
         preheader: "«%featureRequestTitle%» ya está disponible en MySpeedPuzzling."
@@ -259,7 +259,7 @@ feature_request_completed:
         admin_comment: |
             <p><strong>Comentario del equipo:</strong> %adminComment%</p>
         github_note: |
-            <p>Como desarrollamos en abierto y somos 100 % transparentes, si te interesan el código y los detalles técnicos de este cambio, <a href="%githubUrl%" class="link-underline">échale un vistazo en GitHub</a>. Si no, ignora esto :)</p>
+            <p>Como desarrollamos en abierto y somos 100 % transparentes, si te interesan el código y los detalles técnicos de este cambio, <a href="%githubUrl%" class="link-underline">échale un vistazo en GitHub</a>. Si no, ignora esto :)</p>
 
 feature_request_declined:
     subject: "Tu solicitud de función ha sido rechazada: %title%"

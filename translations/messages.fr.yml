@@ -623,7 +623,7 @@ loading_place:
   "compressing_images": "Compression des images..."
   "photo_too_large": "Cette photo est trop lourde pour être envoyée (%size% Mo) et a été retirée. Choisissez une photo plus petite ou enregistrez sans elle - tout ce que vous avez saisi est conservé."
   "save_did_not_finish": "L'enregistrement n'a pas abouti : la connexion était trop lente ou a été interrompue. Tout ce que vous avez saisi est conservé, veuillez réessayer. Si cela se reproduit, essayez une autre connexion (Wi-Fi ou données mobiles)."
-  "uploading_photos": "Envoi des photos… %percent% %"
+  "uploading_photos": "Envoi des photos… %percent% %"
   "saving_again": "Enregistrement… nouvel essai"
   "still_saving": "L'enregistrement prend plus de temps que d'habitude avec cette connexion. Veuillez garder cette page ouverte : tout ce que vous avez saisi est conservé."
   "search": "Rechercher"
@@ -781,8 +781,8 @@ loading_place:
     "wins": "victoires"
     "bar_label": "Victoires : %a% %wins_a%, %b% %wins_b%, sur %count% puzzle résolu par les deux|Victoires : %a% %wins_a%, %b% %wins_b%, sur %count% puzzles résolus par les deux"
     "shared": "{0}Pas encore de puzzle résolu par les deux|{1}1 puzzle résolu par les deux|]1,Inf[%count% puzzles résolus par les deux"
-    "you_faster": "vous êtes %percent% % plus rapide"
-    "faster": "%name% : %percent% % plus rapide"
+    "you_faster": "vous êtes %percent% % plus rapide"
+    "faster": "%name% : %percent% % plus rapide"
     "on_median": "sur le puzzle médian"
     "dead_heat": "égalité parfaite sur le puzzle médian"
     "ties": "1 égalité|%count% égalités"
@@ -1234,8 +1234,8 @@ competition_referees:
   "private_profile_info_2": "Vous voulez en savoir plus ? Rencontrez-le en personne et essayez de le convaincre de révéler ses temps. C'est tout ce que nous pouvons vous dire ici."
   "placing_summary": "Classement médian : %share% sur %count% puzzle|Classement médian : %share% sur %count% puzzles"
   "latest_attempt_prediction":
-    faster: "Dernier : %percent% % plus rapide que prévu"
-    slower: "Dernier : %percent% % plus lent que prévu"
+    faster: "Dernier : %percent% % plus rapide que prévu"
+    slower: "Dernier : %percent% % plus lent que prévu"
     on_target: "Dernier : comme prévu"
 "my_profile":
   "meta":
@@ -1531,7 +1531,7 @@ competition_referees:
     "active_of": "actifs sur %registered%"
     "registered_active": "inscrits · %active% actifs"
     "rising_label": "assemblages vs les 30 jours précédents"
-    "trend": "%change% % d'assemblages"
+    "trend": "%change% % d'assemblages"
     "rising_empty": "Aucun pays n'avait %minimum% assemblages sur les 30 jours précédents pour comparer."
     "all": "Les %count% pays"
     "country": "Pays"
@@ -1656,15 +1656,15 @@ competition_referees:
       "caption": "jour de la semaine le plus actif"
       "sentence": "Le %day% a été le jour de la semaine le plus actif %window%"
     "favourite_pieces":
-      "caption": "nombre de pièces préféré · %share% % des puzzles"
-      "sentence": "%pieces% pièces a été le nombre de pièces préféré %window% : %share% % des puzzles"
+      "caption": "nombre de pièces préféré · %share% % des puzzles"
+      "sentence": "%pieces% pièces a été le nombre de pièces préféré %window% : %share% % des puzzles"
     "country_rank":
       "caption": "{1}sur 1 pays|]1,Inf[sur %number% pays|{0}sur %number% pays"
       "sentence": "N° %rank% sur %number% pays en puzzles terminés %window%"
     "world_share":
-      "value": "%share% %"
+      "value": "%share% %"
       "caption": "des puzzles du monde"
-      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans ce pays"
+      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans ce pays"
     "upcoming_events": "{1}1 événement à venir|]1,Inf[%number% événements à venir|{0}Aucun événement à venir"
     "empty": "Aucun puzzle terminé %window% pour l’instant."
     "below_floor":
@@ -2020,9 +2020,9 @@ competition_referees:
     "counting": "Calcul de vos XP…"
   "line":
     "base": "Résolution"
-    "base_repeat_second": "Résolution répétée (2e fois, ×50%)"
-    "base_repeat_later": "Résolution répétée (3e fois et plus, ×25%)"
-    "base_relax": "Résolution relax (×50%)"
+    "base_repeat_second": "Résolution répétée (2e fois, ×50 %)"
+    "base_repeat_later": "Résolution répétée (3e fois et plus, ×25 %)"
+    "base_relax": "Résolution relax (×50 %)"
     "solve_difficulty_bonus": "Bonus de difficulté"
     "solve_unboxed_bonus": "Bonus sans boîte"
     "solve_speed_bonus": "Bonus de vitesse"
@@ -2669,8 +2669,8 @@ competition_referees:
   "claimed":
     "free_months": "Bon utilisé ! %count% mois gratuit a été ajouté à votre adhésion.|Bon utilisé ! %count% mois gratuits ont été ajoutés à votre adhésion."
     "lifetime": "Bon utilisé ! Vous êtes désormais membre à vie. Si vous aviez un abonnement, il a été résilié et vous ne serez plus débité."
-    "discount_applied": "Bon utilisé ! Votre réduction de %discount% % a été appliquée à votre abonnement."
-    "discount_waiting": "Bon utilisé ! Votre réduction de %discount% % sera appliquée automatiquement lors de votre abonnement."
+    "discount_applied": "Bon utilisé ! Votre réduction de %discount% % a été appliquée à votre abonnement."
+    "discount_waiting": "Bon utilisé ! Votre réduction de %discount% % sera appliquée automatiquement lors de votre abonnement."
     "lifetime_store": "Bon utilisé ! Vous êtes désormais membre à vie. Votre adhésion reste facturée par %store% – nous ne pouvons pas l’arrêter à votre place : résiliez l’abonnement dans vos abonnements %store% pour ne plus être débité."
     "free_months_store": "Bon utilisé ! %count% mois gratuit commence à la fin de votre période payée via %store%. Désactivez le renouvellement dans vos abonnements %store% pour ne pas être débité pendant ce temps.|Bon utilisé ! %count% mois gratuits commencent à la fin de votre période payée via %store%. Désactivez le renouvellement dans vos abonnements %store% pour ne pas être débité pendant ce temps."
     "already_claimed": "Bonne nouvelle – le bon %code% est déjà appliqué à votre compte. Tout est en ordre, vous n'avez rien d'autre à faire."
@@ -2722,9 +2722,9 @@ competition_referees:
     "text": "C'est l'une des fonctionnalités réservées aux membres. L'adhésion vous offre aussi :"
   "have_voucher_code": "Vous avez un code promo ?"
   "redeem_voucher": "Saisir un code de bon"
-  "discount_ready": "Réduction de %discount% % prête !"
+  "discount_ready": "Réduction de %discount% % prête !"
   "discount_ready_info": "Votre réduction sera appliquée automatiquement lors du paiement."
-  "discount_applied": "%discount% % de réduction sur chaque paiement"
+  "discount_applied": "%discount% % de réduction sur chaque paiement"
   "discount_applied_info": "Elle s'applique tant que cet abonnement est actif."
   "voucher":
     "title": "Mois gratuits de votre bon"
@@ -2738,7 +2738,7 @@ competition_referees:
     "voucher_code": "Bon"
     "next_payment": "Prochain paiement"
     "next_payment_info": "Ensuite, votre abonnement continue au tarif normal."
-    "next_payment_info_discounted": "Ensuite, votre abonnement continue avec votre réduction de %discount% %."
+    "next_payment_info_discounted": "Ensuite, votre abonnement continue avec votre réduction de %discount% %."
     "membership_ends": "Fin de l'adhésion"
     "membership_ends_info": "Aucun paiement automatique – elle prend simplement fin."
   "hero":
@@ -3687,7 +3687,7 @@ competition_referees:
     "meta_title": "La plus grande panne de notre histoire"
     "meta_description": "Le 17 février 2025, MySpeedPuzzling a été indisponible pendant près de 10 heures. Toute l'histoire : ce qui s'est passé, comment nous avons trouvé le coupable et ce que nous en avons appris."
     "title": "La plus grande panne de l'histoire de MySpeedPuzzling"
-    "content": "<h2 class=\"h5\">Le 17 février, nous avons connu la plus longue panne de l'histoire de MySpeedPuzzling ...</h2>\n<h4 class=\"h6\">Tout d'abord, je veux vous remercier tous énormément pour votre patience et votre confiance ! Croyez-moi, ces 7 heures où nous savions que MSP ne fonctionnait pas ont été extrêmement stressantes pour nous !</h4>\n<p>Aujourd'hui, nous avons eu une panne de presque 10 heures de toute la plateforme. C'est la plus longue panne de l'histoire de MySpeedPuzzling. Ce n'était pas de notre faute... ou l'était-ce ?</p>\n<p>Parce que nous nous efforçons d'être 100% transparents, voici un compte-rendu étape par étape de ce qui s'est passé.</p>\n<p>Je suis allé me coucher vers 1h30 (malheureusement, juste avant que tout tombe en panne), ayant juste terminé une autre nouvelle fonctionnalité pour MySpeedPuzzling. Vers 5h, quand un de nos enfants s'est levé pour aller aux toilettes, Simona a automatiquement vérifié les notifications sur son téléphone—elle regarde\
+    "content": "<h2 class=\"h5\">Le 17 février, nous avons connu la plus longue panne de l'histoire de MySpeedPuzzling ...</h2>\n<h4 class=\"h6\">Tout d'abord, je veux vous remercier tous énormément pour votre patience et votre confiance ! Croyez-moi, ces 7 heures où nous savions que MSP ne fonctionnait pas ont été extrêmement stressantes pour nous !</h4>\n<p>Aujourd'hui, nous avons eu une panne de presque 10 heures de toute la plateforme. C'est la plus longue panne de l'histoire de MySpeedPuzzling. Ce n'était pas de notre faute... ou l'était-ce ?</p>\n<p>Parce que nous nous efforçons d'être 100 % transparents, voici un compte-rendu étape par étape de ce qui s'est passé.</p>\n<p>Je suis allé me coucher vers 1h30 (malheureusement, juste avant que tout tombe en panne), ayant juste terminé une autre nouvelle fonctionnalité pour MySpeedPuzzling. Vers 5h, quand un de nos enfants s'est levé pour aller aux toilettes, Simona a automatiquement vérifié les notifications sur son téléphone—elle regarde\
       \ souvent qui a publié de nouveaux temps et à quelle vitesse ils ont réussi à résoudre le puzzle. Oui, même à 5h du matin... Mais elle a été accueillie par une surprise désagréable : la page ne se chargeait pas. Elle m'a poussé en disant : \"MySpeedPuzzling ne fonctionne pas !\" Entendre ça m'a réveillé immédiatement. J'ai pris mon téléphone, j'ai essayé, et ça ne fonctionnait vraiment pas ! J'ai pris mon portable pour examiner les choses de plus près. À 1h59, nous avions reçu une notification de surveillance automatisée, ce qui n'est généralement pas de bonnes nouvelles. Malheureusement, je l'ai ratée parce que j'étais allé me coucher juste avant. De plus, le changement que j'avais fait n'était en aucun cas destructeur et n'aurait pas pu causer une telle panne. Et c'est ainsi qu'a commencé notre panne de lundi, qui a duré presque jusqu'à midi.</p>\n<h5>Détails techniques pour les geeks :</h5>\n<p><em>(ceci vous donnera un aperçu de notre infrastructure serveur)</em></p>\n<p>Il y a\
       \ une semaine, j'ai installé un serveur de messagerie sur notre serveur physique MySpeedPuzzling—c'était une préparation pour migrer d'Auth0 vers notre propre service d'authentification, plus une newsletter et d'autres fonctionnalités—envoyer des dizaines de milliers d'emails par mois n'est pas juste une promenade de santé, et nous devons être prêts pour ça. Comme il s'est avéré, ce serveur de messagerie était effectivement le coupable, mais n'anticipons pas.</p>\n<p>La première chose que j'ai découverte était que les ports 443 et 80 avaient un timeout. Le serveur héberge plusieurs applications, et cela a affecté toutes, pas seulement MSP—ce qui était désagréable. Une autre découverte plus troublante était que je ne pouvais pas accéder au serveur via SSH—le port avait aussi un timeout.</p>\n<p>Et maintenant ? La panique s'est installée, et j'ai dit à Simona que c'était un gros problème.</p>\n<p>J'ai immédiatement notifié le fournisseur de serveur que ce serveur particulier ne répondait\
       \ pas—à ce moment, cela semblait être un problème clair de leur côté parce que le serveur ne répondait pas du tout, tandis que d'autres serveurs dans le même centre de données étaient encore accessibles. Je soupçonnais un problème matériel, peut-être une mauvaise carte réseau ou un câble desserré (cela m'est déjà arrivé…), ou une interdiction du fournisseur due à une activité suspecte.</p>\n<p>Le fournisseur a répondu dans les quelques minutes en disant qu'ils ne voyaient rien de leur côté. Ils ont vérifié le centre de données ; le serveur fonctionnait et répondait—de leur perspective, tout allait bien. Super, donc ils ne voyaient aucun problème, mais le serveur MSP était toujours inaccessible et je ne pouvais pas me connecter…</p>\n<p>J'ai rapidement démarré un système de secours à côté du serveur, à partir duquel j'ai monté avec succès le système de fichiers du serveur MSP, et j'ai commencé la recherche d'aiguille dans la botte de foin. Je savais que la panne était arrivée vers 1h58–1h59.\
@@ -4972,9 +4972,9 @@ puzzle_intelligence:
         qualification_desc: "Affrontez d'autres joueurs en fonction de votre vitesse de résolution. Nécessite suffisamment de résolutions de puzzles de 500 pièces."
     human:
         about_average: "Difficulté moyenne"
-        easier_than_avg: "%percent%% plus facile que la moyenne"
-        harder_than_avg: "%percent%% plus difficile que la moyenne"
-        faster_than_players: "Plus rapide que %percent%% des joueurs"
+        easier_than_avg: "%percent% % plus facile que la moyenne"
+        harder_than_avg: "%percent% % plus difficile que la moyenne"
+        faster_than_players: "Plus rapide que %percent% % des joueurs"
         box_dep_high: "La boîte aide beaucoup"
         box_dep_medium: "La boîte aide un peu"
         box_dep_low: "La boîte n'a presque pas d'importance"
@@ -5042,14 +5042,14 @@ puzzle_intelligence:
         overview_elo_desc: "Score compétitif basé sur un portefeuille. Vos meilleurs résultats des 24 derniers mois, pondérés par la difficulté avec décroissance temporelle."
         section_baseline_title: "Référence du joueur"
         section_baseline_desc: "La référence de chaque joueur est la <strong>médiane pondérée</strong> de ses temps de premier essai en solo pour un nombre de pièces donné. Les résolutions récentes comptent davantage grâce à une pondération par décroissance exponentielle."
-        section_baseline_formula: "Une résolution d'il y a 18 mois a ~37% de poids. Une résolution d'hier a ~100% de poids."
+        section_baseline_formula: "Une résolution d'il y a 18 mois a ~37 % de poids. Une résolution d'hier a ~100 % de poids."
         section_baseline_minimum: "<strong>Minimum :</strong> 5 puzzles distincts résolus (premier essai, solo) par nombre de pièces. Les prédictions de temps ne l'attendent pas : elles commencent dès vos toutes premières résolutions (section 5)."
         baseline_decay_title: "Décroissance temporelle avec plateau de 3 mois"
         baseline_decay_desc: "Les résolutions des 3 derniers mois comptent à plein poids. Après cela, les résolutions plus anciennes perdent progressivement de l'influence pour que votre référence reflète votre vitesse actuelle."
         baseline_decay_formula_note: "La référence est une <strong>médiane pondérée</strong> de vos temps de premier essai en solo pour chaque nombre de pièces. Les résolutions récentes influencent davantage la médiane que les anciennes."
         age: "{1}%count% mois|[0,Inf[%count% mois"
         age_up_to: "{1}0 – %count% mois|[0,Inf[0 – %count% mois"
-        age_weight: "poids %percent% %"
+        age_weight: "poids %percent% %"
         baseline_exotic_title: "Nombres de pièces inhabituels"
         baseline_exotic_desc: "Pour les puzzles avec des nombres de pièces inhabituels (par ex. 631 pièces), la plupart des joueurs n'auront pas 5 résolutions à ce nombre exact. Nous résolvons cela en estimant leur référence à partir de nombres de pièces proches pour lesquels ils <em>ont</em> des données, par interpolation en espace logarithmique. Cela permet à davantage de puzzles d'obtenir des notes de difficulté. Les prédictions de temps vont plus loin et s'appuient sur tous vos nombres de pièces (section 5)."
         section_difficulty_title: "Difficulté du puzzle"
@@ -5061,7 +5061,7 @@ puzzle_intelligence:
         difficulty_example_time: "Vous avez résolu ce puzzle en :"
         difficulty_example_baseline: "Votre référence :"
         difficulty_example_index: "Indice de difficulté :"
-        difficulty_example_meaning: "15% plus difficile que la moyenne pour vous"
+        difficulty_example_meaning: "15 % plus difficile que la moyenne pour vous"
         section_confidence_title: "Niveaux de fiabilité"
         section_skill_title: "Compétence du joueur"
         section_skill_desc: "La compétence du joueur mesure vos performances <strong>par rapport aux autres joueurs sur chaque puzzle</strong>, pondérée par la difficulté du puzzle. Les puzzles plus difficiles valent davantage."
@@ -5078,20 +5078,20 @@ puzzle_intelligence:
         skill_example_age: "Résolution il y a 3 mois (dans le plateau) — poids temporel = <strong>1,00</strong>"
         skill_example_result: "Votre score de compétence = médiane pondérée de toutes ces entrées, où les résolutions récentes ont plus d'influence."
         section_elo_title: "Classement MSP Rating"
-        section_elo_desc: "Un score compétitif <strong>basé sur un portefeuille</strong>. Vos meilleurs résultats de puzzles des 24 derniers mois sont évalués, combinant la performance au premier essai (75%) avec la performance du meilleur temps (25%). Les puzzles plus difficiles valent davantage. Les résultats récents pèsent plus grâce à une décroissance temporelle douce."
+        section_elo_desc: "Un score compétitif <strong>basé sur un portefeuille</strong>. Vos meilleurs résultats de puzzles des 24 derniers mois sont évalués, combinant la performance au premier essai (75 %) avec la performance du meilleur temps (25 %). Les puzzles plus difficiles valent davantage. Les résultats récents pèsent plus grâce à une décroissance temporelle douce."
         section_elo_formula: "K = 60 pour les 10 premiers matchs (placement), K = 30 ensuite. Score de départ : 1000."
         section_elo_minimum: "<strong>Minimum :</strong> 20 premiers essais + 50 puzzles qualifiants dans une fenêtre glissante de 24 mois. Chaque puzzle doit avoir 20+ joueurs."
         section_elo_periods: "Deux périodes disponibles : <strong>Mensuel</strong> (nouveau départ chaque mois) et <strong>Depuis toujours</strong> (persistant)."
-        elo_fa_title: "Premiers essais (75%)"
+        elo_fa_title: "Premiers essais (75 %)"
         elo_fa_desc: "Résoudre un puzzle à froid porte le plus de poids — c'est la mesure la plus pure de la compétence. Vos 100 meilleurs résultats au premier essai sont évalués."
-        elo_bt_title: "Meilleurs temps (25%)"
+        elo_bt_title: "Meilleurs temps (25 %)"
         elo_bt_desc: "Votre temps le plus rapide sur chaque puzzle compte aussi — l'amélioration réelle par la pratique est récompensée, mais avec un poids inférieur à la résolution à froid."
         elo_decay_title: "Pondération par récence du Rating"
         elo_decay_desc: "Les entrées du portefeuille sont doucement atténuées avec le temps pour que les résultats récents comptent davantage, tout en conservant la valeur des anciens bons résultats. Un plateau de 3 mois maintient les résultats très récents à pleine valeur."
         elo_decay_cutoff: "Limite stricte à 24 mois — les résolutions plus anciennes sont entièrement exclues."
         elo_antigaming_title: "Propriétés anti-manipulation"
         elo_antigaming_easy: "<strong>Farming de puzzles faciles :</strong> La pondération par difficulté rend les puzzles difficiles plus valorisés au même percentile."
-        elo_antigaming_grinding: "<strong>Refaire le même puzzle :</strong> N'affecte qu'une seule entrée de meilleur temps (25% de poids). Le score de premier essai est verrouillé."
+        elo_antigaming_grinding: "<strong>Refaire le même puzzle :</strong> N'affecte qu'une seule entrée de meilleur temps (25 % de poids). Le score de premier essai est verrouillé."
         elo_antigaming_volume: "<strong>Accumulation par volume :</strong> Limite de 100. Au-delà de 100 puzzles, plus de résolutions n'aident que si elles sont meilleures que votre entrée la plus faible."
         elo_antigaming_inactivity: "<strong>Inactivité :</strong> La décroissance temporelle réduit progressivement les anciens résultats. Restez actif pour maintenir votre score."
         elo_example_title: "Exemple : Joueur à froid vs Répétiteur"
@@ -5111,7 +5111,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Plage"
         prediction_personal_title: "Prédiction personnelle (1+ résolutions précédentes)"
         prediction_personal_desc: "Quand vous avez déjà résolu le puzzle, nous prédisons votre prochain temps en utilisant des <strong>ratios d'amélioration</strong> combinés avec le <strong>lissage de tendance amortie de Holt</strong>. Avec moins de données, le ratio d'amélioration domine. Avec plus d'historique, le modèle de tendance prend le relais."
-        prediction_personal_formula: "ratio_prediction = dernier_temps × ratio_amélioration(N→N+1, intervalle)\n\nCombinaison avec tendance amortie de Holt (α=0,5, β=0,4, φ=0,8) :\n  N = 1 :   100% prédiction par ratio\n  N = 2-5 : combinaison (poids Holt = (N-1)/5)\n  N ≥ 6 :   100% tendance amortie de Holt\n\nPlancher : max(prédiction, meilleur_temps × 0,70)"
+        prediction_personal_formula: "ratio_prediction = dernier_temps × ratio_amélioration(N→N+1, intervalle)\n\nCombinaison avec tendance amortie de Holt (α=0,5, β=0,4, φ=0,8) :\n  N = 1 :   100 % prédiction par ratio\n  N = 2-5 : combinaison (poids Holt = (N-1)/5)\n  N ≥ 6 :   100 % tendance amortie de Holt\n\nPlancher : max(prédiction, meilleur_temps × 0,70)"
         prediction_personal_dampening: "La combinaison assure des transitions fluides : avec peu de données, les patterns d'amélioration inter-puzzles guident la prédiction. À mesure que l'historique spécifique au puzzle grandit, le modèle de tendance prend le relais. Viennent ensuite des ajustements recalculés chaque nuit : ils tiennent compte du temps écoulé depuis votre dernière résolution, de l'évolution de votre rythme depuis, de vos derniers temps sur ce puzzle et de l'écart de nos prédictions précédentes pour vous."
         prediction_statistical_title: "Prédiction de premier essai (un puzzle nouveau pour vous)"
         prediction_statistical_desc: "Quand vous n'avez pas encore résolu ce puzzle, nous partons de votre rythme et de la difficulté du puzzle, puis nous l'affinons avec ce que nous savons de vous :"
@@ -5177,7 +5177,7 @@ puzzle_intelligence:
         not_available: "Résous %count% puzzles de %pieces% pièces supplémentaires pour débloquer les prédictions"
         predicted_label: "Prédiction"
         last_time: "Ton dernier temps : %time%"
-        expected_improvement: "↓ %delta% plus rapide (%percent%%)"
+        expected_improvement: "↓ %delta% plus rapide (%percent% %)"
         not_available_generic: "Nous avons besoin de plus de données de résolution pour ce nombre de pièces afin de prédire ton temps."
         time_predictions_opted_out: "Les prédictions de temps sont désactivées."
         difficulty_for_you: "Difficulté pour ton niveau"
@@ -5194,10 +5194,10 @@ puzzle_intelligence:
         target_baseline: "Objectif"
         highest_tier_reached: "Plus haut niveau atteint !"
         next_tier: "Suivant :"
-        next_tier_gap: "%gap%% à parcourir"
-        next_tier_threshold: "Top %threshold%%"
+        next_tier_gap: "%gap% % à parcourir"
+        next_tier_threshold: "Top %threshold% %"
         improve_by: "Améliorez-vous de ~%minutes% min"
-        improved_by: "Vous avez progressé de %percent%% au cours des %months% derniers mois !"
+        improved_by: "Vous avez progressé de %percent% % au cours des %months% derniers mois !"
         improvement_title: "Votre progression"
         progress_title: "Qualification au niveau de compétence"
         progress_qualifying: "Puzzles résolus par au moins %count% autres puzzleurs"
@@ -6262,7 +6262,7 @@ event_photos:
         unavailable: "L'envoi de photos n'est pas disponible pour le moment. Veuillez réessayer plus tard."
         waiting: "En attente"
         uploading: "Envoi…"
-        progress_one: "Envoi : %percent% %"
+        progress_one: "Envoi : %percent% %"
         added: "Ajoutée"
         failed: "Non envoyée"
         summary: "Envoyées : %done% sur %total%"
@@ -6729,7 +6729,7 @@ name_tags:
   print: "Imprimer"
   table: "Table"
   empty: "Personne à imprimer pour l'instant - ajoutez d'abord des participants."
-  hint: "Imprimez en A4 à 100 % (sans « ajuster à la page ») et découpez le long des pointillés. Sur le téléphone d'un organisateur, le code QR ouvre la personne, prête pour la saisie de son temps ; toute autre personne qui le scanne arrive sur la page de l'événement."
+  hint: "Imprimez en A4 à 100 % (sans « ajuster à la page ») et découpez le long des pointillés. Sur le téléphone d'un organisateur, le code QR ouvre la personne, prête pour la saisie de son temps ; toute autre personne qui le scanne arrive sur la page de l'événement."
   toolkit:
     kind: "Imprimer"
     kinds:
@@ -6751,8 +6751,8 @@ name_tags:
     hint_lineups: "Un badge par duo ou équipe pour toute la compétition. Le code QR désigne exactement ces personnes : il les suit dans chaque manche qu'elles jouent ensemble."
     hint_tables: "Une carte par table pour toute la compétition. Le code QR montre la personne assise à la table dans la manche en cours - une carte reste sur sa table."
     hint_entries: "Un badge par concurrent de la manche choisie, avec sa table. Le code QR désigne ce concurrent dans cette manche uniquement."
-    hint_tags: "Imprimez en A4 à 100 % (sans « ajuster à la page ») et découpez le long des pointillés."
-    hint_tents: "Imprimez en A4 paysage à 100 % (sans « ajuster à la page »), pliez le long de la ligne pointillée du milieu et posez la carte sur la table : la moitié supérieure est imprimée à l'envers, elle se lit donc des deux côtés."
+    hint_tags: "Imprimez en A4 à 100 % (sans « ajuster à la page ») et découpez le long des pointillés."
+    hint_tents: "Imprimez en A4 paysage à 100 % (sans « ajuster à la page »), pliez le long de la ligne pointillée du milieu et posez la carte sur la table : la moitié supérieure est imprimée à l'envers, elle se lit donc des deux côtés."
     lineups_first_round_note: "La table sur un badge est celle de la première manche du duo ou de l'équipe - choisissez une manche pour imprimer ses tables."
     lineup_changes_title: "Des duos ou équipes ont changé entre les manches"
     lineup_changes_text: "Un badge de composition désigne exactement ses personnes. Quand quelqu'un joue plus tard avec quelqu'un d'autre, l'ancien badge n'affiche plus ces manches - imprimez aussi un badge pour le nouveau duo ou la nouvelle équipe."
@@ -7980,7 +7980,7 @@ comparison_charts:
     axis:
         minutes: "%count% min"
         seconds: "%count% s"
-        percent: "%value%%"
+        percent: "%value% %"
     lead_lag:
         title: "Qui mène, puzzle par puzzle"
         summary: "Écart de temps par puzzle entre %a% et %b%, trié de la plus grande avance de %a% à la plus grande avance de %b%."
@@ -8020,8 +8020,8 @@ comparison_charts:
         title: "Rythme par nombre de pièces"
         summary: "Rythme médian par rapport à la médiane de la sélection, par nombre de pièces (%buckets%). À gauche de zéro, c'est plus rapide ; à droite, plus lent."
         bucket: "%pieces% pcs"
-        faster: "%name% : %percent%% plus rapide que la médiane de la sélection"
-        slower: "%name% : %percent%% plus lent que la médiane de la sélection"
+        faster: "%name% : %percent% % plus rapide que la médiane de la sélection"
+        slower: "%name% : %percent% % plus lent que la médiane de la sélection"
         even: "%name% : au niveau de la médiane de la sélection"
         puzzles: "%count% puzzle comparé|%count% puzzles comparés"
         axis_start: "← plus rapide"
@@ -8080,7 +8080,7 @@ comparison_similar:
     tier_title: "Niveau pour %pieces% pièces"
     reason:
         speed: "Vitesse similaire"
-        skill: "Top %their%% en %pieces% pièces, vous top %yours%%"
+        skill: "Top %their% % en %pieces% pièces, vous top %yours% %"
         baseline: "En général %their% en %pieces% pièces, vous %yours%"
         shared: "%count% puzzle résolu par vous deux|%count% puzzles résolus par vous deux"
         shared_detail: "Assez pour un face-à-face équitable"
@@ -9095,12 +9095,12 @@ copy_photos:
         retry: "Réessayer"
         too_many: "{1}Place pour 1 de plus - la première que vous avez choisie est en cours d'ajout.|[0,Inf[Place pour %count% de plus - les premières que vous avez choisies sont en cours d'ajout."
         unreadable: "Cette photo n'a pas pu être lue depuis votre appareil. Choisissez-la à nouveau dans votre galerie."
-        uploading: "Envoi de la photo… %percent% %"
-        uploading_many: "Envoi de %count% photos… %percent% %"
+        uploading: "Envoi de la photo… %percent% %"
+        uploading_many: "Envoi de %count% photos… %percent% %"
     upload_button: "Envoyer"
 photo_upload:
-    uploading: "Envoi de la photo… %percent% %"
-    uploading_slow: "Connexion lente : envoi de la photo… %percent% %. Vous pouvez continuer à remplir le formulaire."
+    uploading: "Envoi de la photo… %percent% %"
+    uploading_slow: "Connexion lente : envoi de la photo… %percent% %. Vous pouvez continuer à remplir le formulaire."
     retrying: "La connexion a été coupée : nouvel essai dans un instant…"
     waiting: "Pas de connexion pour le moment : la photo sera envoyée dès son retour."
     done: "Photo envoyée."
@@ -13411,7 +13411,7 @@ insights:
     only_you: "Cette page n'est visible que par vous."
     loading: "Chargement…"
     see_why: "Pourquoi ? Regardez dans vos analyses"
-    percent: "%value% %"
+    percent: "%value% %"
     none_in_selection: "Aucun dans cette sélection"
     empty:
         title: "Les analyses commencent à %count% résultats"
@@ -13473,20 +13473,20 @@ insights:
         time_of_day_hint: "Quand vous avez enregistré des résultats le jour même où vous les avez faits."
     versus:
         median:
-            faster: "%percent% % plus rapide que la médiane"
-            slower: "%percent% % plus lent que la médiane"
+            faster: "%percent% % plus rapide que la médiane"
+            slower: "%percent% % plus lent que la médiane"
             level: "au niveau de la médiane"
         usual:
-            faster: "%percent% % plus rapide que d'habitude"
-            slower: "%percent% % plus lent que d'habitude"
+            faster: "%percent% % plus rapide que d'habitude"
+            slower: "%percent% % plus lent que d'habitude"
             level: "pile à votre rythme habituel"
         expected:
-            faster: "%percent% % plus rapide que prévu"
-            slower: "%percent% % plus lent que prévu"
+            faster: "%percent% % plus rapide que prévu"
+            slower: "%percent% % plus lent que prévu"
             level: "exactement comme prévu"
         year_ago:
-            faster: "%percent% % plus rapides qu'il y a un an"
-            slower: "%percent% % plus lents qu'il y a un an"
+            faster: "%percent% % plus rapides qu'il y a un an"
+            slower: "%percent% % plus lents qu'il y a un an"
             level: "aussi rapides qu'il y a un an"
     findings:
         label: "Principaux constats"
@@ -13528,7 +13528,7 @@ insights:
         consistency:
             label: "Régularité"
             sub: "la moitié centrale de vos résultats autour de votre rythme habituel"
-            percentile: "plus régulier que %percent% % des puzzleurs"
+            percentile: "plus régulier que %percent% % des puzzleurs"
             not_enough: "Il faut %count% résultats"
     profile:
         question: "Quel type de puzzleur suis-je ?"
@@ -13652,12 +13652,12 @@ insights:
             better: "Plus rapide que prévu"
             worse: "Plus lent que prévu"
         vs: "%actual% contre %expected%"
-        margin: "Les prédictions d'avant notre modèle calibré étaient lentes pour la plupart des speed puzzleurs. Sur les vôtres, vous étiez en médiane %percent% % en dessous, donc leurs temps prévus ici en tiennent compte : le vert veut dire mieux que votre premier essai habituel. Les prédictions plus récentes connaissent déjà votre rythme."
+        margin: "Les prédictions d'avant notre modèle calibré étaient lentes pour la plupart des speed puzzleurs. Sur les vôtres, vous étiez en médiane %percent% % en dessous, donc leurs temps prévus ici en tiennent compte : le vert veut dire mieux que votre premier essai habituel. Les prédictions plus récentes connaissent déjà votre rythme."
         note: "Prévu = la prédiction enregistrée avec chaque résultat, ajustée de votre marge habituelle pour les prédictions plus anciennes."
         accuracy:
             not_sure_yet: "La fréquence à laquelle vous tombez dans votre fourchette probable s'affichera dès que %count% de vos résultats auront une prédiction calibrée."
-            hits: "Dans votre fourchette probable : %hits% sur %count% (%percent% %) - la fourchette promet la moitié."
-            hits80: "Dans la fourchette à 80 % : %hits% sur %count% (%percent% %) - elle en promet 4 sur 5."
+            hits: "Dans votre fourchette probable : %hits% sur %count% (%percent% %) - la fourchette promet la moitié."
+            hits80: "Dans la fourchette à 80 % : %hits% sur %count% (%percent% %) - elle en promet 4 sur 5."
         lock:
             title: "{0}Vos surprises|{1}1 puzzle s'est passé mieux que prévu|]1,Inf[%count% puzzles se sont passés mieux que prévu"
             text: "Chaque résultat face à ce qui était prévu pour vous, et les puzzles qui se sont passés beaucoup mieux ou plus lentement."
@@ -13695,8 +13695,8 @@ insights:
         title: "Votre courbe d'apprentissage"
         not_sure_yet: "Votre courbe d'apprentissage s'affiche dès que vous avez fait quelques puzzles plus d'une fois."
         takeaway:
-            second: "Votre deuxième essai est <b>%percent% % plus rapide</b> que le premier (tous les puzzleurs : %community% %)."
-            fourth: "Au quatrième, vous êtes <b>%percent% % plus rapide</b>."
+            second: "Votre deuxième essai est <b>%percent% % plus rapide</b> que le premier (tous les puzzleurs : %community% %)."
+            fourth: "Au quatrième, vous êtes <b>%percent% % plus rapide</b>."
             selection: "[0,1]%count% puzzle fait plus d'une fois dans cette sélection.|]1,Inf[%count% puzzles faits plus d'une fois dans cette sélection."
         chart_label: "Votre temps à chaque essai face au premier, vous et tous les puzzleurs"
         legend:
@@ -13788,14 +13788,14 @@ insights:
             pace: "Rythme face à votre rythme habituel"
             against_median: "Face à la médiane"
         profile:
-            better_than: "Mieux que %percent% % des puzzleurs"
+            better_than: "Mieux que %percent% % des puzzleurs"
             not_enough: "Pas encore assez de résultats"
         form:
             median_solver: "médiane"
         histogram:
             axis: "← plus lent · plus rapide que la médiane →"
-            faster: "%from%-%to% % plus rapide"
-            slower: "%from%-%to% % plus lent"
+            faster: "%from%-%to% % plus rapide"
+            slower: "%from%-%to% % plus lent"
         expected:
             axis_x: "prévu"
             axis_y: "votre temps"
@@ -13808,7 +13808,7 @@ insights:
             attempt_4: "4e+"
             first: "Premier essai"
             first_short: "1er"
-            faster: "%percent% % plus rapide que le premier essai"
+            faster: "%percent% % plus rapide que le premier essai"
     rating:
         ask: "Où gagner des points de rating ?"
         question: "Où puis-je gagner des points de MSP Rating ?"
@@ -13848,7 +13848,7 @@ insights:
             on_shelf: "sur votre étagère"
             makes_it_count: "votre premier essai le fait compter"
             meta:
-                first_try: "%window% · plus rapide que %percent% % de ses %count% puzzleurs"
+                first_try: "%window% · plus rapide que %percent% % de ses %count% puzzleurs"
                 resolve: "meilleur %best% → %window%"
                 defend: "[0,1]sort de votre rating d'ici un jour · meilleur %best%|]1,Inf[sort de votre rating dans %count% jours · meilleur %best%"
         kind:
@@ -13904,8 +13904,8 @@ insights:
             pace:
                 name: "Rythme en %pieces% pièces au %date%"
                 meta: "maintenant %pace% · il y a un an %ago%"
-                faster: "%percent% % plus rapide par an"
-                slower: "%percent% % plus lent par an"
+                faster: "%percent% % plus rapide par an"
+                slower: "%percent% % plus lent par an"
                 flat: "stable"
             results:
                 name: "%count% résultats"
@@ -13914,8 +13914,8 @@ insights:
             target:
                 name: "%pieces% pièces sous %target%"
                 meta: "%under% de vos %count% résultats des 3 derniers mois"
-                trend: "– à votre tendance, environ %percent% % dans 6 mois"
-                share: "%percent% % de vos résultats"
+                trend: "– à votre tendance, environ %percent% % dans 6 mois"
+                share: "%percent% % de vos résultats"
                 not_yet: "pas encore"
             leaving:
                 name: "Entrées de rating qui sortent bientôt"
@@ -13961,7 +13961,7 @@ insights:
         takeaway:
             often: "{0}Vous puzzlez le plus souvent avec %name%.|{1}Vous puzzlez le plus souvent avec %name% : 1 résultat ensemble.|]1,Inf[Vous puzzlez le plus souvent avec %name% : %count% résultats ensemble."
             free: "{0}Dans cette sélection, vous n'avez fait aucun puzzle en duo ou en équipe.|{1}Dans cette sélection, vous avez fait <b>1</b> puzzle en duo ou en équipe. Les membres voient avec qui vous donnez le meilleur de vous-même.|]1,Inf[Dans cette sélection, vous avez fait <b>%count%</b> puzzles en duo ou en équipe. Les membres voient avec qui vous donnez le meilleur de vous-même."
-            best: "Votre meilleure association : %name% – ensemble, <b>%percent% % plus rapide</b> que ce que prédisent les rythmes en solo."
+            best: "Votre meilleure association : %name% – ensemble, <b>%percent% % plus rapide</b> que ce que prédisent les rythmes en solo."
             alone: "Soit %times%× plus vite que vous seul."
             none_stands_out_yet: "Aucun duo ni aucune équipe ne se démarque encore."
             apart: "Avec %name%, chacun de son côté va plus vite qu'ensemble."
@@ -13981,9 +13981,9 @@ insights:
             note: "Vos rythmes combinés = le rythme en solo de chacun additionné comme des vitesses, plus ce que coûte le partage de la table lors d'un premier essai (%costs%, d'après les résultats de tous). Le pourcentage indique combien vous êtes plus rapides ou plus lents ensemble, d'après tous vos résultats ensemble – les récents comptent le plus, un résultat d'il y a 6 mois moitié moins. Les filtres de la page ne le changent pas. En dessous de 5 résultats comparables, ce n'est pas encore sûr ; un invité n'a pas de rythme en solo auquel se comparer. C'est le même chiffre qui entre dans vos estimations en duo et en équipe."
             early_note: "Une première impression s'appuie encore sur la façon dont chacun de vous s'en sort dans ses autres duos et équipes, et s'affine avec plus de résultats ensemble."
             cost:
-                pair: "duos +%percent% %"
-                team: "équipes de %size% +%percent% %"
-                team_more: "équipes de %size% ou plus +%percent% %"
+                pair: "duos +%percent% %"
+                team: "équipes de %size% +%percent% %"
+                team_more: "équipes de %size% ou plus +%percent% %"
         team_of: "équipe de %count%"
         verdict:
             great_match: "Super association"
@@ -14000,8 +14000,8 @@ insights:
             pairs: "Meilleurs résultats en duo, comparés aux rythmes en solo"
             teams: "Meilleurs résultats en équipe, comparés aux rythmes en solo"
             with: "avec %name%"
-            faster: "%percent% % plus rapide"
-            slower: "%percent% % plus lent"
+            faster: "%percent% % plus rapide"
+            slower: "%percent% % plus lent"
             level: "comme prévu"
     improvement:
         ask: "Quand ai-je progressé ?"
@@ -14013,12 +14013,12 @@ insights:
             text: "Comment votre rythme a changé à chaque premier essai, vos plus grands bonds et sur quels puzzles, comparé au puzzleur typique – et votre rating dans le temps."
         takeaway:
             curve: "Votre rythme en %pieces% pièces est passé de %first% à %now% en %count% premiers essais : %change%."
-            typical: "Le puzzleur typique est environ %percent% % plus rapide après autant de premiers essais."
+            typical: "Le puzzleur typique est environ %percent% % plus rapide après autant de premiers essais."
             plateau: "Il reste dans une marge de 2 % depuis le %date% (%count% premiers essais)."
             average_puzzle: "Sur un puzzle de difficulté moyenne, il est passé de %first% à %now% : %change%."
         change:
-            faster: "%percent% % plus rapide"
-            slower: "%percent% % plus lent"
+            faster: "%percent% % plus rapide"
+            slower: "%percent% % plus lent"
             same: "à peu près pareil"
         chart_label: "Votre rythme en %pieces% pièces par premiers essais, comparé au puzzleur typique"
         legend:
@@ -14050,7 +14050,7 @@ insights:
             now: "Maintenant"
             today: "Aujourd'hui"
             forecast_point: "%when% : environ %rating%"
-            resolve_times: "Meilleur %best% → %window% (−%percent% %)"
+            resolve_times: "Meilleur %best% → %window% (−%percent% %)"
             resolve_last: "{0}Fait pour la dernière fois ce mois-ci|{1}Fait pour la dernière fois il y a 1 mois|]1,Inf[Fait pour la dernière fois il y a %count% mois"
             months: "%count% mois"
             pace: "Rythme %pace%"
@@ -14075,7 +14075,7 @@ insights:
     top:
         try_next:
             kicker: "À essayer"
-            text: "Sur votre étagère, %puzzle% vous convient. %window%, plus rapide qu'environ %percent% % de ses puzzleurs."
+            text: "Sur votre étagère, %puzzle% vous convient. %window%, plus rapide qu'environ %percent% % de ses puzzleurs."
             text_no_share: "Sur votre étagère, %puzzle% vous convient. %window%."
             locked: "{0}Un puzzle de votre étagère choisi pour vous. Les membres voient lequel.|{1}Un choix parmi 1 puzzle non fait sur votre étagère. Les membres voient lequel.|]1,Inf[Un choix parmi %count% puzzles non faits sur votre étagère. Les membres voient lequel."
         rating:
@@ -14155,8 +14155,8 @@ msp_rating:
       count: "1 résultat|%count% résultats"
       first_attempt: "Premier essai"
       best_time: "Meilleur temps"
-      faster_than: "plus rapide que %percent% %"
-      difficulty: "%percent% % pour la difficulté"
+      faster_than: "plus rapide que %percent% %"
+      difficulty: "%percent% % pour la difficulté"
       more: "et 1 autre résultat|et %count% autres résultats"
 
 rank_share:
@@ -19397,9 +19397,9 @@ native_app:
         privacy: "Politique de confidentialité"
         standard_price: "Prix normal :"
         discount:
-            offered: "Votre réduction de %discount% % est prête. Les prix ci-dessous en tiennent déjà compte, et elle reste valable tant que dure votre abonnement."
-            app_update_needed: "Cette version de l'application ne peut pas encore utiliser votre réduction de %discount% %. Mettez d'abord l'application à jour pour ne pas payer le plein tarif."
-            not_in_this_store: "Votre réduction de %discount% % ne peut pas être utilisée pour les achats dans cette application. Les prix ci-dessous sont les prix complets."
+            offered: "Votre réduction de %discount% % est prête. Les prix ci-dessous en tiennent déjà compte, et elle reste valable tant que dure votre abonnement."
+            app_update_needed: "Cette version de l'application ne peut pas encore utiliser votre réduction de %discount% %. Mettez d'abord l'application à jour pour ne pas payer le plein tarif."
+            not_in_this_store: "Votre réduction de %discount% % ne peut pas être utilisée pour les achats dans cette application. Les prix ci-dessous sont les prix complets."
         restore_nothing: "Aucun achat à restaurer n’a été trouvé."
         result:
             active: "Bienvenue parmi les membres ! Votre adhésion est active."
@@ -22183,9 +22183,9 @@ puzzled:
             kicker: "En %year%, %player% a terminé"
         community:
             kicker: "%player% et %puzzlers% puzzleur ont posé|%player% et %puzzlers% puzzleurs ont posé"
-            percentile: "%player% a terminé plus de puzzles qu’environ %percent% % d’entre eux."
+            percentile: "%player% a terminé plus de puzzles qu’environ %percent% % d’entre eux."
         reason:
-            weekender: "%percent% % des puzzles ont été faits un samedi ou un dimanche"
+            weekender: "%percent% % des puzzles ont été faits un samedi ou un dimanche"
             explorer: "Des puzzles de %count% marque|Des puzzles de %count% marques différentes"
             event_regular: "%count% puzzle sur %total% a été fait lors d’un événement|%count% puzzles sur %total% ont été faits lors d’événements"
             no_peeking: "%count% puzzle sur %total% a été fait sans regarder l’image de la boîte|%count% puzzles sur %total% ont été faits sans regarder l’image de la boîte"
@@ -22298,7 +22298,7 @@ puzzled:
             kicker: "Vous et %puzzlers% puzzleur avez posé|Vous et %puzzlers% puzzleurs avez posé"
             kicker_guest: "Ensemble, %puzzlers% puzzleur a posé|Ensemble, %puzzlers% puzzleurs ont posé"
             pieces: "pièces en %year%"
-            percentile: "Vous avez terminé plus de puzzles qu’environ %percent% % d’entre eux."
+            percentile: "Vous avez terminé plus de puzzles qu’environ %percent% % d’entre eux."
             podium: "Les puzzles de l’année"
             puzzlers: "%puzzlers% puzzleur|%puzzlers% puzzleurs"
         invite:
@@ -22319,7 +22319,7 @@ puzzled:
         weekender:
             name: "Puzzleur du week-end"
             line: "Les samedis et dimanches sont faits pour les puzzles."
-            reason: "%percent% % de vos puzzles ont été faits un samedi ou un dimanche"
+            reason: "%percent% % de vos puzzles ont été faits un samedi ou un dimanche"
         explorer:
             name: "Explorateur"
             line: "Vous essayez marque après marque."
@@ -22363,7 +22363,7 @@ puzzled:
         days: "jour de puzzle|jours de puzzle"
         puzzlers: "puzzleur|puzzleurs"
         reason:
-            weekender: "%percent% % des puzzles le week-end"
+            weekender: "%percent% % des puzzles le week-end"
             explorer: "Des puzzles de %number% marque|Des puzzles de %number% marques différentes"
             event_regular: "%number% puzzle sur %total% lors d’un événement|%number% puzzles sur %total% lors d’événements"
             no_peeking: "%number% puzzle sur %total% sans regarder la boîte|%number% puzzles sur %total% sans regarder la boîte"
@@ -22749,7 +22749,7 @@ recap_prediction:
         faster_than_most: "Plus rapide que la plupart des premiers essais sur ce puzzle"
         among_first: "Parmi les 5 premiers ici à finir ce puzzle !"
         milestone: "Puzzle numéro %count%, bravo !"
-        harder: "Un coriace : environ %percent% % plus difficile qu’un puzzle moyen de %pieces% pièces"
+        harder: "Un coriace : environ %percent% % plus difficile qu’un puzzle moyen de %pieces% pièces"
         this_month: "Puzzle numéro %count% ce mois-ci"
         one_more: "Un puzzle de plus terminé !"
         together: "Puzzle numéro %count% ensemble !"
@@ -22801,10 +22801,10 @@ recap_prediction:
         last_time: "Ton dernier temps sur ce puzzle"
         last_time_on: "Ton dernier temps sur ce puzzle (%date%)"
         expected_gain: "Le gain que nous attendions cette fois"
-        expected_gain_value: "environ %percent% %"
+        expected_gain_value: "environ %percent% %"
         difficulty: "Ce puzzle à côté d’un puzzle moyen de %pieces% pièces"
-        harder_value: "environ %percent% % plus difficile"
-        easier_value: "environ %percent% % plus facile"
+        harder_value: "environ %percent% % plus difficile"
+        easier_value: "environ %percent% % plus facile"
         average_value: "à peu près pareil"
         from_players: "d’après le temps de 1 personne|d’après les temps de %count% personnes"
         from_few: "d’après quelques temps et des puzzles semblables"
@@ -23659,7 +23659,7 @@ result_page:
         soon: "En route"
         rating_progress: "%first% sur %first_needed% premiers essais, %solves% sur %solves_needed% puzzles"
         skill: "Niveau en %pieces% pièces"
-        top: "Top %percent% %"
+        top: "Top %percent% %"
     locked:
         title: "Qu’avions-nous prédit pour vous ?"
         title_other: "Qu’avions-nous prédit ?"

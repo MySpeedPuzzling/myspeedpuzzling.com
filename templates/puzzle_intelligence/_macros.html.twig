@@ -149,7 +149,7 @@
                         <span class="text-muted">({{ 'puzzle_intelligence.skill.next_tier_threshold'|trans({'%threshold%': next.min}) }})</span>
                     </small>
                     <small class="fw-medium text-skill-{{ next.name }}">
-                        {{ 'puzzle_intelligence.skill.next_tier_gap'|trans({'%gap%': gap|abs|number_format(1)}) }}
+                        {{ 'puzzle_intelligence.skill.next_tier_gap'|trans({'%gap%': gap|abs|plain_number(1)}) }}
                     </small>
                 </div>
                 {% set clamped_progress = progress_in_tier < 0 ? 0 : (progress_in_tier > 100 ? 100 : progress_in_tier) %}

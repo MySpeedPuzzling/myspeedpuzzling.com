@@ -259,7 +259,7 @@ feature_request_completed:
         admin_comment: |
             <p><strong>Commentaire de l’équipe :</strong> %adminComment%</p>
         github_note: |
-            <p>Comme nous développons en public et restons 100 % transparents, si le code et les détails techniques de ce changement vous intéressent, <a href="%githubUrl%" class="link-underline">jetez un œil sur GitHub</a>. Sinon, ignorez simplement ceci :)</p>
+            <p>Comme nous développons en public et restons 100 % transparents, si le code et les détails techniques de ce changement vous intéressent, <a href="%githubUrl%" class="link-underline">jetez un œil sur GitHub</a>. Sinon, ignorez simplement ceci :)</p>
 
 feature_request_declined:
     subject: "Votre demande de fonctionnalité a été refusée : %title%"

@@ -97,7 +97,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         // Strongest first
         self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, (string) $rows->first()->filter('a')->attr('href'));
         self::assertStringContainsString('Best time', $rows->first()->text());
-        self::assertStringContainsString('faster than 87 %', $rows->first()->text());
+        self::assertStringContainsString('faster than 87%', $rows->first()->text());
         self::assertStringContainsString('and 1 more', $whatCounts->filter('.msp-what-counts-foot')->text());
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_04, $whatCounts->html());
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_03, $whatCounts->html());
@@ -119,7 +119,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('+12 % for difficulty', $crawler->filter('[data-testid="msp-what-counts-list"] > li')->first()->text());
+        self::assertStringContainsString('+12% for difficulty', $crawler->filter('[data-testid="msp-what-counts-list"] > li')->first()->text());
     }
 
     public function testAPictureKeptSecretForNowIsNotShownInWhatCounts(): void

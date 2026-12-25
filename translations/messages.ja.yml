@@ -305,7 +305,7 @@ loading_place:
     records: "記録"
 "filters":
   "button": "フィルター"
-  "show_players": "{0}プレイヤーがいません|]0,Inf[%count%人のプレイヤーを表示"
+  "show_players": "{0}パズラーがいません|]0,Inf[%count%人のパズラーを表示"
   "show_results": "{0}結果がありません|]0,Inf[%count%件の結果を表示"
   "filter_by": "フィルター条件"
   "pieces_placeholder": "- ピース数 -"
@@ -1151,7 +1151,7 @@ loading_place:
   "sandbox_accounts": "架空のプレイヤー（<code>test-user+1@myspeedpuzzling.com</code>〜<code>test-user+200@myspeedpuzzling.com</code>、パスワード <code>sandbox</code>）としてログインするか、自分のアカウントを作成してください。架空のプレイヤーにメールが送られることはありません。"
   "sandbox_button": "サンドボックスを開く"
   "auth_title": "認証"
-  "auth_subtitle": "用途に応じた2つのAPI認証方法があります。"
+  "auth_subtitle": "用途に応じた3つのAPI認証方法があります。"
   "auth_pat_title": "Personal Access Token"
   "auth_pat_description": "<strong>ご自身のデータ</strong>にプログラムからアクセスするためのトークンを生成します。Home Assistant、個人スクリプト、自動化に最適です。"
   "auth_code_title": "OAuth2 — ユーザー認証"
@@ -4885,7 +4885,7 @@ puzzle_intelligence:
         profile_title: "MSP Ratingレーティング"
         progress_first_attempts: "初回挑戦"
         progress_total_solves: "総完成数"
-        progress_counts: "初回挑戦 %first%/%first_needed% · 総完成数 %total%/%total_needed%"
+        progress_counts: "初回挑戦 %first% / %first_needed% · 総完成数 %total% / %total_needed%"
         qualification_title: "MSP Ratingランキング"
         qualification_desc: "解答速度に基づいて他のプレイヤーと競います。500ピースパズルの十分な完成数が必要です。"
         heading_500: "MSP Rating · 500ピース"
@@ -8927,7 +8927,7 @@ first_try:
         question: "%count%件の記録が初回としてマークされています。本当の初回はどれですか？"
         oldest_hint: "最も古い記録です。本当の初回の可能性が高いです。"
         none: "どれも初回ではありません"
-        earlier_unmarked: "%date%にもマークなしでこのパズルを組み立てています。それが初めてだった場合は「どれも初回ではありません」を選んでください。"
+        earlier_unmarked: "%date%にもこのパズルを組み立てていますが、その記録は初回としてマークされていません。それが初めてだった場合は「どれも初回ではありません」を選んでください。"
         group_note: "ペアやチームの記録から初回を外すと、参加者全員の記録が変わり、通知が届きます。"
         save: "選択を保存"
         solo: "ソロ"
@@ -15439,7 +15439,7 @@ data_import:
     pairing:
         searching: "似た名前を検索中: %number%"
     puzzles:
-        title: "パズル"
+        title: "パズルを照合する"
         open: "パズルを照合する"
         we_found: "%puzzles% 件のパズルのうち %found% 件が一致しました。"
         back_to_summary: "パズル一覧に戻る"
@@ -16625,6 +16625,8 @@ my_data:
     dir:
         asc: "昇順"
         desc: "降順"
+        newest: "新しい順"
+        oldest: "古い順"
     sort:
         date: "日付"
         time: "タイム"
@@ -20411,7 +20413,7 @@ league_manage:
         make: "計画を作成"
         fill: "空き%count%か所を埋める"
         shuffle: "シャッフル"
-        shuffle_title: "これからの夜を計画し直しますか？"
+        shuffle_title: "これからの夜をシャッフルしますか？"
         shuffle_help: "まだ始まっていない夜のパズルが各チームに新しく割り当てられます。終わった夜、欠席した夜、自分で選んだ場所はそのままです。"
         shuffle_by_hand: "自分で選んだ場所も含める"
         print: "印刷"

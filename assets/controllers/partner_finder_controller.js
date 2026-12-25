@@ -109,7 +109,7 @@ export default class extends Controller {
         this.shown = shown;
 
         if (this.hasNoMatchTarget) {
-            sayNothingFound(this.noMatchTarget, { filters: on.length + (kind === 'all' ? 0 : 1) });
+            sayNothingFound(this.noMatchTarget, { filters: on.length });
             this.noMatchTarget.hidden = shown > 0 || this.rowTargets.length === 0;
         }
     }

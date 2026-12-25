@@ -41,7 +41,8 @@ final class PartnerFinderFilterScriptTest extends WebTestCase
         self::assertSame(['rows' => ['1', '2', '3', '4'], 'count' => '4 puzzlers', 'kind' => 'All 4', 'pills' => [], 'nothing' => null], $steps['start']);
         self::assertSame(['rows' => ['1', '3'], 'count' => '2 puzzlers', 'kind' => 'Pair 2', 'pills' => [], 'nothing' => null], $steps['pair']);
         self::assertSame(['rows' => ['1'], 'count' => '1 puzzler', 'kind' => 'Pair 2', 'pills' => ['United Kingdom'], 'nothing' => null], $steps['pairFromBritain']);
-        self::assertSame(['rows' => [], 'count' => 'No puzzlers', 'kind' => 'Pair 2', 'pills' => ['Germany'], 'nothing' => 'Nobody fits both filters'], $steps['pairFromGermany']);
+        // One filter, as "Filters" beside the pills says: the switch is no filter
+        self::assertSame(['rows' => [], 'count' => 'No puzzlers', 'kind' => 'Pair 2', 'pills' => ['Germany'], 'nothing' => 'Nobody fits this filter'], $steps['pairFromGermany']);
         // The switch goes back to "All" too
         self::assertSame($steps['start'], $steps['cleared']);
         self::assertSame(['rows' => ['1', '2'], 'count' => '2 puzzlers', 'kind' => 'All 4', 'pills' => ['Good at: Sky & gradients'], 'nothing' => null], $steps['sky']);

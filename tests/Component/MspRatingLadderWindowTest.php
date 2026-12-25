@@ -56,7 +56,7 @@ final class MspRatingLadderWindowTest extends WebTestCase
 
         self::assertSame('Czechia', trim($board->filter('#filter-country-on .filter-pill-words')->text()));
         self::assertCount(1, $board->filter('button#filter-favorites[aria-pressed="false"]'));
-        self::assertSame('Show 1 player', trim($board->filter('.filter-sheet-show')->text()));
+        self::assertSame('Show 1 puzzler', trim($board->filter('.filter-sheet-show')->text()));
 
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
         $board = $this->client->request('GET', '/en/msp-rating?country=cz')->filter('[data-live-name-value="MspRatingLadder"]');

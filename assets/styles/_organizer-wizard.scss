@@ -66,7 +66,21 @@
     }
 }
 
-// The other steps of an event: the same column, the question above its answer
+// The other steps of an event: the same column, the question above its answer. A table takes the whole width: that card
+// alone, the questions, Back and Continue keep the column
+@mixin table-wider-than-column($table) {
+    max-width: 62rem;
+
+    .mng-card:not(#{$table}),
+    .mng-notice,
+    .mng-section-help,
+    .wz-actions,
+    .wz-later,
+    .wz-bar {
+        max-width: 39rem;
+    }
+}
+
 .wz-main.wz-main--column {
     max-width: 39rem;
 
@@ -79,17 +93,16 @@
             }
         }
 
-        // The rounds as a table have five answers on a line: that card alone takes the whole width
+        // Five answers of a round on a line
         &:has(.wz-table--rounds):not(:has(.wz-fold .wz-table--rounds)) {
-            max-width: 62rem;
+            @include table-wider-than-column(':has(.wz-table--rounds)');
+        }
+    }
 
-            .mng-card:not(:has(.wz-table--rounds)),
-            .mng-notice,
-            .wz-actions,
-            .wz-later,
-            .wz-bar {
-                max-width: 39rem;
-            }
+    // A date beside its name and its rounds
+    @include media-breakpoint-up(lg) {
+        &:has(.wz-date-list) {
+            @include table-wider-than-column('.wz-date-list');
         }
     }
 }
@@ -1632,6 +1645,13 @@ html:has(.wz-bar) {
 
 .wz-date-rounds {
     padding-top: .5rem;
+
+    // Beside the date a round's four answers stay inside the card
+    @include media-breakpoint-between(md, xl) {
+        .ev-round-row {
+            grid-template-columns: minmax(7.25rem, 1.2fr) minmax(6rem, 1fr) minmax(7rem, 1fr) auto 44px;
+        }
+    }
 }
 
 // ---- Results to link ---------------------------------------------------------------------------------------------------------------

@@ -353,6 +353,15 @@
     }
   }
 
+  // "43 missing" on a line of its own, without the dot that would end the line above
+  .results-desk-result-dot {
+    display: none;
+  }
+
+  .results-desk-result-missing {
+    display: block;
+  }
+
   tr.is-marked {
     background: rgba($success, .09);
   }
@@ -446,6 +455,13 @@
 
     &:has(tr[data-editing='true'] .is-result form) .is-result {
       width: 20rem;
+    }
+
+    // An unfinished result is words ("463 of 500 pieces"): it wraps in its own column, never into the next one
+    .results-desk-result:has(.results-desk-result-missing) {
+      max-width: calc(100% + .375rem);
+      text-align: left;
+      white-space: normal !important;
     }
 
     .is-qualified {
@@ -683,13 +699,9 @@
       justify-content: flex-end;
     }
 
-    // "43 missing" on a line of its own, without the dot that would end the line above
-    .results-desk-result-dot {
-      display: none;
-    }
-
-    .results-desk-result-missing {
-      display: block;
+    // Two lines: nothing is pulled up into the names above, the first line stands where a time does
+    .results-desk-cell.results-desk-result:has(.results-desk-result-missing) {
+      margin-block: -.125rem;
     }
   }
 

@@ -46,6 +46,10 @@ that would otherwise be forgotten. Newest section on top.
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
+- [ ] After 28 February, with the online part: "Start at" in the control room cuts off the seconds. The field and its
+  `.date-picker-box` take `width: 18rem; max-width: 100%`, the form `min-width: 0` (without it the form grew out of its card
+  at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the
+  line "Saved: ..." in an open editor may begin or end with its dot when it wraps
 
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay

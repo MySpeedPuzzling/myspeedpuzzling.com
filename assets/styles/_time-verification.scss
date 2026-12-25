@@ -24,8 +24,6 @@
   margin-bottom: .75rem;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
-  letter-spacing: .04em;
-  text-transform: uppercase;
   color: $gray-700;
 }
 
@@ -44,10 +42,8 @@
 
   dt {
     margin-bottom: .125rem;
-    font-size: $font-size-xs;
+    font-size: .8125rem;
     font-weight: $font-weight-medium;
-    letter-spacing: .04em;
-    text-transform: uppercase;
     color: $gray-700;
   }
 
@@ -103,10 +99,8 @@
 
   .tv-subtitle {
     margin-bottom: .5rem;
-    font-size: $font-size-xs;
+    font-size: .8125rem;
     font-weight: $font-weight-medium;
-    letter-spacing: .04em;
-    text-transform: uppercase;
     color: $gray-700;
   }
 

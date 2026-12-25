@@ -82,7 +82,7 @@
                 {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'bi-eye', check_first: check_first, position: check_position|default(null), total: check_total|default(null), time_hint: time_hint} only %}
                     {% block body %}
                         {% if position is not null %}
-                            <p class="fs-xs fw-medium text-uppercase" data-testid="import-sheet-check-position">{{ 'data_import.columns.sheet.check_first.position'|trans({'%number%': position|plain_number, '%total%': total|plain_number}) }}</p>
+                            <p class="fs-sm fw-medium" data-testid="import-sheet-check-position">{{ 'data_import.columns.sheet.check_first.position'|trans({'%number%': position|plain_number, '%total%': total|plain_number}) }}</p>
                         {% endif %}
                         <p class="notice-title" id="check-first-title">{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_title')|trans }}</p>
                         <p>{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_text')|trans }}</p>

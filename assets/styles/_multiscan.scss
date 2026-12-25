@@ -468,9 +468,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
 .multiscan-action-bar .ts-dropdown {
     .optgroup-header {
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
+        font-size: .8125rem;
         color: $text-soft;
     }
 }

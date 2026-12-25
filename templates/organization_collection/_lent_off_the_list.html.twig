@@ -14,7 +14,7 @@
                 <div class="col-12 col-lg-6">
                     <div class="card card-body p-2">
                         {% set count %}{{ 'pieces_count'|trans({'%count%': off.piecesCount})|raw }}{% endset %}
-                        <div class="puzzle-rows-compact puzzle-rows-compact-whole mx-0">
+                        <div class="puzzle-rows-compact puzzle-rows-compact-whole">
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: off.puzzleName is null ? null : off.loan.puzzleId,
                                 secret: off.puzzleName is null,

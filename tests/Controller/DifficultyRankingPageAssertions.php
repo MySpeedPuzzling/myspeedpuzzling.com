@@ -20,7 +20,7 @@ trait DifficultyRankingPageAssertions
      */
     private function assertNoDifficultyIn(Crawler $crawler, string $html, array $scores, string $locale): void
     {
-        self::assertStringNotContainsString('badge-tier-', $html);
+        self::assertStringNotContainsString('difficulty-level', $html);
         self::assertStringNotContainsString('data-difficulty-tier', $html);
         self::assertCount(0, $crawler->filter('.diff-corner'));
 

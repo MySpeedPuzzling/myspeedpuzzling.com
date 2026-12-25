@@ -1,0 +1,11 @@
+{#
+    A level of difficulty in words: its icon in the level's colour and a dark word, like the levels in the filters
+    (filters/_choices.html.twig). The word and the icon's arrows say it, the colour only helps. For members, as everywhere;
+    the page that explains the levels shows them to everybody.
+
+      tier    DifficultyTier
+
+    Always `with_context = false`.
+#}
+{%- from '_difficulty_icon.html.twig' import icon as difficulty_icon -%}
+<span class="difficulty-level">{{ difficulty_icon(tier, false, 22) }}<span>{{ tier.translationKey|trans }}</span></span>

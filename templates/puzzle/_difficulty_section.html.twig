@@ -1,4 +1,4 @@
-{% from 'puzzle_intelligence/_macros.html.twig' import difficulty_badge, human_difficulty, puzzle_trait %}
+{% from 'puzzle_intelligence/_macros.html.twig' import human_difficulty, puzzle_trait %}
 
 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
 
@@ -12,12 +12,10 @@
         <div class="card-body">
             {% if is_member %}
                 {% if puzzle_difficulty is not null and puzzle_difficulty.difficultyScore is not null %}
-                    {% set tier_name = puzzle_difficulty.difficultyTier.name|lower %}
-
                     {# Difficulty #}
                     <h2 class="part-title mb-2">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        {{ difficulty_badge(tier_name, 'fs-6') }}
+                        {{ include('_difficulty_level.html.twig', {tier: puzzle_difficulty.difficultyTier}, with_context = false) }}
                         <span class="fs-sm">
                             {{ human_difficulty(puzzle_difficulty.difficultyScore) }}
                         </span>

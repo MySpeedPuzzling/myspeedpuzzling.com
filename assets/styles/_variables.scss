@@ -63,6 +63,9 @@ $danger-ink:            #b92740 !default;
 $success-ink:           #17714a !default;
 $success-tint:          #e7f7f0 !default;
 
+// The icon of the level "Average" on white: the yellow of the filter and of the bars is too light for its thin lines
+$difficulty-average-icon: #a88f00 !default;
+
 // The one progress bar (docs/design-system/progress.md): its empty part, and the filled part where it is not about you
 $progress-track:        #e3e8ef !default;
 $progress-fill:         #6b768c !default;

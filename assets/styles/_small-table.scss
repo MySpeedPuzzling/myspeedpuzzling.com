@@ -7,7 +7,8 @@
 //
 //   -numbers   everything after the first column stands on the right, a number stays on one line
 //   -tight     many short lines, or rows of two lines (XP levels, a pair's results)
-//   -words     no column of numbers to compare: ordinary digits, so its brackets are not set as wide as a digit
+//   -words     no column of numbers to compare: ordinary digits, so its brackets are not set as wide as a digit; also on one cell
+//              or one word in brackets of a table of numbers
 //   -folds     more columns than a phone has room for: in a narrow card the first two stay, the others follow under them as
 //              "name value", the name from `data-label` (empty: left out there). Needs the card around it.
 //              It gives up its table boxes there, so the roles stand in the markup, as in the list of times (SmallTableGuardTest)

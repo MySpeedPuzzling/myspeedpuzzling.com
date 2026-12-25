@@ -183,6 +183,7 @@ $dr-meter-track: #cde2fb;
   }
 
   .dr-col-open {
+    padding-right: .5rem;
     background-color: $gray-100;
   }
 
@@ -222,6 +223,7 @@ $dr-meter-track: #cde2fb;
   background-color: $white;
 
   @include media-breakpoint-down(md) {
+    padding-right: .5rem;
     box-shadow: inset -1px 0 0 $gray-300;
   }
 }

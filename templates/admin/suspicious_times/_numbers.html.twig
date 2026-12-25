@@ -23,7 +23,7 @@
 
 <h2 class="h5">By detector version</h2>
 <div class="table-responsive mb-4">
-    <table class="table table-sm align-middle fs-sm" data-testid="time-verification-numbers-versions">
+    <table class="small-table small-table-tight mb-3 fs-sm" data-testid="time-verification-numbers-versions">
         <thead>
             <tr>
                 <th>Version</th>
@@ -40,7 +40,7 @@
             {% for row in numbers.byVersion %}
                 <tr>
                     <td>{{ row.version is not null ? 'v' ~ row.version : 'flagged outside the app' }}</td>
-                    <td>{{ row.direction == 'fast' ? 'Too fast' : (row.direction == 'slow' ? 'Too slow' : '-') }}</td>
+                    <td class="text-nowrap">{{ row.direction == 'fast' ? 'Too fast' : (row.direction == 'slow' ? 'Too slow' : '-') }}</td>
                     <td class="text-end">{{ row.raised }}</td>
                     <td class="text-end">{{ row.pending }}</td>
                     <td class="text-end">{{ row.marked }}</td>
@@ -57,7 +57,7 @@
 
 <h2 class="h5">By reason</h2>
 <div class="table-responsive mb-4">
-    <table class="table table-sm align-middle fs-sm" data-testid="time-verification-numbers-reasons">
+    <table class="small-table small-table-tight mb-3 fs-sm" data-testid="time-verification-numbers-reasons">
         <thead>
             <tr>
                 <th>Reason</th>
@@ -95,7 +95,7 @@
     <div class="col-lg-7">
         <h2 class="h5">What the players did</h2>
         <div class="table-responsive">
-            <table class="table table-sm align-middle fs-sm" data-testid="time-verification-numbers-players">
+            <table class="small-table small-table-tight mb-3 fs-sm" data-testid="time-verification-numbers-players">
                 <thead>
                     <tr>
                         <th>Told</th>
@@ -129,7 +129,7 @@
     </div>
     <div class="col-lg-5">
         <h2 class="h5">Decisions</h2>
-        <table class="table table-sm align-middle fs-sm">
+        <table class="small-table small-table-tight mb-3 fs-sm">
             <tbody>
                 {% for kind, decisions in numbers.decisions %}
                     <tr>

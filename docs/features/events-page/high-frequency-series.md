@@ -274,7 +274,7 @@ category (P14). It refreshes on any change of the series, puzzle, date or co-puz
 │ [ ▣ Lantern Weekly Jam · Online · Last: Wed 7 Oct            ▾ ]    │
 │ Pick the date if you know it - or just save, and we'll match it     │  ← S2: not identified
 │ later.                                                              │
-│ [ Search dates or puzzles…                     ]                    │
+│ [ ⌕ Date or puzzle                             ]                    │
 │ ○ Jam No. 155 · Thu 8 Oct · Solo                                    │
 │ ○ Jam No. 154 · Wed 7 Oct · Pair · Starry Harbor                    │
 │ ○ Jam No. 156 · Sat 10 Oct                                          │

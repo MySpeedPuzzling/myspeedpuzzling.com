@@ -276,7 +276,7 @@ final class SeriesEditionPreviewControllerTest extends WebTestCase
     }
 
     /**
-     * "Search dates or puzzles…": a month is found in the page's language and in English
+     * "Date or puzzle": a month is found in the page's language and in English
      */
     public function testTheListSearchFindsAMonthInThePagesLanguageAndInEnglish(): void
     {

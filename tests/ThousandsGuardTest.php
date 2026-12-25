@@ -51,7 +51,6 @@ final class ThousandsGuardTest extends TestCase
         'plain_number.js' => 'the one for scripts',
         'controllers/barcode_scanner_controller.js' => 'the zoom, a value with decimals',
         'controllers/store_subscription_controller.js' => 'prices and lengths with their unit',
-        'controllers/count_up_controller.js' => 'the old homepage, for pages still open or cached (docs/TODO.md)',
         'analytics-studio/format.js' => 'the page for commentators, moves with the Studio',
         'puzzled/story_controller.js' => 'Puzzled 2026: waits for a decision',
     ];

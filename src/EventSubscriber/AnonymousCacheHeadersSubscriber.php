@@ -88,7 +88,7 @@ final class AnonymousCacheHeadersSubscriber implements EventSubscriberInterface
             return;
         }
 
-        // The route manages its own caching (sitemap, homepage stats, ...).
+        // The route manages its own caching (the sitemap, the apps' widget, ...).
         if ($response->headers->has(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER)) {
             return;
         }

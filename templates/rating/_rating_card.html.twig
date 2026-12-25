@@ -27,7 +27,7 @@
         <div class="text-muted small">
             {# _top: the card is also shown in the ratings modal, where a link without it closes the modal instead of opening the puzzle #}
             <a href="{{ path('puzzle_detail', {puzzleId: rating.puzzleId}) }}" class="text-muted text-decoration-underline" data-turbo-frame="_top">
-                {{ rating.puzzleName }}{% if rating.puzzlePiecesCount %} ({{ rating.puzzlePiecesCount }} {{ 'marketplace.pcs'|trans }}){% endif %}
+                {{ rating.puzzleName }}{% if rating.puzzlePiecesCount %} ({{ 'pieces_count'|trans({'%count%': rating.puzzlePiecesCount})|raw }}){% endif %}
             </a>
             &middot;
             {{ rating.ratedAt|ago }}

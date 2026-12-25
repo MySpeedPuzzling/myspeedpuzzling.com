@@ -183,96 +183,9 @@ $msp-move-new: #6a5bd6;
     }
 }
 
-.msp-what-counts-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.msp-what-counts-row {
-    display: flex;
-    flex-direction: column;
-    gap: .125rem;
-    padding: .5rem 0;
-
-    & + & {
-        border-top: 1px solid $gray-300;
-    }
-}
-
-.msp-what-counts-puzzle {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    color: #222;
-    text-decoration: none;
-
-    &:hover .msp-what-counts-name {
-        text-decoration: underline;
-    }
-}
-
-.msp-what-counts-image {
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    object-fit: cover;
-}
-
-.msp-what-counts-name {
-    flex: 1;
-    min-width: 0;
-    font-size: .875rem;
-    line-height: 1.25;
-
-    small {
-        display: block;
-        color: $gray-600;
-        font-size: .75rem;
-    }
-}
-
-.msp-what-counts-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .5rem;
-    padding-left: calc(40px + .625rem);
-    color: $gray-700;
-    font-size: .75rem;
-    font-variant-numeric: tabular-nums;
-}
-
-// The dots only between the facts of one line - the difficulty pill may wrap and start a line on its own
-.msp-what-counts-fact + .msp-what-counts-fact::before {
-    content: '·';
-    margin-right: .5rem;
-    color: $gray-500;
-}
-
-.msp-what-counts-kind {
-    font-weight: 500;
-}
-
 .msp-what-counts-time {
-    color: #222;
+    color: $gray-900;
     font-weight: 500;
-}
-
-.msp-what-counts-bonus {
-    padding: 0 .4375rem;
-    border-radius: 999px;
-    background: $gray-200;
-    color: $gray-700;
-    white-space: nowrap;
-}
-
-.msp-what-counts-date {
-    flex-shrink: 0;
-    align-self: flex-start;
-    color: $gray-600;
-    font-size: .75rem;
-    white-space: nowrap;
 }
 
 .msp-what-counts-foot {

@@ -7,25 +7,16 @@
         </div>
 
         <div class="modal-body">
-            <div class="d-flex align-items-center mb-4">
-                {% if item.puzzle.image and not item.puzzle.isImageHiddenAt(now()) %}
-                    {{ lazy_puzzle_image(
-                        item.puzzle.image,
-                        'puzzle_small',
-                        item.puzzle.name,
-                        1,
-                        60,
-                        'rounded me-3',
-                        null,
-                        item.puzzle.imageRatio
-                    ) }}
-                {% endif %}
-                <div>
-                    <strong>{{ item.puzzle.name }}</strong>
-                    <br>
-                    <small class="text-muted">{{ 'pieces_count'|trans({'%count%': item.puzzle.piecesCount})|raw }}</small>
-                </div>
-            </div>
+            {{ include('puzzle/_row_alone.html.twig', {
+                puzzle_id: item.puzzle.id,
+                link: false,
+                name: item.puzzle.name,
+                pieces: item.puzzle.piecesCount,
+                brand: item.puzzle.manufacturer.name ?? null,
+                image: item.puzzle.isImageHiddenAt(now()) ? null : item.puzzle.image,
+                ratio: item.puzzle.imageRatio,
+                class: 'mb-4',
+            }, with_context = false) }}
 
             {{ form_start(form, {
                 action: path('edit_sell_swap_list_item', {itemId: item.id.toString()}),

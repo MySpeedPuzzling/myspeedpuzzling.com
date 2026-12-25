@@ -1,0 +1,23 @@
+{#
+    The one puzzle a window, a form or a page is about, in the shared compact row: its whole name, "500 pieces · Brand".
+
+    Inputs:
+      - puzzle_id, name, pieces, brand (null|string); image (null|string: a picture kept secret comes as null), ratio (null|float)
+      - link (bool, optional, default true): false over a form - a tap must not throw away what was written
+      - facts (list, optional): a second line of facts, words or markup
+      - class (optional): the room around it
+-#}
+{%- set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset -%}
+<div class="puzzle-rows-compact puzzle-rows-compact-alone{{ class|default(null) ? ' ' ~ class }}">
+    {{ include('puzzle/_row_compact.html.twig', {
+        puzzle_id: puzzle_id,
+        link: link ?? true,
+        name: name,
+        image: image,
+        ratio: ratio|default(null),
+        brand: brand,
+        meta: [count, brand],
+        facts: facts|default([]),
+        position: 1,
+    }, with_context = false) }}
+</div>

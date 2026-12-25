@@ -92,7 +92,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(1, $whatCounts);
         // 4 results of 3 puzzles counted (one secret, not listed), the one outside the counted 100 not at all
         self::assertSame('3 puzzles count in this rating', trim($whatCounts->filter('summary')->text()));
-        $rows = $whatCounts->filter('.msp-what-counts-row');
+        $rows = $whatCounts->filter('[data-testid="msp-what-counts-list"] > li');
         self::assertCount(3, $rows);
         // Strongest first
         self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, (string) $rows->first()->filter('a')->attr('href'));
@@ -102,12 +102,12 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_04, $whatCounts->html());
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_03, $whatCounts->html());
         // Difficulty is the members'
-        self::assertCount(0, $whatCounts->filter('.msp-what-counts-bonus'));
+        self::assertStringNotContainsString('for difficulty', $whatCounts->text());
 
         // The profile's block says it in results, over the same list
         $block = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN, server: ['HTTP_TURBO_FRAME' => 'msp-rating-history'])->filter('[data-testid="msp-what-counts"]');
         self::assertSame('4 results', $block->filter('.fold-count')->text());
-        self::assertCount(3, $block->filter('.msp-what-counts-row'));
+        self::assertCount(3, $block->filter('[data-testid="msp-what-counts-list"] > li'));
     }
 
     public function testAMemberSeesTheDifficultyBonusOfEachPuzzleThatCounts(): void
@@ -119,7 +119,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertSame('+12 % for difficulty', trim($crawler->filter('.msp-what-counts-bonus')->first()->text()));
+        self::assertStringContainsString('+12 % for difficulty', $crawler->filter('[data-testid="msp-what-counts-list"] > li')->first()->text());
     }
 
     /**

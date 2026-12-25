@@ -1,36 +1,20 @@
 {# Reusable rating form - used in both modal and standalone page #}
-<div class="d-flex align-items-center gap-3 mb-4">
-    {% if sold_swapped_item.puzzle.image is not null and not puzzle_image_hidden %}
-        <img
-            src="{{ sold_swapped_item.puzzle.image|puzzle_image('puzzle_small') }}"
-            alt="{{ sold_swapped_item.puzzle.name }}"
-            class="rounded"
-            style="max-height: 60px; max-width: 60px; object-fit: contain;"
-        >
-    {% endif %}
-    <div>
-        <h6 class="mb-1">{{ sold_swapped_item.puzzle.name }}</h6>
-        <div class="text-muted small">
-            {{ sold_swapped_item.puzzle.piecesCount }} {{ 'marketplace.pcs'|trans }}
-            &middot;
-            {% if sold_swapped_item.listingType.value == 'sell' %}
-                {{ 'rating.sold'|trans }}
-            {% elseif sold_swapped_item.listingType.value == 'swap' %}
-                {{ 'rating.swapped'|trans }}
-            {% else %}
-                {{ sold_swapped_item.listingType.value|capitalize }}
-            {% endif %}
-        </div>
-        <div class="small">
-            {% if is_seller %}
-                {{ sold_swapped_item.listingType.value == 'sell' ? 'rating.sold_to'|trans : 'rating.swapped_with'|trans }}:
-            {% else %}
-                {{ sold_swapped_item.listingType.value == 'sell' ? 'rating.bought_from'|trans : 'rating.swapped_with'|trans }}:
-            {% endif %}
-            <strong>{{ player_display_name(other_player.name, other_player.code) }}</strong>
-        </div>
-    </div>
-</div>
+{% set listing_type = sold_swapped_item.listingType.value %}
+{% set with_whom = is_seller
+    ? (listing_type == 'sell' ? 'rating.sold_to' : 'rating.swapped_with')
+    : (listing_type == 'sell' ? 'rating.bought_from' : 'rating.swapped_with') %}
+{% set person %}{{ with_whom|trans }}: <strong>{{ player_display_name(other_player.name, other_player.code) }}</strong>{% endset %}
+{{ include('puzzle/_row_alone.html.twig', {
+    puzzle_id: sold_swapped_item.puzzle.id,
+    link: false,
+    name: sold_swapped_item.puzzle.name,
+    pieces: sold_swapped_item.puzzle.piecesCount,
+    brand: sold_swapped_item.puzzle.manufacturer.name ?? null,
+    image: puzzle_image_hidden ? null : sold_swapped_item.puzzle.image,
+    ratio: sold_swapped_item.puzzle.imageRatio,
+    facts: [listing_type in ['sell', 'swap'] ? null : listing_type|capitalize, person],
+    class: 'mb-4',
+}, with_context = false) }}
 
 <form method="post"
       action="{{ path('rate_transaction', {soldSwappedItemId: sold_swapped_item.id}) }}"

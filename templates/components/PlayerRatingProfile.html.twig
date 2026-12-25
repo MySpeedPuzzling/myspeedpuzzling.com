@@ -1,6 +1,6 @@
 {% set help = path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) ~ '#msp-rating' %}
 {% set title = 'puzzle_intelligence.elo.qualification_title'|trans %}
-{% set ladder_link %}<a href="{{ path('msp_rating_ladder') }}" class="text-decoration-none"><small>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }} <i class="bi bi-arrow-right"></i></small></a>{% endset %}
+{% set ladder_link = include('_show_all.html.twig', {url: path('msp_rating_ladder'), words: 'puzzle_intelligence.elo.view_full_ladder'|trans, class: 'is-in-line'}, with_context = false) %}
 <div {{ attributes }}>
     {% if ratings is not empty %}
         {% for data in ratings %}

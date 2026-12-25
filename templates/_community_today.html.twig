@@ -41,6 +41,6 @@
             {{ include('_status_line.html.twig', {icon: 'puzzle', text: 'community_today.empty'|trans, testid: 'community-today-empty', class: 'community-today-empty'}, with_context = false) }}
         {% endfor %}
         {# The live feed - the page the home-screen widget opens too (NativeWidgetOpenController); public, guests welcome #}
-        <a class="community-today-more" href="{{ path('recent_activity') }}" data-testid="community-today-more">{{ 'community_today.more'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+        {{ include('_show_all.html.twig', {url: path('recent_activity'), words: 'community_today.more'|trans, class: 'community-today-more', attr: {'data-testid': 'community-today-more'}}, with_context = false) }}
     </div>
 </div>

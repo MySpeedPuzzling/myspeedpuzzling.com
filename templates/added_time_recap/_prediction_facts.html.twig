@@ -22,9 +22,11 @@
         <p class="recap-prediction__fact-note">{{ 'recap_prediction.tuned'|trans }}</p>
     {% endif %}
     <p class="recap-prediction__fact-note">{{ 'recap_prediction.bar_help'|trans }}</p>
-    <a class="recap-prediction__methodology" href="{{ path('methodology') }}">{{ 'recap_prediction.methodology'|trans }} →</a>
-    {% if own_insights ?? false %}
-        {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
-        <a class="recap-prediction__methodology ms-3" href="{{ insights_see_why_url() }}" data-testid="recap-see-why">{{ 'insights.see_why'|trans }} →</a>
-    {% endif %}
+    <div class="recap-prediction__links">
+        {{ include('_show_all.html.twig', {url: path('methodology'), words: 'recap_prediction.methodology'|trans}, with_context = false) }}
+        {% if own_insights ?? false %}
+            {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
+            {{ include('_show_all.html.twig', {url: insights_see_why_url(), words: 'insights.see_why'|trans, attr: {'data-testid': 'recap-see-why'}}, with_context = false) }}
+        {% endif %}
+    </div>
 </div>

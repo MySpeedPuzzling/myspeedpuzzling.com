@@ -64,6 +64,11 @@
 .ec-puzzle {
     flex: 1 1 0;
     min-width: 0;
+
+    // The row's own room hangs out at the top and the bottom like at its sides
+    .ec-card > & {
+        margin-block: -.375rem;
+    }
 }
 
 .ec-bringers {
@@ -103,7 +108,8 @@
 
 .ec-menu {
     flex: none;
-    margin: -.5rem -.5rem 0 0;
+    // Its middle on the middle of the name's first line
+    margin: -.84375rem -.5rem 0 0;
 }
 
 .ec-menu-button {

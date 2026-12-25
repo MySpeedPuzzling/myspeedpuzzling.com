@@ -167,11 +167,15 @@ export default class extends Controller {
 
             const box = scroller.getBoundingClientRect();
             const sheetBox = sheet.getBoundingClientRect();
+            const { top, bottom } = field.getBoundingClientRect();
+            // A search whose results open under it asks for their room with `scroll-margin-bottom`
+            const roomBelow = parseFloat(getComputedStyle(field).scrollMarginBottom) || 0;
             const delta = sheetDelta(
-                field.getBoundingClientRect(),
+                { top, bottom: bottom + roomBelow },
                 { top: Math.max(box.top, sheetBox.top), bottom: Math.min(box.bottom, sheetBox.bottom) },
             );
-            if (delta !== 0) scroller.scrollBy({ top: delta, left: 0, behavior: 'instant' });
+            // Never scrollBy() here: iOS 26 moves an element by it twice (keyboard.md "Fields above the keyboard")
+            if (delta !== 0) scroller.scrollTop += delta;
         } catch {
             // Only comfort: a field that cannot be measured stays where WebKit put it
         }

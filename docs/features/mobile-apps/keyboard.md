@@ -348,6 +348,22 @@ centres a `<dialog>` that is lower than the page, so the shortened window stood 
 iPhone 17 Pro, iOS 26.1). `dialog.modal` has `margin: 0` now. The white behind the accessory bar is there twice for a dialog: in
 the dialog, because it lies above the page, and on the page for the part iOS has panned below the layout viewport.
 
+### Fields above the keyboard (2026-12-25)
+
+**`scrollBy()` moves an element twice.** iOS 26.1, measured without a keyboard: from 300, `scrollBy(0, 100)` says 400 at once
+and stands at 500 half a second later; `scrollTop += 100` and `scrollTo()` stay at 400. The smooth `scrollBy()` and
+`window.scrollBy()` are right. `reveal()` overshot, corrected itself twice as far and could end with the field half under the
+window's head ("My fields"). It sets `scrollTop` now. **Never `scrollBy()` an element without `behavior: 'smooth'`.**
+
+**The participants sheet's person** (a full-screen `<dialog>` without `.modal`) was not in `OWN_SCROLLER`: its lower fields stayed
+behind the keyboard. It is sized and filled like the windows now, and in this app only
+the part under its head scrolls.
+
+**A search whose results open under it** asks for their room with `scroll-margin-bottom` on the field; `reveal()` adds it.
+
+Walked in the app (iPhone 17 Pro, iOS 26.1), typed with the keyboard's keys and saved: My fields and an own field while adding a
+result, the edit window, Suggest a change (with ↑ and the artist picker), a result's comment, a person's note and profile search.
+
 ## 2026-12-19: the multiscan tray's bar above the keyboard (iOS)
 
 Reported by a player with a screenshot (iPhone app, 2026-12-18): scanner → "Borrowed from…" → the "from" picker. The tray's

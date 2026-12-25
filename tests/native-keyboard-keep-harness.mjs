@@ -41,6 +41,8 @@ const html = '<!doctype html><html><body><main>'
     // The multiscan tray's "Puzzle not found" sheet (MultiscanTray.html.twig): fixed to the page's bottom, no modal
     + '<div class="multiscan-sheet card" id="ms-sheet"><div class="card-header">Puzzle not found</div>'
     + '<div class="card-body multiscan-sheet-body" id="ms-body"><input type="search" id="ms-field"></div></div>'
+    // A person of the participants sheet on a phone (person_editor.js): a full-screen <dialog>, no .modal
+    + '<dialog class="sheet-person is-modal" id="person" open><div id="person-body"><input type="text" id="person-field"></div></dialog>'
     + `<div hidden data-controller="native-keyboard-fields"${input.keep ? ' data-native-keyboard-fields-keep-value="true"' : ''}></div>`
     + '</body></html>';
 const dom = new JSDOM(html, { url: 'https://msp.test/en/result/t', pretendToBeVisual: true });
@@ -93,6 +95,11 @@ application.register('native-keyboard-fields', KeyboardFieldsController);
 application.register('result-comments', ResultCommentsController);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// An element that scrolls, as in WebKit on iOS 26: a scrollBy() without animation moves it twice (measured in the app)
+const scrollerOf = (element, read, write) => {
+    Object.defineProperty(element, 'scrollTop', { configurable: true, get: read, set: write });
+    element.scrollBy = ({ top }) => write(read() + 2 * top);
+};
 const room = () => {
     const block = window.document.querySelector('[data-native-keyboard-room]');
 
@@ -206,7 +213,7 @@ if (input.scenario === 'composer') {
     sheet.style.overflowY = 'auto';
     Object.defineProperty(sheet, 'scrollHeight', { value: 900 });
     Object.defineProperty(sheet, 'clientHeight', { value: 362 });
-    sheet.scrollBy = ({ top }) => { sheetScrolls.push(top); sheetScroll += top; };
+    scrollerOf(sheet, () => sheetScroll, (to) => { sheetScrolls.push(to - sheetScroll); sheetScroll = to; });
     const box = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
     sheet.getBoundingClientRect = () => (up() ? box(0, 362) : box(0, LAYOUT));
     const field = window.document.getElementById('modal-field');
@@ -250,7 +257,7 @@ if (input.scenario === 'composer') {
     msBody.style.overflowY = 'auto';
     Object.defineProperty(msBody, 'scrollHeight', { value: 700 });
     Object.defineProperty(msBody, 'clientHeight', { value: 250 });
-    msBody.scrollBy = ({ top }) => { msScrolls.push(top); msScroll += top; };
+    scrollerOf(msBody, () => msScroll, (to) => { msScrolls.push(to - msScroll); msScroll = to; });
     window.document.getElementById('ms-sheet').getBoundingClientRect = () => box(12, 362);
     msBody.getBoundingClientRect = () => box(60, 310);
     window.document.getElementById('ms-field').getBoundingClientRect = () => box(330 - msScroll, 360 - msScroll);
@@ -259,6 +266,29 @@ if (input.scenario === 'composer') {
     await wait(500);
     facts.scannerSheetScrolls = [...msScrolls];
     facts.scannerPageScrolls = [...scrolls];
+
+    // The person's panel: a field in it comes up inside its body
+    const person = window.document.getElementById('person-body');
+    const personScrolls = [];
+    let personScroll = 0;
+    person.style.overflowY = 'auto';
+    Object.defineProperty(person, 'scrollHeight', { value: 900 });
+    Object.defineProperty(person, 'clientHeight', { value: 256 });
+    scrollerOf(person, () => personScroll, (to) => { personScrolls.push(to - personScroll); personScroll = to; });
+    window.document.getElementById('person').getBoundingClientRect = () => box(0, 362);
+    person.getBoundingClientRect = () => box(106, 362);
+    window.document.getElementById('person-field').getBoundingClientRect = () => box(579 - personScroll, 627 - personScroll);
+    await focus('person-field');
+    await wait(500);
+    facts.personScrolls = [...personScrolls];
+    // A search asks for the room of the results that open under it
+    window.document.getElementById('person-field').blur();
+    personScroll = 0;
+    personScrolls.length = 0;
+    window.document.getElementById('person-field').style.scrollMarginBottom = '100px';
+    await focus('person-field');
+    await wait(500);
+    facts.personSearchScrolls = [...personScrolls];
 
     // A pinch zoom is not a keyboard
     await keyboard(false);
@@ -280,7 +310,7 @@ if (input.scenario === 'composer') {
     sheet.style.overflowY = 'auto';
     Object.defineProperty(sheet, 'scrollHeight', { value: 900 });
     Object.defineProperty(sheet, 'clientHeight', { value: 362 });
-    sheet.scrollBy = ({ top }) => { sheetScrolls.push(top); sheetScroll += top; };
+    scrollerOf(sheet, () => sheetScroll, (to) => { sheetScrolls.push(to - sheetScroll); sheetScroll = to; });
     const box = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
     sheet.getBoundingClientRect = () => box(0, 362);
     const field = window.document.getElementById('modal-field');

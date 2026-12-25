@@ -720,6 +720,29 @@ dialog.sheet-cell-menu {
     .sheet-person-body {
         padding: .75rem 1rem;
     }
+
+    // The iPhone app, where the panel gets as low as what is left above the keyboard (_native-app.scss): only the part under
+    // the head scrolls, so a field never stops behind it
+    html.native-app:not(.platform-android) & {
+        &[open] {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sheet-person-body {
+            position: relative; // keeps its visually hidden parts: one that gets the focus never scrolls the head away
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        // Its results open under it: two of them stay above the keyboard (native_keyboard_fields_controller.js)
+        .sheet-person-search [role='combobox'] {
+            scroll-margin-bottom: 8.5rem;
+        }
+    }
 }
 
 .sheet-person-position {

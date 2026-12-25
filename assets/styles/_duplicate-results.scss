@@ -14,14 +14,12 @@ $dr-meter-track: #cde2fb;
   scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
-// Small uppercase titles: the at-a-glance cards, the funnel, the side facts
+// Small titles: the at-a-glance cards, the funnel, the side facts
 .dr-label {
   margin-bottom: .25rem;
-  font-size: $font-size-xs;
+  font-size: .8125rem;
   font-weight: $font-weight-medium;
-  letter-spacing: .04em;
   line-height: 1.4;
-  text-transform: uppercase;
   color: $gray-700;
 }
 
@@ -190,10 +188,8 @@ $dr-meter-track: #cde2fb;
 
   .dr-matrix-group th {
     padding-top: .875rem;
-    font-size: $font-size-xs;
+    font-size: .8125rem;
     font-weight: $font-weight-medium;
-    letter-spacing: .04em;
-    text-transform: uppercase;
     color: $gray-700;
   }
 
@@ -536,11 +532,9 @@ $dr-meter-track: #cde2fb;
       top: .25rem;
       left: 0;
       width: 4.75rem;
-      font-size: $font-size-xs;
+      font-size: .8125rem;
       font-weight: $font-weight-medium;
-      letter-spacing: .03em;
       line-height: 1.5;
-      text-transform: uppercase;
       color: $gray-700;
     }
 
@@ -774,11 +768,9 @@ $dr-meter-track: #cde2fb;
   border-radius: $border-radius-sm;
   background-color: darken($success, 28%);
   color: $white;
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: $font-weight-medium;
-  letter-spacing: .03em;
   line-height: 1.5;
-  text-transform: uppercase;
 }
 
 .dr-evidence {

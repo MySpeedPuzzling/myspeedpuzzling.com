@@ -39,7 +39,6 @@
             <div class="col-lg-6">
                 <div class="d-flex align-items-start gap-3">
                     <div class="flex-grow-1">
-                        <p class="membership-eyebrow">{{ 'membership.hero.eyebrow'|trans }}</p>
                         <h1 class="membership-title">{{ (is_paying_member ? 'membership.hero.title_member' : 'membership.hero.title')|trans }}</h1>
                     </div>
                     <img class="membership-mascot" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
@@ -180,7 +179,6 @@
         {% if not is_active %}
             <section class="membership-section">
                 <header class="membership-section-head">
-                    <p class="membership-eyebrow">{{ 'membership.highlights.eyebrow'|trans }}</p>
                     <h2>{{ 'membership.highlights.title'|trans }}</h2>
                 </header>
 

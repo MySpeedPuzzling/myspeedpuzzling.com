@@ -6,7 +6,7 @@
 #}
 <figure class="guide-example card card-body p-3 my-3 position-relative overflow-hidden" style="padding-top: 2.5rem !important;" data-testid="guide-example-{{ name }}">
     {# The corner badge: says at a glance that this is a picture of the screen, not the screen (Jan, 2026-11-15) #}
-    <figcaption class="position-absolute top-0 end-0 bg-primary text-white text-uppercase fw-bold lh-1" style="font-size: 11px; letter-spacing: .08em; padding: 7px 12px; border-bottom-left-radius: .5rem;">{{ 'import_guide.example'|trans }}</figcaption>
+    <figcaption class="position-absolute top-0 end-0 bg-primary text-white fw-semibold lh-1" style="font-size: 12px; padding: 7px 12px; border-bottom-left-radius: .5rem;">{{ 'import_guide.example'|trans }}</figcaption>
     {% if step|default(null) is not null %}
         {% set keys = {1: 'file', 2: 'check', 3: 'people', 4: 'puzzles', 5: 'add'} %}
         <div class="d-flex align-items-center mb-1" aria-hidden="true">

@@ -3220,7 +3220,6 @@ membership:
         no_thanks: No, thanks!
         text: "This is one of the extras for members. A membership also gives you:"
     hero:
-        eyebrow: "Membership"
         title: "Get more out of every puzzle you solve"
         title_member: "Thank you for being a member"
         lead: "See how hard each puzzle really is, watch yourself get faster and keep your puzzles in order. Every membership also keeps MySpeedPuzzling independent and growing."
@@ -3230,7 +3229,6 @@ membership:
         progress: "Detailed statistics, charts and achievements"
         organise: "Your own collections, multiscan, selling and lending"
     highlights:
-        eyebrow: "What you get"
         title: "Three things members love most"
         difficulty:
             title: "Know how hard a puzzle is"

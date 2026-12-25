@@ -150,13 +150,6 @@ $est-mint-text: $success-ink;
         box-shadow: none;
     }
 
-    &__state {
-        color: $est-muted;
-        font-size: .6875rem;
-        letter-spacing: .05em;
-        text-transform: uppercase;
-    }
-
     &__time {
         font-size: 1.125rem;
         font-weight: 600;

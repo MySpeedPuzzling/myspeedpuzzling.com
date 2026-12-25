@@ -2413,12 +2413,12 @@ export class PeopleView {
             parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="in" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_in', { round: round.name }))}</button>`);
             parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="out" data-round="${escapeHtml(round.id)}">${escapeHtml(this.say('bulk_solo_out', { round: round.name }))}</button>`);
         } else if (active.length > 0 && solo.length > 1) {
-            const items = solo.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="in" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_in', { round: round.name }))}</button></li><li><button type="button" class="dropdown-item" data-bulk="out" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_out', { round: round.name }))}</button></li>`).join('<li><hr class="dropdown-divider"></li>');
+            const items = solo.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="in" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_in', { round: round.name }))}${roundDotHtml(round)}</button></li><li><button type="button" class="dropdown-item" data-bulk="out" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say('bulk_solo_out', { round: round.name }))}${roundDotHtml(round)}</button></li>`).join('<li><hr class="dropdown-divider"></li>');
             parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_solo_menu'))}</button><ul class="dropdown-menu action-list">${items}</ul></div>`);
         }
 
         if (active.length > 0 && teamRounds.length > 0) {
-            const items = teamRounds.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="team" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say(round.category === 'duo' ? 'bulk_make_pair_in' : 'bulk_make_team_in', { round: round.name }))}</button></li>`).join('');
+            const items = teamRounds.map((round) => `<li><button type="button" class="dropdown-item" data-bulk="team" data-round="${escapeHtml(round.id)}">${listLineHtml(null, this.say(round.category === 'duo' ? 'bulk_make_pair_in' : 'bulk_make_team_in', { round: round.name }))}${roundDotHtml(round)}</button></li>`).join('');
             parts.push(`<div class="dropup"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${escapeHtml(this.say('bulk_make_team'))}</button><ul class="dropdown-menu action-list">${items}</ul></div>`);
         }
 
@@ -4271,4 +4271,9 @@ export function confirmTyped({ host, title, text, prompt, expected, confirmLabel
 /** Round colours come from the server as #hex; anything else is not put into a style attribute. */
 function safeColor(color) {
     return typeof color === 'string' && /^#[0-9a-f]{3,8}$/i.test(color) ? color : 'transparent';
+}
+
+/** A round's colour at the end of its line in a list */
+function roundDotHtml(round) {
+    return `<span class="action-list-end"><span class="sheet-round-swatch" style="background-color:${escapeHtml(safeColor(round.color))}" aria-hidden="true"></span></span>`;
 }

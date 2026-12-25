@@ -2942,7 +2942,8 @@ html:has(.has-bar) {
 
 .mng-choice {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    // Without a script the select stands under the division's name
+    grid-template-columns: minmax(0, 1fr);
     flex: 1 0 100%;
     gap: 0 .625rem;
     align-items: center;
@@ -4317,7 +4318,7 @@ html:has(.has-bar) {
 
 // The text editor, in the fields' own edges
 .mng .ql-toolbar.ql-snow {
-    border-color: $mng-line;
+    border-color: $field-edge;
     border-radius: .5rem .5rem 0 0;
     background: $gray-100;
 
@@ -4339,7 +4340,7 @@ html:has(.has-bar) {
 }
 
 .mng .ql-container.ql-snow {
-    border-color: $mng-line;
+    border-color: $field-edge;
     border-radius: 0 0 .5rem .5rem;
 }
 

@@ -1787,7 +1787,7 @@ export default class extends Controller {
         }
 
         this.statusTarget.replaceChildren();
-        this.statusTarget.className = 'seating-status small ms-sm-auto text-danger fw-semibold';
+        this.statusTarget.className = 'seating-status small ms-sm-auto is-failed';
         this.statusTarget.append(this.icon('bi-exclamation-triangle'), document.createTextNode(` ${this.failureText(result)} `));
 
         if (result.kind === 'auth') {

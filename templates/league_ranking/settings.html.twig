@@ -103,13 +103,13 @@
         <section class="mng-section" id="setting-rounds">
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.rounds'|trans, help: 'league_ranking.form.rounds_help'|trans}, with_context: false) }}
             <div class="mng-card">
-                {{ form_errors(form.rounds) }}
                 {% for choice in form.rounds %}
                     {% set round = rounds[choice.vars.value] %}
                     {{ include('form/_choice.html.twig', {id: choice.vars.id, name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, words: round.eventName ~ ' · ' ~ round.roundName, help: round.day|format_date('medium', timezone: 'UTC')}, with_context: false) }}
                 {% else %}
                     <p class="mb-0">{{ 'league_ranking.form.no_rounds'|trans }}</p>
                 {% endfor %}
+                {{ form_errors(form.rounds) }}
                 {% do form.rounds.setRendered %}
             </div>
         </section>

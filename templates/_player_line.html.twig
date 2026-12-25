@@ -14,13 +14,16 @@
       - note (markup, optional): one more line under the code
       - hidden_testid (string, optional): data-testid of a hidden player's name
       - class (string, optional): the line's place in its row
+      - button (map, optional): the line picks the person instead of leading to the profile - a button with these attributes
 #}
 {%- set hidden = player.isPrivate -%}
 {%- set name = hidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.playerCode) -%}
 {%- set country = hidden ? null : (player.playerCountry ?? null) -%}
-{%- set linked = not hidden or (link_hidden ?? true) -%}
+{%- set button = button ?? null -%}
+{%- set linked = button is null and (not hidden or (link_hidden ?? true)) -%}
+{%- set tag = button is not null ? 'button' : (linked ? 'a' : 'span') -%}
 {%- set in_favorites = (star ?? false) and logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers -%}
-<{{ linked ? 'a' : 'span' }} class="player-line{{ (class ?? '') != '' ? ' ' ~ class }}"{% if linked %} href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: hidden) }}{% endif %}>
+<{{ tag }} class="player-line{{ (class ?? '') != '' ? ' ' ~ class }}"{% if linked %} href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: hidden) }}{% endif %}{% if button is not null %} {{ html_attr({type: 'button'}, button) }}{% endif %}>
     {{- include('_player_avatar.html.twig', {
         player_id: player.playerId,
         name: name,
@@ -40,4 +43,4 @@
         {%- if player.playerCode is not null and (hidden or player.playerName is not null) %} <span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endif -%}
         {%- if (note ?? '') != '' %} {{ note }}{% endif -%}
     </span>
-</{{ linked ? 'a' : 'span' }}>
+</{{ tag }}>

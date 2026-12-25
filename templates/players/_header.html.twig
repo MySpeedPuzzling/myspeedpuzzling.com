@@ -1,8 +1,8 @@
 {#
     The Community page's header (docs/features/home-feed/phase-1-community.md "Per platform"): one line - the title and
     the World / country picker - then search. Branched on the server per platform:
-      - iOS: the large title and a trailing pull-down-style button that opens the scope sheet (players_scope, a native
-        modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the button ellipsizes a long country name
+      - iOS: the large title and a trailing pill (filters.md) that opens the scope sheet (players_scope, a native
+        modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the pill ellipsizes a long country name
         and wraps under the title rather than squeezing it. Then a field-shaped row opening the native search screen.
       - Android: the title, then the pills World · your country · More (the same sheet); search is the app bar's.
       - web: the title and a dropdown button (World, your country, the country typeahead); the in-page instant search.
@@ -29,7 +29,7 @@
         <h1 class="page-title">{{ 'puzzlers.title'|trans }}</h1>
 
         {% if platform == 'ios' %}
-            <a class="community-scope-button"
+            <a class="filter-pill community-scope-choice"
                href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}"
                aria-label="{{ 'players.scope.sheet_title'|trans }}: {{ scope_name }}"
                data-testid="community-scope-button"
@@ -40,7 +40,7 @@
                     <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
                 {%- endif -%}
                 <span class="community-scope-button-name">{{ scope_name }}</span>
-                <i class="bi bi-chevron-down community-scope-button-chevron" aria-hidden="true"></i>
+                <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
             </a>
         {% elseif platform == 'web' %}
             <div class="dropdown community-scope-dropdown"

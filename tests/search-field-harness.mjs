@@ -42,6 +42,7 @@ for (const html of JSON.parse(readFileSync(0, 'utf8'))) {
     await clock.advance(20);
     const field = window.document.querySelector('.search-field-input');
     const before = field.value;
+    const startsInField = window.document.activeElement === field;
     const heard = [];
     let sent = 0;
     window.document.body.oninput = () => heard.push(field.value);
@@ -50,7 +51,7 @@ for (const html of JSON.parse(readFileSync(0, 'utf8'))) {
         sent++;
     });
     window.document.querySelector('.search-field-clear').click();
-    answers.push({ before, value: field.value, heard, sent, inField: window.document.activeElement === field });
+    answers.push({ before, startsInField, value: field.value, heard, sent, inField: window.document.activeElement === field });
 }
 
 process.stdout.write(JSON.stringify(answers));

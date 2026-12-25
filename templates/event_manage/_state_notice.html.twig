@@ -6,7 +6,7 @@
 #}
 {% if competition.isDraft and (competition.seriesId is not null or competition.rejectedAt is null) %}
     {{ include('organizer/_notice.html.twig', {
-        icon: 'bi-eye-slash',
+        icon: 'hidden',
         title: 'competition.draft_info'|trans,
         text: (competition.seriesId is not null ? 'competition.draft_publish_edition' : (competition.approvedAt is null ? 'competition.draft_publish_admin_checks' : 'competition.draft_publish_public_at_once'))|trans,
         attr: 'data-edit-draft-state',
@@ -27,7 +27,7 @@
     {% endembed %}
 {% elseif competition.seriesId is null and competition.approvedAt is null %}
     {{ include('organizer/_notice.html.twig', {
-        icon: 'bi-clock',
+        icon: 'wait',
         title: 'event_manage.waiting.title'|trans,
         text: 'event_manage.waiting.text'|trans,
         attr: 'data-edit-pending-approval',

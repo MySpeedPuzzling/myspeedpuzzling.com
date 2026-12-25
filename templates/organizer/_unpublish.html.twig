@@ -9,6 +9,6 @@
     <form method="post" action="{{ path(routes[0], {(routes[1]): head.id}) }}" data-unpublish{% if attr|default %} {{ attr|raw }}{% endif %} data-mng-confirm="{{ 'event_manage.publish.unpublish_question'|trans({'%name%': head.name}) }}" data-mng-confirm-text="{{ 'event_manage.publish.unpublish_text'|trans }}">
         <input type="hidden" name="_token" value="{{ csrf_token(routes[0] ~ '_' ~ head.id) }}">
         <input type="hidden" name="return" value="{{ return }}">
-        <button type="submit" class="mng-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
+        <button type="submit" class="mng-menu-item">{{ own_icon('hidden', 'line', 'bi') }}{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
     </form>
 {% endif %}

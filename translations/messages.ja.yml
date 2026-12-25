@@ -1510,7 +1510,7 @@ competition_referees:
     "no_suggestions_solo": "お気に入りや一緒にパズルをする人はまだいません。名前か#コードで検索してください。"
     "no_suggestions_pairs": "追加できる自分のペアはありません。上の検索でどのペアでも探せます。"
     "no_suggestions_teams": "追加できる自分のチームはありません。上の検索でどのチームでも探せます。"
-    "favorites_heading": "お気に入り (%count%)"
+    "favorites_heading": "お気に入り"
     "favorites_filter": "お気に入りを検索"
     "favorites_show_all": "すべて表示 (%count%)"
     "favorites_no_match": "一致するお気に入りはいません。"

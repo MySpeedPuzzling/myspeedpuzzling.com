@@ -4,7 +4,7 @@ import { Modal } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
 import { chooseTranslation } from '../translation_choice.js';
 
-// "Your favorites (N)" shows this many rows, then "Show all (N)"; with more favorites than that it gets a filter too
+// "Your favorites" shows this many rows, then "Show all (N)"; with more favorites than that it gets a filter too
 const FAVORITES_PREVIEW = 8;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -21,7 +21,7 @@ const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g,
  * 250 ms throttle, never opens on focus). Picking somebody closes the sheet and runs the live component's `add` action -
  * the component decides, and says so when it cannot (a full line-up offers the swap).
  *
- * "Your favorites (N)": the first 8 rows, "Show all (N)" for the rest and, from 9 favorites on, a filter of their own
+ * "Your favorites" with their number: the first 8 rows, "Show all (N)" for the rest and, from 9 favorites on, a filter of their own
  * (instant, no request). Whoever is in the line-up already (`excluded`) stays listed, marked "Added" - rows never move
  * under a finger. Rows are built once per load and reused by the filter, so their images never reload.
  *
@@ -236,7 +236,7 @@ export default class extends Controller {
             return null;
         }
 
-        const section = this.section('favorites', this.choose(this.textsValue.favoritesHeading, items.length));
+        const section = this.section('favorites', this.textsValue.favoritesHeading, items.length);
         const list = this.list('favorites');
         const empty = document.createElement('p');
         empty.className = 'cmp-options__status';
@@ -290,7 +290,7 @@ export default class extends Controller {
         return (this.lists && this.lists[name]) || [];
     }
 
-    section(name, heading) {
+    section(name, heading, count = null) {
         const section = document.createElement('section');
         section.className = 'cmp-add-section';
         section.dataset.testid = `comparison-add-${name}`;
@@ -299,6 +299,14 @@ export default class extends Controller {
         title.className = 'cmp-sheet__label';
         title.id = `comparison-add-${name}-heading`;
         title.textContent = heading || '';
+
+        if (count !== null) {
+            const number = document.createElement('span');
+            number.className = 'part-count';
+            number.textContent = String(count);
+            title.append(' ', number);
+        }
+
         section.setAttribute('aria-labelledby', title.id);
         section.append(title);
 

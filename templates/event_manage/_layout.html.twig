@@ -89,7 +89,7 @@
                                     </form>
                                 </li>
                             {% endif %}
-                            {% if head.roundCount > 0 %}<li><a href="{{ path('league_add_event', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item"><i class="bi bi-trophy" aria-hidden="true"></i>{{ 'event_manage.head.add_to_league'|trans }}</a></li>{% endif %}
+                            {% if head.roundCount > 0 %}<li><a href="{{ path('league_add_event', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item">{{ own_icon('event', 'line', 'bi') }}{{ 'event_manage.head.add_to_league'|trans }}</a></li>{% endif %}
                             {% if not head.isDraft %}
                                 <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: event_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                             {% endif %}

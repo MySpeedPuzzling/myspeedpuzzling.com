@@ -46,7 +46,7 @@
                         <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
                         <input type="hidden" name="return" value="{{ path('ranking_manage', {leagueId: league_id}) }}">
                         <button type="submit" class="{{ head.published ? 'mng-menu-item' : 'btn btn-outline-secondary' }}">
-                            {%- if head.published %}<i class="bi bi-eye-slash" aria-hidden="true"></i>{% endif -%}
+                            {%- if head.published %}{{ own_icon('hidden', 'line', 'bi') }}{% endif -%}
                             {{ (head.published ? 'league_ranking.manage.unpublish' : 'league_ranking.manage.publish')|trans }}
                         </button>
                     </form>

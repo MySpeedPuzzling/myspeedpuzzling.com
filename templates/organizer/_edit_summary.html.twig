@@ -3,4 +3,4 @@
     read aloud), `label` (another word than "Edit"). A pencil on phones, the word from 768 px up.
 #}
 {% set word = label|default('organizer.edit'|trans) %}
-<summary class="mng-quiet" title="{{ word }}"><i class="bi bi-pencil mng-edit-icon" aria-hidden="true"></i><span class="mng-edit-word">{{ word }}</span><span class="visually-hidden">: {{ of }}</span></summary>
+<summary class="mng-quiet" title="{{ word }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ word }}</span><span class="visually-hidden">: {{ of }}</span></summary>

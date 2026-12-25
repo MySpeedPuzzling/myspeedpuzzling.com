@@ -880,7 +880,7 @@ comparison:
         no_suggestions_solo: "Zatím tu nejsou žádní oblíbení ani lidé, se kterými skládáš. Hledej podle jména nebo #kódu."
         no_suggestions_pairs: "Žádná tvoje dvojice k přidání – vyhledej nahoře jakoukoli dvojici."
         no_suggestions_teams: "Žádný tvůj tým k přidání – vyhledej nahoře jakýkoli tým."
-        favorites_heading: "Tví oblíbení (%count%)"
+        favorites_heading: "Tví oblíbení"
         favorites_filter: "Hledat v oblíbených"
         favorites_show_all: "Zobrazit všechny (%count%)"
         favorites_no_match: "Žádný z tvých oblíbených neodpovídá."

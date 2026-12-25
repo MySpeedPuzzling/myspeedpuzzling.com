@@ -85,7 +85,7 @@
             {% if single_day is not null %}
                 <div>
                     {{ include('form/_label.html.twig', {words: 'competition.round.form.date'|trans, tag: 'span'}, with_context: false) }}
-                    {{ include('organizer/_form_fact.html.twig', {words: single_day|events_date('yMMMEd'), icon: 'bi-calendar-event'}, with_context: false) }}
+                    {{ include('organizer/_form_fact.html.twig', {words: single_day|events_date('yMMMEd'), icon: 'cal'}, with_context: false) }}
                 </div>
             {% endif %}
             {#- A league night whose day is not known yet: while ticked the field is its week's ("Week starts on", "Week of 7 Oct,

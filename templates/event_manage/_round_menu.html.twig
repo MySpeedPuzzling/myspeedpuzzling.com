@@ -7,10 +7,10 @@
 {% set own = {roundId: round.id}|merge(back) %}
 {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': round.name})} %}
     {% block items %}
-        <li><a href="{{ path('edit_competition_round', own) }}" class="mng-menu-item" data-round-edit><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'competition.edit_round'|trans }}</a></li>
+        <li><a href="{{ path('edit_competition_round', own) }}" class="mng-menu-item" data-round-edit>{{ own_icon('edit', 'line', 'bi') }}{{ 'competition.edit_round'|trans }}</a></li>
         <li><a href="{{ path('manage_round_puzzles', own) }}" class="mng-menu-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'competition.puzzles'|trans }}</a></li>
         {# The round's tab of the participants sheet - its pairs/teams, or its people #}
-        <li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}" class="mng-menu-item" data-round-participants-link><i class="bi bi-people" aria-hidden="true"></i>{{ (round.category.value != 'solo' ? 'participants_sheet.links.pairs_and_teams' : 'participants_sheet.title')|trans }}</a></li>
+        <li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}" class="mng-menu-item" data-round-participants-link>{{ include('_icon_named.html.twig', {name: {duo: 'pair', team: 'team'}[round.category.value] ?? 'bi-people'}, with_context = false) }}{{ (round.category.value != 'solo' ? 'participants_sheet.links.pairs_and_teams' : 'participants_sheet.title')|trans }}</a></li>
         {{ include('official_results/_round_tool_links.html.twig', {round_id: round.id, is_online: competition.isOnline, table_numbers_off: results.tableNumbersOff, with_stopwatch: true, current: current|default(null), layout: 'menu', return_url: back.return, return_title: back.return_title}, with_context: false) }}
         {% if is_granted('ADMIN_ACCESS') and not competition.isOnline %}
             <li><a href="{{ path('manage_round_tables', own) }}" class="mng-menu-item"><i class="bi bi-grid-3x3" aria-hidden="true"></i>{{ 'competition.tables.tables'|trans }}</a></li>

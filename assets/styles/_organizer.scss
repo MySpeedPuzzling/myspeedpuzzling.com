@@ -3673,6 +3673,12 @@ html:has(.has-bar) {
     }
 }
 
+// The fields of a new puzzle on "Add puzzle to round": one part of the card, so its space has to be given again
+.mng-form-card > .mng-new-puzzle {
+    display: grid;
+    gap: 1.125rem;
+}
+
 // A card that is one line until it is opened
 .mng-card--fold {
     padding-top: .5rem;

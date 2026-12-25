@@ -46,6 +46,9 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertCount(1, new Crawler($html)->filter('#statistics-filters.filter-sheet'));
         self::assertStringContainsString('id="filter-first_tries" class="filter-pill" aria-pressed="false"', preg_replace('/\s+/', ' ', $html) ?? '');
         self::assertStringNotContainsString('data-testid="statistics-upsell"', $html);
+        // What the chart counts: the script picks another one by these, and Live leaves the pick alone
+        $metrics = new Crawler($html)->filter('.seg-switch[data-live-ignore] [data-statistics-activity-target="metric"][data-action="statistics-activity#choose"]');
+        self::assertSame([['puzzles', 'true'], ['time', 'false'], ['pieces', 'false']], $metrics->extract(['data-metric', 'aria-pressed']));
         $solvesBefore = $this->solvesTile($html);
 
         $component->set('firstTries', '1');

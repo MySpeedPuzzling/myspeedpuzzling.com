@@ -17,13 +17,22 @@
 >
     <div class="pstats-card__head">
         <h2 class="pstats-card__title" id="pstats-activity-title">{{ 'statistics.page.activity.title'|trans }} <span class="pstats-card__period">· {{ period_label }}</span></h2>
-        <div class="pstats-metric" role="group" aria-label="{{ 'statistics.page.activity.metric'|trans }}" data-live-ignore>
-            {% for metric in ['puzzles', 'time', 'pieces'] %}
-                <button type="button" class="pstats-metric__option" data-statistics-activity-target="metric" data-action="statistics-activity#choose" data-metric="{{ metric }}" aria-pressed="{{ metric == 'puzzles' ? 'true' : 'false' }}">
-                    {{- ('statistics.page.activity.metric_' ~ metric)|trans -}}
-                </button>
-            {% endfor %}
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'statistics.page.activity.metric'|trans,
+            fit: true,
+            attributes: {'data-live-ignore': ''},
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: ['puzzles', 'time', 'pieces']|map(metric => {
+                label: ('statistics.page.activity.metric_' ~ metric)|trans,
+                selected: metric == 'puzzles',
+                attributes: {
+                    'data-statistics-activity-target': 'metric',
+                    'data-action': 'statistics-activity#choose',
+                    'data-metric': metric,
+                },
+            }),
+        }, with_context = false) }}
         {{ stats.filtered(filter_note) }}
     </div>
 

@@ -1,5 +1,5 @@
 {#
-    The top 3 of a finished round with "All results" (docs/features/events-page/detail-pages.md "Results on the event
+    The top 3 of a finished round with "Show all" (docs/features/events-page/detail-pages.md "Results on the event
     page"): on an event or edition page with two or more rounds its latest finished round, on a series page the latest
     finished edition's. Variables: preview (RoundResultsPreview), title_id (string - the heading's id), heading ('h2' or
     'h3' - inside the event page's Results block), with_event_name (bool, optional - the series page says which edition:
@@ -15,7 +15,10 @@
 {%- set round = preview.round -%}
 <section class="ev-detail-section ev-results-preview" aria-labelledby="{{ title_id }}" data-results-preview>
     {%- set heading = heading|default('h2') %}
-    <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
+    <div class="ev-results-preview-head">
+        <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
+        {{ include('_show_all.html.twig', {url: preview.url, of: 'event_results.latest'|trans, class: 'is-in-head', attr: {'data-results-preview-all': ''}}, with_context = false) }}
+    </div>
     <p class="ev-results-preview-of">
         {%- if with_event_name|default(false) and preview.eventName -%}
             <span class="facts-line"><span class="ev-results-preview-event">{{ preview.eventName }}</span><span data-results-preview-round><span class="facts-dot">·</span>{{ round.name }}</span></span>
@@ -50,7 +53,4 @@
         {%- set event = {id: preview.competitionId, isOnline: preview.isOnline} -%}
         {{ include('round_results/_player_times.html.twig') }}
     {% endif %}
-    <p class="ev-results-preview-more">
-        <a class="btn btn-outline-secondary" href="{{ preview.url }}" data-results-preview-all>{{ 'event_results.all_results'|trans }} <span aria-hidden="true">→</span></a>
-    </p>
 </section>

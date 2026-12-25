@@ -478,6 +478,13 @@
 }
 
 .ev-results-preview {
+    .ev-results-preview-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
     .ev-results-preview-title {
         font-size: 1rem;
     }
@@ -503,10 +510,6 @@
 
     .times-list {
         margin-bottom: .75rem !important;
-    }
-
-    .ev-results-preview-more {
-        margin: 0;
     }
 }
 

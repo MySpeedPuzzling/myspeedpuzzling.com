@@ -318,3 +318,35 @@
         text-decoration: underline;
     }
 }
+
+// _show_all.html.twig: "Show all ›" at the right of a part's name or under the first rows of a list
+.show-all-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: 44px;
+    color: $primary-ink;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+
+    html.platform-android & {
+        min-height: 48px;
+    }
+
+    &:hover {
+        color: $primary-ink;
+        text-decoration: underline;
+    }
+
+    // On the middle of the words, not on their line
+    > .bi {
+        display: flex;
+    }
+
+    // As high to hit, the line of the name stays low
+    &.is-in-head {
+        flex: none;
+        margin-block: -.75rem;
+    }
+}

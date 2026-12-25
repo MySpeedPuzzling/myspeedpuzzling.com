@@ -72,9 +72,11 @@
     {#- Puzzles: the public reveal rule, for everybody -#}
     <div class="competitor-round-puzzles" data-competitor-puzzles>
         {% if round.isPick %}
-            <p class="small mb-1 fw-medium" data-competitor-pick>
-                {{- round.puzzlesToSolve == round.slots|length ? 'competitor_page.round.pick_all'|trans({'%total%': round.slots|length}) : 'competitor_page.round.pick'|trans({'%count%': round.puzzlesToSolve, '%total%': round.slots|length}) -}}
-            </p>
+            {% if round.slots|length > 1 %}
+                <p class="small mb-1 fw-medium" data-competitor-pick>
+                    {{- round.puzzlesToSolve == round.slots|length ? 'competitor_page.round.pick_all'|trans({'%total%': round.slots|length}) : 'competitor_page.round.pick'|trans({'%count%': round.puzzlesToSolve, '%total%': round.slots|length}) -}}
+                </p>
+            {% endif %}
             <ul class="competitor-round-puzzle-list">
                 {% for slot in round.slots %}
                     <li class="competitor-round-puzzle"{% if slot.puzzle is null %} data-competitor-puzzle-hidden{% endif %}>

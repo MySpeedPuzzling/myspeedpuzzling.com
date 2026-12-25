@@ -4,7 +4,7 @@
     Variables: puzzle_id, borrowable (BorrowableFromOwner)
 #}
 {% set asked = borrowable.askedFor(puzzle_id) %}
-<div id="ask-owner-{{ puzzle_id }}">
+<div class="ask-owner" id="ask-owner-{{ puzzle_id }}">
     {% if asked is not null %}
         {{ include('_label.html.twig', {
             kind: asked.status.value == 'yes' ? 'done' : 'waiting',

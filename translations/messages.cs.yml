@@ -10802,7 +10802,6 @@ participants_sheet_people:
   "title": "Výsledky"
   "puzzle_page": "Stránka puzzle"
   "latest": "Nejnovější výsledky"
-  "all_results": "Všechny výsledky"
   "final_standings": "Celkové pořadí"
   "final_standings_named": "Celkové pořadí: %standing%"
 "events_archive":
@@ -18100,7 +18099,6 @@ bracket:
     all_results: "Všechny výsledky"
     legend:
         qualified: "Postupuje do další fáze."
-        published_only: "Každé kolo ukáže své postupující, až když organizátor zveřejní jeho výsledky."
     meta:
         title: "Pavouk - %event%"
         description: "Pavouk události %event%: kola fázi po fázi a kdo z každého postoupil."

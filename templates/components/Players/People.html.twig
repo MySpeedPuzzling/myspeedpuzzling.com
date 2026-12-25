@@ -56,7 +56,7 @@
 
                     {% if list.people|length > visible_rows %}
                         {{ include('_show_rest.html.twig', {count: list.people|length - visible_rows, button: {'data-action': 'players-spotlight-more#reveal'}}, with_context = false) }}
-                        <a class="community-see-all" href="{{ path('players_directory', {scope: scope.queryValue, sort: list.key}) }}">{{ 'page_head.show_all'|trans }} <span aria-hidden="true">→</span></a>
+                        {{ include('_show_all.html.twig', {url: path('players_directory', {scope: scope.queryValue, sort: list.key}), of: (list.key == 'followed' ? 'players.spotlight.followed.title' : 'players.spotlight.new_faces.title')|trans, class: 'community-see-all'}, with_context = false) }}
                     {% endif %}
                 {% endif %}
 
@@ -69,12 +69,12 @@
 
     <div class="community-people-foot">
         {% if country is null %}
-            <a href="{{ path('ladder_solo_500_pieces') }}">{{ 'players.spotlight.fastest_world'|trans }} <span aria-hidden="true">→</span></a>
+            {{ include('_show_all.html.twig', {url: path('ladder_solo_500_pieces'), words: 'players.spotlight.fastest_world'|trans}, with_context = false) }}
         {% elseif is_member %}
-            <a href="{{ path('ladder_solo_500_pieces_country', {countryCode: country.name}) }}">{{ 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }} <span aria-hidden="true">→</span></a>
+            {{ include('_show_all.html.twig', {url: path('ladder_solo_500_pieces_country', {countryCode: country.name}), words: 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)})}, with_context = false) }}
         {% else %}
             {# The country leaderboard is for members: the lock says so up front and the tap opens the members modal #}
-            <a href="{{ path('ladder_solo_500_pieces_country', {countryCode: country.name}) }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+            <a class="show-all-link" href="{{ path('ladder_solo_500_pieces_country', {countryCode: country.name}) }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                 {{- 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
                 {{ own_icon('lock', 'line', 'bi') }}<span class="visually-hidden">{{ 'players.spotlight.members_only'|trans }}</span>
             </a>
@@ -82,13 +82,10 @@
 
         {% if browseLink %}
             {# No number: registered players count private profiles too, which the directory never lists #}
-            <a href="{{ path('players_directory', {scope: scope.queryValue}) }}">
-                {%- if country is null -%}
-                    {{ 'players.spotlight.browse_world'|trans }}
-                {%- else -%}
-                    {{ 'players.spotlight.browse_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
-                {%- endif %} <span aria-hidden="true">→</span>
-            </a>
+            {{ include('_show_all.html.twig', {
+                url: path('players_directory', {scope: scope.queryValue}),
+                words: country is null ? 'players.spotlight.browse_world'|trans : 'players.spotlight.browse_country'|trans({'%country%': country.localizedName(app.request.locale)}),
+            }, with_context = false) }}
         {% endif %}
     </div>
 </section>

@@ -10707,7 +10707,6 @@ participants_sheet_people:
   "title": "Ergebnisse"
   "puzzle_page": "Puzzleseite"
   "latest": "Neueste Ergebnisse"
-  "all_results": "Alle Ergebnisse"
   "final_standings": "Endstand"
   "final_standings_named": "Endstand: %standing%"
 "events_archive":
@@ -18101,7 +18100,6 @@ bracket:
     all_results: "Alle Ergebnisse"
     legend:
         qualified: "Für die nächste Stufe qualifiziert."
-        published_only: "Jede Runde zeigt ihre Qualifizierten erst, wenn der Veranstalter ihre Ergebnisse veröffentlicht hat."
     meta:
         title: "Turnierbaum – %event%"
         description: "Der Turnierbaum von %event%: die Runden Stufe für Stufe und wer sich aus jeder qualifiziert hat."

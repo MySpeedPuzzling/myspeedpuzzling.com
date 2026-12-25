@@ -314,6 +314,8 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
 - The library's lists have every row in the page: 50 show, "Show all" is offered at any length, and the search, filters, sorts and
   "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
 - After a tap the focus stands on the first new row and nothing scrolls.
+- A link to another page that has the whole list: the words and › (`_show_all.html.twig`), at the right of the part's name or under its
+  first rows. Never an arrow →, never a button.
 
 **The Page Numbers Rule.** A list whose pages have addresses of their own (the catalogue, photos, a history) ends with "‹ Page 3 of 24 ›":
 two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.

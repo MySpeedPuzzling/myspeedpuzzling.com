@@ -10,9 +10,9 @@
     <div class="ec-section-head">
         <h2 class="ev-detail-section-title" id="event-collection-title">{{ (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}</h2>
         {% if puzzles.total > puzzles.puzzles|length %}
-            <a class="ec-all" href="{{ path('event_collection', {collectionId: collection.collectionId}) }}" rel="nofollow">{{ 'page_head.show_all'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+            {{ include('_show_all.html.twig', {url: path('event_collection', {collectionId: collection.collectionId}), of: (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans, class: 'is-in-head', attr: {rel: 'nofollow'}}, with_context = false) }}
         {% elseif puzzles.total > 0 and collection.viewerId is not null %}
-            <a class="ec-all" href="{{ path('event_collection', {collectionId: collection.collectionId}) }}" rel="nofollow">{{ 'event_collection.open'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+            {{ include('_show_all.html.twig', {url: path('event_collection', {collectionId: collection.collectionId}), words: 'event_collection.open'|trans, class: 'is-in-head', attr: {rel: 'nofollow'}}, with_context = false) }}
         {% endif %}
     </div>
     {% if puzzles.total > 0 %}

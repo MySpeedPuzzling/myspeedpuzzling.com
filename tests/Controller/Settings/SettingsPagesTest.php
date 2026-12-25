@@ -225,11 +225,13 @@ final class SettingsPagesTest extends WebTestCase
         $browser->request('POST', '/en/create-personal-access-token', ['token_name' => 'From elsewhere']);
         self::assertResponseRedirects('/en/settings/developers');
         $crawler = $browser->followRedirect();
-        self::assertSelectorNotExists('[data-testid="new-token"]');
+        self::assertSelectorNotExists('[data-testid="pat-created"]');
 
         $browser->submit($crawler->filter('[data-testid="settings-create-token"]')->form(), ['token_name' => 'My sheet']);
         self::assertResponseRedirects('/en/settings/developers');
         $browser->followRedirect();
-        self::assertSelectorTextContains('[data-testid="new-token"]', 'msp_pat_');
+        self::assertSelectorTextContains('[data-testid="pat-created"] code', 'msp_pat_');
+        $created = $browser->getCrawler()->filter('[data-testid="pat-created"]');
+        self::assertSame($created->filter('code')->text(), $created->filter('[data-controller="copy-link"]')->attr('data-copy-link-url-value'), '"Copy" takes the whole token');
     }
 }

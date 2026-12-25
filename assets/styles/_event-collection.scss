@@ -14,12 +14,6 @@
     font-weight: 400;
 }
 
-.ec-all {
-    padding: .625rem 0;
-    font-size: $font-size-sm;
-    white-space: nowrap;
-}
-
 .ec-grid {
     display: grid;
     gap: .625rem;
@@ -103,16 +97,16 @@
     }
 }
 
-// "For sale here", a label that leads to the offer: far enough from the name above it for the 44px both are tapped in
+// "For sale here", a label that leads to the offer: far enough from the name above it for the 44px (48 on Android) both are tapped in
 .ec-offer {
     position: relative;
     z-index: 2;
     display: flex;
     width: fit-content;
-    margin-block: .875rem .25rem;
+    margin-block: .9375rem .25rem;
 
-    html.platform-android &::after {
-        height: 48px;
+    html.platform-android & {
+        margin-top: 1.0625rem;
     }
 }
 

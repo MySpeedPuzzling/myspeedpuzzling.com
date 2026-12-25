@@ -10698,7 +10698,6 @@ participants_sheet_people:
   "title": "結果"
   "puzzle_page": "パズルのページ"
   "latest": "最新の結果"
-  "all_results": "すべての結果"
   "final_standings": "最終順位"
   "final_standings_named": "最終順位：%standing%"
 "events_archive":
@@ -18093,7 +18092,6 @@ bracket:
     all_results: "すべての結果"
     legend:
         qualified: "次のステージに通過。"
-        published_only: "各ラウンドの通過者は、主催者が結果を公開してから表示されます。"
     meta:
         title: "トーナメント表 - %event%"
         description: "%event%のトーナメント表：ステージごとのラウンドと、各ラウンドの通過者。"

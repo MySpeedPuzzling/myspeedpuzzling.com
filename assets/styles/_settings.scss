@@ -534,6 +534,28 @@ form.ns-row-action {
     p {
         margin: .25rem 0 .75rem;
     }
+
+    .ns-row-help {
+        margin-top: .75rem;
+        color: $text-soft;
+    }
+}
+
+// _copy_value.html.twig: the whole value, "Copy" beside it or, on a phone, under it
+.copy-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.copy-value-text {
+    @include grey-tile;
+    flex: 1 1 auto; // "Copy" stands beside a value that stays on one line there, else under it
+    padding: .75rem;
+    color: $body-color;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
 }
 
 // The player code with the address before it

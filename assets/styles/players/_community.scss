@@ -389,13 +389,7 @@ $community-card-radius: .75rem;
 }
 
 .community-facts-events {
-    margin: 0;
-    font-size: .9375rem;
-    font-weight: $font-weight-medium;
-
-    a {
-        color: $community-link;
-    }
+    margin: -.6875rem 0; // as high to hit as every link, the line stays low
 }
 
 // ---- Most active and People ----------------------------------------------------------------------------------------
@@ -484,16 +478,6 @@ ol.community-most-active-list {
     color: $community-muted;
 }
 
-.community-see-all {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    min-height: 44px;
-    font-size: .875rem;
-    font-weight: $font-weight-semibold;
-    color: $community-link;
-}
-
 .community-people-columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -542,16 +526,6 @@ ol.community-most-active-list {
     flex-wrap: wrap;
     gap: .25rem 1.25rem;
     margin-top: .5rem;
-    font-size: .875rem;
-    font-weight: $font-weight-medium;
-
-    a {
-        display: inline-flex;
-        align-items: center;
-        gap: .25rem;
-        min-height: 44px;
-        color: $community-link;
-    }
 }
 
 // ---- the apps' scope sheet (players/scope.html.twig) ---------------------------------------------------------------

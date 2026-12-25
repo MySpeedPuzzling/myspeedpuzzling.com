@@ -6,6 +6,11 @@
         line-height: 1.5rem;
     }
 
+    // The menus end where the card's words do
+    .puzzle-rows-compact {
+        margin-right: 0;
+    }
+
     // The puzzle with its menu beside it
     .collection-done-row {
         display: flex;

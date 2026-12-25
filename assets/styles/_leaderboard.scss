@@ -19,6 +19,7 @@ $lb-stripe: $gray-100 !default;
 $lb-silver: $progress-track !default;
 $lb-line-colour: $gray-300 !default;
 $lb-guest-ink: $text-soft !default;
+$lb-name-ink: $gray-900 !default;
 // Three sizes in a row - 14 px what you read (names, times, puzzle names, rank), 12 px what supports it (dates, pieces ·
 // brand, gaps, PPM), 11 px pills - and two colours: #111 and this grey (user feedback: too many sizes and greys)
 $lb-secondary: $text-soft !default;
@@ -210,7 +211,7 @@ $lb-tints: (
 // The player partial is used outside the table too (result detail modal)
 a.lb-name,
 .custom-table-wrapper .table a.lb-name {
-    color: #111;
+    color: $lb-name-ink;
     font-weight: 400;
     text-decoration: none;
 

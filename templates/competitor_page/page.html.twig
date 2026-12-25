@@ -113,10 +113,10 @@
                 {% else %}
                     <h1 class="visually-hidden">{{ header_name }}</h1>
                 {% endif %}
-                <ul class="competitor-page-people{{ view.isTeam ? ' is-team' }}">
+                <ul class="lb-people competitor-page-people{{ view.isTeam ? ' is-team' }}">
                     {% for entrant in view.entrants %}
                         <li class="competitor-page-person" data-competitor-person>
-                            {{ include('_leaderboard_player.html.twig', {player: entrant, small: view.isTeam and view.teamName is not null, show_tier: false}) }}
+                            {{ include('_leaderboard_player.html.twig', {player: entrant, small: view.isTeam and view.teamName is not null, show_tier: false, wraps: true}) }}
                             {#- #code only of a profile the viewer may see (playerId is set only then) -#}
                             {%- if entrant.playerId is not null and entrant.linkedPlayerCode is not null %} <span class="competitor-page-code text-muted" data-competitor-code>#{{ entrant.linkedPlayerCode }}</span>{% endif -%}
                         </li>

@@ -54,8 +54,8 @@
                         {# Everybody but the viewer, named as on the page after a time (result_page/_hero.html.twig): a player hidden from them stays "Hidden Puzzler" #}
                         {% set people = saved_by is null ? [] : [{playerId: saved_by.playerId, playerName: saved_by.playerName, playerCode: saved_by.code, playerCountry: saved_by.country, playerAvatar: saved_by.avatar, isPrivate: saved_by.isPrivate}] %}
                         <strong>{{ 'added_tracking_recap.group_puzzlers'|trans }}:</strong>
-                        <div class="rp-people" data-testid="result-people">
-                            {% for puzzler in people|merge(tracked_puzzle.players|filter(p => p.anonymousSlot is null and p.playerId != viewer_player_id)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false}) }}{% endfor %}
+                        <div class="lb-people rp-people" data-testid="result-people">
+                            {% for puzzler in people|merge(tracked_puzzle.players|filter(p => p.anonymousSlot is null and p.playerId != viewer_player_id)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false, wraps: true}) }}{% endfor %}
                             {{ include('_anonymous_puzzlers.html.twig', {players: tracked_puzzle.players}, with_context = false) }}
                         </div>
                     {% endif %}

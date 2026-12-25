@@ -1,0 +1,98 @@
+// The people of a list or a result (templates/_leaderboard_player.html.twig): where one may tap, and the holder of the people of
+// one result. Not in _leaderboard.scss: the embeds on other sites are made of that file
+
+html {
+    --people-line: 36px;
+}
+
+html.platform-android {
+    --people-line: 40px;
+}
+
+// Face, tier and name are one place to tap: the link reaches over the whole line of the person (.lb-name hides what sticks out
+// of it, so the line is what it is placed against)
+.lb-player-linked {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+
+    > a.lb-name::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: 0;
+        left: 0;
+        height: max(100%, var(--lb-tap, 0px));
+        transform: translateY(-50%);
+    }
+}
+
+// A row that opens something wherever it is tapped: there the name alone is the way to the person
+[data-controller~='row-link'],
+.lb-row-card {
+    .lb-player-linked > a.lb-name::before {
+        content: none;
+    }
+}
+
+// One person on a row that opens nothing: as high as the row leaves room for
+.times-row-event {
+    &:not(.times-row-several) {
+        --lb-tap: 36px;
+    }
+
+    // Not lifted above the row like the links of a row that opens something (_times.scss)
+    .lb-player-linked > a.lb-name {
+        position: static;
+    }
+}
+
+// What can be done with the row, right under the name, stays on top
+:where(.times-row-event .times-under) :where(a, button) {
+    position: relative;
+    z-index: 1;
+}
+
+.board-row {
+    --lb-tap: 44px;
+
+    .platform-android & {
+        --lb-tap: 48px;
+    }
+}
+
+// The people of one result, outside of a list: side by side where whole names fit, else under each other, and a long name goes on
+// on the next line. Lines of 36 px (40 in the Android app) without a gap, so every tap meets somebody (DESIGN.md "The People Of
+// A Result Rule"); who cannot be tapped takes no more than the face needs
+.lb-people {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .75rem;
+
+    .lb-player {
+        height: auto;
+        min-height: 28px;
+    }
+
+    .lb-player-linked {
+        min-height: var(--people-line);
+        padding-block: .25rem;
+    }
+
+    .lb-player-sm .lb-avatar {
+        margin-left: 0;
+    }
+
+    .label-pill {
+        margin-left: .125rem;
+    }
+
+    .lb-name {
+        overflow: visible;
+        font-weight: $font-weight-medium;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+}

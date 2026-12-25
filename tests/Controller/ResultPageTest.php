@@ -83,6 +83,7 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('pair', $crawler->filter('h1')->attr('data-say'));
         // Both of them - the list of a result leaves out whoever saved it; a private partner without a name or an id
         self::assertCount(2, $crawler->filter('[data-testid="result-people"] .lb-player'));
+        self::assertCount(1, $crawler->filter('.lb-people .lb-player-linked'), 'face and name are one place to tap, not for who is hidden');
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $crawler->filter('[data-testid="result-people"]')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $crawler->filter('[data-testid="result-people"]')->html());
         self::assertSame('8.3 PPM', $crawler->filter('[data-testid="result-pace"]')->text(), '1000 pieces in an hour, per person');

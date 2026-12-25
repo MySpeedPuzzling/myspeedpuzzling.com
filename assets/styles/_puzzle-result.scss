@@ -147,36 +147,14 @@
     color: $text-soft;
 }
 
-.pr-people {
-    display: grid;
-    gap: .125rem;
-    margin-top: .25rem;
-
-    .lb-player {
-        height: auto;
-        min-height: 1.75rem;
-        gap: .25rem;
-    }
-
-    .lb-player-sm .lb-avatar {
-        margin-left: 0;
-    }
-
-    .lb-name {
-        overflow: visible;
-        color: $gray-900;
-        font-weight: $font-weight-medium;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-}
-
+// Right under the last name: a line as high as theirs (_people.scss), so no two of them share a place to tap
 a.pr-team-link {
-    display: inline-flex;
-    align-items: baseline;
+    display: flex;
+    align-items: center;
     gap: .375rem;
+    width: fit-content;
     max-width: 100%;
-    margin-top: .125rem;
+    min-height: var(--people-line);
     color: $text-soft;
     font-size: .8125rem;
     line-height: 1.35;

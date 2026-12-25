@@ -27,7 +27,7 @@
 
     <td class="times-people" role="cell">
         {%- for person in named -%}
-            <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, with_card: with_card ?? true}, with_context = false) }}</span>
+            <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, with_card: with_card ?? true, wraps: true}, with_context = false) }}</span>
         {%- endfor -%}
         {%- if nobody_claimed -%}
             <span class="times-line">{{ include('_anonymous_puzzlers.html.twig', {players: people, team_name: team_name|default(null)}, with_context = false) }}</span>

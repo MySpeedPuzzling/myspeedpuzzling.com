@@ -106,6 +106,7 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertCount(1, $row);
         self::assertCount(1, $row->filter('.times-people .lb-name'));
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $row->filter('.times-people .lb-name')->attr('title'), 'the whole name, where a narrow row cuts it');
         self::assertSame('+2', trim($row->filter('[data-testid="anonymous-more"]')->text()));
     }
 

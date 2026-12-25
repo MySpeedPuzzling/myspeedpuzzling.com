@@ -29,9 +29,9 @@
         <{{ heading }} class="pr-puzzle-name modal-title"><a data-turbo-frame="_top" href="{{ puzzle_url }}">{{ result.puzzleName }}</a></{{ heading }}>
         <div class="pr-puzzle-meta">{{ 'pieces_count'|trans({'%count%': result.piecesCount})|raw }} · {{ result.manufacturerName }}</div>
 
-        <div class="pr-people">
+        <div class="lb-people">
             {% for person in (result.players ?? [result.player])|filter(p => p.anonymousSlot is null) %}
-                {{ include('_leaderboard_player.html.twig', {player: person, small: true, show_tier: false, says_you: true}) }}
+                {{ include('_leaderboard_player.html.twig', {player: person, small: true, show_tier: false, says_you: true, wraps: true}) }}
             {% endfor %}
             {% if result.isGroup and result.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: result.players, team_name: result.teamName}) }}{% endif %}
         </div>

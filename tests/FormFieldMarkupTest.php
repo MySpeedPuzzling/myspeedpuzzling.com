@@ -19,8 +19,8 @@ final class FormFieldMarkupTest extends TestCase
         '/<(?:div|fieldset)[^>]*class="[^"]*(?<![\w-])required(?![\w-])/' => 'a wrapper that prints a second star',
     ];
 
-    // Parts of a form that also stand on pages without our fields (organisers, moderators): the page says which name it wants
-    private const array SHARED = ['puzzle/_code_inputs.html.twig', 'puzzle/_names_editor.html.twig'];
+    // Parts of a form that also stand on pages without our fields (the league wizard, moderators): the page says which name it wants
+    private const array SHARED = ['event_wizard/_puzzle_search.html.twig', 'puzzle/_code_inputs.html.twig', 'puzzle/_names_editor.html.twig'];
 
     public function testAPageWithOurFieldsHasNoneByHand(): void
     {

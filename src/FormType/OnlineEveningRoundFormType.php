@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\FormData\OnlineEveningRoundFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -51,12 +52,14 @@ final class OnlineEveningRoundFormType extends AbstractType
 
         $builder->add('minutesLimit', IntegerType::class, [
             'label' => 'competition.round.form.minutes_limit',
+            'field_mark' => FieldMark::None,
             'attr' => ['min' => 1, 'max' => 1440, 'step' => 1, 'inputmode' => 'numeric', 'data-evening-field' => 'minutesLimit'],
         ]);
 
         $builder->add('teamSize', IntegerType::class, [
             'label' => 'event_wizard.puzzle.team_size',
             'required' => false,
+            'field_mark' => FieldMark::None,
             'attr' => ['min' => CompetitionRound::TEAM_SIZE_MIN, 'max' => CompetitionRound::TEAM_SIZE_MAX, 'step' => 1, 'inputmode' => 'numeric', 'data-evening-field' => 'teamSize'],
         ]);
 

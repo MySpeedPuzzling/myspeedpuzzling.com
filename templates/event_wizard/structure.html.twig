@@ -249,17 +249,17 @@
                             {%- set refused_day = row_refusal is not null and (row.date.vars.value is empty or not refused_time) -%}
                             <div class="wz-table-row" data-event-wizard-starts-row="{{ index }}" {{ start_time_hint.controller(start_hint) }}>
                                 <div class="wz-cell-wide">
-                                    {{ form_label(row.name, null, {label_attr: {class: 'form-label'}}) }}
-                                    {{ form_widget(row.name, {attr: {'aria-describedby': 'starts-meta-' ~ index}}) }}
+                                    {{ form_label(row.name) }}
+                                    {{ form_widget(row.name, {attr: row.name.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': row.name.vars.id ~ '_error1 starts-meta-' ~ index} : {'aria-describedby': 'starts-meta-' ~ index}}) }}
                                     {{ form_errors(row.name) }}
                                     <div class="form-text" id="starts-meta-{{ index }}">{{ category_labels[round.category.value] }}{% if round.teamSize is not null %} ({{ round.teamSize }}){% endif %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% if round.challengeNumbers|length > 1 %} · <span data-event-wizard-back-to-back>{{ 'event_wizard.structure.challenges.solved_back_to_back'|trans({'%count%': round.challengeNumbers|length}) }}</span>{% endif %}</div>
                                 </div>
                                 <div>
-                                    {{ form_label(row.date, null, {label_attr: {class: 'form-label'}}) }}
+                                    {{ form_label(row.date) }}
                                     {{ form_widget(row.date, {attr: {class: 'form-control date-picker' ~ (refused_day ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, minDate: event_days[0], maxDate: event_days[1]}|json_encode, 'data-event-wizard-days-target': 'day', 'data-action': 'change->event-wizard-days#picked'}}) }}
                                 </div>
                                 <div>
-                                    {{ form_label(row.time, null, {label_attr: {class: 'form-label'}}) }}
+                                    {{ form_label(row.time) }}
                                     {{ form_widget(row.time, {attr: {class: 'form-control date-picker' ~ (refused_time ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 </div>
                                 {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all', true) }}
@@ -345,35 +345,23 @@
                                  {% if is_new %}data-event-wizard-rows-target="spare"{% if row.vars.value.name is empty %} data-empty{% endif %}{% endif %}
                                  data-event-wizard-schedule-row="{{ is_new ? 'new' : key }}" {{ start_time_hint.controller(start_hint|merge({label: row_label})) }}>
                                 <div data-controller="organizer-form" data-action="change->organizer-form#update" class="wz-table-row">
+                                    {{ form_row(row.name, {row_attr: {class: 'field mb-0'}, attr: {placeholder: is_new ? 'event_wizard.structure.new_round'|trans : null}}) }}
                                     <div>
-                                        {{ form_label(row.name, null, {label_attr: {class: 'form-label'}}) }}
-                                        {{ form_widget(row.name, {attr: {placeholder: is_new ? 'event_wizard.structure.new_round'|trans : null}}) }}
-                                        {{ form_errors(row.name) }}
-                                    </div>
-                                    <div>
-                                        {{ form_label(row.start, null, {label_attr: {class: 'form-label'}}) }}
-                                        {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
+                                        {{ form_label(row.start) }}
+                                        {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode, 'data-start-time-hint-target': 'field'}|merge(row.start.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': row.start.vars.id ~ '_error1'} : {})}) }}
                                         {{ form_errors(row.start) }}
                                         {% if not is_new and rounds|find(r => r.id.toString == key and not r.startTimeKnown) %}<p class="form-text mb-0" data-start-unknown>{{ 'event_manage.round_form.start_unknown_noon'|trans }}</p>{% endif %}
                                     </div>
-                                    <div>
-                                        {{ form_label(row.category, null, {label_attr: {class: 'form-label'}}) }}
-                                        {{ form_widget(row.category) }}
-                                        {{ form_errors(row.category) }}
-                                    </div>
-                                    <div>
-                                        {{ form_label(row.minutesLimit, 'event_wizard.structure.minutes_short', {label_attr: {class: 'form-label'}}) }}
-                                        {{ form_widget(row.minutesLimit) }}
-                                        {{ form_errors(row.minutesLimit) }}
-                                    </div>
+                                    {{ form_row(row.category, {row_attr: {class: 'field mb-0'}}) }}
+                                    {{ form_row(row.minutesLimit, {label: 'event_wizard.structure.minutes_short', row_attr: {class: 'field mb-0'}}) }}
                                     {% if row.remove is defined %}
                                         <div class="wz-remove">{{ form_row(row.remove) }}</div>
                                     {% endif %}
-                                    <div class="wz-cell-all" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ row.category.vars.value == 'team' ? '' : ' hidden' }}>
-                                        {{ form_label(row.teamSize, null, {label_attr: {class: 'form-label wz-label-always'}}) }}
-                                        {{ form_widget(row.teamSize, {attr: {class: 'form-control', style: 'width: 6rem;'}}) }}
-                                        {{ form_errors(row.teamSize) }}
-                                    </div>
+                                    {{ form_row(row.teamSize, {
+                                        label_attr: {class: 'wz-label-always'},
+                                        attr: {class: 'mng-input-short'},
+                                        row_attr: {class: 'field mb-0 wz-cell-all', 'data-organizer-form-target': 'part', 'data-show-field': 'category', 'data-show-values': 'team', hidden: row.category.vars.value != 'team'},
+                                    }) }}
                                     {{ start_time_hint.alert(row.start.vars.value, row_label, 'wz-cell-all', true) }}
                                 </div>
                                 {{ form_errors(row) }}

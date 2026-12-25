@@ -16,10 +16,10 @@
 }} %}
     {% block body %}
         <div data-standing-rules>
-            <div class="mng-field-narrow mb-3">{{ form_row(rules.penaltySecondsPerPiece) }}</div>
+            {{ form_row(rules.penaltySecondsPerPiece, {row_attr: {class: 'field mng-field-narrow'}}) }}
             {{ form_row(rules.penaliseFinishedMissing) }}
             {% for field in [rules.orderRule, rules.missingRule] %}
-                <div class="form-label mt-3" id="{{ field.vars.id }}_label">{{ field.vars.label|trans }}</div>
+                {{ include('form/_label.html.twig', {tag: 'div', words: field.vars.label|trans, class: 'mt-3', attributes: {id: field.vars.id ~ '_label'}}, with_context = false) }}
                 {{ include('event_wizard/_choices.html.twig', {field: field, labelledby: field.vars.id ~ '_label', class: 'wz-choices--wide'}, with_context = false) }}
             {% endfor %}
         </div>

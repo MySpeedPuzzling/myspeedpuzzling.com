@@ -72,7 +72,7 @@
             }]) %}
         {% endfor %}
         {% set all_countries %}{{ 'events_page.scope.all_countries'|trans }} <span aria-hidden="true">▾</span>{% endset %}
-        {% set organizers %}<i class="bi bi-people" aria-hidden="true"></i> {{ 'events_page.organizers.chip'|trans }}{% endset %}
+        {% set organizers %}{{ own_icon('organization', 'line', 'bi') }}{{ 'events_page.organizers.chip'|trans }}{% endset %}
         {# The last one is not a scope: a plain link to the organizations directory, always shown, last - second on phones by CSS order
            (docs/features/events-page/README.md "Organizers") #}
         {{ include('filters/_one_of_few.html.twig', {

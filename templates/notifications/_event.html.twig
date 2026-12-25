@@ -266,7 +266,13 @@
         'notifications.puzzling_team.results_shared'|trans({'%player%': n.targetPlayerName}),
     ) -%}
 {%- elseif n.isLendingNotification -%}
-    {%- set who = target_who|merge({icon: 'bi-arrow-left-right'}) -%}
+    {#- Own puzzle goes out, somebody else's comes to the reader. The way back and a puzzle passed on keep the plain arrows: the
+        arrow of our two drawings is read as a direction -#}
+    {%- set who = target_who|merge({icon: {
+        PuzzleBorrowedFromYou: 'lent',
+        PuzzleLentToYou: 'borrowed',
+        PuzzlePassedToYou: 'borrowed',
+    }[type]|default('bi-arrow-left-right')}) -%}
     {%- set words = {
         PuzzleLentToYou: 'lent_to_you',
         PuzzleBorrowedFromYou: 'borrowed_from_you',

@@ -544,10 +544,18 @@ final class OwnIconMeaningsTest extends TestCase
 
         yield 'An organisation is a house with columns - not two people' => [
             'glyph' => '~\bbi-(?:building|people)(?![\w-])~',
-            'words' => '~organi[sz]ation(?:\.name|Name|_collection|_name)~',
+            'words' => '~organi[sz]ation(?:\.name|Name|_collection|_name)|events_page\.organizers~',
             'allowed' => [],
             'instead' => "own_icon('organization')",
             'old' => '<i class="bi bi-building"></i> {{ organization.name }}',
+        ];
+
+        yield 'A question that waits for your answer, and help, is the question mark of our own set' => [
+            'glyph' => '~\bbi-question-circle(?:-fill)?(?![\w-])~',
+            'words' => '~waiting_for_answer|primary\.questions|problem\.waiting|support\.menu_label~',
+            'allowed' => [],
+            'instead' => "own_icon('help')",
+            'old' => "{icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans}",
         ];
 
         yield 'Shared with chosen people is the eye with a person, visible to everybody the open eye' => [

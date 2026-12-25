@@ -29,7 +29,7 @@
             {% if card.isDecided %}
                 {{ include('_label.html.twig', {kind: card.choice == 'catalogue' ? 'done' : null, icon: card.choice == 'catalogue' ? null : (card.choice == 'left_out' ? 'bi-dash-circle' : 'unlisted'), label: ('data_import.puzzles.card.state.' ~ card.choice)|trans, attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
             {% elseif not looking %}
-                {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans, attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
+                {{ include('_label.html.twig', {icon: 'help', label: 'data_import.sheets.waiting_for_answer'|trans, attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
             {% endif %}
         {% endset %}
         {{ include('data_import/_import_puzzle_said.html.twig', {card: card, state: state}, with_context = false) }}

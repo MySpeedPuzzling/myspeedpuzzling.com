@@ -251,7 +251,7 @@
             {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {
                 label: 'data_import.flow.primary.questions'|trans({'%count%': questions, '%number%': questions|plain_number}),
                 url: path('data_import_columns', {importId: import.importId}),
-                icon: 'bi-question-circle',
+                icon: 'help',
                 testid: 'import-flow-answer',
                 nofollow: true,
             }}, with_context = false) }}

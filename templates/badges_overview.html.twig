@@ -50,7 +50,7 @@
                 '%tiers_total%': own.tiers_total|plain_number,
             })|raw }}</span>
             <a href="{{ path('achievement_points_leaderboard') }}" class="ap-chip text-decoration-none">{{ 'badges.ap_total'|trans({'%points%': own.points|plain_number}) }}</a>
-            <a href="{{ path('player_achievements', {playerId: logged_user.profile.playerId}) }}" class="achievements-summary-link">{{ 'badges.my_title'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+            {{ include('_show_all.html.twig', {url: path('player_achievements', {playerId: logged_user.profile.playerId}), words: 'badges.my_title'|trans, class: 'is-in-line'}, with_context = false) }}
         </p>
     {% elseif not is_member %}
         <div class="achievements-tease mb-3">
@@ -98,9 +98,7 @@
                     {% endfor %}
                 </ol>
 
-                <a href="{{ path('achievement_detail', {type: type.value}) }}" class="achievement-ref-holders-link">
-                    {{ 'badges.medal.see_holders'|trans({'%count%': (holders[type.value][1] ?? 0)|plain_number}) }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
-                </a>
+                {{ include('_show_all.html.twig', {url: path('achievement_detail', {type: type.value}), words: 'badges.medal.see_holders'|trans({'%count%': (holders[type.value][1] ?? 0)|plain_number}), class: 'achievement-ref-holders-link'}, with_context = false) }}
             </article>
         {% endfor %}
 

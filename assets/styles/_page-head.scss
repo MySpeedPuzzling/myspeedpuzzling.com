@@ -344,8 +344,9 @@
         display: flex;
     }
 
-    // As high to hit, the line of the name stays low
-    &.is-in-head {
+    // As high to hit, the line of the name or of the words stays low
+    &.is-in-head,
+    &.is-in-line {
         flex: none;
         margin-block: -.75rem;
     }

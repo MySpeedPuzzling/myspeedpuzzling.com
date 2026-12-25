@@ -46,12 +46,12 @@
             {% if not competition.registrationManaged %}
                 <p class="form-text mng-switched-off">{{ 'competition_registration.settings.managed_help'|trans }}</p>
                 {% if counts.spotsTaken > 0 %}
-                    <p class="mng-together mng-together--inset mng-switched-on" data-registration-going-count="{{ counts.spotsTaken }}">{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}</p>
+                    {{ include('organizer/_form_fact.html.twig', {words: 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}), attributes: {class: ['mng-switched-on'], 'data-registration-going-count': counts.spotsTaken}}, with_context: false) }}
                 {% endif %}
             {% elseif waits > 0 %}
-                <p class="mng-together mng-together--inset mng-switched-off" data-registration-round-waits="{{ waits }}">{{ 'round_registration.settings.registration_off_warning'|trans({'%count%': waits}) }}</p>
+                {{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.registration_off_warning'|trans({'%count%': waits}), attributes: {class: ['mng-switched-off'], 'data-registration-round-waits': waits}}, with_context: false) }}
             {% elseif counts.waitlisted > 0 %}
-                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}</p>
+                {{ include('organizer/_form_fact.html.twig', {words: 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}), attributes: {class: ['mng-switched-off'], 'data-registration-waitlist-count': counts.waitlisted}}, with_context: false) }}
             {% endif %}
             {% if competition.registrationLink %}
                 <p class="form-text mng-switched-on">{{ 'competition_registration.settings.external_link_kept'|trans }}</p>
@@ -94,9 +94,8 @@
                     </label>
                     {% do form.withoutAccount.setRendered %}
                     {% if competition.dateFrom is null and competition.dateTo is null %}
-                        <div class="mng-together mng-together--inset rr-choice-on" data-guest-needs-date>
-                            <p class="mb-0">{{ 'guest_registration.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a></p>
-                        </div>
+                        {% set needs_date %}{{ 'guest_registration.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a>{% endset %}
+                        {{ include('organizer/_form_fact.html.twig', {words: needs_date, attributes: {class: ['rr-choice-on'], 'data-guest-needs-date': ''}}, with_context: false) }}
                     {% endif %}
                 </div>
             </section>

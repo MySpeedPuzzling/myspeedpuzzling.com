@@ -42,12 +42,12 @@
                 ]|json_encode }}"{% endif %}>{{ puzzle.puzzleName }}</a>
 
             {# The brand links its hub (the catalogue's cross-links, docs/features/seo) - quiet, like the text around it #}
-            <div class="puzzle-row-meta popular-row-meta">
-                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span> ·
+            <div class="puzzle-row-meta popular-row-meta facts-line facts-line--auto">
+                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
                 {% if puzzle.manufacturerSlug is not null -%}
                     <a class="popular-row-brand" data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
                 {%- else -%}
-                    {{ puzzle.manufacturerName }}
+                    <span>{{ puzzle.manufacturerName }}</span>
                 {%- endif %}
             </div>
 

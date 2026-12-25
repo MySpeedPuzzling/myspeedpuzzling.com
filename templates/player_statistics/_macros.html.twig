@@ -46,7 +46,7 @@
                 <span class="pstats-size__wide-only" aria-hidden="true">–</span>
             {%- endif -%}
             {%- if row.relaxSolves > 0 -%}
-                <span class="pstats-size__phone-note"> · {{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|plain_number}) }}</span>
+                <span class="pstats-size__phone-note">{{ row.averageTime is not null and row.averageTime != row.bestTime ? ' · ' }}{{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|plain_number}) }}</span>
             {%- endif -%}
         </span>
         <span class="pstats-size__total pstats-size__wide" role="cell">{{ row.piecesTotal|plain_number }}</span>
@@ -84,9 +84,9 @@
             <img class="pstats-thumb" src="{{ best.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
             <span class="pstats-best__text">
                 <span class="pstats-best__name">{{ best.puzzleName }}</span>
-                <span class="pstats-best__meta">
-                    {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|plain_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
-                    {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
+                <span class="pstats-best__meta facts-line facts-line--auto">
+                    <span>{{ 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|plain_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') }}</span>
+                    <span>{{ best.previousBest is not null ? 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) : 'statistics.page.bests.first'|trans }}</span>
                 </span>
             </span>
         </a>

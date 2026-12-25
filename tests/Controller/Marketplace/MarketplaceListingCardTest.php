@@ -51,7 +51,8 @@ final class MarketplaceListingCardTest extends WebTestCase
         $this->assertNone($sale, 'listing-type');
         self::assertSame('Like New', $this->text($sale, 'listing-condition'));
         self::assertSame('Perfect condition, only solved once', $this->text($sale, 'listing-comment'));
-        self::assertStringContainsString("500\u{a0}pieces · Ravensburger", $sale->text());
+        // Two facts, the dot between them is drawn (.facts-line--auto)
+        self::assertSame(["500\u{a0}pieces", 'Ravensburger'], $sale->filter('.offer-meta.facts-line--auto > *')->each(static fn (Crawler $fact): string => $fact->text()));
 
         // Swap only: no price at all
         $swap = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_02);

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\FoldAssertions;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MspRatingLadderControllerTest extends WebTestCase
@@ -41,10 +42,14 @@ final class MspRatingLadderControllerTest extends WebTestCase
         $missing = $crawler->filter('[data-testid="rating-qualification"]');
         self::assertCount(1, $missing);
         self::assertNotNull($missing->attr('open'));
-        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}first\x{A0}attempts\x{A0}· \d+\x{A0}/\x{A0}\d+\x{A0}total\x{A0}solves$~u', $missing->filter('summary .fold-note')->text());
+        // Two facts, each in one piece; the dot between them is drawn, so none stands at the end of a line on a phone
+        $facts = $missing->filter('summary .fold-note.facts-line--auto > span')->each(static fn (Crawler $fact): string => $fact->text());
+        self::assertCount(2, $facts);
+        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}first\x{A0}attempts$~u', $facts[0]);
+        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}total\x{A0}solves$~u', $facts[1]);
         // A German noun keeps its capital
         $german = $browser->request('GET', '/de/msp-rating')->filter('[data-testid="rating-qualification"] .fold-note')->text();
-        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}Erstversuche\x{A0}· \d+\x{A0}/\x{A0}\d+\x{A0}Gesamtlösungen$~u', $german);
+        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}Erstversuche \d+\x{A0}/\x{A0}\d+\x{A0}Gesamtlösungen$~u', $german);
         self::assertSame('toggle->collapsible-hint#toggled', $missing->attr('data-action'));
         self::assertSame('msp_rating_qualification', $missing->attr('data-collapsible-hint-type-value'));
         self::assertSame('true', $missing->attr('data-collapsible-hint-signed-in-value'));

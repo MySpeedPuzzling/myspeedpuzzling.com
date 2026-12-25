@@ -299,11 +299,15 @@
         {% if state in ['parsed', 'waiting'] %}
             <h2 class="part-title mt-2 mb-2">{{ 'data_import.columns.sheet.preview_title'|trans }}</h2>
             <div data-testid="import-sheet-preview">
-                {% for row in preview %}
-                    {{ include('data_import/_parsed_row.html.twig', {row: row}) }}
-                {% else %}
+                {% if preview is empty %}
                     <p class="text-muted fs-sm">{{ 'data_import.columns.sheet.preview_empty'|trans }}</p>
-                {% endfor %}
+                {% else %}
+                    <div class="card list-group list-group-flush import-rows">
+                        {% for row in preview %}
+                            {{ include('data_import/_parsed_row.html.twig', {row: row, in_list: true}, with_context = false) }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
             </div>
         {% endif %}
     </turbo-frame>

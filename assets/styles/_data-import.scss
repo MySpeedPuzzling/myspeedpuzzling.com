@@ -45,6 +45,17 @@ html:has(.import-saved-notice) {
     }
 }
 
+// The rows of a file one under another: one card with lines (`card list-group list-group-flush`), from edge to edge on a phone
+.import-rows {
+    @include list-edge-to-edge('> .list-group-item');
+
+    @media (max-width: 575.98px) {
+        border-block: 1px solid $border-color;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
 // An answered group of "Rows we could not read" keeps its place until the player moves on, then gives it up slowly
 // (data_import_settle_controller.js) - the next card's button never comes to rest under the finger
 .import-settling {

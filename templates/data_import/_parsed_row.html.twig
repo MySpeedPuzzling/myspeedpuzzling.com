@@ -4,9 +4,10 @@
     has it - what could not be read. Everything here is the player's own text: escaped, never part of a URL.
 
     Variables: row (ImportSheetRow); open_row_import_id (optional) - the import's id where the card links to the
-    row sheet, on which the row can be fixed (docs/features/data-import/pairing-screens.md "The row sheet").
+    row sheet, on which the row can be fixed (docs/features/data-import/pairing-screens.md "The row sheet");
+    in_list (optional) - one line of an `.import-rows` list, else a card of its own.
 #}
-<div class="card card-body mb-2 py-2 px-3" data-testid="parsed-row" data-row="{{ row.rowNumber }}">
+<div class="{{ in_list|default(false) ? 'list-group-item' : 'card card-body mb-2 py-2 px-3' }}" data-testid="parsed-row" data-row="{{ row.rowNumber }}">
     <div class="d-flex justify-content-between align-items-baseline gap-2">
         <div class="fw-medium text-break" data-testid="parsed-row-name">
             {%- if row.text('name') is not null %}{{ row.text('name') }}{% else %}<span class="text-muted fw-normal">{{ 'data_import.columns.row.no_name'|trans }}</span>{% endif -%}

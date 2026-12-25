@@ -67,11 +67,11 @@
     {% if rows is empty %}
         <p class="text-muted" data-testid="import-not-added-none">{{ 'data_import.not_added.none'|trans }}</p>
     {% else %}
-        <div class="d-flex flex-column gap-2">
+        <div class="card list-group list-group-flush import-rows">
             {% for row in rows %}
                 {% set code = row.failure ?? 'error' %}
                 {% set sentence = ('data_import.reason.' ~ code)|trans %}
-                <div class="card card-body p-3" data-testid="import-not-added-row" data-row-id="{{ row.rowId }}" data-code="{{ code }}">
+                <div class="list-group-item" data-testid="import-not-added-row" data-row-id="{{ row.rowId }}" data-code="{{ code }}">
                     {{ include('data_import/_add_row.html.twig', {row: row}) }}
                     <p class="fs-sm mt-2 mb-2" data-testid="import-not-added-why">
                         <i class="bi bi-eye me-1 text-warning" aria-hidden="true"></i>{{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.error'|trans : sentence }}

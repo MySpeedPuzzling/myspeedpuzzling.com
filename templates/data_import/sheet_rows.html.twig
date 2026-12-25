@@ -27,9 +27,11 @@
     {% else %}
         <p class="fs-sm text-muted">{{ 'data_import.columns.rows.intro'|trans }}</p>
 
-        {% for row in rows %}
-            {{ include('data_import/_parsed_row.html.twig', {row: row, open_row_import_id: import_id}) }}
-        {% endfor %}
+        <div class="card list-group list-group-flush import-rows">
+            {% for row in rows %}
+                {{ include('data_import/_parsed_row.html.twig', {row: row, open_row_import_id: import_id, in_list: true}, with_context = false) }}
+            {% endfor %}
+        </div>
 
         {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_sheet_rows', parameters: {importId: import_id, sheetId: sheet.sheetId}}, with_context = false) }}
     {% endif %}

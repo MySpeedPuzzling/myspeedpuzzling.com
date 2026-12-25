@@ -25,26 +25,16 @@ final class OldButtonGuardTest extends TestCase
         |assets/controllers/(live_results|online_[a-z]+|results_desk)_controller\.js$
     )#x';
 
-    private const string FORM = 'the forms of a time and of a puzzle: their turn comes with the form fields';
     private const string SHEET = 'the participants sheet: small on purpose between the cells, or on its dark bar';
     private const string PAYMENT = 'the green of paid, checked in and moved up in the participants sheet';
 
     /** @var array<string, array{int, string}> file => [how many, why it still looks like this] */
     private const array LEFT = [
-        'assets/controllers/time_form_autocomplete_controller.js' => [6, self::FORM],
         'assets/participants_sheet/sheet_grid.js' => [1, self::SHEET],
         'assets/participants_sheet/sheet_toasts.js' => [1, self::SHEET],
         'assets/participants_sheet/views/people_view.js' => [2, self::SHEET . '; ' . self::PAYMENT],
         'assets/participants_sheet/views/person_editor.js' => [1, self::PAYMENT],
-        'templates/_solving_time_form.html.twig' => [4, self::FORM],
-        'templates/competition_picker/_series_preview.html.twig' => [2, self::FORM],
         'templates/moderators/_button.html.twig' => [1, 'a drawing of "Reject" on the review pages, which looks like this until their buttons are decided'],
-        'templates/photo_stash/_kept_photo_input.html.twig' => [1, self::FORM],
-        'templates/puzzle-report/_report_duplicate_form.html.twig' => [1, self::FORM],
-        'templates/puzzle/_code_inputs.html.twig' => [1, self::FORM],
-        'templates/puzzle/_codes_help_link.html.twig' => [1, self::FORM],
-        'templates/puzzle/_names_editor.html.twig' => [1, self::FORM],
-        'templates/result_photos/_form_row.html.twig' => [1, self::FORM],
         'templates/stopwatch.html.twig' => [1, 'stop in the list of stopwatches: its colour is not decided yet'],
     ];
 

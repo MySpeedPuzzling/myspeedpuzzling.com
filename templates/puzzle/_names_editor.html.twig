@@ -65,7 +65,7 @@
         <div class="names-editor__main-footer">
             {% if not main_title_wrong %}<span class="names-editor__hint" id="{{ names.name.vars.id }}_hint">{{ 'puzzle_names.main_title_hint'|trans }}</span>{% endif %}
             <button type="button"
-                    class="btn btn-link names-editor__quiet-link"
+                    class="link-button names-editor__quiet-link"
                     data-names-editor-target="mainLanguageToggle"
                     data-action="names-editor#showMainLanguage"
                     {% if main_language_set %}hidden{% endif %}>

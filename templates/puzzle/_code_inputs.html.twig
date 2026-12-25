@@ -25,7 +25,7 @@
             <label class="{{ label_class|default('form-label') }}" {% if first %}for="{{ first.vars.id }}"{% endif %}>{{ label }}</label>
         {% endif %}
         <button type="button"
-                class="btn btn-link label-row__link"
+                class="link-button label-row__link"
                 data-optional-rows-target="add"
                 data-action="optional-rows#add">
             {{- add_label|default('puzzle_codes.add_another'|trans) -}}

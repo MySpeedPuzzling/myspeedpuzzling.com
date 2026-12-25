@@ -50,6 +50,12 @@
     text-decoration-style: dotted;
     text-underline-offset: .2em;
 
+    // A finger's room goes down: right above is the field
+    &.link-button::before {
+      top: -.35rem;
+      transform: translateX(-50%);
+    }
+
     &:hover,
     &:focus-visible {
       color: $gray-900;

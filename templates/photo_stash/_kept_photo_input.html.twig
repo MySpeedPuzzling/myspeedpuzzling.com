@@ -4,6 +4,6 @@
     <input type="hidden" name="photo_stash[{{ field }}]" value="{{ photo.token }}" data-kept-photo-target="token">
     <div class="small text-success mt-2" data-kept-photo-target="note">
         <i class="bi bi-check-circle me-1"></i>{{ (kept_message|default('photo_stash.kept'))|trans }}
-        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-action="kept-photo#remove">{{ 'photo_stash.remove'|trans }}</button>
+        <button type="button" class="link-button ms-1" data-action="kept-photo#remove">{{ 'photo_stash.remove'|trans }}</button>
     </div>
 {% endif %}

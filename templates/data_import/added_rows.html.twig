@@ -119,7 +119,7 @@
                 </form>
             {% endif %}
 
-            {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_added', parameters: here, label: 'data_import.added.title'|trans}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_added', parameters: here}, with_context = false) }}
         {% endif %}
 
         {% if not selecting and counts.added > 0 %}

@@ -256,45 +256,39 @@
             {% endif %}
 
             {% if open_columns is not empty %}
-                <h3 class="h6 text-muted mb-2">{{ 'data_import.columns.sheet.open_title'|trans }}</h3>
+                <h3 class="part-title mb-2">{{ 'data_import.columns.sheet.open_title'|trans }}</h3>
             {% endif %}
             {% for column in open_columns %}
                 {{ block('column_card') }}
             {% endfor %}
 
             {% if sure_columns is not empty %}
-                <h3 class="h6 text-muted mt-3 mb-2">{{ 'data_import.columns.sheet.sure_title'|trans }}</h3>
-                <div class="card mb-3">
-                    <div class="list-group list-group-flush">
-                        {% for column in sure_columns %}
-                            {% set header = column.header != '' ? column.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.letter}) %}
-                            {% if column.role is not null %}
-                                <div class="list-group-item fs-sm" data-testid="import-column-line" data-column="{{ column.column }}">
-                                    <span class="fw-medium text-break">{{ header }}</span> <span class="text-muted">→ {{ ('data_import.columns.role.' ~ column.role)|trans }}</span>
+                <h3 class="part-title mt-3 mb-2">{{ 'data_import.columns.sheet.sure_title'|trans }}</h3>
+                <div class="card list-group list-group-flush mb-3">
+                    {% for column in sure_columns %}
+                        {% set header = column.header != '' ? column.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.letter}) %}
+                        {% if column.role is not null %}
+                            <div class="list-group-item fs-sm" data-testid="import-column-line" data-column="{{ column.column }}">
+                                <span class="fw-medium text-break">{{ header }}</span> <span class="text-muted">→ {{ ('data_import.columns.role.' ~ column.role)|trans }}</span>
+                            </div>
+                        {% else %}
+                            <details class="list-group-item p-0" data-testid="import-column-line" data-column="{{ column.column }}" {% if column.error %}open{% endif %}>
+                                <summary class="d-flex align-items-center gap-2 px-3 fs-sm" style="min-height: 44px; cursor: pointer;">
+                                    <span class="text-break"><span class="fw-medium">{{ header }}</span> <span class="text-muted">→ {{ column.label|trans }}</span></span>
+                                    <span class="btn btn-xs btn-outline-primary ms-auto text-nowrap" data-testid="import-column-change">{{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.columns.change'|trans }}</span>
+                                </summary>
+                                <div class="px-3 pb-3">
+                                    {{ block('column_picker') }}
                                 </div>
-                            {% else %}
-                                <details class="list-group-item p-0" data-testid="import-column-line" data-column="{{ column.column }}" {% if column.error %}open{% endif %}>
-                                    <summary class="d-flex align-items-center gap-2 px-3 fs-sm" style="min-height: 44px; cursor: pointer;">
-                                        <span class="text-break"><span class="fw-medium">{{ header }}</span> <span class="text-muted">→ {{ column.label|trans }}</span></span>
-                                        <span class="btn btn-xs btn-outline-primary ms-auto text-nowrap" data-testid="import-column-change">{{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.columns.change'|trans }}</span>
-                                    </summary>
-                                    <div class="px-3 pb-3">
-                                        {{ block('column_picker') }}
-                                    </div>
-                                </details>
-                            {% endif %}
-                        {% endfor %}
-                    </div>
+                            </details>
+                        {% endif %}
+                    {% endfor %}
                 </div>
             {% endif %}
         {% endif %}
 
-        <div class="d-grid mb-2">
-            <button type="submit" class="btn btn-primary btn-lg text-wrap" style="min-height: 48px;" data-testid="import-sheet-save">
-                <i class="bi bi-check2 me-1"></i>{{ 'data_import.columns.sheet.save'|trans }}
-            </button>
-        </div>
-        <p class="fs-sm text-muted mb-4">{{ 'data_import.columns.sheet.save_help'|trans }}</p>
+        <p class="fs-sm text-muted mb-0">{{ 'data_import.columns.sheet.save_help'|trans }}</p>
+        {{ include('form/_end.html.twig', {main: 'data_import.columns.sheet.save'|trans, main_attributes: {'data-testid': 'import-sheet-save'}, class: 'mb-4'}, with_context = false) }}
     </form>
     {% elseif state != 'failed' %}
         <p class="text-muted fs-sm" data-testid="import-sheet-not-recognised">{{ 'data_import.columns.sheet.not_recognised'|trans }}</p>
@@ -335,9 +329,9 @@
                 {# What we made of it is a guess - said, so that nobody takes it for something read off the file #}
                 {{ include('_label.html.twig', {icon: 'bi-magic', label: 'data_import.columns.sheet.guess'|trans, attributes: {'data-testid': 'import-column-guess', 'data-column-part': 'open'}|merge(column.folded ? {hidden: ''} : {})}, with_context = false) }}
             {% endif %}
-            <span class="fs-sm text-muted" data-testid="import-column-folded" data-column-part="folded" {% if not column.folded %}hidden{% endif %}><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.not_imported'|trans }}</span>
+            <span class="fs-sm text-muted" data-testid="import-column-folded" data-column-part="folded" {% if not column.folded %}hidden{% endif %}><i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.not_imported'|trans }}</span>
             <button type="button" class="btn btn-xs btn-outline-secondary ms-auto" data-testid="import-column-skip" data-action="data-import-columns#skip" data-column-part="open" aria-controls="column-{{ column.column }}" {% if column.folded %}hidden{% endif %}>
-                <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.skip'|trans }}
+                <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.skip'|trans }}
             </button>
             <button type="button" class="btn btn-xs btn-outline-primary ms-auto" data-testid="import-column-include" data-action="data-import-columns#include" data-column-part="folded" aria-controls="column-{{ column.column }}" {% if not column.folded %}hidden{% endif %}>
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.import_it'|trans }}

@@ -16151,9 +16151,6 @@ data_import:
             intro: "Each of these rows holds something we could not read for sure. Open a row to fix it - or answer many rows at once."
             empty: "Every row of this sheet could be read."
             not_ready: "The rows of this sheet are being read - come back in a moment."
-            page: "Page %page% of %pages%"
-            previous: "Previous"
-            next: "Next"
         problem:
             other: "We could not read this for sure."
             waiting: "This row waits for your answer to the sheet's question."

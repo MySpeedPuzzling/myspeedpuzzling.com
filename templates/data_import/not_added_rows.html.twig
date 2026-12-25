@@ -131,7 +131,7 @@
             {% endfor %}
         </div>
 
-        {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_not_added', parameters: batch_id is null ? {importId: import.importId} : {importId: import.importId, batch: batch_id}, label: 'data_import.not_added.title'|trans}) }}
+        {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_not_added', parameters: batch_id is null ? {importId: import.importId} : {importId: import.importId, batch: batch_id}}, with_context = false) }}
     {% endif %}
 
     {{ include('data_import/_flow_footer.html.twig', {import: import, continue_after: 'add'}, with_context = false) }}

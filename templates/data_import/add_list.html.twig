@@ -186,7 +186,7 @@
                 </div>
             {% endif %}
 
-            {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_add_list', parameters: here, label: 'data_import.add_list.title'|trans}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_add_list', parameters: here}, with_context = false) }}
         {% endif %}
 
         {# Not part of what will be added: the rows that are on the profile already - no tick boxes, nothing to do #}

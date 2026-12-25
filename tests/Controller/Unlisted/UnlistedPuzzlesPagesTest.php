@@ -164,7 +164,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         // 50 a page, the rest on the next one
         self::assertCount(50, $crawler->filter('[data-testid="unlisted-puzzle"]'));
         self::assertSame('61', $crawler->filter('[data-testid="unlisted-puzzles-page"]')->attr('data-puzzles'));
-        self::assertSame('/en/unlisted-puzzles?page=2', $crawler->filter('[data-testid="import-pages-next"]')->attr('href'));
+        self::assertSame('/en/unlisted-puzzles?page=2', $crawler->filter('.page-numbers [rel="next"]')->attr('href'));
         self::assertSame($withOne, $this->queryCount($this->browser), 'The list ran more statements for 61 puzzles than for one.');
         // The page's own two (the numbers, the page of puzzles) on top of what every signed-in page runs
         $this->assertQueryCountAtMost($this->browser, 8, 'The unlisted puzzles list');

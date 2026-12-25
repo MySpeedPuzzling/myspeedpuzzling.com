@@ -63,7 +63,7 @@
     </turbo-stream>
     <turbo-stream action="update" target="import-to-fix-pages">
         <template>
-            {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_to_fix', parameters: {importId: import.importId}, label: 'data_import.to_fix.title'|trans}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_to_fix', parameters: {importId: import.importId}}, with_context = false) }}
         </template>
     </turbo-stream>
     <turbo-stream action="replace" target="import-to-fix-count">

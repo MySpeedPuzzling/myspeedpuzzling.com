@@ -1213,14 +1213,14 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         TestingLogin::asPlayer($this->browser, $player->id->toString());
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/added');
         self::assertCount(50, $crawler->filter('[data-testid="import-added-row"]'));
-        self::assertSame('/en/import/' . $importId . '/added?page=2', $crawler->filter('[data-testid="import-pages-next"]')->attr('href'));
+        self::assertSame('/en/import/' . $importId . '/added?page=2', $crawler->filter('.page-numbers [rel="next"]')->attr('href'));
         self::assertCount(10, $this->browser->request('GET', '/en/import/' . $importId . '/added?page=2')->filter('[data-testid="import-added-row"]'));
         // A page past the end is the last one
         self::assertCount(10, $this->browser->request('GET', '/en/import/' . $importId . '/added?page=99')->filter('[data-testid="import-added-row"]'));
         // A filter is paged in SQL too, and its pages keep it; the search narrows the pages as well
         $filtered = $this->browser->request('GET', '/en/import/' . $importId . '/added?makes=results');
         self::assertSame(['60', '50'], [$filtered->filter('[data-testid="import-added-page"]')->attr('data-total'), (string) $filtered->filter('[data-testid="import-added-row"]')->count()]);
-        self::assertSame('/en/import/' . $importId . '/added?makes=results&page=2', $filtered->filter('[data-testid="import-pages-next"]')->attr('href'));
+        self::assertSame('/en/import/' . $importId . '/added?makes=results&page=2', $filtered->filter('.page-numbers [rel="next"]')->attr('href'));
         self::assertCount(10, $this->browser->request('GET', '/en/import/' . $importId . '/added?makes=results&q=budgetpage&page=2')->filter('[data-testid="import-added-row"]'));
         self::assertCount(0, $this->browser->request('GET', '/en/import/' . $importId . '/added?makes=wish')->filter('[data-testid="import-added-row"]'));
 

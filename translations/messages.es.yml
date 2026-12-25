@@ -15908,9 +15908,6 @@ data_import:
             intro: "Cada una de estas filas contiene algo que no hemos podido leer con seguridad. Abre una fila para corregirla - o responde muchas filas a la vez."
             empty: "Se han podido leer todas las filas de esta hoja."
             not_ready: "Las filas de esta hoja se están leyendo: vuelve en un momento."
-            page: "Página %page% de %pages%"
-            previous: "Anterior"
-            next: "Siguiente"
         problem:
             other: "No pudimos leer esto con seguridad."
             waiting: "Esta fila espera tu respuesta a la pregunta de la hoja."

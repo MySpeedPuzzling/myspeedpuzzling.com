@@ -15908,9 +15908,6 @@ data_import:
             intro: "Jede dieser Zeilen enthält etwas, das wir nicht sicher lesen konnten. Öffne eine Zeile, um sie zu korrigieren - oder beantworte viele Zeilen auf einmal."
             empty: "Jede Zeile dieses Blatts konnte gelesen werden."
             not_ready: "Die Zeilen dieses Blatts werden gerade gelesen - schau gleich noch einmal vorbei."
-            page: "Seite %page% von %pages%"
-            previous: "Zurück"
-            next: "Weiter"
         problem:
             other: "Das konnten wir nicht sicher lesen."
             waiting: "Diese Zeile wartet auf deine Antwort auf die Frage zum Blatt."

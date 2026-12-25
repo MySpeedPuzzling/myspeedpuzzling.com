@@ -15903,9 +15903,6 @@ data_import:
             intro: "Chacune de ces lignes contient quelque chose que nous n'avons pas pu lire avec certitude. Ouvrez une ligne pour la corriger - ou répondez pour plusieurs lignes à la fois."
             empty: "Toutes les lignes de cette feuille ont pu être lues."
             not_ready: "Les lignes de cette feuille sont en cours de lecture - revenez dans un instant."
-            page: "Page %page% sur %pages%"
-            previous: "Précédent"
-            next: "Suivant"
         problem:
             other: "Nous n'avons pas pu lire cela avec certitude."
             waiting: "Cette ligne attend votre réponse à la question de la feuille."

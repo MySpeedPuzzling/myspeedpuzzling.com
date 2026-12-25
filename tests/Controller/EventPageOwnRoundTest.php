@@ -59,7 +59,7 @@ final class EventPageOwnRoundTest extends WebTestCase
     {
         $rounds = $this->page(PlayerFixture::PLAYER_REGULAR, $time, $day)->filter('li.ev-round')->reduce(static fn (Crawler $round): bool => $round->filter('[data-round-own]')->count() === 1);
 
-        return array_values($rounds->each(static fn (Crawler $round): string => substr((string) $round->attr('id'), strlen('round-'))));
+        return $rounds->each(static fn (Crawler $round): string => substr((string) $round->attr('id'), strlen('round-')));
     }
 
     /** On 20 June Pairs runs 12:00-13:30, Final and Pairs Final 15:00-16:30; every other round of the event is long over */
@@ -83,8 +83,6 @@ final class EventPageOwnRoundTest extends WebTestCase
     private function schedule(KernelBrowser $browser): void
     {
         $connection = $browser->getContainer()->get(Connection::class);
-        self::assertInstanceOf(Connection::class, $connection);
-
         $connection->executeStatement(
             "UPDATE competition_round SET starts_at = CASE id WHEN :pairs THEN '2026-06-20 12:00' WHEN :final THEN '2026-06-20 15:00' WHEN :pairsFinal THEN '2026-06-20 15:00' ELSE '2026-06-10 12:00' END::timestamp,
                 minutes_limit = 90, stopwatch_started_at = NULL, stopwatch_status = NULL, results_published_at = NULL

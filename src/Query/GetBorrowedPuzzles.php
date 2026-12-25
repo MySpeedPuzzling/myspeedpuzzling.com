@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\BorrowedPuzzleOverview;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 readonly final class GetBorrowedPuzzles
@@ -40,6 +41,7 @@ SELECT
     m.name as manufacturer_name,
     owner.id as owner_id,
     owner.name as owner_name,
+    owner.code as owner_code,
     owner.avatar as owner_avatar
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
@@ -69,6 +71,7 @@ SQL;
              *     manufacturer_name: string|null,
              *     owner_id: string|null,
              *     owner_name: string|null,
+             *     owner_code: string|null,
              *     owner_avatar: string|null,
              * } $row
              */
@@ -83,7 +86,7 @@ SQL;
                 image: $row['image'],
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 ownerId: $row['owner_id'],
-                ownerName: $row['owner_name'] ?? $row['owner_text_name'] ?? '',
+                ownerName: PlayerDisplayName::orNull($row['owner_name'], $row['owner_code']) ?? $row['owner_text_name'] ?? '',
                 ownerAvatar: $row['owner_avatar'],
                 notes: $row['notes'],
                 lentAt: new DateTimeImmutable($row['lent_at']),
@@ -147,7 +150,8 @@ SELECT
     -- A club's loan is "from <organization>" (organization-collections.md O7)
     COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id)) as owner_text_name,
     owner.id as owner_id,
-    owner.name as owner_name
+    owner.name as owner_name,
+    owner.code as owner_code
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
@@ -182,6 +186,7 @@ SQL;
              *     owner_text_name: string|null,
              *     owner_id: string|null,
              *     owner_name: string|null,
+             *     owner_code: string|null,
              * } $row
              */
 
@@ -198,7 +203,7 @@ SQL;
                 addedAt: new DateTimeImmutable($row['added_at']),
                 isBorrowed: true,
                 borrowedFromPlayerId: $row['owner_id'],
-                borrowedFromPlayerName: $row['owner_name'] ?? $row['owner_text_name'],
+                borrowedFromPlayerName: PlayerDisplayName::orNull($row['owner_name'], $row['owner_code']) ?? $row['owner_text_name'],
             );
         }, $data);
     }

@@ -58,14 +58,14 @@ FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
 WHERE ci.player_id = :playerId AND {$open}
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(owner.name, lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, 'borrowed' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, 'borrowed' as status
 FROM lent_puzzle lp
 LEFT JOIN player owner ON lp.owner_player_id = owner.id
 LEFT JOIN organization lending_club ON lending_club.id = lp.organization_id
 WHERE lp.current_holder_player_id = :playerId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :playerId)
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(holder.name, lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, 'lent' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, 'lent' as status
 FROM lent_puzzle lp
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
 WHERE lp.owner_player_id = :playerId

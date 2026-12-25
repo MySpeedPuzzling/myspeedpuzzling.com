@@ -265,14 +265,15 @@
                     </div>
                 {% endif %}
                 {# Context-specific badges #}
+                {# A loan with nobody named (they deleted their account): the label says only "Lent" / "Borrowed" #}
                 {% if page_context == 'lend-borrow-lent' %}
                     <div class="mt-1">
-                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName})}, with_context = false) }}
+                        {{ include('_label.html.twig', {kind: 'lent', label: item.currentHolderName ? 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) : null}, with_context = false) }}
                         <span class="small text-muted">{{ item.lentAt|format_date }}</span>
                     </div>
                 {% elseif page_context == 'lend-borrow-borrowed' %}
                     <div class="mt-1">
-                        {{ include('_label.html.twig', {kind: 'borrowed', label: 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName})}, with_context = false) }}
+                        {{ include('_label.html.twig', {kind: 'borrowed', label: item.ownerName ? 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) : null}, with_context = false) }}
                         <span class="small text-muted">{{ item.lentAt|format_date }}</span>
                     </div>
                 {% elseif page_context == 'sell-swap' %}
@@ -321,14 +322,14 @@
                 {# Lent badge: show everywhere except lend-borrow-lent page #}
                 {% if isLent and page_context != 'lend-borrow-lent' and not club_lends %}
                     <div class="mt-1">
-                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.lent_to'|trans({'%name%': puzzle_statuses.lentToNames[item.puzzleId] ?? ''})}, with_context = false) }}
+                        {{ include('_label.html.twig', {kind: 'lent', label: puzzle_statuses.lentToNames[item.puzzleId] is defined ? 'lend_borrow.lent_to'|trans({'%name%': puzzle_statuses.lentToNames[item.puzzleId]}) : null}, with_context = false) }}
                     </div>
                 {% endif %}
 
                 {# Borrowed badge: show everywhere except lend-borrow-borrowed page #}
                 {% if isBorrowed and page_context != 'lend-borrow-borrowed' %}
                     <div class="mt-1">
-                        {{ include('_label.html.twig', {kind: 'borrowed', label: 'lend_borrow.borrowed_from'|trans({'%name%': puzzle_statuses.borrowedFromNames[item.puzzleId] ?? ''})}, with_context = false) }}
+                        {{ include('_label.html.twig', {kind: 'borrowed', label: puzzle_statuses.borrowedFromNames[item.puzzleId] is defined ? 'lend_borrow.borrowed_from'|trans({'%name%': puzzle_statuses.borrowedFromNames[item.puzzleId]}) : null}, with_context = false) }}
                     </div>
                 {% endif %}
 

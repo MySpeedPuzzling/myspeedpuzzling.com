@@ -2345,7 +2345,8 @@ final class MultiscanTray
         }
 
         if (isset($statuses->borrowedPuzzleIds[$puzzleId])) {
-            return ['borrowed', ['%name%' => $statuses->borrowedFromNames[$puzzleId] ?? '']];
+            // Nobody named: the label's own word ("Borrowed")
+            return ['borrowed', isset($statuses->borrowedFromNames[$puzzleId]) ? ['%name%' => $statuses->borrowedFromNames[$puzzleId]] : []];
         }
 
         if (in_array($puzzleId, $statuses->collection, true)) {

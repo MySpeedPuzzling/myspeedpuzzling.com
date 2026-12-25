@@ -6,6 +6,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -42,11 +43,16 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 const actions = [];
 globalThis.liveComponent = { action: (name, args) => actions.push([name, args.category]) };
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: Controller } = await import('../assets/controllers/puzzle_kind_switch_controller.js');
-Application.start(window.document.documentElement).register('puzzle-kind-switch', Controller);
+const application = new Application(window.document.documentElement);
+application.register('puzzle-kind-switch', Controller);
+await application.start();
 
-const wait = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms = 20) => clock.advance(ms);
 const $ = (selector) => window.document.querySelector(selector);
 const frame = $('#estimate-card');
 let reloads = 0;

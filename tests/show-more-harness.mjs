@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -26,10 +27,15 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: ShowMore } = await import('../assets/controllers/show_more_controller.js');
-Application.start(window.document.documentElement).register('show-more', ShowMore);
-const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+const application = new Application(window.document.documentElement);
+application.register('show-more', ShowMore);
+await application.start();
+const settle = (ms = 20) => clock.advance(ms);
 await settle();
 window.scrollTo = (options) => {
     window.scrollY = options.top;
@@ -45,6 +51,10 @@ window.document.getElementById('list').insertAdjacentHTML('beforeend', rows(3, 2
 window.scrollY = 200; // the emptied frame lost the place
 window.document.getElementById('end').innerHTML = input.last ? '' : end('4 of 6');
 await settle(150);
+
+if (clock.errors.length > 0) {
+    throw clock.errors[0];
+}
 
 process.stdout.write(JSON.stringify({
     focus: window.document.activeElement?.id ?? '',

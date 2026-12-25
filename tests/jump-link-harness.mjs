@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { createRequire, registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -28,10 +29,15 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: JumpLink } = await import('../assets/controllers/jump_link_controller.js');
-Application.start().register('jump-link', JumpLink);
-await new Promise((resolve) => setTimeout(resolve, 0));
+const application = new Application();
+application.register('jump-link', JumpLink);
+await application.start();
+await clock.advance(0);
 
 const before = window.history.length;
 const facts = {};

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -25,15 +26,20 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: SearchFieldController } = await import('../assets/controllers/search_field_controller.js');
-Application.start(window.document.documentElement).register('search-field', SearchFieldController);
+const application = new Application(window.document.documentElement);
+application.register('search-field', SearchFieldController);
+await application.start();
 
 const answers = [];
 
 for (const html of JSON.parse(readFileSync(0, 'utf8'))) {
     window.document.body.innerHTML = html;
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await clock.advance(20);
     const field = window.document.querySelector('.search-field-input');
     const before = field.value;
     const heard = [];

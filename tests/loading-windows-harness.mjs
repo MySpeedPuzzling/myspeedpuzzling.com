@@ -5,6 +5,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -37,14 +38,18 @@ for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'N
 }
 
 const $ = (selector) => window.document.querySelector(selector);
-const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+const settle = () => clock.advance(20);
 const click = async (selector) => {
     $(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
 };
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
-const application = Application.start(window.document.documentElement);
+const application = new Application(window.document.documentElement);
+await application.start();
 application.register('players-card', (await import('../assets/controllers/players_card_controller.js')).default);
 application.register('line-up-sheet', (await import('../assets/controllers/line_up_sheet_controller.js')).default);
 await settle();

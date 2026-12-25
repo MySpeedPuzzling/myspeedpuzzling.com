@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -31,19 +32,23 @@ window.HTMLElement.prototype.getBoundingClientRect = function () {
     return { top: this.classList.contains('wz-bar') ? (this.style.position === 'static' ? layout.place : layout.floatsAt ?? layout.place) : 0 };
 };
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: StalePreviewController } = await import('../assets/controllers/stale_preview_controller.js');
 const { default: PastDayController } = await import('../assets/controllers/past_day_controller.js');
 const { default: WizardBarController } = await import('../assets/controllers/wizard_bar_controller.js');
 
-const application = Application.start(document.documentElement);
+const application = new Application(document.documentElement);
+await application.start();
 application.register('stale-preview', StalePreviewController);
 application.register('past-day', PastDayController);
 application.register('wizard-bar', WizardBarController);
 const { default: EventWizardPuzzlesController } = await import('../assets/controllers/event_wizard_puzzles_controller.js');
 application.register('event-wizard-puzzles', EventWizardPuzzlesController);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => clock.advance(20);
 const hidden = (id) => document.getElementById(id).hidden;
 
 function put(id, value, event) {
@@ -191,6 +196,7 @@ const results = {};
 for (const [name, scenario] of Object.entries(scenarios)) {
     try {
         await scenario();
+        assert.deepEqual(clock.errors, []);
         results[name] = 'ok';
     } catch (error) {
         results[name] = String(error?.message ?? error);

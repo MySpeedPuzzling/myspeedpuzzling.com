@@ -5,6 +5,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -35,7 +36,7 @@ for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'N
 }
 
 const $ = (id) => window.document.getElementById(id);
-const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+const settle = () => clock.advance(20);
 const busy = () => window.document.querySelectorAll('[aria-busy="true"]').length;
 const words = (id) => $(id).textContent.replace(/\s+/g, ' ').trim();
 
@@ -50,9 +51,14 @@ $('live').component = {
     render() { renders += 1; this.backendRequest = { promise: new Promise(() => {}) }; },
 };
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: LoadingPlace } = await import('../assets/controllers/loading_place_controller.js');
-Application.start(window.document.documentElement).register('loading-place', LoadingPlace);
+const application = new Application(window.document.documentElement);
+application.register('loading-place', LoadingPlace);
+await application.start();
 await settle();
 
 const missing = (id) => {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -28,14 +29,18 @@ window.Element.prototype.scrollIntoView = function () { scrolledTo = this; };
 let fieldEndsAt = 5000;
 window.Element.prototype.getBoundingClientRect = function () { return { top: 0, height: 100, bottom: this.id === 'place' ? fieldEndsAt : 100 }; };
 window.matchMedia = () => ({ matches: true });
-globalThis.requestAnimationFrame = (run) => setTimeout(run, 0);
-globalThis.cancelAnimationFrame = clearTimeout;
+
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
 
 const { Application } = await import(stimulusUrl);
 const { default: OrganizerLandingController } = await import('../assets/controllers/organizer_landing_controller.js');
-Application.start(document.documentElement).register('organizer-landing', OrganizerLandingController);
+const application = new Application(document.documentElement);
+application.register('organizer-landing', OrganizerLandingController);
+await application.start();
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+// Lets the frames and timers of the page pass, on the clock above: a busy machine changes nothing
+const settle = () => clock.advance(50);
 const focused = () => document.activeElement.id;
 const refusedNotice = '<div id="notice" data-organizer-refused><a id="show" href="#card" data-action="organizer-landing#show">Show me</a></div>';
 
@@ -128,6 +133,7 @@ for (const [name, scenario] of Object.entries(scenarios)) {
 
     try {
         await scenario();
+        assert.deepEqual(clock.errors, []);
         results[name] = 'ok';
     } catch (error) {
         results[name] = String(error?.message ?? error);

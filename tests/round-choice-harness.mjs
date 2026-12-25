@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -33,13 +34,17 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: RoundChoiceController } = await import('../assets/controllers/round_choice_controller.js');
 
-const application = Application.start(window.document.documentElement);
+const application = new Application(window.document.documentElement);
+await application.start();
 application.register('round-choice', RoundChoiceController);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => clock.advance(20);
 const plural = (one, many) => ({ message: `{1}1 ${one}|[0,Inf[%count% ${many}`, locale: 'en' });
 const texts = {
     places: plural('place', 'places'),

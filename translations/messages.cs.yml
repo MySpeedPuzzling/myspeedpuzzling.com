@@ -16761,7 +16761,7 @@ unfinished_result:
         round_line: "%round% · limit %minutes% min"
         over_limit: "%time% je přes limit %minutes% min kola %round%. Pokud ti čas vypršel dřív, než jsi dokončil(a), zapni „Nestihl(a) jsem to v časovém limitu“ - tvůj čas zůstane jako celkový čas."
         pieces_placed: "Složené dílky, když vypršel čas"
-        pieces_left: "zbývající dílky: %count%"
+        pieces_left: "zbývá %count% dílků"
         time_total: "Celkový čas, pokud jsi to dokončil(a) později"
         time_total_help: "Nech prázdné, pokud jsi skončil(a), když vypršel čas."
         pieces_required: "Kolik dílků jsi složil(a), když vypršel čas?"

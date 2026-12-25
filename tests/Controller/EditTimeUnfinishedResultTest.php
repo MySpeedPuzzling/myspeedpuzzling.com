@@ -59,7 +59,7 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
             ]);
             self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-details"]')->attr('class'));
             self::assertStringContainsString('/ 500', $crawler->filter('[data-testid="unfinished-details"]')->text());
-            self::assertStringContainsString('pieces left: 21', $crawler->filter('[data-testid="unfinished-details"]')->text());
+            self::assertStringContainsString('21 pieces left', $crawler->filter('[data-testid="unfinished-details"]')->text());
             self::assertSame('Total time, if you finished it afterwards', trim($crawler->filter('[data-unfinished-result-target="timeLabel"]')->text()));
         }
     }

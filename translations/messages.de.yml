@@ -16762,7 +16762,7 @@ unfinished_result:
         round_line: "%round% · %minutes% Min. Zeitlimit"
         over_limit: "%time% liegt über dem Zeitlimit von %minutes% Min. von %round%. Wenn die Zeit abgelaufen ist, bevor du fertig warst, schalte „Ich bin im Zeitlimit nicht fertig geworden“ ein - deine Zeit bleibt als Gesamtzeit erhalten."
         pieces_placed: "Gelegte Teile, als die Zeit abgelaufen war"
-        pieces_left: "fehlende Teile: %count%"
+        pieces_left: "noch %count% Teile"
         time_total: "Gesamtzeit, falls du es danach fertig gemacht hast"
         time_total_help: "Leer lassen, wenn du aufgehört hast, als die Zeit abgelaufen war."
         pieces_required: "Wie viele Teile hast du gelegt, als die Zeit abgelaufen war?"

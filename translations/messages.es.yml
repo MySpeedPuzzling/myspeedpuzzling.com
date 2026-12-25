@@ -16765,7 +16765,7 @@ unfinished_result:
         round_line: "%round% · límite de %minutes% min"
         over_limit: "%time% supera el límite de %minutes% min de %round%. Si el tiempo se acabó antes de terminar, activa «No terminé dentro del tiempo límite»: tu tiempo se guarda como tiempo total."
         pieces_placed: "Piezas colocadas cuando se acabó el tiempo"
-        pieces_left: "piezas que faltan: %count%"
+        pieces_left: "faltan %count% piezas"
         time_total: "Tiempo total, si lo terminaste después"
         time_total_help: "Déjalo vacío si paraste cuando se acabó el tiempo."
         pieces_required: "¿Cuántas piezas colocaste cuando se acabó el tiempo?"

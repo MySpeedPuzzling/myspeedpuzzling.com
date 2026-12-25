@@ -21,7 +21,7 @@
                 {% block lead %}<i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>{% endblock %}
                 {% block under %}{{ include('_progress.html.twig', {percent: 100 * done / all, you: true, class: 'fold-under'}, with_context = false) }}{% endblock %}
                 {% block body %}
-                    <ul class="puzzle-rows-compact">
+                    <ul class="puzzle-rows-compact puzzle-rows-compact-whole">
                         {% for item in done_items %}
                             <li class="collection-done-row">
                                 {% set count %}{{ 'pieces_count'|trans({'%count%': item.piecesCount|plain_number})|raw }}{% endset %}

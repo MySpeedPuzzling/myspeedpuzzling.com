@@ -58,6 +58,7 @@
                             listing_type: item.listingType.value,
                             price: item.price is not null and item.price > 0 ? (item.price ~ ' ' ~ item.currency)|trim : null,
                             condition: item.condition.value,
+                            asked: true,
                         }, with_context = false) }}
                         {% if item.status.isOpen and item.priceChanged and item.currentPrice is not null %}
                             <div class="mb-1">{{ include('_label.html.twig', {label: 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency})}, with_context = false) }}</div>

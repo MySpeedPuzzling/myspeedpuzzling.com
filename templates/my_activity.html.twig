@@ -233,8 +233,7 @@
                                 brand: result.brandName,
                                 number: result.secondsToSolve is not null ? result.secondsToSolve|puzzlingTime : (result.piecesPlaced is not null ? unfinished : null),
                                 note: result.rank is not null ? 'my_activity.place'|trans({'%rank%': result.rank, '%total%': result.rankTotal}) : null,
-                                meta: ['my_activity.pieces'|trans({'%count%': result.piecesCount}), result.brandName],
-                                facts: [activity.xpVisible and result.xp > 0 ? '+' ~ result.xp ~ ' XP' : null],
+                                meta: ['my_activity.pieces'|trans({'%count%': result.piecesCount}), result.brandName, activity.xpVisible and result.xp > 0 ? '+' ~ result.xp ~ ' XP' : null],
                                 under_facts: marks|trim is not empty ? pills : null,
                                 position: loop.index,
                             }, with_context = false) }}

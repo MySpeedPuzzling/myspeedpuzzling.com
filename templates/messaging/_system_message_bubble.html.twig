@@ -1,29 +1,75 @@
-<div class="chat-row d-flex flex-column align-items-center mb-3" data-message-id="{{ message.messageId }}" data-sender="" data-own="0" data-ts="{{ message.sentAt|date('U') }}" data-day="{{ message.sentAt|date('Y-m-d') }}">
-    <div class="chat-system">
-        {{ own_icon('info', 'line', 'bi') }}
-        <span>{{ message.systemTranslationKey|trans }}</span>
-    </div>
-    {% if message.systemTranslationKey == 'messaging.system.listing_sold_to_you' and message.puzzleId is not null %}
-        <a href="{{ path('collection_add', {puzzleId: message.puzzleId}) }}?context=conversation"
-           class="btn btn-outline-primary btn-sm mt-2"
-           data-turbo="true"
-           data-turbo-frame="modal-frame">
-            {{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.add_to_collection'|trans }}
-        </a>
+{# A line from the site ("reserved for you"): a white card with the puzzle it is about. Without a puzzle to show - none, or one
+   that is a secret for now (Results\ChatPuzzle) - only the words. The width and the place of the buttons are written
+   here, not in the styles: a page opened before a deploy gets this card live, with the styles it already has #}
+{%- set sold = message.systemTranslationKey in ['messaging.system.listing_sold_to_you', 'messaging.system.listing_sold_to_this_puzzler'] -%}
+{%- set rating = sold ? rating_info|default(null) : null -%}
+{%- set can_add = message.puzzleId is not null and message.systemTranslationKey == 'messaging.system.listing_sold_to_you' -%}
+{%- set can_rate = rating is not null and rating.myRatingStars is null and rating.canRate -%}
+{%- set after -%}
+    {% if rating is not null and rating.myRatingStars is not null %}
+        <div class="mt-2">
+            <small class="text-muted">{{ 'messaging.your_rating'|trans }}:</small>
+            {{ include('rating/_rating_stars.html.twig', {stars: rating.myRatingStars}) }}
+        </div>
     {% endif %}
-    {% if rating_info is defined and rating_info is not null and message.systemTranslationKey in ['messaging.system.listing_sold_to_you', 'messaging.system.listing_sold_to_this_puzzler'] %}
-        {% if rating_info.myRatingStars is not null %}
-            <div class="mt-2">
-                <small class="text-muted">{{ 'messaging.your_rating'|trans }}:</small>
-                {% include 'rating/_rating_stars.html.twig' with {stars: rating_info.myRatingStars} %}
+    {% if can_add or can_rate %}
+        <div class="btn-hit-row mt-2{{ message.puzzle is null ? ' justify-content-center' }}">
+            {% if can_add %}
+                <a href="{{ path('collection_add', {puzzleId: message.puzzleId}) }}?context=conversation"
+                   class="btn btn-outline-primary btn-sm btn-hit" style="z-index: 2;"
+                   data-turbo="true"
+                   data-turbo-frame="modal-frame">
+                    {{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.add_to_collection'|trans }}
+                </a>
+            {% endif %}
+            {% if can_rate %}
+                <a href="{{ path('rate_transaction', {soldSwappedItemId: rating.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.id})}) }}"
+                   class="btn btn-outline-primary btn-sm btn-hit" style="z-index: 2;"
+                   data-turbo="true"
+                   data-turbo-frame="modal-frame">
+                    <i class="bi bi-star me-1"></i> {{ 'messaging.rate_transaction'|trans }}
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+{%- endset -%}
+<div class="chat-row d-flex flex-column align-items-center mb-3" data-message-id="{{ message.messageId }}" data-sender="" data-own="0" data-ts="{{ message.sentAt|date('U') }}" data-day="{{ message.sentAt|date('Y-m-d') }}">
+    {% if message.puzzle is not null %}
+        <div class="card chat-site-card" style="width: 100%; max-width: 26rem;">
+            <div class="card-body p-3">
+                <div class="puzzle-row puzzle-row-compact align-items-start border-0 p-0">
+                    {{ include('puzzle/_row_picture.html.twig', {
+                        puzzle_id: message.puzzle.puzzleId,
+                        name: message.puzzle.name,
+                        brand: message.puzzle.brand,
+                        image: message.puzzle.image,
+                        ratio: message.puzzle.imageRatio,
+                        statuses: null,
+                        with_difficulty: false,
+                        compact: true,
+                        position: 1,
+                    }, with_context = false) }}
+                    <div>
+                        <div class="fw-bold text-dark lh-sm">{{ message.systemTranslationKey|trans }}</div>
+                        <div class="small text-muted text-break mt-1">
+                            {#- The whole card opens the puzzle, the buttons stand over it -#}
+                            <a class="stretched-link text-reset text-decoration-none" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: message.puzzle.puzzleId}) }}">{{ message.puzzle.name }}</a>
+                            {%- if message.puzzle.price is not null %} · <span class="text-nowrap">{{ message.puzzle.price }}</span>
+                            {%- elseif message.puzzle.piecesCount is not null %} · <span class="text-nowrap">{{ 'pieces_count'|trans({'%count%': message.puzzle.piecesCount})|raw }}</span>{% endif -%}
+                        </div>
+                    </div>
+                    {% if after|trim is not empty %}
+                        {# Under the picture; beside it where the card is wide (.chat-site-card) #}
+                        <div style="grid-column: var(--chat-site-after, 1 / -1);">{{ after }}</div>
+                    {% endif %}
+                </div>
             </div>
-        {% elseif rating_info.canRate %}
-            <a href="{{ path('rate_transaction', {soldSwappedItemId: rating_info.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.id})}) }}"
-               class="btn btn-outline-primary btn-sm mt-2"
-               data-turbo="true"
-               data-turbo-frame="modal-frame">
-                <i class="bi bi-star me-1"></i> {{ 'messaging.rate_transaction'|trans }}
-            </a>
-        {% endif %}
+        </div>
+    {% else %}
+        <div class="chat-system">
+            {{ own_icon('info', 'line', 'bi') }}
+            <span>{{ message.systemTranslationKey|trans }}</span>
+        </div>
+        {{ after }}
     {% endif %}
 </div>

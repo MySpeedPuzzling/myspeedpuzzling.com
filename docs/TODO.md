@@ -4088,3 +4088,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`), with arrow keys inside the list (today only Tab and Escape) and what removes always last, in red ("Clear all marks" under "Qualified" is grey and third, "Clear all" of the seating is red and last).
 - [ ] After 28 February 2027: the ⋯ of a row on the results desk (`results_desk_controller.js`) with `moreIcon()` of `assets/more_icon.js`, then off the list in `MoreIconGuardTest`.
 - [ ] March 2027: the online rounds' settings get the shared end of a form, too: take `old_end` out of `organizer/_edit_row.html.twig` and out of the embeds in `online_rounds/` and `online_advance/`.
+
+## Lines from the site in a conversation (`templates/messaging/_system_message_bubble.html.twig`, 2026-12-25)
+
+- [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).

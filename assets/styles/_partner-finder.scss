@@ -315,6 +315,20 @@ a.pf-listing-name {
     font-size: .8125rem;
 }
 
+// One coral button at a time: while a row's form is open, the button that sends it is the coral one
+.pf-found-step[open] > summary,
+.pf-page:has(.pf-contact[open]) .pf-list-me {
+    --#{$prefix}btn-color: #{$gray-900};
+    --#{$prefix}btn-bg: #{$white};
+    --#{$prefix}btn-border-color: #{$edge};
+    --#{$prefix}btn-hover-color: #{$gray-900};
+    --#{$prefix}btn-hover-bg: #{$gray-200};
+    --#{$prefix}btn-hover-border-color: #{$edge};
+    --#{$prefix}btn-active-color: #{$gray-900};
+    --#{$prefix}btn-active-bg: #{$gray-200};
+    --#{$prefix}btn-active-border-color: #{$edge};
+}
+
 // "Who did you team up with?" under the own row's Found my partner (a .pf-contact-panel)
 .pf-found-panel fieldset {
     display: grid;

@@ -201,14 +201,16 @@ final class NativeAuthPageLocaleTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        foreach ([
+        $returns = [
             'an address without a language' => '/oauth2/authorize?client_id=abc',
             'an unknown address' => '/de/this-page-does-not-exist-at-all',
             'another site' => 'https://evil.example/de/profil-bearbeiten',
             'another site without a scheme' => '//evil.example/de/profil-bearbeiten',
             'another site, encoded' => '%2F%2Fevil.example/de/profil-bearbeiten',
             'a backslash' => '/\\evil.example/de/profil-bearbeiten',
-        ] as $what => $return) {
+        ];
+
+        foreach ($returns as $what => $return) {
             $browser->request('GET', '/login?return=' . rawurlencode($return), server: ['HTTP_ACCEPT_LANGUAGE' => 'es']);
 
             self::assertResponseIsSuccessful($what);

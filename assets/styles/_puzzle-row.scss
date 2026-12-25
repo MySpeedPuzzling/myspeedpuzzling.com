@@ -105,6 +105,13 @@ $puzzle-rows-compact-narrow: 312px;
         border-radius: 6px;
     }
 
+    // Both discs on the 48 px picture without touching each other
+    .puzzle-row-disc {
+        width: 20px;
+        height: 20px;
+        font-size: .6875rem;
+    }
+
     .puzzle-row-body {
         column-gap: .75rem;
         align-items: start;

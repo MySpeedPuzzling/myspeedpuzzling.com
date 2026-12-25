@@ -80,9 +80,8 @@ final class OwnIconNamesTest extends TestCase
     /** The gap to the word is the one margin of _own-icons.scss; a blank behind the icon would make it wider here and there. */
     public function testNoBlankFollowsAnIconThatHasAMargin(): void
     {
-        // The stopwatch is not touched before the event season of February 2027 is over; the lines of the other two are being
-        // changed elsewhere, take their blank out next time
-        $others = ['stopwatch.html.twig', 'my_fields/_add_form_block.html.twig', 'puzzle_detail.html.twig'];
+        // Not touched before the event season of February 2027 is over
+        $others = ['stopwatch.html.twig'];
         $scanned = 0;
         $blank = [];
 

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ProgressBoard;
 use SpeedPuzzling\Web\Results\ProgressBoardRow;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\KarmaGroup;
 use SpeedPuzzling\Web\Value\KarmaPeriod;
 use SpeedPuzzling\Web\Value\XpBoardPeriod;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use SpeedPuzzling\Web\Value\ProgressLeaderboardTab;
@@ -50,6 +52,7 @@ final class ProgressLeaderboardController extends AbstractController
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private ClockInterface $clock,
         readonly private GetRarestAchievements $getRarestAchievements,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
     }
 
@@ -118,12 +121,16 @@ final class ProgressLeaderboardController extends AbstractController
          * starts from the top rows and the viewer's neighbours again.
          */
         $revealed = $request->query->has('limit') || $request->query->has('below') || $request->query->has('above');
+        // ... and Back asks for them again (assets/kept_rows.js), the page's own request without them
+        $listKey = implode('|', [$tab->value, $country ?? '', $favoritesOnly ? 'favorites' : '', $karmaGroup->value ?? '', $karmaPeriod->value, $xpPeriod->value]);
+        $kept = $revealed ? null : $this->requestedKeptRows->of('progress-board');
+        $kept = $kept?->list === $listKey ? $kept : null;
         $requested = LeaderboardWindow::board(
             totalRows: 0,
             ownPosition: null,
-            limitAsked: $request->query->has('limit') ? min(self::MAX_ROWS, $request->query->getInt('limit')) : null,
-            belowOwnRowAsked: $request->query->has('below') ? min(self::MAX_ROWS, $request->query->getInt('below')) : null,
-            aboveOwnRowAsked: $request->query->has('above') ? min(self::MAX_ROWS, $request->query->getInt('above')) : null,
+            limitAsked: $request->query->has('limit') ? min(self::MAX_ROWS, $request->query->getInt('limit')) : $kept?->rows,
+            belowOwnRowAsked: $request->query->has('below') ? min(self::MAX_ROWS, $request->query->getInt('below')) : $kept?->below,
+            aboveOwnRowAsked: $request->query->has('above') ? min(self::MAX_ROWS, $request->query->getInt('above')) : $kept?->above,
         );
 
         $loginRequired = $tab->requiresLogin() && $profile === null;
@@ -185,6 +192,7 @@ final class ProgressLeaderboardController extends AbstractController
             'revealed_now' => $this->revealedNow($request->query->getString('focus'), $entries, $window),
             'not_on_board' => $ownRow === null && $loginRequired === false ? $this->notOnBoard($tab, $profile, $country, $tab === ProgressLeaderboardTab::Karma && ($karmaGroup !== null || $karmaPeriod !== KarmaPeriod::AllTime), $xpPeriod !== XpBoardPeriod::AllTime) : null,
             'window' => $window,
+            'kept_rows' => KeptRows::ofBoard($listKey, $window)?->attribute('progress-board'),
             'position' => $position,
             'own_row' => $ownRow,
             'list_params' => $listParams,

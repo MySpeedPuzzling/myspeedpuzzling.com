@@ -8,6 +8,7 @@
     'data-controller': 'comparison-page',
     'data-comparison-page-url-value': this.pageUrl,
     'data-testid': 'comparison',
+    'data-kept-rows': this.keptRows,
 }) }}>
     {% if not this.signedIn %}
         <p class="text-muted">{{ 'comparison.signed_out'|trans }}</p>

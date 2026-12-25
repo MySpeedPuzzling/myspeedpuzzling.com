@@ -19,12 +19,14 @@ use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RelaxSolvesBoard;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UnfinishedResultsBoard;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
@@ -309,7 +311,33 @@ final class PuzzleTimes
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
         readonly private GetHiddenResults $getHiddenResults,
         readonly private TranslatorInterface $translator,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
+    }
+
+    // Back: as far as the table was opened. Another tab or filter (keepTheRevealedRowsOfTheSameList()) starts from its top
+    #[PostMount(priority: 30)]
+    public function openAsItWasLeft(): void
+    {
+        $kept = $this->requestedKeptRows->of('times');
+
+        if ($kept !== null) {
+            $this->pagedList = $kept->list;
+            $this->limit = max(self::DEFAULT_LIMIT, $kept->rows);
+            $this->belowOwnRow = max(self::NEIGHBOURS, $kept->below);
+        }
+    }
+
+    /**
+     * What Back asks for again, null while nothing was opened (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        if ($this->limit === self::DEFAULT_LIMIT && $this->belowOwnRow === self::NEIGHBOURS) {
+            return null;
+        }
+
+        return new KeptRows($this->pagedList, $this->limit, below: $this->belowOwnRow)->attribute('times');
     }
 
     /** The times start on the card's tab: the kind chosen last, the viewer's habit, a link that asks for a kind */

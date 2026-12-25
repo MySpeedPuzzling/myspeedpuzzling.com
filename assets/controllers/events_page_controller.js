@@ -3,6 +3,7 @@ import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dat
 import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { keepForBack, keptForBack } from '../kept_for_back.js';
 
 // Events page (docs/features/events-page/implementation-plan.md) - owner: workstream A - list page UI.
 //
@@ -66,6 +67,8 @@ export default class extends Controller {
         // What the server rendered - nothing to re-render until it changes
         this.renderedArchive = this.archiveKey();
         this.renderedSearch = this.searchKey();
+        // Back: the year as it was opened, so the old place is there
+        this.archiveOpen = keptForBack('events-archive') ?? this.archiveOpen;
 
         this.offerGuess();
         this.startToolbar();
@@ -532,6 +535,7 @@ export default class extends Controller {
 
         if (!initial) {
             this.updateUrl();
+            keepForBack('events-archive', this.archiveOpen);
 
             if (searching) {
                 this.announce(this.t('searchResults', { count: resultCount }));

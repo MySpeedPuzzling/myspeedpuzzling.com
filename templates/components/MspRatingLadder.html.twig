@@ -1,4 +1,4 @@
-<div {{ attributes }}>
+<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
     {# The search, then the filters as pills (docs/design-system/filters.md) #}
     {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set rating_country = this.activeCountry %}

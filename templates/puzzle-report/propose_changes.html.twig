@@ -14,21 +14,16 @@
             <div class="card">
                 <div class="card-body">
                     {# Puzzle info #}
-                    <div class="d-flex align-items-center mb-4">
-                        {% if puzzle.puzzleImage is not null %}
-                            <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
-                                 alt="{{ puzzle.puzzleName }}"
-                                 class="me-3 rounded"
-                                 {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 80) }}
-                                 style="max-height: 80px;">
-                        {% endif %}
-                        <div>
-                            <h2 class="part-title mb-1">{{ puzzle.puzzleName }}</h2>
-                            <p class="mb-0 text-muted">
-                                {{ puzzle.manufacturerName }} - {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}
-                            </p>
-                        </div>
-                    </div>
+                    {{ include('puzzle/_row_alone.html.twig', {
+                        puzzle_id: puzzle.puzzleId,
+                        link: false,
+                        name: puzzle.puzzleName,
+                        pieces: puzzle.piecesCount,
+                        brand: puzzle.manufacturerName,
+                        image: puzzle.puzzleImage,
+                        ratio: puzzle.puzzleImageRatio,
+                        class: 'mb-4',
+                    }, with_context = false) }}
 
                     {# Tabs #}
                     {{ include('puzzle-report/_tabs.html.twig', {active_tab: active_tab, class: 'mb-4 mx-n2 mx-md-0'}, with_context = false) }}

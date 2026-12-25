@@ -54,6 +54,7 @@ SELECT
     listed.puzzle_id,
     listed.puzzle_name,
     listed.puzzle_image,
+    listed.puzzle_image_ratio,
     listed.brand_name,
     listed.portfolio,
     listed.seconds,
@@ -62,7 +63,10 @@ SELECT
     listed.difficulty_weight
 FROM totals
 LEFT JOIN LATERAL (
-    SELECT c.puzzle_id, pz.name AS puzzle_name, pz.image AS puzzle_image, m.name AS brand_name, c.portfolio, c.seconds,
+    SELECT c.puzzle_id, pz.name AS puzzle_name,
+        CASE WHEN pz.hide_image_until IS NOT NULL AND pz.hide_image_until > :now::timestamp THEN NULL ELSE pz.image END AS puzzle_image,
+        CASE WHEN pz.hide_image_until IS NOT NULL AND pz.hide_image_until > :now::timestamp THEN NULL ELSE pz.image_ratio END AS puzzle_image_ratio,
+        m.name AS brand_name, c.portfolio, c.seconds,
         c.solved_at, c.percentile, c.difficulty_weight, c.points
     FROM counted c
     INNER JOIN puzzle pz ON pz.id = c.puzzle_id
@@ -74,7 +78,7 @@ LEFT JOIN LATERAL (
 ORDER BY listed.points DESC, listed.puzzle_id, listed.portfolio
 SQL;
 
-        /** @var list<array{first_attempts: int|string, best_times: int|string, puzzles: int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, brand_name: null|string, portfolio: null|string, seconds: null|int|string, solved_at: null|string, percentile: null|float|string, difficulty_weight: null|float|string}> $rows */
+        /** @var list<array{first_attempts: int|string, best_times: int|string, puzzles: int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|float|string, brand_name: null|string, portfolio: null|string, seconds: null|int|string, solved_at: null|string, percentile: null|float|string, difficulty_weight: null|float|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'piecesCount' => $piecesCount,
@@ -101,6 +105,7 @@ SQL;
                 solvedAt: new DateTimeImmutable($row['solved_at']),
                 percentile: (float) $row['percentile'],
                 difficultyWeight: (float) $row['difficulty_weight'],
+                puzzleImageRatio: $row['puzzle_image_ratio'] === null ? null : (float) $row['puzzle_image_ratio'],
             );
         }
 

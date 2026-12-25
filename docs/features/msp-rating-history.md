@@ -85,7 +85,9 @@ counts the rest. `GetRatingWhatCounts` reads it in one statement; only `MspRatin
 - **Difficulty stays the members'**: each puzzle's difficulty bonus ("+12 % for difficulty") shows only to a member
   viewer, as difficulty does everywhere. The deeper analysis stays in Insights for members: every entry, its points,
   its fade with age, and what leaves soon.
-- **A secret puzzle's entry** (`PuzzleSecrecy`) counts in the total but is not listed.
+- **A secret puzzle's entry** (`PuzzleSecrecy`) counts in the total but is not listed. A picture kept secret for now (`hide_image_until`) is not shown.
+- **Look:** the shared compact puzzle row (`puzzle/_row_compact`), the four facts as text in this order: kind, time,
+  faster than, difficulty.
 
 This is the proposal's "What counts" (docs/features/leaderboards.md), decided by Jan for everybody on public profiles.
 

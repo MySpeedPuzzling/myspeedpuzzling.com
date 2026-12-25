@@ -25,6 +25,7 @@ readonly final class RatingWhatCountsEntry
         public float $percentile,
         /** The difficulty weight - a members' detail (difficulty is members-only) */
         public float $difficultyWeight,
+        public null|float $puzzleImageRatio = null,
     ) {
     }
 

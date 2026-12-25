@@ -387,40 +387,10 @@ $qa-avatar: 28px;
 }
 
 // The question: puzzle mini header, the question, its answers, the composer
+// In a window's head it takes the room beside the ×
 .qa-puzzle {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    color: inherit;
-    text-decoration: none;
-
-    img {
-        flex-shrink: 0;
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
-    }
-
-    &:hover .qa-puzzle-name {
-        color: $primary;
-    }
-}
-
-.qa-puzzle-text {
-    display: flex;
-    flex-direction: column;
+    flex: 1;
     min-width: 0;
-}
-
-.qa-puzzle-name {
-    color: $gray-900;
-    font-weight: $font-weight-semibold;
-    overflow-wrap: anywhere;
-}
-
-.qa-puzzle-meta {
-    color: $gray-700;
-    font-size: .8125rem;
 }
 
 .qa-question-body {

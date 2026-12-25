@@ -18,7 +18,15 @@
     </div>
 
     <div class="modal-body">
-        <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
+        {{ include('puzzle/_row_alone.html.twig', {
+            puzzle_id: puzzle.puzzleId,
+            link: false,
+            name: puzzle.puzzleName,
+            pieces: puzzle.piecesCount,
+            brand: puzzle.manufacturerName,
+            image: puzzle.puzzleImage,
+            ratio: puzzle.puzzleImageRatio,
+        }, with_context = false) }}
         {# Lent out of another collection of the organization: nothing here is a librarian's to do (O23) #}
         {% set may_lend = holder is null or holder.mayHandOver %}
         {% if may_lend %}

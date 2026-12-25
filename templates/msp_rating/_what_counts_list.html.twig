@@ -4,25 +4,25 @@
 
     Inputs: what_counts (RatingWhatCounts), shows_difficulty (bool: members only, like every difficulty)
 #}
-<ol class="msp-what-counts-list">
+<ol class="puzzle-rows-compact" data-testid="msp-what-counts-list">
     {% for entry in what_counts.entries %}
-        <li class="msp-what-counts-row">
-            <a class="msp-what-counts-puzzle" href="{{ path('puzzle_detail', {puzzleId: entry.puzzleId}) }}" data-turbo-frame="_top">
-                {{ lazy_puzzle_image(entry.puzzleImage, 'puzzle_small', entry.puzzleName, 999, 40, 'rounded-2 msp-what-counts-image', 40) }}
-                <span class="msp-what-counts-name">
-                    {{ entry.puzzleName }}
-                    {%- if entry.brandName %} <small>{{ entry.brandName }}</small>{% endif %}
-                </span>
-                <span class="msp-what-counts-date">{{ entry.solvedAt|events_date('yMMMd') }}</span>
-            </a>
-            <span class="msp-what-counts-facts">
-                <span class="msp-what-counts-fact msp-what-counts-kind">{{ ('msp_rating.what_counts.' ~ entry.portfolio.value)|trans }}</span>
-                <span class="msp-what-counts-fact msp-what-counts-time">{{ entry.seconds|puzzlingTime }}</span>
-                <span class="msp-what-counts-fact">{{ 'msp_rating.what_counts.faster_than'|trans({'%percent%': entry.fasterThanPercent}) }}</span>
-                {%- if shows_difficulty and entry.difficultyBonusPercent != 0 %}
-                    <span class="msp-what-counts-bonus">{{ 'msp_rating.what_counts.difficulty'|trans({'%percent%': (entry.difficultyBonusPercent > 0 ? '+' : '−') ~ entry.difficultyBonusPercent|abs}) }}</span>
-                {%- endif %}
-            </span>
+        {% set time %}<span class="msp-what-counts-time">{{ entry.seconds|puzzlingTime }}</span>{% endset %}
+        <li>
+            {{ include('puzzle/_row_compact.html.twig', {
+                puzzle_id: entry.puzzleId,
+                name: entry.puzzleName,
+                image: entry.puzzleImage,
+                ratio: entry.puzzleImageRatio,
+                brand: entry.brandName,
+                meta: [entry.brandName, entry.solvedAt|events_date('yMMMd')],
+                facts: [
+                    ('msp_rating.what_counts.' ~ entry.portfolio.value)|trans,
+                    time,
+                    'msp_rating.what_counts.faster_than'|trans({'%percent%': entry.fasterThanPercent}),
+                    shows_difficulty and entry.difficultyBonusPercent != 0
+                        ? 'msp_rating.what_counts.difficulty'|trans({'%percent%': (entry.difficultyBonusPercent > 0 ? '+' : '−') ~ entry.difficultyBonusPercent|abs}),
+                ],
+            }, with_context = false) }}
         </li>
     {% endfor %}
 </ol>

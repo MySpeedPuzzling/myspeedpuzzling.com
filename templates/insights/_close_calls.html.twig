@@ -31,21 +31,17 @@
     {% set shown = calls.items|filter(item => item.targetRank is not null and this.puzzle(item.puzzleId) is not null) %}
     {% if shown is not empty %}
         {% set max_share = max(shown|map(item => (item.targetGapShare ?? 0))|merge([0.01])) %}
-        <ul class="ins-list ins-list--moves" data-testid="insights-close-calls-list">
+        <ul class="puzzle-rows-compact" data-testid="insights-close-calls-list">
             {% for item in shown %}
                 {% set puzzle = this.puzzle(item.puzzleId) %}
-                <li class="ins-row ins-row--move">
-                    <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-                        {{ lazy_puzzle_image(puzzle.image, 'puzzle_small', puzzle.name, loop.index, 48, 'rounded-2 ins-row__image', 48, puzzle.imageRatio) }}
-                        <span class="ins-row__main">
-                            <span class="ins-row__name">{{ puzzle.name }}</span>
-                            {{ include('puzzle/_name.html.twig', {name: puzzle.name, alternative_names: puzzle.alternativeNames, class: 'ins-row__local text-truncate'}) }}
-                            <span class="ins-row__meta">{{ 'insights.close_calls.meta'|trans({'%rank%': item.rank, '%best%': item.bestSeconds|puzzlingTime, '%brand%': (puzzle.manufacturerName ?? '')}) }}</span>
-                        </span>
-                        <span class="ins-gainbar" aria-hidden="true"><span style="width: {{ max(4, ((item.targetGapShare ?? 0) / max_share * 100)|round) }}%"></span></span>
-                        <span class="ins-row__num">−{{ (item.targetGapSeconds ?? 0)|puzzlingTime }}<small>{{ (item.targetRank == 1 ? 'insights.close_calls.first_place' : 'insights.close_calls.top')|trans({'%rank%': item.targetRank}) }}</small></span>
-                    </a>
-                </li>
+                {{ include('insights/_result_row.html.twig', {
+                    puzzle: puzzle,
+                    number: '−' ~ (item.targetGapSeconds ?? 0)|puzzlingTime,
+                    note: (item.targetRank == 1 ? 'insights.close_calls.first_place' : 'insights.close_calls.top')|trans({'%rank%': item.targetRank}),
+                    bar: max(4, ((item.targetGapShare ?? 0) / max_share * 100)|round),
+                    meta: [{text: 'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), wide: true}, {text: puzzle.manufacturerName, wide: true}, '#' ~ item.rank, 'insights.resolve.best'|trans({'%best%': item.bestSeconds|puzzlingTime})],
+                    position: loop.index,
+                }, with_context = false) }}
             {% endfor %}
         </ul>
     {% endif %}

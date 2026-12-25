@@ -13631,8 +13631,6 @@ insights:
         after_break: "間隔のあと"
         second_of_the_day: "その日%count%つ目"
         unboxed: "箱の絵なし"
-    meta:
-        result: "%pieces%ピース · %brand% · %date%"
     expected:
         question: "予想より速く・遅く解けたパズルは？"
         title: "予想と実際"
@@ -13683,7 +13681,6 @@ insights:
         takeaway: "{0}次の節目の順位までタイムの3%以内のパズルはありません。一番近いのは%puzzle%で、%target%まであと%gap%です。|[1,Inf[<b>%count%</b>個のパズルで、次の節目の順位までタイムの3%未満です。一番近いのは%puzzle%で、%target%まであと%gap%です。"
         top: "トップ%rank%"
         first_place: "1位"
-        meta: "#%rank% · ベスト %best% · %brand%"
         totals:
             first: "1位"
             podium: "表彰台"
@@ -13703,7 +13700,7 @@ insights:
             you: "あなた"
             community: "全パズラー（%pieces%ピース）"
         list: "一番伸びたパズル"
-        meta: "%pieces%ピース · %brand% · %count%回"
+        attempts: "%count%回"
         lock:
             title: "{0}あなたの学習曲線|[1,Inf[%count%個の繰り返したパズルでの学習曲線"
             text: "繰り返すごとにどれだけ速くなるかを、他のみんなと比べます。"
@@ -13999,7 +13996,7 @@ insights:
         best:
             pairs: "ペアでのベスト結果（ソロのペースと比較）"
             teams: "チームでのベスト結果（ソロのペースと比較）"
-            meta: "%name%と · %pieces%ピース · %date%"
+            with: "%name%と"
             faster: "%percent%%速い"
             slower: "%percent%%遅い"
             level: "予想どおり"
@@ -14031,7 +14028,7 @@ insights:
         size_meta: "{0}%first% → %now%|[1,Inf[%first% → %now% · 初回%count%件"
         jumps:
             title: "大きな伸び"
-            meta: "%date% · %time%で完成"
+            solved_in: "%time%で完成"
             pace: "ペース %before% → %after%"
             secret: "まだ秘密のパズル"
             none: "一度に3%以上ペースが速くなった解きはまだありません。"

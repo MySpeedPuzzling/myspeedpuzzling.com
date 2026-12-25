@@ -46,18 +46,18 @@
             <div>
                 {% for list in [{key: 'better', items: expected.better}, {key: 'worse', items: expected.worse}] %}
                     <p class="ins-listh"><span class="ins-dot ins-dot--{{ list.key }}" aria-hidden="true"></span>{{ ('insights.expected.list.' ~ list.key)|trans }}</p>
-                    <ul class="ins-list">
+                    <ul class="puzzle-rows-compact">
                         {% for item in list.items %}
                             {% set puzzle = this.puzzle(item.puzzleId) %}
                             {% if puzzle is not null and item.expectedSeconds is not null %}
                                 {{ include('insights/_result_row.html.twig', {
                                     puzzle: puzzle,
-                                    meta: 'insights.meta.result'|trans({'%pieces%': item.piecesCount, '%brand%': (item.manufacturerName ?? ''), '%date%': item.solvedAt|format_date('medium')}),
+                                    meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: item.solvedAt|format_date('medium'), wide: true}],
                                     number: ins.signed_percent(1 - item.seconds / item.expectedSeconds),
-                                    number_note: 'insights.expected.vs'|trans({'%actual%': item.seconds|puzzlingTime, '%expected%': item.expectedSeconds|puzzlingTime}),
+                                    facts: ['insights.expected.vs'|trans({'%actual%': item.seconds|puzzlingTime, '%expected%': item.expectedSeconds|puzzlingTime})],
                                     situations: item.situations,
                                     day_ordinal: item.dayOrdinal,
-                                }) }}
+                                }, with_context = false) }}
                             {% endif %}
                         {% else %}
                             <li class="ins-row ins-row--empty">{{ 'insights.none_in_selection'|trans }}</li>

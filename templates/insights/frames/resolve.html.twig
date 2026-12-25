@@ -41,22 +41,21 @@
             </div>
             <div>
                 <p class="ins-listh">{{ 'insights.resolve.list'|trans }}</p>
-                <ul class="ins-list" data-testid="insights-resolve-list">
+                <ul class="puzzle-rows-compact" data-testid="insights-resolve-list">
                     {% for candidate in radar.candidates|slice(0, 8) %}
                         {% set puzzle = candidate.puzzle %}
-                        <li class="ins-row">
-                            <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-                                {{ lazy_puzzle_image(puzzle.image, 'puzzle_small', puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                <span class="ins-row__main">
-                                    <span class="ins-row__name">{{ puzzle.name }}</span>
-                                    <span class="ins-row__meta">
-                                        {{- ['insights.resolve.best'|trans({'%best%': candidate.bestSeconds|puzzlingTime}), 'insights.resolve.ago'|trans({'%count%': candidate.monthsSinceLastSolve|round}), 'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), puzzle.brandName]|filter(part => part is not empty)|join(' · ') -}}
-                                        {%- if candidate.onShelf %} · {{ 'insights.resolve.on_shelf'|trans }}{% endif -%}
-                                    </span>
-                                </span>
-                                <span class="ins-row__num">{{ 'insights.percent'|trans({'%value%': '−' ~ (candidate.likelyGain * 100)|round}) }}<small>→ {{ candidate.window|prediction_window_range }}</small></span>
-                            </a>
-                        </li>
+                        {{ include('insights/_result_row.html.twig', {
+                            puzzle: puzzle,
+                            number: 'insights.percent'|trans({'%value%': '−' ~ (candidate.likelyGain * 100)|round}),
+                            note: '→ ' ~ candidate.window|prediction_window_range,
+                            meta: [
+                                {text: 'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), wide: true},
+                                {text: puzzle.brandName, wide: true},
+                                'insights.resolve.best'|trans({'%best%': candidate.bestSeconds|puzzlingTime}),
+                                'insights.resolve.ago'|trans({'%count%': candidate.monthsSinceLastSolve|round}),
+                                candidate.onShelf ? 'insights.resolve.on_shelf'|trans : null,
+                            ],
+                        }, with_context = false) }}
                     {% endfor %}
                 </ul>
                 <p class="ins-next"><a href="{{ path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').BeatMyRecord.queryParams()) }}">{{ 'insights.resolve.picker'|trans }} →</a></p>

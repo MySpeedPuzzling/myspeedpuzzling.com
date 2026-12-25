@@ -75,16 +75,16 @@
                             {% set results = this.drillResults %}
                             <div class="ins-drill" data-testid="insights-drill">
                                 <p class="ins-listh">{{ 'insights.skills.drill.title'|trans({'%segment%': label, '%count%': stats.sampleSize}) }}</p>
-                                <ul class="ins-list">
+                                <ul class="puzzle-rows-compact">
                                     {% for result in results %}
                                         {% set puzzle = this.puzzle(result.puzzleId) %}
                                         {{ include('insights/_result_row.html.twig', {
                                             puzzle: puzzle,
-                                            meta: 'insights.meta.result'|trans({'%pieces%': result.piecesCount, '%brand%': (result.manufacturerName ?? ''), '%date%': result.solvedAt|format_date('medium')}),
+                                            meta: ['insights.skills.pieces'|trans({'%count%': result.piecesCount}), result.manufacturerName, {text: result.solvedAt|format_date('medium'), wide: true}],
                                             number: result.seconds|puzzlingTime,
-                                            number_note: ins.versus(result.residual, 'usual'),
+                                            facts: [ins.versus(result.residual, 'usual')],
                                             position: loop.index,
-                                        }) }}
+                                        }, with_context = false) }}
                                     {% endfor %}
                                 </ul>
                                 {% if stats.sampleSize > results|length %}

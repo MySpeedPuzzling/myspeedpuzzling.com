@@ -107,6 +107,10 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   bottom right the difficulty (`_difficulty_corner.html.twig`, members only, "not rated yet" included).
 - **Small rows** (`.puzzle-row-small`, `small` of `_row_picture`): a list of one's own data to look through (My data on a phone). The
   picture 56 px, at most two lines of the name, no marks (`statuses: null`).
+- **Compact rows** (`puzzle/_row_compact.html.twig` in a `.puzzle-rows-compact`): a list inside a card (Insights). The picture 48 px,
+  the name (at most two lines) with one number at the end of its line and a short note under the number, no lines between the rows, the
+  whole row opens the puzzle. The facts below have the full width in a narrow list, pieces and brand first; a fact with
+  `wide: true` shows from 576 px only. An estimate line stays a button above the row's link, never inside it.
 - **A picture to look at** (`zoom` of `_row_picture`): a tap opens it big in the lightbox instead of the puzzle, the name leads there
   (Puzzles needing improvement).
 - **The viewer's mark**: a coral tick on a puzzle they solved (also in a pair, a team or without a time), else a filled heart on

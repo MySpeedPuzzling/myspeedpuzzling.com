@@ -181,22 +181,17 @@
                     {% set shown = list.items|filter(score => score.result.puzzle is not null) %}
                     {% if shown is not empty %}
                         <p class="ins-listh">{{ ('insights.pairs.best.' ~ list.key)|trans }}</p>
-                        <ul class="ins-list" data-testid="insights-pairs-best-{{ list.key }}">
+                        <ul class="puzzle-rows-compact" data-testid="insights-pairs-best-{{ list.key }}">
                             {% for score in shown %}
                                 {% set puzzle = score.result.puzzle %}
-                                <li class="ins-row">
-                                    <a class="ins-row__link" href="{{ puzzle_path_from_result(puzzle.puzzleId, list.type) }}">
-                                        {{ lazy_puzzle_image(puzzle.image, 'puzzle_small', puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                        <span class="ins-row__main">
-                                            <span class="ins-row__name">{{ puzzle.name }}</span>
-                                            <span class="ins-row__meta">{{ 'insights.pairs.best.meta'|trans({'%name%': names[score.result.teamId] ?? '', '%pieces%': puzzle.piecesCount, '%date%': score.result.solvedAt|events_date('yMMMd')}) }}</span>
-                                        </span>
-                                        <span class="ins-row__num">{{ score.result.seconds|puzzlingTime }}<small>
-                                            {%- set percent = ((1 - score.ratio)|abs * 100)|round -%}
-                                            {{- (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}) -}}
-                                        </small></span>
-                                    </a>
-                                </li>
+                                {% set percent = ((1 - score.ratio)|abs * 100)|round %}
+                                {{ include('insights/_result_row.html.twig', {
+                                    puzzle: puzzle,
+                                    href: puzzle_path_from_result(puzzle.puzzleId, list.type),
+                                    number: score.result.seconds|puzzlingTime,
+                                    note: (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}),
+                                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), {text: puzzle.brandName, wide: true}, 'insights.pairs.best.with'|trans({'%name%': names[score.result.teamId] ?? ''}), {text: score.result.solvedAt|events_date('yMMMd'), wide: true}],
+                                }, with_context = false) }}
                             {% endfor %}
                         </ul>
                     {% endif %}

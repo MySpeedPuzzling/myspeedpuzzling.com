@@ -13639,8 +13639,6 @@ insights:
         after_break: "po pauze"
         second_of_the_day: "%count%. puzzle dne"
         unboxed: "bez obrázku"
-    meta:
-        result: "%pieces% dílků · %brand% · %date%"
     expected:
         question: "Která puzzle jsem složil(a) rychleji nebo pomaleji, než se čekalo?"
         title: "Očekávání vs. skutečnost"
@@ -13691,7 +13689,6 @@ insights:
         takeaway: "{0}Žádné tvoje puzzle není do 3 % tvého času od dalšího milníku. Nejblíž: %gap% do %target% na %puzzle%.|{1}U <b>1</b> puzzle ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%.|[2,Inf[U <b>%count%</b> puzzle ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%."
         top: "top %rank%"
         first_place: "prvního místa"
-        meta: "#%rank% · nejlepší %best% · %brand%"
         totals:
             first: "První místa"
             podium: "Místa na stupních vítězů"
@@ -13711,7 +13708,7 @@ insights:
             you: "Ty"
             community: "Všichni puzzleři (%pieces% dílků)"
         list: "Puzzle, na kterých je tvoje zlepšení největší"
-        meta: "{1}%pieces% dílků · %brand% · 1 pokus|[2,4]%pieces% dílků · %brand% · %count% pokusy|[0,Inf[%pieces% dílků · %brand% · %count% pokusů"
+        attempts: "{1}1 pokus|[2,4]%count% pokusy|[0,Inf[%count% pokusů"
         lock:
             title: "{0}Tvoje křivka učení|{1}Tvoje křivka učení na 1 opakovaném puzzle|[2,Inf[Tvoje křivka učení na %count% opakovaných puzzle"
             text: "O kolik rychlejší je u tebe každé opakování, proti všem ostatním."
@@ -14007,7 +14004,7 @@ insights:
         best:
             pairs: "Nejlepší výsledky ve dvojici, proti sólo tempům"
             teams: "Nejlepší výsledky v týmu, proti sólo tempům"
-            meta: "s: %name% · %pieces% dílků · %date%"
+            with: "s: %name%"
             faster: "o %percent% % rychleji"
             slower: "o %percent% % pomaleji"
             level: "podle predikce"
@@ -14039,7 +14036,7 @@ insights:
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 první pokus|[2,4]%first% → %now% · %count% první pokusy|[5,Inf[%first% → %now% · %count% prvních pokusů"
         jumps:
             title: "Tvoje největší skoky"
-            meta: "%date% · složeno za %time%"
+            solved_in: "složeno za %time%"
             pace: "tempo %before% → %after%"
             secret: "Puzzle, které je zatím tajné"
             none: "Zatím žádné jedno složení nezrychlilo tvoje tempo najednou o víc než 3 %."

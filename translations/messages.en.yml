@@ -13883,8 +13883,6 @@ insights:
         after_break: "after a break"
         second_of_the_day: "[0,2]2nd puzzle that day|{3}3rd puzzle that day|[4,20]%count%th puzzle that day|[21,Inf[Puzzle no. %count% that day"
         unboxed: "without the box"
-    meta:
-        result: "%pieces% pc · %brand% · %date%"
     expected:
         question: "Which puzzles did I solve faster or slower than expected?"
         title: "Expected vs. actual"
@@ -13935,7 +13933,6 @@ insights:
         takeaway: "{0}None of your puzzles is within 3% of your time of the next milestone place. The closest: %gap% from %target% on %puzzle%.|{1}On <b>1</b> puzzle you are less than 3% of your time away from the next milestone place. The closest: %gap% from %target% on %puzzle%.|]1,Inf[On <b>%count%</b> puzzles you are less than 3% of your time away from the next milestone place. The closest: %gap% from %target% on %puzzle%."
         top: "top %rank%"
         first_place: "first place"
-        meta: "#%rank% · best %best% · %brand%"
         totals:
             first: "First places"
             podium: "Podium places"
@@ -13955,7 +13952,7 @@ insights:
             you: "You"
             community: "All solvers (%pieces% pieces)"
         list: "Puzzles you improved on most"
-        meta: "{1}%pieces% pc · %brand% · 1 attempt|[0,Inf[%pieces% pc · %brand% · %count% attempts"
+        attempts: "{1}1 attempt|[0,Inf[%count% attempts"
         lock:
             title: "{0}Your learning curve|{1}Your learning curve across 1 repeated puzzle|]1,Inf[Your learning curve across %count% repeated puzzles"
             text: "How much faster each repeat gets for you, against everybody else."
@@ -14251,7 +14248,7 @@ insights:
         best:
             pairs: "Best results as a pair, against your solo paces"
             teams: "Best results as a team, against your solo paces"
-            meta: "with %name% · %pieces% pc · %date%"
+            with: "with %name%"
             faster: "%percent%% faster"
             slower: "%percent%% slower"
             level: "as predicted"
@@ -14283,7 +14280,7 @@ insights:
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 first try|]1,Inf[%first% → %now% · %count% first tries"
         jumps:
             title: "Your biggest jumps"
-            meta: "%date% · solved in %time%"
+            solved_in: "solved in %time%"
             pace: "pace %before% → %after%"
             secret: "A puzzle kept secret for now"
             none: "No single solve has moved your pace more than 3% at once yet."

@@ -13640,8 +13640,6 @@ insights:
         after_break: "tras una pausa"
         second_of_the_day: "%count%.º puzzle del día"
         unboxed: "sin la imagen"
-    meta:
-        result: "%pieces% piezas · %brand% · %date%"
     expected:
         question: "¿Qué puzzles armé más rápido o más lento de lo esperado?"
         title: "Esperado frente a real"
@@ -13692,7 +13690,6 @@ insights:
         takeaway: "{0}Ninguno de tus puzzles está a menos de un 3 % de tu tiempo del siguiente puesto clave. El más cercano: %gap% para %target% en %puzzle%.|{1}En <b>1</b> puzzle estás a menos de un 3 % de tu tiempo del siguiente puesto clave. El más cercano: %gap% para %target% en %puzzle%.|]1,Inf[En <b>%count%</b> puzzles estás a menos de un 3 % de tu tiempo del siguiente puesto clave. El más cercano: %gap% para %target% en %puzzle%."
         top: "el top %rank%"
         first_place: "el primer puesto"
-        meta: "#%rank% · mejor %best% · %brand%"
         totals:
             first: "Primeros puestos"
             podium: "Puestos de podio"
@@ -13712,7 +13709,7 @@ insights:
             you: "Tú"
             community: "Todos los puzzlers (%pieces% piezas)"
         list: "Puzzles en los que más mejoraste"
-        meta: "{1}%pieces% piezas · %brand% · 1 intento|[0,Inf[%pieces% piezas · %brand% · %count% intentos"
+        attempts: "{1}1 intento|[0,Inf[%count% intentos"
         lock:
             title: "{0}Tu curva de aprendizaje|{1}Tu curva de aprendizaje con 1 puzzle repetido|]1,Inf[Tu curva de aprendizaje con %count% puzzles repetidos"
             text: "Cuánto más rápida es cada repetición para ti, frente a todos los demás."
@@ -14008,7 +14005,7 @@ insights:
         best:
             pairs: "Mejores resultados en pareja, frente a los ritmos en solitario"
             teams: "Mejores resultados en equipo, frente a los ritmos en solitario"
-            meta: "con %name% · %pieces% piezas · %date%"
+            with: "con %name%"
             faster: "un %percent% % más rápido"
             slower: "un %percent% % más lento"
             level: "como se predijo"
@@ -14040,7 +14037,7 @@ insights:
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 primer intento|]1,Inf[%first% → %now% · %count% primeros intentos"
         jumps:
             title: "Tus mayores saltos"
-            meta: "%date% · armado en %time%"
+            solved_in: "armado en %time%"
             pace: "ritmo %before% → %after%"
             secret: "Un puzzle que aún es secreto"
             none: "Aún ningún puzzle ha mejorado tu ritmo más de un 3 % de una vez."

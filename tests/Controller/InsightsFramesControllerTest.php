@@ -362,7 +362,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $metas = $rating->filter('[data-testid="insights-pending-meta"]')->each(static fn (Crawler $meta): string => $meta->text());
-        self::assertContains('15 of 20 solvers · 5 more needed', $metas);
+        self::assertContains('15 of 20 solvers 5 more needed', $metas, 'two facts, the dot between them is the style\'s');
     }
 
     public function testRatingOverTimeShowsNoPlaceAndNothingForAPrivateProfile(): void

@@ -344,7 +344,7 @@ $ins-primary-ink: $primary-ink;
 .ins-row {
     &__link {
         display: grid;
-        grid-template-columns: 48px minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: .625rem;
         padding: .375rem;
@@ -358,24 +358,10 @@ $ins-primary-ink: $primary-ink;
         }
     }
 
-    &--move &__link {
-        grid-template-columns: 48px minmax(0, 1fr) auto;
-
-        @include media-breakpoint-up(sm) {
-            grid-template-columns: 48px minmax(0, 1fr) minmax(60px, 140px) auto;
-        }
-    }
-
     &--empty {
         padding: .375rem;
         font-size: .8125rem;
         color: $ins-muted;
-    }
-
-    &__image {
-        width: 48px;
-        height: 48px;
-        object-fit: cover;
     }
 
     &__main {
@@ -391,25 +377,12 @@ $ins-primary-ink: $primary-ink;
         text-overflow: ellipsis;
     }
 
-    // The name in the viewer's language (puzzle/_name.html.twig), under the main title
-    &__local {
-        font-size: .75rem;
-        color: $ins-ink-2;
-    }
-
     &__meta {
         overflow: hidden;
         font-size: .75rem;
         color: $ins-muted;
         white-space: nowrap;
         text-overflow: ellipsis;
-    }
-
-    // The words of "why" (.facts-line) are the same small text
-    &__why {
-        row-gap: 0;
-        font-size: .75rem;
-        color: $ins-muted;
     }
 
     &__num {
@@ -427,26 +400,14 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
-.ins-gainbar {
-    display: none;
-    position: relative;
-    height: 8px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: $ins-grid;
+// Straight under a sentence
+.ins-take + .puzzle-rows-compact {
+    margin-top: .5rem;
+}
 
-    @include media-breakpoint-up(sm) {
-        display: block;
-    }
-
-    span {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        border-radius: 4px;
-        background: $ins-you;
-    }
+// The bar beside a number in a list keeps the colour of the charts
+.ins-sec .puzzle-row-bar > span {
+    background: $ins-you;
 }
 
 // --- Lock -------------------------------------------------------------------------------------------------------------

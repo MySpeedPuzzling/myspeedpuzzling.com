@@ -303,10 +303,6 @@ a.ins-srow {
 // "How you do together" (pair/team model synergy): text rows without a picture - name, results, the paces' time, and
 // the verdict on the right (green only when faster; slower stays the calm ink - encouraging, never red). The verdict
 // line wraps under the percent on a 320 px phone instead of pushing the name out.
-.ins-row--together .ins-row__link {
-    grid-template-columns: minmax(0, 1fr) auto;
-}
-
 .ins-row--together .ins-row__num {
     max-width: 9.5rem;
     white-space: normal;
@@ -469,17 +465,4 @@ a.ins-srow {
     .ls-bar { width: 45%; margin: .25rem 0; }
 
     .ls-block { height: 2.5rem; }
-}
-
-// --- Shelf picks -----------------------------------------------------------------------------------------------------------
-
-// A pick's row holds stream 6c's estimate line (a button), so the picture and the name are the links, not the row
-.ins-shelf__name {
-    color: $ins-ink;
-    text-decoration: none;
-
-    &:hover {
-        color: $ins-ink;
-        text-decoration: underline;
-    }
 }

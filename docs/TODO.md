@@ -198,6 +198,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
+- [ ] `online_stage/_call_bar.html.twig` asks `camera|default(true)`, which turns a passed `false` into true: `camera ?? true`, then take it off the list of `PassedFalseGuardTest` (after 28 February)
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
 - [x] The control room's camera tile brings people to the stage, "Stage" in its top bar (2026-12-24, §3 "As built: Bring to the stage")
 - [ ] Once the spectators' page (part B) replaces the studio page as what "Watch live" shows, and not before 28 Feb 2027:
@@ -1126,10 +1127,9 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] Search Console a few weeks after the release: the query "speed puzzling" (670 clicks, position 2.5 before) - the
   H1 no longer carries it, the page title and the "What Is Speed Puzzling?" section do
-- [ ] Remove the old scoreboard's leftovers once the release is out: `HomepageStatsController` (`/homepage-stats`, its
-  security pattern and `AnonymousCacheHeadersSubscriberTest` case) and `assets/controllers/count_up_controller.js` -
-  nothing renders them any more (kept for one release: pages already open still poll the endpoint); the old hero art
-  `public/img/homepage/hero-illustration.*` too (unused now; external links or caches may still ask for it)
+- [x] The old scoreboard's leftovers are gone: `/homepage-stats` and `count_up_controller.js` (2026-12-25)
+- [ ] The old hero art `public/img/homepage/hero-illustration.*` is unused and stays for now: external links or caches may
+  still ask for it
 - [ ] The footer is 1,433 px on a phone - its own round (proposal page "Phone, 390 px")
 
 ## Flaky tests

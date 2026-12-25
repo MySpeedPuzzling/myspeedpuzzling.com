@@ -9,10 +9,10 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
- * Community-wide numbers for the homepage live counters. Cached in the app
- * cache (no session dependency): the homepage and the polling JSON endpoint
- * share the same 60s snapshot, so anonymous traffic never hits the
- * aggregation queries more than once a minute.
+ * Community-wide numbers of the homepage. Cached in the app cache (no session
+ * dependency): the homepage, the apps' welcome and their widget share the same
+ * 60s snapshot, so anonymous traffic never hits the aggregation queries more
+ * than once a minute.
  */
 final readonly class HomepageStatistics
 {

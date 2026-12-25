@@ -71,8 +71,6 @@ return App::config([
                 'security' => false,
             ],
             'stateless' => [
-                // /homepage-stats: public JSON for the homepage live counters - identical
-                // for every visitor, must stay session/cookie-free to be cacheable end to end.
                 // /-/asset-load-failure, /-/stale-document: sendBeacon telemetry from broken
                 // clients - beacons carry no cookies-worth of context and must never start a session.
                 // /api/v0/wjpf-pairing: server-to-server call from worldjigsawpuzzle.org,
@@ -106,7 +104,7 @@ return App::config([
                 // /broadcast-seat/{token}(/state|/people|/key): a commentator seat's page by link (OnlineBroadcastSeat*Controller) - the same.
                 // /native/widget/community_v1.json: the apps' home-screen widget snapshot (docs/features/mobile-apps/widget.md) -
                 // public, shared-cached, the same for everybody: it must never refresh a signed-in visitor's session cookie.
-                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/program/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/broadcast-seat/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
+                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/program/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/broadcast-seat/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/media/cache|/sitemap|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
                 'stateless' => true,
                 'security' => false,
             ],

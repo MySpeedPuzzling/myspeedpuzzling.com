@@ -156,18 +156,4 @@ final class AnonymousCacheHeadersSubscriberTest extends WebTestCase
         self::assertStringNotContainsString('s-maxage', $cacheControl);
         self::assertStringNotContainsString('public', $cacheControl);
     }
-
-    public function testRouteWithExplicitCachingKeepsItsOwnHeaders(): void
-    {
-        $browser = self::createClient();
-
-        $browser->request('GET', '/homepage-stats');
-
-        $this->assertResponseIsSuccessful();
-
-        $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
-
-        self::assertStringContainsString('max-age=30', $cacheControl);
-        self::assertStringNotContainsString('s-maxage=60', $cacheControl);
-    }
 }

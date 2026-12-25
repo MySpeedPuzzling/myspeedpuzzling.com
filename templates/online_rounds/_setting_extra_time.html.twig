@@ -13,7 +13,7 @@
     </fieldset>
 {% endset %}
 {% set extra_time_locked %}{% if locked %}<span data-extra-time-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ (key ~ 'extra_time.locked')|trans }}</span>{% endif %}{% endset %}
-{% embed 'organizer/_edit_row.html.twig' with {id: 'setting-extra-time', title: (key ~ 'extra_time.title')|trans, value: (extra_on ? (key ~ 'extra_time.is_on')|trans({'%count%': extra_minutes}) : (key ~ 'extra_time.is_off')|trans), text: extra_time_locked, locked: locked, attr: 'data-online-extra-time', open: refused and (not form.extraMinutes.vars.valid or not form.givesExtraTime.vars.valid)} %}
+{% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-extra-time', title: (key ~ 'extra_time.title')|trans, value: (extra_on ? (key ~ 'extra_time.is_on')|trans({'%count%': extra_minutes}) : (key ~ 'extra_time.is_off')|trans), text: extra_time_locked, locked: locked, attr: 'data-online-extra-time', open: refused and (not form.extraMinutes.vars.valid or not form.givesExtraTime.vars.valid)} %}
     {% block panel %}{{ extra_time_options }}{% endblock %}
 {% endembed %}
 {# Locked: the disabled fields are in the form still, so it never prints them again at its end #}

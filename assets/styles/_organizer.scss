@@ -1042,7 +1042,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     max-width: 36rem;
 }
 
-.field:has(+ .mng-edit-actions) {
+.field:has(+ :is(.mng-edit-actions, .mng-panel-end)) {
     margin-bottom: 0;
 }
 
@@ -1057,6 +1057,61 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     gap: .5rem;
     align-items: center;
     margin-top: 1rem;
+}
+
+// The end of a small form (organizer/_panel_end.html.twig): the shared end of a form, no wider than fields that stay together
+.mng-edit-panel:has(.mng-fields, .mng-field-narrow, .mng-row-choices) .mng-panel-end {
+    max-width: 36rem;
+}
+
+// Selects side by side reach as far as they need, and the end with them
+@include media-breakpoint-up(md) {
+    .mng-edit-panel:has(> .mng-row-choices) {
+        display: grid;
+        grid-template-columns: fit-content(100%);
+
+        > .mng-panel-end {
+            min-width: min(36rem, 100%);
+            max-width: none;
+        }
+    }
+}
+
+.mng-panel-move {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+
+    // Plain words, both on one line of a 320px phone, in German too
+    @include media-breakpoint-down(md) {
+        > .btn {
+            padding-inline: .375rem;
+            font-size: .875rem;
+            --#{$prefix}btn-border-color: transparent;
+            --#{$prefix}btn-bg: transparent;
+            --#{$prefix}btn-disabled-border-color: transparent;
+            --#{$prefix}btn-disabled-bg: transparent;
+        }
+    }
+}
+
+// Beside "Remove" there is room for the arrows only, their words are read aloud and stand in the title
+@include media-breakpoint-up(md) {
+    .mng-panel-end > .form-end-delete {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: .5rem;
+        align-items: center;
+    }
+
+    .mng-panel-move {
+        gap: .5rem;
+
+        > .btn > span {
+            @include visually-hidden;
+        }
+    }
 }
 
 // Moving and removing: at the end of the line, on a phone on a line of their own
@@ -1798,7 +1853,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 }
 
 // One Save at a time: with the bar there, a panel keeps only its Cancel
-.has-bar .mng-edit-actions > .btn-primary {
+.has-bar :is(.mng-edit-actions > .btn-primary, .mng-panel-end > .form-end-main) {
     display: none;
 }
 

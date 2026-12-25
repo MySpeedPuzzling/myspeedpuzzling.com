@@ -23,9 +23,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant_id) }}">
             {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
             {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: division_rows, sides: side_rows, from_event: league.divisionsFromEvent(), division_tables: league.rules().divisionTables.value}) }}
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary" data-league-team-save>{{ 'league_link.team.save'|trans }}</button>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'league_link.team.save'|trans, main_attributes: {'data-league-team-save': ''}}, with_context: false) }}
         </form>
 
         <section class="mng-section">
@@ -57,7 +55,7 @@
                             {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
                         </select>
                     </div>
-                    <div class="mng-edit-actions"><button type="submit" class="btn btn-outline-secondary">{{ 'league_link.merge.save'|trans }}</button></div>
+                    {{ include('form/_end.html.twig', {second: {words: 'league_link.merge.save'|trans}}, with_context: false) }}
                 </form>
             </section>
         {% endif %}
@@ -66,7 +64,7 @@
             data-mng-confirm="{{ 'league_link.team.remove_question'|trans({'%name%': entrant.name}) }}" data-mng-confirm-text="{{ 'league_link.team.remove_help'|trans }}" data-mng-confirm-danger>
             <input type="hidden" name="_token" value="{{ csrf_token('league-team-remove-' ~ league_id) }}">
             <input type="hidden" name="entrantId" value="{{ entrant_id }}">
-            <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_link.team.remove'|trans }}</button>
+            {{ include('organizer/_panel_end.html.twig', {main: false, cancel: false, remove: {words: 'league_link.team.remove'|trans}}, with_context: false) }}
         </form>
     </div>
 {% endblock %}

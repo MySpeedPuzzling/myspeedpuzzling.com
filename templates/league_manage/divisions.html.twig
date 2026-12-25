@@ -98,20 +98,19 @@
                                                     {{ include('form/_help.html.twig', {words: 'league_manage.divisions.short_name_help'|league_trans, id: list ~ '-' ~ n ~ '-shortName-help'}, with_context: false) }}
                                                 </div>
                                             {% endif %}
-                                            <div class="mng-edit-actions">
-                                                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                                <div class="mng-edit-rare">
-                                                    {% if rows|length > 1 %}
-                                                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i>{{ 'organizer.move_up'|trans }}</button>
-                                                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'organizer.move_down'|trans }}</button>
-                                                        <span class="visually-hidden" role="status" data-organizer-edit-form-moved></span>
-                                                    {% endif %}
-                                                    {# The pressed button's empty name comes after the field's, so it is the one read. A division in use is asked about by the answer (in_use) #}
-                                                    {% if kept_by_nights[row.id] is not defined %}<button type="submit" class="mng-quiet mng-quiet--danger" name="items[{{ n }}][name]" value="" data-league-list-remove="{{ row.id }}"
-                                                        {%- if list == 'sides' or not used %} data-mng-confirm="{{ 'league_manage.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ count.teams > 0 ? 'league_manage.divisions.side_teams_stay'|trans({'%count%': count.teams}) }}" data-mng-confirm-danger{% endif %}>{{ 'organizer.remove'|trans }}</button>{% endif %}
-                                                </div>
-                                            </div>
+                                            {# The pressed button's empty name comes after the field's, so it is the one read. A division in use is asked about by the answer (in_use) #}
+                                            {{ include('organizer/_panel_end.html.twig', {
+                                                move: rows|length > 1,
+                                                remove: kept_by_nights[row.id] is defined ? null : {words: 'organizer.remove'|trans, attributes: {
+                                                    name: 'items[' ~ n ~ '][name]',
+                                                    value: '',
+                                                    'data-league-list-remove': row.id,
+                                                }|merge(list == 'sides' or not used ? {
+                                                    'data-mng-confirm': 'league_manage.divisions.remove_question'|trans({'%name%': name}),
+                                                    'data-mng-confirm-text': count.teams > 0 ? 'league_manage.divisions.side_teams_stay'|trans({'%count%': count.teams}) : '',
+                                                    'data-mng-confirm-danger': '',
+                                                } : {})},
+                                            }, with_context: false) }}
                                             {% if kept_by_nights[row.id] is defined %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.division'|trans({'%home%': league.homeName}) }}</p>{% endif %}
                                         </div>
                                     </details>
@@ -136,10 +135,7 @@
                                                 {% set n = n + 1 %}
                                             {% endfor %}
                                         </div>
-                                        <div class="mng-edit-actions">
-                                            <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                            <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                        </div>
+                                        {{ include('organizer/_panel_end.html.twig', with_context: false) }}
                                     </div>
                                 </details>
                             </div>
@@ -175,7 +171,7 @@
                             {{ include('form/_choice.html.twig', {kind: 'circle', id: 'divisionTables-' ~ value, name: 'divisionTables', value: value, checked: moving.tables == value, words: ('league_manage.divisions.moving.tables_' ~ value)|league_trans, help: ('league_manage.divisions.moving.tables_' ~ value ~ '_help')|league_trans}, with_context: false) }}
                         {% endfor %}
                     </fieldset>
-                    <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-primary" data-league-moving-save>{{ 'organizer.save'|trans }}</button></div>
+                    {{ include('form/_end.html.twig', {main: 'organizer.save'|trans, main_attributes: {'data-league-moving-save': ''}}, with_context: false) }}
                 </form>
 
                 {% if moving.fromEvent %}
@@ -205,7 +201,7 @@
                                     {% endfor %}
                                 </ul>
                             {% endfor %}
-                            <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-primary" data-league-event-divisions-save>{{ 'organizer.save'|trans }}</button></div>
+                            {{ include('form/_end.html.twig', {main: 'organizer.save'|trans, main_attributes: {'data-league-event-divisions-save': ''}}, with_context: false) }}
                         </form>
                     {% endif %}
                 {% endif %}

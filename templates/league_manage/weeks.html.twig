@@ -96,10 +96,7 @@
                 <input type="hidden" name="weeks[{{ i }}][id]" value="">
                 <input type="hidden" name="weeks[{{ i }}][position]" value="{{ i + 1 }}">
                 {{ _self.week_fields('weeks[' ~ i ~ ']', {name: '', startsOn: '', counts: true}, i + 1, league_id, season_word) }}
-                <div class="mng-edit-actions">
-                    <button type="submit" class="btn btn-primary" name="weeks[{{ i }}][create]" value="1">{{ 'league_manage.weeks.add_this_week'|league_trans }}</button>
-                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                </div>
+                {{ include('organizer/_panel_end.html.twig', {main: 'league_manage.weeks.add_this_week'|league_trans, main_attributes: {name: 'weeks[' ~ i ~ '][create]', value: '1'}}, with_context: false) }}
             </div>
         </details>
         {% endset %}
@@ -148,23 +145,23 @@
                             <div class="mng-edit-panel">
                                 {{ _self.week_fields(name, week, loop.index, league_id, season_word) }}
                                 <noscript>{{ include('form/_label.html.twig', {words: 'league_manage.weeks.position'|trans, for: id ~ '-position', class: 'mt-3'}, with_context: false) }}<input type="number" class="form-control" id="{{ id }}-position" name="{{ name }}[position]" value="{{ loop.index }}" min="1" style="width: 6rem;"></noscript>
-                                <div class="mng-edit-actions">
-                                    <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                    <div class="mng-edit-rare">
-                                    {% if weeks|length > 1 %}
-                                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i>{{ 'league_manage.weeks.move_up'|trans }}</button>
-                                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'league_manage.weeks.move_down'|trans }}</button>
-                                        <span class="mng-moved" role="status" data-organizer-edit-form-moved></span>
-                                    {% endif %}
-                                    {% if not kept_by_nights %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-remove
-                                        data-controller="league-week-remove" data-action="league-week-remove#count"
-                                        data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|league_trans({'%count%': n}))|json_encode }}"
-                                        data-mng-confirm="{{ 'league_manage.weeks.remove_week_question'|trans({'%week%': week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index})}) }}"
-                                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|league_trans({'%count%': nights_count}) }}"
-                                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>{% endif %}
-                                    </div>
-                                </div>
+                                {% set week_label = week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index}) %}
+                                {{ include('organizer/_panel_end.html.twig', {
+                                    move: weeks|length > 1,
+                                    move_up: 'league_manage.weeks.move_up'|trans,
+                                    move_down: 'league_manage.weeks.move_down'|trans,
+                                    remove: kept_by_nights ? null : {words: 'league_manage.weeks.remove_week'|league_trans, attributes: {
+                                        name: name ~ '[remove]',
+                                        value: '1',
+                                        'data-league-week-remove': '',
+                                        'data-controller': 'league-week-remove',
+                                        'data-action': 'league-week-remove#count',
+                                        'data-league-week-remove-texts-value': (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|league_trans({'%count%': n}))|json_encode,
+                                        'data-mng-confirm': 'league_manage.weeks.remove_week_question'|trans({'%week%': week_label}),
+                                        'data-mng-confirm-text': 'league_manage.weeks.remove_week_help'|league_trans({'%count%': nights_count}),
+                                        'data-mng-confirm-danger': '',
+                                    }},
+                                }, with_context: false) }}
                                 {% if kept_by_nights %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.week'|league_trans({'%home%': league.homeName}) }}</p>{% endif %}
                             </div>
                         </details>
@@ -253,10 +250,7 @@
                                     {{ include('form/_choice.html.twig', {id: id ~ '-add-makeUp', name: name ~ '[add][makeUp]', checked: chosen and chosen.makeUp, words: 'league_manage.weeks.make_up_night'|trans, help: 'league_manage.weeks.make_up_note'|league_trans, input_attributes: {'data-organizer-edit-form-carry': 'add_make_up'}, class: 'mng-field--wide'}, with_context: false) }}
                                 </div>
                                 {% endif %}
-                                <div class="mng-edit-actions">
-                                    {% if candidates is not empty %}<button type="submit" class="btn btn-primary" name="{{ name }}[add][go]" value="1">{{ 'league_manage.weeks.add_this_night'|trans }}</button>{% endif %}
-                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                </div>
+                                {{ include('organizer/_panel_end.html.twig', {main: candidates is not empty ? 'league_manage.weeks.add_this_night'|trans : false, main_attributes: {name: name ~ '[add][go]', value: '1'}}, with_context: false) }}
                                 {# A night that is in no event yet is created there, in the league's category - and the way leads back to this panel #}
                                 {% if events is not empty or other_events is not empty %}
                                     {% set back = {category: league.category.value, return: path('league_weeks', {leagueId: league_id, add: week.id}), return_title: league.name} %}
@@ -316,10 +310,7 @@
                                                 {{ include('form/_label.html.twig', {words: 'league_manage.weeks.place_name'|trans, for: 'place-' ~ n ~ '-to'}, with_context: false) }}
                                                 <input type="text" class="form-control mng-field-narrow" id="place-{{ n }}-to" name="rename[{{ n }}][to]" value="{{ place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" data-league-week-place-rename="{{ place }}">
                                             </div>
-                                            <div class="mng-edit-actions">
-                                                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                                                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                                            </div>
+                                            {{ include('organizer/_panel_end.html.twig', with_context: false) }}
                                         </div>
                                     </details>
                                 </li>

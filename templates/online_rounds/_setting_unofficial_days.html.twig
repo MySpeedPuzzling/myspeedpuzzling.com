@@ -12,6 +12,6 @@
         {{ form_row(form.unofficialDays, {row_attr: {'data-online-round-settings-target': 'lateTimesDays', hidden: not allowed and form.unofficialDays.vars.valid}}) }}
     </fieldset>
 {% endset %}
-{% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unofficial-days', locked: false, title: (key ~ 'unofficial_days.title')|trans, value: (not allowed or unofficial_days is same as(0) or unofficial_days == '0' ? (key ~ 'unofficial_days.is_off')|trans : (key ~ 'unofficial_days.is_on')|trans({'%count%': unofficial_days})), open: refused and (not form.unofficialDays.vars.valid or not form.allowsLateTimes.vars.valid)} %}
+{% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-unofficial-days', locked: false, title: (key ~ 'unofficial_days.title')|trans, value: (not allowed or unofficial_days is same as(0) or unofficial_days == '0' ? (key ~ 'unofficial_days.is_off')|trans : (key ~ 'unofficial_days.is_on')|trans({'%count%': unofficial_days})), open: refused and (not form.unofficialDays.vars.valid or not form.allowsLateTimes.vars.valid)} %}
     {% block panel %}{{ unofficial_days_options }}{% endblock %}
 {% endembed %}

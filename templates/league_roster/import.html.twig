@@ -32,10 +32,7 @@
             {{ form_widget(form.file, {attr: {class: 'form-control'}}) }}
             {{ form_errors(form.file) }}
             <p class="form-text">{{ 'league_roster.whitelist'|trans }}</p>
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary">{{ 'league_roster.upload'|trans }}</button>
-                <a href="{{ path('league_teams', {leagueId: league_id}) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'league_roster.upload'|trans, cancel: {href: path('league_teams', {leagueId: league_id}), words: 'organizer.cancel'|trans}}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

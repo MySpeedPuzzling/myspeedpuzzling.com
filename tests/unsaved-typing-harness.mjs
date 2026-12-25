@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { createRequire, registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -29,10 +30,15 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Elem
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: PwaLifecycle } = await import('../assets/controllers/pwa_lifecycle_controller.js');
-Application.start().register('pwa-lifecycle', PwaLifecycle);
-await new Promise((resolve) => setTimeout(resolve, 0));
+const application = new Application();
+application.register('pwa-lifecycle', PwaLifecycle);
+await application.start();
+await clock.advance(0);
 
 for (const [name, selector, detail] of input.steps) {
     const target = window.document.querySelector(selector);

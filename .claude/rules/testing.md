@@ -63,6 +63,11 @@ several classes** (per locale group, per area of the walk), and the work then ru
 
 - **No real waits.** Use a controllable clock or the module's injectable timeout. An 11-second `bodyDelayMs` costs
   11 seconds on every push.
+- **A harness with real Stimulus** (`tests/*-harness.mjs`) puts in `tests/harness-clock.mjs` and waits with
+  `clock.advance(ms)`: `setTimeout(resolve, 20)` loses against two animation frames in a row on a busy CI machine. It starts with
+  `const application = new Application(root); await application.start();` - `Application.start()` does not say when it runs.
+  An error in a timer lands in `clock.errors`: assert that it is empty. Real time (Bootstrap's transitions): an `until(done)`
+  with a high cap.
 - **One node process per class, not per scenario**, wherever scenarios are independent. The harness runs a list of
   scenarios, each in a fresh window, and every test method asserts on its own scenario's result.
 

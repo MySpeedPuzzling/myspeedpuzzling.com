@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -22,11 +23,16 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: PartnerFinder } = await import('../assets/controllers/partner_finder_controller.js');
-Application.start(window.document.documentElement).register('partner-finder', PartnerFinder);
+const application = new Application(window.document.documentElement);
+application.register('partner-finder', PartnerFinder);
+await application.start();
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => clock.advance(20);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const words = (element) => element.textContent.trim().replace(/\s+/g, ' ');
 const press = async (selector) => {

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -35,11 +36,16 @@ window.HTMLDialogElement.prototype.close = function () {
 };
 globalThis.fetch = async () => ({ ok: false });
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: MyFieldsPanelController } = await import('../assets/controllers/my_fields_panel_controller.js');
-Application.start(window.document.documentElement).register('my-fields-panel', MyFieldsPanelController);
+const application = new Application(window.document.documentElement);
+application.register('my-fields-panel', MyFieldsPanelController);
+await application.start();
 
-const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+const wait = () => clock.advance(20);
 window.document.body.innerHTML = `<form id="result">${area}</form>`;
 await wait();
 

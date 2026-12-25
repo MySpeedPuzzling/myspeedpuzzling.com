@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -39,17 +40,21 @@ registerHooks({
 const renders = [];
 globalThis.liveComponent = { on: (name, callback) => renders.push(callback), off: (name, callback) => renders.splice(renders.indexOf(callback), 1) };
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import(stimulusUrl);
 const { default: FilterSheetController } = await import('../assets/controllers/filter_sheet_controller.js');
 
 const errors = [];
-const application = Application.start(window.document.documentElement);
+const application = new Application(window.document.documentElement);
+await application.start();
 application.handleError = (error) => errors.push(error);
 application.register('filter-sheet', FilterSheetController);
 
 const { document } = window;
 const $ = (selector) => document.querySelector(selector);
-const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+const settle = () => clock.advance(20);
 const tap = (element) => {
     element.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }));
     element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));

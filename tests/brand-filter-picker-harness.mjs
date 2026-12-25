@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chosen, leftFirst } = JSON.parse(readFileSync(0, 'utf8'));
@@ -21,9 +22,12 @@ for (const name of ['document', 'navigator', 'HTMLElement', 'Element', 'Node', '
 globalThis.window = dom.window;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [dom.window]);
+
 const { Application } = await import('@hotwired/stimulus');
 const { default: BrandFilterController } = await import('../assets/controllers/marketplace_brand_filter_controller.js');
-const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+const pause = () => clock.advance(20);
 const box = dom.window.document.getElementById('box');
 const state = () => {
     const select = box.querySelector('select');
@@ -36,7 +40,8 @@ const state = () => {
     };
 };
 
-const application = Application.start(dom.window.document.documentElement);
+const application = new Application(dom.window.document.documentElement);
+await application.start();
 application.register('marketplace-brand-filter', BrandFilterController);
 await pause();
 if (chosen !== null) {

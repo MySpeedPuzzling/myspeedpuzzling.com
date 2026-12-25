@@ -5,6 +5,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -31,12 +32,16 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const { Application } = await import('@hotwired/stimulus');
-const application = Application.start(window.document.documentElement);
+const application = new Application(window.document.documentElement);
+await application.start();
 for (const [name, file] of [['show-more-recent-activity', 'show_more_recent_activity'], ['players-spotlight-more', 'players_spotlight_more'], ['insights-pairs', 'insights_pairs'], ['show-rest', 'show_rest']]) {
     application.register(name, (await import(`../assets/controllers/${file}_controller.js`)).default);
 }
-await new Promise((resolve) => { setTimeout(resolve, 20); });
+await clock.advance(20);
 
 const $ = (selector) => window.document.querySelector(selector);
 const tap = (list, detail) => {

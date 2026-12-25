@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\HasExistingConversation;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\MspRatingTimeline;
@@ -43,6 +44,12 @@ final class PlayerHeader
     public array $tabs = [];
 
     public bool $isOwnProfile = false;
+
+    /**
+     * The own profile while achievements wait to be revealed: "Reveal them" in the showcase is the page's coral button
+     * (AchievementsShowcase), so Share is a quiet white one until they are
+     */
+    public bool $hasQuietShare = false;
 
     /** A private profile this viewer may not see (PrivateProfileAccess decided it in GetPlayerProfile) */
     public bool $isHidden = false;
@@ -88,6 +95,7 @@ final class PlayerHeader
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HasExistingConversation $hasExistingConversation,
         readonly private XpFeatureGate $xpFeatureGate,
+        readonly private AchievementsToReveal $achievementsToReveal,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -108,6 +116,11 @@ final class PlayerHeader
         if ($this->compact) {
             return;
         }
+
+        $this->hasQuietShare = $this->isOwnProfile
+            && $this->currentTab === PlayerHeaderTab::Profile
+            && $player->activeMembership
+            && $this->achievementsToReveal->countFor($player) > 0;
 
         // A hidden private profile has nothing but its profile page
         if ($this->isHidden === false) {

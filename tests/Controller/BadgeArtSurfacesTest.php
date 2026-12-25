@@ -52,6 +52,24 @@ final class BadgeArtSurfacesTest extends WebTestCase
         self::assertStringContainsString('1 new achievement to reveal', $reveal->text());
         self::assertStringContainsString('Reveal it', $reveal->text());
         self::assertCount(0, $showcase->filter('img[src*="speed_500_pieces"]'));
+
+        // It is the page's coral button, so the header's Share is quiet
+        self::assertCount(1, $reveal->filter('.btn-primary'));
+        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-outline-primary[data-controller="share-link"]'));
+        self::assertCount(0, $crawler->filter('.player-head-actions .btn-primary'));
+    }
+
+    public function testShareIsTheCoralButtonWithNothingToReveal(): void
+    {
+        $browser = self::createClient();
+        $this->earn('streak', 3, revealed: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('.achievements-showcase-reveal'));
+        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-primary[data-controller="share-link"]'));
     }
 
     public function testAnotherViewerSeesNoRevealCallOut(): void

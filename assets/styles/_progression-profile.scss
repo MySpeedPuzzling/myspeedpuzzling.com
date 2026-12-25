@@ -426,6 +426,66 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
+// The skill tier and the MSP Rating (player_profile/_standing_card.html.twig): side by side from 768 px, like the two charts
+// under them; the rating alone takes the whole width
+.profile-standing-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    @media (min-width: 768px) {
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    }
+
+    > div {
+        display: grid;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    .card-body {
+        padding: .75rem 1rem 1rem;
+    }
+
+    .part-head {
+        margin-bottom: .25rem;
+    }
+
+    // One number under the card's own name, no lines to keep away from
+    .numbers__grid > div {
+        display: flex;
+        padding-block: .125rem .375rem;
+    }
+}
+
+// The number with its words, the tier's badge beside it - under it where both do not fit
+.standing-tier {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    align-items: center;
+    margin-bottom: .5rem;
+
+    .numbers {
+        flex: 1 1 11rem;
+    }
+}
+
+.standing-words {
+    margin: 0 0 .25rem;
+    color: $text-soft;
+    font-size: .9375rem;
+}
+
+.standing-next {
+    display: flex;
+    gap: .25rem;
+    align-items: center;
+    margin-top: .5rem;
+    color: $text-soft;
+}
+
 // "How it works" next to the skill tier and MSP Rating cards: a 44 px target that does not make the card's title row
 // taller
 .progress-help-link {

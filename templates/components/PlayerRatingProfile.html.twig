@@ -1,69 +1,40 @@
+{% set help = path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) ~ '#msp-rating' %}
+{% set title = 'puzzle_intelligence.elo.qualification_title'|trans %}
+{% set ladder_link %}<a href="{{ path('msp_rating_ladder') }}" class="text-decoration-none"><small>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }} <i class="bi bi-arrow-right"></i></small></a>{% endset %}
 <div {{ attributes }}>
     {% if ratings is not empty %}
-        {# Ranked — card banner matching rating ladder style #}
-        {% for pc, data in ratings %}
-            <div class="card flex-shrink-0 flex-grow-0 d-flex h-100">
-                <div class="card-body py-2 px-3 d-flex flex-column">
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <div class="d-flex align-items-center gap-2">
-                            {{ own_icon('place', 'line', 'bi fs-5 text-primary flex-shrink-0') }}
-                            <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
-                        </div>
-                        <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
-                    </div>
-                    <div class="mt-auto">
-                    <small class="text-muted" style="font-size: 0.7rem;">{{ 'puzzle_intelligence.elo.ranked_out_of'|trans({'%total%': data.total}) }}</small>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="h5 mb-0 fw-bold" style="font-family: monospace;">#{{ data.rank }}</span>
-                        <span class="text-muted">&middot;</span>
-                        <span class="fw-bold" style="font-family: monospace;">{{ (data.elo_rating * 1000)|round }}</span>
-                    </div>
-                    <a href="{{ path('msp_rating_ladder') }}" class="text-decoration-none"><small>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }} <i class="bi bi-arrow-right"></i></small></a>
-                    </div>
-                </div>
-            </div>
+        {% for data in ratings %}
+            {% set body %}
+                {{ include('_numbers.html.twig', {items: [
+                    {icon: 'place', label: 'puzzle_intelligence.elo.ranked_out_of'|trans({'%total%': data.total}), value: '#' ~ data.rank ~ ' · ' ~ (data.elo_rating * 1000)|round},
+                ], big: true, bare: true}, with_context = false) }}
+                {{ ladder_link }}
+            {% endset %}
+            {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body}, with_context = false) }}
         {% endfor %}
     {% elseif isOwnProfile and ratingProgress is not null %}
-        {# Not yet qualified — qualification banner matching rating ladder style #}
+        {# Not on the ladder yet: how far they are #}
         {% set fa_done = ratingProgress.first_attempts >= minFirstAttempts %}
         {% set ts_done = ratingProgress.total_solves >= minTotalSolves %}
-        <div class="card flex-shrink-0 h-100" style="min-width: min(300px, 100%);">
-            <div class="card-body py-2 px-3">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                    <div class="d-flex align-items-center gap-2">
-                        {{ own_icon('place', 'line', 'bi fs-5 text-primary flex-shrink-0') }}
-                        <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
-                    </div>
-                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
-                </div>
-                {% set fa_name %}<i class="bi bi-{{ fa_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_first_attempts'|trans }}{% endset %}
-                {{ include('_progress.html.twig', {name: fa_name, number: ratingProgress.first_attempts ~ ' / ' ~ minFirstAttempts, percent: ratingProgress.first_attempts / minFirstAttempts * 100, you: true, class: 'fs-sm ' ~ (ratingProgress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-2')}, with_context = false) }}
-                {% if ratingProgress.first_attempts_not_counted_yet > 0 %}
-                    <small class="d-block text-muted mb-2" title="{{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}" data-testid="rating-progress-not-counted-yet">
-                        {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': ratingProgress.first_attempts_not_counted_yet}) }}
-                        <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" rel="nofollow" class="text-muted" aria-label="{{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}">{{ own_icon('info', 'line', 'bi') }}</a>
-                    </small>
-                {% endif %}
-                {% set ts_name %}<i class="bi bi-{{ ts_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_total_solves'|trans }}{% endset %}
-                {{ include('_progress.html.twig', {name: ts_name, number: ratingProgress.total_solves ~ ' / ' ~ minTotalSolves, percent: ratingProgress.total_solves / minTotalSolves * 100, you: true, class: 'fs-sm mb-1'}, with_context = false) }}
-                <a href="{{ path('msp_rating_ladder') }}" class="text-decoration-none mt-1"><small>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }} <i class="bi bi-arrow-right"></i></small></a>
-            </div>
-        </div>
-    {% else %}
-        <div class="card flex-shrink-0 flex-grow-0 h-100">
-            <div class="card-body py-2 px-3 d-flex flex-column">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                    <div class="d-flex align-items-center gap-2">
-                        {{ own_icon('place', 'line', 'bi fs-5 text-muted flex-shrink-0') }}
-                        <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
-                    </div>
-                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
-                </div>
-                <small class="text-muted mt-auto">
-                    {{ 'puzzle_intelligence.elo.not_ranked_yet'|trans }}
+        {% set body %}
+            {% set fa_name %}<i class="bi bi-{{ fa_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_first_attempts'|trans }}{% endset %}
+            {{ include('_progress.html.twig', {name: fa_name, number: ratingProgress.first_attempts ~ ' / ' ~ minFirstAttempts, percent: ratingProgress.first_attempts / minFirstAttempts * 100, you: true, class: 'fs-sm ' ~ (ratingProgress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-2')}, with_context = false) }}
+            {% if ratingProgress.first_attempts_not_counted_yet > 0 %}
+                <small class="d-block text-muted mb-2" title="{{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}" data-testid="rating-progress-not-counted-yet">
+                    {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': ratingProgress.first_attempts_not_counted_yet}) }}
+                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" rel="nofollow" class="text-muted" aria-label="{{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}">{{ own_icon('info', 'line', 'bi') }}</a>
                 </small>
-                <a href="{{ path('msp_rating_ladder') }}" class="text-decoration-none"><small>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }} <i class="bi bi-arrow-right"></i></small></a>
-            </div>
-        </div>
+            {% endif %}
+            {% set ts_name %}<i class="bi bi-{{ ts_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_total_solves'|trans }}{% endset %}
+            {{ include('_progress.html.twig', {name: ts_name, number: ratingProgress.total_solves ~ ' / ' ~ minTotalSolves, percent: ratingProgress.total_solves / minTotalSolves * 100, you: true, class: 'fs-sm mb-2'}, with_context = false) }}
+            {{ ladder_link }}
+        {% endset %}
+        {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body}, with_context = false) }}
+    {% else %}
+        {% set body %}
+            <p class="standing-words">{{ 'puzzle_intelligence.elo.not_ranked_yet'|trans }}</p>
+            {{ ladder_link }}
+        {% endset %}
+        {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body}, with_context = false) }}
     {% endif %}
 </div>

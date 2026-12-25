@@ -40,7 +40,7 @@ One meaning, one icon ([icons.md](icons.md)); `_numbers.html.twig` has the list.
 | `cal` | days |
 | `streak` | a streak |
 | `best` | your best time, on your own line |
-| `place` | the fastest time |
+| `place` | the fastest time; the place on the MSP Rating ladder (the profile's card) |
 | `stat-med`, `stat-avg` | median and average: the statistics' own signs (`public/stat-icons-sprite.svg`), used for them everywhere |
 | `team` | puzzlers: how many people |
 

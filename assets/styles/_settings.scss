@@ -694,8 +694,9 @@ form.ns-row-action {
 // Save: at the end of the form, and at the bottom of the screen while something is not saved
 .set-save {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .75rem;
+    gap: .5rem .75rem;
     margin: 1.5rem 0 0;
 
     .btn-primary {
@@ -720,10 +721,21 @@ html.native-keyboard-up .set-save.is-stuck {
     position: static;
 }
 
+// Beside the buttons as long as there is room, else on a line of its own - then the buttons share the next one
 .set-save-state {
-    flex: 1 1 auto;
+    flex: 1000 1 5rem;
     font-size: .875rem;
     color: $gray-700;
+}
+
+.set-save-buttons {
+    display: flex;
+    flex: 1 0 auto;
+    gap: .75rem;
+
+    .btn {
+        flex: 1 1 auto;
+    }
 }
 
 .set-preview {

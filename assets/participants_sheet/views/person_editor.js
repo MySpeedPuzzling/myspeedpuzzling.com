@@ -1359,7 +1359,9 @@ export class PersonEditor {
 
         this.search.results = found;
         this.search.active = found.length > 0 ? 0 : -1;
-        hint.textContent = found.length === 0 ? this.t('people_profile_none') : this.sayCount('editor_results', found.length);
+        // Arrows and Enter only where there are such keys
+        const words = window.matchMedia('(pointer: coarse)').matches ? 'editor_results_touch' : 'editor_results';
+        hint.textContent = found.length === 0 ? this.t('people_profile_none') : this.sayCount(words, found.length);
         this.renderResults();
     }
 

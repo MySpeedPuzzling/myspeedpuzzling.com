@@ -223,6 +223,9 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
 
         // Undo, from the pairing's own card
         $crawler = $this->browser->request('GET', '/en/unlisted-puzzles/' . $unlistedId);
+        $asks = $crawler->filter('[data-testid="unlisted-pairing"] form[data-turbo-confirm]');
+        self::assertSame('Undo this pairing? What it added goes away: 2 results and 1 puzzle in your collection or wish list. The puzzle and its results are unlisted again. A result you changed since is kept.', $asks->attr('data-turbo-confirm'));
+        self::assertSame(['Undo', 'destructive'], [$asks->attr('data-native-confirm-button'), $asks->attr('data-native-confirm-style')], 'the button names the choice, Cancel has the focus');
         $this->browser->submit($crawler->filter('[data-testid="unlisted-pairing-undo"]')->form());
         self::assertResponseRedirects('/en/unlisted-puzzles/' . $unlistedId);
         $this->workPairing($pairingId);

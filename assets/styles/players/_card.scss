@@ -144,6 +144,12 @@
 
     .players-card-head { margin-bottom: 0; }
 
+    // As large as the face that comes: the shared shape is smaller (_loading.scss)
+    .players-card-avatar {
+        width: 52px;
+        height: 52px;
+    }
+
     > .ls-words { flex: 1; }
 
     > .players-card-close:not(.visually-hidden) {

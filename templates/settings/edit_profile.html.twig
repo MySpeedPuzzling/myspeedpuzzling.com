@@ -99,8 +99,10 @@
 
                 <div class="set-save" data-profile-form-target="bar">
                     <span class="set-save-state" role="status" data-profile-form-target="state" data-text="{{ 'settings.profile.not_saved'|trans }}"></span>
-                    <button type="button" class="btn btn-outline-secondary" data-profile-form-target="discard" data-action="profile-form#discard" hidden>{{ 'settings.profile.discard'|trans }}</button>
-                    <button type="submit" class="btn btn-primary" data-testid="edit-profile-save">{{ 'forms.save'|trans }}</button>
+                    <div class="set-save-buttons">
+                        <button type="button" class="btn btn-delete" data-profile-form-target="discard" data-action="profile-form#discard" hidden>{{ 'settings.profile.discard'|trans }}</button>
+                        <button type="submit" class="btn btn-primary" data-testid="edit-profile-save">{{ 'forms.save'|trans }}</button>
+                    </div>
                 </div>
             {{ form_end(form) }}
         </div>
@@ -127,6 +129,7 @@
             title: 'settings.profile.leave_title'|trans,
             texts: ['settings.profile.leave_text'|trans],
             no: 'settings.profile.discard'|trans,
+            no_danger: true,
             yes: 'settings.profile.keep_editing'|trans,
         }, with_context = false) }}
     </div>

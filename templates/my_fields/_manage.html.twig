@@ -49,14 +49,14 @@
                             <form action="{{ path('my_fields_move', {fieldId: field.fieldId}) }}" method="post">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
                                 <input type="hidden" name="direction" value="up">
-                                <button type="submit" class="btn btn-outline-secondary p-0" style="width: 44px; height: 44px;" title="{{ 'my_fields.move_up'|trans }}" aria-label="{{ 'my_fields.move_up'|trans }}"{{ loop.first ? ' disabled' }}>
+                                <button type="submit" class="btn btn-outline-secondary btn-icon" title="{{ 'my_fields.move_up'|trans }}" aria-label="{{ 'my_fields.move_up'|trans }}"{{ loop.first ? ' disabled' }}>
                                     <i class="bi bi-arrow-up"></i>
                                 </button>
                             </form>
                             <form action="{{ path('my_fields_move', {fieldId: field.fieldId}) }}" method="post">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
                                 <input type="hidden" name="direction" value="down">
-                                <button type="submit" class="btn btn-outline-secondary p-0" style="width: 44px; height: 44px;" title="{{ 'my_fields.move_down'|trans }}" aria-label="{{ 'my_fields.move_down'|trans }}"{{ loop.last ? ' disabled' }}>
+                                <button type="submit" class="btn btn-outline-secondary btn-icon" title="{{ 'my_fields.move_down'|trans }}" aria-label="{{ 'my_fields.move_down'|trans }}"{{ loop.last ? ' disabled' }}>
                                     <i class="bi bi-arrow-down"></i>
                                 </button>
                             </form>

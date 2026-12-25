@@ -3,7 +3,7 @@
     can say what changes - a Bootstrap modal, the Android app's Back closes it first (native_overlay_controller.js).
     `no` / `yes` name what happens; without `no` there is Cancel, which only closes the window.
 
-    Variables: title, texts (list), yes, no (default Cancel), controller (default settings-ask)
+    Variables: title, texts (list), yes, no (default Cancel), no_danger (true = something is gone after `no`), controller (default settings-ask)
 #}
 {% set controller = controller|default('settings-ask') %}
 <div class="modal fade" tabindex="-1" role="alertdialog" aria-labelledby="{{ controller }}-title" aria-describedby="{{ controller }}-text" data-{{ controller }}-target="dialog" data-testid="settings-ask">
@@ -16,7 +16,7 @@
                 texts: texts,
                 yes: {words: yes, attributes: {'data-action': controller ~ '#yes'}},
                 no: no|default(null) is null ? {} : false,
-                other: no|default(null) is null ? null : {words: no, attributes: {'data-action': controller ~ '#no'}},
+                other: no|default(null) is null ? null : {words: no, danger: no_danger|default(false), attributes: {'data-action': controller ~ '#no'}},
             }, with_context = false) }}
         </div>
     </div>

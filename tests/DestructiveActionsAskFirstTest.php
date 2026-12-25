@@ -27,6 +27,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
         'collection_remove' => 'the collection item with its comment, copies, field values and copy photos',
         'sellswap_remove' => 'the listing with its price, condition and photos; open requests are closed',
         'unlisted_puzzle_remove' => 'the unlisted puzzle with its results; reading the same file again does not bring it back',
+        'unlisted_pairing_undo' => 'the results and puzzles the pairing added; it is never suggested again',
         'copy_photos_remove' => 'the photo of a copy',
         'event_photo_delete' => "an event's photo, official or from the community",
         'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',

@@ -211,8 +211,8 @@
                             <div class="result-form-puzzle-words">
                                 <div class="fw-medium">{{ active_puzzle.puzzleName }}</div>
                                 <div class="form-text facts-line">
-                                    <span>{{ active_puzzle.manufacturerName }}</span>
-                                    <span><span class="facts-dot">·</span>{{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                                    <span>{{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                                    <span><span class="facts-dot">·</span>{{ active_puzzle.manufacturerName }}</span>
                                     {% for code in puzzle_brand_codes(active_puzzle.puzzleIdentificationNumber) %}
                                         <span><span class="facts-dot">·</span>{{ code }}</span>
                                     {% endfor %}

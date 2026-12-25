@@ -47,6 +47,7 @@ final class AccountRecentActivityControllerTest extends WebTestCase
         self::assertCount(2, $rows);
         self::assertCount(2, $crawler->filter('.small-table > tbody > tr'));
         self::assertStringContainsString('Chrome on Windows', $rows->first()->filter('.happened-more')->first()->text());
+        self::assertCount(2, $crawler->filter('.small-table code.text-nowrap'), 'An IPv4 address never breaks before its last digit');
     }
 
     public function testEmptyStateRenders(): void

@@ -168,16 +168,23 @@
                         {% set entry = item.entry %}
                         {% set names = entry.names|join(' & ') %}
                         <li class="mng-row mng-row--editable" data-league-unlinked-entry="{{ entry.entryRef }}">
-                            <label class="mng-check mng-row-main">
-                                <input type="checkbox" class="form-check-input" form="from-entries" name="entries[{{ entry.entryRef }}][add]" value="1"{{ entry.names is empty ? ' disabled' }}>
-                                <span><span class="mng-row-title">{{ names ?: 'league_link.unlinked.nameless'|trans }}</span>
-                                    <span class="mng-facts mng-facts--small">
-                                        {%- if week_labels[entry.weekId] is defined %}<span>{{ week_labels[entry.weekId] }}</span>{% endif -%}
-                                        {%- if round_labels[entry.roundId] is defined %}<span>{{ round_labels[entry.roundId] }}</span>{% endif -%}
-                                        {%- if entry.suggestions is not empty %}<span>{{ 'league_link.unlinked.suggestions'|trans }} {{ entry.suggestions|map(id => league.teams[id].name ?? '')|join(', ') }}</span>{% endif -%}
-                                    </span>
-                                </span>
-                            </label>
+                            {% embed 'form/_choice.html.twig' with {
+                                id: 'left-' ~ loop.index ~ '-add',
+                                name: 'entries[' ~ entry.entryRef ~ '][add]',
+                                disabled: entry.names is empty,
+                                input_attributes: {form: 'from-entries'},
+                                class: 'mng-row-tick',
+                                words: names ?: 'league_link.unlinked.nameless'|trans,
+                                facts: [
+                                    week_labels[entry.weekId] ?? null,
+                                    round_labels[entry.roundId] ?? null,
+                                    entry.suggestions is not empty ? 'league_link.unlinked.suggestions'|trans ~ ' ' ~ entry.suggestions|map(id => league.teams[id].name ?? '')|join(', ') : null,
+                                ]|filter(fact => fact is not null),
+                            } only %}
+                                {% block more %}
+                                    <span class="mng-facts mng-facts--small">{% for fact in facts %}<span>{{ fact }}</span>{% endfor %}</span>
+                                {% endblock %}
+                            {% endembed %}
                             <input type="hidden" form="from-entries" name="entries[{{ entry.entryRef }}][name]" value="{{ names }}">
                             {% if league.divisions is not empty %}
                                 <select class="form-select mng-row-select" form="from-entries" name="entries[{{ entry.entryRef }}][divisionId]" aria-label="{{ 'league_manage.weeks.division'|trans }}: {{ names }}">

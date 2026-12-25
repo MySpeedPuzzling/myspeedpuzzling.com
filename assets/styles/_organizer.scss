@@ -3095,25 +3095,35 @@ html:has(.has-bar) {
     }
 }
 
-// A tick that takes the row along: its words are the label
+// The shared tick (form/_choice.html.twig) at the start of a row: the row's name and facts are its words, and the line
+// reaches up and down into the room of the row, below it no further than the row's gap: a select may stand there
 .mng-row-tick {
-    display: flex;
     flex: 1 1 14rem;
-    gap: .75rem;
-    align-items: flex-start;
     min-width: 0;
-    cursor: pointer;
+    margin: -.625rem 0 -.5rem;
 
-    > .form-check-input {
-        flex: none;
-        margin: .1875rem 0 0;
+    .form-check-label {
+        color: $mng-ink;
+        font-weight: 500;
     }
-}
 
-.mng-row-check {
-    flex: none;
-    align-self: flex-start;
-    margin: .25rem 0 0;
+    // The facts are cut at the left (`clip-path`), so they would lie over the line's tap area
+    .mng-facts {
+        pointer-events: none;
+
+        a {
+            pointer-events: auto;
+        }
+    }
+
+    // The status beside the name
+    .form-check-label > .label-pill {
+        margin-left: .25rem;
+    }
+
+    &.field-choice--android {
+        margin-top: -.75rem;
+    }
 }
 
 // Two or three short selects side by side, each with its name above
@@ -3186,6 +3196,8 @@ html:has(.has-bar) {
 // Choices whose option words are long and must be read whole ("All divisions (shared night)", "A new week of its own"):
 // each select as wide as its longest option on wider screens, its name above it and the full width on phones
 .mng-row-choices--fit {
+    align-items: flex-start; // one of the selects has a sentence below it
+
     @include media-breakpoint-up(md) {
         .form-select {
             width: auto;
@@ -3294,7 +3306,7 @@ html:has(.has-bar) {
 }
 
 // At hand while something is ticked, however long the list is - above the save bar when that stands there too
-.mng-card--list:has(.mng-row-check:checked) > .mng-bulk {
+.mng-card--list:has(.mng-row-tick > :checked) > .mng-bulk {
     position: sticky;
     z-index: 5;
     bottom: 0;

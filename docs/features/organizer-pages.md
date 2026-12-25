@@ -75,9 +75,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
-| `mng-row-tick` | a row whose words tick it (nights to add); `mng-row-check` = a small tick beside a row that has its own "Edit" |
+| `mng-row-tick` as the class of `form/_choice.html.twig` | a row whose name and facts tick it (nights to add, a roster's teams); its "Edit" or its selects stand beside the line |
 | `mng-row-choices` | two or three short selects of a row, each `<label>` with its `form-label`; on a phone one line each |
-| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-check`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
+| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-tick`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
 | `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
 | `mng-form-end` | the end of a page's one form: its button and a line about what comes next |

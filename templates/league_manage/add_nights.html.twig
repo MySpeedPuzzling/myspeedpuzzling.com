@@ -27,8 +27,8 @@
         {% else %}
             {# "Make-up" needs a chosen week - with "Choose for me" the placement decides (puzzle-first) #}
             <style>
-                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .field-choice,
-                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ new_week }}"]:checked) .field-choice,
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .mng-row-choices .field-choice,
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ new_week }}"]:checked) .mng-row-choices .field-choice,
                 [data-league-add-night]:has(select[name$="[weekId]"] option:not([value="{{ automatic }}"]):checked) [data-league-add-night-placement],
                 [data-league-add-night]:has(input[name$="[add]"]:not(:checked)) .mng-row-choices { display: none; }
             </style>
@@ -42,13 +42,19 @@
                             {% set chosen = choices[round.roundId] %}
                             {% set division_missing = error and chosen.add and chosen.divisionId == '' %}
                             <li class="mng-row" data-league-add-night="{{ round.roundId }}">
-                                <label class="mng-row-tick">
-                                    <input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1"{{ chosen.add ? ' checked' }}>
-                                    <span><span class="mng-row-title">{{ round.dayKnown ? round.localDay|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd') }}</span>
+                                {% embed 'form/_choice.html.twig' with {
+                                    id: id,
+                                    name: name ~ '[add]',
+                                    checked: chosen.add,
+                                    class: 'mng-row-tick',
+                                    words: round.dayKnown ? round.localDay|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'),
+                                    round: round,
+                                } only %}
+                                    {% block more %}
                                         <span class="mng-row-sub">{{ round.roundName }}</span>
                                         {% if round.puzzles is not empty %}<span class="mng-row-sub" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</span>{% endif %}
-                                    </span>
-                                </label>
+                                    {% endblock %}
+                                {% endembed %}
                                 <div class="mng-row-choices mng-row-choices--fit">
                                     {% if divisions is not empty %}
                                         <div class="field">
@@ -63,17 +69,18 @@
                                     {% set placed = chosen.weekId == automatic ? placements[round.roundId] ?? null : null %}
                                     <div class="field">
                                         {{ include('form/_label.html.twig', {words: 'league_manage.add_nights.week'|league_trans, for: id ~ '-weekId'}, with_context: false) }}
-                                        <select class="form-select" id="{{ id }}-weekId" name="{{ name }}[weekId]"{% if placed %} aria-describedby="{{ id }}-placement"{% endif %}>
+                                        <select class="form-select" id="{{ id }}-weekId" name="{{ name }}[weekId]">
                                             <option value="{{ automatic }}">{{ 'league_manage.add_nights.week_automatic'|trans }}</option>
                                             <option value="{{ new_week }}"{{ chosen.weekId == new_week ? ' selected' }}>{{ 'league_manage.add_nights.week_new'|league_trans }}</option>
                                             {% for week in weeks %}<option value="{{ week.id.toString }}"{{ chosen.weekId == week.id.toString ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|events_date('MMMd') }}){% endif %}</option>{% endfor %}
                                         </select>
+                                        {# Not the select's description: it is only true, and only shown, while "Choose for me" is chosen #}
                                         {% if placed %}
                                             {% set week_label = placed.name ?: 'league_manage.week_label'|league_trans({'%n%': placed.position}) %}
                                             {% set placement = placed.makeUp ? 'league_manage.add_nights.placed_make_up'|league_trans({'%week%': week_label})
                                                 : (placed.newWeek ? 'league_manage.add_nights.placed_new_week'|league_trans({'%week%': week_label, '%day%': placed.startsOn|events_date('MMMd')})
                                                 : 'league_manage.add_nights.placed_week'|trans({'%week%': week_label})) %}
-                                            {{ include('form/_help.html.twig', {words: placement, id: id ~ '-placement', attributes: {'data-league-add-night-placement': ''}}, with_context: false) }}
+                                            {{ include('form/_help.html.twig', {words: placement, attributes: {'data-league-add-night-placement': ''}}, with_context: false) }}
                                         {% endif %}
                                     </div>
                                     {{ include('form/_choice.html.twig', {id: id ~ '-makeUp', name: name ~ '[makeUp]', checked: chosen.makeUp, words: 'league_manage.weeks.make_up'|trans}, with_context: false) }}

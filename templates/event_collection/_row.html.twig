@@ -1,9 +1,18 @@
 {# A puzzle of the adding page. Variables: collection_id, puzzle_id, puzzle_name, brand, pieces, image, image_ratio, position, entry_id, search #}
 <li class="ec-row">
-    <span class="ec-row-image">{{ lazy_puzzle_image(image, 'puzzle_small', '', position, 56, 'rounded', 56, image_ratio) }}</span>
-    <span class="ec-row-text">
-        <span class="ec-card-name" id="event-puzzle-name-{{ puzzle_id|lower }}">{{ puzzle_name }}</span>
-        <span class="ec-card-facts facts-line facts-line--auto"><span><span class="lb-pcs-long">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</span><span class="lb-pcs-short">{{ 'pieces_count_short'|trans({'%count%': pieces})|raw }}</span></span>{% if brand %} <span>{{ brand }}</span>{% endif %}</span>
-    </span>
+    {% set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset %}
+    <div class="puzzle-rows-compact puzzle-rows-compact-whole ec-puzzle">
+        {{ include('puzzle/_row_compact.html.twig', {
+            puzzle_id: puzzle_id,
+            link: false,
+            name: puzzle_name,
+            name_id: 'event-puzzle-name-' ~ puzzle_id|lower,
+            image: image,
+            ratio: image_ratio,
+            brand: brand,
+            meta: [count, brand],
+            position: position,
+        }, with_context = false) }}
+    </div>
     {{ include('event_collection/_row_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id|lower, entry_id: entry_id, search: search}, with_context: false) }}
 </li>

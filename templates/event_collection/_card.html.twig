@@ -7,12 +7,8 @@
 {% set full_name = (puzzle.manufacturerName is not null ? puzzle.manufacturerName ~ ' ' : '') ~ puzzle.puzzleName %}
 {% set offer = puzzle.bringers|filter(bringer => bringer.listingType is not null and bringer.listingEventId is not null)|first %}
 <li class="ec-card" data-event-puzzle="{{ puzzle.puzzleId }}">
-    <a class="ec-card-image" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-        {{- lazy_puzzle_image(puzzle.image, 'puzzle_small', '', position, 72, 'rounded', 72, puzzle.imageRatio) -}}
-    </a>
-    <div class="ec-card-body">
-        <a class="ec-card-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
-        <p class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</p>
+    {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+    {% set who_brings %}
         {{ include('event_collection/_bringers.html.twig', {bringers: puzzle.bringers, max: max_bringers|default(null)}, with_context: false) }}
         {% if offer %}
             {{ include('_label.html.twig', {
@@ -22,6 +18,18 @@
                 class: 'ec-offer',
             }, with_context = false) }}
         {% endif %}
+    {% endset %}
+    <div class="puzzle-rows-compact puzzle-rows-compact-whole ec-puzzle">
+        {{ include('puzzle/_row_compact.html.twig', {
+            puzzle_id: puzzle.puzzleId,
+            name: puzzle.puzzleName,
+            image: puzzle.image,
+            ratio: puzzle.imageRatio,
+            brand: puzzle.manufacturerName,
+            meta: [count, puzzle.manufacturerName],
+            under_facts: who_brings,
+            position: position,
+        }, with_context = false) }}
     </div>
     {% if menu|default(false) and collection.viewerId is not null %}
         {% set single = puzzle.bringers|length == 1 %}

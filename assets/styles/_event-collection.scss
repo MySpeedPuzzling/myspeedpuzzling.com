@@ -60,50 +60,23 @@
     @include white-card;
 }
 
-.ec-card-image {
-    display: flex;
-    flex: 0 0 72px;
-    align-items: flex-start;
-    justify-content: center;
-}
-
-.ec-card-body {
-    flex: 1 1 auto;
+// The puzzle of a card and of a line to add, the shared compact row. Who brings it and its offer stay above the link over the row
+.ec-puzzle {
+    flex: 1 1 0;
     min-width: 0;
 }
 
-.ec-card-name {
-    display: block;
-    color: $ev-ink;
-    font-size: .9375rem;
-    font-weight: 600;
-    line-height: 1.3;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-
-a.ec-card-name:hover {
-    color: $primary;
-}
-
-.ec-card-facts:not(.facts-line) {
-    display: block;
-}
-
-.ec-card-facts,
 .ec-bringers {
-    margin-block: .125rem 0;
-    color: $ev-muted;
-    font-size: .8125rem;
-    line-height: 1.4;
-}
-
-.ec-bringers {
+    position: relative;
+    z-index: 2;
     display: flex;
     gap: .375rem;
-    margin-top: .25rem;
+    margin-block: .25rem 0;
     color: $ev-ink-2;
+    font-size: .8125rem;
+    line-height: 1.4;
     overflow-wrap: anywhere;
+    pointer-events: none;
 
     > .bi {
         flex: none;
@@ -115,11 +88,14 @@ a.ec-card-name:hover {
         text-decoration: underline;
         text-decoration-color: $ev-line;
         text-underline-offset: .15em;
+        pointer-events: auto;
     }
 }
 
 // "For sale here", a label that leads to the offer: far enough from the name above it for the 44px both are tapped in
 .ec-offer {
+    position: relative;
+    z-index: 2;
     display: flex;
     width: fit-content;
     margin-block: .875rem .25rem;
@@ -242,12 +218,6 @@ a.ec-card-name:hover {
     + .ec-row {
         border-top: 1px solid $ev-line;
     }
-}
-
-.ec-row-image {
-    display: flex;
-    flex: 0 0 56px;
-    justify-content: center;
 }
 
 .ec-row-text {

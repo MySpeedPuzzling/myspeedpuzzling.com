@@ -43,6 +43,9 @@ the apps have their own Back (`web-back`).
   from 1.2.1 (`leave-guard`, `docs/features/mobile-apps/native-chrome.md` "Back over unsaved text").
 - **The photo** has its own step and its own Save: a chosen photo opens "Position your photo" (`profile_photo_controller.js`,
   geometry in `assets/photo_position.js`): round frame, drag, pinch / wheel / slider up to 4x, quarter turns, arrow keys.
+  It is a window like the others (the Window Rule: × in the head, Save and Cancel in the foot); only a tap beside it does
+  not close it. A finger on the photo moves the photo, never the window, so everything has to fit: the photo gets smaller in
+  a low window, and beside a phone held sideways the words and tools stand next to it.
   "Save photo" sends the cut-out square (at most 800 px) to `change_player_avatar` → `ChangePlayerAvatar`, always stored as a
   JPEG without metadata; "Photo saved" stands beside it. It never touches the form: unsaved text stays, the choice is no
   change of the page. A photo the browser cannot show (a HEIC outside Safari) is sent whole after the window says so.

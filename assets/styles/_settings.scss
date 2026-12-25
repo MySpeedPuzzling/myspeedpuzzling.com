@@ -344,38 +344,6 @@ form.ns-row-action {
     font-weight: $font-weight-medium;
 }
 
-// --- A question before something happens (settings/_ask.html.twig) -----------------------------------------------------
-.settings-ask {
-    .modal-body {
-        padding: 1.375rem 1.25rem 1.5rem;
-    }
-
-    p {
-        margin-bottom: .625rem;
-        color: $gray-700;
-    }
-}
-
-.settings-ask-title {
-    margin-bottom: .5rem;
-    font-size: 1.25rem;
-    font-weight: $font-weight-semibold;
-}
-
-.settings-ask-buttons {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    gap: .625rem;
-    margin-top: 1.125rem;
-
-    .btn {
-        padding-right: .875rem;
-        padding-left: .875rem;
-        white-space: normal;
-    }
-}
-
 // --- "Position your photo" (settings/_photo_position.html.twig) --------------------------------------------------------
 .set-photo-said {
     margin: 0;
@@ -396,17 +364,27 @@ form.ns-row-action {
     }
 }
 
-.set-position {
-    .settings-ask-title,
-    p {
-        text-align: center;
+.set-position-hint {
+    margin-bottom: .75rem;
+}
+
+// In the hint's place, so the photo stays where it is
+.set-position-error:not([hidden]) {
+    display: block;
+    margin: 0 0 .75rem;
+
+    + .set-position-hint {
+        display: none;
     }
 }
 
+// The photo takes what the window's head, words, tools and buttons leave (100cqh = the window's room, _window.scss
+// `low-window`): a finger on it moves the photo, so nobody could scroll down to buttons out of view
 .set-position-stage {
     position: relative;
     width: 100%;
     max-width: 19.5rem;
+    max-width: min(19.5rem, max(8rem, 100cqh - 21.5rem));
     aspect-ratio: 1;
     margin: 0 auto;
     overflow: hidden;
@@ -481,9 +459,38 @@ form.ns-row-action {
     }
 }
 
-.settings-ask p.set-position-error {
-    margin: .75rem 0 0;
-    color: $danger;
+// A phone held sideways: the photo on the left, the words and tools beside it
+@container low-window (max-height: 26rem) and (min-width: 28rem) {
+    .set-position .modal-body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 1.25rem;
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+    }
+
+    .set-position-error:not([hidden]),
+    .set-position-hint {
+        grid-column: 2;
+        margin: 0;
+    }
+
+    .set-position-stage {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+        width: max(6rem, 100cqh - 10rem);
+        max-width: none;
+        margin: 0;
+    }
+
+    .set-position-tools {
+        grid-column: 2;
+        align-self: end;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
 }
 
 // --- Text blocks: For developers, Delete account ------------------------------------------------------------------------
@@ -1015,8 +1022,7 @@ html.native-keyboard-up .set-save.is-stuck {
     }
 
     .ns-btn,
-    .set-save .btn,
-    .settings-ask .btn {
+    .set-save .btn {
         border-radius: 1.5rem;
     }
 

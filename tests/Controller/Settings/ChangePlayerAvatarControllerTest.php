@@ -26,7 +26,9 @@ final class ChangePlayerAvatarControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/edit-profile');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="photo-position"] [data-testid="photo-save"]');
+        // Save and Cancel stay in view under the photo, the × and Cancel both close
+        self::assertSelectorExists('[data-testid="photo-position"] .modal-dialog-scrollable .modal-footer [data-testid="photo-save"][type="button"]');
+        self::assertSelectorCount(2, '[data-testid="photo-position"] [data-bs-dismiss="modal"][data-profile-photo-target="cancel"]');
         $page = $crawler->filter('[data-controller~="profile-photo"]');
         $before = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
         [$name, $city, $bio] = [$before->name, $before->city, $before->bio];

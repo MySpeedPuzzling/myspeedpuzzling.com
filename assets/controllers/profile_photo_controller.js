@@ -311,7 +311,8 @@ export default class extends Controller {
     busy(saving) {
         this.saving = saving;
         this.saveTarget.disabled = saving;
-        this.cancelTarget.disabled = saving;
+        // Cancel and the × of the head
+        this.cancelTargets.forEach((button) => { button.disabled = saving; });
         this.saveTarget.classList.toggle('is-busy', saving);
         this.saveTarget.setAttribute('aria-busy', String(saving));
     }

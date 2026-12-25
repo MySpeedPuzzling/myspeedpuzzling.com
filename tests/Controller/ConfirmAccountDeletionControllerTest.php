@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\EventSubscriber\SignedOutMarkSubscriber;
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\DBAL\DriverManager;
@@ -224,6 +225,8 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         // a session that points at an account that no longer exists
         $browser->request('GET', '/en/edit-profile');
         self::assertResponseStatusCodeSame(302);
+        // Back never shows the deleted player's pages out of the browser's cache (SignedOutBackTest)
+        self::assertNotNull($browser->getCookieJar()->get(SignedOutMarkSubscriber::COOKIE_NAME));
     }
 
     /**
@@ -293,6 +296,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/edit-profile');
         self::assertResponseIsSuccessful();
+        self::assertNull($browser->getCookieJar()->get(SignedOutMarkSubscriber::COOKIE_NAME));
     }
 
     public function testAnExpiredLinkSaysSoAndDeletesNothing(): void

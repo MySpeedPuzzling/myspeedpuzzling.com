@@ -26792,7 +26792,7 @@ online_broadcast:
         set_link_out: "Gespeichert: Die öffentliche Übertragungsseite verlinkt diesen Stream auf YouTube."
         check_private: "Gespeichert, aber laut YouTube ist dieses Video privat: Niemand kann es sehen, bis Sie es auf YouTube auf Öffentlich oder Nicht gelistet stellen."
         check_unchecked: "Gespeichert. YouTube war nicht erreichbar, der Link ist also nicht geprüft - achten Sie darauf, dass „Einbetten zulassen“ in den Einstellungen des Streams aktiviert ist."
-        not_found: "YouTube kennt dieses Video nicht. Prüfen Sie den Link - kopieren Sie ihn von der Seite des Streams auf YouTube."
+        check_not_found: "Gespeichert, aber YouTube kennt dieses Video noch nicht - prüfen Sie den Link."
         embedding_off_title: "Einbetten ist für diesen Stream ausgeschaltet"
         embedding_off: "Zuschauer sähen in unserem Player „Video nicht verfügbar“, daher verlinkt „Übertragung ansehen“ stattdessen den Stream auf YouTube. Damit er auf unserer Seite läuft:"
         embedding_step_studio: "Öffnen Sie in YouTube Studio „Inhalte“ und suchen Sie den Stream."

@@ -26788,7 +26788,7 @@ online_broadcast:
         set_link_out: "Enregistré : la page publique de la diffusion renvoie vers ce direct sur YouTube."
         check_private: "Enregistré, mais YouTube indique que cette vidéo est privée : personne ne pourra la voir tant que vous ne la passez pas en Publique ou Non répertoriée sur YouTube."
         check_unchecked: "Enregistré. YouTube n'a pas pu être joint pour vérifier le lien - vérifiez que « Autoriser l'intégration » est activé dans les paramètres du direct."
-        not_found: "YouTube ne connaît pas cette vidéo. Vérifiez le lien - copiez-le depuis la page du direct sur YouTube."
+        check_not_found: "Enregistré, mais YouTube ne connaît pas encore cette vidéo - vérifiez le lien."
         embedding_off_title: "L'intégration est désactivée pour ce direct"
         embedding_off: "Les spectateurs verraient « Vidéo non disponible » dans notre lecteur, donc « Regarder la diffusion » renvoie plutôt vers le direct sur YouTube. Pour qu'il soit lu sur notre page :"
         embedding_step_studio: "Dans YouTube Studio, ouvrez Contenu et trouvez le direct."

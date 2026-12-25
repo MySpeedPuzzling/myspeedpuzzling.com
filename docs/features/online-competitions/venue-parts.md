@@ -2129,13 +2129,15 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   really answered on 2026-12-25 (`YoutubeEmbedCheck`): **200** a playable video (one scheduled, not yet started public
   stream too) → `true`; **401** "Unauthorized" = "Allow embedding" off → kept, `false`, the answer's `check:
   embedding_off`; **403** "Forbidden" = a private video → kept without a verdict, `check: private` (a stream may stay
-  private until the show); **400** "Bad Request" or **404** "Not Found" = unknown ids (both seen) → 422
-  `youtube_not_found`, nothing kept; anything else (timeout, 429, 5xx) → kept without a verdict, `check: unchecked`,
+  private until the show); **400** "Bad Request" or **404** "Not Found" = unknown ids (both seen) → kept
+  without a verdict, `check: not_found` ("YouTube doesn't know this video yet - check the link"): never refused, a
+  director setting up minutes before a show is never blocked by an answer we cannot be sure of (a stream created
+  seconds ago, a brief 404, a regional quirk - coordinator 12-26); anything else (timeout, 429, 5xx) → kept without a verdict, `check: unchecked`,
   logged at info, never a refusal. The same link saved again without a verdict keeps the stored one
   (`OnlineStageSettings::youtubeStream()`): YouTube unreachable says nothing new, and a link out always works. The card
   while `embeddable` is false: a waiting notice with the steps (YouTube Studio → Content → the stream's Details →
   "Show more" → tick "Allow embedding" → Save) and "Check again" (= the same link posted again); the status line says
-  the page links out; private / unchecked are said by that save's status line only. **"Watch the broadcast" with
+  the page links out; private / not known / unchecked are said by that save's status line only, and the page keeps its player. **"Watch the broadcast" with
   `embeddable` false** (`BroadcastWatchDay::$embeddable`, state `embeddable`, shared answer keyed with it, prefix
   `v2`): the still stays, the Play button is hidden and a link out over it ("Watch on YouTube", `target=_blank`,
   `rel=noopener noreferrer`, `youtube.com/watch?v=<id>`) - the player is never built; a page not playing follows a

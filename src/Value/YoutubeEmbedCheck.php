@@ -11,7 +11,8 @@ namespace SpeedPuzzling\Web\Value;
  *   too) - Embeddable;
  * - 401 "Unauthorized" = its owner turned off "Allow embedding" - EmbeddingOff: kept, the watch page links out;
  * - 403 "Forbidden" = a private video - Private: kept with a warning (a stream may stay private until the show);
- * - 400 "Bad Request" / 404 "Not Found" = no such video (unknown ids answer either) - NotFound: refused;
+ * - 400 "Bad Request" / 404 "Not Found" = YouTube does not know the video (unknown ids answer either) - NotFound: kept
+ *   with a warning, never refused (a stream created seconds ago, a brief or regional answer must not block a director);
  * - anything else (no answer within the timeout, 429, 5xx) = Unchecked: kept, no verdict, never blocks the organiser.
  */
 enum YoutubeEmbedCheck: string

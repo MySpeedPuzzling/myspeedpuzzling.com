@@ -27053,7 +27053,7 @@ online_broadcast:
         set_link_out: "Saved: the public broadcast page links to this stream on YouTube."
         check_private: "Saved, but YouTube says this video is private: nobody can watch it until you set it to Public or Unlisted on YouTube."
         check_unchecked: "Saved. YouTube could not be reached to check the link - make sure “Allow embedding” is on in the stream's settings."
-        not_found: "YouTube does not know this video. Check the link - copy it from the stream's page on YouTube."
+        check_not_found: "Saved, but YouTube doesn't know this video yet - check the link."
         embedding_off_title: "Embedding is turned off for this stream"
         embedding_off: "Viewers would see “Video unavailable” in our player, so “Watch the broadcast” links to the stream on YouTube instead. To let it play on our page:"
         embedding_step_studio: "In YouTube Studio, open Content and find the stream."

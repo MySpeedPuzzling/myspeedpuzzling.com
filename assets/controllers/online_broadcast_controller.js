@@ -498,7 +498,7 @@ export default class extends Controller {
     /**
      * The YouTube stream's card: the link (the field keeps what is being typed), and "Watch the broadcast" while it exists.
      * `embeddable` false (YouTube's oEmbed when it was saved: "Allow embedding" is off) = the steps to turn it on and
-     * "Check again"; what the last save of this page heard (`check`: private, YouTube not reached) stays said while the
+     * "Check again"; what the last save of this page heard (`check`: private, not known, YouTube not reached) stays said while the
      * link is the same
      */
     renderYoutube(youtube) {
@@ -526,6 +526,8 @@ export default class extends Controller {
             status = 'youtube_check_private';
         } else if (check === 'unchecked') {
             status = 'youtube_check_unchecked';
+        } else if (check === 'not_found') {
+            status = 'youtube_check_not_found';
         }
 
         this.youtubeStatusTarget.textContent = this.t(status);

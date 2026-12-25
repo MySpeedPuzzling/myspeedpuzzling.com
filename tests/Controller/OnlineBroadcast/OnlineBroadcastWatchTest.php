@@ -273,24 +273,33 @@ final class OnlineBroadcastWatchTest extends WebTestCase
         self::assertTrue($this->json($browser)['embeddable'] ?? null);
     }
 
-    public function testAPrivateOrUnreachableVideoIsKeptWithoutAVerdictAnUnknownOneIsRefused(): void
+    public function testWhateverYoutubeAnswersTheLinkIsKeptWithAWarning(): void
     {
         $browser = self::createClient();
         BroadcastWatchScene::open($browser->getContainer(), self::HOST, link: null);
         TestingLogin::asPlayer($browser, self::HOST);
 
-        // No such video (YouTube answers 400 or 404 for unknown ids): refused with the reason, nothing kept
+        // The card has the words for each answer (the script picks them by the answer's `check`)
+        $crawler = $browser->request('GET', '/en/online-competitions/' . BroadcastWatchScene::COMPETITION . '/broadcast');
+        $texts = json_decode((string) $crawler->filter('[data-controller="online-broadcast"]')->attr('data-online-broadcast-texts-value'), true);
+        self::assertIsArray($texts);
+        self::assertSame("Saved, but YouTube doesn't know this video yet - check the link.", $texts['youtube_check_not_found'] ?? null);
+
+        // Not known to YouTube (400 or 404 for unknown ids - or a stream made seconds ago, a brief or regional answer):
+        // kept, never refused - a director setting up before a show is never blocked; the page keeps its player
         foreach (['Unknown0400' => 400, 'Unknown0404' => 404] as $video => $status) {
             YoutubeOembedHttpMock::answerWith($video, $status);
             $this->postLink($browser, 'https://youtu.be/' . $video);
-            self::assertResponseStatusCodeSame(422);
+            self::assertResponseIsSuccessful();
             $answer = $this->json($browser);
-            self::assertSame('youtube_not_found', $answer['error'] ?? null);
-            self::assertSame('YouTube does not know this video. Check the link - copy it from the stream\'s page on YouTube.', $answer['message'] ?? null);
+            self::assertSame('not_found', $answer['check'] ?? null);
+            self::assertIsArray($answer['youtube'] ?? null);
+            self::assertSame('https://www.youtube.com/watch?v=' . $video, $answer['youtube']['url']);
+            self::assertNull($answer['youtube']['embeddable']);
+            $crawler = $browser->request('GET', BroadcastWatchScene::PAGE);
+            self::assertResponseIsSuccessful();
+            self::assertNull($crawler->filter('button.broadcast-watch-facade')->attr('hidden'));
         }
-
-        $browser->request('GET', BroadcastWatchScene::PAGE);
-        self::assertResponseStatusCodeSame(404);
 
         // Private (a stream may stay private until the show): kept, said once, the page keeps its player
         YoutubeOembedHttpMock::answerWith(self::PRIVATE, 403);

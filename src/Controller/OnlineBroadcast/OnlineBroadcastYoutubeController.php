@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Services\Broadcast\BroadcastHostView;
 use SpeedPuzzling\Web\Services\Broadcast\YoutubeOembed;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\Stage\StageHostApi;
-use SpeedPuzzling\Web\Value\YoutubeEmbedCheck;
 use SpeedPuzzling\Web\Value\YoutubeVideoId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -29,8 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the address of "Watch the broadcast".
  *
  * Before dispatching, the video is checked with YouTube's oEmbed (YoutubeOembed, at most 3 s, here so that no lock or
- * transaction waits for YouTube): no such video = 422 `youtube_not_found`, nothing kept; embedding turned off, a private
- * video or YouTube not reached = kept, and the answer's `check` says which (YoutubeEmbedCheck) for the card to explain.
+ * transaction waits for YouTube). Whatever YouTube answers, the link is kept - a director setting up before a show is
+ * never blocked by it; the answer's `check` (YoutubeEmbedCheck: embedding off, private, not known, not reached) is what
+ * the card explains.
  */
 final class OnlineBroadcastYoutubeController extends AbstractController
 {
@@ -77,13 +77,6 @@ final class OnlineBroadcastYoutubeController extends AbstractController
         }
 
         $check = $video === null ? null : $this->youtubeOembed->check($video);
-
-        if ($check === YoutubeEmbedCheck::NotFound) {
-            return self::noStore(OfficialResultsApi::json([
-                'error' => 'youtube_not_found',
-                'message' => $this->translator->trans('online_broadcast.youtube.not_found'),
-            ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY));
-        }
 
         try {
             $this->messageBus->dispatch(new ChangeBroadcastYoutubeLink($competitionId, $playerId, $video?->id, $check?->embeddable()));

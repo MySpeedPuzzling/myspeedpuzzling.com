@@ -26792,7 +26792,7 @@ online_broadcast:
         set_link_out: "Uloženo: veřejná stránka vysílání odkazuje na tento stream na YouTube."
         check_private: "Uloženo, ale YouTube hlásí, že je video soukromé: nikdo ho neuvidí, dokud ho na YouTube nenastavíte jako veřejné nebo neveřejné."
         check_unchecked: "Uloženo. YouTube se nepodařilo zastihnout, takže odkaz není ověřený - zkontrolujte, že je v nastavení streamu zapnuté „Povolit vkládání“."
-        not_found: "YouTube takové video nezná. Zkontrolujte odkaz - zkopírujte ho ze stránky streamu na YouTube."
+        check_not_found: "Uloženo, ale YouTube toto video zatím nezná - zkontrolujte odkaz."
         embedding_off_title: "Tento stream nemá povolené vkládání"
         embedding_off: "Diváci by v našem přehrávači viděli „Video není k dispozici“, proto „Sledovat vysílání“ místo toho odkazuje na stream na YouTube. Aby se přehrával u nás:"
         embedding_step_studio: "V YouTube Studiu otevřete Obsah a najděte stream."

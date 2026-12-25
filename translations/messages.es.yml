@@ -26795,7 +26795,7 @@ online_broadcast:
         set_link_out: "Guardado: la página pública de la retransmisión enlaza a esta emisión en YouTube."
         check_private: "Guardado, pero YouTube indica que este vídeo es privado: nadie podrá verlo hasta que lo ponga como Público u Oculto en YouTube."
         check_unchecked: "Guardado. No se pudo contactar con YouTube para comprobar el enlace; asegúrese de que «Permitir inserción» esté activado en los ajustes de la emisión."
-        not_found: "YouTube no conoce este vídeo. Revise el enlace: cópielo desde la página de la emisión en YouTube."
+        check_not_found: "Guardado, pero YouTube todavía no conoce este vídeo: revise el enlace."
         embedding_off_title: "La inserción está desactivada en esta emisión"
         embedding_off: "Los espectadores verían «Vídeo no disponible» en nuestro reproductor, así que «Ver la retransmisión» enlaza a la emisión en YouTube. Para que se reproduzca en nuestra página:"
         embedding_step_studio: "En YouTube Studio, abra Contenido y busque la emisión."

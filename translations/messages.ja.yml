@@ -26784,7 +26784,7 @@ online_broadcast:
         set_link_out: "保存しました：配信の公開ページはYouTube上のこの配信にリンクします。"
         check_private: "保存しましたが、YouTubeによるとこの動画は非公開です。YouTubeで「公開」または「限定公開」にするまで、誰も視聴できません。"
         check_unchecked: "保存しました。YouTubeに接続できず、リンクを確認できませんでした。配信の設定で「埋め込みを許可する」がオンになっているか確認してください。"
-        not_found: "YouTubeにこの動画は見つかりません。リンクを確認し、YouTubeの配信ページからコピーしてください。"
+        check_not_found: "保存しましたが、YouTubeはこの動画をまだ認識していません。リンクを確認してください。"
         embedding_off_title: "この配信は埋め込みがオフになっています"
         embedding_off: "視聴者には当サイトのプレーヤーで「動画を再生できません」と表示されるため、「配信を見る」ではYouTube上の配信へのリンクを表示しています。当サイトで再生するには："
         embedding_step_studio: "YouTube Studioで「コンテンツ」を開き、配信を探します。"

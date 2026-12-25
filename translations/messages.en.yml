@@ -1046,9 +1046,7 @@ events_page:
     add_event: "Add event"
     guide: "Guide for organisers"
     search:
-        label: "Search events"
         placeholder: "Search events, series, places"
-        clear: "Clear search"
         upcoming: "Upcoming"
         past: "Past"
         series: "Series"
@@ -1071,7 +1069,6 @@ events_page:
         guessed: "Guessed from your browser"
     sheet:
         title: "Countries"
-        search_label: "Search countries"
         search_placeholder: "Search countries"
         upcoming: "%count% upcoming|%count% upcoming"
         tba: "%count% date TBA|%count% dates TBA"

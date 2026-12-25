@@ -10461,9 +10461,7 @@ participants_sheet_people:
   "add_event": "Veranstaltung hinzufügen"
   "guide": "Leitfaden für Veranstalter"
   "search":
-    "label": "Veranstaltungen suchen"
     "placeholder": "Veranstaltungen, Serien, Orte suchen"
-    "clear": "Suche löschen"
     "upcoming": "Kommend"
     "past": "Vergangen"
     "series": "Serien"
@@ -10486,7 +10484,6 @@ participants_sheet_people:
     "guessed": "Anhand deines Browsers geschätzt"
   "sheet":
     "title": "Länder"
-    "search_label": "Länder suchen"
     "search_placeholder": "Länder suchen"
     "upcoming": "%count% kommend|%count% kommend"
     "tba": "%count% Termin offen|%count% Termine offen"

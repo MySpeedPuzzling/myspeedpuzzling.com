@@ -14,11 +14,13 @@
                 <h2 class="modal-title h5{{ is_android() ? ' me-auto' }}" id="ev-sheet-title">{{ 'events_page.sheet.title'|trans }}</h2>
                 {{ is_android() ? '' : close }}
             </div>
-            <div class="ev-search ev-sheet-search">
-                <svg class="ev-search-icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                <input class="ev-search-input" type="search" autocomplete="off" enterkeyhint="search"
-                       aria-label="{{ 'events_page.sheet.search_label'|trans }}" placeholder="{{ 'events_page.sheet.search_placeholder'|trans }}"
-                       data-events-page-target="sheetSearch" data-action="input->events-page#filterSheet">
+            <div class="ev-sheet-search">
+                {{ include('filters/_search.html.twig', {
+                    id: 'ev-sheet-search',
+                    value: '',
+                    placeholder: 'events_page.sheet.search_placeholder'|trans,
+                    attributes: {'data-events-page-target': 'sheetSearch', 'data-action': 'input->events-page#filterSheet'},
+                }, with_context = false) }}
             </div>
             <div class="modal-body ev-sheet-list">
                 {% for group in page.regions %}
@@ -45,7 +47,18 @@
                         </ul>
                     </section>
                 {% endfor %}
-                <p class="ev-note ev-sheet-empty" data-events-page-target="sheetEmpty" hidden>{{ 'events_page.sheet.empty'|trans }}</p>
+                <div data-events-page-target="sheetEmpty" role="status" hidden>
+                    {{ include('_nothing_found.html.twig', {
+                        rows: 'events',
+                        in_browser: 0,
+                        query: '%query%',
+                        hint: 'events_page.sheet.empty'|trans,
+                        clear_search: {
+                            label: 'filters.clear_search'|trans,
+                            attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'ev-sheet-search', 'data-action': 'search-field#clear'},
+                        },
+                    }, with_context = false) }}
+                </div>
                 <p class="ev-note ev-sheet-note">{{ 'events_page.sheet.note'|trans }}</p>
             </div>
         </div>

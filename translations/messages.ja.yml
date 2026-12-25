@@ -10452,9 +10452,7 @@ participants_sheet_people:
   "add_event": "イベントを追加"
   "guide": "主催者向けガイド"
   "search":
-    "label": "イベントを検索"
     "placeholder": "イベント、シリーズ、場所を検索"
-    "clear": "検索をクリア"
     "upcoming": "今後"
     "past": "過去"
     "series": "シリーズ"
@@ -10477,7 +10475,6 @@ participants_sheet_people:
     "guessed": "お使いのブラウザーから推測しました"
   "sheet":
     "title": "国"
-    "search_label": "国を検索"
     "search_placeholder": "国を検索"
     "upcoming": "今後%count%件"
     "tba": "日程未定%count%件"

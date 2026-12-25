@@ -92,11 +92,13 @@
     {% if home_empty %}
         {# Signed in, nothing coming in the player's own country: Everywhere says so, that country's own view does it above #}
         {% set home = page.homeCountry %}
-        <p class="ev-callout" data-ev-home-callout="{{ home.code.name }}" {{ not searching and page.scope.isEverywhere ? '' : 'hidden' }}>
-            <span class="fi fi-{{ home.code.name }}" aria-hidden="true"></span>
-            <b>{{ 'events_page.home_callout.nothing_planned'|trans({'%country%': home.name}) }}</b>
-            {{ 'events_page.home_callout.know_one'|trans }}
-            <a href="{{ add_url }}">{{ 'events_page.home_callout.add_it'|trans }}</a>
-        </p>
+        <div data-ev-home-callout="{{ home.code.name }}" {{ not searching and page.scope.isEverywhere ? '' : 'hidden' }}>
+            {{ include('_status_line.html.twig', {
+                icon: 'event',
+                text: 'events_page.home_callout.nothing_planned'|trans({'%country%': home.name}) ~ ' ' ~ 'events_page.home_callout.know_one'|trans,
+                link: {url: add_url, label: 'events_page.home_callout.add_it'|trans},
+                class: 'ev-home-callout',
+            }, with_context = false) }}
+        </div>
     {% endif %}
 </section>

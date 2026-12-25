@@ -5,6 +5,7 @@ import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { keepForBack, keptForBack } from '../kept_for_back.js';
+import { sayNothingFound } from '../nothing_found.js';
 
 // Events page (docs/features/events-page/implementation-plan.md) - owner: workstream A - list page UI.
 //
@@ -34,7 +35,7 @@ const ANNOUNCE_DELAY = 700;
 
 export default class extends Controller {
     static targets = [
-        'listView', 'toolbar', 'search', 'searchHidden', 'searchClear', 'chips', 'guessChip', 'agenda', 'archive',
+        'listView', 'toolbar', 'search', 'searchHidden', 'chips', 'guessChip', 'agenda', 'archive',
         'searchPast', 'searchNothing', 'searchOrganizers', 'sheet', 'sheetSearch', 'sheetEmpty', 'announcer',
     ];
 
@@ -173,6 +174,9 @@ export default class extends Controller {
         // The keyboard covers half a phone screen - the results are already there
         if (window.matchMedia(PHONE_QUERY).matches) {
             this.searchTarget.blur();
+        } else {
+            // Also after the × of a searched address, which sends the form (search_field_controller.js)
+            this.searchTarget.focus();
         }
     }
 
@@ -300,6 +304,7 @@ export default class extends Controller {
 
         if (this.hasSheetEmptyTarget) {
             this.sheetEmptyTarget.hidden = any;
+            sayNothingFound(this.sheetEmptyTarget, { query: this.sheetSearchTarget.value.trim() });
         }
     }
 
@@ -551,10 +556,6 @@ export default class extends Controller {
         });
 
         this.revealActiveChip();
-
-        if (this.hasSearchClearTarget) {
-            this.searchClearTarget.hidden = this.state.query === '';
-        }
 
         if (this.hasSearchHiddenTarget) {
             const params = this.scopeParams(scope);

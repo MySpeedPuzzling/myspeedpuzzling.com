@@ -6,18 +6,20 @@
 {% set view_keep = page.scope.toQuery|merge(query ? {q: query} : {}) %}
 <div class="ev-toolbar" data-events-page-target="toolbar">
     <form class="ev-search" method="get" action="{{ path('events') }}" role="search" data-action="submit->events-page#submitSearch">
-        <label class="visually-hidden" for="ev-search-input">{{ 'events_page.search.label'|trans }}</label>
-        <svg class="ev-search-icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="ev-search-input" class="ev-search-input" type="search" name="q" value="{{ query }}"
-               placeholder="{{ 'events_page.search.placeholder'|trans }}" autocomplete="off" enterkeyhint="search" maxlength="100"
-               data-events-page-target="search"
-               data-action="input->events-page#search keydown.esc->events-page#clearSearch">
+        {{ include('filters/_search.html.twig', {
+            id: 'ev-search-input',
+            value: query,
+            placeholder: 'events_page.search.placeholder'|trans,
+            attributes: {
+                name: 'q',
+                maxlength: '100',
+                'data-events-page-target': 'search',
+                'data-action': 'input->events-page#search keydown.esc->events-page#clearSearch',
+            },
+        }, with_context = false) }}
         <span data-events-page-target="searchHidden">
             {%- for name, value in page.scope.toQuery|merge(view.value == 'calendar' ? {view: 'calendar'} : {}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor -%}
         </span>
-        <button type="button" class="ev-search-clear" aria-label="{{ 'events_page.search.clear'|trans }}" data-events-page-target="searchClear" data-action="events-page#clearSearch" {{ query ? '' : 'hidden' }}>
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
     </form>
     <div class="ev-toolbar-row">
         {{ include('_seg_switch.html.twig', {

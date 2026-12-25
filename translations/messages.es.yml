@@ -10464,9 +10464,7 @@ participants_sheet_people:
   "add_event": "Añadir evento"
   "guide": "Guía para organizadores"
   "search":
-    "label": "Buscar eventos"
     "placeholder": "Busca eventos, series, lugares"
-    "clear": "Borrar búsqueda"
     "upcoming": "Próximos"
     "past": "Pasados"
     "series": "Series"
@@ -10489,7 +10487,6 @@ participants_sheet_people:
     "guessed": "Detectado según tu navegador"
   "sheet":
     "title": "Países"
-    "search_label": "Buscar países"
     "search_placeholder": "Buscar países"
     "upcoming": "%count% próximo|%count% próximos"
     "tba": "%count% fecha por confirmar|%count% fechas por confirmar"

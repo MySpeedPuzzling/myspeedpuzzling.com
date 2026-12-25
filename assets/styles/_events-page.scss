@@ -59,68 +59,6 @@
     }
 }
 
-.ev-search {
-    position: relative;
-}
-
-.ev-search-input {
-    width: 100%;
-    min-height: 44px;
-    padding: .5rem 2.75rem .5rem 2.5rem;
-    border: 1px solid $ev-line;
-    border-radius: 10px;
-    background: $ev-sunken;
-    color: $ev-ink;
-    // 16 px: iOS zooms into anything smaller
-    font-size: 16px;
-    appearance: none;
-
-    &::placeholder {
-        color: $ev-muted;
-    }
-
-    &::-webkit-search-cancel-button {
-        display: none;
-    }
-
-    &:focus {
-        outline: none;
-        background: $white;
-        border-color: $input-focus-border-color;
-        box-shadow: $input-focus-box-shadow;
-    }
-}
-
-.ev-search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: $ev-muted;
-    pointer-events: none;
-}
-
-.ev-search-clear {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 44px;
-    height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    color: $ev-muted;
-
-    &:hover {
-        color: $ev-ink;
-    }
-}
-
 .ev-toolbar-row {
     display: flex;
     align-items: center;
@@ -265,10 +203,8 @@
 .ev-organizer-label {
     display: block;
     color: $ev-muted;
-    font-size: .6875rem;
-    font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
+    font-size: .8125rem;
+    line-height: 1.3;
 }
 
 .ev-organizer-name {
@@ -421,23 +357,8 @@
     padding: .375rem 0 .375rem .375rem;
 }
 
-.ev-callout {
-    margin: .875rem 0 0;
-    padding: .75rem .875rem;
-    border: 1px dashed $gray-400;
-    border-radius: 12px;
-    background: $ev-sunken;
-    font-size: .875rem;
-
-    b {
-        color: $ev-ink;
-        font-weight: 500;
-    }
-
-    a {
-        color: $ev-coral-ink;
-        text-decoration: underline;
-    }
+.ev-home-callout {
+    margin-top: .875rem;
 }
 
 // The calendar's day pick and a jump from it light rows up for a moment
@@ -462,17 +383,13 @@
 // ---- series directory -----------------------------------------------------------------------------------------------
 
 .ev-subhead {
-    margin: .875rem 0 .5rem;
-    color: $ev-muted;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    margin: .625rem 0 .375rem;
+    @include ev-small-title;
 }
 
 .ev-subhead-n {
+    color: $ev-muted;
     font-weight: 400;
-    letter-spacing: 0;
 }
 
 // The list itself: .ev-rows (_event-parts.scss)
@@ -659,12 +576,8 @@
 }
 
 .ev-sheet-region {
-    margin: .875rem 0 .25rem;
-    color: $ev-muted;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    margin: .625rem 0 .125rem;
+    @include ev-small-title;
 }
 
 .ev-sheet-option {

@@ -10556,9 +10556,7 @@ participants_sheet_people:
   "add_event": "Přidat událost"
   "guide": "Průvodce pro organizátory"
   "search":
-    "label": "Hledat události"
     "placeholder": "Hledat události, série, místa"
-    "clear": "Smazat hledání"
     "upcoming": "Nadcházející"
     "past": "Proběhlé"
     "series": "Série"
@@ -10581,7 +10579,6 @@ participants_sheet_people:
     "guessed": "Odhadnuto podle tvého prohlížeče"
   "sheet":
     "title": "Země"
-    "search_label": "Hledat země"
     "search_placeholder": "Hledat země"
     "upcoming": "%count% nadcházející|%count% nadcházející|%count% nadcházejících"
     "tba": "%count% termín bude oznámen|%count% termíny budou oznámeny|%count% termínů bude oznámeno"

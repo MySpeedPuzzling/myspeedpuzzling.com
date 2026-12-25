@@ -46,7 +46,7 @@
             <button type="button" class="ev-cal-nav" data-action="events-calendar#next" aria-label="{{ 'events_calendar.next_month'|trans }}">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
-            <button type="button" class="ev-cal-today-btn" data-action="events-calendar#today" data-events-calendar-target="todayButton" {{ calendar_month == calendar_today|slice(0, 7) ? 'disabled' }}>{{ 'events_calendar.today'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary btn-hit ev-cal-today-btn" data-action="events-calendar#today" data-events-calendar-target="todayButton" {{ calendar_month == calendar_today|slice(0, 7) ? 'disabled' }}>{{ 'events_calendar.today'|trans }}</button>
         </div>
 
         <div class="ev-cal-grids" data-events-calendar-target="grid" data-action="click->events-calendar#gridClick keydown->events-calendar#gridKeydown"></div>

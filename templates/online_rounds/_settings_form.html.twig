@@ -28,19 +28,19 @@
             {# The simple timer, or the camera on the puzzle (join-link.md §3.1) #}
             {% set camera_options %}{{ include(options, {field: form.cameraMode, key: key ~ 'camera_mode', lines: ['none', 'required'], beta: 'required', fieldset_attr: 'data-online-camera-mode', option_attr: 'data-online-camera-option', input_attr: 'data-action="online-round-settings#cameraModeChanged" data-online-round-settings-target="cameraMode"'}, with_context: false) }}{% endset %}
             {% set camera_locked %}{% if locked %}<span data-camera-mode-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ (key ~ 'camera_mode.locked')|trans }}</span>{% endif %}{% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-camera-mode', title: form.cameraMode.vars.label|trans, value: _self.words(form.cameraMode, key ~ 'camera_mode'), text: camera_locked, locked: locked, open: refused and not form.cameraMode.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-camera-mode', title: form.cameraMode.vars.label|trans, value: _self.words(form.cameraMode, key ~ 'camera_mode'), text: camera_locked, locked: locked, open: refused and not form.cameraMode.vars.valid} %}
                 {% block panel %}{{ camera_options }}{% endblock %}
             {% endembed %}
 
             {% set confirmation_options %}{{ include(options, {field: form.confirmation, key: key ~ 'confirmation', lines: ['automatic', 'review'], help: (key ~ 'confirmation.help')|trans, fieldset_attr: 'data-online-confirmation data-online-round-settings-target="confirmation"'}, with_context: false) }}{% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-confirmation', locked: false, title: form.confirmation.vars.label|trans, value: _self.words(form.confirmation, key ~ 'confirmation'), open: refused and not form.confirmation.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-confirmation', locked: false, title: form.confirmation.vars.label|trans, value: _self.words(form.confirmation, key ~ 'confirmation'), open: refused and not form.confirmation.vars.valid} %}
                 {% block panel %}{{ confirmation_options }}{% endblock %}
             {% endembed %}
 
             {# The camera's own lines - the simple timer has none (the entity forces them off) #}
             {% set detection_options %}{{ include(options, {field: form.detectionMode, key: key ~ 'detection', lines: ['off', 'shadow', 'on'], help: (key ~ 'detection.how')|trans}, with_context: false) }}{% endset %}
             {% set detection_locked %}{% if locked %}<span data-detection-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ (key ~ 'detection.locked')|trans }}</span>{% endif %}{% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-detection', title: form.detectionMode.vars.label|trans, value: _self.words(form.detectionMode, key ~ 'detection'), text: detection_locked, locked: locked, attr: camera_only, open: refused and not form.detectionMode.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-detection', title: form.detectionMode.vars.label|trans, value: _self.words(form.detectionMode, key ~ 'detection'), text: detection_locked, locked: locked, attr: camera_only, open: refused and not form.detectionMode.vars.valid} %}
                 {% block panel %}{{ detection_options }}{% endblock %}
             {% endembed %}
 
@@ -49,14 +49,14 @@
                 {# The photo comes only with the camera - the simple timer's phone asks for the number alone #}
                 <p class="mng-section-help" {{ camera_only|raw }}><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ (key ~ 'unfinished.camera_photo')|trans }}</p>
             {% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unfinished', locked: false, title: form.unfinishedMeasure.vars.label|trans, value: _self.words(form.unfinishedMeasure, key ~ 'unfinished'), open: refused and not form.unfinishedMeasure.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-unfinished', locked: false, title: form.unfinishedMeasure.vars.label|trans, value: _self.words(form.unfinishedMeasure, key ~ 'unfinished'), open: refused and not form.unfinishedMeasure.vars.valid} %}
                 {% block panel %}{{ unfinished_options }}{% endblock %}
             {% endembed %}
 
             {% if form.givesExtraTime is defined %}{{ include('online_rounds/_setting_extra_time.html.twig') }}{% endif %}
 
             {% set missing_options %}{{ include(options, {field: form.missingPieceRule, key: key ~ 'missing_pieces', help: (key ~ 'missing_pieces.help')|trans}, with_context: false) }}{% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-missing-pieces', locked: false, title: form.missingPieceRule.vars.label|trans, value: _self.words(form.missingPieceRule, key ~ 'missing_pieces'), open: refused and not form.missingPieceRule.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-missing-pieces', locked: false, title: form.missingPieceRule.vars.label|trans, value: _self.words(form.missingPieceRule, key ~ 'missing_pieces'), open: refused and not form.missingPieceRule.vars.valid} %}
                 {% block panel %}{{ missing_options }}{% endblock %}
             {% endembed %}
 
@@ -67,7 +67,7 @@
                     {{ form_row(form.asksReady) }}
                 </fieldset>
             {% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-ready-step', locked: false, title: (key ~ 'ready_step.title')|trans, value: (key ~ 'ready_step.' ~ (form.asksReady.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.asksReady.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-ready-step', locked: false, title: (key ~ 'ready_step.title')|trans, value: (key ~ 'ready_step.' ~ (form.asksReady.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.asksReady.vars.valid} %}
                 {% block panel %}{{ ready_step_options }}{% endblock %}
             {% endembed %}
 
@@ -78,7 +78,7 @@
                     {{ form_row(form.publishesItself) }}
                 </fieldset>
             {% endset %}
-            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-publishing', locked: false, title: (key ~ 'publishing.title')|trans, value: (key ~ 'publishing.' ~ (form.publishesItself.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.publishesItself.vars.valid} %}
+            {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-publishing', locked: false, title: (key ~ 'publishing.title')|trans, value: (key ~ 'publishing.' ~ (form.publishesItself.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.publishesItself.vars.valid} %}
                 {% block panel %}{{ publishing_options }}{% endblock %}
             {% endembed %}
             {{ include('online_rounds/_setting_unofficial_days.html.twig') }}
@@ -93,7 +93,7 @@
                     </fieldset>
                 {% endset %}
                 {% set video_words %}<span data-online-round-settings-target="videoWords" data-off="{{ (key ~ 'video.is_off')|trans }}" data-on="{{ (key ~ 'video.is_on')|trans }}" data-each="{{ (key ~ 'video.is_on_each')|trans }}">{{ (key ~ 'video.' ~ (form.videoEnabled.vars.checked ? (form.participantsSeeEachOther.vars.checked ? 'is_on_each' : 'is_on') : 'is_off'))|trans }}</span>{% endset %}
-                {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-video', locked: false, title: (key ~ 'video.title')|trans, value: video_words, attr: 'data-online-video-settings ' ~ camera_only, open: refused and (not form.videoEnabled.vars.valid or not form.participantsSeeEachOther.vars.valid)} %}
+                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-video', locked: false, title: (key ~ 'video.title')|trans, value: video_words, attr: 'data-online-video-settings ' ~ camera_only, open: refused and (not form.videoEnabled.vars.valid or not form.participantsSeeEachOther.vars.valid)} %}
                     {% block panel %}{{ video_options }}{% endblock %}
                 {% endembed %}
             {% endif %}

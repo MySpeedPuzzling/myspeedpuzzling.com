@@ -1059,15 +1059,35 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     max-width: 36rem;
 }
 
+// Selects side by side reach as far as they need, and the end with them
+@include media-breakpoint-up(md) {
+    .mng-edit-panel:has(> .mng-row-choices) {
+        display: grid;
+        grid-template-columns: fit-content(100%);
+
+        > .mng-panel-end {
+            min-width: min(36rem, 100%);
+            max-width: none;
+        }
+    }
+}
+
 .mng-panel-move {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
 
-    // Both on one line of a 320px phone, in German too
-    > .mng-quiet {
-        padding: 0 .375rem;
+    // Plain words, both on one line of a 320px phone, in German too
+    @include media-breakpoint-down(md) {
+        > .btn {
+            padding-inline: .375rem;
+            font-size: .875rem;
+            --#{$prefix}btn-border-color: transparent;
+            --#{$prefix}btn-bg: transparent;
+            --#{$prefix}btn-disabled-border-color: transparent;
+            --#{$prefix}btn-disabled-bg: transparent;
+        }
     }
 }
 
@@ -1076,15 +1096,14 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     .mng-panel-end > .form-end-delete {
         display: flex;
         flex-direction: row-reverse;
-        gap: .25rem;
+        gap: .5rem;
         align-items: center;
     }
 
-    .mng-panel-move > .mng-quiet {
-        min-width: 2.25rem;
-        justify-content: center;
+    .mng-panel-move {
+        gap: .5rem;
 
-        > span {
+        > .btn > span {
             @include visually-hidden;
         }
     }

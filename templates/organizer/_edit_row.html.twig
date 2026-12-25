@@ -3,7 +3,8 @@
     `organizer-edit-form`). `title`, `value` (the choice in words), `text` (a line under it), `note` (another line; `note_url` +
     `note_link` = the page that mends it; alone without `note`), `value_logo` (a logo's path: a 32 px thumbnail before
     the value), `id` (where a save lands; its
-    panel is `<id>-edit`), `open` (a refused field stands in it), `locked` (nothing to edit); embed it to fill `panel`.
+    panel is `<id>-edit`), `open` (a refused field stands in it), `locked` (nothing to edit), `old_end` (Save on the left
+    as before, only for the online rounds' settings until March 2027: docs/TODO.md); embed it to fill `panel`.
 #}
 <li class="mng-row{{ locked|default(false) ? '' : ' mng-row--editable' }}" id="{{ id }}" data-organizer-edit-form-item{% if attr|default %} {{ attr|raw }}{% endif %}>
     <div class="mng-row-main mng-setting">
@@ -15,7 +16,14 @@
             {{ include('organizer/_edit_summary.html.twig', {of: title}, with_context: false) }}
             <div class="mng-edit-panel">
                 {% block panel %}{% endblock %}
-                {{ include('organizer/_panel_end.html.twig', with_context: false) }}
+                {% if old_end|default(false) %}
+                    <div class="mng-edit-actions">
+                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                    </div>
+                {% else %}
+                    {{ include('organizer/_panel_end.html.twig', with_context: false) }}
+                {% endif %}
             </div>
         </details>
     {% endif %}

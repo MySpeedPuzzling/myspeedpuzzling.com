@@ -15,7 +15,7 @@
     {%- if end_move -%}
         <div class="mng-panel-move">
             {%- for step, words in {(-1): move_up ?? 'organizer.move_up'|trans, 1: move_down ?? 'organizer.move_down'|trans} %}
-            <button type="button" class="mng-quiet" title="{{ words }}" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="{{ step }}"><i class="bi bi-arrow-{{ step < 0 ? 'up' : 'down' }}" aria-hidden="true"></i><span>{{ words }}</span></button>
+            <button type="button" class="btn btn-outline-secondary btn-icon-from-md" title="{{ words }}" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="{{ step }}"><i class="bi bi-arrow-{{ step < 0 ? 'up' : 'down' }}" aria-hidden="true"></i><span>{{ words }}</span></button>
             {%- endfor %}
             <span class="mng-moved" role="status" data-organizer-edit-form-moved></span>
         </div>

@@ -80,7 +80,7 @@
                 <input type="hidden" name="roundId" value="{{ round.id }}">
                 <ul class="mng-list">
                     {% set offered = (key ~ (join_link.round_open ? ((join_link.round_closed ? 'closed_' : 'offered_') ~ (join_link.round_closes == 'round_end' ? 'round_end' : 'at_start')) : 'not_offered'))|trans %}
-                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-join-round', title: (key ~ 'round_row')|trans, value: offered} %}
+                    {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-join-round', title: (key ~ 'round_row')|trans, value: offered} %}
                         {% block panel %}
                             <div class="form-check mb-3">
                                 <input class="form-check-input" type="checkbox" name="joinOpen" value="1" id="online-join-round-open"{% if join_link.round_open %} checked{% endif %}>

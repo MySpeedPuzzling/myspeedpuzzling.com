@@ -306,7 +306,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 
-// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-xl`, `btn-icon-md-until-xxl`:
+// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-xl`, `-from-md`, `btn-icon-md-until-xxl`:
 // only where its word is hidden
 
 @mixin btn-circle {
@@ -344,6 +344,12 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
     @include media-breakpoint-down($breakpoint) {
       @include btn-circle;
     }
+  }
+}
+
+.btn-icon-from-md {
+  @include media-breakpoint-up(md) {
+    @include btn-circle;
   }
 }
 

@@ -16,7 +16,7 @@
             <ul class="mng-list">
                 {% set from = online_round.advanceFrom %}
                 {% set line = from is not null and access != 'off' ? (key ~ 'from_line')|trans({'%date%': from|events_date('yMMMMd')}) : null %}
-                {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line} %}
+                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line} %}
                     {% block panel %}
                         <fieldset class="mb-3">
                             <legend class="form-label fs-base">{{ (key ~ 'who')|trans }}</legend>

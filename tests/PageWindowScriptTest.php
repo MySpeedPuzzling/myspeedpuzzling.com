@@ -51,6 +51,14 @@ final class PageWindowScriptTest extends TestCase
             'failedWhileClosing' => ['before' => $leaving, 'after' => $failed, 'closed' => $gone],
             'failedBeforePopstate' => ['before' => $leaving, 'after' => $failed, 'closed' => $gone],
             'failedAfterPopstate' => ['before' => ['window' => null, 'pressed' => ['link']] + $gone, 'after' => $failed, 'closed' => $gone],
+            // Closed while it still opened: the next link is answered like any other
+            'whileOpeningSlow' => ['tapped' => ['row'], 'after' => ['window' => 'shapes'] + $gone, 'closed' => $gone],
+            'whileOpeningShapesDue' => ['tapped' => ['row'], 'after' => ['window' => 'shapes'] + $gone, 'closed' => $gone],
+            'whileOpeningAnswer' => ['tapped' => ['row'], 'after' => $result, 'closed' => $gone],
+            'whileOpeningLateAnswer' => ['tapped' => ['row'], 'after' => $result, 'closed' => $gone],
+            'whileOpeningStream' => ['tapped' => ['row'], 'after' => $gone, 'closed' => $gone],
+            'whileOpeningFailed' => ['tapped' => ['row'], 'after' => $failed, 'closed' => $gone],
+            'whileOpeningFailedLater' => ['tapped' => ['row'], 'after' => $failed, 'closed' => $gone],
             // Its content came after the shapes: Back closes it all the same
             'slowResult' => $result,
             'slowResultBack' => $gone,

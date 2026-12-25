@@ -36,7 +36,8 @@ const html = '<!doctype html><html><body><main>'
     + '<form class="keyboard-keep"><input type="text" id="code-field"><button type="submit" id="code-submit">Turn on</button></form>'
     // The add form's picker: its words stand over it
     + '<label for="page-picker-input" id="page-picker-label">Artist</label><div class="ts-wrapper dropdown-active" id="page-picker"><input type="text" id="page-picker-input"><div class="ts-dropdown" id="page-picker-list"><div class="ts-dropdown-content" id="page-picker-content"></div></div></div>'
-    + '<form class="other-form"><textarea id="other-field"></textarea><button type="submit">Save</button></form>'
+    + '<form class="other-form"><input type="text" id="other-field"><textarea id="page-text"></textarea><button type="submit">Save</button></form>'
+    + '<div data-native-keyboard-dock><textarea id="dock-text"></textarea></div><textarea class="conversation-input" id="chat-text"></textarea>'
     + '<div class="modal show" id="sheet"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form>'
     + '<div class="ts-wrapper dropdown-active" id="picker"><input type="text" id="picker-input"><div class="ts-dropdown" id="picker-list"><div class="ts-dropdown-content" id="picker-content"></div></div></div></div>'
     + '</main>'
@@ -422,6 +423,55 @@ if (input.scenario === 'composer') {
     facts.plainOpen = plain.isOpen;
     await tap(plain.control);
     facts.plainTappedAgain = plain.isOpen;
+} else if (input.scenario === 'late-list') {
+    // The list is asked for with the first tap and its answer comes after the last look: 53 px of "loading" fitted
+    const picker = window.document.getElementById('page-picker');
+    const content = window.document.getElementById('page-picker-content');
+    let height = 53;
+    Object.defineProperty(content, 'scrollHeight', { get: () => height });
+    let moves = 0;
+    picker.scrollIntoView = () => {
+        moves += 1;
+        scrollY = placed['page-picker'][0] - parseInt(picker.style.scrollMarginTop.split('+')[1], 10);
+        viewport.pageTop = scrollY;
+    };
+    scrollY = 286;
+    viewport.pageTop = 286;
+    await keyboard(true);
+    await focus('page-picker-input');
+    await wait(500);
+    facts.whileLoading = moves;
+    height = 320;
+    content.append(window.document.createElement('div'));
+    await wait(0);
+    facts.answered = moves;
+    facts.listHeight = content.style.maxHeight;
+    window.document.getElementById('page-picker-input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.typed = moves;
+    window.document.getElementById('page-picker-input').blur();
+    scrollY = 286;
+    content.append(window.document.createElement('div'));
+    await wait(0);
+    facts.left = moves;
+} else if (input.scenario === 'text') {
+    // "Additional info" of a result, a field of several lines on a page of its own: WebKit left its lower edge 14 px under the bar
+    placed['page-text'] = [560, 632];
+    placed['dock-text'] = [560, 632];
+    placed['chat-text'] = [560, 632];
+    scrollY = 256;
+    Object.defineProperty(viewport, 'pageTop', { get: () => scrollY });
+    await keyboard(true);
+    await focus('page-text');
+    await wait(500);
+    facts.scrolls = [...scrolls];
+    scrolls.length = 0;
+    scrollY = 256;
+    for (const id of ['dock-text', 'chat-text']) {
+        await focus(id);
+        await wait(500);
+    }
+    facts.docked = [...scrolls];
 } else if (input.scenario === 'sheet-posted') {
     // The result detail as a web modal in the iOS app: the keyboard up, the field kept focused on Post, the streamed
     // comment pushes the composer under the sheet's end - nothing but the stream tells about it

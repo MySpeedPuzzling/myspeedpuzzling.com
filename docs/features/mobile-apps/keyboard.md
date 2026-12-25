@@ -351,6 +351,14 @@ is typed. Only the text field: the ×, the arrow, a marked entry, a tap elsewher
 before. In phone browsers the tap still closes the list. iOS answers such a tap with its own menu at the caret ("Paste |
 AutoFill"), as in every text field that has the caret already; it can lie over the first row, and the next tap may only close it.
 
+**A list that is answered late (2026-12-25).** The artist picker asks for its artists with the first tap. `fit()` looked at 0,
+150 and 450 ms; with an answer after that the list ended under the keyboard (264-364 of 345 px) until the first letter, which
+then moved the field (210 to 34) - on a page's first opening only, later the list is there. `fit()` now also runs whenever
+the open list gets other rows: the field moves once, with the answer.
+
+**iOS' own "Paste | AutoFill"** over a list's first row is no fault of the pickers: iOS shows it on a tap into any field that
+already has the caret (seen on a plain field too), and the next tap closes it.
+
 **2026-12-25, the same window in a `<dialog class="modal">`** (My fields, the participants sheet's pickers): the browser
 centres a `<dialog>` that is lower than the page, so the shortened window stood half behind the keyboard (165 px too low,
 iPhone 17 Pro, iOS 26.1). `dialog.modal` has `margin: 0` now. The white behind the accessory bar is there twice for a dialog: in
@@ -362,6 +370,10 @@ the dialog, because it lies above the page, and on the page for the part iOS has
 and stands at 500 half a second later; `scrollTop += 100` and `scrollTo()` stay at 400. The smooth `scrollBy()` and
 `window.scrollBy()` are right. `reveal()` overshot, corrected itself twice as far and could end with the field half under the
 window's head ("My fields"). It sets `scrollTop` now. **Never `scrollBy()` an element without `behavior: 'smooth'`.**
+
+**A text of several lines on a page** ("Additional info" of a result): WebKit brings up the caret's line only, the field's lower
+edge stayed 14 px under the accessory bar. `keptFieldOf()` keeps every `<textarea>` of a page now, by itself, without the
+form's button; what stands on the keyboard by itself (a docked bar, a conversation) is left alone.
 
 **The participants sheet's person** (a full-screen `<dialog>` without `.modal`) was not in `OWN_SCROLLER`: its lower fields stayed
 behind the keyboard. It is sized and filled like the windows now, and in this app only

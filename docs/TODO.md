@@ -706,7 +706,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
 - [x] iOS: the result detail's web modal scrolled its ✕ off the top while typing - every web modal is sized to what is left above the keyboard (keyboard.md "Sheets above the keyboard", 2026-12-15)
 - [ ] iOS 26: in the New gallery sheet the keyboard bar's ↑ no longer goes from the description to the title (it did before the sheets were sized to the keyboard; keyboard.md "What it costs")
-- [ ] iOS, pickers (keyboard.md "Seen on the add form", 2026-12-25), not checked yet: iOS 27.2, a real iPhone, the Android app itself, the add form's event and collection pickers. Seen once in five tries, cause not known: the artist field moved up on the first letter typed
+- [ ] iOS, pickers (keyboard.md "Seen on the add form", 2026-12-25), not checked yet: iOS 27.2, a real iPhone, the Android app itself, the add form's event and collection pickers
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
 - [ ] Device walk, both apps: a refused organiser form comes back with the focus in its first wrong field - does the keyboard open by itself, and are the field and the message then still seen (`assets/first_wrong_field.js`)
 

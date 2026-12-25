@@ -203,6 +203,49 @@ out.failedWhileClosing = await failedAt(async () => {});
 out.failedBeforePopstate = await failedAt(() => until('hidden.bs.modal', $('dynamic-modal-container')));
 out.failedAfterPopstate = await failedAt(settle);
 
+// Closed while it still opens, and the next link tapped before that ends: its own tap, shapes and failure all the same
+const closedWhileOpening = async (ends) => {
+    start('link');
+    frame.innerHTML = RESULT;
+    frame.dispatchEvent(new CustomEvent('turbo:frame-load', { bubbles: true }));
+    await microtasks();
+    while (!$('dynamic-modal-container').classList.contains('show')) await runTimer(nextTimer());
+    escape();
+    start('row-link');
+    const tapped = facts().pressed;
+    await ends();
+    const after = entry();
+    await close();
+
+    return { tapped, after, closed: entry() };
+};
+const shapesDue = async () => {
+    await runTimer([...timers].find(([, timer]) => timer.shapes));
+};
+out.whileOpeningSlow = await closedWhileOpening(async () => {
+    await settle();
+    await wait300();
+});
+out.whileOpeningShapesDue = await closedWhileOpening(async () => {
+    await shapesDue();
+    await settle();
+});
+out.whileOpeningAnswer = await closedWhileOpening(() => answer(RESULT));
+out.whileOpeningLateAnswer = await closedWhileOpening(async () => {
+    await shapesDue();
+    await settle();
+    await answer(RESULT);
+});
+out.whileOpeningStream = await closedWhileOpening(async () => {
+    await stream();
+    await wait300();
+});
+out.whileOpeningFailed = await closedWhileOpening(fail);
+out.whileOpeningFailedLater = await closedWhileOpening(async () => {
+    await settle();
+    await fail();
+});
+
 // A slow window takes its entry when its content is there
 await tap('link');
 await wait300();

@@ -168,6 +168,26 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
     }
 
+    public function testAListAnsweredLateComesAboveTheKeyboardAtOnceAndNotWithTheFirstLetter(): void
+    {
+        $facts = $this->scenario('late-list');
+
+        self::assertSame(0, $facts['whileLoading'], 'field and "loading" fit above the keyboard: nothing moves');
+        self::assertSame(1, $facts['answered'], 'the longer list would end under the keyboard: the field goes to the top');
+        self::assertSame('292px', $facts['listHeight']);
+        self::assertSame(1, $facts['typed'], 'the first letter moves nothing');
+        self::assertSame(1, $facts['left'], 'a list of a field that was left moves nothing');
+    }
+
+    public function testATextOfSeveralLinesOnAPageIsSeenWhole(): void
+    {
+        $facts = $this->scenario('text');
+
+        self::assertSame([22], $facts['scrolls'], '14 px under the bar and 8 px of air');
+        self::assertSame([], $facts['docked'], 'a bar on the keyboard and a conversation stand there by themselves');
+        self::assertSame([], $this->scenario('text', keep: false)['scrolls'], 'Android: its shell moves the field');
+    }
+
     public function testOnAndroidAPickerGoesToTheTopAsBefore(): void
     {
         $facts = $this->scenario('page-picker', keep: false);

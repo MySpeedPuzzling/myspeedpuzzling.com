@@ -77,7 +77,8 @@ display as D §3.1 planned.
 - **List page** `competition_displays` (`displays.html.twig`, `CompetitionDisplaysPage` builds both views).
 - **Settings** `competition_display_settings`: name, language, follow mode, round subset or pinned round. It
   dispatches rename + locale + follow, then a `design` signal. 303 back (`?return=` via `ReturnUrl`), 422 on a refused
-  form.
+  form. Every link to it names its page in `?return_title=` (the toolkit, Screens & stream, the editor), so its Back says
+  "Back to …".
 - Row buttons POST with a per-display CSRF token (`CompetitionDisplayActions::csrfTokenId()`), 303 + flash.
 - **Links in:** the hub (itself linked from the event's edit page), "Displays" on the stopwatch control page
   (`manage_round_stopwatch.html.twig`) and the online control room (`online_rounds/control.html.twig`), each shown only

@@ -13,7 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * What a host's button on the attendance view answers (docs/features/online-competitions/venue.md §3): to the page's own
  * script (online_venue_live_controller.js, `Accept: application/json`) `{"level", "message", "card"}` - the host stays where
- * they are in the queue, the list refreshes itself -, to a plain form post a flash and a 303 back to the queue. `card` (null
+ * they are in the queue, the list refreshes itself -, to a plain form post a 303 back to the same place in the queue: to
+ * the answer's words right above the group it came from (OnlineVenueAnswerController::ANSWER_FLASH / ANSWER_PLACE - a flash
+ * above the page would be out of sight). `card` (null
  * for a refusal) takes the place of the answered row: who it was about, with "Undo" where the answer can be taken back
  * (online_venue/_answered.html.twig).
  */
@@ -28,9 +30,11 @@ trait AnswersTheHost
             return $response;
         }
 
-        $this->addFlash($level, $message);
+        // `at`: the group the answer came from (the anchor of $back) - the words stand right above it
+        [$page, $at] = explode('#', $back, 2) + [1 => null];
+        $this->addFlash(OnlineVenueAnswerController::ANSWER_FLASH, ['level' => $level, 'message' => $message, 'at' => $at]);
 
-        return $this->redirect($back, Response::HTTP_SEE_OTHER);
+        return $this->redirect($page . '#' . OnlineVenueAnswerController::ANSWER_PLACE, Response::HTTP_SEE_OTHER);
     }
 
     /**

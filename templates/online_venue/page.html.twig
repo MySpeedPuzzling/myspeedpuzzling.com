@@ -182,6 +182,7 @@
                     {% if turnstile_site_key and not partner_step %}
                         <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
                         <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                        <p class="small text-danger" data-turnstile-target="failed" hidden>{{ 'online_venue.error.check_not_confirmed'|trans }}</p>
                     {% endif %}
 
                     {% set check_in_label = puzzle_as ? 'online_venue.door.puzzle_as'|trans({'%name%': viewer_name}) : 'online_venue.form.submit'|trans %}
@@ -220,6 +221,7 @@
                     {% if turnstile_site_key %}
                         <div class="mt-3" style="min-height: 65px" data-turnstile-target="widget" data-venue-robot-check></div>
                         <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                        <p class="small text-danger" data-turnstile-target="failed" hidden>{{ 'online_venue.error.check_not_confirmed'|trans }}</p>
                     {% endif %}
                 {% endif %}
 

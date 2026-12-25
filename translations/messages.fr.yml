@@ -24783,6 +24783,7 @@ online_venue:
         check_failed: "Nous n'avons pas pu confirmer que vous n'êtes pas un robot. Veuillez réessayer."
         check_unavailable: "La vérification anti-robot ne répond pas pour le moment. Réessayez dans un instant."
         check_not_loaded: "La vérification anti-robot ne s'est pas chargée. Rechargez la page ou essayez un autre navigateur."
+        check_not_confirmed: "La vérification anti-robot n'a pas abouti cette fois. Elle réessaie d'elle-même ; si cela continue, rechargez la page."
         too_many: "Trop d'essais. Patientez quelques minutes."
         account_required: "Cette compétition est réservée aux comptes MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         not_on_list: "Nous ne pouvons pas vous enregistrer sous ce nom. Parlez-en à l'organisateur."

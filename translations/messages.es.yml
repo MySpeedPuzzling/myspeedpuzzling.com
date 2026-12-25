@@ -24790,6 +24790,7 @@ online_venue:
         check_failed: "No pudimos confirmar que no eres un robot. Inténtalo de nuevo."
         check_unavailable: "La comprobación de robots no responde ahora. Inténtalo de nuevo en un momento."
         check_not_loaded: "La comprobación de robots no se cargó. Vuelve a cargar la página o prueba otro navegador."
+        check_not_confirmed: "La comprobación de robots no se completó esta vez. Lo vuelve a intentar sola; si sigue pasando, recarga la página."
         too_many: "Demasiados intentos. Espera unos minutos."
         account_required: "Esta competición es para cuentas de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         not_on_list: "No podemos registrar tu llegada con este nombre. Habla con el organizador."

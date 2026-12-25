@@ -643,7 +643,10 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
   `repeatOnly` - it may only find the first one's record (else `Expired`, the form again). The key is no way around the
   check: without a record of the same key, name and event nothing happens.
 - **Hosts stay at the queue.** Answers and take-backs are sent by the page's script (`Accept: application/json` →
-  `{level, message, card}`, `AnswersTheHost`; without the script a 303 to `#venue-waiting` and a flash). The live list is swapped only when its text changed, and then typed names, opened questions,
+  `{level, message, card}`, `AnswersTheHost`; without the script a 303 to `#venue-answer`: a flash of its own,
+  `OnlineVenueAnswerController::ANSWER_FLASH` with the group it came from, which the list shows right above that group
+  (`_answer_said.html.twig`: at the door, pairs to confirm, else at the top of the list) - the site's flash above the page
+  stood out of sight there, 2026-12-25). The live list is swapped only when its text changed, and then typed names, opened questions,
   the focus, the ticks and the row at the top of the screen stay (`stateOf()` / `restoreState()`); never while a dialog is
   open. Take-back and a new passcode ask in the organiser dialog.
 - **Nothing moves under a host's finger** (second walk: a double tap on "Let in as Sophia" also let in Ethan, whose card
@@ -949,7 +952,12 @@ again with `errors.event`. Sign-in returns to `?event=` (and keeps `form=1`: `re
 and "Sign in with MySpeedPuzzling" - the only `btn-primary` - with an outline **"Check in as a guest"** under it; the
 passcode + name form waits folded below (`guest_form_folded`, `venue_guest_door_controller.js` opens it in place; the
 button is a link to `?event=<id>&form=1` = the same form open, for a browser without the script). Turnstile starts only
-when the form opens (the controller is put on the form then - never a widget under a hidden form). Once the form is open
+when the form opens (the controller is put on the form then - never a widget under a hidden form). Its words
+(2026-12-25, `turnstile_controller.js`): "didn't load" only when the script or the widget's iframe never came (error code
+`200500`); a check that ran and did not confirm (every other code - Cloudflare tries again by itself) says so neutrally
+(`online_venue.error.check_not_confirmed`, the `failed` target - also on "Send your time" and a solve in advance). A place
+narrower than the widget's 300 px (a 320 px phone: the card leaves 246 px) gets Turnstile's compact widget, never one cut
+off at the card's edge. Once the form is open
 its own "Next" / "Check in" is the one solid button and "Sign in" turns outline (rendered so, and switched by the
 controller's `signIn` target on opening - the 390 px walk found two solid buttons there). Open as before: after
 an answer (an error, a notice), with `?form=1`, and for whom the door knows already (a remembered device, the QR code).

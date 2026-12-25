@@ -132,14 +132,24 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         $this->browser->request('GET', $attendance . '?part=list');
         self::assertStringNotContainsString('<html', (string) $this->browser->getResponse()->getContent());
 
+        // Without the page's script: a 303 to the answer's words right above the group it came from - never a flash above the page, out of sight
         $this->browser->request('POST', $answer, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new']);
         self::assertResponseStatusCodeSame(303);
-        self::assertStringEndsWith('#venue-waiting', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame($attendance . '#venue-answer', $this->browser->getResponse()->headers->get('Location'));
         self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $requestId]));
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-venue-attendance-list] > #venue-answer[data-venue-answer="success"] + #venue-waiting'));
+        self::assertStringContainsString('Olivia Online', $crawler->filter('#venue-answer')->text());
+        self::assertCount(0, $crawler->filter('[data-flash]'));
+        // Said once: the list part never takes it
+        self::assertCount(0, $this->browser->request('GET', $attendance)->filter('[data-venue-answer]'));
 
         $this->browser->request('POST', $attendance . '/take-back/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, ['_token' => 'csrf-token']);
         self::assertResponseStatusCodeSame(303);
+        self::assertSame($attendance . '#venue-answer', $this->browser->getResponse()->headers->get('Location'));
         self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]));
+        // From a row of no group with an anchor: at the top of the list
+        self::assertCount(1, $this->browser->followRedirect()->filter('[data-venue-attendance-list] > #venue-answer[data-venue-answer="success"]:first-child'));
 
         // The Online timing page links the check-ins
         $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/links');

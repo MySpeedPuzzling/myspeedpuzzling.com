@@ -24787,6 +24787,7 @@ online_venue:
         check_failed: "Wir konnten nicht bestätigen, dass du kein Roboter bist. Bitte versuch es noch einmal."
         check_unavailable: "Die Roboter-Prüfung antwortet gerade nicht. Bitte versuch es gleich noch einmal."
         check_not_loaded: "Die Roboter-Prüfung wurde nicht geladen. Lade die Seite neu oder versuch einen anderen Browser."
+        check_not_confirmed: "Die Roboter-Prüfung hat diesmal nicht geklappt. Sie versucht es von selbst noch einmal - wenn es so bleibt, lade die Seite neu."
         too_many: "Zu viele Versuche. Bitte warte ein paar Minuten."
         account_required: "Dieser Wettbewerb ist für MySpeedPuzzling-Konten. Melde dich an, um einzuchecken."
         not_on_list: "Mit diesem Namen können wir dich nicht einchecken. Sprich mit dem Veranstalter."

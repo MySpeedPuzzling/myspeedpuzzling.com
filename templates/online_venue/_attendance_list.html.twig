@@ -10,10 +10,14 @@
     rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), to_confirm (list<VenuePartnersToConfirm>), urgent (list of {id, name, waiting: list<VenuePartnersToConfirm>} - a running round each), without_partner (list of {round, names}),
     facts (participant id => VenueCandidateFacts), changes_at (null|epoch ms: a round somebody here waits for begins or is over - the page reads again then), event_timezone, csrf_token_id,
     without_list (an open link and nobody on the organiser's list: who is here has arrived, a request of a new name is "Not
-    on your list", and nobody can take over - no list words).
+    on your list", and nobody can take over - no list words), venue_answer (the full page only: what an answer sent without
+    the script said, {level, message, at} - shown right above the group it came from, where the 303 lands: #venue-answer).
 #}
 {% set without_list = without_list ?? false %}
+{% set venue_answer = venue_answer ?? null %}
+{% set answer_at = venue_answer is null ? null : (venue_answer.at == 'venue-partners' and to_confirm is not empty ? 'partners' : (venue_answer.at == 'venue-waiting' ? 'waiting' : 'top')) %}
 <div data-venue-attendance-list{% if changes_at is not null %} data-venue-changes-at="{{ changes_at }}"{% endif %}>
+    {% if answer_at == 'top' %}{{ include('online_venue/_answer_said.html.twig', {answer: venue_answer}, with_context: false) }}{% endif %}
     {# Their round runs without them: above everything, also those at the door (venue-parts.md §9) #}
     {% for round in urgent %}
         {{ include('online_venue/_partners_to_confirm.html.twig', {competition: competition, to_confirm: round.waiting, running: round, facts: facts, without_list: without_list, csrf_token_id: csrf_token_id}, with_context: false) }}
@@ -29,6 +33,7 @@
     {% endif %}
     {# Pairs or teams wait for the same host: never "nobody is waiting" beside them, and one name for what they have to answer #}
     {% set only_door = to_confirm is empty and urgent is empty %}
+    {% if answer_at == 'waiting' %}{{ include('online_venue/_answer_said.html.twig', {answer: venue_answer}, with_context: false) }}{% endif %}
     <section class="mng-form-section" id="venue-waiting" tabindex="-1">
         {{ include('organizer/_section_head.html.twig', {title: ('online_venue.attendance.' ~ (only_door ? 'waiting' : 'at_the_door'))|trans({'%count%': waiting|length}), help: only_door ? ('online_venue.attendance.' ~ (without_list ? 'waiting_help_open' : 'waiting_help'))|trans :(waiting is empty ? null : 'online_venue.attendance.at_the_door_help'|trans)}, with_context: false) }}
         {% if waiting is empty %}
@@ -187,6 +192,7 @@
     </section>
 
     {% if to_confirm is not empty %}
+        {% if answer_at == 'partners' %}{{ include('online_venue/_answer_said.html.twig', {answer: venue_answer}, with_context: false) }}{% endif %}
         {{ include('online_venue/_partners_to_confirm.html.twig', {competition: competition, to_confirm: to_confirm, facts: facts, without_list: without_list, csrf_token_id: csrf_token_id}, with_context: false) }}
     {% endif %}
 

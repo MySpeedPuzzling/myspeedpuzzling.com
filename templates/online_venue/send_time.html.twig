@@ -146,6 +146,7 @@
                 {% if turnstile_site_key %}
                     <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
                     <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                    <p class="small text-danger" data-turnstile-target="failed" hidden>{{ 'online_venue.error.check_not_confirmed'|trans }}</p>
                 {% endif %}
 
                 <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-unofficial-submit>{{ 'unofficial_results.send.submit'|trans }}</button>

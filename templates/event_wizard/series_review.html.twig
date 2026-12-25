@@ -10,10 +10,12 @@
 
 {% block wizard_title %}{{ 'event_wizard.review.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
     <form method="post" action="{{ path('event_wizard_series_review', {seriesId: series.id}) }}" data-event-wizard-review>
     <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_series_review_' ~ series.id) }}">
-    {% if error is not null %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context = false) }}{% endif %}
+    {% if error is not null %}<div class="wz-notice" role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error}, with_context = false) }}</div>{% endif %}
 
     <section class="mng-card mng-card--list" data-event-wizard-review-series>
         <header class="mng-card-head">

@@ -18520,6 +18520,7 @@ event_wizard_series:
         with_rounds: "ラウンドあり"
         no_rounds: "ラウンドなし - カレンダー上の日程のみ"
         start_time_required: "各日程の開始時刻を選んでください。"
+        start_time_example: "例：19:00"
         minutes_limit_required: "制限時間を分で入力してください。"
         team_size_range: "チームの人数は%min%〜%max%人です。"
         create: "{1}1件の日程を保存して続ける|[0,Inf[%count%件の日程を保存して続ける"

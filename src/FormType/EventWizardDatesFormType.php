@@ -98,7 +98,7 @@ final class EventWizardDatesFormType extends AbstractType
             // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM" -
             // the same as every round row of the page (event_wizard/_date_round_row.html.twig)
             'attr' => [
-                'placeholder' => '19:00',
+                'placeholder' => 'event_wizard_series.dates.start_time_example',
                 'autocomplete' => 'off',
                 'class' => 'date-picker',
                 'data-datepicker-options' => self::TIME_PICKER_OPTIONS,
@@ -210,6 +210,9 @@ final class EventWizardDatesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardDatesFormData::class,
+            // Every answer is needed and stands there already: no star. The one that does not, a round's start, gets its
+            // own (event_wizard/_date_round_row.html.twig)
+            'field_marks' => false,
             // the series' country (lower-case code) - see the class comment
             'country' => null,
             // `kept` beside the rule: what was changed by hand on the list (EventWizardSeriesDatesController)

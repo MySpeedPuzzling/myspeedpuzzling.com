@@ -206,7 +206,7 @@
 .wz-main.wz-main--form,
 .wz-main.wz-main--lists {
     .mng-card--list {
-        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label');
+        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label, .wz-card-body, .wz-facts > div, .wz-rounds > li, .wz-date');
 
         @media (max-width: 575.98px) {
             border-width: 1px 0;
@@ -1184,7 +1184,7 @@ html.platform-android .wz-main--form {
 }
 
 // Review: a long name wraps, its one link stays at the right of the first line
-.wz-main--column .mng-card-head:has(> .mng-quiet) {
+[data-event-wizard-review] .mng-card-head:has(> .mng-quiet) {
     flex-wrap: nowrap;
     align-items: baseline;
 
@@ -1605,38 +1605,48 @@ html.platform-android .wz-main--form {
 }
 
 .wz-extra {
-    padding: .625rem 1rem;
+    padding: .875rem 0;
 
-    @include media-breakpoint-up(md) {
-        padding: .625rem 1.25rem;
+    &:first-child {
+        padding-top: 0;
+    }
+
+    &:last-child {
+        padding-bottom: 0;
     }
 
     + .wz-extra {
         border-top: 1px solid $mng-line;
     }
-}
 
-// An online event's registration rows, folded under "More options" - the rows inside keep the card's line
-.wz-extra--more {
-    padding-top: .25rem;
-    padding-bottom: .25rem;
+    // Its name; the switches among its own fields stay regular
+    > .field > .field-choice .form-check-label {
+        font-weight: 500;
+    }
 
-    .wz-extra {
-        padding-right: 0;
-        padding-left: 0;
-        border-top: 1px solid $mng-line;
+    > .field {
+        margin-bottom: 0;
+    }
+
+    > .field-inside {
+        margin-top: .75rem;
+    }
+
+    .field-inside > :last-child {
+        margin-bottom: 0;
+    }
+
+    .notice {
+        margin-top: .75rem;
     }
 }
 
-.wz-extra > .wz-switch .form-check-label {
-    font-weight: 500;
-}
+// An online event's registration rows, folded under "More options"
+.wz-extra--more {
+    padding-top: 0;
 
-.wz-extra-fields {
-    padding: .5rem 0 .75rem;
-
-    @include media-breakpoint-up(md) {
-        padding-left: 3rem;
+    > .fold {
+        border-bottom: 0;
     }
 }
 
@@ -1652,6 +1662,13 @@ html.platform-android .wz-main--form {
 }
 
 // ---- The dates of a series -------------------------------------------------------------------------------------------------------
+
+// "Update the list of dates" after the last group, which is no card on a phone
+.wz-dates-again {
+    @include media-breakpoint-down(md) {
+        margin-top: 1.5rem;
+    }
+}
 
 .wz-dates {
     margin-top: 2rem;

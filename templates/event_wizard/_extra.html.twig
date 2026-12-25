@@ -4,10 +4,10 @@
     `row_hidden` (optional: the row stays in the form, not shown); embed it to fill `fields` and `after`.
 #}
 <li class="wz-extra" data-event-wizard-extra="{{ key }}"{{ row_hidden|default(false) ? ' hidden' }}>
-    <div class="form-switch wz-switch">{{ form_row(field, {row_attr: {class: 'mb-0'}}) }}</div>
+    {{ form_row(field, {label_attr: {class: 'checkbox-switch'}}) }}
     {%- set fields_html %}{% block fields %}{% endblock %}{% endset -%}
     {% if fields_html|trim is not empty %}
-        <div class="wz-extra-fields" data-organizer-form-target="part" data-show-field="{{ name }}" data-show-values="1"{{ field.vars.checked ? '' : ' hidden' }}{% if fields_attr|default %} {{ fields_attr|raw }}{% endif %}>{{ fields_html }}</div>
+        <div class="field-inside" data-organizer-form-target="part" data-show-field="{{ name }}" data-show-values="1"{{ field.vars.checked ? '' : ' hidden' }}{% if fields_attr|default %} {{ fields_attr|raw }}{% endif %}>{{ fields_html }}</div>
     {% endif %}
     {% block after %}{% endblock %}
 </li>

@@ -4,10 +4,12 @@
 
 {% block wizard_title %}{{ 'event_wizard.review.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
     <form method="post" action="{{ path('event_wizard_review', {competitionId: competition.id}) }}" data-event-wizard-review>
     <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_review_' ~ competition.id) }}">
-    {% if error is not null %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context = false) }}{% endif %}
+    {% if error is not null %}<div class="wz-notice" role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error}, with_context = false) }}</div>{% endif %}
 
     <section class="mng-card mng-card--list" data-event-wizard-review-event>
         <header class="mng-card-head">
@@ -47,7 +49,7 @@
                     <dd>
                         {{ round.name }}
                         {% if round_name_generated %}<small>{{ 'event_wizard.review.round_name_generated'|trans }}</small>{% endif %}
-                        <a href="{{ path('event_wizard_puzzle', {competitionId: competition.id, from: 'review'}) }}#event-wizard-round-name" class="wz-link" data-event-wizard-rename>{{ 'event_wizard.review.rename'|trans }}</a>
+                        <a href="{{ path('event_wizard_puzzle', {competitionId: competition.id, from: 'review'}) }}#event-wizard-round-name" class="link-button link-button--quiet" data-event-wizard-rename>{{ 'event_wizard.review.rename'|trans }}</a>
                     </dd>
                 </div>
                 <div>
@@ -72,7 +74,7 @@
                             <div>
                                 {{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
                                 {% if round_puzzle.hideUntilRoundStarts %}
-                                    <small class="d-block"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}</small>
+                                    <small class="d-block">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}</small>
                                 {% endif %}
                             </div>
                         {% else %}
@@ -96,20 +98,20 @@
 
         {#- Asked on Basics; here only when that answer is not known (EventWizardReviewController) -#}
         {% if ask_series %}
-            <section class="mng-card wz-q" data-event-wizard-review-series>
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title"><label for="event-wizard-series">{{ 'event_wizard.review.series'|trans }}</label></h2>
-                    <p class="wz-q-help">{{ 'event_wizard.review.series_help'|trans }} {{ 'restructure.move_event.fact_format'|trans }}</p>
-                </div>
-                <div class="wz-q-body">
-                    <select class="form-select mng-field-narrow" name="series" id="event-wizard-series">
-                        <option value="">{{ 'event_wizard.review.series_none'|trans }}</option>
-                        {% for item in managed_series %}
-                            <option value="{{ item.id }}"{% if item.id == chosen_series_id %} selected{% endif %}>{{ item.name }}{% if item.isDraft %} ({{ 'restructure.draft_mark'|trans }}){% elseif not item.isApproved %} ({{ 'restructure.pending_mark'|trans }}){% endif %}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </section>
+            {% embed 'form/_section.html.twig' with {class: 'wz-review-series', attributes: {'data-event-wizard-review-series': ''}} %}
+                {% block fields %}
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'event_wizard.review.series'|trans, for: 'event-wizard-series'}, with_context = false) }}
+                        <select class="form-select mng-field-narrow" name="series" id="event-wizard-series" aria-describedby="event-wizard-series-help">
+                            <option value="">{{ 'event_wizard.review.series_none'|trans }}</option>
+                            {% for item in managed_series %}
+                                <option value="{{ item.id }}"{% if item.id == chosen_series_id %} selected{% endif %}>{{ item.name }}{% if item.isDraft %} ({{ 'restructure.draft_mark'|trans }}){% elseif not item.isApproved %} ({{ 'restructure.pending_mark'|trans }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        {{ include('form/_help.html.twig', {words: 'event_wizard.review.series_help'|trans ~ ' ' ~ 'restructure.move_event.fact_format'|trans, id: 'event-wizard-series-help'}, with_context = false) }}
+                    </div>
+                {% endblock %}
+            {% endembed %}
         {% endif %}
         {{ include('event_wizard/_publish.html.twig', {back: path(progress.previous(step).route, {competitionId: competition.id}), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}
     </form>

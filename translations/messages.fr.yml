@@ -18524,6 +18524,7 @@ event_wizard_series:
         with_rounds: "Avec des manches"
         no_rounds: "Pas de manches - seulement des dates au calendrier"
         start_time_required: "Choisissez l'heure de début de chaque date."
+        start_time_example: "p. ex. 19:00"
         minutes_limit_required: "Saisissez la limite de temps en minutes."
         team_size_range: "Une équipe compte de %min% à %max% personnes."
         create: "[0,1]Enregistrer %count% date et continuer|]1,Inf[Enregistrer %count% dates et continuer"

@@ -11,8 +11,8 @@
                             {% if question.free or this.isMember %}
                                 {{ question.key|trans }}
                             {% else %}
-                                {# The lock stays with the last word #}
-                                {% set words = question.key|trans|split(' ') %}
+                                {# The lock stays with the last word, a French question mark too #}
+                                {% set words = question.key|trans|replace({' ?': "\xC2\xA0?"})|split(' ') %}
                                 <span>{{ words|slice(0, words|length - 1)|join(' ') }} <span class="text-nowrap">{{ words|last }} {{ own_icon('lock', 'line') }}</span><span class="visually-hidden"> ({{ 'insights.ask.members_only'|trans }})</span></span>
                             {% endif %}
                         </a>

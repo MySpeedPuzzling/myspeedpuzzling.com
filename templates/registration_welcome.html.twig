@@ -36,7 +36,7 @@
                 {{ own_icon('import', 'line', 'bi') }}
                 <span>
                     {{ 'import_guide.newcomer.title'|trans }}
-                    <small class="d-block fw-normal opacity-75">{{ 'import_guide.newcomer.hint'|trans }}</small>
+                    <small class="d-block fw-normal{{ continues_to_import ? '' : ' opacity-75' }}">{{ 'import_guide.newcomer.hint'|trans }}</small>
                 </span>
             </a>
         {% endset %}

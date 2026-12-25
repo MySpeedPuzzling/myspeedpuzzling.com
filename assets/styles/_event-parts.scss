@@ -296,12 +296,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-.ev-row-pending {
-    .ev-leaf {
-        opacity: .65;
-    }
-}
-
 .ev-row-body {
     min-width: 0;
 

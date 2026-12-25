@@ -466,13 +466,17 @@ a.pf-listing-name {
     }
 
     small {
-        opacity: .75;
+        color: $text-soft;
     }
 
     .pf-choice-input:checked + span {
         border-color: $primary;
         background: $pf-coral-soft;
         color: $pf-coral-ink;
+
+        small {
+            color: inherit;
+        }
     }
 
     .pf-choice-input:focus-visible + span {

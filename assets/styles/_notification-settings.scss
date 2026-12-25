@@ -211,9 +211,16 @@ $ns-ios-footnote: #6d6d72;
     visibility: hidden;
 }
 
-// The phone does not allow notifications: the categories are greyed - still the player's switches (all their phones)
+// The phone does not allow notifications: the categories are greyed - still the player's switches (all their phones), so
+// their words stay readable and only the switches fade
 .ns-push.is-muted .ns-categories {
-    opacity: .5;
+    .ns-row-label {
+        color: $text-soft;
+    }
+
+    .ns-switch {
+        opacity: .5;
+    }
 }
 
 // The kind is off in the bell's section above: no push either - said on the phone's row the moment it is flipped. Its own
@@ -228,7 +235,10 @@ $ns-ios-footnote: #6d6d72;
             display: block;
         }
 
-        .ns-row-label,
+        .ns-row-label {
+            color: $text-soft;
+        }
+
         .ns-switch {
             opacity: .5;
         }

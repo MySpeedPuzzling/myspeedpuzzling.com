@@ -23,7 +23,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Quiet buttons nobody has seen in a browser yet: Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
 - [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
-- [ ] The same in one of the apps with a piece count of Records and the filter of a player's achievements: one Back leaves the page
+- [x] The same with a piece count of Records and the filter of a player's achievements (2026-12-25, Android emulator): two choices, one Back leaves the page
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
 - [ ] "Position your photo" in both apps (Settings, Edit profile): drag with a finger (neither the window nor the page moves along), pinch, turn the phone while the window is open (the chosen part of the photo stays), once with the phone's larger text - Save photo stays in view
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed

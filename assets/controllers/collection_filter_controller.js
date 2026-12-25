@@ -537,7 +537,7 @@ export default class extends Controller {
         });
 
         // Without the empty option the browser selects the first remaining one (the most common brand), and Tom
-        // Select would take it as the chosen brand - as in marketplace_brand_filter_controller.js
+        // Select would take it as the chosen brand
         this.tomSelect.clear(true);
 
         this.tomSelect.on('change', () => {

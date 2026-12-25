@@ -233,6 +233,9 @@ final class ImportCheckFirstScreensTest extends WebTestCase
         // "Where you are" speaks of sheets of the file, not of "your file", when it has several
         $crawler = $this->browser->request('GET', '/en/import/' . $importId);
         self::assertStringContainsString('2 sheets of your file have no header row', $crawler->filter('[data-testid="import-flow-lines"]')->text());
+        // Nothing to pair before the check: the page's live line does not say "Matching your puzzles..."
+        self::assertCount(1, $crawler->filter('[data-testid="import-setup-live"]'));
+        self::assertNull($crawler->filter('[data-testid="import-setup-live"]')->attr('data-data-import-setup-pairing-value'));
 
         // The Puzzles page of an import whose puzzles all wait for the check: it says so and leads there - never
         // "We matched 0 of your 0 puzzles" with a "Continue"

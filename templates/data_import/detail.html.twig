@@ -104,7 +104,7 @@
             "The live line")
         #}
         {% if import_flow.stage == 'steps' %}
-            {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: live.working, revision: live.revision, pairing: live_pairing|default(true)}) }}
+            {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: live.working, revision: live.revision, pairing: live_pairing ?? true}) }}
         {% endif %}
         <turbo-frame id="import-detail-live" data-import-live target="_top">
             <h1 class="page-title mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>

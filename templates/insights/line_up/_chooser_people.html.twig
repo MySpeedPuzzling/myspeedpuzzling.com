@@ -31,8 +31,12 @@
         <p class="lu-people__hint">{{ (kind.value == 'pair' ? 'insights.line_up.people.pair_hint' : 'insights.line_up.people.team_hint')|trans }}</p>
 
         {%- if filterable -%}
-            <input type="search" class="form-control form-control-sm lu-people__filter" placeholder="{{ 'insights.line_up.people.filter'|trans }}" aria-label="{{ 'insights.line_up.people.filter'|trans }}"
-                   autocomplete="off" enterkeyhint="search" data-action="input->line-up-people#filter" data-testid="line-up-people-filter">
+            {{ include('filters/_search.html.twig', {
+                id: 'line-up-people-search-' ~ kind.value,
+                value: '',
+                placeholder: 'insights.line_up.people.filter'|trans,
+                attributes: {'data-action': 'input->line-up-people#filter', 'data-testid': 'line-up-people-filter'},
+            }, with_context = false) }}
         {%- endif -%}
 
         {%- if kind.value == 'pair' -%}

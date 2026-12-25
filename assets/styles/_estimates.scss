@@ -602,9 +602,8 @@ $est-mint-text: $success-ink;
         font-size: .875rem;
     }
 
-    &__filter {
+    > .search-field {
         margin-bottom: .5rem;
-        font-size: 1rem; // iOS zooms into a field under 16 px
     }
 
     &__chips {

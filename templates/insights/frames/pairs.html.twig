@@ -70,8 +70,12 @@
             {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.find.title'|trans, more: true, class: 'ins-find', test_id: 'insights-find'}} %}
                 {% block lead %}{{ own_icon('search', 'line', 'bi') }}{% endblock %}
                 {% block body %}
-                    <input type="search" class="form-control" placeholder="{{ 'insights.pairs.find.placeholder'|trans }}" aria-label="{{ 'insights.pairs.find.placeholder'|trans }}"
-                           autocomplete="off" enterkeyhint="search" data-insights-pairs-target="search" data-action="input->insights-pairs#search">
+                    {{ include('filters/_search.html.twig', {
+                        id: 'insights-pairs-search',
+                        value: '',
+                        placeholder: 'insights.pairs.find.placeholder'|trans,
+                        attributes: {'data-insights-pairs-target': 'search', 'data-action': 'input->insights-pairs#search'},
+                    }, with_context = false) }}
                     <ul class="ins-list" hidden data-insights-pairs-target="found"></ul>
                     <p class="ins-note" hidden data-insights-pairs-target="noMatch">{{ 'insights.pairs.find.no_match'|trans }}</p>
                     <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::FRAME_ID') }}" src="{{ path('insights_line_up_people') }}" loading="lazy"></turbo-frame>

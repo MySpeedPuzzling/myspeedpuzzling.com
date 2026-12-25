@@ -79,7 +79,7 @@ final class ComparisonLauncherTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        foreach (['/en/multiscan', '/en/stopwatch', '/en/compare'] as $url) {
+        foreach (['/en/multiscan', '/en/stopwatch', '/en/compare', '/en/my-photos/select'] as $url) {
             $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, $url, $browser);
             self::assertCount(0, $crawler->filter('.comparison-launcher'), $url);
             self::assertStringNotContainsString('has-comparison-launcher', (string) $crawler->filter('body')->attr('class'), $url);

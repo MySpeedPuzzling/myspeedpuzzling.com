@@ -97,7 +97,11 @@ The whole event day, 00:00-24:00 in the event's zone (`LiveEventDays`):
   `collectionId`). Other events still show.
 - Wherever the comparison launcher is hidden (`hide_comparison_launcher`: forms, the add/edit-result form with its bottom
   bar, chats, clocks, compete pages), on a page with `{% set hide_live_event_pill = true %}`, on the apps' modal routes,
-  while a modal or the global search is open, while collection / listing selection is on (its bottom bar), in print.
+  while a modal or the global search is open, in print.
+- Beside no bar at the bottom of the screen: a page that always has one opts out in its template
+  (`hide_comparison_launcher`: "Add photos" of a gallery, the scanner, the import, the organisers' pages), a bar that
+  comes and goes is in the one list at the end of `_live-event-pill.scss` (collection / listing selection, the
+  membership page's bar on a phone). A new bar goes to one of the two.
 - Pages without site chrome do not render `base.html.twig`'s body parts, so nothing to do there.
 
 ## Beside the comparison launcher

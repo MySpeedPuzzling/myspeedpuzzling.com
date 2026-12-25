@@ -13,6 +13,8 @@
 
     Variables: gallery (null|GalleryView), results (list<GalleryPickerResult>), total, page, pages
 #}
+{# The bar at the bottom has that place to itself #}
+{% set hide_comparison_launcher = true %}
 {% set title = gallery is null ? 'gallery.select.title'|trans : 'gallery.pick.title'|trans({'%title%': gallery.title}) %}
 
 {% block title %}{{ title }}{% endblock %}

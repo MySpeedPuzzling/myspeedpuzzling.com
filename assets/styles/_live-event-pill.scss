@@ -245,3 +245,24 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 body:has(> .live-event-pill:not([hidden])) .footer-bar-inner {
     padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + env(safe-area-inset-bottom));
 }
+
+// A bar at the bottom of the screen has that place to itself: the comparison launcher and this pill step aside while it
+// shows. The one list of such bars - a page that always has one opts out in its template instead
+// (`hide_comparison_launcher`, base.html.twig)
+@mixin bottom-pills-step-aside {
+    .comparison-launcher,
+    .live-event-pill {
+        display: none;
+    }
+}
+
+body:has(.collection-selecting, .listing-selecting) {
+    @include bottom-pills-step-aside;
+}
+
+// The membership page's bar with the next step, there below lg only
+@include media-breakpoint-down(lg) {
+    body:has(.membership-sticky) {
+        @include bottom-pills-step-aside;
+    }
+}

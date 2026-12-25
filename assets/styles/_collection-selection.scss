@@ -58,12 +58,6 @@ $select-check-size: 24px;
     }
 }
 
-// The comparison launcher would sit under the bar - it steps aside while selecting
-body:has(.collection-selecting) .comparison-launcher,
-body:has(.collection-selecting) .live-event-pill {
-    display: none;
-}
-
 .collection-item-selected > .card,
 .collection-item-selected > .puzzle-row {
     outline: 2px solid $primary;
@@ -197,9 +191,4 @@ body:has(.collection-selecting) .live-event-pill {
             visibility: hidden;
         }
     }
-}
-
-body:has(.listing-selecting) .comparison-launcher,
-body:has(.listing-selecting) .live-event-pill {
-    display: none;
 }

@@ -345,8 +345,9 @@
 
 .rk-mapping {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     gap: 0 1rem;
+    align-items: end; // a name of two lines keeps the boxes in one line
 }
 
 // Two things side by side with the answers under them: one event from two sources, two people who may be one

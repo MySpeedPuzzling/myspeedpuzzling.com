@@ -18,6 +18,6 @@
         </dl>
     {% endif %}
     {% if own and facts|length < 6 %}
-        <p class="player-info-add"><a class="link-button" href="{{ path('edit_profile') }}" data-testid="profile-info-add">{{ 'profile.add_more'|trans }}</a></p>
+        <p class="player-info-add"><a class="link-button link-button--quiet" href="{{ path('edit_profile') }}" data-testid="profile-info-add">{{ 'profile.add_more'|trans }}</a></p>
     {% endif %}
 </div>

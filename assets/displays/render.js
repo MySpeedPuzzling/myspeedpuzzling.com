@@ -14,6 +14,8 @@
 
 import { normaliseDesign } from './schema.js';
 import { countdownSeconds, formatCountdown, stopwatchView } from '../round_stopwatch_clock.js';
+import { extraTimeText, stopwatchExtra } from '../round_stopwatch_extra.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 export const CANVAS_WIDTH = 1920;
 export const CANVAS_HEIGHT = 1080;
@@ -124,6 +126,10 @@ function idleTimerText(props) {
  * What a timer element shows for a stopwatchView() - never negative. `auto`: the countdown before a scheduled start,
  * then the elapsed time; `elapsed`: the elapsed time only (before the start = idle text); `remaining`: limit − elapsed
  * (the whole limit before the start, 0 at time's up), the elapsed time for a round without a limit.
+ *
+ * An online round's extra time after the limit (the view's `totalMs` from round_stopwatch_extra.js, only then): `auto`
+ * and `elapsed` count on past the limit as the total time, and stay at the extra time's end once it is over - as the
+ * Stopwatch screen does; `remaining` stays at 0 (the status line says how much extra time is left).
  */
 export function timerText(props, view) {
     const remainingMode = props.mode === 'remaining' && view.limitMs > 0;
@@ -142,6 +148,10 @@ export function timerText(props, view) {
 
     if (remainingMode) {
         return formatDuration(view.limitMs - view.elapsedMs, props.format, 'ceil');
+    }
+
+    if (view.phase === 'times_up' && Number.isFinite(view.totalMs)) {
+        return formatDuration(view.totalMs, props.format, 'floor');
     }
 
     return formatDuration(view.elapsedMs, props.format, 'floor');
@@ -168,7 +178,17 @@ export function inWarning(warningSeconds, view) {
         && view.limitMs - view.elapsedMs <= warningSeconds * 1000;
 }
 
-export function statusText(props, view, texts) {
+/**
+ * The status line. In an online round's extra time after the limit (the view's `inExtraTime`, round_stopwatch_extra.js)
+ * it is the Stopwatch screen's line "Extra time 1:48 · 3 still going" instead of "Time's up" - also over the organiser's
+ * own times_up text, which was written for the end; the number only once an answer said it (`stillGoing`), its plural
+ * form picked in the display's language (translation_choice.js). After the extra time: "Time's up" again.
+ */
+export function statusText(props, view, texts, stillGoing = null) {
+    if (view.inExtraTime === true && typeof texts.extraTimeLeft === 'string') {
+        return extraTimeLine(view, texts, stillGoing);
+    }
+
     const override = props?.texts?.[view.phase];
     const time = formatCountdown(view.countdownMs);
 
@@ -188,6 +208,17 @@ export function statusText(props, view, texts) {
         default:
             return '';
     }
+}
+
+// "Extra time 1:48 · 3 still going" - the dot between spaces like the site's other "a · b" lines, a no-break space before
+// it (it never starts a wrapped line), as round_stopwatch_controller.js setExtraLine() writes it
+function extraTimeLine(view, texts, stillGoing) {
+    const time = extraTimeText(texts.extraTimeLeft, view.extraLeftMs);
+    const going = Number.isInteger(stillGoing) && stillGoing >= 0 && typeof texts.stillGoing?.message === 'string'
+        ? chooseTranslation(texts.stillGoing.message, stillGoing, typeof texts.stillGoing.locale === 'string' ? texts.stillGoing.locale : 'en')
+        : null;
+
+    return typeof going === 'string' && going !== '' ? `${time}\u00a0· ${going}` : time;
 }
 
 // English dates as in the rest of the site (EventsPageDates): en-GB
@@ -1787,7 +1818,9 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
     }
 
     function context(state, nowMs) {
-        const clock = stopwatchView(state.stopwatch ?? null, nowMs);
+        // The phase stays `times_up` from the limit on (every `when.phases` keeps its meaning); an online round's extra
+        // time rides beside it (inExtraTime, extraLeftMs, totalMs) - the control room's reading of the same clock
+        const clock = { ...stopwatchView(state.stopwatch ?? null, nowMs), ...stopwatchExtra(state.stopwatch ?? null, nowMs) };
         const resultsPublished = state.round ? state.round.resultsPublished === true : state.results?.published === true;
 
         return { clock, phase: clock.phase, resultsPublished, hasRows: hasResultRows(current.elements, state), puzzleRevealed: state.anyPuzzleRevealed === true };
@@ -1818,7 +1851,7 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
                     updateTimer(view, element, ctx.clock);
                     break;
                 case 'status':
-                    setText(view, 'text', view.refs.text, statusText(element.props, ctx.clock, state.texts ?? {}));
+                    setText(view, 'text', view.refs.text, statusText(element.props, ctx.clock, state.texts ?? {}, state.stillGoing ?? null));
                     break;
                 case 'progress':
                     updateProgress(view, element, ctx.clock);
@@ -1889,6 +1922,13 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
 
         if (MOVING_PHASES.includes(ctx.phase)) {
             const remainder = ctx.phase === 'scheduled' ? ctx.clock.countdownMs % 1000 : 1000 - (ctx.clock.elapsedMs % 1000);
+            candidates.push(remainder > 0 ? remainder : 1000);
+        }
+
+        // An online round's extra time: the total time and the time left move every second, and its end turns the line
+        // back to "Time's up" (whole seconds after the start - both change at the same moment)
+        if (ctx.clock.inExtraTime === true) {
+            const remainder = ctx.clock.extraLeftMs % 1000;
             candidates.push(remainder > 0 ? remainder : 1000);
         }
 

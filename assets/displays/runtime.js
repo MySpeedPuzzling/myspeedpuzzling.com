@@ -17,10 +17,15 @@
 //   mistake: the organiser opens the new URL; a restored one comes back by itself).
 // - Reload after a deploy (`rendererBuild` changed) or after 20 h - only while no round counts down or runs, and only
 //   right after a successful fetch (never into an offline page).
+// - An online round's extra time after the limit (the state's `stillGoingUrl`, only for a round with extra time): while
+//   it runs, "N still going" is asked every STILL_GOING_POLL_MS from the stopwatch pages' own count endpoint (the live
+//   board's number, cached 2 s on the server) - never while the page is hidden, rate limited or the link invalid; the
+//   number rides into the picture as the state's `stillGoing`. Not a calm moment for a reload either.
 // - No leaks: every timer lives in one named slot (a new one cancels the old), no state history is kept.
 
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { createServerClock, isNewerState, monotonicNow, stopwatchView } from '../round_stopwatch_clock.js';
+import { stopwatchExtra } from '../round_stopwatch_extra.js';
 
 export const SIGNAL_DEBOUNCE_MS = 1500;
 export const SAFETY_POLL_MS = 60 * 1000;
@@ -35,6 +40,8 @@ export const BUSY_DEFAULT_MS = 30 * 1000;
 export const BUSY_MIN_MS = 1000;
 export const BUSY_MAX_MS = 10 * 60 * 1000;
 export const BUSY_JITTER_MS = 5000;
+// How often an online round's extra time asks how many are still going (round_stopwatch_controller.js: the same 5 s)
+export const STILL_GOING_POLL_MS = 5 * 1000;
 // setTimeout's limit is ~24.8 days; nothing a display waits for is that far
 const MAX_DELAY_MS = 24 * 3600 * 1000;
 const CALM_PHASES = ['idle', 'stopped', 'times_up'];
@@ -54,6 +61,8 @@ export class DisplayRuntime {
      * @param {function(object): object} [options.createEvents]   OfficialResultsEvents-like: start/update/suspend/close/isLive
      * @param {function(): number} [options.random]
      * @param {null|function(): *} [options.requestWakeLock]
+     * @param {null|function(string): Promise<{status: string, stillGoing?: *}>} [options.fetchStillGoing]   the extra time's count
+     * @param {function(): boolean} [options.isVisible]
      */
     constructor({
         state,
@@ -68,6 +77,8 @@ export class DisplayRuntime {
         createEvents = (options) => new OfficialResultsEvents(options),
         random = () => Math.random(),
         requestWakeLock = null,
+        fetchStillGoing = null,
+        isVisible = () => true,
     }) {
         this.state = state;
         this.initialDesign = design;
@@ -81,6 +92,12 @@ export class DisplayRuntime {
         this.createEvents = createEvents;
         this.random = random;
         this.requestWakeLock = requestWakeLock;
+        this.fetchStillGoingFn = fetchStillGoing;
+        this.isVisible = isVisible;
+        // The extra time's "N still going": the last answer, for the round it was asked for (null = not known)
+        this.stillGoing = null;
+        this.stillGoingRoundId = null;
+        this.stillGoingInFlight = false;
 
         // On the monotonic clock: a change of the computer's clock moves no timer; one seen asks for a sample (D2)
         this.clock = createServerClock({ now, onJump: () => this.refresh() });
@@ -292,6 +309,7 @@ export class DisplayRuntime {
             this.clear('refreshAt');
             this.clear('beforeStart');
             this.clear('afterStart');
+            this.stopStillGoing();
             this.schedulePoll();
 
             return 'forbidden';
@@ -393,14 +411,89 @@ export class DisplayRuntime {
         }
 
         const now = this.serverNow();
-        this.renderer.render(this.state, now);
-        const delay = this.renderer.nextChangeMs(this.state, now);
+        this.followStillGoing(now);
+        const shown = this.shownState();
+        this.renderer.render(shown, now);
+        const delay = this.renderer.nextChangeMs(shown, now);
 
         if (delay === null) {
             this.clear('tick');
         } else {
             this.set('tick', delay, () => this.tick());
         }
+    }
+
+    /**
+     * The state as drawn: with the extra time's "N still going" once an answer said it - the state itself stays the
+     * server's answer
+     */
+    shownState() {
+        return this.stillGoing === null ? this.state : { ...this.state, stillGoing: this.stillGoing };
+    }
+
+    inExtraTime(now) {
+        return stopwatchExtra(this.state?.stopwatch ?? null, now).inExtraTime === true;
+    }
+
+    /**
+     * Asks how many are still going while an online round's extra time runs (every STILL_GOING_POLL_MS, the first
+     * at once) and forgets the number once it is over or another round is shown
+     */
+    followStillGoing(now) {
+        const url = this.state?.stillGoingUrl;
+        const roundId = this.state?.round?.id ?? null;
+
+        if (roundId !== this.stillGoingRoundId) {
+            this.stopStillGoing();
+            this.stillGoingRoundId = roundId;
+        }
+
+        if (typeof url !== 'string' || url === '' || this.fetchStillGoingFn === null || !this.inExtraTime(now)) {
+            this.stopStillGoing();
+
+            return;
+        }
+
+        if (!('stillGoing' in this.timers)) {
+            this.askStillGoing();
+        }
+    }
+
+    stopStillGoing() {
+        this.clear('stillGoing');
+        this.stillGoing = null;
+    }
+
+    askStillGoing() {
+        const url = this.state?.stillGoingUrl;
+        const roundId = this.state?.round?.id ?? null;
+        // The next ask is planned first: the cadence never stretches by a slow answer, and the slot says "following"
+        this.set('stillGoing', STILL_GOING_POLL_MS, () => this.askStillGoing());
+
+        if (this.stillGoingInFlight || typeof url !== 'string' || !this.isVisible() || this.invalid
+            || (this.busyUntil !== null && this.now() < this.busyUntil)) {
+            return;
+        }
+
+        this.stillGoingInFlight = true;
+
+        Promise.resolve()
+            .then(() => this.fetchStillGoingFn(url))
+            .catch(() => ({ status: 'error' }))
+            .then((answer) => {
+                this.stillGoingInFlight = false;
+
+                // Answered after the extra time ended, another round came or the display closed: nothing to show
+                if (this.closed || !('stillGoing' in this.timers) || roundId !== (this.state?.round?.id ?? null)) {
+                    return;
+                }
+
+                // A failed ask keeps the last number - the next one tries again
+                if (answer?.status === 'ok' && Number.isInteger(answer.stillGoing) && answer.stillGoing >= 0 && answer.stillGoing !== this.stillGoing) {
+                    this.stillGoing = answer.stillGoing;
+                    this.tick();
+                }
+            });
     }
 
     scheduleRefreshAt() {
@@ -470,7 +563,10 @@ export class DisplayRuntime {
             return false;
         }
 
-        return CALM_PHASES.includes(stopwatchView(this.state?.stopwatch ?? null, this.serverNow()).phase);
+        const now = this.serverNow();
+
+        // An online round's extra time is `times_up` and still running: no reload then
+        return CALM_PHASES.includes(stopwatchView(this.state?.stopwatch ?? null, now).phase) && !this.inExtraTime(now);
     }
 
     maybeReload() {

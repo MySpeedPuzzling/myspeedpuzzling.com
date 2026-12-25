@@ -321,6 +321,86 @@ check('leaderboard: a result in the extra time is tagged after the time or the p
     equal(cells, ['59:00', '1:02:00 · Extra time', '850 pieces · Extra time'], 'tagged');
 });
 
+// An online round's extra time after the limit (extra-time.md "As built: the displays"): the clock counts on, the status
+// line is the Stopwatch screen's "Extra time m:ss · N still going", then "Time's up" - only with `extraEndsAtMs`
+const EXTRA_TEXTS = { extraTimeLeft: 'Extra time %time%', stillGoing: { message: '{1}1 still going|[0,Inf[%count% still going', locale: 'en' } };
+
+function extraState(nowOffsetMs, { extra = true, stillGoing = null, texts = EXTRA_TEXTS } = {}) {
+    // Started 61 minutes before START: one minute past the 60-minute limit, 10 minutes of extra time
+    const startedAtMs = START - 61 * 60_000 + nowOffsetMs;
+    const clock = { ...stopwatch('running', startedAtMs, 60), ...(extra ? { extraEndsAtMs: startedAtMs + 70 * 60_000 } : {}) };
+    const state = baseState({ stopwatch: clock, ...(stillGoing === null ? {} : { stillGoing }) });
+    state.texts = { ...state.texts, ...texts };
+
+    return state;
+}
+
+check('extra time: the timer counts on, the line says the time left and who is still going, every second', () => {
+    const elements = [
+        element('ex000001', 'timer', { mode: 'auto', format: 'auto' }),
+        element('ex000002', 'status'),
+        element('ex000003', 'timer', { mode: 'remaining', format: 'auto' }),
+        element('ex000004', 'text', { text: 'after the limit' }, { when: { phases: ['times_up'] } }),
+        element('ex000005', 'text', { text: 'while running' }, { when: { phases: ['running'] } }),
+    ];
+    const { renderer, node } = render(elements, extraState(0));
+    equal(text(node('ex000001')), '1:01:00', 'the total time');
+    equal(text(node('ex000002')), 'Extra time 9:00', 'no number before an answer');
+    equal(text(node('ex000003')), '00:00', 'remaining stays at the end of the limit');
+    equal([visible(node('ex000004')), visible(node('ex000005'))], [true, false], 'the phase stays times_up');
+    equal(renderer.nextChangeMs(extraState(0), START), 1_005, 'every second');
+
+    renderer.render(extraState(0, { stillGoing: 3 }), START + 1_500);
+    equal(text(node('ex000001')), '1:01:01', 'counting on');
+    equal(text(node('ex000002')), 'Extra time 8:59\u00a0· 3 still going', 'with the number');
+    equal(renderer.nextChangeMs(extraState(0, { stillGoing: 3 }), START + 1_500), 505, 'the next whole second');
+    renderer.render(extraState(0, { stillGoing: 1 }), START);
+    equal(text(node('ex000002')), 'Extra time 9:00\u00a0· 1 still going', 'one');
+    renderer.render(extraState(0, { stillGoing: 0 }), START);
+    equal(text(node('ex000002')), 'Extra time 9:00\u00a0· 0 still going', 'nobody any more');
+});
+
+check('extra time: over at its end - "Time\'s up", the clock stays at the end and stands still', () => {
+    const elements = [element('ex000011', 'timer', { mode: 'elapsed', format: 'auto' }), element('ex000012', 'status')];
+    const state = extraState(0, { stillGoing: 2 });
+    const end = START + 9 * 60_000;
+    const { renderer, node } = render(elements, state, end - 1);
+    equal(text(node('ex000012')), 'Extra time 0:01\u00a0· 2 still going', 'the last second');
+    renderer.render(state, end);
+    equal(text(node('ex000011')), '1:10:00', 'at the end of the extra time');
+    equal(text(node('ex000012')), "Time's up", 'over');
+    renderer.render(state, end + 600_000);
+    equal(text(node('ex000011')), '1:10:00', 'and stays there');
+    equal(renderer.nextChangeMs(state, end + 600_000), null, 'nothing moves');
+});
+
+check('extra time: the line wins over an own times_up text during it, which comes back after; languages pick their plural', () => {
+    const props = { texts: { times_up: 'Hands up!' } };
+    const view = { phase: 'times_up', countdownMs: 0, inExtraTime: true, extraLeftMs: 107_500 };
+    equal(statusText(props, view, EXTRA_TEXTS, 4), 'Extra time 1:48\u00a0· 4 still going', 'the line');
+    equal(statusText(props, { ...view, inExtraTime: false, extraLeftMs: 0 }, EXTRA_TEXTS, 4), 'Hands up!', 'the own text after it');
+    const czech = { extraTimeLeft: 'Prodloužení %time%', stillGoing: { message: '{1}1 pokračuje|[2,4]%count% pokračují|[0,Inf[%count% pokračuje', locale: 'cs' } };
+    equal([1, 3, 5].map((count) => statusText({}, view, czech, count)), ['Prodloužení 1:48\u00a0· 1 pokračuje', 'Prodloužení 1:48\u00a0· 3 pokračují', 'Prodloužení 1:48\u00a0· 5 pokračuje'], 'Czech');
+    const japanese = { extraTimeLeft: '延長時間 %time%', stillGoing: { message: '%count%人が続行中', locale: 'ja' } };
+    equal(statusText({}, view, japanese, 2), '延長時間 1:48\u00a0· 2人が続行中', 'Japanese');
+    // A state without the texts (never sent without the extra time) keeps "Time's up"
+    equal(statusText({}, view, { timesUp: "Time's up" }, 4), "Time's up", 'no texts');
+});
+
+check('extra time: a round without it keeps "Time\'s up" at the limit and a clock that stands still', () => {
+    const elements = [element('ex000021', 'timer', { mode: 'auto', format: 'auto' }), element('ex000022', 'status')];
+    const state = extraState(0, { extra: false, texts: {} });
+    const { renderer, node } = render(elements, state);
+    equal(text(node('ex000021')), '1:00:00', 'the limit');
+    equal(text(node('ex000022')), "Time's up", 'time is up');
+    equal(renderer.nextChangeMs(state, START), null, 'nothing moves');
+    // A host's stop inside the extra time: stopped there, as any stop
+    const stopped = extraState(0);
+    stopped.stopwatch = { ...stopped.stopwatch, status: 'stopped', stoppedAtMs: START - 30_000, extraEndsAtMs: START - 30_000 };
+    renderer.render(stopped, START);
+    equal([text(node('ex000021')), text(node('ex000022'))], ['1:00:30', 'Paused'], 'a stop inside it');
+});
+
 check('when results are in (has_rows): a panel box, its title and the list stay off until a row is in', () => {
     const { document, root } = dom();
     const elements = [

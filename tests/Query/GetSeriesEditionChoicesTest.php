@@ -224,7 +224,7 @@ final class GetSeriesEditionChoicesTest extends KernelTestCase
     }
 
     /**
-     * The short list's field says "Search dates or puzzles…": an edition is found by its year, its month (in the page's
+     * The short list's field says "Date or puzzle": an edition is found by its year, its month (in the page's
      * language and in English) and its day with the month - those holding every word as a whole word first
      */
     public function testTheShortListSearchFindsDates(): void

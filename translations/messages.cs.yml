@@ -11353,7 +11353,7 @@ series_picker:
     no_editions: "U této série zatím nejsou uvedené žádné termíny – stačí uložit a tvůj čas přiřadíme, jakmile budou."
     change: "změnit"
     let_us_match: "Nechat přiřazení na MySpeedPuzzling"
-    search_placeholder: "Hledat termíny nebo puzzle…"
+    search_placeholder: "Termín nebo puzzle"
     no_match: "Nic neodpovídá – zkus jiné slovo."
     undated: "Termín zatím neurčen"
     dates_count: "%count% termín|%count% termíny|%count% termínů"

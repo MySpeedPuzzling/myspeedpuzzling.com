@@ -11598,7 +11598,7 @@ series_picker:
     no_editions: "No dates are listed for this series yet - just save, and we'll match your time once they are."
     change: "change"
     let_us_match: "Let MySpeedPuzzling match it"
-    search_placeholder: "Search dates or puzzles…"
+    search_placeholder: "Date or puzzle"
     no_match: "Nothing matches - try another word."
     undated: "Date not set"
     dates_count: "%count% date|%count% dates"

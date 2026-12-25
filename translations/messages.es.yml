@@ -11262,7 +11262,7 @@ series_picker:
     no_editions: "Esta serie aún no tiene fechas: guarda sin más y asignaremos tu tiempo cuando las tenga."
     change: "cambiar"
     let_us_match: "Dejar que MySpeedPuzzling lo asigne"
-    search_placeholder: "Buscar fechas o puzzles…"
+    search_placeholder: "Fecha o puzzle"
     no_match: "No hay coincidencias: prueba con otra palabra."
     undated: "Fecha sin definir"
     dates_count: "%count% fecha|%count% fechas"

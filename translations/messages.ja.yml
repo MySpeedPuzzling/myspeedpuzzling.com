@@ -11253,7 +11253,7 @@ series_picker:
     no_editions: "このシリーズの日程はまだ登録されていません。そのまま保存してください。日程が登録され次第、タイムを割り当てます。"
     change: "変更"
     let_us_match: "MySpeedPuzzlingに任せる"
-    search_placeholder: "日程やパズルを検索…"
+    search_placeholder: "日程かパズル"
     no_match: "一致するものがありません。別の言葉で試してください。"
     undated: "日程未定"
     dates_count: "日程%count%件"

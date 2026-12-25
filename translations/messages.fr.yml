@@ -11349,7 +11349,7 @@ series_picker:
     no_editions: "Aucune date n'est encore indiquée pour cette série – enregistrez simplement, nous associerons votre temps dès qu'il y en aura."
     change: "modifier"
     let_us_match: "Laisser MySpeedPuzzling l'associer"
-    search_placeholder: "Rechercher une date ou un puzzle…"
+    search_placeholder: "Date ou puzzle"
     no_match: "Aucun résultat – essayez un autre mot."
     undated: "Date non fixée"
     dates_count: "%count% date|%count% dates"

@@ -11262,7 +11262,7 @@ series_picker:
     no_editions: "Für diese Serie sind noch keine Termine eingetragen – speichere einfach, wir ordnen deine Zeit zu, sobald es welche gibt."
     change: "ändern"
     let_us_match: "Von MySpeedPuzzling zuordnen lassen"
-    search_placeholder: "Termine oder Puzzles suchen…"
+    search_placeholder: "Termin oder Puzzle"
     no_match: "Keine Treffer – versuch es mit einem anderen Wort."
     undated: "Termin noch offen"
     dates_count: "%count% Termin|%count% Termine"

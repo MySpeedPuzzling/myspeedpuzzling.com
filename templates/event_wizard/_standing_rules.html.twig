@@ -4,16 +4,24 @@
     key of the line), hook (raw attribute of the fold).
 -#}
 {%- set refused = not rules.vars.valid -%}
-<details class="mng-more" data-controller="wizard-fold" data-wizard-fold-groups-value="1" data-action="change->wizard-fold#changed"{{ refused ? ' open' }}{% if hook|default %} {{ hook|raw }}{% endif %}>
-    <summary>{{ label|default('event_wizard.structure.standing_rules')|trans }}
-        <span class="mng-more-now" data-wizard-fold-target="now">{% for choice in rules.orderRule|filter(c => c.vars.checked) %}{{ choice.vars.label|trans }}{% endfor %}</span>
-    </summary>
-    <div class="wz-fold-body" data-standing-rules>
-        <div class="mng-field-narrow">{{ form_row(rules.penaltySecondsPerPiece) }}</div>
-        {{ form_row(rules.penaliseFinishedMissing) }}
-        {% for field in [rules.orderRule, rules.missingRule] %}
-            <div class="form-label mt-3" id="{{ field.vars.id }}_label">{{ field.vars.label|trans }}</div>
-            {{ include('event_wizard/_choices.html.twig', {field: field, labelledby: field.vars.id ~ '_label', class: 'wz-choices--wide'}, with_context = false) }}
-        {% endfor %}
-    </div>
-</details>
+{%- set chosen = '' -%}
+{%- for choice in rules.orderRule|filter(c => c.vars.checked) -%}{%- set chosen = choice.vars.label|trans -%}{%- endfor -%}
+{% embed '_fold.html.twig' with {fold: {
+    title: label|default('event_wizard.structure.standing_rules')|trans,
+    note: chosen,
+    note_attr: {'data-wizard-fold-target': 'now'},
+    wide: true,
+    open: refused,
+    attr: {'data-controller': 'wizard-fold', 'data-wizard-fold-groups-value': '1', 'data-action': 'change->wizard-fold#changed'}|merge(hook|default ? {(hook): ''} : {}),
+}} %}
+    {% block body %}
+        <div data-standing-rules>
+            <div class="mng-field-narrow mb-3">{{ form_row(rules.penaltySecondsPerPiece) }}</div>
+            {{ form_row(rules.penaliseFinishedMissing) }}
+            {% for field in [rules.orderRule, rules.missingRule] %}
+                <div class="form-label mt-3" id="{{ field.vars.id }}_label">{{ field.vars.label|trans }}</div>
+                {{ include('event_wizard/_choices.html.twig', {field: field, labelledby: field.vars.id ~ '_label', class: 'wz-choices--wide'}, with_context = false) }}
+            {% endfor %}
+        </div>
+    {% endblock %}
+{% endembed %}

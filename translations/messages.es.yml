@@ -18209,6 +18209,7 @@ event_wizard:
         more_details_none: "descripción, web, logotipo, coorganizadores"
         more_details_set: "rellenado: %fields%"
         belongs: "Quién lo organiza"
+        belongs_help: "Puedes elegir las organizaciones de cuyo equipo formas parte."
         past_day: "Ese día ya ha pasado. ¿El evento ya se celebró?"
     puzzle:
         title: "Puzzle y formato"

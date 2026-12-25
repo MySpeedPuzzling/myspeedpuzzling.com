@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
 use SpeedPuzzling\Web\FormData\EventWizardPuzzleFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Component\Form\AbstractType;
@@ -18,6 +19,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -168,6 +171,13 @@ final class EventWizardPuzzleFormType extends AbstractType
                 'attr' => ['min' => 1, 'step' => 1, 'inputmode' => 'numeric', 'class' => 'w-auto'],
             ]);
         }
+    }
+
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        // "Leave the puzzle empty and continue" stands above them already
+        $view['brand']->vars['field_mark'] = FieldMark::None->value;
+        $view['puzzle']->vars['field_mark'] = FieldMark::None->value;
     }
 
     public function configureOptions(OptionsResolver $resolver): void

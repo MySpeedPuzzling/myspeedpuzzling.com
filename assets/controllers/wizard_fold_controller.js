@@ -28,7 +28,9 @@ export default class extends Controller {
             }
         });
 
-        this.nowTarget.textContent = words.join(' · ');
+        if (this.hasNowTarget) {
+            this.nowTarget.textContent = words.join(' · ');
+        }
     }
 
     picked({ target }) {

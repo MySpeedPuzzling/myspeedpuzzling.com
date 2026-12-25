@@ -4,7 +4,10 @@
 
 {% block wizard_title %}{{ 'event_wizard.puzzle.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {%- set automatic_time = organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed) -%}
     <div data-controller="time-form-autocomplete"
          data-time-form-autocomplete-optional-value="true"
@@ -26,36 +29,24 @@
             <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
             {{ form_errors(form) }}
 
-            <section class="mng-card wz-q">
-                <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-who">{{ 'event_wizard.puzzle.who_competes'|trans }}</h2></div>
-                <div class="wz-q-body">
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+            {% embed 'form/_section.html.twig' with {title: 'event_wizard.puzzle.who_competes'|trans, title_id: 'event-wizard-who'} %}
+                {% block fields %}
                     {{ include('event_wizard/_choices.html.twig', {field: form.category, labelledby: 'event-wizard-who', icons: {solo: 'bi-person', duo: 'bi-people', team: 'bi-people-fill'}, class: 'wz-choices--short'}, with_context = false) }}
-                    <div class="wz-part" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ form.category.vars.data.value|default('') == 'team' ? '' : ' hidden' }}>
-                        {{ form_row(form.teamSize, {row_attr: {class: 'mb-0'}}) }}
-                    </div>
-                    <div class="wz-part mng-field-narrow" id="event-wizard-round-name" data-event-wizard-round-name>
-                        {{ form_row(form.roundName, {row_attr: {class: 'mb-0'}}) }}
-                    </div>
-                </div>
-            </section>
+                    <div class="wz-part" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ form.category.vars.data.value|default('') == 'team' ? '' : ' hidden' }}>{{ form_row(form.teamSize) }}</div>
+                    <div class="wz-part mng-field-narrow" id="event-wizard-round-name" data-event-wizard-round-name>{{ form_row(form.roundName) }}</div>
+                {% endblock %}
+            {% endembed %}
 
-            <section class="mng-card wz-q">
-                <div class="wz-q-head"><h2 class="wz-q-title">{{ form_label(form.minutesLimit, null, {label_attr: {class: 'wz-q-label'}}) }}</h2></div>
-                <div class="wz-q-body">
-                    {{ form_widget(form.minutesLimit) }}
-                    {{ form_errors(form.minutesLimit) }}
-                    {{ form_help(form.minutesLimit) }}
-                </div>
-            </section>
+            {% embed 'form/_section.html.twig' %}
+                {% block fields %}{{ form_row(form.minutesLimit) }}{% endblock %}
+            {% endembed %}
 
-            <section class="mng-card wz-q">
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title">{{ (round_puzzles is empty ? 'event_wizard.review.puzzle' : 'event_wizard.puzzle.round_has')|trans }}</h2>
-                    <p class="wz-q-help" data-event-wizard-decide-later>{{ 'event_wizard.puzzle.decide_later'|trans }}</p>
-                </div>
-                <div class="wz-q-body">
+            {% embed 'form/_section.html.twig' with {title: (round_puzzles is empty ? 'event_wizard.review.puzzle' : 'event_wizard.puzzle.round_has')|trans} %}
+                {% block fields %}
+                    <p class="field-legend" data-event-wizard-decide-later>{{ 'event_wizard.puzzle.decide_later'|trans }}</p>
                     {% if round_puzzles is not empty %}
-                        <div class="mb-3" data-event-wizard-round-puzzles>
+                        <div class="mb-4" data-event-wizard-round-puzzles>
                             <ul class="wz-items">
                                 {% for round_puzzle in round_puzzles %}
                                     <li>
@@ -65,12 +56,12 @@
                                     </li>
                                 {% endfor %}
                             </ul>
-                            <a class="mng-quiet" href="{{ path('manage_round_puzzles', {roundId: round.id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
+                            <a class="link-button link-button--quiet" href="{{ path('manage_round_puzzles', {roundId: round.id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
                         </div>
-                        <h3 class="wz-q-title mb-2">{{ 'event_wizard.puzzle.add_another_label'|trans }}</h3>
+                        <h3 class="field-group-title">{{ 'event_wizard.puzzle.add_another_label'|trans }}</h3>
                     {% endif %}
 
-                    <div data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
+                    <div class="wz-picker" data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
                         {{ include('event_wizard/_puzzle_search.html.twig', {search_id: form.vars.id ~ '_search'}, with_context = false) }}
                         <div class="wz-fields" data-puzzle-search-picker-target="brandPath">
                             {{ form_row(form.brand, {attr: {'data-time-form-autocomplete-target': 'brand'}, help: false}) }}
@@ -79,8 +70,8 @@
                     </div>
 
                     <div data-time-form-autocomplete-target="newPuzzle" class="wz-part d-none">
-                        {{ form_row(form.piecesCount, {label_attr: {class: 'required'}}) }}
-                        <div class="mb-3">
+                        <div class="mng-field-narrow">{{ form_row(form.piecesCount, {field_mark: 'needed', label_attr: {class: 'required'}, row_attr: {class: 'field mb-3'}}) }}</div>
+                        <div class="field">
                             {{ form_label(form.puzzlePhoto) }}
                             {{ include('photo_stash/_photo_drop_area.html.twig', {
                                 field: form.puzzlePhoto,
@@ -89,8 +80,8 @@
                             }, with_context = false) }}
                             {{ form_help(form.puzzlePhoto) }}
                         </div>
-                        {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans}, with_context = false) }}
-                        {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans}, with_context = false) }}
+                        {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans, mark: 'optional'}, with_context = false) }}
+                        {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans, mark: 'optional'}, with_context = false) }}
                     </div>
 
                     {# "Keep it secret" once a puzzle is chosen, its choices once it is ticked #}
@@ -98,9 +89,8 @@
                         {{ form_row(form.hideUntilRoundStarts, {
                             label: 'event_wizard.puzzle.keep_secret',
                             help: revealed_right_away ? 'competition.round_puzzle.form.hide_help_round_started'|trans({'%date%': automatic_time}) : null,
-                            row_attr: {class: 'mb-0'},
                         }) }}
-                        <div data-organizer-form-target="part" data-show-field="hideUntilRoundStarts" data-show-values="1"{{ form.hideUntilRoundStarts.vars.checked ? '' : ' hidden' }}>
+                        <div class="field-inside" data-organizer-form-target="part" data-show-field="hideUntilRoundStarts" data-show-values="1"{{ form.hideUntilRoundStarts.vars.checked ? '' : ' hidden' }}>
                             {{ include('event_wizard/_secret.html.twig', {
                                 form: form,
                                 automatic: 'event_wizard.puzzle.reveal_automatic_at'|trans({'%after_start%': 'competition.reveal.after_start'|trans({'%count%': round.revealDelayMinutes}), '%time%': automatic_time}),
@@ -109,20 +99,17 @@
                         </div>
                         <div class="mt-3">{{ form_widget(form.another, {attr: {class: 'btn btn-outline-secondary'}}) }}</div>
                     </div>
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             {#- Several puzzles (competition toolkit A2): asked once the round has a puzzle and another may come -#}
             {% if form.puzzleFormat is defined %}
-                <section class="mng-card wz-q" data-event-wizard-format>
-                    <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-format">{{ form.puzzleFormat.vars.label|trans }}</h2></div>
-                    <div class="wz-q-body">
+                {% embed 'form/_section.html.twig' with {title: form.puzzleFormat.vars.label|trans, title_id: 'event-wizard-format', attributes: {'data-event-wizard-format': ''}} %}
+                    {% block fields %}
                         {{ include('event_wizard/_choices.html.twig', {field: form.puzzleFormat, labelledby: 'event-wizard-format', class: 'wz-choices--wide'}, with_context = false) }}
-                        <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick">
-                            {{ form_row(form.puzzlesToSolve, {row_attr: {class: 'mb-0'}}) }}
-                        </div>
-                    </div>
-                </section>
+                        <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick">{{ form_row(form.puzzlesToSolve, {field_mark: 'needed', attr: {'aria-required': 'true'}}) }}</div>
+                    {% endblock %}
+                {% endembed %}
             {% endif %}
 
             {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}

@@ -8,11 +8,13 @@
     {{- (category.value == 'solo' ? 'competition.round.category.solo' : (category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
 {%- endmacro %}
 
+{% block wizard_main_class %} wz-main--form wz-main--column{% endblock %}
+
 {% block wizard_content %}
     {%- set back = path('event_wizard_basics_edit', {competitionId: competition_id}) -%}
     {% if locked %}
         {#- Entries or results exist: nothing changes here any more - the rounds' own pages do it -#}
-        {{ include('organizer/_notice.html.twig', {tone: 'info', icon: 'bi-lock', title: 'event_wizard.structure.locked'|trans, attr: 'data-event-wizard-structure-locked'}, with_context = false) }}
+        <div class="wz-notice" data-event-wizard-structure-locked>{{ include('_notice.html.twig', {kind: 'info', icon: 'lock', text: 'event_wizard.structure.locked'|trans}, with_context = false) }}</div>
         <div class="mng-card mng-card--list">
             <ul class="mng-list">
                 {% for round in rounds %}
@@ -36,42 +38,50 @@
         {%- set nested = false -%}
         {% if starts_form %}
             {#- The template's rounds, each with its start typed by the organiser - nothing is written before they are sent -#}
-            {% if rounds is not empty %}{{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'event_wizard.structure.start_again_help'|trans, attr: 'data-event-wizard-replace-warning'}, with_context = false) }}{% endif %}
+            {% if rounds is not empty %}<div class="wz-notice" data-event-wizard-replace-warning>{{ include('_notice.html.twig', {kind: 'waiting', text: 'event_wizard.structure.start_again_help'|trans}, with_context = false) }}</div>{% endif %}
             {%- set nested = true -%}
-            <details class="mng-card mng-more wz-fold"{% if template_form.vars.submitted and not template_form.vars.valid %} open{% endif %}>
-                <summary>
-                    <span class="wz-q-title">{{ 'event_wizard.structure.how_played'|trans }}</span>
-                    <span class="mng-more-now">{% for choice in template_form.template|filter(c => c.vars.checked) %}{{ choice.vars.label|trans }}{% endfor %}</span>
-                </summary>
-                <div class="wz-fold-body">{{ block('template_section') }}</div>
-            </details>
+            {% set again %}{{ block('template_section') }}{% endset %}
+            {% embed '_fold.html.twig' with {fold: {
+                title: 'event_wizard.structure.how_played'|trans,
+                note: template_form.template|filter(choice => choice.vars.checked)|map(choice => choice.vars.label|trans)|join,
+                heading: 2,
+                card: true,
+                class: 'wz-more-details wz-fold-before',
+                open: template_form.vars.submitted and not template_form.vars.valid,
+            }} %}{% block body %}{{ again }}{% endblock %}{% endembed %}
             {{ block('starts_section') }}
         {% elseif rounds is not empty or not template_open %}
             {{ block('schedule_section') }}
             {%- set nested = true -%}
-            <details class="mng-card mng-more wz-fold wz-fold--after"{% if template_form.vars.submitted and not template_form.vars.valid %} open{% endif %} data-event-wizard-template-again>
-                <summary>
-                    <span class="wz-q-title">{{ (rounds is empty ? 'event_wizard.structure.use_template' : 'event_wizard.structure.start_again')|trans }}</span>
-                    {% if rounds is not empty %}<span class="mng-more-now">{{ 'event_wizard.structure.start_again_help'|trans }}</span>{% endif %}
-                </summary>
-                <div class="wz-fold-body">
-                    {% if rounds is not empty %}<p class="mng-section-help mb-3">{{ 'event_wizard.structure.start_again_help'|trans }}</p>{% endif %}
-                    {{ block('template_section') }}
-                </div>
-            </details>
+            {% set again %}{{ block('template_section') }}{% endset %}
+            {#- What it deletes is said in its line, open or closed -#}
+            {% embed '_fold.html.twig' with {fold: {
+                title: (rounds is empty ? 'event_wizard.structure.use_template' : 'event_wizard.structure.start_again')|trans,
+                note: rounds is empty ? null : 'event_wizard.structure.start_again_help'|trans,
+                heading: 2,
+                card: true,
+                class: 'wz-more-details wz-fold-after',
+                open: template_form.vars.submitted and not template_form.vars.valid,
+                attr: {'data-event-wizard-template-again': ''},
+            }} %}{% block body %}{{ again }}{% endblock %}{% endembed %}
         {% else %}
             {{ block('template_section') }}
             {%- set nested = true -%}
-            <details class="mng-card mng-more wz-fold wz-fold--after" data-event-wizard-one-by-one>
-                <summary><span class="wz-q-title">{{ 'event_wizard.structure.one_by_one'|trans }}</span></summary>
-                <div class="wz-fold-body">{{ block('schedule_section') }}</div>
-            </details>
+            {% set one_by_one %}{{ block('schedule_section') }}{% endset %}
+            {% embed '_fold.html.twig' with {fold: {
+                title: 'event_wizard.structure.one_by_one'|trans,
+                heading: 2,
+                card: true,
+                class: 'wz-more-details wz-fold-after',
+                attr: {'data-event-wizard-one-by-one': ''},
+            }} %}{% block body %}{{ one_by_one }}{% endblock %}{% endembed %}
         {% endif %}
     {% endif %}
 {% endblock %}
 
 {% block template_section %}
     {%- set form = template_form -%}
+    {% form_theme form 'form/fields.html.twig' %}
     {%- set template_texts = {} -%}
     {%- for choice in form.template -%}{%- set template_texts = template_texts|merge({(choice.vars.value): ('event_wizard.entry.qualify_' ~ choice.vars.value ~ '_help')|trans}) -%}{%- endfor -%}
     <div data-event-wizard-template>
@@ -82,18 +92,18 @@
             'data-wizard-step-refused-value': form.vars.submitted and not form.vars.valid ? 'true' : 'false',
         }}) }}
             {{ form_errors(form) }}
-            <section class="mng-card wz-q">
-                <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-how">{{ 'event_wizard.structure.how_played'|trans }}</h2></div>
-                <div class="wz-q-body">{{ include('event_wizard/_choices.html.twig', {field: form.template, labelledby: 'event-wizard-how', class: 'wz-choices--wide', texts: template_texts}, with_context = false) }}</div>
-            </section>
+            {% embed 'form/_section.html.twig' with {title: 'event_wizard.structure.how_played'|trans, title_id: 'event-wizard-how'} %}
+                {% block fields %}{{ include('event_wizard/_choices.html.twig', {field: form.template, labelledby: 'event-wizard-how', class: 'wz-choices--wide', texts: template_texts}, with_context = false) }}{% endblock %}
+            {% endembed %}
 
             {#- Qualification: one line per stage, spare stages behind "+ add a stage" -#}
-            <section class="mng-card wz-q wz-q--wide wz-q--table" data-organizer-form-target="part" data-show-field="template" data-show-values="qualification" data-event-wizard-stages{{ form.template.vars.value == 'qualification' ? '' : ' hidden' }}>
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title">{{ 'event_wizard.structure.stages'|trans }}</h2>
-                    <p class="wz-q-help">{{ (toolkit ? 'event_wizard.structure.advance_help' : 'event_wizard.structure.qualify_manually')|trans }}</p>
-                </div>
-                <div class="wz-q-body">
+            {% embed 'form/_section.html.twig' with {
+                title: 'event_wizard.structure.stages'|trans,
+                note: (toolkit ? 'event_wizard.structure.advance_help' : 'event_wizard.structure.qualify_manually')|trans,
+                class: 'wz-q--table',
+                attributes: {'data-organizer-form-target': 'part', 'data-show-field': 'template', 'data-show-values': 'qualification', 'data-event-wizard-stages': '', hidden: form.template.vars.value != 'qualification'},
+            } %}
+                {% block fields %}
                     {{ form_errors(form.stages) }}
                     <div class="wz-lines" data-controller="event-wizard-rows">
                         {% for stage in form.stages %}
@@ -101,67 +111,70 @@
                             <div class="wz-line" data-event-wizard-rows-target="spare"{% if not used %} data-empty{% endif %} data-event-wizard-stage>
                                 <div class="wz-line-number" aria-hidden="true">{{ loop.index }}</div>
                                 <div class="wz-line-fields" role="group" aria-label="{{ 'event_wizard.structure.stage'|trans({'%number%': loop.index}) }}" data-controller="organizer-form" data-action="change->organizer-form#update">
-                                    <div class="wz-line-name">{{ form_row(stage.name, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(stage.roundsCount, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(stage.category, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ stage.category.vars.value == 'team' ? '' : ' hidden' }}>{{ form_row(stage.teamSize, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(stage.minutesLimit, {row_attr: {class: 'mb-0'}}) }}</div>
+                                    <div class="wz-line-name">{{ form_row(stage.name) }}</div>
+                                    <div>{{ form_row(stage.roundsCount) }}</div>
+                                    <div>{{ form_row(stage.category) }}</div>
+                                    <div data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ stage.category.vars.value == 'team' ? '' : ' hidden' }}>{{ form_row(stage.teamSize) }}</div>
+                                    <div>{{ form_row(stage.minutesLimit) }}</div>
                                     {% if stage.advance is defined %}
                                         {#- Toolkit (W7): an advancement step to the next stage -#}
-                                        <div data-event-wizard-advance>{{ form_row(stage.advance, {row_attr: {class: 'mb-0'}}) }}</div>
+                                        <div data-event-wizard-advance>{{ form_row(stage.advance) }}</div>
                                     {% endif %}
                                 </div>
                             </div>
                         {% endfor %}
                         <button type="button" class="btn btn-outline-secondary" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.structure.add_stage'|trans }}</button>
                     </div>
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             {#- Every round counts: how many rounds of each category -#}
-            <section class="mng-card wz-q wz-q--wide" data-organizer-form-target="part" data-show-field="template" data-show-values="every_round_counts" data-event-wizard-categories{{ form.template.vars.value == 'every_round_counts' ? '' : ' hidden' }}>
-                <div class="wz-q-head"><h2 class="wz-q-title">{{ 'event_wizard.structure.rounds_of'|trans }}</h2></div>
-                <div class="wz-q-body">
+            {% embed 'form/_section.html.twig' with {
+                title: 'event_wizard.structure.rounds_of'|trans,
+                attributes: {'data-organizer-form-target': 'part', 'data-show-field': 'template', 'data-show-values': 'every_round_counts', 'data-event-wizard-categories': '', hidden: form.template.vars.value != 'every_round_counts'},
+            } %}
+                {% block fields %}
                     <div class="wz-lines">
                         {% for category in ['solo', 'pairs', 'teams'] %}
                             <div class="wz-line">
                                 <div class="wz-line-fields wz-line-fields--3">
-                                    <div>{{ form_row(attribute(form, category ~ 'Rounds'), {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(attribute(form, category ~ 'Minutes'), {row_attr: {class: 'mb-0'}}) }}</div>
-                                    {% if category == 'teams' %}<div>{{ form_row(form.teamSize, {row_attr: {class: 'mb-0'}}) }}</div>{% endif %}
+                                    <div>{{ form_row(attribute(form, category ~ 'Rounds')) }}</div>
+                                    <div>{{ form_row(attribute(form, category ~ 'Minutes')) }}</div>
+                                    {% if category == 'teams' %}<div>{{ form_row(form.teamSize) }}</div>{% endif %}
                                 </div>
                             </div>
                         {% endfor %}
                     </div>
                     <div class="wz-part">
-                        <div class="form-label" id="event-wizard-order">{{ 'event_wizard.structure.order'|trans }}</div>
+                        {{ include('form/_label.html.twig', {tag: 'div', words: 'event_wizard.structure.order'|trans, attributes: {id: 'event-wizard-order'}}, with_context = false) }}
                         {{ include('event_wizard/_choices.html.twig', {field: form.interleaved, labelledby: 'event-wizard-order'}, with_context = false) }}
                     </div>
                     {% if form.sumPerCategory is defined %}
                         <div class="wz-part" data-event-wizard-sum>
-                            {{ form_row(form.sumPerCategory, {row_attr: {class: 'mb-0'}}) }}
+                            {{ form_row(form.sumPerCategory) }}
                             {#- The standing's rules (spws-wizard.md) - untouched = today's standing -#}
                             {{ include('event_wizard/_standing_rules.html.twig', {rules: form.everyRoundRules, hook: 'data-event-wizard-sum-rules'}, with_context = false) }}
                         </div>
                     {% endif %}
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             {#- Challenges (spws-wizard.md): one row per kind of round - who, how many challenges back to back, how many such
                 rounds, the limit; the rounds are named after their challenges -#}
-            <section class="mng-card wz-q wz-q--wide wz-q--table" data-organizer-form-target="part" data-show-field="template" data-show-values="challenges" data-event-wizard-challenges{{ form.template.vars.value == 'challenges' ? '' : ' hidden' }}>
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title">{{ 'event_wizard.structure.challenges.title'|trans }}</h2>
-                    <p class="wz-q-help">{{ 'event_wizard.structure.challenges.intro'|trans }} {{ 'event_wizard.structure.challenges.puzzles_next'|trans }}</p>
-                </div>
-                <div class="wz-q-body">
+            {% embed 'form/_section.html.twig' with {
+                title: 'event_wizard.structure.challenges.title'|trans,
+                note: 'event_wizard.structure.challenges.intro'|trans ~ ' ' ~ 'event_wizard.structure.challenges.puzzles_next'|trans,
+                class: 'wz-q--table',
+                attributes: {'data-organizer-form-target': 'part', 'data-show-field': 'template', 'data-show-values': 'challenges', 'data-event-wizard-challenges': '', hidden: form.template.vars.value != 'challenges'},
+            } %}
+                {% block fields %}
                     {{ form_errors(form.blocks) }}
                     <div class="wz-lines" data-controller="event-wizard-rows">
                         {% for challenge_row in form.blocks %}
                             {%- set used = challenge_row.vars.value.block -%}
                             <div class="wz-line" data-event-wizard-rows-target="spare"{% if not used %} data-empty{% endif %} data-event-wizard-challenge-row>
                                 {#- The team's size last: the rows keep their columns. What a field means is said once, in the first row -#}
-                                {%- set said = loop.first ? {row_attr: {class: 'mb-0'}} : {row_attr: {class: 'mb-0'}, help: false} -%}
+                                {%- set said = loop.first ? {} : {help: false} -%}
                                 <div class="wz-line-fields wz-line-fields--5" data-controller="organizer-form" data-action="change->organizer-form#update">
                                     <div>{{ form_row(challenge_row.category, said) }}</div>
                                     <div>{{ form_row(challenge_row.challenges, said) }}</div>
@@ -175,15 +188,15 @@
                     </div>
                     {% if form.challengesSum is defined %}
                         <div class="wz-part" data-event-wizard-challenges-sum>
-                            {{ form_row(form.challengesSum, {row_attr: {class: 'mb-0'}}) }}
+                            {{ form_row(form.challengesSum) }}
                             {{ include('event_wizard/_standing_rules.html.twig', {rules: form.challengesRules, label: 'event_wizard.structure.challenges.rules'}, with_context = false) }}
                         </div>
                     {% endif %}
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
-            <p class="wz-intro" data-organizer-form-target="part" data-show-field="template" data-show-values="qualification every_round_counts challenges"{{ form.template.vars.value == 'empty' ? ' hidden' }}>{{ 'event_wizard.structure.schedule_rule'|trans }}</p>
-            <p class="wz-intro" data-organizer-form-target="part" data-show-field="template" data-show-values="empty"{{ form.template.vars.value == 'empty' ? '' : ' hidden' }}>{{ 'event_wizard.structure.empty_help'|trans }}</p>
+            <p class="field-legend" data-organizer-form-target="part" data-show-field="template" data-show-values="qualification every_round_counts challenges"{{ form.template.vars.value == 'empty' ? ' hidden' }}>{{ 'event_wizard.structure.schedule_rule'|trans }}</p>
+            <p class="field-legend" data-organizer-form-target="part" data-show-field="template" data-show-values="empty"{{ form.template.vars.value == 'empty' ? '' : ' hidden' }}>{{ 'event_wizard.structure.empty_help'|trans }}</p>
 
             {% if nested %}
                 {{ form_widget(form.build, {attr: {class: 'btn btn-outline-secondary', 'data-event-wizard-build': ''}}) }}
@@ -199,6 +212,7 @@
 
 {% block starts_section %}
     {%- set form = starts_form -%}
+    {% form_theme form 'form/fields.html.twig' %}
     <div id="starts" data-event-wizard-starts>
         {#- A day picked in a row fills the empty days below it (event_wizard_days_controller.js, spws-demo-ux-leftovers.md §7) -#}
         {{ form_start(form, {attr: {
@@ -207,19 +221,16 @@
             'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
         }}) }}
             {{ form_errors(form) }}
-            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
             {#- The starts' zone: the zone question's answer (a country with several clocks), else the event's country's.
                 One help line under the rows, an alert per row when its time is in the night -#}
             {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
                 ? start_time_zone_label(form.timezone.vars.value)
                 : start_time_zone_label(start_zone, start_zone_assumed) -%}
             {%- set start_hint = {label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
-            <section class="mng-card wz-q wz-q--wide">
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title">{{ 'event_wizard.structure.starts_title'|trans }}</h2>
-                    <p class="wz-q-help">{{ 'event_wizard.structure.starts_help'|trans }}</p>
-                </div>
-                <div class="wz-q-body">
+            {%- set category_labels = {solo: _self.category_label({value: 'solo'}), duo: _self.category_label({value: 'duo'}), team: _self.category_label({value: 'team'})} -%}
+            {% embed 'form/_section.html.twig' with {title: 'event_wizard.structure.starts_title'|trans, note: 'event_wizard.structure.starts_help'|trans} %}
+                {% block fields %}
+                    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
                     <div class="wz-table wz-table--starts">
                         {% if planned is not empty %}
                             <div class="wz-table-head" aria-hidden="true">
@@ -241,7 +252,7 @@
                                     {{ form_label(row.name, null, {label_attr: {class: 'form-label'}}) }}
                                     {{ form_widget(row.name, {attr: {'aria-describedby': 'starts-meta-' ~ index}}) }}
                                     {{ form_errors(row.name) }}
-                                    <div class="form-text" id="starts-meta-{{ index }}">{{ _self.category_label(round.category) }}{% if round.teamSize is not null %} ({{ round.teamSize }}){% endif %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% if round.challengeNumbers|length > 1 %} · <span data-event-wizard-back-to-back>{{ 'event_wizard.structure.challenges.solved_back_to_back'|trans({'%count%': round.challengeNumbers|length}) }}</span>{% endif %}</div>
+                                    <div class="form-text" id="starts-meta-{{ index }}">{{ category_labels[round.category.value] }}{% if round.teamSize is not null %} ({{ round.teamSize }}){% endif %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% if round.challengeNumbers|length > 1 %} · <span data-event-wizard-back-to-back>{{ 'event_wizard.structure.challenges.solved_back_to_back'|trans({'%count%': round.challengeNumbers|length}) }}</span>{% endif %}</div>
                                 </div>
                                 <div>
                                     {{ form_label(row.date, null, {label_attr: {class: 'form-label'}}) }}
@@ -251,7 +262,7 @@
                                     {{ form_label(row.time, null, {label_attr: {class: 'form-label'}}) }}
                                     {{ form_widget(row.time, {attr: {class: 'form-control date-picker' ~ (refused_time ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 </div>
-                                {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all') }}
+                                {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all', true) }}
                                 {% if not row.vars.valid %}<div class="wz-cell-all{{ row_refusal is not null and row_refusal == refusal ? ' visually-hidden' }}" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
                                 {%- set refusal = row_refusal ?? refusal -%}
                             </div>
@@ -260,10 +271,10 @@
                     <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-2') }}</div>
                     {% if form.timezone is defined %}
                         {#- A country with several clocks (US, Canada, Australia…): the zone of the starts is asked, its zones first -#}
-                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
                     {% endif %}
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             <div class="wz-bar">
                 <a href="{{ rounds is empty ? path('event_wizard_basics_edit', {competitionId: competition_id}) : path('event_wizard_structure', {competitionId: competition_id}) }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'event_wizard.back'|trans }}</a>
@@ -275,10 +286,11 @@
 
 {% block schedule_section %}
     {%- set form = schedule_form -%}
+    {% form_theme form 'form/fields.html.twig' %}
     <div id="schedule" data-event-wizard-schedule>
         {% if advancement_steps is not empty or standings is not empty %}
             {#- Toolkit (W7): what the template set up - changed on the toolkit's pages, never published here -#}
-            <div class="mng-card" data-event-wizard-toolkit-summary>
+            <section class="field-group" data-event-wizard-toolkit-summary>
                 <ul class="wz-items">
                     {% for advancement_step in advancement_steps %}
                         <li><i class="bi bi-arrow-right-short" aria-hidden="true"></i><span>{{ advancement_step.name ?? '' }}: {{ 'event_wizard.structure.advance_summary'|trans({'%count%': advancement_step.settings.qualifyCount ?? 0}) }}</span></li>
@@ -291,10 +303,10 @@
                     {#- A new round is never guessed into a step: a group, a semifinal or a final is the organiser's call -#}
                     <p class="form-text mb-0" data-event-wizard-steps-not-joined>
                         {{ 'event_wizard_more.schedule.steps_not_joined'|trans }}
-                        <a class="wz-link" href="{{ path('competition_advancement_steps_manage', {competitionId: competition_id}) }}">{{ 'event_wizard_more.schedule.manage_steps'|trans }}</a>
+                        <a class="link-button link-button--quiet" href="{{ path('competition_advancement_steps_manage', {competitionId: competition_id}) }}">{{ 'event_wizard_more.schedule.manage_steps'|trans }}</a>
                     </p>
                 {% endif %}
-            </div>
+            </section>
         {% endif %}
 
         {{ form_start(form, {attr: nested ? {} : {
@@ -305,7 +317,6 @@
             {#- Enter in a field means Continue, not "Finish later" -#}
             <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
             {{ form_errors(form) }}
-            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
             {#- The starts' zone, as on the start times' form above: one help line under the table, an alert per row -#}
             {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
                 ? start_time_zone_label(form.timezone.vars.value)
@@ -316,9 +327,9 @@
             {%- for listed in rounds -%}
                 {%- set round_zones = round_zones|merge({(listed.id.toString): listed.timezone ?? listed.displayTimezone}) -%}
             {%- endfor -%}
-            <section class="mng-card wz-q wz-q--wide">
-                <div class="wz-q-head"><h2 class="wz-q-title">{{ 'event_wizard.structure.rounds_title'|trans }}</h2></div>
-                <div class="wz-q-body">
+            {% embed 'form/_section.html.twig' with {title: 'event_wizard.structure.rounds_title'|trans} %}
+                {% block fields %}
+                    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
                     <div class="wz-table wz-table--rounds" data-controller="event-wizard-rows">
                         <div class="wz-table-head" aria-hidden="true">
                             <div>{{ 'event_wizard.structure.round_name'|trans }}</div>
@@ -356,14 +367,14 @@
                                         {{ form_errors(row.minutesLimit) }}
                                     </div>
                                     {% if row.remove is defined %}
-                                        <label class="wz-remove" for="{{ row.remove.vars.id }}">{{ form_widget(row.remove, {label: false, attr: {class: 'form-check-input'}}) }}<span>{{ row.remove.vars.label|trans }}</span></label>
+                                        <div class="wz-remove">{{ form_row(row.remove) }}</div>
                                     {% endif %}
                                     <div class="wz-cell-all" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ row.category.vars.value == 'team' ? '' : ' hidden' }}>
                                         {{ form_label(row.teamSize, null, {label_attr: {class: 'form-label wz-label-always'}}) }}
                                         {{ form_widget(row.teamSize, {attr: {class: 'form-control', style: 'width: 6rem;'}}) }}
                                         {{ form_errors(row.teamSize) }}
                                     </div>
-                                    {{ start_time_hint.alert(row.start.vars.value, row_label, 'wz-cell-all') }}
+                                    {{ start_time_hint.alert(row.start.vars.value, row_label, 'wz-cell-all', true) }}
                                 </div>
                                 {{ form_errors(row) }}
                             </div>
@@ -374,10 +385,10 @@
                     {% if rounds is empty %}<p class="form-text">{{ 'event_wizard.structure.empty_help'|trans }}</p>{% endif %}
                     {% if form.timezone is defined %}
                         {#- A country with several clocks: the zone of the starts - changed, every round keeps its wall time in it -#}
-                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
                     {% endif %}
-                </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             {% if nested %}
                 <div class="wz-actions">

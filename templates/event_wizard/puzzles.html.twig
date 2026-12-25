@@ -9,7 +9,7 @@
 {% macro slot(slot, round_id, label = null, unboxed = null) %}
     {% embed 'event_wizard/_puzzle_picker.html.twig' with {slot: slot, label: label, unboxed: unboxed, round_id: round_id, attr: 'data-event-wizard-puzzles-slot-picker'} only %}
         {% block new_puzzle %}
-            <p class="form-text mt-0">
+            <p class="form-text mt-2 mb-0">
                 {{ 'event_wizard.puzzles.new_puzzle_details'|trans }}
                 <a class="wz-link" href="{{ path('add_puzzle_to_round', {roundId: round_id}) }}">{{ 'event_wizard.puzzles.new_puzzle_form'|trans }}</a>
             </p>
@@ -18,17 +18,28 @@
             {%- if label is not null -%}
                 {#- Toolkit (spws-wizard.md): its label and "Unboxed" - beside the shared slot form, rarely needed -#}
                 {%- set unboxed_mark = 'competition.round_puzzles.unboxed.badge'|trans -%}
-                <details class="mng-more" data-event-wizard-puzzles-slot-extras{% if not label.vars.valid or not unboxed.vars.valid %} open{% endif %} data-controller="wizard-fold" data-wizard-fold-groups-value="0" data-action="change->wizard-fold#changed">
-                    <summary>{{ label.vars.label|trans }} · {{ unboxed_mark }} <span class="mng-more-now" data-wizard-fold-target="now">{{ [label.vars.value, unboxed.vars.checked ? unboxed_mark : '']|filter(v => v is not empty)|join(', ') }}</span></summary>
-                    <div class="wz-fields">
-                        {{ form_row(label) }}
-                        {{ form_row(unboxed) }}
-                    </div>
-                </details>
+                {% embed '_fold.html.twig' with {fold: {
+                    title: label.vars.label|trans ~ ' · ' ~ unboxed_mark,
+                    note: [label.vars.value, unboxed.vars.checked ? unboxed_mark : '']|filter(v => v is not empty)|join(', '),
+                    note_attr: {'data-wizard-fold-target': 'now'},
+                    wide: true,
+                    class: 'wz-picker-more',
+                    open: not label.vars.valid or not unboxed.vars.valid,
+                    attr: {'data-event-wizard-puzzles-slot-extras': '', 'data-controller': 'wizard-fold', 'data-wizard-fold-groups-value': '0', 'data-action': 'change->wizard-fold#changed'},
+                }} %}
+                    {% block body %}
+                        <div class="wz-fields">
+                            {{ form_row(label) }}
+                            {{ form_row(unboxed) }}
+                        </div>
+                    {% endblock %}
+                {% endembed %}
             {%- endif %}
         {% endblock %}
     {% endembed %}
 {% endmacro %}
+
+{% block wizard_main_class %} wz-main--form{% endblock %}
 
 {% block wizard_content %}
     {%- set back = path('event_wizard_structure', {competitionId: competition_id}) -%}
@@ -39,6 +50,7 @@
         </div>
         {{ include('event_wizard/_bar.html.twig', {back: back, href: path('event_wizard_review', {competitionId: competition_id}), review: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
     {% else %}
+        {% form_theme form 'form/fields.html.twig' %}
         <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}" data-event-wizard-puzzles-secret-field-value="{{ form.secret.vars.full_name }}" data-event-wizard-puzzles-reveal-field-value="{{ form.revealMode.vars.full_name }}">
             {{ form_start(form, {attr: {
                 'data-controller': 'wizard-step',
@@ -50,9 +62,10 @@
             {{ form_errors(form) }}
 
             {#- One switch for every round: the reveal chosen once -#}
-            <section class="mng-card" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-secret>
-                <div class="form-switch wz-switch">{{ form_row(form.secret, {row_attr: {class: 'mb-0'}}) }}</div>
-                <div class="wz-part" data-organizer-form-target="part" data-show-field="secret" data-show-values="1"{{ form.secret.vars.checked ? '' : ' hidden' }}>
+            {% embed 'form/_section.html.twig' with {attributes: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-event-wizard-puzzles-secret': ''}} %}
+                {% block fields %}
+                {{ form_row(form.secret, {label_attr: {class: 'checkbox-switch'}}) }}
+                <div class="field-inside" data-organizer-form-target="part" data-show-field="secret" data-show-values="1"{{ form.secret.vars.checked ? '' : ' hidden' }}>
                     {{ include('event_wizard/_secret.html.twig', {
                         form: form,
                         automatic: null,
@@ -60,21 +73,33 @@
                         help: 'event_wizard.puzzles.secret_help'|trans,
                     }, with_context = false) }}
                 </div>
-            </section>
+                {% endblock %}
+            {% endembed %}
 
             {% for round in rounds %}
                 {%- set round_id = round.id.toString -%}
                 {%- set row = form.rows[round_id] -%}
                 {%- set existing = round_puzzles[round_id] ?? [] -%}
-                <section class="mng-card mng-card--list" id="round-{{ round_id }}" data-event-wizard-puzzles-row="{{ round_id }}">
-                    <header class="mng-card-head">
-                        <h2 class="mng-card-title">{{ round.name }}</h2>
-                        <span class="mng-card-sub">
-                            {{- organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown, round.dayKnown) }}
-                            · {{ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
-                        </span>
-                    </header>
-                    <div class="wz-card-body">
+                {%- set slots -%}
+                    {%- set open = max(1, (open_slots[round_id] ?? 1) - (saved_counts[round_id] ?? 0)) -%}
+                    {% for index, slot in row.puzzles %}
+                        {%- set filled = slot.vars.value.puzzle is not empty or slot.vars.value.brand is not empty or not slot.vars.valid -%}
+                        {%- set label = row.labels is defined ? row.labels[index] : null -%}
+                        {%- set unboxed = row.unboxedSlots is defined ? row.unboxedSlots[index] : null -%}
+                        {% if index < open or filled or (label is not null and not label.vars.valid) %}
+                            {{ _self.slot(slot, round_id, label, unboxed) }}
+                        {% else %}
+                            <template data-event-wizard-puzzles-slot>{{ _self.slot(slot, round_id, label, unboxed) }}</template>
+                        {% endif %}
+                    {% endfor %}
+                {%- endset -%}
+                {% embed 'form/_section.html.twig' with {
+                    title: round.name,
+                    note: organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown, round.dayKnown) ~ ' · ' ~ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans,
+                    class: 'wz-round',
+                    attributes: {id: 'round-' ~ round_id, 'data-event-wizard-puzzles-row': round_id},
+                } %}
+                    {% block fields %}
                         {#- The round's automatic reveal this page names - a secret puzzle is added only while the round still has
                             it (AddPuzzleToCompetitionRound) -#}
                         <input type="hidden" name="automatic_reveal_at[{{ round_id }}]" value="{{ round.automaticRevealAt.timestamp }}">
@@ -101,21 +126,10 @@
                                     </li>
                                 {% endfor %}
                             </ul>
-                            <a class="mng-quiet mb-2" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
+                            <a class="link-button link-button--quiet d-inline-block mb-3" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
                         {% endif %}
 
-                        {%- set open = max(1, (open_slots[round_id] ?? 1) - (saved_counts[round_id] ?? 0)) -%}
-                        {% for index, slot in row.puzzles %}
-                            {%- set filled = slot.vars.value.puzzle is not empty or slot.vars.value.brand is not empty or not slot.vars.valid -%}
-                            {%- set label = row.labels is defined ? row.labels[index] : null -%}
-                            {%- set unboxed = row.unboxedSlots is defined ? row.unboxedSlots[index] : null -%}
-                            {% if index < open or filled or (label is not null and not label.vars.valid) %}
-                                {{ _self.slot(slot, round_id, label, unboxed) }}
-                            {% else %}
-                                <template data-event-wizard-puzzles-slot>{{ _self.slot(slot, round_id, label, unboxed) }}</template>
-                            {% endif %}
-                        {% endfor %}
-
+                        {{ slots }}
                         <button type="submit" name="another" value="{{ round_id }}" class="btn btn-outline-secondary" data-action="event-wizard-puzzles#another" data-event-wizard-puzzles-another>
                             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.puzzles.another'|trans }}
                         </button>
@@ -124,24 +138,31 @@
                             {#- Several puzzles (competition toolkit A2): shown once the round has or gets a second one - the round
                                 edit form's three choices (reliability hardening T1), K only for "Pick" -#}
                             <div class="wz-part" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-pick{% if existing is empty and row.puzzleFormat.vars.value == 'total' and row.puzzlesToSolve.vars.valid %} hidden{% endif %}>
-                                <div class="form-label" id="{{ row.puzzleFormat.vars.id }}_label">{{ row.puzzleFormat.vars.label|trans }}</div>
+                                {{ include('form/_label.html.twig', {tag: 'div', words: row.puzzleFormat.vars.label|trans, attributes: {id: row.puzzleFormat.vars.id ~ '_label'}}, with_context = false) }}
                                 {{ include('event_wizard/_choices.html.twig', {field: row.puzzleFormat, labelledby: row.puzzleFormat.vars.id ~ '_label'}, with_context = false) }}
-                                <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick"{{ row.puzzleFormat.vars.value == 'pick' ? '' : ' hidden' }}><div class="mng-field-narrow">{{ form_row(row.puzzlesToSolve, {row_attr: {class: 'mb-0'}}) }}</div></div>
+                                <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick"{{ row.puzzleFormat.vars.value == 'pick' ? '' : ' hidden' }}><div class="mng-field-narrow">{{ form_row(row.puzzlesToSolve, {field_mark: 'needed', attr: {'aria-required': 'true'}}) }}</div></div>
                             </div>
                         {% endif %}
 
                         {#- The automatic reveal's time only while this round's puzzles are revealed automatically: its own
                             choice, else the one chosen above (event_wizard_puzzles_controller.js follows a change) -#}
                         {%- set reveal = row.override.vars.value is not empty ? row.override.vars.value : (form.secret.vars.checked ? form.revealMode.vars.value : 'public') -%}
-                        <details class="mng-more"{% if row.override.vars.value is not empty or not row.override.vars.valid %} open{% endif %} data-event-wizard-puzzles-override>
-                            <summary>{{ 'event_wizard.puzzles.change_secret'|trans }}</summary>
-                            <div class="wz-fold-body mng-field-narrow">
-                                {{ form_row(row.override, {row_attr: {class: 'mb-2'}, attr: {'data-event-wizard-puzzles-override-choice': ''}}) }}
+                        {% embed '_fold.html.twig' with {fold: {
+                            title: 'event_wizard.puzzles.change_secret'|trans,
+                            wide: true,
+                            class: 'fold--ends-card',
+                            open: row.override.vars.value is not empty or not row.override.vars.valid,
+                            attr: {'data-event-wizard-puzzles-override': ''},
+                        }} %}
+                            {% block body %}
+                            <div class="mng-field-narrow">
+                                {{ form_row(row.override, {row_attr: {class: 'field mb-2'}, attr: {'data-event-wizard-puzzles-override-choice': ''}}) }}
                                 <p class="form-text mb-0" data-event-wizard-puzzles-automatic-at{{ reveal != 'automatic' ? ' hidden' }}>{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
                             </div>
-                        </details>
-                    </div>
-                </section>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endblock %}
+                {% endembed %}
             {% endfor %}
 
             {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}

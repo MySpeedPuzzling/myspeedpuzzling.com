@@ -106,6 +106,8 @@ final class EventWizardStructureFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardStructureFormData::class,
+            // A line that is used is filled in whole: no star and no "optional"
+            'field_marks' => false,
             'advancement' => false,
             'standings' => false,
         ]);

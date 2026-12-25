@@ -69,6 +69,8 @@ final class EventWizardScheduleFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardScheduleFormData::class,
+            // A line that is used is filled in whole: no star and no "optional"
+            'field_marks' => false,
             'row_keys' => [],
             // the event's country (lower-case code) - a country with several clocks is asked the zone
             'country' => null,

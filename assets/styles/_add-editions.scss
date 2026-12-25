@@ -115,6 +115,13 @@
         width: 44px;
         padding: 0;
     }
+
+    // As high as the fields beside it, the × in its middle
+    [data-round-row] > & {
+        display: flex;
+        align-items: center;
+        min-height: $input-height;
+    }
 }
 
 .ev-round-row-alert {

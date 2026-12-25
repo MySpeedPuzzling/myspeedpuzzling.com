@@ -29,7 +29,7 @@ final class EventWizardPuzzlesRowFormData
     #[Assert\Range(min: 1, max: 99, notInRangeMessage: 'organizer_form.number_range')]
     #[Assert\When(
         expression: 'this.puzzleFormatChoice === "pick"',
-        constraints: [new Assert\NotNull()],
+        constraints: [new Assert\NotNull(message: 'organizer_form.puzzles_to_solve_required')],
     )]
     public null|int $puzzlesToSolve = null;
 

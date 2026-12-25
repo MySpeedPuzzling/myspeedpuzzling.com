@@ -216,8 +216,11 @@ export default class extends Controller {
         const panel = places.size === 1 ? [...places][0] : null;
         const own = panel !== null && panel.tagName === 'DETAILS' && panel.open && (only === undefined || only.panel === panel);
 
+        const bar = this.element.querySelector('.mng-savebar');
+
         this.element.classList.toggle('is-dirty', this.isUnsaved());
-        this.element.classList.toggle('has-bar', this.isUnsaved() && !own);
+        // Without a bar in the form its own Save stays, there is no other one
+        this.element.classList.toggle('has-bar', bar !== null && this.isUnsaved() && !own);
 
         if (this.hasNamesTarget) {
             const names = [...new Set([...changes, ...this.refusedPanels.map(refused => ({ panel: refused }))].map(change => this.nameOf(change)).filter(name => name !== ''))];
@@ -233,8 +236,7 @@ export default class extends Controller {
         }
 
         // What sticks to the bottom of a list stands above the bar, not on it (_organizer.scss)
-        const bar = this.element.querySelector('.mng-savebar');
-        document.documentElement.style.setProperty('--mng-bar-height', `${this.element.classList.contains('has-bar') ? bar?.offsetHeight ?? 0 : 0}px`);
+        document.documentElement.style.setProperty('--mng-bar-height', `${this.element.classList.contains('has-bar') ? bar.offsetHeight : 0}px`);
 
         this.guard.remember();
     }

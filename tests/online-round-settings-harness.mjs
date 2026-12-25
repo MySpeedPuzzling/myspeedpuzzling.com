@@ -105,6 +105,23 @@ async function extraTime() {
     assert.deepEqual(scrolled, [], 'nothing scrolls to the field going away');
 }
 
+// "Order and labels" of a round's puzzles: a move belongs to no single panel, so it calls for the save bar. A form without
+// one keeps its own Save (_organizer.scss hides it under `has-bar`)
+async function moved(bar) {
+    document.body.innerHTML = `
+        <form action="/order" data-controller="organizer-edit-form">
+            <ol>
+                <li data-organizer-edit-form-item><input name="a" value="1" data-organizer-edit-form-position><button type="button" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1">Down</button></li>
+                <li data-organizer-edit-form-item><input name="b" value="2" data-organizer-edit-form-position></li>
+            </ol>
+            ${bar ? '<div class="mng-savebar"><button>Save</button></div>' : ''}
+        </form>`;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    document.querySelector('button').click();
+
+    return [...document.querySelector('form').classList].filter((name) => name !== 'is-ready');
+}
+
 const scenarios = {
     'late times show their days only while allowed': lateTimes,
     'extra time shows its minutes only while on': extraTime,
@@ -112,6 +129,7 @@ const scenarios = {
     'a wrong number opens the part it stands in and is gone to at once': async () => assert.deepEqual(await page(99), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
     // A league's "More options" closed over the row whose panel holds the number
     'the organiser forms do the same': async () => assert.deepEqual(await page(99, 'organizer-edit-form'), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
+    'a move calls for the save bar only where there is one': async () => assert.deepEqual([await moved(true), await moved(false)], [['is-dirty', 'has-bar'], ['is-dirty']]),
     'a right one opens nothing': async () => assert.deepEqual(await page(3), { sent: 1, open: [], scrolled: [] }),
 };
 const results = {};

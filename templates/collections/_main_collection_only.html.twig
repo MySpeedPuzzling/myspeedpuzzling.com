@@ -3,14 +3,16 @@
     and empty, which means the main one. The add form names it (`sends`): there an empty field is a mistake, and a refused
     form must send the main collection next time, not the one it was refused for.
 
-    Parameters: form, in_modal, sends (optional: the main collection's id for the hidden field, its error is shown here)
+    Parameters: form, in_modal, sends (optional: the main collection's id for the hidden field. The locked one takes
+    over that field's id and shows its error, so "Go there" at the end of the form leads to it)
 #}
 {% set sends = sends ?? null %}
+{% set field_id = sends is not null ? form.collection.vars.id : 'main-collection-only' %}
 {% set wrong = sends is not null and form.collection.vars.errors|length > 0 %}
-<div class="field"{% if sends is not null %} id="{{ form.collection.vars.id }}"{% endif %}>
-    {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context: false) }}
+<div class="field">
+    {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: field_id}, with_context: false) }}
     <div class="input-group">
-        <input type="text" class="form-control" id="main-collection-only" value="{{ 'collections.system_name'|trans }}" disabled readonly>
+        <input type="text" class="form-control" id="{{ field_id }}" value="{{ 'collections.system_name'|trans }}"{% if wrong %} aria-describedby="{{ field_id }}_error1"{% endif %} disabled readonly>
         <span class="input-group-text">{{ own_icon('lock', 'line', 'bi') }}</span>
     </div>
     {% if wrong %}

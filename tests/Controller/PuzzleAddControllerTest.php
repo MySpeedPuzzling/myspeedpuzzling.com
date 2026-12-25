@@ -720,7 +720,7 @@ final class PuzzleAddControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $section = $crawler->filter('[data-puzzle-add-form-target="collectionSection"]');
-        self::assertSame('Puzzle Collection', $section->filter('#main-collection-only[disabled]')->attr('value'));
+        self::assertSame('Puzzle Collection', $section->filter('input#puzzle_add_form_collection[disabled]')->attr('value'));
         self::assertCount(1, $section->filter('[data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(1, $crawler->filter('#membersExclusiveModal'));
         self::assertSame([Collection::SYSTEM_ID], $crawler->filter('[name="puzzle_add_form[collection]"]')->extract(['value']));
@@ -731,7 +731,7 @@ final class PuzzleAddControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection&collection=' . CollectionFixture::COLLECTION_PUBLIC);
 
-        self::assertCount(0, $crawler->filter('#main-collection-only'), 'control: a member picks');
+        self::assertCount(0, $crawler->filter('input#puzzle_add_form_collection[disabled]'), 'control: a member picks');
         self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $crawler->filter('[name="puzzle_add_form[collection]"]')->attr('value'));
         self::assertCount(1, $crawler->filter('[data-puzzle-add-form-target="newCollectionFields"]'));
     }
@@ -769,10 +769,10 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertFalse($database->fetchOne('SELECT 1 FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]), 'nothing is saved');
         self::assertSame($ownBefore, $this->collectionsOfThePlayer($database));
 
-        // Said where it can be seen: the way to the first mistake leads to the block with the locked field
+        // Said where it can be seen: the way to the first mistake leads to the locked field, the words stand right under it
         self::assertSame('collection', $crawler->filter('[data-controller="puzzle-add-form"]')->attr('data-puzzle-add-form-mode-value'));
         self::assertSame('#puzzle_add_form_collection', $crawler->filter('.form-end-wrong a')->attr('href'));
-        self::assertStringContainsString('save again and the puzzle goes to "Puzzle Collection"', $crawler->filter('#puzzle_add_form_collection #puzzle_add_form_collection_error1')->text());
+        self::assertStringContainsString('save again and the puzzle goes to "Puzzle Collection"', $crawler->filter('.field:has(> .input-group > input#puzzle_add_form_collection[disabled]) > #puzzle_add_form_collection_error1')->text());
 
         // Everything filled in is still there, the photo too, and the main collection is what the form sends next
         self::assertSame('Puzzle For My Favorites', $crawler->filter('[name="puzzle_add_form[puzzle]"]')->attr('value'));

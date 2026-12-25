@@ -360,8 +360,8 @@
                         </select>
                     </div>
                     {% if not this.notesOpen and this.notes == '' %}
-                        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
-                            <i class="bi-chat-left-text"></i>
+                        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary multiscan-add-note" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
+                            {{ own_icon('comment', 'line', 'bi') }}
                         </button>
                     {% endif %}
                 </div>

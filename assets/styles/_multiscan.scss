@@ -30,8 +30,15 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 }
 
 .multiscan-tray {
-    // Room for the pinned action bar on phones: two rows of small controls (~92 px) + the safe area
-    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    // Room for the action bar pinned to the bottom (phones and tablets): two rows, a third one with the open note + the safe
+    // area. The apps show no footer under the tray, there the last puzzle would stay behind the bar
+    @media (max-width: 991.98px) {
+        padding-bottom: calc(118px + env(safe-area-inset-bottom));
+
+        &:has(#multiscan-notes) {
+            padding-bottom: calc(174px + env(safe-area-inset-bottom));
+        }
+    }
 
     &.is-loading .multiscan-rows,
     &.is-loading .multiscan-action-bar {
@@ -244,6 +251,21 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
     .multiscan-apply {
         white-space: nowrap;
+    }
+
+    .multiscan-action-toggle,
+    .multiscan-apply {
+        min-height: var(--btn-circle, 44px);
+    }
+
+    .multiscan-add-note {
+        flex: none;
+        width: var(--btn-circle, 44px);
+        height: var(--btn-circle, 44px);
+    }
+
+    :where(html.platform-android) & {
+        --btn-circle: 48px;
     }
 
     // Year, month and day beside each other: the words need the room more than the sides do

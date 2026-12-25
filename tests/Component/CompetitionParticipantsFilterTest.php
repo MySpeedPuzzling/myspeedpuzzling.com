@@ -23,6 +23,7 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
     use InteractsWithLiveComponents;
 
     private const string EVENT = '/en/events/wjpc-2024';
+    private const string ROUND = '.filter-bar .filter-pill:has(.round-dot)';
 
     private KernelBrowser $browser;
 
@@ -49,15 +50,15 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $this->browser->request('GET', self::EVENT);
-        $round = (string) $page->filter('[data-live-round-id-param]')->first()->attr('data-live-round-id-param');
+        $round = (string) $page->filter(self::ROUND)->first()->attr('data-live-filter-param');
 
         self::assertSame(['First tries' => 'false'], $this->pills($page), 'A fresh visit starts without filters');
-        self::assertCount(0, $page->filter('[data-live-round-id-param].text-light'));
+        self::assertSame([], $this->chosenRounds($page));
 
         $page = $this->browser->request('GET', self::EVENT, ['first_tries' => '1', 'rounds' => [$round]]);
 
         self::assertSame(['First tries' => 'true'], $this->pills($page));
-        self::assertSame([$round], $page->filter('[data-live-round-id-param].text-light')->extract(['data-live-round-id-param']));
+        self::assertSame([$round], $this->chosenRounds($page));
     }
 
     public function testFirstTriesFromTheAddressAreIgnoredWithoutAMembership(): void
@@ -71,6 +72,7 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
 
             $page = $this->browser->request('GET', self::EVENT, ['first_tries' => '1']);
             self::assertSame([], $this->pills($page));
+            self::assertGreaterThan(0, $page->filter(self::ROUND)->count(), 'The rounds are for everybody');
             self::assertSame('#membersExclusiveModal', $page->filter('[data-testid="filters-locked"]')->attr('data-bs-target'));
 
             $list = $this->createLiveComponent('CompetitionParticipants', ['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024, 'firstTryOnly' => true], $this->browser);
@@ -106,7 +108,7 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
 
             self::assertResponseIsSuccessful($query);
             self::assertCount($everybody, $page->filter('[data-connected-participant]'), $query);
-            self::assertCount(0, $page->filter('[data-live-round-id-param].text-light'), $query);
+            self::assertSame([], $this->chosenRounds($page), $query);
             self::assertSame(['First tries' => 'false'], $this->pills($page), $query);
         }
 
@@ -120,14 +122,34 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
         $people = $list->render()->crawler()->filter('.times-list tbody tr')->count();
         self::assertGreaterThan(0, $people);
 
-        $list->call('filterRound', ['roundId' => OfficialResultsFixture::ROUND_PAIRS_FINAL]);
+        $list->call('toggleFilter', ['filter' => OfficialResultsFixture::ROUND_PAIRS_FINAL]);
         $empty = $list->render()->crawler();
         self::assertCount(0, $empty->filter('.times-list tbody tr'));
-        self::assertCount(5, $empty->filter('[data-live-round-id-param]'));
+        self::assertCount(5, $empty->filter(self::ROUND));
         self::assertSame('Clear all', trim($empty->filter('[data-live-action-param="clearFilters"]')->text()));
 
         $list->call('clearFilters');
         self::assertCount($people, $list->render()->crawler()->filter('.times-list tbody tr'));
+    }
+
+    public function testARoundIsAPillWithItsDotOneAtATime(): void
+    {
+        $list = $this->createLiveComponent('CompetitionParticipants', ['competitionId' => OfficialResultsFixture::COMPETITION_RESULTS_CUP], $this->browser);
+        self::assertSame([], $this->chosenRounds($list->render()->crawler()));
+
+        foreach ([OfficialResultsFixture::ROUND_PAIRS_FINAL, OfficialResultsFixture::ROUND_GROUP_A] as $round) {
+            $list->call('toggleFilter', ['filter' => $round]);
+            $page = $list->render()->crawler();
+            self::assertSame([$round], $this->chosenRounds($page));
+            self::assertSame($round, $page->filter(self::ROUND)->first()->attr('data-live-filter-param'), 'The chosen one stands first');
+            self::assertCount(1, $page->filter(self::ROUND . ' .filter-pill-x'));
+        }
+
+        $list->call('toggleFilter', ['filter' => OfficialResultsFixture::ROUND_GROUP_A]);
+        self::assertSame([], $this->chosenRounds($list->render()->crawler()));
+
+        $list->call('toggleFilter', ['filter' => 'no-round-of-this-event']);
+        self::assertSame([], $this->chosenRounds($list->render()->crawler()));
     }
 
     public function testTheAverageIsSaidToBeNoResultOfTheEvent(): void
@@ -155,13 +177,23 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
     }
 
     /**
+     * @return array<string>
+     */
+    private function chosenRounds(Crawler $page): array
+    {
+        return $page->filter(self::ROUND . '[aria-pressed="true"]')->each(static fn (Crawler $pill): string => (string) $pill->attr('data-live-filter-param'));
+    }
+
+    /**
+     * The pills that are no rounds
+     *
      * @return array<string, null|string>
      */
     private function pills(Crawler $page): array
     {
         $pills = [];
 
-        foreach ($page->filter('.filter-bar [aria-pressed]') as $pill) {
+        foreach ($page->filter('.filter-bar [aria-pressed]:not(:has(.round-dot))') as $pill) {
             $pill = new Crawler($pill);
             $pills[trim($pill->text())] = $pill->attr('aria-pressed');
         }

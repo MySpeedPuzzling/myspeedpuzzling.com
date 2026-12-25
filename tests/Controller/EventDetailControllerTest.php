@@ -233,10 +233,12 @@ final class EventDetailControllerTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        $browser->request('GET', '/en/events/wjpc-2024');
+        $crawler = $browser->request('GET', '/en/events/wjpc-2024');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-live-round-id-param="' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION . '"]');
+        $pill = $crawler->filter(sprintf('.filter-pill[data-live-filter-param="%s"]', CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION));
+        self::assertCount(1, $pill);
+        self::assertSame('Qualification Round', $pill->text());
     }
 
     public function testRoundChipsAreHiddenWhenNobodyIsAssignedToARound(): void
@@ -248,7 +250,7 @@ final class EventDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/events/wjpc-2024');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-live-round-id-param]');
+        $this->assertSelectorNotExists(sprintf('[data-live-filter-param="%s"]', CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION));
     }
 
     public function testUpcomingEventTitleIsItsFullName(): void

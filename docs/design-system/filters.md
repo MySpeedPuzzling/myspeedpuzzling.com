@@ -24,6 +24,8 @@ and My data.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
   typed there and sent with its arrow or Enter; it is right as it is, no other row gets one.
+- A row slid to the side goes back to its start when something is chosen, so the chosen pill is in sight
+  (`filter_sheet_controller.js`; a row without a sheet: `filter_row_controller.js`).
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
 ## The parts
@@ -128,9 +130,11 @@ is never kept anywhere else.
 ## Members only
 
 Where every filter of a list is for members (an event's participants), everybody else sees one "Filters" pill with the padlock
-(`locked: true`). It opens the members-only window. Colours that mean something else, like the rounds of an event, are not pills
-of this kind and keep their look. A yes/no filter that everybody has stands beside the locked pill (`free`: "My pairs only" on a
-puzzle's times).
+(`locked: true`). It opens the members-only window. A yes/no filter that everybody has stands beside the locked pill (`free`: "My pairs only" on a
+puzzle's times, the rounds of an event).
+
+A round of an event is a pill like any other, with the small dot of its colour in place of the icon (`FilterPill::round()`, Jan's pick
+of 2026-12-25); one at a time. The colour never fills a pill: that would say "chosen".
 
 ## A list filtered in the browser
 

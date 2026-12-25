@@ -174,6 +174,9 @@ export default class extends Controller {
         // The keyboard covers half a phone screen - the results are already there
         if (window.matchMedia(PHONE_QUERY).matches) {
             this.searchTarget.blur();
+        } else {
+            // Also after the × of a searched address, which sends the form (search_field_controller.js)
+            this.searchTarget.focus();
         }
     }
 

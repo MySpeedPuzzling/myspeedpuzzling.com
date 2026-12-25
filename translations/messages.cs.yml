@@ -22063,7 +22063,6 @@ result_photos:
         puzzle: "1 fotka od hráčů|%count% fotky od hráčů|%count% fotek od hráčů"
     strip:
         player_title: "Fotky"
-        see_all: "Zobrazit vše"
         more: "1 další fotka - zobrazit vše|%count% další fotky - zobrazit vše|%count% dalších fotek - zobrazit vše"
     grid:
         alt: "Hotové puzzle %puzzle% · %player%"

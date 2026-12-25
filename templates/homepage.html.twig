@@ -151,20 +151,18 @@
                     <button type="submit" class="btn btn-primary">{{ 'homepage.database.search_button'|trans }}</button>
                 </form>
 
-                {% set chips = popular_brands|filter(brand => brand.slug not in ['ravensburger', 'schmidt', 'trefl'])|slice(0, 6) %}
-                {% if chips is not empty %}
+                {% set brands = popular_brands|filter(brand => brand.slug not in ['ravensburger', 'schmidt', 'trefl'])|slice(0, 6) %}
+                {% if brands is not empty %}
                     <p class="home-database-popular">{{ 'homepage.database.popular'|trans }}</p>
-                    <ul class="list-unstyled home-database-brands">
-                        {% for brand in chips %}
-                            <li>
-                                <a class="brand-directory-chip" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
-                                    {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'md'}) }}
-                                    <span>{{ brand.brandName }}</span>
-                                </a>
-                            </li>
-                        {% endfor %}
-                        <li><a class="brand-directory-chip home-database-all" href="{{ path('puzzle_brands') }}">{{ 'homepage.database.all_brands'|trans({'%count%': catalogue.brands|locale_number}) }}</a></li>
-                    </ul>
+                    {{ include('_place_links.html.twig', {
+                        items: brands|map(brand => {
+                            label: brand.brandName,
+                            url: path('brand_puzzles', {slug: brand.slug}),
+                            count: brand.puzzlesCount,
+                            brand: brand,
+                        }),
+                        more: {url: path('puzzle_brands'), label: 'homepage.database.all_brands'|trans({'%count%': catalogue.brands|plain_number})},
+                    }, with_context = false) }}
                 {% endif %}
             </div>
             <div class="home-database-art" aria-hidden="true">

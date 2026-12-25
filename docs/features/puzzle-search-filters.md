@@ -33,7 +33,7 @@ rendered only by `puzzles.html.twig`: the search field with the scanner, the row
   (`PullToRefreshGestureTest::testTheControllerSeesEveryOpenSheet`).
 - **Header links**: "What next?", "Brands" (`puzzle_search.links.brands`), "Artists" (`puzzle_search.links.artists`) are the
   buttons of the page's head (`_page_head.html.twig`). `brand_directory.all_brands_link` ("All puzzle brands A–Z") stays for the
-  footer, the brand hub and the browse section.
+  footer and the brand hub.
 - **Skeleton** (deferred deep links, `.puzzle-search-skeleton`): the field, the row of pills and the count line at their real
   heights. When it shows, and what a late or failed answer says: DESIGN.md "The Loading Rule".
 

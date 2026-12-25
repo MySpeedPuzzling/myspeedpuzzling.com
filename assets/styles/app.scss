@@ -60,6 +60,8 @@
 // The name of a page with its buttons, and the name of a part of it
 @import 'facts-line';
 @import 'page-head';
+// Places to go on to: a brand, a number of pieces (templates/_place_links.html.twig)
+@import 'place-links';
 @import 'tabs';
 
 // User custom styles
@@ -408,10 +410,6 @@ main {
 
 .navbar {
     padding: 2px 0;
-}
-
-.badge.bg-dark.badge-shadow.rounded-pill {
-    background: $gray-600 !important;
 }
 
 .gallery-item.gallery-item-inline-block {

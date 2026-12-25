@@ -75,16 +75,12 @@
     {% if most_popular|length > 0 %}
         <div data-directory-search-target="whileBrowsing"{{ query is empty ? '' : ' hidden' }}>
         <h2 class="part-title mb-2">{{ 'brand_directory.most_popular'|trans }}</h2>
-        <ul class="list-unstyled brand-directory-popular mb-3">
-            {% for brand in most_popular %}
-                <li>
-                    <a class="brand-directory-chip" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
-                        {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'md'}) }}
-                        <span>{{ brand.brandName }}</span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
+        {{ include('_place_links.html.twig', {items: most_popular|map(brand => {
+            label: brand.brandName,
+            url: path('brand_puzzles', {slug: brand.slug}),
+            count: brand.puzzlesCount,
+            brand: brand,
+        }), six_on_phone: true}, with_context = false) }}
         </div>
     {% endif %}
 
@@ -106,7 +102,7 @@
                 <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-2 mb-0">
                     {% for brand in brands %}
                         <li class="col brand-directory-entry" data-brand-entry data-directory-search-target="entry" data-search="{{ brand.brandName|search_fold }}"{{ matching[brand.slug] is defined ? '' : ' hidden' }}>
-                            {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'sm'}) }}
+                            {{ include('puzzle/_brand_logo.html.twig', {brand: brand}) }}
                             <span class="brand-directory-entry-text">
                                 <a class="directory-name" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
                                 <small class="text-muted text-nowrap">{{ 'brand_directory.puzzles_count'|trans({'%count%': brand.puzzlesCount, '%formatted_count%': brand.puzzlesCount|plain_number}) }}</small>

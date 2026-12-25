@@ -33,7 +33,9 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="#brands-r"]'), 'Letter navigation');
 
         // "Most popular brands" block at the top
-        self::assertGreaterThan(0, $crawler->filter('h2:contains("Most popular brands") + ul a[href="/en/puzzle/brand/ravensburger"]')->count());
+        $popular = $crawler->filter('h2:contains("Most popular brands") + .place-links a[href="/en/puzzle/brand/ravensburger"]');
+        self::assertCount(1, $popular);
+        self::assertCount(1, $popular->filter('[data-brand-logo]'), 'The logo or the initial stands in front');
 
         // Unknown Brand is unapproved with a single unsolved puzzle - its hub is noindex
         self::assertStringNotContainsString('unknown-brand', (string) $browser->getResponse()->getContent());

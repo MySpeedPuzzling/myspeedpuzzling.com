@@ -11,23 +11,6 @@
 }
 
 
-// Adding box-shadow to badges
-
-@each $color, $value in $theme-colors {
-  @if $color != 'secondary' or $color != 'light' {
-    .bg-#{$color}.badge-shadow {
-      box-shadow: 0 .5rem 1.125rem -.275rem rgba($value, .9);
-    }
-  }
-}
-.bg-secondary,
-.bg-light {
-  &.badge-shadow {
-    box-shadow: 0 .5rem 1.125rem -.275rem rgba($black, .25);
-  }
-}
-
-
 // Achievement badges - the pictures and their locked look are in _badge-art.scss
 // --------------------------------------------------
 

@@ -21,7 +21,6 @@ final class LabelGuardTest extends TestCase
         |_admin_menu_macros\.html\.twig$
     )#x';
 
-    private const string LINK = 'leads to a list of puzzles: a brand, a number of pieces, an event';
     private const string COUNT = 'a number on a button or beside the word it counts';
     private const string EXAMPLE = 'a picture that shows how to do it right: wrong, all right, perfect';
     private const string LEVEL = 'a level of difficulty or skill in its own colour';
@@ -29,7 +28,6 @@ final class LabelGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
     private const array NOT_A_LABEL = [
-        'artist/detail.html.twig' => [2, self::LINK],
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
         'competition/_round_badge_field.html.twig' => [1, self::ROUND],
         'competitor_page/_round.html.twig' => [4, 'the state of a round, changed by the live page'],
@@ -40,12 +38,7 @@ final class LabelGuardTest extends TestCase
         'methodology/index.html.twig' => [2, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
         'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
-        'puzzle/brand_hub.html.twig' => [1, self::LINK],
-        'puzzle/brand_pieces_hub.html.twig' => [1, self::LINK],
-        'puzzle/difficulty_ranking.html.twig' => [2, self::LINK],
-        'puzzle/pieces_hub.html.twig' => [1, self::LINK],
         'puzzle_intelligence/_macros.html.twig' => [3, self::LEVEL],
-        'puzzles.html.twig' => [2, self::LINK],
     ];
 
     /** @var array<string, string> class => what it is */

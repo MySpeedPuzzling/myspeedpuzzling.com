@@ -187,15 +187,12 @@
 
         {% if brands is not empty %}
             <h2 class="part-title mb-2">{{ 'artists.detail.brands_title'|trans }}</h2>
-            <p class="mb-3">
-                {% for brand in brands %}
-                    {% if brand.slug is not null %}
-                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.name }} <span class="opacity-75">{{ brand.puzzlesCount }}</span></a>
-                    {% else %}
-                        <span class="badge bg-secondary text-dark rounded-pill">{{ brand.name }} <span class="opacity-75">{{ brand.puzzlesCount }}</span></span>
-                    {% endif %}
-                {% endfor %}
-            </p>
+            {# A brand that waits for approval has no page yet #}
+            {{ include('_place_links.html.twig', {items: brands|map(brand => {
+                label: brand.name,
+                url: brand.slug is not null ? path('brand_puzzles', {slug: brand.slug}) : null,
+                count: brand.puzzlesCount,
+            })}, with_context = false) }}
         {% endif %}
     {% endif %}
 

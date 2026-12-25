@@ -139,11 +139,10 @@
         {% set other_pieces_pages = brand.piecesPages|filter(pieces_page => pieces_page.piecesCount != stats.piecesCount) %}
         {% if other_pieces_pages|length > 0 %}
             <h2 class="part-title mb-2">{{ 'brand_pieces_hub.other_pieces'|trans({'%brand%': brand.brandName}) }}</h2>
-            <p class="mb-3">
-                {% for pieces_page in other_pieces_pages %}
-                    <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_pieces_puzzles', {slug: brand.slug, pieces: pieces_page.piecesCount}) }}">{{ 'pieces_count'|trans({'%count%': pieces_page.piecesCount})|raw }}</a>
-                {% endfor %}
-            </p>
+            {{ include('_place_links.html.twig', {items: other_pieces_pages|map(pieces_page => {
+                pieces: pieces_page.piecesCount,
+                url: path('brand_pieces_puzzles', {slug: brand.slug, pieces: pieces_page.piecesCount}),
+            })}, with_context = false) }}
         {% endif %}
     {% endif %}
 

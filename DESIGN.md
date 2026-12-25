@@ -471,6 +471,9 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   that sends or saves ("I solved them alone") is a white outlined second button, under the main one or left of it.
 - **Filters** above a list are pills in one line, after the search (`filters/_bar.html.twig`, `docs/design-system/filters.md`): the
   ones switched on stand first, pale coral with a ×. Back brings them again, a fresh visit starts empty.
+- **Places to go on to** (a brand, a number of pieces) are a plain list in columns with thin lines (`_place_links.html.twig`): names two on
+  a phone and up to four on a computer, the number of puzzles in grey at the right, numbers of pieces three and up to eight. Never
+  pills: those tell something or filter.
 - **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
   `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
   with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have

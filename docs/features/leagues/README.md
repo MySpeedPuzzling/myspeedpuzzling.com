@@ -347,7 +347,7 @@ list (rights must be seen to be taken away).
   (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
   organization pages; the sitemap lists a league once a week counts publicly. Each division shows "Puzzles this
   season" (above). The page (design "Scoreboard", 2026-12):
-  crumb, title + category, clamped description, season facts box (dates, "Every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
+  crumb, title + category, clamped description, season facts box (dates, "every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
   the rules in one quiet line (`.lg-rules`, a `.facts-line`), a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and

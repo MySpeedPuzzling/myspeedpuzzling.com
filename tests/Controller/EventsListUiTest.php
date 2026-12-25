@@ -267,6 +267,17 @@ final class EventsListUiTest extends WebTestCase
         self::assertSame('Add event', $crawler->filter('[data-ev-empty] a')->text());
         self::assertNotNull($crawler->filter('[data-ev-home-callout]')->attr('hidden'));
 
+        // Only an event over several weeks is on there: a line says where it is, never "nothing planned"
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition SET is_online = false, location_country_code = 'gb', date_from = " . TestClock::SQL_NOW . " - INTERVAL '20 days', date_to = " . TestClock::SQL_NOW . " + INTERVAL '25 days' WHERE id = :id",
+            ['id' => EventsPageFixture::COMPETITION_ENDLESS_RELAY],
+        );
+        $crawler = $this->page($browser, '/en/events?country=gb');
+        self::assertNotNull($crawler->filter('[data-ev-empty]')->attr('hidden'));
+        self::assertNull($crawler->filter('[data-ev-only-running]')->attr('hidden'));
+        self::assertSame('An event over several weeks is on now - see “Ongoing” below.', $crawler->filter('[data-ev-only-running]')->text());
+        self::assertNotNull($this->page($browser, '/en/events')->filter('[data-ev-only-running]')->attr('hidden'), 'dated events are listed there');
+
         // A player with something coming at home gets no callout
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->page($browser, '/en/events');

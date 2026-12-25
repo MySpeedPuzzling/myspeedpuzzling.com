@@ -119,13 +119,14 @@
                     </table>
                 </div>
                 {#- The key of the who-played marks the table shows - the public page's words (league/_tables.html.twig) -#}
-                {%- set marks = {substitute: false, substitute_not_counted: false, one_missing: false, played_elsewhere: false, division_mark: false, missed: false} -%}
+                {%- set marks = {substitute: false, substitute_not_counted: false, one_missing: false, played_elsewhere: false, division_mark: false, missed: false, waiting: false} -%}
                 {%- for row in played_rows -%}
                     {%- for cell in row.cells -%}
                         {%- if cell.status.value == 'played_elsewhere' %}{% set marks = marks|merge({played_elsewhere: true}) %}{% elseif cell.divisionId is not null and cell.divisionId != (usual[row.entrantId] ?? null) and cell_marks is not empty %}{% set marks = marks|merge({division_mark: true}) %}{% endif -%}
                         {%- if cell.status.value == 'missed' or (cell.dropped and cell.roundId is null and cell.status.value != 'played_elsewhere') %}{% set marks = marks|merge({missed: true}) %}{% endif -%}
                         {%- if cell.withSubstitute and (cell.status.value in ['missed', 'missed_scored'] or (cell.dropped and cell.roundId is null)) %}{% set marks = marks|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set marks = marks|merge({substitute: true}) %}{% endif -%}
                         {%- if cell.oneMissing %}{% set marks = marks|merge({one_missing: true}) %}{% endif -%}
+                        {%- if cell.status.value == 'waiting' %}{% set marks = marks|merge({waiting: true}) %}{% endif -%}
                     {%- endfor -%}
                 {%- endfor -%}
                 {% if marks|filter(v => v) is not empty or usual is not empty %}
@@ -136,6 +137,8 @@
                                     <i class="bi bi-person-dash lg-mark-missing" aria-hidden="true"></i> = {{ ('league_public.key.one_missing_' ~ (league.category.value == 'duo' ? 'pair' : 'team'))|league_trans }}
                                 {%- elseif key == 'played_elsewhere' -%}
                                     <span class="lg-key-symbol lg-elsewhere" aria-hidden="true">{{ 'league_public.cell.in_division'|trans({'%division%': (division_marks|filter((m, id) => id != table.divisionId)|first).mark ?? ''}) }}</span> = {{ 'league_public.key.played_elsewhere_line'|league_trans }}
+                                {%- elseif key == 'waiting' -%}
+                                    {{ own_icon('wait', 'line', 'bi') }} = {{ 'league_public.key.waiting_line'|trans }}
                                 {%- elseif key == 'missed' -%}
                                     <span class="lg-key-symbol lg-missed" aria-hidden="true">–</span> = {{ 'league_public.key.missed_line'|league_trans }}
                                 {%- else -%}

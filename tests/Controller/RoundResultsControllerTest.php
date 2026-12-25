@@ -212,14 +212,14 @@ final class RoundResultsControllerTest extends WebTestCase
         self::assertIsString($path);
         $url = '/en/series/' . $path;
 
-        // No time logged yet, no results link: the label alone
+        // No time logged yet, no results link: nothing to say
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame('Times logged on MySpeedPuzzling - not the official results', trim($crawler->filter('[data-round-unofficial]')->text()));
-        self::assertCount(0, $crawler->filter('[data-round-official-link]'));
+        self::assertCount(0, $crawler->filter('[data-round-unofficial], [data-round-official-link]'));
 
         $connection->executeStatement("UPDATE competition SET results_link = 'https://results.example/jam-153' WHERE id = :id", ['id' => $editionId]);
         $crawler = $browser->request('GET', $url);
+        self::assertStringStartsWith('Times logged on MySpeedPuzzling - not the official results', trim($crawler->filter('[data-round-unofficial]')->text()));
         $link = $crawler->filter('[data-round-unofficial] [data-round-official-link]');
         self::assertSame('https://results.example/jam-153?utm_source=myspeedpuzzling', $link->attr('href'), 'the edition\'s results');
         self::assertSame('Official results ↗', trim($link->text()));

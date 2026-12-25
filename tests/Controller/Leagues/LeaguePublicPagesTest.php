@@ -661,7 +661,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
-     * Every regular night at the same local weekday and time: the facts box says it ("Every Wednesday from 19:00"), in
+     * Every regular night at the same local weekday and time: the facts box says it ("every Wednesday from 19:00"), in
      * the nights' own zone; a long description is clamped with "More".
      */
     public function testTheFactsBoxNamesTheSharedNightAndALongDescriptionHasMore(): void
@@ -679,7 +679,7 @@ final class LeaguePublicPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
-        self::assertSame('Every Wednesday from 19:00', trim($crawler->filter('[data-league-fact="time"]')->text()));
+        self::assertSame('every Wednesday from 19:00', trim($crawler->filter('[data-league-fact="dates"] [data-league-fact="time"]')->text()), 'with the dates, one calendar for both');
         self::assertCount(1, $crawler->filter('[data-league-description] [data-league-more]'));
     }
 

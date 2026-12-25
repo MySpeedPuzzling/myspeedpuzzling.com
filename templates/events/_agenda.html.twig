@@ -60,6 +60,8 @@
     <p class="ev-note" data-ev-no-upcoming {{ not searching and month_rows_shown == 0 and running_rows is empty and (now_rows is not empty or tba_rows is not empty) ? '' : 'hidden' }}>
         {{- page.scope.isOnline ? 'events_page.agenda.no_upcoming_online'|trans : (scope_country ? 'events_page.agenda.no_upcoming_in'|trans({'%scope%': scope_name}) : 'events_page.summary.dates'|trans({'%count%': 0})) -}}
     </p>
+    {# Only a long span running now: its line is under Series, not here #}
+    <p class="ev-note" data-ev-only-running {{ not searching and month_rows_shown == 0 and now_rows is empty and running_rows is not empty ? '' : 'hidden' }}>{{ 'events_page.agenda.only_running'|trans({'%ongoing%': 'events_page.series.ongoing_title'|trans}) }}</p>
     <p class="ev-note" data-ev-no-match {{ searching and now_rows is empty and month_rows_shown == 0 and tba_rows is empty ? '' : 'hidden' }}>{{ 'events_page.search.no_upcoming'|trans }}</p>
 
     {# Nothing coming at all in this scope; the script writes both sentences when the scope changes #}

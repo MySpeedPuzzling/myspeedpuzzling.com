@@ -26,6 +26,7 @@ final class OrganizationPageTest extends WebTestCase
     public function testTheGuestSeesTheHeaderAndTheAbout(): void
     {
         $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE organization SET social_links = social_links || '[\"https://links.example/riverbend\"]' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
         $crawler = $this->page($browser, self::RIVERBEND);
 
         self::assertSelectorTextContains('h1[data-organization-id="' . OrganizationFixture::ORGANIZATION_RIVERBEND . '"]', OrganizationFixture::ORGANIZATION_RIVERBEND_NAME);
@@ -45,7 +46,9 @@ final class OrganizationPageTest extends WebTestCase
         self::assertSame('https://www.instagram.com/riverbendjigsaw', $instagram->attr('href'));
         self::assertCount(1, $instagram->filter('i.bi-instagram[aria-hidden="true"]'));
         self::assertSame('Discord', $crawler->filter('[data-org-social-link="discord"]')->attr('aria-label'));
-        self::assertCount(3, $crawler->filter('.ev-org-header > .ev-detail-links a:not(.btn)'), 'links in a row of their own, not buttons');
+        // Any other site: the general icon says nothing, so its name stands beside it
+        self::assertSame('links.example', trim($crawler->filter('[data-org-social-link="other"]')->text()));
+        self::assertCount(4, $crawler->filter('.ev-org-header > .ev-detail-links a:not(.btn)'), 'links in a row of their own, not buttons');
         self::assertCount(0, $crawler->filter('.ev-detail-actions a[target="_blank"]'));
 
         // A guest gets the labelled follow star (a sign-in link), no ⋯

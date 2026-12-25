@@ -14,7 +14,7 @@
 {%- set round = page.round -%}
 {#- The round results page's own rules for its two notes (round_results.html.twig) -#}
 {%- set organizer_results = page.officialResults is null and page.hasOrganizerResults() -%}
-{%- set unofficial_label = page.officialResults is null and round.puzzles is not empty and not organizer_results -%}
+{%- set unofficial_label = page.saysUnofficial -%}
 <section class="ev-detail-section ev-rounds-section ev-results-section" id="event-results" aria-labelledby="event-rounds-title" data-event-rounds data-event-results-inline>
     <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_results.title'|trans }}</h2>{% if timeline.standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
 

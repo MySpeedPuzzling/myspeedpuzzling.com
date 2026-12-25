@@ -25,7 +25,7 @@
         the organiser's are one tap away, in the label - the header then has no button of its own
         (docs/features/events-page/high-frequency-series.md "Edition page and round results") -#}
     {% set organizer_results = page.officialResults is null and page.hasOrganizerResults() %}
-    {% set unofficial_label = page.officialResults is null and round.puzzles is not empty and not organizer_results %}
+    {% set unofficial_label = page.saysUnofficial %}
 
     {# A draft's results previewed by its team (docs/features/organizations/README.md "Drafts") - the draft banner, written
        on this line so a public page is byte-identical (OfficialRoundResultsGoldenTest) #}{% if draft_state|default(null) is not null %}{{ include('event_parts/_draft_banner.html.twig', {draft_state: draft_state}, with_context = false) }}{% endif %}{{ include('_return_back_button.html.twig', {fallbackUrl: event_url, fallbackTitle: event.name}) }}
@@ -55,7 +55,7 @@
         ],
     }, with_context = false) }}
 
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <div class="ev-round-nav d-flex flex-wrap align-items-center gap-2">
     {% if page.rounds|length > 1 %}
         {% if page.previousRound %}
             <a class="btn btn-sm btn-outline-secondary" href="{{ path(round_route, round_route_params|merge({roundSlug: page.previousRound.slug})) }}">

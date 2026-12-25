@@ -1,16 +1,19 @@
 {#
     An organization's social links as icon links (owner: workstream A, docs/features/organizations/README.md, D9/P13):
-    the platform's Bootstrap icon (a generic link icon for any other host), its name - "Instagram", "Discord", or the
-    host for any other site - as the accessible name and the tooltip. 44 px targets, quiet (no frame). Nothing without links.
+    the platform's Bootstrap icon with its name - "Instagram", "Discord" - as the accessible name and the tooltip; any other
+    site has the generic link icon, which says nothing, so its host is written beside it. 44 px targets, quiet (no frame). Nothing without links.
     Variables: links (list<SocialLink>), name (the organization's name - the list's label)
 #}
 {% if links is not empty %}
     <ul class="ev-org-social" aria-label="{{ 'organization_page.header.social_links'|trans({'%name%': name}) }}" data-org-social>
         {% for link in links %}
             <li>
-                <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"
-                   aria-label="{{ link.name }}" title="{{ link.name }}" data-org-social-link="{{ link.platform.value }}">
+                {% set named = link.platform.value == 'other' %}
+                <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"{{ named ? ' class="ev-org-social-named"' }}
+                   {% if not named %}aria-label="{{ link.name }}" title="{{ link.name }}" {% endif %}data-org-social-link="{{ link.platform.value }}">
                     <i class="bi {{ link.platform.iconClass }}" aria-hidden="true"></i>
+                    {%- if named %}<span>{{ link.name }}</span>{% endif %}
+
                 </a>
             </li>
         {% endfor %}

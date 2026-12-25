@@ -10486,6 +10486,7 @@ participants_sheet_people:
     "tba": "日程は未定です"
     "no_upcoming_in": "%scope%の今後の日程はまだありません。"
     "no_upcoming_online": "オンラインの今後の日程はまだありません。"
+    "only_running": "数週間にわたるイベントが開催中です。下の「%ongoing%」をご覧ください。"
   "empty":
     "none_in": "%scope%に今後のイベントはありません"
     "last_one": "直近のイベントは%name%（%month%）でした。"
@@ -20663,6 +20664,7 @@ league_public:
         division_mark: "値に付いたディビジョンの短い表示 = その週をプレイしたディビジョン"
         dropped_line: "数えません(%rule%)"
         missed_line: "その週は結果なし"
+        waiting_line: "まだ記録されていません"
         played_elsewhere_line: "その週はそのディビジョンでプレイ"
         overall_mark_line: "数値に付いた表示 = いつもとは違う、そのディビジョンで獲得"
         usual_division: "名前に付いた表示 = いちばん多くプレイしたディビジョン"

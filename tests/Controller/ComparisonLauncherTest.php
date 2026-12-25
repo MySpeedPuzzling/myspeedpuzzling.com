@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\AddComparisonSubject;
 use SpeedPuzzling\Web\Results\ComparisonLineUp;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -98,6 +100,10 @@ final class ComparisonLauncherTest extends WebTestCase
             ['playerId' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
         self::assertIsString($timeId);
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE collection SET organization_id = :organization WHERE id = :id',
+            ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => CollectionFixture::COLLECTION_STRIPE_TREFL],
+        );
 
         $pages = [
             '/en/puzzle-add',
@@ -112,6 +118,7 @@ final class ComparisonLauncherTest extends WebTestCase
             '/en/feedback',
             '/en/feature-requests/new',
             '/en/create-collection',
+            '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL . '/organization',
         ];
 
         foreach ($pages as $url) {

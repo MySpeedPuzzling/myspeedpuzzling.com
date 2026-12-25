@@ -276,7 +276,10 @@ while the round page showed it over the time solved. Jan decided on 2026-12-25 t
 - **Readers.** The profile list, the result's page (hero "placed within", estimate, recap words, share card + its
   version), the puzzle page's own times, the result detail, the round page's puzzlers' own times, API v1
   (`estimated_finish_*` over it, additive `kept_going_seconds` on results and on the answers of `POST`/`PUT
-  /me/solving-times`) and the results export (`kept_going_seconds`, last column).
+  /me/solving-times`) and the results export (`kept_going_seconds`, last column). Their PPM and estimate tooltips say
+  "over the time solved, into the extra time" like the official rows (`kept_going` = `keptGoingSeconds` is set, handed to
+  the shared `_unfinished_result_ppm` / `_estimate`, also through `_unfinished_result_badge` / `_facts`); the profile
+  row's PPM is a bare number, as for a finished time.
 - **Left as they were:** the insights batch (pace timelines, predictions, difficulty, baselines) reads the limit - still
   a valid bound of a censored try. A host's mark changed after the result reached the profile does not move
   `kept_going_seconds` (the automatic profile result is replaced only when its time or pieces change). Pick rounds never

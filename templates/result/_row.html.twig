@@ -160,7 +160,7 @@
                     (the results' own window has them) -#}
                 <span class="result-row-phone result-row-spare">
                     <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
-                    {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds}) }}{%- endif -%}
+                    {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}{%- endif -%}
                 </span>
             {%- endif -%}
             {%- if relay_total is not null -%}
@@ -233,7 +233,7 @@
         {% endif %}
 
         {% if finish_estimate %}
-            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds}) }}</small>
+            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</small>
         {% endif %}
         {% if my_time is not null %}
             <small class="result-row-wide">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></small>

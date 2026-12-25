@@ -14,6 +14,8 @@
       - quiet_unit (bool, optional): "pcs" in an element of its own - small and grey where the pieces stand in the place of a
         time (result/_row.html.twig)
       - people (int, optional): puzzlers of a pair/team, for the per-person PPM
+      - kept_going (bool, optional): limit_seconds is the time solved into the extra time after the limit - the PPM and
+        estimate tooltips say so (_unfinished_result_ppm.html.twig)
       With a limit and no later total, the estimated finish time follows (_unfinished_result_estimate.html.twig).
 #}
 {%- set finished_later = finished_later|default(null) -%}
@@ -29,9 +31,9 @@
 {%- endif -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
     {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
-    <span class="text-muted fs-xs">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1)}) }}</span>
+    <span class="text-muted fs-xs">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1), kept_going: kept_going|default(false)}) }}</span>
     {%- if finished_later is null -%}
         {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
-        <span class="text-muted fs-xs">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds}) }}</span>
+        <span class="text-muted fs-xs">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds, kept_going: kept_going|default(false)}) }}</span>
     {%- endif -%}
 {%- endif -%}

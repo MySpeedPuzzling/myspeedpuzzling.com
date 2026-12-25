@@ -13957,7 +13957,7 @@ insights:
         how_counted: "Jak se to počítá?"
         find:
             title: "Najít někoho nebo sestavit tým"
-            placeholder: "Jméno člověka nebo týmu"
+            placeholder: "Hledat podle jména"
             set_up: "Sestav dvojici nebo tým"
             no_match: "Nikdo ani žádný tým s tímto jménem."
         compare:

@@ -13958,7 +13958,7 @@ insights:
         how_counted: "Wie wird das berechnet?"
         find:
             title: "Jemanden finden oder ein Team zusammenstellen"
-            placeholder: "Name einer Person oder eines Teams"
+            placeholder: "Name suchen"
             set_up: "Paar oder Team zusammenstellen"
             no_match: "Keine Person und kein Team mit diesem Namen."
         compare:

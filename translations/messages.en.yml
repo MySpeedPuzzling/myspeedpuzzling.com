@@ -14201,7 +14201,7 @@ insights:
         how_counted: "How is this counted?"
         find:
             title: "Find someone or set up a team"
-            placeholder: "Name of a person or team"
+            placeholder: "Search by name"
             set_up: "Set up a pair or team"
             no_match: "Nobody and no team by that name."
         compare:

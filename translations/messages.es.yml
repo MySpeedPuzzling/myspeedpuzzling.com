@@ -13958,7 +13958,7 @@ insights:
         how_counted: "¿Cómo se calcula?"
         find:
             title: "Buscar a alguien o formar un equipo"
-            placeholder: "Nombre de una persona o un equipo"
+            placeholder: "Buscar por nombre"
             set_up: "Forma una pareja o un equipo"
             no_match: "Nadie ni ningún equipo con ese nombre."
         compare:

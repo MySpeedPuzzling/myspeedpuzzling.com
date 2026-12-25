@@ -36,11 +36,10 @@
         <p class="mng-list-empty">{{ 'organizer_tools.organize.nothing_under'|trans }} <a href="{{ path('event_wizard', {organization: organization.id}) }}" class="btn btn-sm btn-outline-primary ms-1">{{ 'events_page.add_event'|trans }}</a></p>
     {% endif %}
     {% if over is not empty %}
-        <details class="mng-list-more" data-organized-past{{ current is empty ? ' open' }}>
-            <summary>{{ 'organizer_tools.organize.past'|trans({'%count%': over|length}) }}</summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'organizer_tools.organize.past'|trans({'%count%': over|length}), wide: true, class: 'mng-card-fold mng-card-fold--list', open: current is empty, attr: {'data-organized-past': ''}}} %}{% block body %}
             <ul class="mng-list">
                 {% for item in over %}{{ include('events/_organized_item.html.twig', {item: item}|merge(row), with_context = false) }}{% endfor %}
             </ul>
-        </details>
+        {% endblock %}{% endembed %}
     {% endif %}
 </section>

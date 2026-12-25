@@ -147,6 +147,23 @@ final class CompetitionStandingsPagesTest extends WebTestCase
         self::assertFalse($this->database->fetchOne('SELECT id FROM competition_standing WHERE id = :id', ['id' => $row['id']]));
     }
 
+    /**
+     * The rare rules stand in a fold: a refused one opens it, also when the page lands at another refused field.
+     */
+    public function testARefusedRareRuleOpensItsFold(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION . '/new');
+        self::assertCount(1, $crawler->filter('details#standing-rare:not([open])'));
+        $this->submitForm($crawler, ['name' => '', 'category' => 'solo', 'penaltySecondsPerPiece' => '99999', 'roundIds' => $this->soloRounds]);
+
+        self::assertResponseStatusCodeSame(422);
+        $fold = $this->browser->getCrawler()->filter('details#standing-rare[open]');
+        self::assertCount(1, $fold);
+        self::assertSame('99999', $fold->filter('input[name$="[penaltySecondsPerPiece]"]')->attr('value'));
+    }
+
     public function testOnePerCategoryCreatesTheWorldSeriesStandings(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);

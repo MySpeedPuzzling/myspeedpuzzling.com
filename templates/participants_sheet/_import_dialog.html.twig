@@ -1,6 +1,7 @@
 {# The sheet's Import dialog: the upload of the participants file (→ import_competition_participants → the preview,
    participant-import-preview.md) and the "How does import work?" help of the old participants page.
    Expects: competition (ParticipantsSheetCompetition), import_form #}
+{% form_theme import_form 'form/fields.html.twig' %}
 <div class="modal fade" id="participants-sheet-import" tabindex="-1" aria-labelledby="participants-sheet-import-title" aria-hidden="true" data-participants-sheet-import>
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <form action="{{ import_form.vars.action }}" method="post" enctype="multipart/form-data" class="modal-content" data-participants-sheet-import-form>
@@ -12,19 +13,15 @@
             <div class="modal-body">
                 <p class="small text-body-secondary">{{ 'participants_sheet.import.intro'|trans }}</p>
 
-                <div class="mb-3">
-                    {{ form_label(import_form.file, null, {'label_attr': {'class': 'form-label small mb-1'}}) }}
-                    {{ form_widget(import_form.file, {'attr': {'class': 'form-control'}}) }}
-                </div>
+                {{ form_row(import_form.file) }}
                 <p class="mb-4">
-                    <a href="{{ path('download_competition_participant_template') }}" class="btn btn-outline-secondary btn-sm" data-turbo="false" download>
+                    <a href="{{ path('download_competition_participant_template') }}" class="btn btn-outline-secondary" data-turbo="false" download>
                         <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ 'competition.participants.download_template'|trans }}
                     </a>
                 </p>
 
-                <details class="small text-muted">
-                    <summary class="fw-semibold">{{ 'competition.participants.how_it_works'|trans }}</summary>
-                    <p class="mt-2 mb-2">{{ 'competition.participants.how_it_works_intro'|trans }}</p>
+                {% embed '_fold.html.twig' with {fold: {title: 'competition.participants.how_it_works'|trans, wide: true, class: 'fold--ends-card fs-sm'}} %}{% block body %}
+                    <p class="mb-2">{{ 'competition.participants.how_it_works_intro'|trans }}</p>
                     <ul class="mb-2">
                         <li>{{ 'competition.participants.how_it_works_new'|trans }}</li>
                         <li>{{ 'competition.participants.how_it_works_existing'|trans }}</li>
@@ -34,17 +31,17 @@
                         <li>{{ 'competition.participants.how_it_works_columns'|trans }}</li>
                     </ul>
 
-                    <strong>{{ 'competition.participants.columns_title'|trans }}</strong>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered mt-1 mb-2">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{ 'competition.participants.col_header'|trans }}</th>
-                                    <th scope="col">{{ 'competition.participants.col_required'|trans }}</th>
-                                    <th scope="col">{{ 'competition.participants.col_description'|trans }}</th>
+                    <h3 class="h6 mt-3 mb-2">{{ 'competition.participants.columns_title'|trans }}</h3>
+                    <div class="participants-import-columns mb-3">
+                        <table role="table" class="small-table small-table-words small-table-folds">
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader" scope="col">{{ 'competition.participants.col_header'|trans }}</th>
+                                    <th role="columnheader" scope="col">{{ 'competition.participants.col_required'|trans }}</th>
+                                    <th role="columnheader" scope="col">{{ 'competition.participants.col_description'|trans }}</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {% for column, description in {
                                     'name': 'competition.participants.col_name_desc',
                                     'country': 'competition.participants.col_country_desc',
@@ -56,10 +53,10 @@
                                     'team_name: <round>': 'competition.participants.col_team_round_desc',
                                     'participant_id': 'competition.participants.col_participant_id_desc',
                                 } %}
-                                    <tr>
-                                        <td><code>{{ column }}</code></td>
-                                        <td>{{ (column == 'name' ? 'competition.participants.col_yes' : 'competition.participants.col_no')|trans }}</td>
-                                        <td>{{ description|trans }}</td>
+                                    <tr role="row">
+                                        <td role="cell"><code>{{ column }}</code></td>
+                                        <td role="cell">{{ (column == 'name' ? 'competition.participants.col_yes' : 'competition.participants.col_no')|trans }}</td>
+                                        <td role="cell">{{ description|trans }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -68,13 +65,13 @@
                     <p class="mb-2">{{ 'competition.participants.columns_aliases'|trans }}</p>
                     <p class="mb-2">{{ 'competition.participants.import.linking.help_code_consent'|trans }}</p>
 
-                    <strong>{{ 'competition.participants.recommended_workflow'|trans }}</strong>
+                    <h3 class="h6 mt-3 mb-2">{{ 'competition.participants.recommended_workflow'|trans }}</h3>
                     <ol class="mb-0 mt-1">
                         <li>{{ 'competition.participants.workflow_step_1'|trans }}</li>
                         <li>{{ 'competition.participants.workflow_step_2'|trans }}</li>
                         <li>{{ 'competition.participants.workflow_step_3'|trans }}</li>
                     </ol>
-                </details>
+                {% endblock %}{% endembed %}
             </div>
             <div class="modal-footer">
                 {{ include('form/_end.html.twig', {

@@ -20,11 +20,10 @@
                     {{ form_row(form.seriesId) }}
                     {% set needs_address = suggested_slug or form.slug.vars.errors|length > 0 or form.slug.vars.value %}
                     {# Asked only when the series already has a date with this address #}
-                    <details class="mng-more"{{ needs_address ? ' open' }}>
-                        <summary>{{ form.slug.vars.label|trans }}</summary>
+                    {% embed '_fold.html.twig' with {fold: {title: form.slug.vars.label|trans, wide: true, class: 'fold--ends-card', open: needs_address ? true : false}} %}{% block body %}
                         {% if slug_prefix %}<div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>{% endif %}
                         {{ form_row(form.slug, {label: false}|merge(suggested_slug ? {value: suggested_slug} : {})) }}
-                    </details>
+                    {% endblock %}{% endembed %}
                 </div>
                 {{ include('restructure/_facts.html.twig', {facts: [texts ~ 'fact_stays', texts ~ (series is null ? 'fact_series' : 'fact_place')]|merge(series is null ? ['restructure.move_event.fact_format'] : [])|merge(['restructure.move_edition.fact_address'])}, with_context: false) }}
                 <div class="mng-form-end">

@@ -22,7 +22,7 @@
         {% endif %}
         {% for list in [ahead, over] %}
             {% if list is not empty %}
-                {% if loop.index == 2 %}<details class="mng-card mng-fold-card"{{ ahead is empty ? ' open' }}><summary>{{ 'round_registration.manage.over'|trans({'%count%': over|length}) }}</summary>{% else %}<div class="mng-card mng-card--list">{% endif %}
+                {% set rows %}
                 <ul class="mng-list">
                     {% for round in list %}
                         <li class="mng-row mng-row--link rr-row" data-registration-round="{{ round.id }}">
@@ -49,7 +49,12 @@
                         </li>
                     {% endfor %}
                 </ul>
-                {% if loop.index == 2 %}</details>{% else %}</div>{% endif %}
+                {% endset %}
+                {% if loop.index == 2 %}
+                    {% embed '_fold.html.twig' with {fold: {title: 'round_registration.manage.over'|trans({'%count%': over|length}), card: true, class: 'mng-card-fold--list', open: ahead is empty}} %}{% block body %}{{ rows }}{% endblock %}{% endembed %}
+                {% else %}
+                    <div class="mng-card mng-card--list">{{ rows }}</div>
+                {% endif %}
             {% endif %}
         {% endfor %}
     </div>

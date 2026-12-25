@@ -134,7 +134,7 @@ final class RestructurePagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString($this->trans('restructure.move_edition.slug_taken'), $crawler->filter('.ev-restructure form')->text());
         // A free address in that series is suggested, with the address it would live at
-        self::assertSame('virtual-contest-1-2', $crawler->filter('input[name="move_edition_form[slug]"]')->attr('value'));
+        self::assertSame('virtual-contest-1-2', $crawler->filter('details[open] input[name="move_edition_form[slug]"]')->attr('value'));
         self::assertStringEndsWith('/en/series/' . OrganizationFixture::SERIES_RIVERBEND_VIRTUAL_SLUG . '/', trim($crawler->filter('[data-slug-prefix]')->text()));
 
         $form = $crawler->selectButton($this->trans('restructure.move_edition.submit'))->form();

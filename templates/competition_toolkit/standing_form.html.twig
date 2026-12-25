@@ -126,9 +126,15 @@
                     {% set penalty = form.penaltySecondsPerPiece.vars.value %}
                     {% set no_show = form.missingRule|filter(c => c.vars.checked and c.vars.value == 'as_zero_pieces') is not empty %}
                     {% set now = (penalty not in ['', '0', 0, null] ? ['competition_standing.penalty_short'|trans({'%seconds%': penalty})] : [])|merge(no_show ? ['competition_toolkit.standings_page.no_show_counts'|trans] : []) %}
-                    <details class="mng-more" id="standing-rare"{{ refused and form_landing(form, {'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule']}) ? ' open' }}>
-                        <summary>{{ 'competition_toolkit.standings_page.rare'|trans }} <span class="mng-more-now">{{ now is empty ? 'competition_toolkit.standings_page.usual'|trans : now|join(' · ') }}</span></summary>
-                        <div class="mng-form-card mt-2">
+                    {% embed '_fold.html.twig' with {fold: {
+                        id: 'standing-rare',
+                        title: 'competition_toolkit.standings_page.rare'|trans,
+                        note: now is empty ? 'competition_toolkit.standings_page.usual'|trans : now|join(' · '),
+                        wide: true,
+                        class: 'fold--ends-card',
+                        open: refused and form_landing(form, {'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule']}) is not null,
+                    }} %}{% block body %}
+                        <div class="mng-form-card">
                             {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
                             {{ form_row(form.penaliseFinishedMissing) }}
                             <fieldset data-standing-missing-rule>
@@ -143,7 +149,7 @@
                                 {% do form.missingRule.setRendered %}
                             </fieldset>
                         </div>
-                    </details>
+                    {% endblock %}{% endembed %}
                 </section>
             </div>
 

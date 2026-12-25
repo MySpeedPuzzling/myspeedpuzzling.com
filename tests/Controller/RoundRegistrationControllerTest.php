@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
@@ -12,6 +16,7 @@ use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
@@ -172,6 +177,41 @@ final class RoundRegistrationControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $browser->request('GET', $page);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * A long season shows its next two months: a wrong number in a later one opens it, what was typed elsewhere stays.
+     */
+    public function testARefusedNumberOfPlacesOpensItsMonth(): void
+    {
+        $browser = self::createClient();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $competition = $entityManager->find(Competition::class, self::NATIONALS);
+        self::assertNotNull($competition);
+        $rounds = [];
+        for ($month = 3; $month <= 7; $month++) {
+            $round = new CompetitionRound(Uuid::uuid7(), $competition, 'Example round ' . $month, 60, TestClock::now()->modify('first day of +' . $month . ' months'));
+            $entityManager->persist($round);
+            $rounds[] = $round->id->toString();
+        }
+        $entityManager->flush();
+        $this->byRound(on: false);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $settings = '/en/manage-event-registration/' . self::NATIONALS;
+        $last = $rounds[4];
+
+        $crawler = $browser->request('GET', $settings);
+        self::assertCount(1, $crawler->filter('details.fold:not([open]) [name="round_places[' . $last . ']"]'));
+        $values = $crawler->filter('form.mng-switched')->form()->getPhpValues();
+        self::assertIsArray($values['competition_registration_form']);
+        $values['competition_registration_form']['registrationByRound'] = '1';
+        $values['round_places'] = [$rounds[3] => '12', $last => '0'];
+        $values['round_offered'] = $rounds;
+        $crawler = $browser->request('POST', $settings, $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('0', $crawler->filter('details.fold[open] [name="round_places[' . $last . ']"].is-invalid')->attr('value'));
+        self::assertSame('12', $crawler->filter('details.fold:not([open]) [name="round_places[' . $rounds[3] . ']"]')->attr('value'));
     }
 
     /**

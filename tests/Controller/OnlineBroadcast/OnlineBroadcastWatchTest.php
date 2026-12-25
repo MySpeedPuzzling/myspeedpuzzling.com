@@ -40,6 +40,7 @@ final class OnlineBroadcastWatchTest extends WebTestCase
     protected function tearDown(): void
     {
         $this->restoreLiveVideo();
+        YoutubeOembedHttpMock::reset();
 
         parent::tearDown();
     }

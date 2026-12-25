@@ -26795,7 +26795,7 @@ online_broadcast:
         not_found: "YouTube takové video nezná. Zkontrolujte odkaz - zkopírujte ho ze stránky streamu na YouTube."
         embedding_off_title: "Tento stream nemá povolené vkládání"
         embedding_off: "Diváci by v našem přehrávači viděli „Video není k dispozici“, proto „Sledovat vysílání“ místo toho odkazuje na stream na YouTube. Aby se přehrával u nás:"
-        embedding_step_studio: "V YouTube Studiu otevřete Obsah a najděte stream (karta Živě)."
+        embedding_step_studio: "V YouTube Studiu otevřete Obsah a najděte stream."
         embedding_step_details: "Otevřete jeho Podrobnosti a klikněte na „Zobrazit více“."
         embedding_step_allow: "Zaškrtněte „Povolit vkládání“ a uložte."
         embedding_again: "Pak odkaz ověřte znovu."

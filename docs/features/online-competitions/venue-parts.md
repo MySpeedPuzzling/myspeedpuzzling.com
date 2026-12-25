@@ -2133,7 +2133,7 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `youtube_not_found`, nothing kept; anything else (timeout, 429, 5xx) → kept without a verdict, `check: unchecked`,
   logged at info, never a refusal. The same link saved again without a verdict keeps the stored one
   (`OnlineStageSettings::youtubeStream()`): YouTube unreachable says nothing new, and a link out always works. The card
-  while `embeddable` is false: a waiting notice with the steps (YouTube Studio → Content → the Live tab → Details →
+  while `embeddable` is false: a waiting notice with the steps (YouTube Studio → Content → the stream's Details →
   "Show more" → tick "Allow embedding" → Save) and "Check again" (= the same link posted again); the status line says
   the page links out; private / unchecked are said by that save's status line only. **"Watch the broadcast" with
   `embeddable` false** (`BroadcastWatchDay::$embeddable`, state `embeddable`, shared answer keyed with it, prefix
@@ -2141,7 +2141,9 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `rel=noopener noreferrer`, `youtube.com/watch?v=<id>`) - the player is never built; a page not playing follows a
   change of `embeddable` in the state at once. Tests: `YoutubeOembedTest` (`MockHttpClient`), `OnlineBroadcastWatchTest`
   (`YoutubeOembedHttpMock`: every video 200 unless a test says otherwise). Not measured: a live stream (not a video)
-  with embedding off, an unlisted video. The director page without live video now draws its aside too (the screen
+  with embedding off, an unlisted video, and what YouTube answers the production server's address (403 was measured
+  from a home connection only). The Studio labels of the steps follow YouTube Help's "Embed videos" article in each
+  locale (2026-12-26). The director page without live video now draws its aside too (the screen
   share targets are absent there).
 - **The ways in**: the Stage's second tab "Broadcast" (only while the switch is on, `online_stage/page.html.twig`);
   `online_studio` → 302 to `online_broadcast` while it is on, else `online_stage`; the old `online_watch` → the stage

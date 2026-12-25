@@ -27056,7 +27056,7 @@ online_broadcast:
         not_found: "YouTube does not know this video. Check the link - copy it from the stream's page on YouTube."
         embedding_off_title: "Embedding is turned off for this stream"
         embedding_off: "Viewers would see “Video unavailable” in our player, so “Watch the broadcast” links to the stream on YouTube instead. To let it play on our page:"
-        embedding_step_studio: "In YouTube Studio, open Content and find the stream (the Live tab)."
+        embedding_step_studio: "In YouTube Studio, open Content and find the stream."
         embedding_step_details: "Open its Details and click “Show more”."
         embedding_step_allow: "Tick “Allow embedding” and save."
         embedding_again: "Then check the link again."

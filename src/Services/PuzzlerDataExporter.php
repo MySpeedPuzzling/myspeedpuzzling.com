@@ -60,6 +60,9 @@ readonly final class PuzzlerDataExporter
         'time_limit_seconds',
         // photos 2-5 of the result, their URLs separated by a space (docs/features/result-photos.md)
         'more_photo_urls',
+        // an unfinished result that kept going into its online round's extra time: the seconds its pieces were placed in
+        // (docs/features/online-competitions/extra-time.md)
+        'kept_going_seconds',
     ];
 
     /**

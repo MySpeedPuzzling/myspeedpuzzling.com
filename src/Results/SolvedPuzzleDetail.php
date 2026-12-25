@@ -70,6 +70,8 @@ readonly final class SolvedPuzzleDetail
         // "Show to others" as the player who added it decided (result_media) - null: never decided (private)
         public null|bool $photosPublic = null,
         public null|string $roundCompetitionName = null,
+        // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 
@@ -105,6 +107,7 @@ readonly final class SolvedPuzzleDetail
      *     finished_later_seconds?: null|int,
      *     time_limit_seconds?: null|int,
      *     time_limit_typed?: null|bool,
+     *     kept_going_seconds?: null|int,
      *     round_name?: null|string,
      *     round_slug?: null|string,
      *     round_competition_slug?: null|string,
@@ -161,12 +164,22 @@ readonly final class SolvedPuzzleDetail
             extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
             photosPublic: $row['photos_public'] ?? null,
             roundCompetitionName: $row['round_competition_name'] ?? null,
+            keptGoingSeconds: isset($row['kept_going_seconds']) ? (int) $row['kept_going_seconds'] : null,
         );
     }
 
     public function isUnfinished(): bool
     {
         return $this->piecesPlaced !== null;
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish: how long it kept going into
+     * the extra time (docs/features/online-competitions/extra-time.md), else its time limit
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     /**

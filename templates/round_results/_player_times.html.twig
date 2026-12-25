@@ -30,9 +30,9 @@
                 {%- if result.teamName is not null and result.players|length > 1 and unclaimed|length < result.players|length %}<span class="times-fact times-fact-team" data-round-team-name>{{ own_icon(result.players|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ result.teamName }}</span>{% endif -%}
                 {%- if unfinished -%}
                     {%- if result.finishedLaterSeconds is not null %}<span class="times-fact">{{ 'round_results.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>{% endif -%}
-                    {%- if result.timeLimitSeconds is not null -%}
-                        <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.timeLimitSeconds, people: result.players|length}, with_context = false) }}</span>
-                        {%- if result.finishedLaterSeconds is null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: puzzle.piecesCount, limit_seconds: result.timeLimitSeconds}, with_context = false) }}</span>{% endif -%}
+                    {%- if result.placedInSeconds is not null -%}
+                        <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.placedInSeconds, people: result.players|length, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>
+                        {%- if result.finishedLaterSeconds is null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: puzzle.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>{% endif -%}
                     {%- endif -%}
                 {%- endif -%}
                 {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days -#}

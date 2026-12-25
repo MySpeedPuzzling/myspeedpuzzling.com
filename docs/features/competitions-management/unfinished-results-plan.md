@@ -193,6 +193,11 @@ recap's unfinished card in place of a later total (the recap shows no PPM, like 
 like the PPM - it is the result's own data, not an insights prediction. API v1 `estimated_finish_low_seconds` /
 `estimated_finish_high_seconds` (additive, beside `time_limit_seconds`). Not on the share card.
 
+**Status kept going into the extra time, 2026-12-25:** an online round's unfinished result that kept going into the
+extra time keeps how long it solved in `puzzle_solving_time.kept_going_seconds` (null on every other result); PPM and
+estimate are over `placedInSeconds()` = that ?? `time_limit_seconds`, and a change of the round's limit never
+overwrites it - `docs/features/online-competitions/extra-time.md` "As built: the profile keeps the time kept going".
+
 **Status puzzle difficulty (issue #506, PR 4 of 4), 2026-11-30:** reverses "excluded from every calculator" below for the
 **puzzle difficulty only** (Jan: pieces per minute and the player's skill tell us about the difficulty too): an unfinished
 result with its round's time limit (a typed limit kept on one result never counts), of a player without a timed solve of

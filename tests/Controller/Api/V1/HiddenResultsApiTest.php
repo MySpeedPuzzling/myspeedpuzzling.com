@@ -297,7 +297,7 @@ final class HiddenResultsApiTest extends WebTestCase
         self::assertSame([
             'time_id', 'puzzle_id', 'time_seconds', 'finished_at', 'first_attempt', 'unboxed', 'comment', 'round_id',
             'competition_id', 'series_id', 'prediction', 'date_precision', 'pieces_placed', 'finished_later_seconds',
-            'time_limit_seconds', 'estimated_finish_low_seconds', 'estimated_finish_high_seconds',
+            'time_limit_seconds', 'estimated_finish_low_seconds', 'estimated_finish_high_seconds', 'kept_going_seconds',
         ], array_keys($body));
         self::assertTrue($this->resultExists(self::string($body['time_id'])));
         self::assertSame(0, $this->hiddenCount(PlayerFixture::PLAYER_REGULAR));

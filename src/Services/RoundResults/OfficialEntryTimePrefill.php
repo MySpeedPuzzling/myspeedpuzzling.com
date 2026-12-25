@@ -107,6 +107,8 @@ readonly final class OfficialEntryTimePrefill
             }
 
             [$puzzleId, $seconds, $piecesPlaced] = $time;
+            // The pace of a pick round's puzzle is never shown on the round page - nothing kept going to take along
+            $keptGoingSeconds = null;
         } else {
             if ($results->profilePuzzleId === null || $entry->profileState !== OfficialEntryProfileState::Offer) {
                 return null;
@@ -121,6 +123,8 @@ readonly final class OfficialEntryTimePrefill
             }
 
             [$puzzleId, $seconds, $piecesPlaced] = [$results->profilePuzzleId, $entry->result->seconds, $unfinished ? $entry->result->piecesPlaced : null];
+            // Kept going into the extra time (extra-time.md, group 4): the time the round page works its pace out over
+            $keptGoingSeconds = $unfinished ? $results->keptGoingSecondsOf($entry) : null;
         }
 
         $category = $entry->isTeam ? $round->category : RoundCategory::Solo;
@@ -141,6 +145,7 @@ readonly final class OfficialEntryTimePrefill
             category: $entry->isTeam && $category === RoundCategory::Solo ? RoundCategory::Team : $category,
             memberChoices: $memberChoices,
             roundId: $round->id,
+            keptGoingSeconds: $keptGoingSeconds,
         );
     }
 

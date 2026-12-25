@@ -10,7 +10,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 /**
  * What "Add to my profile" of a published official result fills into the add-time form (OfficialEntryTimePrefill,
  * docs/features/competitions-management/official-results.md). Only a pre-fill: the player checks and saves it like
- * any other time - nothing about the official entry is stored with it.
+ * any other time - nothing about the official entry is stored with it, except how long an entry that kept going into
+ * the extra time solved (the server reads it from the entry again on the save, never from the form).
  *
  * A pair/team result never opens as a solo time: the form starts in the round's mode (Pair / Team, no Solo) with every
  * person the organiser recorded besides the viewer, and says so when the people are fewer than the round needs.
@@ -40,6 +41,9 @@ readonly final class OfficialEntryTime
         // The entry's round - the save names it (AddPuzzleSolvingTime::$roundId), so a puzzle several rounds share is
         // filed in this one (docs/features/competitions-management/shared-puzzles-and-divisions.md §2.4 row 4)
         public null|string $roundId = null,
+        // An unfinished entry that kept going into the round's extra time: how long it solved, when known
+        // (PublishedRoundResults::keptGoingSecondsOf()) - its PPM on the profile is over it (extra-time.md)
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 

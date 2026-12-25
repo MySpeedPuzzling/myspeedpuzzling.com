@@ -64,6 +64,10 @@ were placed in (their pace: `pieces_placed` ÷ minutes) - empty on every other r
 **`more_photo_urls`** (the last column, since 2026-12-06): the result's photos 2-5 (`docs/features/result-photos.md`),
 space-separated URLs in their order; `finished_puzzle_photo_url` stays the cover. Empty when there are none.
 
+**`kept_going_seconds`** (the last column, since 2026-12-25): an unfinished result that kept going into its online
+round's extra time - the seconds its pieces were placed in (their pace: `pieces_placed` ÷ minutes of this, not of
+`time_limit_seconds`; `docs/features/online-competitions/extra-time.md`). Empty on every other result.
+
 **`date_precision`** (since 2026-11): how exactly `finished_at` is known - `day`, or `month` / `year` for a
 result imported from a spreadsheet that knew no more; `finished_at` is then the first day of that month or year and
 keeps its value (`docs/features/data-import/date-precision.md`). Empty for a result without a `finished_at`.

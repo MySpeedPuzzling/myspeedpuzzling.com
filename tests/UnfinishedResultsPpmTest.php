@@ -129,6 +129,54 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertMatchesRegularExpression('/>7\.5 PPM</', $content);
     }
 
+    /**
+     * One kept-going result, every page that shows its PPM or estimate: the pace over the time solved, and tooltips that say
+     * so (`kept_going` of _unfinished_result_ppm / _estimate) - never "within the time limit"
+     */
+    public function testAResultThatKeptGoingShowsItsPpmOverTheTimeItSolved(): void
+    {
+        // Kept going into the extra time to 75 min: 450 pieces in it = 6 PPM, never 7.5 over the 60 min limit
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+        $time = $this->seedUnfinishedResult(self::PLAYER, PuzzleFixture::PUZZLE_500_01, 450, round: $round, keptGoingSeconds: 4500);
+        // The profile list shows the player's fixture time of PUZZLE_500_01 - its kept-going row is one of a puzzle never timed
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 450, secondsSpent: 4500, timeLimitSeconds: 3600, keptGoingSeconds: 4500);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id",
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+
+        $this->browser->request('GET', '/en/events/wjpc-2024/results/qualification-round');
+        self::assertResponseIsSuccessful();
+        $roundPage = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($roundPage, self::PPM));
+        self::assertMatchesRegularExpression('/>6(\.0)? PPM</', $roundPage);
+        self::assertDoesNotMatchRegularExpression('/>7\.5 PPM</', $roundPage);
+
+        $this->browser->request('GET', '/en/result/' . $time->id->toString());
+        self::assertResponseIsSuccessful();
+        $detail = (string) $this->browser->getResponse()->getContent();
+
+        $pages = [
+            'round page' => [$roundPage, true],
+            'result detail' => [$detail, true],
+            'puzzle page' => [$this->renderPuzzleTimes(PuzzleFixture::PUZZLE_500_01), true],
+            // The profile row's PPM is a bare number (as for a finished time) - only its estimate has a tooltip
+            'profile list' => [$this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]), false],
+        ];
+
+        foreach ($pages as $page => [$html, $ppmTitled]) {
+            if ($ppmTitled) {
+                self::assertStringContainsString('title="Pieces per minute over the time solved, into the extra time after the limit"', $html, $page);
+            }
+
+            self::assertStringContainsString('title="Estimated finish time at the pace over the time solved, into the extra time after the limit', $html, $page);
+            self::assertStringNotContainsString('Pieces per minute within the time limit', $html, $page);
+            self::assertStringNotContainsString('Estimated finish time at the pace within the time limit', $html, $page);
+        }
+    }
+
     public function testRoundResultsCarryTheLimitOfTheUnfinishedRowOnly(): void
     {
         $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
@@ -207,10 +255,10 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         return $live->render()->toString();
     }
 
-    private function renderPuzzleTimes(): string
+    private function renderPuzzleTimes(string $puzzleId = self::PUZZLE): string
     {
         $component = $this->createLiveComponent('PuzzleTimes', [
-            'puzzleId' => self::PUZZLE,
+            'puzzleId' => $puzzleId,
             'piecesCount' => 500,
             'category' => 'solo',
         ], $this->browser);

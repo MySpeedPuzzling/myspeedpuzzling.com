@@ -211,9 +211,8 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
   it included). Read by `GetKeptGoingSolvedSeconds` (two statements, only when such an entry is shown) into
   `PublishedRoundResults::unfinishedSeconds()`; unknown (a Reset took the clock, or a host's mark on an entry whose
   phone wrote nothing in the run) = the pace over the limit, as before. Group 3 keeps the
-  limit. No other surface shows a round entry's PPM (desk, participants sheet, competitor page, export). **Not changed:**
-  the result on the player's profile keeps the round's limit as its time limit (`AddUnfinishedPuzzleSolvingTime`, the
-  round's limit is everybody's - `UnfinishedResultsFollowRoundLimit`), so its PPM there is still over the limit.
+  limit. No other surface shows a round entry's PPM (desk, participants sheet, competitor page, export). The result on
+  the player's profile takes that time along since 2026-12-25 - see "As built: the profile keeps the time kept going".
 - **"Saved" with the way back open.** While "Back, I'm still going (9)" stands under the pieces sent, the line says
   "Saved. Changed your mind? You can go back for a few seconds." (`online_devices.saved.pieces_back`); once it closes,
   "Your result is saved." - one rule for both, `compete_controller.js stillGoingAfterShown()`.
@@ -246,6 +245,45 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
 - **Tooltips.** A kept-going unfinished row's PPM and estimate say "over the time solved, into the extra time after the
   limit" (`unfinished_result.*_title_kept_going`), never "within the time limit": `PublishedRoundResults::placedPastTheLimit()`
   (the mark + a known solved time) - the same rule that picks the seconds.
+
+## As built: the profile keeps the time kept going (2026-12-25)
+
+Before, a kept-going unfinished result on the player's profile had the round's limit as its time limit, so its PPM there
+(and in "puzzlers' own times" under the official results, on the puzzle page and the result detail) was over the limit
+while the round page showed it over the time solved. Jan decided on 2026-12-25 to fix it with a column.
+
+- **The value.** `puzzle_solving_time.kept_going_seconds` (nullable int, migration `Version20261225200428`, no backfill):
+  null = the pieces were placed in the limit - every other result and every row from before. Set = how long the result
+  solved in the extra time, always over `time_limit_seconds`. `time_limit_seconds` stays the round's limit and keeps
+  following the round (`UnfinishedResultsFollowRoundLimit`); `kept_going_seconds` is the result's own and a change of
+  the round's limit never overwrites it. PPM and estimated finish read `placedInSeconds()` = `kept_going_seconds ??
+  time_limit_seconds` (entity, `UnfinishedResult` and every read DTO: `SolvedPuzzle`, `SolvedPuzzleDetail`,
+  `PuzzleResultAttempt`, `RoundResult`, `UnfinishedPuzzleResult`). `seconds_spent` = later total ?? kept going ?? limit.
+- **The one rule.** `UnfinishedResult::fromInput(..., keptGoingSeconds)` keeps it only while it is over the limit and not
+  over a later total - so a new round limit at or past it drops it (they stopped within the new limit). Entity guard:
+  only an unfinished result with a limit, only past it (`assertKeptGoingFits()`).
+- **Never typed by a person.** It comes from the official entry on the server: `PublishedRoundResults::keptGoingSecondsOf()`
+  (unfinished + `inExtraTime` + `GetKeptGoingSolvedSeconds` knows it). Writers: "Add to my profile"
+  (`OfficialEntryTimePrefill` → `OfficialEntryTime::$keptGoingSeconds` → `PuzzleAddController` →
+  `AddUnfinishedPuzzleSolvingTime::$keptGoingSeconds`; the handler keeps it only when the message's `roundId` is the
+  round the result lands in and the limit is the round's, not typed), the automatic result to the profile
+  (`AddOnlineResultToProfileHandler` reads `GetKeptGoingSolvedSeconds` for the entry), a hidden result (the payload's
+  optional `kept_going_seconds`, `HiddenResultPayload::VERSION` unchanged - an older payload reads null) and a removed
+  result's snapshot (`RemovedResultSnapshot`). An edit keeps it while the result stays in its round with its puzzle
+  (`EditUnfinishedPuzzleSolvingTimeHandler`); a result put into another round - the player's choice
+  (`ChooseSolvingTimeRoundHandler`) or the reconciler linking it anew (`RoundResultsReconciler`) - keeps it while it is
+  over that round's limit (the same rule; how long they solved is a fact of the attempt).
+- **Readers.** The profile list, the result's page (hero "placed within", estimate, recap words, share card + its
+  version), the puzzle page's own times, the result detail, the round page's puzzlers' own times, API v1
+  (`estimated_finish_*` over it, additive `kept_going_seconds` on results and on the answers of `POST`/`PUT
+  /me/solving-times`) and the results export (`kept_going_seconds`, last column). Their PPM and estimate tooltips say
+  "over the time solved, into the extra time" like the official rows (`kept_going` = `keptGoingSeconds` is set, handed to
+  the shared `_unfinished_result_ppm` / `_estimate`, also through `_unfinished_result_badge` / `_facts`); the profile
+  row's PPM is a bare number, as for a finished time.
+- **Left as they were:** the insights batch (pace timelines, predictions, difficulty, baselines) reads the limit - still
+  a valid bound of a censored try. A host's mark changed after the result reached the profile does not move
+  `kept_going_seconds` (the automatic profile result is replaced only when its time or pieces change). Pick rounds never
+  carry it (their pace is not shown on the round page).
 
 ## Left for later PRs
 

@@ -997,7 +997,7 @@ final class PlayerSolvedPuzzles
             }
 
             $timed = $timed || $shown->time !== null;
-            $paced = $paced || $shown->time !== null || ($shown->isUnfinished() && $shown->timeLimitSeconds !== null);
+            $paced = $paced || $shown->time !== null || ($shown->isUnfinished() && $shown->placedInSeconds() !== null);
             $menu = $menu || $shown->isEditableBy($viewerId) || $shown->isReleasableBy($viewerId);
         }
 

@@ -102,9 +102,9 @@
                     <span class="pr-attempt-pace">
                         {%- if attempt.time is not null -%}
                             {{ include('puzzle_result/_pace.html.twig', {result: result, time: attempt.time}, with_context = false) }}
-                        {%- elseif attempt.isUnfinished and attempt.timeLimitSeconds is not null -%}
+                        {%- elseif attempt.isUnfinished and attempt.placedInSeconds is not null -%}
                             {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
-                            {{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.timeLimitSeconds, people: result.isGroup ? result.membersCount : 1}) }}
+                            {{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.placedInSeconds, people: result.isGroup ? result.membersCount : 1, kept_going: attempt.keptGoingSeconds is not null}) }}
                         {%- endif -%}
                     </span>
 
@@ -114,7 +114,7 @@
                                 <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
                             {% elseif attempt.isUnfinished %}
                                 {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds, stacked: true}, with_context = false) }}
-                                {% if attempt.timeLimitSeconds is not null %}<small>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.timeLimitSeconds, finished_later: attempt.finishedLaterSeconds}) }}</small>{% endif %}
+                                {% if attempt.placedInSeconds is not null %}<small>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.placedInSeconds, finished_later: attempt.finishedLaterSeconds, kept_going: attempt.keptGoingSeconds is not null}) }}</small>{% endif %}
                             {% else %}
                                 {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
                             {% endif %}

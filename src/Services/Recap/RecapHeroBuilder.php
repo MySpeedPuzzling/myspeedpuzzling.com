@@ -118,7 +118,7 @@ readonly final class RecapHeroBuilder
     private static function pace(SolvedPuzzleDetail $solve): null|float
     {
         $ppm = match (true) {
-            $solve->piecesPlaced !== null => UnfinishedPace::ppm($solve->piecesPlaced, $solve->timeLimitSeconds, self::people($solve)),
+            $solve->piecesPlaced !== null => UnfinishedPace::ppm($solve->piecesPlaced, $solve->placedInSeconds(), self::people($solve)),
             $solve->time !== null && $solve->time > 0 => (new SolvingTime($solve->time))->calculatePpm($solve->piecesCount, self::people($solve)),
             default => null,
         };

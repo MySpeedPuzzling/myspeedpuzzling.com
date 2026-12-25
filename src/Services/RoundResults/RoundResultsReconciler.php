@@ -163,7 +163,9 @@ SQL,
      *     it - by the rule RoundTimeLimitFromResult applies on a save; the round records the earliest such result's
      *     player and moment, the results' limit is the round's from then on;
      *  2. every newly linked result of a round with a limit follows that limit (its time spent too, without a later total)
-     *     - unless its later total is within it, then it keeps what it had (as UnfinishedResultsFollowRoundLimit does).
+     *     - unless its later total is within it, then it keeps what it had (as UnfinishedResultsFollowRoundLimit does);
+     *     the time it kept going into an extra time (kept_going_seconds) stays while it is over the new limit, as
+     *     UnfinishedResult::fromInput() keeps it, and is its time spent then.
      * Only the ids this run newly linked - an organiser clearing a limit, or a cron run that links nothing new, changes
      * nothing here (no scan of the table). Set-based on purpose: it runs after the flush, beside the two statements above.
      *
@@ -229,8 +231,9 @@ SQL,
             <<<SQL
 UPDATE puzzle_solving_time pst
 SET time_limit_seconds = cr.minutes_limit * 60,
-    seconds_spent = COALESCE(pst.finished_later_seconds, cr.minutes_limit * 60),
-    time_limit_typed = false
+    seconds_spent = COALESCE(pst.finished_later_seconds, CASE WHEN pst.kept_going_seconds > cr.minutes_limit * 60 THEN pst.kept_going_seconds END, cr.minutes_limit * 60),
+    time_limit_typed = false,
+    kept_going_seconds = CASE WHEN pst.kept_going_seconds > cr.minutes_limit * 60 THEN pst.kept_going_seconds END
 FROM competition_round cr
 WHERE pst.id IN (:timeIds)
     AND cr.id = pst.competition_round_id

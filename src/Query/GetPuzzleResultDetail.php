@@ -159,6 +159,7 @@ SELECT
     pst.pieces_placed,
     pst.finished_later_seconds,
     pst.time_limit_seconds,
+    pst.kept_going_seconds,
     pst.finished_at,
     pst.finished_at_precision,
     pst.tracked_at,
@@ -271,6 +272,7 @@ SQL;
          *     pieces_placed: null|int,
          *     finished_later_seconds: null|int,
          *     time_limit_seconds: null|int,
+         *     kept_going_seconds: null|int,
          *     finished_at: null|string,
          *     finished_at_precision: null|string,
          *     tracked_at: string,
@@ -373,6 +375,7 @@ SQL;
                 waitingEventName: $row['waiting_event_name'],
                 roundChoices: self::roundChoices($row['round_choices']),
                 timeLimitSeconds: $row['time_limit_seconds'],
+                keptGoingSeconds: $row['kept_going_seconds'],
             );
         }
 

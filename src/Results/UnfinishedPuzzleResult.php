@@ -49,7 +49,18 @@ readonly final class UnfinishedPuzzleResult
         public DatePrecision $datePrecision = DatePrecision::Day,
         // The time limit its pieces were placed in - its PPM (UnfinishedPace); null when unknown
         public null|int $timeLimitSeconds = null,
+        // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
+        public null|int $keptGoingSeconds = null,
     ) {
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish: how long it kept going into
+     * the extra time (docs/features/online-competitions/extra-time.md), else its time limit
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     /**
@@ -62,6 +73,7 @@ readonly final class UnfinishedPuzzleResult
      *     pieces_placed: int,
      *     finished_later_seconds: null|int,
      *     time_limit_seconds?: null|int,
+     *     kept_going_seconds?: null|int,
      *     finished_at: null|string,
      *     finished_at_precision: null|string,
      *     tracked_at: string,
@@ -106,6 +118,7 @@ readonly final class UnfinishedPuzzleResult
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
             datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
+            keptGoingSeconds: isset($row['kept_going_seconds']) ? (int) $row['kept_going_seconds'] : null,
         );
     }
 

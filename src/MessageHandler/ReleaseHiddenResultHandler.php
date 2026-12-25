@@ -404,6 +404,7 @@ readonly final class ReleaseHiddenResultHandler
                 seriesId: $payload->seriesId,
                 finishedPuzzlesPhotoBrowserMetadata: $coverMetadata,
                 timeLimitMinutes: $payload->timeLimitMinutes,
+                keptGoingSeconds: $payload->keptGoingSeconds,
             ),
             HiddenResultKind::Relax => new AddPuzzleTracking(
                 trackingId: $timeId,

@@ -179,6 +179,11 @@ class PuzzleSolvingTime implements EntityWithEvents
     #[Column(options: ['default' => false])]
     public bool $timeLimitTyped = false;
 
+    // See the constructor's $keptGoingSeconds
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|int $keptGoingSeconds = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -260,6 +265,12 @@ class PuzzleSolvingTime implements EntityWithEvents
         // the result to later. False once a round's limit is the result's (RoundTimeLimitFromResult filled it, the round's
         // limit followed, the result finished, ...). Changed only through the methods below.
         bool $timeLimitTyped = false,
+        // An unfinished result that kept going into its online round's extra time (docs/features/online-competitions/
+        // extra-time.md, group 4): how long it solved, over $timeLimitSeconds - its PPM and estimated finish are over it,
+        // never over the limit (placedInSeconds()). Its own: a change of the round's limit moves $timeLimitSeconds, never
+        // this (UnfinishedResult drops it only when a new limit reaches it). Null = the pieces were placed in the limit -
+        // every other result and every row from before the column. Changed only through the methods below.
+        null|int $keptGoingSeconds = null,
     ) {
         if ($competitionSeries !== null && $competition !== null) {
             throw new LogicException('A series pick starts without an edition - seriesEditionResolved() links it.');
@@ -271,7 +282,10 @@ class PuzzleSolvingTime implements EntityWithEvents
             throw new LogicException('A typed time limit is a time limit.');
         }
 
+        self::assertKeptGoingFits($keptGoingSeconds, $piecesPlaced, $timeLimitSeconds);
+
         $this->timeLimitTyped = $timeLimitTyped;
+        $this->keptGoingSeconds = $keptGoingSeconds;
         $this->relayResult = $relayResult;
         $this->finishedPuzzlePhotoUploadMetadata = $finishedPuzzlePhoto !== null ? $finishedPuzzlePhotoUploadMetadata?->toArray() : null;
         $this->puzzlersCount = $this->calculatePuzzlersCount();
@@ -553,6 +567,7 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->secondsSpent = null;
         $this->timeLimitSeconds = null;
         $this->timeLimitTyped = false;
+        $this->keptGoingSeconds = null;
         $this->secondsToSolve = $secondsToSolve;
 
         $this->recordThat(
@@ -585,6 +600,7 @@ class PuzzleSolvingTime implements EntityWithEvents
             && $this->finishedLaterSeconds === $unfinished->finishedLaterSeconds
             && $this->secondsSpent === $unfinished->secondsSpent
             && $this->timeLimitSeconds === $unfinished->timeLimitSeconds
+            && $this->keptGoingSeconds === $unfinished->keptGoingSeconds
         ) {
             return false;
         }
@@ -594,6 +610,7 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->finishedLaterSeconds = $unfinished->finishedLaterSeconds;
         $this->secondsSpent = $unfinished->secondsSpent;
         $this->timeLimitSeconds = $unfinished->timeLimitSeconds;
+        $this->keptGoingSeconds = $unfinished->keptGoingSeconds;
         $this->timeLimitTyped = false;
 
         $this->recordThat(
@@ -748,6 +765,7 @@ class PuzzleSolvingTime implements EntityWithEvents
             secondsSpent: $snapshot->secondsSpent,
             timeLimitSeconds: $snapshot->timeLimitSeconds,
             timeLimitTyped: $snapshot->timeLimitTyped && $snapshot->timeLimitSeconds !== null,
+            keptGoingSeconds: $snapshot->timeLimitSeconds !== null && $snapshot->piecesPlaced !== null && $snapshot->keptGoingSeconds > $snapshot->timeLimitSeconds ? $snapshot->keptGoingSeconds : null,
         );
 
         // The shown prediction comes back as it was; its side-by-side rows (solving_time_prediction) went with the
@@ -1143,6 +1161,7 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->finishedLaterSeconds = $unfinished->finishedLaterSeconds;
         $this->secondsSpent = $unfinished->secondsSpent;
         $this->timeLimitSeconds = $unfinished->timeLimitSeconds;
+        $this->keptGoingSeconds = $unfinished->keptGoingSeconds;
         $this->timeLimitTyped = $timeLimitTyped;
     }
 
@@ -1158,7 +1177,8 @@ class PuzzleSolvingTime implements EntityWithEvents
      * The round's time limit changed (an organiser's edit, the results sheet, another round chosen): the time limit is
      * the same for everyone in the round, so the unfinished result follows it - its limit and, without a later total,
      * its time spent (UnfinishedResult built under the new limit by the caller, which leaves out a result the new limit
-     * does not fit). Pieces and the later total stay.
+     * does not fit). Pieces and the later total stay, and so does the time it kept going into the extra time - unless the
+     * new limit reaches it (UnfinishedResult drops it then: they stopped within the limit).
      *
      * @return bool whether anything changed
      */
@@ -1172,13 +1192,14 @@ class PuzzleSolvingTime implements EntityWithEvents
             throw new LogicException('A round\'s time limit changes neither the pieces placed nor the later total.');
         }
 
-        if ($this->timeLimitSeconds === $underNewLimit->timeLimitSeconds && $this->secondsSpent === $underNewLimit->secondsSpent && $this->timeLimitTyped === false) {
+        if ($this->timeLimitSeconds === $underNewLimit->timeLimitSeconds && $this->secondsSpent === $underNewLimit->secondsSpent && $this->keptGoingSeconds === $underNewLimit->keptGoingSeconds && $this->timeLimitTyped === false) {
             return false;
         }
 
         $secondsSpentChanged = $this->secondsSpent !== $underNewLimit->secondsSpent;
         $this->timeLimitSeconds = $underNewLimit->timeLimitSeconds;
         $this->secondsSpent = $underNewLimit->secondsSpent;
+        $this->keptGoingSeconds = $underNewLimit->keptGoingSeconds;
         // The round's limit now - never one the player typed
         $this->timeLimitTyped = false;
 
@@ -1204,11 +1225,21 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->secondsSpent = null;
         $this->timeLimitSeconds = null;
         $this->timeLimitTyped = false;
+        $this->keptGoingSeconds = null;
     }
 
     public function isUnfinished(): bool
     {
         return $this->piecesPlaced !== null;
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish are over it: the time it
+     * kept going into the extra time, else its time limit. Null on every other result and without a known limit.
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     public function modify(
@@ -1448,6 +1479,16 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->recordThat(
             new PuzzleSolvingTimeModified($this->id, $this->puzzle->id),
         );
+    }
+
+    /**
+     * Only an unfinished result with a time limit kept going into the extra time, and only past that limit
+     */
+    private static function assertKeptGoingFits(null|int $keptGoingSeconds, null|int $piecesPlaced, null|int $timeLimitSeconds): void
+    {
+        if ($keptGoingSeconds !== null && ($piecesPlaced === null || $timeLimitSeconds === null || $keptGoingSeconds <= $timeLimitSeconds)) {
+            throw new LogicException('Only an unfinished result kept going into the extra time, past its time limit.');
+        }
     }
 
     /**

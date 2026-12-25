@@ -49,6 +49,10 @@ readonly final class AddUnfinishedPuzzleSolvingTime
         public null|UploadedImageMetadata $finishedPuzzlesPhotoBrowserMetadata = null,
         // The round's time limit as the player typed it - used only while the round has none (or there is no round)
         public null|int $timeLimitMinutes = null,
+        // Kept going into the round's extra time: how long the official entry it is added from solved
+        // (OnlineExtraTime::keptGoingSeconds(), GetKeptGoingSolvedSeconds) - set only by the server from that entry (Add to
+        // my profile, the online result to the profile), never typed; ignored unless over the round's limit
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 }

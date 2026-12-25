@@ -97,6 +97,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Review pill + "Time limit" / "Extra time ended" on the timeline, the stopwatch pages' "Extra time m:ss · N still going"
   (`round_stopwatch_extra.js` over `extraPhase()`, N from `round_stopwatch_still_going`), kept-going tooltips
   (`placedPastTheLimit()`): "As built: the hosts' leftovers".
+  The profile result of a kept-going unfinished entry keeps how long it solved (`kept_going_seconds`, from the entry on
+  the server - `PublishedRoundResults::keptGoingSecondsOf()`, never posted; extra-time.md "As built: the profile keeps…").
 - **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
   pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll
   begun on the button) drops it; a click alone (keyboard) = now. Never a finish on pointerdown (a tester's scroll did, 2026-12-22).

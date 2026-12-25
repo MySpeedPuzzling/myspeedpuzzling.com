@@ -79,6 +79,8 @@ readonly final class SolvedPuzzle
         // Photos 2-5 of the result, in order (docs/features/result-photos.md) - shown only where the cover is: its owner
         /** @var list<string> */
         public array $extraPhotos = [],
+        // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 
@@ -96,6 +98,15 @@ readonly final class SolvedPuzzle
     public function isUnfinished(): bool
     {
         return $this->piecesPlaced !== null;
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish: how long it kept going into
+     * the extra time (docs/features/online-competitions/extra-time.md), else its time limit
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     /**
@@ -159,6 +170,7 @@ readonly final class SolvedPuzzle
      *     seconds_spent?: null|int,
      *     finished_later_seconds?: null|int,
      *     time_limit_seconds?: null|int,
+     *     kept_going_seconds?: null|int,
      *     anonymous_count?: null|int,
      *     relay_total_seconds?: null|int,
      *     relay_puzzle_count?: null|int,
@@ -228,6 +240,7 @@ readonly final class SolvedPuzzle
             relayRoundSlug: $row['relay_round_slug'] ?? null,
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
             extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
+            keptGoingSeconds: isset($row['kept_going_seconds']) ? (int) $row['kept_going_seconds'] : null,
         );
     }
 

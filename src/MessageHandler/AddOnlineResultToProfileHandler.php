@@ -47,6 +47,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\RecordOnlineProfileResult;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\SetResultPhotosPublic;
+use SpeedPuzzling\Web\Query\GetKeptGoingSolvedSeconds;
 use SpeedPuzzling\Web\Query\GetOnlineProfileFacts;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
@@ -186,6 +187,7 @@ readonly final class AddOnlineResultToProfileHandler
         private MessageBusInterface $messageBus,
         private ManagerRegistry $doctrine,
         private ClockInterface $clock,
+        private GetKeptGoingSolvedSeconds $keptGoingSolvedSeconds,
     ) {
     }
 
@@ -506,6 +508,11 @@ readonly final class AddOnlineResultToProfileHandler
         $pending = $this->secretPuzzleAccess->pendingReveal($puzzleId);
         $now = $this->clock->now();
         $reason = null;
+        // Kept going into the extra time and not finished (extra-time.md, group 4): the result keeps how long it solved -
+        // its PPM on the profile is over that, as on the round's results page (null while not known: over the limit)
+        $keptGoingSeconds = $result->isUnfinished() && $result->inExtraTime
+            ? $this->keptGoingSolvedSeconds->forRound($roundId, [$entry->entryRef()])[$entryRef] ?? null
+            : null;
 
         $addMessage = fn (bool $firstAttempt): AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime => $result->seconds !== null
             ? new AddPuzzleSolvingTime(
@@ -540,6 +547,7 @@ readonly final class AddOnlineResultToProfileHandler
                 roundId: $roundId,
                 teamName: $teamName,
                 createdVia: SolvingTimeSource::OnlineRound,
+                keptGoingSeconds: $keptGoingSeconds,
             );
 
         $revealsAt = null;

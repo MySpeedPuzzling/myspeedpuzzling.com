@@ -72,9 +72,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The division and puzzle buttons above a round's results: the chosen one is solid coral, it belongs to the one-of-a-few choice (`_divisions.html.twig`, `_challenge_nav.html.twig`)
 
 ## Extra time - leftovers of the polish (`docs/features/online-competitions/extra-time.md` "As built: polish", 2026-12-24)
-- [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's
-  PPM there (and in "puzzlers' own times" under the official results) is still over the limit - needs a per-result
-  limit the round's limit change does not overwrite (`UnfinishedResultsFollowRoundLimit`)
+- [x] The result on the player's profile keeps the time it kept going into the extra time (`kept_going_seconds`,
+  extra-time.md "As built: the profile keeps the time kept going", 2026-12-25) - the migration waits for Jan on production
 - [ ] Next sandbox walk: a finish in the extra time gets its place within a few seconds (the walk's missing place was
   read as the board answered before the finish arrived, not reproduced); stop → pieces → the "go back" line, then
   "Your result is saved." after 10 s; a pair/team kept going shows its pace over the time solved

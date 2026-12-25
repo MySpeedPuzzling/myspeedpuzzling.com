@@ -58,6 +58,13 @@ class SolvingTimeResponse
          */
         public null|int $estimatedFinishLowSeconds = null,
         public null|int $estimatedFinishHighSeconds = null,
+        /**
+         * An unfinished result that kept going into its online round's extra time and did not finish: the seconds its
+         * pieces were placed in (from the start to their stop, else to the extra time's end) - their pace is
+         * `pieces_placed` ÷ minutes of this, not of `timeLimitSeconds`, and the estimated finish counts from it. Null on
+         * every other result. Additive (2026-12).
+         */
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 }

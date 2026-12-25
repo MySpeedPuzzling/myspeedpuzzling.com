@@ -743,6 +743,7 @@ final class PuzzleAddController extends AbstractController
                     $hiddenUntilCheck->hiddenUntil,
                     $pendingReveal,
                     $addedPuzzleId !== null,
+                    $officialEntry?->keptGoingSeconds,
                 ) : match ($mode) {
                     PuzzleAddMode::SpeedPuzzling => $this->handleSpeedPuzzling(
                         $data,
@@ -758,6 +759,8 @@ final class PuzzleAddController extends AbstractController
                         $paceCheck !== null && $paceConfirmed ? SuspiciousTimeFormCheck::confirmedExpectation($paceCheck->assessment) : null,
                         // Add to my profile names the entry's round (checked again on this submit above)
                         $officialEntry?->roundId,
+                        // ... and how long the entry kept going into the round's extra time (extra-time.md)
+                        $officialEntry?->keptGoingSeconds,
                     ),
                     PuzzleAddMode::Relax => $this->handleRelax($data, $timeId, $userId, $groupPlayers, $teamName),
                     PuzzleAddMode::Collection => $this->handleCollection($data, $userProfile->playerId, $collections),
@@ -1075,6 +1078,8 @@ final class PuzzleAddController extends AbstractController
         null|PuzzleNotRevealedYet $pendingReveal = null,
         // This submit created the puzzle (secret): the row owns its secrecy and reveals it with the result (§18)
         bool $keepsPuzzleSecret = false,
+        // Add to my profile of an entry that kept going into the round's extra time (OfficialEntryTime::$keptGoingSeconds)
+        null|int $officialKeptGoingSeconds = null,
     ): Response {
         assert($data->puzzle !== null);
 
@@ -1107,6 +1112,7 @@ final class PuzzleAddController extends AbstractController
             paceConfirmedExpectedSeconds: $kind === HiddenResultKind::Finished ? $paceConfirmedExpectedSeconds : null,
             piecesPlaced: $kind === HiddenResultKind::Unfinished ? $data->piecesPlacedCount() : null,
             timeLimitMinutes: $kind === HiddenResultKind::Unfinished && $this->unfinishedResultForm->isEnabled() ? $data->timeLimitMinutesCount() : null,
+            keptGoingSeconds: $kind === HiddenResultKind::Unfinished ? $officialKeptGoingSeconds : null,
             photosPublic: $this->resultPhotosForm->isEnabled() ? ResultPhotosForm::publicFrom($request) : null,
             customValues: $this->addFormCustomFields->submittedForLater($request),
         );
@@ -1150,6 +1156,8 @@ final class PuzzleAddController extends AbstractController
         bool $duplicateConfirmed,
         null|int $paceConfirmedExpectedSeconds,
         null|string $officialRoundId,
+        // Add to my profile of an entry that kept going into the round's extra time (OfficialEntryTime::$keptGoingSeconds)
+        null|int $officialKeptGoingSeconds = null,
     ): Response {
         assert($data->puzzle !== null);
 
@@ -1188,6 +1196,7 @@ final class PuzzleAddController extends AbstractController
                     // Used only while the round has no time limit (unfinished-results-plan.md "Typed time limit") - never
                     // with the kill switch off (a page opened before the flip, a crafted POST)
                     timeLimitMinutes: $this->unfinishedResultForm->isEnabled() ? $data->timeLimitMinutesCount() : null,
+                    keptGoingSeconds: $officialKeptGoingSeconds,
                 ),
             );
 

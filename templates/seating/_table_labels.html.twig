@@ -28,7 +28,7 @@
          data-table-labels-editor-rounds-value="{{ rounds|json_encode }}"
          data-table-labels-editor-entries-value="{{ entries|map(entry => {tableNumber: entry.tableNumber, displayName: entry.displayName})|json_encode }}"
          data-table-labels-editor-texts-value="{{ {
-             preview: 'seating.labels.preview'|trans,
+             preview: browser_translation('seating.labels.preview'),
              preview_none: 'seating.labels.preview_none'|trans,
              too_few: 'seating.labels.too_few_warning'|trans,
              renamed: 'seating.labels.renamed'|trans,

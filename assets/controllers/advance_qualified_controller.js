@@ -379,7 +379,7 @@ export default class extends Controller {
         const added = plan.assignments.length;
         const roundName = (id) => this.round(id)?.name ?? '';
 
-        const targets = plan.targets.map((target) => `<li>${escapeHtml(this.t('plan_target', {
+        const targets = plan.targets.map((target) => `<li>${escapeHtml(this.tc('plan_target', target.entriesAfter, {
             round: target.name,
             before: target.entriesBefore,
             after: target.entriesAfter,

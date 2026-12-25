@@ -167,8 +167,8 @@ export function resultText(result, piecesCount, texts) {
  * The line under the editor while typing: "Finished in 1:23:45", "Didn't finish: 479 pieces placed", "Did not start",
  * "No result" - or why the input is not a result.
  *
- * @param {{finished: string, didNotFinish: string, didNotStart: string, noResult: string, invalid: string,
- *          outOfRange: string, piecesRange: string, piecesTotal?: string}} texts with %time% / %placed% / %max% / %total%
+ * @param {{finished: string, didNotFinish: (placed: number) => string, didNotStart: string, noResult: string, invalid: string,
+ *          outOfRange: string, piecesRange: string, piecesTotal?: string}} texts with %time% / %max% / %total%
  */
 export function resultPreview(parsed, texts) {
     switch (parsed.kind) {
@@ -195,7 +195,7 @@ export function resultPreview(parsed, texts) {
     }
 
     if (Number.isInteger(result.piecesPlaced)) {
-        return texts.didNotFinish.replace('%placed%', String(result.piecesPlaced));
+        return texts.didNotFinish(result.piecesPlaced);
     }
 
     return texts.didNotStart;

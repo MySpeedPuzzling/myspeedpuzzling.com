@@ -2608,7 +2608,7 @@ export class PeopleView {
         });
 
         if (expected !== null && ids.length !== expected) {
-            lines.unshift({ id: 'size', text: this.say(`make_team_size_${kind}`, { count: ids.length, expected }), status: 'warning' });
+            lines.unshift({ id: 'size', text: this.sayCount(`make_team_size_${kind}`, ids.length, { expected }), status: 'warning' });
         }
 
         let blocked = false;
@@ -3991,7 +3991,7 @@ export function registrationSummaryHtml(model, competition, say, sayCount, round
     const round = competition.registrationByRound === true ? model.round(parseRoundFilter(roundFilter)?.roundId ?? null) : null;
 
     if (round !== null) {
-        return roundSummaryHtml(model, round, say);
+        return roundSummaryHtml(model, round, say, sayCount);
     }
 
     const counts = registrationCounts(people, competition.capacity ?? null);
@@ -4022,14 +4022,14 @@ export function registrationSummaryHtml(model, competition, say, sayCount, round
 }
 
 /** With a round selected where people choose their rounds: "Opening night: 4 / 4 places · 3 waiting · 2 paid". */
-function roundSummaryHtml(model, round, say) {
+function roundSummaryHtml(model, round, say, sayCount) {
     const counts = registrationCounts(model.people().map((person) => inRound(person, round.id)), round.registrationCapacity ?? null);
     const items = [
         counts.capacity !== null
             ? say('counter_round_capacity', { round: round.name, taken: counts.taken, capacity: counts.capacity })
-            : say('counter_round', { round: round.name, taken: counts.taken }),
+            : sayCount('counter_round', counts.taken, { round: round.name, taken: counts.taken }),
         say('counter_waiting', { count: counts.waitlisted }),
-        say('counter_round_paid', { count: counts.paid }),
+        sayCount('counter_round_paid', counts.paid),
     ];
 
     return `<p class="sheet-counters${counts.over ? ' is-over' : ''}" tabindex="-1" data-counters data-counters-round="${escapeHtml(round.id)}">${items.map((item) => `<span>${escapeHtml(item)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>`;

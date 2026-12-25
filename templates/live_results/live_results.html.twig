@@ -260,7 +260,6 @@
     missingRowInvalid: 'competition_toolkit.round_format.missing.row_invalid'|trans,
     missingFinished: 'competition_toolkit.round_format.missing.finished'|trans,
     missingNotFinished: 'competition_toolkit.round_format.missing.not_finished'|trans,
-    missingTotal: 'competition_toolkit.round_format.missing.total'|trans,
     missingTypeAll: 'competition_toolkit.round_format.missing.type_all'|trans,
 } %}
 {# The apps (no service worker): the referee keeps an offline copy in the system browser instead - a shell that opens
@@ -457,6 +456,7 @@
              forbiddenRounds: browser_translation('live_results.banner.forbidden_rounds'),
              discardAllConfirm: browser_translation('live_results.problem.discard_all_confirm'),
              missingPieces: browser_translation('finished_missing.missing_short'),
+             missingTotal: browser_translation('competition_toolkit.round_format.missing.total'),
              otherTables: browser_translation('live_results.my_tables.other_tables'),
          }|json_encode|e('html_attr') }}"
     >

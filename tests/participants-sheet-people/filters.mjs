@@ -322,7 +322,7 @@ export default function (test) {
         }
 
         // Without a limit of its own only the places taken; without a round the event's counters
-        assert.ok(summary('in:r-pairs').includes('counter_round(Pairs,1)'), summary('in:r-pairs'));
+        assert.ok(summary('in:r-pairs').includes('counter_round(1,Pairs,1)'), summary('in:r-pairs'));
         assert.ok(summary('').includes('counter_waitlist(1)'), summary(''));
         assert.equal(filterCounts(m, filters, '', '').waitlist, 1);
     });

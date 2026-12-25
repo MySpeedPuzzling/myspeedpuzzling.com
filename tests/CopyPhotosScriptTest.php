@@ -35,6 +35,11 @@ final class CopyPhotosScriptTest extends TestCase
         self::assertSame(['true', 'true'], array_column(self::list($many['ring']), 'busy'));
     }
 
+    public function testThePlacesLeftAreSaidWithTheFormOfTheirNumber(): void
+    {
+        self::assertSame(['Only 1 more fits', 'Only 2 more fit', 'Only 5 more fit'], $this->scenarios(['placesLeft'])['placesLeft']);
+    }
+
     public function testFinishedUploadsAreAttachedOneAfterTheOtherAndSurviveASwappedSection(): void
     {
         ['attachAndSwap' => $swap, 'closeAndReopen' => $reopen] = $this->scenarios(['attachAndSwap', 'closeAndReopen']);

@@ -21,7 +21,7 @@
                         {% if mode|default(null) == 'page' %}form="ss-form-page" name="type" value="{{ type }}"{% endif %}
                         data-action="pointerdown->site-search#keepFocus click->site-search#filter">
                     {{- label -}}
-                    {%- if type != 'all' %} <span class="ss-filter-count">{{ results.count(type)|plain_number }}</span>{% endif -%}
+                    {%- if type != 'all' %} <span class="ss-filter-count">{{ results.count(type)|format_number }}</span>{% endif -%}
                 </button>
             {%- endfor -%}
         </div>

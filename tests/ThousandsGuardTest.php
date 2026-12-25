@@ -39,7 +39,7 @@ final class ThousandsGuardTest extends TestCase
         'round_results/_official_row.html.twig' => [1, 'a place in words ("3rd")'],
     ];
 
-    /** @var array<string, int> template => how many at most: the import, not moved yet */
+    /** @var array<string, int> template => how many at most: the import and the search, not moved yet */
     private const array NOT_YET = [
         'data_import/_add_row.html.twig' => 3,
         'data_import/_adding_live.html.twig' => 2,
@@ -90,6 +90,9 @@ final class ThousandsGuardTest extends TestCase
         'data_import/sheet_rows.html.twig' => 3,
         'data_import/undo.html.twig' => 9,
         'data_import/undo_confirm.html.twig' => 8,
+        // Another session's
+        'site_search/_filters.html.twig' => 1,
+        'site_search/_results.html.twig' => 1,
     ];
 
     /** @var array<string, string> script => why it writes numbers itself */

@@ -38,8 +38,12 @@
     data-live-filter-param="{{ pill.key }}"
     {%- endif %}{{ idle_attributes }}
 >
-    {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
-    <span>{{ words }}</span>
+    {% if pill.dot is not null -%}
+        <span>{{ include('event_parts/_round_dot.html.twig', {round: {name: words, color: pill.dot}}, with_context = false) }}</span>
+    {%- else -%}
+        {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
+        <span>{{ words }}</span>
+    {%- endif %}
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </button>
 {%- elseif not pill.isOn -%}

@@ -109,6 +109,7 @@ the same rows as a round's results.
 - Nobody without such a time gets a place or a dash: their right side is empty. A private player looks exactly like that.
 - The name used at the event stands among the facts, only where it differs from the profile's.
 - A round is a dot of its colour and dark words (`event_parts/_round_dot.html.twig`); with one round only it is left out.
+- Above the list the rounds are filter pills with the same dot, everybody's; first tries are for members (`docs/design-system/filters.md`).
 - "This is me" stands where a time would, beside the name and the rounds.
 - A chosen round with nobody in it keeps the heading and the row of rounds, "Clear all" brings everybody back
   (`CompetitionParticipantsFilterTest`).

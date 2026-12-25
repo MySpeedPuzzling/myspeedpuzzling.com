@@ -26,25 +26,11 @@
         {% endif %}
 
         {% if this.competitionRounds|length > 0 %}
-            <div class="ev-participants-filters mb-3">
-                <div class="ev-participants-rounds">
-                    {% for roundId, round in this.competitionRounds %}
-                        {% set isActive = roundId in this.roundsFilter %}
-                        {% set hasFilters = this.roundsFilter|length > 0 %}
-                        <button
-                            class="btn btn-sm me-1 px-2 py-1 mb-1 border-0 {{ isActive ? 'text-light' : 'btn-outline-secondary' }}"
-                            style="opacity: {{ (not hasFilters or isActive) ? '1' : '0.5' }}; background: {{ round.color }} !important; color: {{ round.textColor }} !important;"
-                            data-action="live#action"
-                            data-live-action-param="filterRound"
-                            data-live-round-id-param="{{ roundId }}"
-                        >
-                            {{ round.name }}
-                        </button>
-                    {% endfor %}
-                </div>
-
-                {{ include('filters/_bar.html.twig', {pills: this.filterPills, action: 'toggleFilter', locked: not this.member}, with_context = false) }}
-            </div>
+            {{ include('filters/_place.html.twig', {
+                bar: include('filters/_bar.html.twig', {pills: this.filterPills, free: this.roundPills, action: 'toggleFilter', locked: not this.member}, with_context = false),
+                attributes: {'data-controller': null},
+                class: 'mb-3',
+            }, with_context = false) }}
         {% endif %}
 
         {% if connected == 0 and not_connected == 0 %}

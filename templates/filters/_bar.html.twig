@@ -26,7 +26,7 @@
 {%- set ids = ids|default('filter') -%}
 {%- set script = script|default(null) -%}
 {%- set hidden = hidden|default([]) -%}
-<div class="filter-bar{{ is_android() ? ' filter-bar--android' }}{{ class|default('') != '' ? ' ' ~ class }}" role="group" aria-label="{{ 'filters.button'|trans }}"{{ sheet is not null ? ' data-filter-sheet-target="bar"' }}{{ script is not null and hidden|length == pills|length ? ' hidden' }}>
+<div class="filter-bar{{ is_android() ? ' filter-bar--android' }}{{ class|default('') != '' ? ' ' ~ class }}" role="group" aria-label="{{ 'filters.button'|trans }}"{{ sheet is not null ? ' data-filter-sheet-target="bar"' : (script is null ? ' data-controller="filter-row"') }}{{ script is not null and hidden|length == pills|length ? ' hidden' }}>
     {%- if locked|default(false) -%}
         <button type="button" class="filter-pill" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="filters-locked">
             <i class="bi bi-sliders" aria-hidden="true"></i>

@@ -97,26 +97,16 @@ final class CompetitionParticipants
     }
 
     #[LiveAction]
-    public function filterRound(#[LiveArg] string $roundId): void
-    {
-        $key = array_search($roundId, $this->roundsFilter, true);
-
-        if ($key !== false) {
-            // Remove from filter if already present
-            unset($this->roundsFilter[$key]);
-            $this->roundsFilter = [];
-        } else {
-            // Add to filter if not present
-            $this->roundsFilter = [$roundId];
-        }
-    }
-
-    #[LiveAction]
     public function toggleFilter(#[LiveArg] string $filter): void
     {
         if ($filter === self::FILTER_FIRST_TRIES) {
             $this->firstTryOnly = !$this->firstTryOnly;
+
+            return;
         }
+
+        // A round, one at a time: a tap on the chosen one brings everybody back. populate() drops what is no round of the event
+        $this->roundsFilter = in_array($filter, $this->roundsFilter, true) ? [] : [$filter];
     }
 
     #[LiveAction]
@@ -149,7 +139,24 @@ final class CompetitionParticipants
     {
         return [
             new FilterPill(self::FILTER_FIRST_TRIES, 'first', 'filters.first_tries', $this->firstTryOnly),
+            ...$this->getRoundPills(),
         ];
+    }
+
+    /**
+     * The rounds are for everybody, the other filters for members. The chosen one first
+     *
+     * @return list<FilterPill>
+     */
+    public function getRoundPills(): array
+    {
+        $pills = array_map(
+            fn (CompetitionRoundInfo $round): FilterPill => FilterPill::round($round->id, $round->name, $round->color, in_array($round->id, $this->roundsFilter, true)),
+            array_values($this->competitionRounds),
+        );
+        usort($pills, static fn (FilterPill $a, FilterPill $b): int => $b->isOn <=> $a->isOn);
+
+        return $pills;
     }
 
     public function isMember(): bool

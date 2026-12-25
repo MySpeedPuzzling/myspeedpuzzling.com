@@ -503,7 +503,7 @@ a.field-label-aside {
   padding-top: 1.25rem;
   border-top: 1px solid $input-disabled-border-color;
 
-  .btn:not(.btn-outline-secondary) {
+  .btn:where(:not(.btn-outline-secondary)) {
     width: 100%;
   }
 
@@ -516,7 +516,7 @@ a.field-label-aside {
 }
 
 // White with red words: it never looks like the main button. It asks first (data-turbo-confirm on its form)
-.form-end-delete .btn:not(.btn-outline-secondary) {
+.form-end-delete .btn:where(:not(.btn-outline-secondary)) {
   --#{$prefix}btn-color: #{$primary-ink};
   --#{$prefix}btn-bg: #{$white};
   --#{$prefix}btn-border-color: #{$edge};
@@ -553,7 +553,7 @@ a.field-label-aside {
     padding: 0;
     border: 0;
 
-    .btn:not(.btn-outline-secondary) {
+    .btn:where(:not(.btn-outline-secondary)) {
       width: auto;
     }
   }

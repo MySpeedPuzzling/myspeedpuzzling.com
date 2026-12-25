@@ -9,8 +9,10 @@
       - total (int): pieces of the puzzle
       - limit_seconds (null|int): the time limit they were placed in
       - finished_later (null|int, optional): seconds of the later finish
+      - kept_going (bool, optional): limit_seconds is the time solved into the extra time after the limit
+        (online-competitions/extra-time.md) - the tooltip says so
 #}
 {%- set estimate = unfinished_finish_estimate(placed, total, limit_seconds, finished_later|default(null)) -%}
 {%- if estimate is not null -%}
-<span class="unfinished-result-estimate text-nowrap" title="{{ 'unfinished_result.estimate_title'|trans }}" data-testid="unfinished-result-estimate">{{ 'unfinished_result.estimate'|trans({'%low%': estimate.lowSeconds|hoursMinutes, '%high%': estimate.highSeconds|hoursMinutes}) }}</span>
+<span class="unfinished-result-estimate text-nowrap" title="{{ (kept_going|default(false) ? 'unfinished_result.estimate_title_kept_going' : 'unfinished_result.estimate_title')|trans }}" data-testid="unfinished-result-estimate">{{ 'unfinished_result.estimate'|trans({'%low%': estimate.lowSeconds|hoursMinutes, '%high%': estimate.highSeconds|hoursMinutes}) }}</span>
 {%- endif -%}

@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  * What the review of an online round reads (docs/features/online-competitions/README.md §5.9), in a constant number of
  * statements whatever the number of participants:
  * - entries(): every participant entered in the round and going (CompetitionParticipantGoing), their official result
- *   (a solo round's entry carries it) and their online entry - one statement;
+ *   (a solo round's entry carries it, with its extra time mark) and their online entry - one statement;
  * - events(): the entries' events but the upload reports (the media rows say what was uploaded) - one statement; a
  *   Finished tap (or a finish candidate) that arrived OnlineReviewAssessment::LATE_ARRIVAL_MS or more after its moment
  *   says whether another event of the entry reached the server between the moment and its arrival (`heard_meanwhile`,
@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     result_seconds: null|int,
  *     result_pieces_placed: null|int,
  *     result_did_not_start: bool,
+ *     result_in_extra_time: bool,
  *     result_entered_by_person: bool,
  *     result_entered_at: null|\DateTimeImmutable,
  *     online_entry_id: null|string,
@@ -111,6 +112,7 @@ SELECT
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
+    cpr.result_in_extra_time,
     cpr.result_entered_by_id,
     cpr.result_entered_at,
     {$this->onlineEntryColumns()}
@@ -152,7 +154,7 @@ WHERE e.team_id = (
 SQL;
 
         $rows = $this->database->fetchAllAssociative(
-            'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, e.result_entered_by_id, e.result_entered_at, '
+            'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, e.result_in_extra_time, e.result_entered_by_id, e.result_entered_at, '
             . $this->onlineEntryColumns()
             . "\nFROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id AND {$live}\n"
             . $oneTeam
@@ -197,6 +199,8 @@ SQL;
             'result_seconds' => self::integer($row['result_seconds']),
             'result_pieces_placed' => self::integer($row['result_pieces_placed']),
             'result_did_not_start' => $row['result_did_not_start'] === true,
+            // The official result's extra time mark (docs/features/online-competitions/extra-time.md)
+            'result_in_extra_time' => $row['result_in_extra_time'] === true,
             'result_entered_by_person' => $row['result_entered_by_id'] !== null,
             'result_entered_at' => GetOnlineLiveParticipants::moment($row['result_entered_at']),
             'online_entry_id' => self::string($row['online_entry_id']),

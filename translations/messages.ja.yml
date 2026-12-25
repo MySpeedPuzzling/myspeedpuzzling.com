@@ -5501,6 +5501,7 @@ qr_code:
     "running": "計測中"
     "stopped": "停止"
     "times_up": "時間切れ！"
+    "extra_time": "延長時間 %time%"
     "start": "ストップウォッチを開始"
     "stop": "ストップウォッチを停止"
     "reset": "ストップウォッチをリセット"
@@ -12838,6 +12839,8 @@ online_rounds:
         timeline:
             start: "開始"
             end: "終了"
+            limit: "制限時間"
+            extra_end: "延長時間終了"
             earlier_runs: "リセットまたは取り消されたスタートより前：%count%件"
             event:
                 consent_given: "写真の説明を確認"
@@ -16756,6 +16759,8 @@ unfinished_result:
     ppm_title: "制限時間内の1分あたりのピース数"
     estimate: "≈ %low%–%high%（推定）"
     estimate_title: "制限時間内のペースから推定した完成時間です。最後のピースは通常より速く進みます"
+    ppm_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体での1分あたりのピース数"
+    estimate_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体のペースから推定した完成時間です。最後のピースは通常より速く進みます"
     title: "制限時間内に完成できなかった"
     finished_later: "%time% で完成"
     section: "制限時間内に完成できなかった"

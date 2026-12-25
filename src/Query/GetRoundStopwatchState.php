@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
 
 /**
- * A round's stopwatch as stored now (RoundStopwatchState) - one statement, read from the database rather than from the
+ * A round's stopwatch as stored now (RoundStopwatchState, with an online round's extra time) - one statement, read from the database rather than from the
  * entity manager: after a write it is what was committed, after a newer write by another device it is that one (its
  * `asOfMs` is taken right before the row is read, so the newest read wins on every client).
  */
@@ -36,7 +36,8 @@ readonly final class GetRoundStopwatchState
         $asOf = $this->clock->now();
 
         $row = $this->database->fetchAssociative(
-            'SELECT id, stopwatch_status, stopwatch_started_at, stopwatch_stopped_at, COALESCE(minutes_limit, 0) AS minutes_limit FROM competition_round WHERE id = :roundId',
+            'SELECT cr.id, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at, COALESCE(cr.minutes_limit, 0) AS minutes_limit, o.extra_minutes'
+            . ' FROM competition_round cr LEFT JOIN online_round o ON o.round_id = cr.id WHERE cr.id = :roundId',
             ['roundId' => $roundId],
         );
 
@@ -44,7 +45,7 @@ readonly final class GetRoundStopwatchState
             throw new CompetitionRoundNotFound();
         }
 
-        /** @var array{id: string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: int} $row */
+        /** @var array{id: string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: int, extra_minutes: null|int|string} $row */
 
         return new RoundStopwatchState(
             roundId: strtolower($row['id']),
@@ -53,6 +54,8 @@ readonly final class GetRoundStopwatchState
             stoppedAt: $row['stopwatch_stopped_at'] !== null ? new DateTimeImmutable($row['stopwatch_stopped_at']) : null,
             minutesLimit: $row['minutes_limit'],
             asOf: $asOf,
+            // An online round's extra time after the limit (docs/features/online-competitions/extra-time.md)
+            extraMinutes: $row['extra_minutes'] !== null ? (int) $row['extra_minutes'] : null,
         );
     }
 }

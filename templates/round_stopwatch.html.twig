@@ -19,7 +19,10 @@
          data-round-stopwatch-mercure-url-value="{{ mercure_public_url }}"
          data-round-stopwatch-topic-value="/round-stopwatch/{{ round.id }}"
          data-round-stopwatch-state-url-value="{{ stateUrl }}"
-         data-label-starts-in="{{ 'competition.stopwatch.starts_in'|trans({'%time%': '%time%'}) }}"
+         data-label-starts-in="{{ 'competition.stopwatch.starts_in'|trans({'%time%': '%time%'}) }}"{% if stillGoingUrl %}
+         data-round-stopwatch-still-going-url-value="{{ stillGoingUrl }}"
+         data-label-extra-time="{{ 'competition.stopwatch.extra_time'|trans({'%time%': '%time%'}) }}"
+         data-label-still-going="{{ browser_translation('compete.board.still_going')|json_encode|e('html_attr') }}"{% endif %}
          data-stopwatch-phase="{{ phase }}"
     >
         <h1 class="page-title text-center mb-1">{{ competition.name }}</h1>

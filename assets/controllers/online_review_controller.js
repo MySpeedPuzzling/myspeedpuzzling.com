@@ -20,6 +20,7 @@ import {
     splitByRun,
     resultSeconds,
     reviewKey,
+    roundMarks,
     stepIndex,
     photosAround,
     checkFirst,
@@ -100,6 +101,8 @@ export default class extends Controller {
         texts: Object,
         // false for a simple-timer round (`camera_mode` none): no photo, no frames - the tap's time is all there is
         camera: { type: Boolean, default: true },
+        // The shared "Extra time" label the server drew (_label.html.twig, kind extra_time) - printed as it is
+        extraTimeLabel: String,
     };
 
     connect() {
@@ -357,6 +360,13 @@ export default class extends Controller {
             if (badge !== null) {
                 name.append(document.createTextNode(' '), badge);
             }
+        }
+
+        // Finished in the extra time after the limit, or kept going into it (the server's `inExtraTime`, extra-time.md)
+        const extraTime = this.extraTimeLabel(entry);
+
+        if (extraTime !== null) {
+            name.append(document.createTextNode(' '), extraTime);
         }
 
         const time = document.createElement('span');
@@ -698,13 +708,29 @@ export default class extends Controller {
             : this.t(`status_${entry.status}`);
     }
 
+    /**
+     * The "Extra time" label of a result in the extra time (the server's `inExtraTime`: the official mark, else what the
+     * confirmation will write) - null for any other
+     */
+    extraTimeLabel(entry) {
+        if (entry?.inExtraTime !== true || this.extraTimeLabelValue === '') {
+            return null;
+        }
+
+        const template = document.createElement('template');
+        template.innerHTML = this.extraTimeLabelValue;
+
+        return template.content.firstElementChild;
+    }
+
     statusBadge(entry) {
         return resultRemoved(entry) ? 'text-bg-secondary' : (STATUS_BADGES[entry.status] ?? 'text-bg-secondary');
     }
 
     renderDetailHeader() {
         const entry = this.detail.entry;
-        this.detailNameTarget.replaceChildren(...flagNodes(entry.country), document.createTextNode(entry.name));
+        const extraTime = this.extraTimeLabel(entry);
+        this.detailNameTarget.replaceChildren(...flagNodes(entry.country), document.createTextNode(entry.name), ...(extraTime === null ? [] : [document.createTextNode(' '), extraTime]));
         this.detailStatusTarget.className = `badge ${this.statusBadge(entry)}`;
         this.detailStatusTarget.textContent = this.statusText(entry);
 
@@ -1396,15 +1422,9 @@ export default class extends Controller {
     renderTimeline() {
         const start = this.startedAtMs();
         const round = this.detail.round ?? {};
-        const items = [];
-
-        if (Number.isFinite(start)) {
-            items.push({ atMs: start, label: this.t('timeline_start'), kind: 'mark' });
-        }
-
-        if (round.status === 'ended' && Number.isFinite(round.endsAtMs)) {
-            items.push({ atMs: round.endsAtMs, label: this.t('timeline_end'), kind: 'mark' });
-        }
+        // The start and the end - with extra time the limit and, once passed, the extra time's end (review_logic.js)
+        const items = roundMarks({ ...round, startedAtMs: start }, this.detail.asOfMs ?? null)
+            .map((mark) => ({ atMs: mark.atMs, label: this.t(mark.key), kind: 'mark' }));
 
         const events = splitByRun(this.detail.events);
         const media = splitByRun((this.detail.media ?? []).filter((item) => !TAP_MEDIA.includes(item.kind)));

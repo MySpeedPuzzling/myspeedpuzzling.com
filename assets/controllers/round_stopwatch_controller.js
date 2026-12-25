@@ -11,6 +11,8 @@ import {
     startedAtMs,
     stopwatchView,
 } from '../round_stopwatch_clock.js';
+import { extraTimeText, stopwatchExtra } from '../round_stopwatch_extra.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 const POLL_FALLBACK_MS = 3000;
 // Before the start the state is asked for even while the live updates look fine: a half-open connection looks alive and
@@ -24,6 +26,8 @@ const CHECK_BEFORE_START_MS = 2000;
 const CHECK_AFTER_START_MS = 1000;
 // setTimeout() takes 32-bit milliseconds - a start further ahead is checked again on the way
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+// How often the extra time's "N still going" is asked for while it runs (the board's own cache is 2 s)
+const STILL_GOING_POLL_MS = 5000;
 
 /**
  * The round stopwatch's clock (docs/features/competitions-management/README.md "Round Stopwatch") on the projector page
@@ -36,9 +40,16 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
  * seconds big in `bigCountdown` on the projector) and runs from that moment on by itself. Elements with
  * `data-stopwatch-when="idle scheduled running times_up stopped"` (any of them) are shown only in those phases - the
  * control page's buttons and badges.
+ *
+ * An online round's extra time after the limit (docs/features/online-competitions/extra-time.md - the state's
+ * `extraEndsAtMs`, only then): the phase stays `times_up` (every `data-stopwatch-when` keeps its meaning), and beside it
+ * the control room's phase (round_stopwatch_extra.js: control_rows.js extraPhase() over round_state.js deriveView()) - while it is `extra` the clock
+ * runs on as the total time and the time's-up words say "Extra time 1:48 · 3 still going" (m:ss left as the control room
+ * says it; the number = the live board's `counts.stillGoing`, asked every 5 s from `stillGoingUrl`). After its end the
+ * clock stays at the extra time's end and the words are "Time's up" again.
  */
 export default class extends Controller {
-    static targets = ['clock', 'hours', 'minutes', 'seconds', 'status', 'bigCountdown', 'countdown'];
+    static targets = ['clock', 'hours', 'minutes', 'seconds', 'status', 'bigCountdown', 'countdown', 'timesUp'];
 
     static values = {
         state: Object,
@@ -46,6 +57,8 @@ export default class extends Controller {
         mercureUrl: String,
         topic: String,
         stateUrl: String,
+        // How many are still going in an online round's extra time (RoundStopwatchStillGoingController) - only for one
+        stillGoingUrl: String,
     };
 
     connect() {
@@ -55,6 +68,9 @@ export default class extends Controller {
         this.startTimers = [];
         this.lastPhase = null;
         this.lastTexts = new Map();
+        // The extra time's "N still going" - null until an answer said it
+        this.stillGoing = null;
+        this.stillGoingPoll = null;
 
         // On the monotonic clock: a change of the device's clock moves no stopwatch; a sleep or a change seen asks for a
         // fresh sample (reliability hardening F1, D2)
@@ -98,6 +114,7 @@ export default class extends Controller {
     disconnect() {
         this.stopRaf();
         this.stopPolling();
+        this.stopStillGoing();
         this.clearStartTimers();
         clearTimeout(this.secondSample);
         clearInterval(this.waitingPoll);
@@ -268,11 +285,14 @@ export default class extends Controller {
             return;
         }
 
-        const view = stopwatchView(this.state, this.serverNow());
+        const nowMs = this.serverNow();
+        const view = { ...stopwatchView(this.state, nowMs), ...stopwatchExtra(this.state, nowMs) };
 
         this.renderClock(view);
         this.renderCountdown(view);
         this.renderStatus(view);
+        this.renderTimesUp(view);
+        this.followStillGoing(view);
 
         if (view.phase !== this.lastPhase) {
             this.lastPhase = view.phase;
@@ -282,8 +302,8 @@ export default class extends Controller {
             });
         }
 
-        // Counting down or running: the next frame - anything else stands still until the state changes
-        if (view.phase === 'scheduled' || view.phase === 'running') {
+        // Counting down, running or in the extra time: the next frame - anything else stands still until the state changes
+        if (view.phase === 'scheduled' || view.phase === 'running' || view.inExtraTime) {
             this.startRaf();
         } else {
             this.stopRaf();
@@ -295,7 +315,8 @@ export default class extends Controller {
             return;
         }
 
-        const parts = clockParts(view.elapsedMs);
+        // Time's up with extra time: the total time, on until the extra time's end
+        const parts = clockParts(view.phase === 'times_up' && Number.isFinite(view.totalMs) ? view.totalMs : view.elapsedMs);
         this.setText(this.hoursTarget, parts.hours);
         this.setText(this.minutesTarget, parts.minutes);
         this.setText(this.secondsTarget, parts.seconds);
@@ -335,14 +356,141 @@ export default class extends Controller {
             times_up: labels.labelTimesUp ?? '',
             stopped: labels.labelStopped ?? '',
         };
-        const colours = { idle: 'text-muted', scheduled: 'text-primary', running: 'text-success', times_up: 'text-danger', stopped: 'text-warning' };
+        const colours = { idle: 'text-muted', scheduled: 'text-primary', running: 'text-success', times_up: 'text-danger', stopped: 'text-warning', extra: 'text-warning' };
+        const shown = view.inExtraTime ? 'extra' : view.phase;
 
-        this.setText(this.statusTarget, texts[view.phase] ?? '');
+        if (view.inExtraTime) {
+            this.setExtraLine(this.statusTarget, view);
+        } else {
+            this.setText(this.statusTarget, texts[view.phase] ?? '');
+        }
 
-        if (this.statusTarget.dataset.phase !== view.phase) {
-            this.statusTarget.dataset.phase = view.phase;
+        if (this.statusTarget.dataset.phase !== shown) {
+            this.statusTarget.dataset.phase = shown;
             this.statusTarget.classList.remove(...Object.values(colours));
-            this.statusTarget.classList.add(colours[view.phase] ?? 'text-muted');
+            this.statusTarget.classList.add(colours[shown] ?? 'text-muted');
+        }
+    }
+
+    /**
+     * The control page's "Time's up" badge - the extra time's line while it runs
+     */
+    renderTimesUp(view) {
+        if (!this.hasTimesUpTarget) {
+            return;
+        }
+
+        if (view.inExtraTime) {
+            this.setExtraLine(this.timesUpTarget, view);
+        } else {
+            this.setText(this.timesUpTarget, this.timesUpTarget.dataset.labelTimesUp ?? '');
+        }
+
+        this.timesUpTarget.classList.toggle('is-over', !view.inExtraTime);
+    }
+
+    /**
+     * "Extra time 1:48 · 3 still going" - a line of facts (the dot never stands alone where it wraps); the number only once
+     * an answer said it
+     */
+    setExtraLine(element, view) {
+        const time = extraTimeText(this.element.dataset.labelExtraTime, view.extraLeftMs);
+        const going = this.stillGoingText();
+        const key = `extra\u0000${time}\u0000${going ?? ''}`;
+
+        if (this.lastTexts.get(element) === key) {
+            return;
+        }
+
+        this.lastTexts.set(element, key);
+        const line = document.createElement('span');
+        line.className = 'facts-line justify-content-center';
+        const first = document.createElement('span');
+        first.textContent = time;
+        line.append(first);
+
+        if (going !== null) {
+            const second = document.createElement('span');
+            const dot = document.createElement('span');
+            dot.className = 'facts-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            dot.textContent = '·';
+            second.append(dot, document.createTextNode(going));
+            line.append(document.createTextNode(' '), second);
+        }
+
+        element.replaceChildren(line);
+    }
+
+    stillGoingText() {
+        if (!Number.isInteger(this.stillGoing)) {
+            return null;
+        }
+
+        let label = null;
+
+        try {
+            label = JSON.parse(this.element.dataset.labelStillGoing ?? 'null');
+        } catch {
+            label = null;
+        }
+
+        if (label === null || typeof label.message !== 'string') {
+            return null;
+        }
+
+        return chooseTranslation(label.message, this.stillGoing, label.locale ?? 'en');
+    }
+
+    /**
+     * Asks how many are still going while the extra time runs - and stops asking once it is over
+     */
+    followStillGoing(view) {
+        if (!view.inExtraTime || !this.stillGoingUrlValue) {
+            this.stopStillGoing();
+
+            return;
+        }
+
+        if (this.stillGoingPoll !== null) {
+            return;
+        }
+
+        this.fetchStillGoing();
+        this.stillGoingPoll = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                this.fetchStillGoing();
+            }
+        }, STILL_GOING_POLL_MS);
+    }
+
+    stopStillGoing() {
+        if (this.stillGoingPoll !== null) {
+            clearInterval(this.stillGoingPoll);
+            this.stillGoingPoll = null;
+        }
+
+        this.stillGoing = null;
+    }
+
+    async fetchStillGoing() {
+        try {
+            const response = await fetch(this.stillGoingUrlValue, { cache: 'no-store' });
+
+            if (!response.ok || !this.element.isConnected) {
+                return;
+            }
+
+            const data = await response.json();
+
+            // Answered after the extra time ended (or the page was left): nothing to show
+            if (this.stillGoingPoll === null) {
+                return;
+            }
+
+            this.stillGoing = Number.isInteger(data?.stillGoing) ? data.stillGoing : null;
+        } catch {
+            // The next poll tries again - the line shows the time left meanwhile
         }
     }
 

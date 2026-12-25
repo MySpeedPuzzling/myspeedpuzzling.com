@@ -5591,6 +5591,7 @@ qr_code:
     "running": "Běží"
     "stopped": "Zastaveno"
     "times_up": "Čas vypršel!"
+    "extra_time": "Prodloužení %time%"
     "start": "Spustit stopky"
     "stop": "Zastavit stopky"
     "reset": "Vynulovat stopky"
@@ -12846,6 +12847,8 @@ online_rounds:
         timeline:
             start: "Start"
             end: "Konec"
+            limit: "Časový limit"
+            extra_end: "Konec prodloužení"
             earlier_runs: "{1}Před resetem nebo zrušeným startem: 1 záznam|[2,4]Před resetem nebo zrušeným startem: %count% záznamy|[0,Inf[Před resetem nebo zrušeným startem: %count% záznamů"
             event:
                 consent_given: "Potvrdil(a) informace o fotkách"
@@ -16763,6 +16766,8 @@ unfinished_result:
     ppm_title: "Dílků za minutu v časovém limitu"
     estimate: "≈ %low%–%high% odhad"
     estimate_title: "Odhad dokončení podle tempa v časovém limitu - poslední dílky obvykle jdou rychleji"
+    ppm_title_kept_going: "Dílků za minutu za celý čas skládání, i v prodloužení po limitu"
+    estimate_title_kept_going: "Odhad dokončení podle tempa za celý čas skládání, i v prodloužení po limitu - poslední dílky obvykle jdou rychleji"
     title: "Nedokončeno v časovém limitu"
     finished_later: "dokončeno za %time%"
     section: "Nedokončili v časovém limitu"

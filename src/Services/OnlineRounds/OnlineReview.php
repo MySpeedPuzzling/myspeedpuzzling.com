@@ -16,11 +16,13 @@ use SpeedPuzzling\Web\Query\GetOnlineReviewData;
 use SpeedPuzzling\Web\Results\OnlineFinishPhotoCheck;
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
+use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineEarlierRuns;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineExtraTime;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
@@ -255,6 +257,7 @@ readonly final class OnlineReview
             notes: $entry->notes,
             late: $entry->late,
             waitsForHost: $entry->waitsForHost,
+            inExtraTime: $entry->inExtraTime,
         );
     }
 
@@ -382,7 +385,7 @@ readonly final class OnlineReview
             cameraRound: $row['camera_round'],
             automatic: $row['automatic'],
         );
-        $official = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']);
+        $official = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']);
         $assessment = $assess($row);
         $rule = $assessment->finishRule;
         // Another finish after a host removed the confirmed result: nothing is decided about this one
@@ -435,7 +438,36 @@ readonly final class OnlineReview
                 && $assessment->status !== OnlineReviewAssessment::STATUS_CONFIRMED
                 && $official->isNone(),
             afterRemoval: $afterRemoval,
+            inExtraTime: self::inExtraTime($official, $assessment->suggestion, $clock, $events),
         ), $assessment];
+    }
+
+    /**
+     * The "Extra time" badge (docs/features/online-competitions/extra-time.md): the official result's mark; without an
+     * official result what the confirmation will write - OnlineExtraTime's rule over the suggestion, as OnlineBoard does
+     * (a finish after the limit; pieces of whoever kept going). Always false in a round without extra time.
+     *
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function inExtraTime(RoundEntryResult $official, OnlineReviewSuggestion $suggestion, RoundClock $clock, array $events): bool
+    {
+        if ($official->isRanked()) {
+            return $official->inExtraTime;
+        }
+
+        if ($clock->extraEndsAtMs === null || $clock->startedAtMs === null) {
+            return false;
+        }
+
+        if ($suggestion->kind === OnlineReviewSuggestion::FINISHED && $suggestion->momentMs !== null) {
+            return OnlineExtraTime::finishedInExtraTime($clock, $suggestion->momentMs);
+        }
+
+        if ($suggestion->kind === OnlineReviewSuggestion::UNFINISHED) {
+            return OnlineExtraTime::keptGoing($clock, OnlineExtraTime::standingStop($events, $clock->startedAtMs));
+        }
+
+        return false;
     }
 
     /**

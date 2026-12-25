@@ -22,6 +22,8 @@ use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
  *   overwrites a newer push.
  * - `stateHash`: RoundClock::stateHash() - the one hash of the stored state, the same one the online participants'
  *   heartbeat answers carry.
+ * - `extraEndsAtMs`: an online round's extra time after the limit (docs/features/online-competitions/extra-time.md,
+ *   RoundClock::$extraEndsAtMs) - only for a round with it and a limit, never otherwise; the hash stays the same.
  *
  * Never a `type` field: the live entry tells stopwatch updates from official results ones by its absence.
  */
@@ -39,11 +41,13 @@ readonly final class RoundStopwatchState implements \JsonSerializable
         public int $minutesLimit,
         // When the row was read
         public DateTimeImmutable $asOf,
+        // The online round's minutes of extra time after the limit (null: none, or no online timing)
+        public null|int $extraMinutes = null,
     ) {
-        $this->clock = RoundClock::fromStopwatch($storedStatus, $startedAt, $stoppedAt, $minutesLimit, $asOf);
+        $this->clock = RoundClock::fromStopwatch($storedStatus, $startedAt, $stoppedAt, $minutesLimit, $asOf, $extraMinutes);
     }
 
-    public static function ofRound(CompetitionRound $round, DateTimeImmutable $asOf): self
+    public static function ofRound(CompetitionRound $round, DateTimeImmutable $asOf, null|int $extraMinutes = null): self
     {
         return new self(
             roundId: $round->id->toString(),
@@ -53,6 +57,7 @@ readonly final class RoundStopwatchState implements \JsonSerializable
             // Only an imported round has no limit - it is never timed here (its results come from the sheet)
             minutesLimit: $round->minutesLimit ?? 0,
             asOf: $asOf,
+            extraMinutes: $extraMinutes,
         );
     }
 
@@ -70,10 +75,12 @@ readonly final class RoundStopwatchState implements \JsonSerializable
     }
 
     /**
-     * @return array{roundId: string, status: null|string, startedAt: null|string, stoppedAt: null|string, minutesLimit: int, startedAtMs: null|int, stoppedAtMs: null|int, asOfMs: int, stateHash: string}
+     * @return array{roundId: string, status: null|string, startedAt: null|string, stoppedAt: null|string, minutesLimit: int, startedAtMs: null|int, stoppedAtMs: null|int, asOfMs: int, stateHash: string, extraEndsAtMs?: int}
      */
     public function jsonSerialize(): array
     {
+        $extra = $this->clock->extraEndsAtMs === null ? [] : ['extraEndsAtMs' => $this->clock->extraEndsAtMs];
+
         return [
             'roundId' => $this->roundId,
             'status' => $this->status(),
@@ -84,6 +91,6 @@ readonly final class RoundStopwatchState implements \JsonSerializable
             'stoppedAtMs' => $this->clock->stoppedAtMs,
             'asOfMs' => $this->asOfMs(),
             'stateHash' => $this->clock->stateHash(),
-        ];
+        ] + $extra;
     }
 }

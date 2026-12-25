@@ -16,7 +16,9 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * detection error of a confirmed finish (confirmed − the candidate it was detected by, OnlineReviewAssessment) - and
  * (Phase 3) the completeness check of the photo the review opens on (the suggested candidate's or tap's photo -
  * OnlineReview): `false` while the check is off (no `check` key at all - the JSON as before), null when there is no
- * such photo. A confirmation made by itself (join-link.md §3.2) carries `confirmed.automatic: true` - only then.
+ * such photo. A confirmation made by itself (join-link.md §3.2) carries `confirmed.automatic: true` - only then. A result
+ * in the extra time after the limit (docs/features/online-competitions/extra-time.md: the official result's mark, else what
+ * the confirmation will write - OnlineExtraTime) carries `inExtraTime: true` - only then, every other row keeps its keys.
  */
 readonly final class OnlineReviewEntry implements \JsonSerializable
 {
@@ -54,6 +56,8 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         // Finished again after a host removed the confirmed result (OnlineReviewAssessment::isFinishAfterRemoval()): a host
         // decides, never the automatic confirmation
         public bool $afterRemoval = false,
+        // The official result is marked as in the extra time - or, with none yet, the suggestion will be (OnlineExtraTime)
+        public bool $inExtraTime = false,
     ) {
     }
 
@@ -86,6 +90,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
             late: $this->late,
             waitsForHost: $this->waitsForHost,
             afterRemoval: $this->afterRemoval,
+            inExtraTime: $this->inExtraTime,
         );
     }
 
@@ -130,6 +135,10 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
 
         if ($this->late !== null) {
             $data['late'] = $this->late->toArray($this->waitsForHost);
+        }
+
+        if ($this->inExtraTime) {
+            $data['inExtraTime'] = true;
         }
 
         return $data;

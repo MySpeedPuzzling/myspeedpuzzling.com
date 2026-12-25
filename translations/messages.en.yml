@@ -6068,6 +6068,7 @@ competition:
         running: "Running"
         stopped: "Stopped"
         times_up: "Time's up!"
+        extra_time: "Extra time %time%"
         start: "Start the stopwatch"
         stop: "Stop the stopwatch"
         reset: "Reset the stopwatch"
@@ -13089,6 +13090,8 @@ online_rounds:
         timeline:
             start: "Start"
             end: "End"
+            limit: "Time limit"
+            extra_end: "Extra time ended"
             earlier_runs: "{1}Before a Reset or a called-off start: 1 moment|[0,Inf[Before a Reset or a called-off start: %count% moments"
             event:
                 consent_given: "Confirmed the photo notice"
@@ -17007,6 +17010,8 @@ unfinished_result:
     ppm_title: "Pieces per minute within the time limit"
     estimate: "≈ %low%–%high% estimated"
     estimate_title: "Estimated finish time at the pace within the time limit - the last pieces usually go faster"
+    ppm_title_kept_going: "Pieces per minute over the time solved, into the extra time after the limit"
+    estimate_title_kept_going: "Estimated finish time at the pace over the time solved, into the extra time after the limit - the last pieces usually go faster"
     title: "Didn't finish within the time limit"
     finished_later: "finished in %time%"
     section: "Didn't finish within the time limit"

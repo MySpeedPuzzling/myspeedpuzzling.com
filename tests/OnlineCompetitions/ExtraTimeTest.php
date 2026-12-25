@@ -49,6 +49,7 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Twig\Environment;
 
 /**
  * Extra time on the server (docs/features/online-competitions/extra-time.md, Jan 2026-12-23): a finish in it counts with
@@ -352,6 +353,23 @@ final class ExtraTimeTest extends KernelTestCase
         $results = $this->publishedResults();
         self::assertSame(65 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
         self::assertSame(70 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+        // Their PPM and estimate say so in their tooltips, never "within the time limit"
+        self::assertTrue($results->placedPastTheLimit($results->entry('participant_round:' . self::OLIVIA) ?? self::fail()));
+    }
+
+    public function testThePaceOfKeepingGoingSaysSoInItsTooltips(): void
+    {
+        $twig = self::getContainer()->get(Environment::class);
+        $keptGoing = $twig->render('_unfinished_result_ppm.html.twig', ['placed' => 400, 'limit_seconds' => 65 * 60, 'kept_going' => true])
+            . $twig->render('_unfinished_result_estimate.html.twig', ['placed' => 400, 'total' => 1000, 'limit_seconds' => 65 * 60, 'kept_going' => true]);
+        $withinLimit = $twig->render('_unfinished_result_ppm.html.twig', ['placed' => 400, 'limit_seconds' => 60 * 60])
+            . $twig->render('_unfinished_result_estimate.html.twig', ['placed' => 400, 'total' => 1000, 'limit_seconds' => 60 * 60]);
+
+        self::assertStringContainsString('title="Pieces per minute over the time solved, into the extra time after the limit"', $keptGoing);
+        self::assertStringContainsString('title="Estimated finish time at the pace over the time solved, into the extra time after the limit', $keptGoing);
+        self::assertStringNotContainsString('within the time limit', $keptGoing);
+        self::assertStringContainsString('title="Pieces per minute within the time limit"', $withinLimit);
+        self::assertStringContainsString('title="Estimated finish time at the pace within the time limit', $withinLimit);
     }
 
     /**
@@ -370,6 +388,7 @@ final class ExtraTimeTest extends KernelTestCase
 
         $results = $this->publishedResults();
         self::assertSame(60 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
+        self::assertFalse($results->placedPastTheLimit($results->entry('participant_round:' . self::OLIVIA) ?? self::fail()), 'stopped at the limit: the limit\'s words');
         self::assertSame(64 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
     }
 

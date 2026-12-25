@@ -14,6 +14,7 @@ import {
     stopwatchStatusAt,
     stopwatchView,
 } from '../assets/round_stopwatch_clock.js';
+import { extraTimeText, stopwatchExtra } from '../assets/round_stopwatch_extra.js';
 
 const NOW = Date.parse('2026-11-10T18:00:00Z');
 const SECOND = 1000;
@@ -267,6 +268,40 @@ const scenarios = {
         const value = monotonicNow();
         assert.ok(Math.abs(value - Date.now()) < 5000);
         assert.ok(monotonicNow() >= value);
+    },
+
+    async 'an online round in its extra time: times_up stays, the extra time runs beside it'() {
+        // 60-minute limit + 10 minutes of extra time (RoundStopwatchState's extraEndsAtMs)
+        const start = NOW - 65 * MINUTE;
+        const state = stopwatch('running', start, { extraEndsAtMs: start + 70 * MINUTE });
+
+        assert.equal(stopwatchView(state, NOW).phase, 'times_up', 'every data-stopwatch-when keeps its meaning');
+        assert.deepEqual(stopwatchExtra(state, NOW), { inExtraTime: true, extraLeftMs: 5 * MINUTE, totalMs: 65 * MINUTE });
+        assert.equal(extraTimeText('Extra time %time%', 108 * SECOND - 300), 'Extra time 1:48', 'm:ss rounded up, as the control room');
+
+        // Before the limit nothing of it
+        assert.deepEqual(stopwatchExtra(state, start + 59 * MINUTE), {});
+        // After its end: over, the total time stays at the end
+        assert.deepEqual(stopwatchExtra(state, start + 75 * MINUTE), { inExtraTime: false, extraLeftMs: 0, totalMs: 70 * MINUTE });
+    },
+
+    async 'a host ends the extra time - or the round before the limit'() {
+        const start = NOW - 65 * MINUTE;
+        // "End now" 2 minutes into the extra time: the server's extraEndsAtMs is the stop
+        const inside = stopwatch('stopped', start, { stoppedAtMs: start + 62 * MINUTE, extraEndsAtMs: start + 62 * MINUTE });
+        assert.equal(stopwatchExtra(inside, NOW).inExtraTime, false);
+        assert.equal(stopwatchView(inside, NOW).phase, 'stopped');
+
+        // A stop before the limit: no extra time at all
+        const before = stopwatch('stopped', start, { stoppedAtMs: start + 30 * MINUTE, extraEndsAtMs: start + 70 * MINUTE });
+        assert.deepEqual(stopwatchExtra(before, NOW), {});
+    },
+
+    async 'a round without extra time has nothing of it'() {
+        const start = NOW - 65 * MINUTE;
+        assert.deepEqual(stopwatchExtra(stopwatch('running', start), NOW), {});
+        assert.deepEqual(stopwatchExtra(stopwatch('scheduled', NOW + MINUTE, { extraEndsAtMs: NOW + 71 * MINUTE }), NOW), {}, 'a countdown');
+        assert.deepEqual(stopwatchExtra(null, NOW), {});
     },
 };
 

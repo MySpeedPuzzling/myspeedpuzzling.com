@@ -48,6 +48,8 @@ body.conversation-page {
 
 // The puzzle people write about (messaging/_puzzle.html.twig), in all places the same: the conversation, a request, a new message
 .conversation-puzzle {
+    // Beside the seller's buttons where both have room, over them on a phone
+    flex: 1 1 14rem;
     min-width: 0;
 }
 

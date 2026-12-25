@@ -15,8 +15,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
    waits for times or for publishing, `LeagueNightsNow::$main`). Others that wait: `btn-outline-primary`, white with a coral
    icon - without an icon it looks like `btn-outline-secondary` until the mouse is on it. Nothing to do there now: quiet text (`mng-quiet`). Everything else is
    `btn-outline-secondary`, quiet or in the ⋯ menu. (The Save of an opened panel is solid too.)
-3. **White cards whose edge is seen at arm's length**: a `$gray-400` border, the shadow below, 1.5 rem apart, the head on
-   `$gray-100`. Title and one line of help stand above the card.
+3. **The site's white card** (`.mng-card` takes `white-card`, the notice too): its shadow is its edge, no grey line, 1.5 rem
+   apart, the head is white too, a thin line under it. Title and one line of help stand above the card. A card you choose (an option, the
+   wizard's kinds and ways) keeps its `$gray-400` line.
 4. **Say a thing once.** A problem of ten rows is one notice with a count and one button; a row gets a small pill at most.
 5. **Dates in words** (`events_date`), the event's name only where several events mix, names wrap and are never cut.
 6. **What goes is named** before it goes, with what stays. Destructive actions stand last.

@@ -65,7 +65,8 @@ Jan does not type design commands: pick the step by the size of the change and j
 - One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
   a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
-  nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
+  nothing. **What opens after it lies over it** and stops its clock (`LAYERS` in `toast_controller.js`: a new kind of menu, sheet or
+  window goes in there); a message that comes while something is open stands above it, an open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
 
 ## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
 - A Bootstrap window may open over the shared one: closing it (button, Escape, a tap outside) leaves the lower one open with

@@ -407,10 +407,11 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $links = $crawler->filter('a[href^="/en/how-karma-works"]');
         self::assertCount(2, $links);
 
-        foreach ($links->extract(['rel', 'href']) as [$rel, $href]) {
-            self::assertSame('nofollow', $rel);
-            self::assertStringContainsString('return=', $href);
-            self::assertStringContainsString('return_title=', $href);
+        self::assertSame(['nofollow', 'nofollow'], $links->extract(['rel']));
+
+        foreach ([$links->first(), $links->last()] as $link) {
+            self::assertStringContainsString('return=', (string) $link->attr('href'));
+            self::assertStringContainsString('return_title=', (string) $link->attr('href'));
         }
     }
 

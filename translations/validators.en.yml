@@ -63,6 +63,24 @@ competition:
         import:
             upload:
                 choose_file: "Choose a file first."
+                too_large: "The file is too large – at most {{ limit }} {{ suffix }}."
+                invalid_type: "Please upload an .xlsx workbook or a .csv, .tsv or .txt file."
+                failed: "The file could not be uploaded. Please try again."
+            file:
+                empty: "The file has no values."
+league_roster:
+    join:
+        too_many_files: "Upload at most {{ limit }} files at once."
+league_ranking:
+    form:
+        rounds_changed: "The list of rounds has just changed - have a look and save again."
+    import:
+        file_required: "Choose a file first."
+league_manage:
+    rules:
+        errors:
+            int_list: "Enter whole numbers from %min% to %max% separated by commas, at most %items%."
+            int_list_gap: "Place %place% has no points - fill it in, or remove the empty place."
 # The forms of the organiser pages: what to do, in plain words
 organizer_form:
     name_required: "Enter a name."

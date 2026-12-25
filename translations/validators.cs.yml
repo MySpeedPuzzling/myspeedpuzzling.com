@@ -25,6 +25,8 @@ admin:
         choose_player: "Vyberte alespoň jednoho hráče."
 private_profile_viewers:
     choose_player: "Vyber alespoň jednoho hráče."
+collection_sharing:
+    choose_player: "Vyber alespoň jednoho hráče."
 organization_fields:
     social_links_too_many: "Přidejte nejvýše {{ limit }} odkazů."
     social_link_invalid: "{{ value }} není webová adresa (http:// nebo https://)."
@@ -63,6 +65,24 @@ competition:
         import:
             upload:
                 choose_file: "Nejdřív vyber soubor."
+                too_large: "Soubor je příliš velký – nejvýše {{ limit }} {{ suffix }}."
+                invalid_type: "Nahraj sešit .xlsx nebo soubor .csv, .tsv či .txt."
+                failed: "Soubor se nepodařilo nahrát. Zkus to prosím znovu."
+            file:
+                empty: "Soubor neobsahuje žádné hodnoty."
+league_roster:
+    join:
+        too_many_files: "Nahraj najednou nejvýš {{ limit }} soubory."
+league_ranking:
+    form:
+        rounds_changed: "Seznam kol se právě změnil - podívej se na něj a ulož znovu."
+    import:
+        file_required: "Nejdřív vyber soubor."
+league_manage:
+    rules:
+        errors:
+            int_list: "Zadej celá čísla od %min% do %max% oddělená čárkami, nejvýš %items%."
+            int_list_gap: "Místo %place% nemá žádné body - doplň je, nebo prázdné místo odeber."
 # The forms of the organiser pages: what to do, in plain words
 organizer_form:
     name_required: "Zadej název."

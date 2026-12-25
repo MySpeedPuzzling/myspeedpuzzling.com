@@ -70,6 +70,8 @@
 // The sentence under a field that is wrong: what to do, after a warning sign
 .invalid-feedback {
   line-height: 1.4;
+  // A long word (an address, a file's name) breaks: never wider than its card on a phone
+  overflow-wrap: anywhere;
 
   &:not(:empty) {
     position: relative;

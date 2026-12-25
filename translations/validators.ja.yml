@@ -25,6 +25,8 @@ admin:
         choose_player: "プレイヤーを1人以上選択してください。"
 private_profile_viewers:
     choose_player: "プレイヤーを1人以上選んでください。"
+collection_sharing:
+    choose_player: "プレイヤーを1人以上選んでください。"
 organization_fields:
     social_links_too_many: "リンクは最大{{ limit }}件まで追加できます。"
     social_link_invalid: "{{ value }}はウェブアドレス（http://またはhttps://）ではありません。"
@@ -63,6 +65,24 @@ competition:
         import:
             upload:
                 choose_file: "まずファイルを選んでください。"
+                too_large: "ファイルが大きすぎます（最大 {{ limit }} {{ suffix }}）。"
+                invalid_type: ".xlsx ブック、または .csv、.tsv、.txt ファイルをアップロードしてください。"
+                failed: "ファイルをアップロードできませんでした。もう一度お試しください。"
+            file:
+                empty: "ファイルに値がありません。"
+league_roster:
+    join:
+        too_many_files: "一度にアップロードできるのは{{ limit }}ファイルまでです。"
+league_ranking:
+    form:
+        rounds_changed: "ラウンドの一覧が変わりました。確認してもう一度保存してください。"
+    import:
+        file_required: "先にファイルを選んでください。"
+league_manage:
+    rules:
+        errors:
+            int_list: "%min%から%max%までの整数をカンマ区切りで入力してください（最大%items%個）。"
+            int_list_gap: "%place%位にポイントがありません。入力するか、空いた順位を削除してください。"
 # The forms of the organiser pages: what to do, in plain words
 organizer_form:
     name_required: "名前を入力してください。"

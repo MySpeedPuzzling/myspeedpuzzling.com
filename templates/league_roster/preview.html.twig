@@ -65,10 +65,9 @@
                 {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mt-1 mb-0" role="status" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
             </form>
         </div>
-        <details class="mng-more mt-2">
-            <summary>{{ 'league_roster.files_title'|trans }} <span class="mng-more-now">{{ roster.files|map(file => file.name)|join(', ') }}</span></summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'league_roster.files_title'|trans, note: roster.files|map(file => file.name)|join(', '), wide: true, class: 'fold--ends-card mt-3'}} %}{% block body %}
             {{ include('league_roster/_files.html.twig', {roster: roster, captain_only: plan.captainOnly}) }}
-        </details>
+        {% endblock %}{% endembed %}
     </div>
 
     <form method="post" action="{{ path('league_roster_choices', {leagueId: league_id, token: token}) }}" data-turbo="false" id="league-roster-choices" data-controller="organizer-edit-form organizer-selected" data-action="change->organizer-selected#count" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">

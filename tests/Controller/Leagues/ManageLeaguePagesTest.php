@@ -467,6 +467,23 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertSelectorTextContains('[data-league-settings]', sprintf('from %d to %d', $param->min, $param->max));
     }
 
+    public function testARefusedRareRuleOpensMoreOptionsAndKeepsWhatWasTyped(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertCount(1, $page->filter('#rules-more:not([open])'));
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[rules][penaltySecondsPerPiece]'] = '99999';
+        $page = $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        $more = $page->filter('#rules-more[open]');
+        self::assertCount(1, $more);
+        self::assertSame('99999', $more->filter('[name$="[penaltySecondsPerPiece]"]')->attr('value'));
+    }
+
     public function testStoredRulesNoStrategyTakesAreShownAsWarningsAndThePageStillOpens(): void
     {
         $this->database->executeStatement(

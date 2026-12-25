@@ -239,24 +239,24 @@
                         {% set weeks_played = page.weeksPlayed[team.id] ?? 0 %}
                         {% set tags = [team.divisionId ?? (without_division > 0 ? 'no-division' : ''), team.groupId, page.onePerson[team.id] is defined ? 'one-person' : '', team.id in to_link ? 'partner' : '']|filter(t => t) %}
                         <li data-organizer-filter-target="item" data-organizer-filter-text="{{ [team.name, people]|merge(tickets)|join(' ') }}" data-organizer-filter-tags="{{ tags|join(' ') }}">
-                            <details class="mng-line-fold" id="team-{{ team.id }}" data-league-team="{{ team.id }}">
-                                <summary>
-                                    <span class="mng-row-main">
-                                        <span class="mng-row-title">{{ team.name }}
-                                            <span class="mng-pills">
-                                                {% if team.divisionId and division_names[team.divisionId] is defined %}{{ include('_label.html.twig', {label: division_names[team.divisionId]}, with_context = false) }}
-                                                {% elseif without_division > 0 %}{{ include('_label.html.twig', {kind: 'you', label: 'league_link.team.no_division'|trans}, with_context = false) }}{% endif %}
-                                                {% if team.groupId and side_names[team.groupId] is defined %}{{ include('_label.html.twig', {label: side_names[team.groupId]}, with_context = false) }}{% endif %}
-                                            </span>
-                                        </span>
-                                        {% if people %}<span class="mng-row-sub">{{ people }}</span>{% endif %}
-                                    </span>
-                                    <span class="mng-line-state">
+                            {% embed '_fold.html.twig' with {fold: {
+                                title: team.name,
+                                note: people ?: null,
+                                count: 'league_link.team.weeks_played'|league_trans({'%count%': weeks_played}),
+                                count_attr: {'data-league-team-weeks': weeks_played},
+                                wide: true,
+                                class: 'mng-card-fold mng-card-fold--list',
+                                id: 'team-' ~ team.id,
+                                attr: {'data-league-team': team.id},
+                            }} %}
+                                {% block state %}<span class="fold-state">
+                                        {% if team.divisionId and division_names[team.divisionId] is defined %}{{ include('_label.html.twig', {label: division_names[team.divisionId]}, with_context = false) }}
+                                        {% elseif without_division > 0 %}{{ include('_label.html.twig', {kind: 'you', label: 'league_link.team.no_division'|trans}, with_context = false) }}{% endif %}
+                                        {% if team.groupId and side_names[team.groupId] is defined %}{{ include('_label.html.twig', {label: side_names[team.groupId]}, with_context = false) }}{% endif %}
                                         {% if team.id in to_link %}{{ include('_label.html.twig', {kind: 'you', label: 'league_link.team.partner_pill'|trans}, with_context = false) }}
                                         {% elseif page.onePerson[team.id] is defined %}{{ include('_label.html.twig', {label: 'league_link.team.one_person_pill'|trans}, with_context = false) }}{% endif %}
-                                        <span class="mng-line-fact" data-league-team-weeks="{{ weeks_played }}">{{ 'league_link.team.weeks_played'|league_trans({'%count%': weeks_played}) }}</span>
-                                    </span>
-                                </summary>
+                                </span>{% endblock %}
+                                {% block body %}
                                 <div class="mng-line-panel">
                                     {% for partner in page.partners|filter(p => p.entrantId == team.id) %}
                                         {{ include('league_manage/_teams_partner.html.twig', {league_id: league_id, partner: partner, teams: league.teams}) }}
@@ -284,7 +284,8 @@
                                     {% if tickets is not empty %}<p class="mng-row-sub" data-league-team-tickets>{{ 'league_link.team.tickets'|trans }}: {{ tickets|join(', ') }}</p>{% endif %}
                                     <a href="{{ path('league_team_edit', {leagueId: league_id, entrantId: team.id}) }}" class="btn btn-outline-secondary">{{ 'league_link.team.edit'|trans }}<span class="visually-hidden">: {{ team.name }}</span></a>
                                 </div>
-                            </details>
+                                {% endblock %}
+                            {% endembed %}
                         </li>
                     {% endfor %}
                 </ul>

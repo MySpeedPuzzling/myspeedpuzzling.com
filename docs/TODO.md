@@ -55,7 +55,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
 
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
-- [ ] The pages of leagues, the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
+- [ ] The pages of the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have

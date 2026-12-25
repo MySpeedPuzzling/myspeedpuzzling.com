@@ -5,8 +5,7 @@
 {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_link.partners.title'|trans, text: 'league_link.partners.help'|trans, attr: 'id="partners" data-league-partners'} %}
     {% block body %}
         {% if left_out is not empty %}
-            <details class="mng-more">
-                <summary>{{ 'league_link.partners.left_out'|trans({'%count%': left_out|length}) }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'league_link.partners.left_out'|trans({'%count%': left_out|length}), more: true, class: 'fs-sm'}} %}{% block body %}
                 <ul class="mng-plain-list">
                     {% for partner in left_out %}
                         <li data-league-partner-left-out="{{ partner.leftOut.value }}">{{ ('league_link.partners.' ~ partner.leftOut.value)|trans({
@@ -16,7 +15,7 @@
                         }) }}</li>
                     {% endfor %}
                 </ul>
-            </details>
+            {% endblock %}{% endembed %}
         {% endif %}
     {% endblock %}
     {% block actions %}

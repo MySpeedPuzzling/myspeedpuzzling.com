@@ -70,8 +70,16 @@
                     {%- set rest = homes|filter(home => home.value not in first_homes) -%}
                     {%- set chosen = rest|filter(home => views[home.value].vars.checked)|first -%}
                     {% if rest is not empty %}
-                        <details class="mng-more wz-rest"{% if chosen is not empty %} open{% endif %} data-controller="organizer-filter" data-wizard-fold-target="list" data-league-wizard-more-homes>
-                            <summary><span class="wz-rest-words"><span class="wz-rest-now" data-wizard-fold-target="now">{% if chosen is not empty %}{{ chosen.name }} · {{ _self.home(chosen) }}{% endif %}</span><span class="wz-rest-all">{{ 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}) }}</span></span></summary>
+                        {% embed '_fold.html.twig' with {fold: {
+                            title: 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}),
+                            note: chosen is not empty ? chosen.name ~ ' · ' ~ _self.home(chosen) : ' ',
+                            note_attr: {'data-wizard-fold-target': 'now'},
+                            wide: true,
+                            class: 'wz-rest',
+                            open: chosen is not empty,
+                            attr: {'data-controller': 'organizer-filter', 'data-wizard-fold-target': 'list', 'data-league-wizard-more-homes': ''},
+                        }} %}{% block body %}
+                            {% import 'league_wizard/basics.html.twig' as macros %}
                             <div class="wz-rest-find">
                                 <div class="mng-search">
                                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -84,24 +92,24 @@
                                         <label for="{{ views[home.value].vars.id }}">
                                             <i class="bi bi-arrow-up" aria-hidden="true"></i>
                                             <span class="wz-rest-name">{{ home.name }}</span>
-                                            <span class="wz-rest-kind">{{ _self.home(home) }}</span>
+                                            <span class="wz-rest-kind">{{ macros.home(home) }}</span>
                                         </label>
                                     </li>
                                 {% endfor %}
                                 {% for home in rest %}
                                     {%- set view = views[home.value].vars -%}
                                     <li data-organizer-filter-target="item" data-organizer-filter-text="{{ home.name }}">
-                                        <label for="{{ view.id }}" data-wizard-fold-text="{{ home.name }} · {{ _self.home(home) }}">
+                                        <label for="{{ view.id }}" data-wizard-fold-text="{{ home.name }} · {{ macros.home(home) }}">
                                             <input type="radio" class="form-check-input" id="{{ view.id }}" name="{{ view.full_name }}" value="{{ view.value }}"{{ view.checked ? ' checked' }} required>
                                             <span class="wz-rest-name">{{ home.name }}</span>
-                                            <span class="wz-rest-kind">{{ _self.home(home) }}</span>
+                                            <span class="wz-rest-kind">{{ macros.home(home) }}</span>
                                         </label>
                                         {% do views[home.value].setRendered %}
                                     </li>
                                 {% endfor %}
                             </ul>
                             <p class="wz-rest-none" data-organizer-filter-target="none" hidden>{{ 'league_wizard.basics.home_not_found'|trans }}</p>
-                        </details>
+                        {% endblock %}{% endembed %}
                     {% endif %}
                     {% do form.home.setRendered %}
                     {{ form_errors(form.home) }}

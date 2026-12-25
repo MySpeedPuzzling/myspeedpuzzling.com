@@ -10,8 +10,7 @@
             {% for note in roster.notes %}<li>{{ note|trans }}</li>{% endfor %}
         </ul>
     {% endif %}
-    <details class="mng-more">
-        <summary>{{ 'league_roster.what_we_read'|trans }}</summary>
+    {% embed '_fold.html.twig' with {fold: {title: 'league_roster.what_we_read'|trans, more: true}} %}{% block body %}
         <p class="mng-section-help">{{ 'league_roster.whitelist'|trans }}</p>
-    </details>
+    {% endblock %}{% endembed %}
 </div>

@@ -519,18 +519,35 @@ a.wz-step-line {
 }
 
 // The rest of a long list: found by typing, one line each
-.wz-rest {
+.fold.wz-rest {
     margin-top: .75rem;
     border: 1px solid $gray-400;
     border-radius: .625rem;
 
-    > summary {
-        padding: .375rem .875rem;
+    > .fold-line {
+        padding-inline: .875rem;
+    }
+
+    > .fold-body {
+        padding-bottom: 0;
+        color: inherit;
+    }
+
+    // What is chosen in it, also while it is closed: the answer stands under the name on a computer too
+    .fold-note {
+        display: block;
+        margin-left: 0;
+        overflow-wrap: anywhere;
     }
 
     &:has(input[type='radio']:checked) {
         border-color: $primary;
         box-shadow: 0 0 0 1px $primary;
+
+        .fold-note {
+            color: $mng-ink;
+            font-weight: 500;
+        }
     }
 }
 
@@ -589,26 +606,6 @@ a.wz-step-line {
     .form-check-input {
         flex: none;
         margin: 0;
-    }
-}
-
-.wz-rest-words {
-    flex: 1;
-    min-width: 0;
-}
-
-// What is chosen in it, also while it is closed
-.wz-rest-now {
-    margin-right: .75rem;
-    overflow-wrap: anywhere;
-
-    &:empty {
-        display: none;
-    }
-
-    &:not(:empty) + .wz-rest-all {
-        color: $mng-muted;
-        font-weight: 400;
     }
 }
 

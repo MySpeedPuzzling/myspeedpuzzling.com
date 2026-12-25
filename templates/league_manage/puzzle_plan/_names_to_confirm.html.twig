@@ -14,8 +14,7 @@
 {% if names_to_confirm.rows is empty %}
     <p class="mng-table-note" data-league-names-to-confirm>{{ question }}{% if others %} {{ others }}{% endif %}</p>
 {% else %}
-    <details class="mng-more mng-confirm-names" data-league-names-to-confirm>
-        <summary><span>{{ question }} <span class="mng-more-now">{{ (words ~ 'check')|trans }}</span></span></summary>
+    {% embed '_fold.html.twig' with {fold: {title: question, note: (words ~ 'check')|trans, wide: true, class: 'mng-card-fold mng-confirm-names', attr: {'data-league-names-to-confirm': ''}}} %}{% block body %}
         <p class="mng-panel-help">{{ (words ~ 'help')|trans }}</p>
         <ul class="mng-links" id="{{ list_id }}">
             {% for row in names_to_confirm.rows %}
@@ -60,5 +59,5 @@
             </form>
         {% endif %}
         {% if others %}<p class="mng-row-sub">{{ others }}</p>{% endif %}
-    </details>
+    {% endblock %}{% endembed %}
 {% endif %}

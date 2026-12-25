@@ -674,7 +674,8 @@ html.native-app {
 // The modal takes what is left above the keyboard and its accessory bar; the sheet sits on them and scrolls inside.
 // docs/features/mobile-apps/keyboard.md "Sheets above the keyboard"
 html.native-app.native-keyboard-up {
-    .modal {
+    .modal,
+    .sheet-person.is-modal {
         top: var(--native-viewport-top, 0);
         height: var(--native-viewport-height, 100%);
     }
@@ -698,7 +699,7 @@ html.native-app.native-keyboard-up {
         // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
         // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
         // viewport, and WebKit paints nothing fixed there
-        body:has(.modal:is(.show, [open]) .modal-dialog:not([class*='modal-fullscreen'], .modal-question), .multiscan-sheet:not(.d-none))::after {
+        body:has(.modal:is(.show, [open]) .modal-dialog:not([class*='modal-fullscreen'], .modal-question), .multiscan-sheet:not(.d-none), .sheet-person.is-modal[open])::after {
             position: absolute;
             top: var(--native-viewport-page-bottom, 100%);
             right: 0;
@@ -710,7 +711,7 @@ html.native-app.native-keyboard-up {
         }
 
         // A <dialog> and its dimming lie above the page's white, as far as the layout viewport reaches: the same white in it
-        dialog.modal[open]::after {
+        :is(dialog.modal, .sheet-person.is-modal)[open]::after {
             position: fixed;
             top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%));
             right: 0;

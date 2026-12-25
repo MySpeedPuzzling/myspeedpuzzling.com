@@ -32,6 +32,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The QR code window on a real iPhone and Android, of a puzzle and of a profile: Save, Share, the code read by another phone's camera - also with the phone on its side (the code is smaller there)
 - [ ] The QR code window and an entry of "Previously owned" (My data) with the phone's larger text: the buttons stay in view
 - [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field
+- [ ] Fields above the keyboard (`docs/features/mobile-apps/keyboard.md`, 2026-12-25): a real iPhone, iOS 27, and the Android app: "My fields", a
+      person of the participants sheet, editing a result
+- [ ] `popular_strip_controller.js` `scrollByView()`: `scrollBy()` without animation (reduced motion) may move the strip twice in WebKit, as
+      `keyboard.md` "Fields above the keyboard" says; its buttons are for a mouse only, so measure it in Safari on a Mac first, then `scrollTo()`
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices

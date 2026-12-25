@@ -1153,6 +1153,16 @@ html:has(.wz-bar) {
     margin: -.375rem 0 !important;
 }
 
+// Review: a long name wraps, its one link stays at the right of the first line
+.wz-main--column .mng-card-head:has(> .mng-quiet) {
+    flex-wrap: nowrap;
+    align-items: baseline;
+
+    > .mng-quiet {
+        flex: none;
+    }
+}
+
 // Rounds, or a series' dates: what and when left, its puzzles or rounds right
 .wz-rounds {
     margin: 0;

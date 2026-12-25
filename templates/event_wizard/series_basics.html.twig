@@ -30,7 +30,7 @@
 
         {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
         {% embed 'form/_section.html.twig' %}
-            {% block fields %}{{ form_row(form.name) }}{% endblock %}
+            {% block fields %}{{ form_row(form.name, {label: 'series_manage.name'}) }}{% endblock %}
         {% endembed %}
 
         {{ include('event_wizard/_belongs.html.twig', {form: form}, with_context = false) }}

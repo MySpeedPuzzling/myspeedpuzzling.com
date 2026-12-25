@@ -150,16 +150,16 @@
                 {% endif %}
                 {{ include('form/_choice.html.twig', {id: id ~ '-makeUp', name: name ~ '[makeUp]', checked: night.makeUp, words: 'league_manage.weeks.make_up_night'|trans, help: 'league_manage.weeks.make_up_note'|league_trans, class: 'mng-field--wide'}, with_context: false) }}
             </div>
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                <div class="mng-edit-rare">
-                    {% if may_leave %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
-                        data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
-                        data-mng-confirm-text="{{ (not fact or fact.mayEdit ? 'league_manage.weeks.remove_night_help' : ((rows_of_night[night.roundId] ?? 0) > 1 ? 'league_manage.managers.remove_line_help' : 'league_manage.managers.remove_night_help'))|trans }}"
-                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>{% endif %}
-                </div>
-            </div>
+            {{ include('organizer/_panel_end.html.twig', {
+                remove: may_leave ? {words: 'league_manage.weeks.remove_night'|trans, attributes: {
+                    name: name ~ '[remove]',
+                    value: '1',
+                    'data-league-week-round-remove': '',
+                    'data-mng-confirm': 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}),
+                    'data-mng-confirm-text': (not fact or fact.mayEdit ? 'league_manage.weeks.remove_night_help' : ((rows_of_night[night.roundId] ?? 0) > 1 ? 'league_manage.managers.remove_line_help' : 'league_manage.managers.remove_night_help'))|trans,
+                    'data-mng-confirm-danger': '',
+                }} : null,
+            }, with_context: false) }}
             {% if not may_leave %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.night'|trans({'%home%': league.homeName}) }}</p>{% endif %}
         </div>
     </details>

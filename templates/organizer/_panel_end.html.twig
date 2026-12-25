@@ -1,0 +1,33 @@
+{#
+    The end of a small form of the organisers' pages: a row's "Edit" panel, "Add …" under a list (form/_end.html.twig, the end of
+    every form). Phone: Save over the whole width, Cancel below it, after a line moving and "Remove". Computer: Save on the right,
+    Cancel beside it, "Remove" and the two arrows on the left.
+
+    Inputs:
+      - main, main_attributes: the main button, "Save" by default; `main: false` = none (nothing to save yet)
+      - cancel (bool, true): puts the panel's fields back and closes it (organizer_edit_form_controller.js)
+      - move (bool): the item can be moved among its siblings; move_up, move_down: the words when "Move up" says too little
+      - remove: {words, attributes}: a button that sends this form with its own name and asks first (data-mng-confirm)
+#}
+{%- set end_move = move ?? false -%}
+{%- set end_remove = remove ?? null -%}
+{%- set more -%}
+    {%- if end_move -%}
+        <div class="mng-panel-move">
+            {%- for step, words in {(-1): move_up ?? 'organizer.move_up'|trans, 1: move_down ?? 'organizer.move_down'|trans} %}
+            <button type="button" class="mng-quiet" title="{{ words }}" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="{{ step }}"><i class="bi bi-arrow-{{ step < 0 ? 'up' : 'down' }}" aria-hidden="true"></i><span>{{ words }}</span></button>
+            {%- endfor %}
+            <span class="mng-moved" role="status" data-organizer-edit-form-moved></span>
+        </div>
+    {%- endif -%}
+    {%- if end_remove -%}
+        <button {{ html_attr({class: ['btn'], type: 'submit'}, end_remove.attributes ?? {}) }}><i class="bi bi-trash3" aria-hidden="true"></i>{{ end_remove.words }}</button>
+    {%- endif -%}
+{%- endset -%}
+{{ include('form/_end.html.twig', {
+    class: 'mng-panel-end',
+    main: (main ?? null) is same as(false) ? null : (main ?? 'organizer.save'|trans),
+    main_attributes: main_attributes ?? {},
+    cancel: cancel ?? true ? {words: 'organizer.cancel'|trans, attributes: {'data-action': 'organizer-edit-form#cancel'}} : null,
+    delete: end_move or end_remove ? {markup: more} : null,
+}, with_context: false) }}

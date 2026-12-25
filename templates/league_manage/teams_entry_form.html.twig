@@ -32,10 +32,7 @@
                 {% endif %}
                 {{ include('form/_choice.html.twig', {id: entry_id ~ '-substitute', name: 'substitute', checked: substitute, words: 'league_link.entry.substitute_label'|trans, help: 'league_link.entry.substitute_help'|trans, class: 'mng-field--wide'}, with_context: false) }}
             </div>
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-            </div>
+            {{ include('organizer/_panel_end.html.twig', with_context: false) }}
         </form>
     </div>
 </details>

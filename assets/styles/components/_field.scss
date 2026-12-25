@@ -506,6 +506,13 @@ a.field-label-aside {
   .btn {
     width: 100%;
   }
+
+  // Nothing above it to be parted from
+  &:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 // White with red words: it never looks like the main button. It asks first (data-turbo-confirm on its form)

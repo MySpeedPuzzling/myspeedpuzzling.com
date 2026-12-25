@@ -15,10 +15,7 @@
             {{ include('organizer/_edit_summary.html.twig', {of: title}, with_context: false) }}
             <div class="mng-edit-panel">
                 {% block panel %}{% endblock %}
-                <div class="mng-edit-actions">
-                    <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
-                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
-                </div>
+                {{ include('organizer/_panel_end.html.twig', with_context: false) }}
             </div>
         </details>
     {% endif %}

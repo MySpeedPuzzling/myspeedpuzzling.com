@@ -92,7 +92,7 @@
                         {% if preview.takenOut is not empty %}<li data-ranking-import-taken-out>{{ 'league_ranking.import.sum_taken_out'|trans({'%count%': preview.takenOut|length, '%names%': preview.takenOutNames|slice(0, 5)|join(', ')}) }}</li>{% endif %}
                     </ul>
                     <div class="field">{{ include('form/_choice.html.twig', {id: 'ranking-names', name: 'names_may_be_shown', checked: preview.replaces and preview.replaces.import.namesPublicAt, words: 'league_ranking.import.names'|trans, help: 'league_ranking.import.names_help'|trans}, with_context: false) }}</div>
-                    <div class="mng-edit-actions"><button type="submit" class="btn btn-primary">{{ (preview.replaces ? 'league_ranking.import.apply_same' : 'league_ranking.import.apply')|trans({'%count%': lines|length}) }}</button></div>
+                    {{ include('form/_end.html.twig', {main: (preview.replaces ? 'league_ranking.import.apply_same' : 'league_ranking.import.apply')|trans({'%count%': lines|length})}, with_context: false) }}
                 </form>
             {% elseif preview.takenOut is not empty and missing is empty %}
                 <p>{{ 'league_ranking.import.sum_taken_out'|trans({'%count%': preview.takenOut|length, '%names%': preview.takenOutNames|slice(0, 5)|join(', ')}) }}</p>
@@ -184,7 +184,7 @@
                         <option value="0"{{ preview.reading.surnameFirst ? '' : ' selected' }}>{{ 'league_ranking.import.name_as_written'|trans }}</option>
                         <option value="1"{{ preview.reading.surnameFirst ? ' selected' }}>{{ 'league_ranking.import.surname_first'|trans }}</option>
                     </select></div>
-                <div class="mng-edit-actions"><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.import.read_again'|trans }}</button></div>
+                {{ include('form/_end.html.twig', {second: {words: 'league_ranking.import.read_again'|trans}}, with_context: false) }}
             </form>
             <div class="mt-3">{{ discard }}</div>
         </section>

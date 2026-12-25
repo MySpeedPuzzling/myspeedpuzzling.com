@@ -144,7 +144,7 @@
                                     {{ form_row(managers_form.players, {row_attr: {class: 'mb-0'}}) }}
                                     {% if nobody %}<p class="mng-field-error" role="alert" data-league-managers-nobody>{{ nobody }}</p>{% endif %}
                                 </div>
-                                <div class="mng-edit-actions"><button type="submit" class="btn btn-primary">{{ 'league_manage.managers.add'|trans }}</button></div>
+                                {{ include('organizer/_panel_end.html.twig', {main: 'league_manage.managers.add'|trans, cancel: false}, with_context: false) }}
                             {{ form_end(managers_form) }}
                         </div>
                     </details>

@@ -1165,7 +1165,7 @@ canvas {
 }
 
 // The links there and in the head's Details: the same lines ("Used at") read the same in both
-.puzzle-section a:not(.puzzle-related-card),
+.puzzle-section a:not(.puzzle-related-card, .show-all-link),
 .puzzle-details-body a {
     color: $gray-900;
     text-decoration: underline;

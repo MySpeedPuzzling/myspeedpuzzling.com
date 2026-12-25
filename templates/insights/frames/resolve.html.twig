@@ -58,7 +58,7 @@
                         }, with_context = false) }}
                     {% endfor %}
                 </ul>
-                <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').BeatMyRecord.queryParams()), words: 'insights.resolve.picker'|trans, class: 'is-in-line'}, with_context = false) }}</p>
+                <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').BeatMyRecord.queryParams()), words: 'insights.resolve.picker'|trans, class: 'is-sentence'}, with_context = false) }}</p>
             </div>
         </div>
 

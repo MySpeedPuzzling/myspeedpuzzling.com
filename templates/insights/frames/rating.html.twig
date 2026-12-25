@@ -22,7 +22,7 @@
         <p class="ins-take" data-testid="insights-rating-private">{{ 'insights.rating.private'|trans }}</p>
     {% elseif standing == 'no_entries' %}
         <p class="ins-take" data-testid="insights-rating-none">{{ 'insights.rating.no_entries'|trans }}</p>
-        <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()), words: 'insights.rating.picker'|trans, class: 'is-in-line'}, with_context = false) }}</p>
+        <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()), words: 'insights.rating.picker'|trans, class: 'is-sentence'}, with_context = false) }}</p>
     {% elseif not is_member %}
         {{ include('insights/_lock.html.twig', {
             title: show_moves
@@ -123,7 +123,7 @@
                                 {% endfor %}
                             </ul>
                         {% endfor %}
-                        <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()), words: 'insights.rating.picker'|trans, class: 'is-in-line'}, with_context = false) }}</p>
+                        <p class="ins-next">{{ include('_show_all.html.twig', {url: path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()), words: 'insights.rating.picker'|trans, class: 'is-sentence'}, with_context = false) }}</p>
                     </div>
                 {% endif %}
             </div>

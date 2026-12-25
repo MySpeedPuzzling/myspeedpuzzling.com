@@ -39,7 +39,8 @@ final class EventsPageHighFrequencySeriesTest extends WebTestCase
         $ids = explode(' ', (string) $row->attr('data-ev-ids'));
         $chips = $row->filter('a.ev-session:not([data-ev-more-sessions])');
         self::assertCount(6, $chips);
-        self::assertSame('+' . (count($ids) - 6) . ' more →', trim($more->eq(0)->text()));
+        self::assertSame('+' . (count($ids) - 6) . ' more', trim($more->eq(0)->text()));
+        self::assertCount(1, $more->eq(0)->filter('.bi-chevron-right'), 'a link to another page ends with ›');
         self::assertSame('/en/series/' . $seed['slug'], $more->eq(0)->attr('href'));
         self::assertSame(array_slice($ids, 6), explode(' ', (string) $more->eq(0)->attr('data-ev-ids')), 'the calendar lights it up for its dates');
         self::assertStringContainsString(count($ids) . ' sessions', $row->filter('.ev-sessions-n')->text());

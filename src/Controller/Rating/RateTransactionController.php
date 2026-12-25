@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Rating;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\DuplicateTransactionRating;
 use SpeedPuzzling\Web\Exceptions\TransactionRatingExpired;
 use SpeedPuzzling\Web\Exceptions\TransactionRatingNotAllowed;
@@ -30,6 +31,7 @@ final class RateTransactionController extends AbstractController
         readonly private GetTransactionRatings $getTransactionRatings,
         readonly private SoldSwappedItemRepository $soldSwappedItemRepository,
         readonly private TranslatorInterface $translator,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -73,6 +75,7 @@ final class RateTransactionController extends AbstractController
 
         $templateParams = [
             'sold_swapped_item' => $soldSwappedItem,
+            'puzzle_image_hidden' => $soldSwappedItem->puzzle->isImageHiddenAt($this->clock->now()),
             'other_player' => $otherPlayer,
             'is_seller' => $isSeller,
             'return_url' => $returnUrl,

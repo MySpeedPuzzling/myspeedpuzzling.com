@@ -75,7 +75,7 @@ final class LendBorrowListDetailControllerTest extends WebTestCase
     private function loanLabel(Crawler $page, string $puzzleId): string
     {
         $labels = $page->filter('[data-puzzle-id="' . $puzzleId . '"] .label-pill')
-            ->reduce(static fn (Crawler $label): bool => $label->filter('.bi-arrow-up-right, .bi-arrow-down-left')->count() > 0);
+            ->reduce(static fn (Crawler $label): bool => preg_match('~^(Lent|From|Borrowed)\b~', $label->text()) === 1);
         self::assertCount(1, $labels);
 
         return $labels->text();

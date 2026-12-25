@@ -69,6 +69,27 @@ const scenarios = {
         modal.dispatchEvent(new window.Event('hidden.bs.modal', { bubbles: true }));
         assert.equal(room(), '');
     },
+    async 'a window in a <dialog> gets the same room, gone when it closes with the keyboard still up'() {
+        const { window, see, box, room } = await browser();
+        const dialog = window.document.createElement('dialog');
+        dialog.className = 'modal';
+        dialog.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-body"><input id="name"></div></div>';
+        window.document.body.append(dialog);
+        see(365, 0);
+        assert.equal(room(), '', 'not open yet');
+        dialog.setAttribute('open', '');
+        const field = window.document.getElementById('name');
+        const body = field.closest('.modal-body');
+        field.focus();
+        box(field, 300, 396);
+        box(body, 60, 310);
+        see(365, 212);
+        assert.equal(room(), '118px');
+        assert.equal(body.scrollTop, 94);
+        dialog.removeAttribute('open');
+        dialog.dispatchEvent(new window.Event('close'));
+        assert.equal(room(), '');
+    },
     async 'where only the body scrolls, the field stays in sight in the lower body'() {
         const { open, see, box } = await browser();
         const field = open('low');

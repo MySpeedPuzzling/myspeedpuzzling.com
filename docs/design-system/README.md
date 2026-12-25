@@ -134,7 +134,10 @@ behind ⋯, a player's card, the scanner's sheets) says in its own file when it 
 
 Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
 works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
-everything, so a sheet from the bottom is better no `<dialog>`.
+everything, so a sheet from the bottom is better no `<dialog>`. Where it has to be one (a window over a form or over another
+window: the add form's "My fields"), `<dialog class="modal">` with `.modal-dialog` > `.modal-content` inside is the same window as
+the others, and the strip stands in it: `{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}` as its
+last child.
 
 ### Shadows, rings and bars
 

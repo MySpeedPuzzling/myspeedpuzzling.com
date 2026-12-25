@@ -14854,7 +14854,6 @@ my_fields:
         not_saved: "Výsledek je uložený. Tvoje vlastní pole se nepodařilo uložit - vyplnit je můžeš u výsledku."
         invite: "Přidat vlastní pole"
         invite_note: "poznámka, hodnocení, štítky - vidíš je jen ty"
-        dialog_label: "Tvoje vlastní pole"
         dialog_loading: "Načítám…"
         dialog_unavailable: "Tady se to nepodařilo otevřít."
         dialog_done: "Hotovo"

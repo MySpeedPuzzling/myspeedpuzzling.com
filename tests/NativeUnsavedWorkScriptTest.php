@@ -16,6 +16,7 @@ final class NativeUnsavedWorkScriptTest extends TestCase
 {
     private const string FORM = '<form method="post" id="form"><input id="field" value="old"><input type="file" id="file"><select id="select"><option>a</option><option>b</option></select></form>';
     private const string MODAL = '<div class="modal show" id="modal"><turbo-frame id="frame">' . self::FORM . '</turbo-frame></div>';
+    private const string DIALOG = '<dialog class="modal" open><turbo-frame id="frame">' . self::FORM . '</turbo-frame></dialog>';
 
     public function testOnlyWorkThatIsNotSavedKeepsThePage(): void
     {
@@ -49,6 +50,8 @@ final class NativeUnsavedWorkScriptTest extends TestCase
             'refused, then another page' => [false, ['body' => self::FORM, 'steps' => [['type', 'field'], ['submitted', 'form', false, $refused], ['load', '<p>Statistics</p>' . self::FORM]]]],
             'typed in an open window' => [true, ['body' => self::MODAL, 'steps' => [['type', 'field']]]],
             'typed in a window closed since' => [false, ['body' => self::MODAL, 'steps' => [['type', 'field'], ['close', 'modal']]]],
+            'typed in an open <dialog>' => [true, ['body' => self::DIALOG, 'steps' => [['type', 'field']]]],
+            'typed in a closed <dialog>' => [false, ['body' => str_replace(' open>', '>', self::DIALOG), 'steps' => [['type', 'field']]]],
             'refused in a window closed since' => [false, ['body' => self::MODAL, 'steps' => [['type', 'field'], ['submitted', 'form', false], ['close', 'modal']]]],
             'the page itself would ask before leaving' => [true, ['body' => '<p>Compete</p>', 'steps' => [['guard']]]],
         ];

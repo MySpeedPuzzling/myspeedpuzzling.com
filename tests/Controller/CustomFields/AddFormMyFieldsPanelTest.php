@@ -52,6 +52,7 @@ final class AddFormMyFieldsPanelTest extends WebTestCase
         self::assertCount(0, $dialog->filter('form, input, select, textarea, button[type="submit"], [name]'));
         self::assertCount(1, $dialog->filter('turbo-frame#my-fields-panel'));
         self::assertNull($dialog->filter('turbo-frame')->attr('src'), 'Nothing is loaded until it is opened');
+        self::assertCount(2, $dialog->filter('button[type="button"][data-own-fields-close]'), 'The cross and Done');
 
         // Without JavaScript the line is a link to the manage page in a new tab
         $invite = $area->filter('[data-testid="own-fields-invite"] a');
@@ -153,6 +154,8 @@ final class AddFormMyFieldsPanelTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('<turbo-frame id="my-fields-panel">', ltrim((string) $browser->getResponse()->getContent()));
         self::assertStringNotContainsString('<html', (string) $browser->getResponse()->getContent());
+
+        self::assertCount(1, $edit->filter('[data-own-fields-editing]'), 'It ends with its own Save, so the window takes its Done away');
 
         $form = $edit->filter('form[name="custom_field_form"]')->form();
         $form['custom_field_form[name]'] = 'Wombat ledger';

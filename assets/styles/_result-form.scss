@@ -196,6 +196,26 @@
   overflow-wrap: anywhere;
 }
 
+// The player's own fields (my_fields/_add_form_area.html.twig). The form's script hides the comment and the photos (the next
+// element) in Collection, the fields follow it
+.own-fields-area:has(+ [data-puzzle-add-form-target='commonSection'].d-none) {
+  display: none;
+}
+
+.own-fields-dialog {
+  --#{$prefix}modal-width: 640px;
+}
+
+// "Edit field" ends with its own Save and Cancel: "Done" beside them would close the window and lose what was typed
+.own-fields-dialog .modal-content:has([data-own-fields-editing]) .modal-footer {
+  display: none;
+}
+
+// "One of a list" is the only type with choices: their box shows for it alone
+.own-fields-dialog form[name='custom_field_form']:has(select[name='custom_field_form[type]']):not(:has(option[value='choice']:checked)) .field:has(textarea[name='custom_field_form[choices]']) {
+  display: none;
+}
+
 // "Add your own field": the pencil stands before both lines
 .own-fields-invite {
   display: flex;

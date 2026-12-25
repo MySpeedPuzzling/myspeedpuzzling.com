@@ -88,7 +88,7 @@ final class BottomSheetEdgeTest extends TestCase
         );
 
         // A <dialog> lies above the page's own edge, so it has one inside
-        foreach (['copy_photos/_section', 'online_stage/_leave_dialog'] as $dialog) {
+        foreach (['copy_photos/_section', 'my_fields/_add_form_area', 'online_stage/_leave_dialog'] as $dialog) {
             self::assertMatchesRegularExpression(
                 '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
                 (string) file_get_contents(self::ROOT . "/templates/{$dialog}.html.twig"),

@@ -44,8 +44,8 @@ final class AddFormMyFieldsTest extends WebTestCase
     private const string PARTNER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_01;
 
-    /** Nothing of these may be in the form of a player without fields */
-    private const array MARKUP = ['my-fields-block', 'add-form-my-fields', 'my_fields[', 'data-custom-field', 'data-toggle-target="myFields"', 'My fields'];
+    /** Nothing of these may be in the form of a player without fields (the block's title - the empty window has it in its head) */
+    private const array MARKUP = ['my-fields-block', 'add-form-my-fields', 'my_fields[', 'data-custom-field', 'data-toggle-target="myFields"', 'My fields</p>'];
 
     protected function tearDown(): void
     {
@@ -94,7 +94,7 @@ final class AddFormMyFieldsTest extends WebTestCase
 
     private static function withoutOwnFieldsArea(string $html): string
     {
-        $without = preg_replace('#<style>\s*\.own-fields-area.*?</dialog>\s*</div>\n#s', '', $html, count: $count);
+        $without = preg_replace('#<div class="own-fields-area".*?</dialog>\s*</div>\n#s', '', $html, count: $count);
         self::assertSame(1, $count);
 
         return (string) $without;

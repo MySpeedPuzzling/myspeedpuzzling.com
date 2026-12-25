@@ -14855,7 +14855,6 @@ my_fields:
         not_saved: "Tu resultado está guardado. Tus propios campos no se pudieron guardar; puedes rellenarlos en el resultado."
         invite: "Añadir tu propio campo"
         invite_note: "una nota, una valoración, etiquetas: solo tú lo ves"
-        dialog_label: "Tus propios campos"
         dialog_loading: "Cargando…"
         dialog_unavailable: "No se pudo abrir aquí."
         dialog_done: "Listo"

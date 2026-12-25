@@ -810,8 +810,8 @@ comparison:
         wins: "Wins"
         solved: "Solved"
         gap: "Gap"
-        gap_value: "+%percent% %"
-        gap_zero: "0 %"
+        gap_value: "+%percent%%"
+        gap_zero: "0%"
         legend: "Wins – the fastest of the line-up on a puzzle. Gap – how far behind the fastest each one typically is (median)."
         ties: "1 puzzle had a shared fastest time - nobody won it.|%count% puzzles had a shared fastest time - nobody won them."
     summary:
@@ -11075,7 +11075,7 @@ collection_tools:
         count: "1 label|%formatted% labels"
         count_range: "Labels %from%–%to% of %total%"
         empty: "No puzzles to print labels for."
-        hint: "Pick the size of your sticker sheet, then Print. In the print window choose A4, scale 100 % (\"Actual size\", not \"Fit to page\") and no headers or footers. Try one sheet on plain paper first and hold it against your labels."
+        hint: "Pick the size of your sticker sheet, then Print. In the print window choose A4, scale 100% (\"Actual size\", not \"Fit to page\") and no headers or footers. Try one sheet on plain paper first and hold it against your labels."
         large: "Large 99 × 68 mm (8 per sheet)"
         pages: "Pages of labels"
         pieces: "1 piece|%count% pieces"
@@ -13972,7 +13972,7 @@ insights:
             title: "Does a break slow you down?"
             text: "{0}Your pace after breaks, on each weekday and by the time of day.|{1}Your pace after breaks, on each weekday and by the time of day - 1 of your results came after a break of two weeks or more.|]1,Inf[Your pace after breaks, on each weekday and by the time of day - %count% of your results came after a break of two weeks or more."
         note_logged: "The time of day is when you logged a result on the day you solved it."
-        note_baseline: "0 % is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. + means faster than your usual there, − slower."
+        note_baseline: "0% is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. + means faster than your usual there, − slower."
         note_no_zone: "Set your time zone to see your pace by the time of day."
         set_zone: "Set your time zone"
     break:
@@ -19962,11 +19962,11 @@ league:
                         last: "the last number again"
             percent_of_best:
                 name: "% of the best time"
-                help: "Each week a team scores its time compared with the week's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."
+                help: "Each week a team scores its time compared with the week's fastest team on the same puzzle: the fastest gets 100%, a team twice as slow 50%. An unfinished puzzle or a missed week scores 0%. The table shows the average - the highest wins."
                 explain: "Percent of the week's best time; highest average wins"
             percent_of_median:
                 name: "% of the middle time"
-                help: "Each week a team scores the week's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."
+                help: "Each week a team scores the week's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100%. An unfinished puzzle or a missed week scores 0%. The table shows the average - the highest wins."
                 explain: "Percent of the week's middle time; highest average wins"
         count:
             best_n:
@@ -20610,7 +20610,7 @@ league_manage:
         intro: "Tick the nights to add. “Choose for me” puts a night into the week its date falls in - or, when it has the puzzle of an earlier week, into that week as a make-up."
         week: "Week"
         week_automatic: "Choose for me"
-        automatic_help: "Check the result on the Weeks page and move a night there if needed."
+        automatic_help: "Afterwards, check the result on the Weeks page and move a night there if needed."
         save: "Add the ticked nights"
         none: "Every night of this event of the league's kind is in the league already."
         nothing_ticked: "Tick at least one night."
@@ -25791,10 +25791,10 @@ league_round:
                         participationPoints: "Points for every round played"
                     explain_participation_last: "Points by place: %table%; every later place %last%, plus %points% for every round played; highest total wins"
                 percent_of_best:
-                    help: "Each round a team scores its time compared with the round's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed round scores 0 %. The table shows the average - the highest wins."
+                    help: "Each round a team scores its time compared with the round's fastest team on the same puzzle: the fastest gets 100%, a team twice as slow 50%. An unfinished puzzle or a missed round scores 0%. The table shows the average - the highest wins."
                     explain: "Percent of the round's best time; highest average wins"
                 percent_of_median:
-                    help: "Each round a team scores the round's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100 %. An unfinished puzzle or a missed round scores 0 %. The table shows the average - the highest wins."
+                    help: "Each round a team scores the round's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100%. An unfinished puzzle or a missed round scores 0%. The table shows the average - the highest wins."
                     explain: "Percent of the round's middle time; highest average wins"
             count:
                 best_n:
@@ -25987,7 +25987,7 @@ league_round:
         add_nights:
             intro: "Tick the nights to add. “Choose for me” puts a night into the round its date falls in - or, when it has the puzzle of an earlier round, into that round as a make-up."
             week: "Round"
-            automatic_help: "Check the result on the Rounds page and move a night there if needed."
+            automatic_help: "Afterwards, check the result on the Rounds page and move a night there if needed."
             week_new: "A new round of its own"
             placed_new_week: "Starts a new round: %week%, from %day%."
             placed_make_up: "A make-up for %week% - it has that round's puzzle."

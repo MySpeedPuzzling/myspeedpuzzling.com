@@ -360,8 +360,8 @@ loading_place:
     label: "Classement"
     top3: "Top 3"
     top10: "Top 10"
-    top10_percent: "Top 10 %"
-    top25_percent: "Top 25 %"
+    top10_percent: "Top 10 %"
+    top25_percent: "Top 25 %"
     bottom_half: "Moitié inférieure"
     solo_only: "Le rang au classement de chaque puzzle – résultats solo uniquement"
 "sorting":
@@ -794,8 +794,8 @@ loading_place:
     "wins": "Victoires"
     "solved": "Résolus"
     "gap": "Écart"
-    "gap_value": "+%percent% %"
-    "gap_zero": "0 %"
+    "gap_value": "+%percent% %"
+    "gap_zero": "0 %"
     "legend": "Victoires – le plus rapide de la sélection sur un puzzle. Écart – de combien chacun est en général derrière le plus rapide (médiane)."
     "ties": "1 puzzle avec un meilleur temps partagé : personne ne le gagne.|%count% puzzles avec un meilleur temps partagé : personne ne les gagne."
   "summary":
@@ -5032,12 +5032,12 @@ puzzle_intelligence:
         confidence_players: "%players% joueurs"
         tier_bottom: "%percent% du bas"
         tier_meaning:
-            veryeasy: "Plus de 25 % plus facile"
-            easy: "10–25 % plus facile"
+            veryeasy: "Plus de 25 % plus facile"
+            easy: "10–25 % plus facile"
             average: "À peu près comme d'habitude"
-            challenging: "10–25 % plus difficile"
-            hard: "25–45 % plus difficile"
-            veryhard: "Plus de 45 % plus difficile"
+            challenging: "10–25 % plus difficile"
+            hard: "25–45 % plus difficile"
+            veryhard: "Plus de 45 % plus difficile"
         overview_difficulty_desc: "Quelle est la difficulté de chaque puzzle ? Nous comparons votre temps à votre moyenne personnelle pour le savoir."
         overview_skill_desc: "Quel est votre niveau ? Nous vous classons par rapport aux autres joueurs sur chaque puzzle, pondéré par la difficulté et la récence."
         overview_elo_desc: "Score compétitif basé sur un portefeuille. Vos meilleurs résultats des 24 derniers mois, pondérés par la difficulté avec décroissance temporelle."
@@ -7408,9 +7408,9 @@ edition:
     "meta_title": "Programme de parrainage"
     "title": "Programme de parrainage"
     "not_enrolled_title": "Vous n'êtes pas encore inscrit"
-    "not_enrolled_description": "Le Programme de parrainage permet aux membres de la communauté de gagner 10 % des revenus d'abonnement des personnes qu'ils parrainent. Contactez-nous pour rejoindre !"
+    "not_enrolled_description": "Le Programme de parrainage permet aux membres de la communauté de gagner 10 % des revenus d'abonnement des personnes qu'ils parrainent. Contactez-nous pour rejoindre !"
     "join_title": "Rejoignez le Programme de parrainage"
-    "join_description": "Partagez votre lien avec vos amis et votre communauté. Quand ils s'abonnent, vous gagnez 10 % de leur abonnement — tant qu'ils restent membres."
+    "join_description": "Partagez votre lien avec vos amis et votre communauté. Quand ils s'abonnent, vous gagnez 10 % de leur abonnement — tant qu'ils restent membres."
     "join_button": "Rejoindre le programme"
     "members_only": "Le Programme de parrainage est réservé aux membres."
     "become_member": "Devenir membre"
@@ -7429,7 +7429,7 @@ edition:
     "how_it_works_title": "Comment ça marche"
     "how_it_works_step1": "Partagez votre lien ou code de parrainage avec votre communauté"
     "how_it_works_step2": "Quand quelqu'un s'abonne via votre lien ou code, il devient votre soutien"
-    "how_it_works_step3": "Vous gagnez 10 % de chacun de ses paiements d'abonnement, où qu'il se soit abonné, tant qu'il reste abonné"
+    "how_it_works_step3": "Vous gagnez 10 % de chacun de ses paiements d'abonnement, où qu'il se soit abonné, tant qu'il reste abonné"
     "clicks":
       "title": "Clics sur le lien"
       "total": "%count% au total"
@@ -10826,7 +10826,7 @@ collection_tools:
         count: "%formatted% étiquette|%formatted% étiquettes"
         count_range: "Étiquettes %from%–%to% sur %total%"
         empty: "Aucun puzzle pour lequel imprimer des étiquettes."
-        hint: "Choisissez la taille de votre planche d'étiquettes, puis Imprimer. Dans la fenêtre d'impression, choisissez A4, échelle 100 % (« Taille réelle », pas « Ajuster à la page ») et sans en-têtes ni pieds de page. Essayez d'abord une planche sur du papier ordinaire et posez-la sur vos étiquettes pour vérifier."
+        hint: "Choisissez la taille de votre planche d'étiquettes, puis Imprimer. Dans la fenêtre d'impression, choisissez A4, échelle 100 % (« Taille réelle », pas « Ajuster à la page ») et sans en-têtes ni pieds de page. Essayez d'abord une planche sur du papier ordinaire et posez-la sur vos étiquettes pour vérifier."
         large: "Grandes 99 × 68 mm (8 par planche)"
         pages: "Pages d'étiquettes"
         pieces: "%count% pièce|%count% pièces"
@@ -13513,7 +13513,7 @@ insights:
             text: "%puzzle% : %versus%."
         surprises:
             kicker: "Surprises"
-            text: "[0,1]<b>%count% puzzle</b> s'est passé plus de 10 % mieux que prévu pour vous.|]1,Inf[<b>%count% puzzles</b> se sont passés plus de 10 % mieux que prévu pour vous."
+            text: "[0,1]<b>%count% puzzle</b> s'est passé plus de 10 % mieux que prévu pour vous.|]1,Inf[<b>%count% puzzles</b> se sont passés plus de 10 % mieux que prévu pour vous."
             locked: "{0}Les surprises se comptent dès que vous avez des résultats avec prédiction. Les membres voient lesquelles.|{1}1 surprise sur cette période. Les membres voient laquelle.|]1,Inf[%count% surprises sur cette période. Les membres voient lesquelles."
     tiles:
         not_enough: "Pas encore assez de résultats"
@@ -13596,7 +13596,7 @@ insights:
         drill:
             title: "[0,1]%segment% : %count% résultat, le plus rapide face à votre rythme habituel d'abord|]1,Inf[%segment% : %count% résultats, les plus rapides face à votre rythme habituel d'abord"
             more: "[0,1]et %count% autre|]1,Inf[et %count% autres"
-        note: "0 correspond à votre propre rythme habituel, pas à celui des autres puzzleurs. Chaque temps est d'abord comparé au temps solo médian du puzzle (cela retire sa difficulté), puis au milieu de vos propres premiers essais d'environ 2 mois et demi avant et après, ce qui retire aussi vos progrès ; une répétition est comparée à ce que vous gagnez d'habitude en répétant. La barre est la plage probable : une barre courte veut dire que nous sommes sûrs, une longue pas encore. Les lignes de moins de 5 résultats sont omises, et une ligne ne devient point fort ou point faible que lorsque toute sa plage dépasse ±1,5 % et repose sur 10 résultats."
+        note: "0 correspond à votre propre rythme habituel, pas à celui des autres puzzleurs. Chaque temps est d'abord comparé au temps solo médian du puzzle (cela retire sa difficulté), puis au milieu de vos propres premiers essais d'environ 2 mois et demi avant et après, ce qui retire aussi vos progrès ; une répétition est comparée à ce que vous gagnez d'habitude en répétant. La barre est la plage probable : une barre courte veut dire que nous sommes sûrs, une longue pas encore. Les lignes de moins de 5 résultats sont omises, et une ligne ne devient point fort ou point faible que lorsque toute sa plage dépasse ±1,5 % et repose sur 10 résultats."
     skill_group:
         brand: "Marque"
         pieces: "Nombre de pièces"
@@ -13641,14 +13641,14 @@ insights:
         predictions_off: "Les prédictions de temps sont désactivées dans vos réglages, il n'y a donc pas de temps prévus ici."
         not_sure_yet: "Les temps prévus s'affichent dès que vos résultats de cette sélection ont des prédictions enregistrées."
         takeaway:
-            better: "[0,1]Par rapport à ce que nous attendons de vous, <b>%count%</b> résultat s'est passé plus de 10 % mieux.|]1,Inf[Par rapport à ce que nous attendons de vous, <b>%count%</b> résultats se sont passés plus de 10 % mieux."
-            worse: "[0,1]<b>%count%</b> s'est passé plus de 10 % plus lentement.|]1,Inf[<b>%count%</b> se sont passés plus de 10 % plus lentement."
-            within: "[0,1]%count% est resté à moins de 10 %.|]1,Inf[%count% sont restés à moins de 10 %."
+            better: "[0,1]Par rapport à ce que nous attendons de vous, <b>%count%</b> résultat s'est passé plus de 10 % mieux.|]1,Inf[Par rapport à ce que nous attendons de vous, <b>%count%</b> résultats se sont passés plus de 10 % mieux."
+            worse: "[0,1]<b>%count%</b> s'est passé plus de 10 % plus lentement.|]1,Inf[<b>%count%</b> se sont passés plus de 10 % plus lentement."
+            within: "[0,1]%count% est resté à moins de 10 %.|]1,Inf[%count% sont restés à moins de 10 %."
         chart_label: "Votre temps face au temps prévu pour vous"
         legend:
-            better: "Plus de 10 % plus rapide"
-            within: "À moins de 10 %"
-            worse: "Plus de 10 % plus lent"
+            better: "Plus de 10 % plus rapide"
+            within: "À moins de 10 %"
+            worse: "Plus de 10 % plus lent"
         list:
             better: "Plus rapide que prévu"
             worse: "Plus lent que prévu"
@@ -13658,7 +13658,7 @@ insights:
         accuracy:
             not_sure_yet: "La fréquence à laquelle vous tombez dans votre fourchette probable s'affichera dès que %count% de vos résultats auront une prédiction calibrée."
             hits: "Dans votre fourchette probable : %hits% sur %count% (%percent% %) - la fourchette promet la moitié."
-            hits80: "Dans la fourchette à 80 % : %hits% sur %count% (%percent% %) - elle en promet 4 sur 5."
+            hits80: "Dans la fourchette à 80 % : %hits% sur %count% (%percent% %) - elle en promet 4 sur 5."
         lock:
             title: "{0}Vos surprises|{1}1 puzzle s'est passé mieux que prévu|]1,Inf[%count% puzzles se sont passés mieux que prévu"
             text: "Chaque résultat face à ce qui était prévu pour vous, et les puzzles qui se sont passés beaucoup mieux ou plus lentement."
@@ -13667,7 +13667,7 @@ insights:
         title: "Vous face à la médiane"
         not_sure_yet: "Ce graphique s'affiche dès que vous avez 5 résultats avec une médiane du puzzle dans cette sélection."
         takeaway: "Vous êtes d'habitude %versus%, et plus lent que la médiane sur <b>%slower% sur %count%</b> résultats."
-        outliers: "{0}Aucun ne s'écarte de plus de 30 % de votre rythme habituel.|{1}1 résultat s'écarte de plus de 30 % de votre rythme habituel.|]1,Inf[%count% résultats s'écartent de plus de 30 % de votre rythme habituel."
+        outliers: "{0}Aucun ne s'écarte de plus de 30 % de votre rythme habituel.|{1}1 résultat s'écarte de plus de 30 % de votre rythme habituel.|]1,Inf[%count% résultats s'écartent de plus de 30 % de votre rythme habituel."
         chart_label: "Vos résultats selon leur écart, plus rapide ou plus lent, avec la médiane de chaque puzzle"
         legend:
             faster: "Plus rapide que la médiane"
@@ -13682,7 +13682,7 @@ insights:
         question: "Où suis-je proche d'une meilleure place ?"
         title: "Tout près dans les classements"
         none: "Rien de tout près dans cette sélection."
-        takeaway: "{0}Aucun de vos puzzles n'est à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%.|{1}Sur <b>1</b> puzzle, vous êtes à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%.|]1,Inf[Sur <b>%count%</b> puzzles, vous êtes à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%."
+        takeaway: "{0}Aucun de vos puzzles n'est à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%.|{1}Sur <b>1</b> puzzle, vous êtes à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%.|]1,Inf[Sur <b>%count%</b> puzzles, vous êtes à moins de 3 % de votre temps de la prochaine place repère. Le plus proche : %gap% pour %target% sur %puzzle%."
         top: "le top %rank%"
         first_place: "la première place"
         totals:
@@ -13724,7 +13724,7 @@ insights:
             title: "Une pause vous ralentit-elle ?"
             text: "{0}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée.|{1}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - 1 de vos résultats est venu après une pause de deux semaines ou plus.|]1,Inf[Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - %count% de vos résultats sont venus après une pause de deux semaines ou plus."
         note_logged: "Le moment de la journée est celui où vous avez enregistré un résultat le jour même où vous l'avez fait."
-        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. + veut dire plus rapide que d'habitude, − plus lent."
+        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. + veut dire plus rapide que d'habitude, − plus lent."
         note_no_zone: "Réglez votre fuseau horaire pour voir votre rythme selon le moment de la journée."
         set_zone: "Régler le fuseau horaire"
     break:
@@ -13858,8 +13858,8 @@ insights:
             defend: "Défendre"
         strips:
             title: "Votre rating, entrée par entrée"
-            first_attempt: "Premiers essais · 75 %"
-            best_time: "Meilleurs temps · 25 %"
+            first_attempt: "Premiers essais · 75 %"
+            best_time: "Meilleurs temps · 25 %"
             count: "{0}Aucune entrée|{1}1 entrée · les %cap% meilleures comptent|]1,Inf[%count% entrées · les %cap% meilleures comptent"
             none: "Pas encore d'entrées"
             points: "%points% points · #%position%"
@@ -13931,8 +13931,8 @@ insights:
         lock:
             title: "{0}Puzzles faits il y a 12+ mois que vous battriez maintenant|{1}1 ancien puzzle que vous battriez probablement maintenant|]1,Inf[%count% anciens puzzles que vous battriez probablement maintenant"
             text: "Des puzzles faits quand vous étiez plus lent, triés selon le temps que vous gagneriez probablement."
-        none: "Aucun des puzzles que vous avez faits pour la dernière fois il y a %months% mois ou plus n'irait probablement au moins 5 % plus vite maintenant."
-        takeaway: "{0}Aucun des puzzles que vous avez faits pour la dernière fois il y a un an ou plus n'irait probablement au moins 5 % plus vite maintenant.|{1}<b>1</b> puzzle fait pour la dernière fois il y a un an ou plus irait probablement au moins 5 % plus vite maintenant. Sur votre étagère : <b>%shelf%</b>.|]1,Inf[<b>%count%</b> puzzles faits pour la dernière fois il y a un an ou plus iraient probablement au moins 5 % plus vite maintenant. Sur votre étagère : <b>%shelf%</b>."
+        none: "Aucun des puzzles que vous avez faits pour la dernière fois il y a %months% mois ou plus n'irait probablement au moins 5 % plus vite maintenant."
+        takeaway: "{0}Aucun des puzzles que vous avez faits pour la dernière fois il y a un an ou plus n'irait probablement au moins 5 % plus vite maintenant.|{1}<b>1</b> puzzle fait pour la dernière fois il y a un an ou plus irait probablement au moins 5 % plus vite maintenant. Sur votre étagère : <b>%shelf%</b>.|]1,Inf[<b>%count%</b> puzzles faits pour la dernière fois il y a un an ou plus iraient probablement au moins 5 % plus vite maintenant. Sur votre étagère : <b>%shelf%</b>."
         chart_label: "Puzzles faits pour la dernière fois il y a un an ou plus : mois depuis la dernière fois contre le gain de temps probable"
         legend:
             shelf: "Sur votre étagère"
@@ -14015,7 +14015,7 @@ insights:
         takeaway:
             curve: "Votre rythme en %pieces% pièces est passé de %first% à %now% en %count% premiers essais : %change%."
             typical: "Le puzzleur typique est environ %percent% % plus rapide après autant de premiers essais."
-            plateau: "Il reste dans une marge de 2 % depuis le %date% (%count% premiers essais)."
+            plateau: "Il reste dans une marge de 2 % depuis le %date% (%count% premiers essais)."
             average_puzzle: "Sur un puzzle de difficulté moyenne, il est passé de %first% à %now% : %change%."
         change:
             faster: "%percent% % plus rapide"
@@ -14035,8 +14035,8 @@ insights:
             solved_in: "fait en %time%"
             pace: "rythme %before% → %after%"
             secret: "Un puzzle encore secret"
-            none: "Aucun puzzle n'a encore amélioré votre rythme de plus de 3 % d'un coup."
-            note: "Bonds de plus de 3 % d'un coup : %count% sur %steps% changements de rythme."
+            none: "Aucun puzzle n'a encore amélioré votre rythme de plus de 3 % d'un coup."
+            note: "Bonds de plus de 3 % d'un coup : %count% sur %steps% changements de rythme."
         rating:
             title: "Votre MSP Rating dans le temps"
             none: "Votre rating dans le temps commence avec votre premier jour avec un MSP Rating (500 pièces)."
@@ -19705,11 +19705,11 @@ league:
                         last: "encore le dernier nombre"
             percent_of_best:
                 name: "% du meilleur temps"
-                help: "Chaque semaine, le temps d'une équipe est comparé à l'équipe la plus rapide de la semaine sur le même puzzle : la plus rapide obtient 100 %, une équipe deux fois plus lente 50 %. Un puzzle non terminé ou une semaine manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                help: "Chaque semaine, le temps d'une équipe est comparé à l'équipe la plus rapide de la semaine sur le même puzzle : la plus rapide obtient 100 %, une équipe deux fois plus lente 50 %. Un puzzle non terminé ou une semaine manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
                 explain: "Pourcentage du meilleur temps de la semaine ; la moyenne la plus élevée gagne"
             percent_of_median:
                 name: "% du temps médian"
-                help: "Chaque semaine, le temps médian de la semaine (la moitié des équipes a été plus rapide, l'autre plus lente) est comparé au temps de l'équipe : plus rapide que le médian, c'est plus de 100 %. Un puzzle non terminé ou une semaine manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                help: "Chaque semaine, le temps médian de la semaine (la moitié des équipes a été plus rapide, l'autre plus lente) est comparé au temps de l'équipe : plus rapide que le médian, c'est plus de 100 %. Un puzzle non terminé ou une semaine manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
                 explain: "Pourcentage du temps médian de la semaine ; la moyenne la plus élevée gagne"
         count:
             best_n:
@@ -20353,7 +20353,7 @@ league_manage:
         intro: "Cochez les soirées à ajouter. « Choisir pour moi » place une soirée dans la semaine de sa date ou, si elle a le puzzle d'une semaine précédente, dans cette semaine comme rattrapage."
         week: "Semaine"
         week_automatic: "Choisir pour moi"
-        automatic_help: "Vérifiez le résultat sur la page Semaines et déplacez-y une soirée si besoin."
+        automatic_help: "Vérifiez ensuite le résultat sur la page Semaines et déplacez-y une soirée si besoin."
         save: "Ajouter les soirées cochées"
         none: "Toutes les soirées adaptées de cet événement sont déjà dans la ligue."
         nothing_ticked: "Cochez au moins une soirée."
@@ -25526,10 +25526,10 @@ league_round:
                         participationPoints: "Points par journée jouée"
                     explain_participation_last: "Points par place : %table% ; chaque place suivante %last%, plus %points% par journée jouée ; le total le plus élevé gagne"
                 percent_of_best:
-                    help: "À chaque journée, le temps d'une équipe est comparé à l'équipe la plus rapide de la journée sur le même puzzle : la plus rapide obtient 100 %, une équipe deux fois plus lente 50 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                    help: "À chaque journée, le temps d'une équipe est comparé à l'équipe la plus rapide de la journée sur le même puzzle : la plus rapide obtient 100 %, une équipe deux fois plus lente 50 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
                     explain: "Pourcentage du meilleur temps de la journée ; la moyenne la plus élevée gagne"
                 percent_of_median:
-                    help: "À chaque journée, le temps médian de la journée (la moitié des équipes a été plus rapide, l'autre plus lente) est comparé au temps de l'équipe : plus rapide que le médian, c'est plus de 100 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                    help: "À chaque journée, le temps médian de la journée (la moitié des équipes a été plus rapide, l'autre plus lente) est comparé au temps de l'équipe : plus rapide que le médian, c'est plus de 100 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
                     explain: "Pourcentage du temps médian de la journée ; la moyenne la plus élevée gagne"
             count:
                 best_n:
@@ -25722,7 +25722,7 @@ league_round:
         add_nights:
             intro: "Cochez les soirées à ajouter. « Choisir pour moi » place une soirée dans la journée où tombe sa date ou, si elle a le puzzle d'une journée précédente, dans cette journée comme rattrapage."
             week: "Journée"
-            automatic_help: "Vérifiez le résultat sur la page Journées et déplacez-y une soirée si besoin."
+            automatic_help: "Vérifiez ensuite le résultat sur la page Journées et déplacez-y une soirée si besoin."
             week_new: "Une nouvelle journée à part"
             placed_new_week: "Commence une nouvelle journée : %week%, à partir du %day%."
             placed_make_up: "Rattrapage de %week% - elle a le puzzle de cette journée."

@@ -163,19 +163,29 @@
     <section class="mng-form-section">
         {{ include('organizer/_section_head.html.twig', {title: 'event_manage.round_form.rare'|trans}, with_context: false) }}
         <div class="mng-card mng-form-card mng-form-card--folds" id="round-rare">
-            {% set delays_refused = not form.revealDelayMinutes.vars.valid or not form.stopwatchRevealDelayMinutes.vars.valid %}
-            <details class="mng-more"{{ delays_refused ? ' open' }} data-round-secret>
-                <summary>{{ 'event_manage.round_form.secret'|trans }}<span class="mng-more-now">{{ 'event_manage.round_form.secret_now'|trans({'%count%': form.revealDelayMinutes.vars.data ?? 0}) }}</span></summary>
-                <div class="mng-form-card">
-                    {# The round's puzzles page and the stopwatch page link here #}
-                    <div id="reveal-delay">{{ form_row(form.revealDelayMinutes) }}</div>
-                    <div id="stopwatch-reveal-delay">{{ form_row(form.stopwatchRevealDelayMinutes) }}</div>
-                </div>
-            </details>
-            <details class="mng-more"{{ form.resultsLink.vars.valid ? '' : ' open' }}>
-                <summary>{{ 'event_manage.round_form.elsewhere'|trans }}<span class="mng-more-now">{{ form.resultsLink.vars.value ?: 'event_manage.round_form.elsewhere_none'|trans }}</span></summary>
-                <div class="mng-form-card">{{ form_row(form.resultsLink) }}</div>
-            </details>
+            {% embed '_fold.html.twig' with {fold: {
+                title: 'event_manage.round_form.secret'|trans,
+                note: 'event_manage.round_form.secret_now'|trans({'%count%': form.revealDelayMinutes.vars.data ?? 0}),
+                wide: true,
+                open: not form.revealDelayMinutes.vars.valid or not form.stopwatchRevealDelayMinutes.vars.valid,
+                attr: {'data-round-secret': ''},
+            }} %}
+                {% block body %}
+                    <div class="mng-form-card">
+                        {# The round's puzzles page and the stopwatch page link here #}
+                        <div id="reveal-delay">{{ form_row(form.revealDelayMinutes) }}</div>
+                        <div id="stopwatch-reveal-delay">{{ form_row(form.stopwatchRevealDelayMinutes) }}</div>
+                    </div>
+                {% endblock %}
+            {% endembed %}
+            {% embed '_fold.html.twig' with {fold: {
+                title: 'event_manage.round_form.elsewhere'|trans,
+                note: form.resultsLink.vars.value ?: 'event_manage.round_form.elsewhere_none'|trans,
+                wide: true,
+                open: not form.resultsLink.vars.valid,
+            }} %}
+                {% block body %}<div class="mng-form-card">{{ form_row(form.resultsLink) }}</div>{% endblock %}
+            {% endembed %}
         </div>
     </section>
 

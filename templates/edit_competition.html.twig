@@ -152,22 +152,7 @@
 
         {# Rarely touched: the page's address and the short name #}
         <section class="mng-form-section">
-            <details class="mng-card mng-card--fold mng-more" id="event-address"{{ landing == 'event-address' ? ' open' }}>
-                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
-                <div class="mng-form-card">
-                    <div>
-                        {{ form_label(form.slug) }}
-                        {% if slug_prefix is not null %}
-                            {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
-                            <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
-                        {% endif %}
-                        {{ form_widget(form.slug) }}
-                        {{ form_help(form.slug) }}
-                        {{ form_errors(form.slug) }}
-                    </div>
-                    {{ form_row(form.shortcut) }}
-                </div>
-            </details>
+            {{ include('organizer/_address_fold.html.twig', {id: 'event-address', slug: form.slug, short: form.shortcut, slug_prefix: slug_prefix}, with_context: false) }}
         </section>
 
         {% do form.isRecurring.setRendered %}

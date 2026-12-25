@@ -210,7 +210,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
 - `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top.
 - `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
-  another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
+  another, `mng-fields` = side by side); `_address_fold.html.twig` = its last card, the page's address and the short name (`_fold.html.twig` as a card, `mng-form-fold`; what is set
+  now stands in the line while it is closed); a fold with fields opens by itself when one of them was refused, also when the page lands
+  at another card; it has no button of its own, the form's Save is the only one; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.
 
 ## A series, an organization, Manage events

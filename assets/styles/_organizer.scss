@@ -3646,7 +3646,7 @@ html:has(.has-bar) {
             }
         }
 
-        > .mng-card:only-child {
+        > :is(.mng-card, .fold):only-child {
             grid-column: 2;
         }
     }
@@ -3888,21 +3888,43 @@ html:has(.has-bar) {
     max-width: 10rem;
 }
 
-// Several "More options" in one card
+// Fields that fold (_fold.html.twig): the words are those of the form
+.mng-form-card .fold-body,
+.mng-form-fold > .fold-body {
+    color: inherit;
+}
+
+// What is set now is said while it is closed: open, the field says it (and a refused answer is none)
+.mng-form-card .fold[open] > .fold-line .fold-note,
+.mng-form-fold[open] > .fold-line .fold-note {
+    display: none;
+}
+
+// Several of them in one card
 .mng-form-card--folds {
     gap: 0;
-    padding-top: .5rem;
-    padding-bottom: .5rem;
+    padding-top: .25rem;
+    padding-bottom: .25rem;
 
-    > .mng-more {
-        padding: .25rem 0;
+    > .fold:last-child {
+        border-bottom: 0;
+    }
+}
 
-        + .mng-more {
-            border-top: 1px solid $mng-line;
+// A whole card of them, as far in as the cards above
+.mng-form-fold {
+    > .fold-body {
+        padding-top: .5rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        > .fold-line,
+        > .fold-body {
+            padding-inline: 1.25rem;
         }
 
-        > .mng-form-card {
-            padding: .5rem 0 1rem;
+        > .fold-body {
+            padding-bottom: 1.25rem;
         }
     }
 }

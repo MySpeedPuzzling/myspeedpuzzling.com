@@ -17,11 +17,10 @@ final class FoldGuardTest extends TestCase
     public const string OTHER_PAGES = '#^(
         (admin|analytics_studio|compete|competition_toolkit|event_manage|event_wizard
         |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
-        |online_moderation|online_rounds|online_venue|organization|organizer|participants_sheet|restructure
+        |online_moderation|online_rounds|online_venue|organizer|participants_sheet|restructure
         |seating|unofficial_results)/
         |events/_(manage_items|organized_group|organized_menu)\.html\.twig$
-        |(edit_competition|edit_competition_series|manage_competition_series|manage_page_sections|manage_round_stopwatch
-        |registrations_by_round)\.html\.twig$
+        |(manage_competition_series|manage_page_sections|manage_round_stopwatch|registrations_by_round)\.html\.twig$
     )#x';
 
     private const string MENU = 'a menu or a panel behind its own button';

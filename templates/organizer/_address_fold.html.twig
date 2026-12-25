@@ -1,0 +1,30 @@
+{#
+    The last card of a long form (event, series, organization): the page's address and the short name, rarely touched. Closed it
+    says the address there is now; it opens by itself while one of its fields was refused - wherever the page lands.
+    Variables: id (its anchor, the card of `form_landing()`), slug and short (the fields' views), slug_prefix (null|string)
+#}
+{% embed '_fold.html.twig' with {fold: {
+    id: id,
+    title: 'event_manage.details.address'|trans,
+    note: slug.vars.value,
+    note_attr: {'data-slug-now': ''},
+    card: true,
+    class: 'mng-form-fold',
+    open: not slug.vars.valid or not short.vars.valid,
+}} %}
+    {% block body %}
+        <div class="mng-form-card">
+            <div>
+                {{ form_label(slug) }}
+                {% if slug_prefix|default(null) is not null %}
+                    {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
+                    <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
+                {% endif %}
+                {{ form_widget(slug) }}
+                {{ form_help(slug) }}
+                {{ form_errors(slug) }}
+            </div>
+            {{ form_row(short) }}
+        </div>
+    {% endblock %}
+{% endembed %}

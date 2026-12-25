@@ -122,7 +122,8 @@ anybody: no extra click, nothing that blocks**.
 
 - **"Scan barcode" on a row** (signed-in players, every filter): rows with "EAN missing" and no EAN suggestion waiting
   get a button `#improvement-scan-<puzzleId>` above "Suggest a change". One
-  scanner modal for the page (the add form's: `barcode_scanner_controller.js`, full screen and the shell's own scanner
+  scanner modal for the page (`_barcode_scanner_window.html.twig`, shared with the add form:
+  `barcode_scanner_controller.js`, full screen and the shell's own scanner
   in the apps - `data-native-scanner-sheet`), driven by `improvement_scan_controller.js`: the row's button opens it for
   that puzzle (its name under the title), the first code read closes it and is posted (stateless CSRF
   `LinkScannedBarcodeController::CSRF_TOKEN_ID`) to `link_scanned_barcode` (`POST /{locale}/puzzle/{id}/scanned-barcode`,

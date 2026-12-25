@@ -404,7 +404,11 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     right: 8px;
     z-index: 40;
     display: flex;
-    gap: 6px;
+    gap: 10px; // with 34 px buttons 44 px for a finger, 48 on Android
+
+    :where(html.platform-android) & {
+        gap: 14px;
+    }
 
     .btn {
         width: 34px;
@@ -425,7 +429,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-scanner-idle {
     display: none;
     min-height: 50px;
-    padding-right: 130px; // room for the three floating buttons
+    padding-right: 152px; // room for the three floating buttons
     cursor: pointer;
 }
 

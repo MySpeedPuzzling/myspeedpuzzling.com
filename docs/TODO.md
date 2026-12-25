@@ -3030,6 +3030,8 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 - [x] Global search scanner layout on iPhone (Jan, 2026-10-19 screenshot): the video is narrower than the box and
       centred while the guide corners sit at the box's edges - make the video fill the width (`object-fit: cover` on
       a full-width video, as in multiscan) so picture, guide and decoded band line up.
+- [ ] Real-device check, iPhone and Android: light and zoom over the camera picture and the round buttons of "Scan many
+      boxes", each hit with a thumb (the test camera has neither light nor zoom).
 - [x] The scanner HUD's zoom − / + buttons are not round on iPhone (`_barcode_scanner_hud.html.twig`) - 32×32 now. Every scanner shares `_barcode_scanner_viewfinder.html.twig` (multiscan `compact`), global search with `data-live-ignore` (2026-10-19).
 - [ ] Labels without a quiet zone: Anatolian boxes (white label tight around the bars on a black box, e.g.
       `8698543136342`, `8698543135796`) barely read or not at all - zbar needs the white margin to find the start.

@@ -20,7 +20,7 @@
     {# Floating controls: over the camera while it runs, in the corner of the idle bar otherwise #}
     <div class="multiscan-scanner-controls">
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle"
+                class="btn btn-sm btn-hit btn-light rounded-circle"
                 data-action="click->multiscan#toggleTyped"
                 data-multiscan-target="typedToggle"
                 title="{{ 'multiscan.scanner.type_toggle'|trans }}"
@@ -29,7 +29,7 @@
             <i class="bi-keyboard"></i>
         </button>
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle"
+                class="btn btn-sm btn-hit btn-light rounded-circle"
                 data-barcode-scanner-target="soundButton"
                 data-action="click->barcode-scanner#toggleSound"
                 title="{{ 'multiscan.scanner.sound'|trans }}"
@@ -37,7 +37,7 @@
             <i class="bi-volume-up"></i>
         </button>
         <button type="button"
-                class="btn btn-sm btn-light rounded-circle"
+                class="btn btn-sm btn-hit btn-light rounded-circle"
                 data-barcode-scanner-target="toggleButton"
                 data-action="click->barcode-scanner#toggle"
                 title="{{ 'multiscan.scanner.camera'|trans }}"
@@ -58,8 +58,8 @@
                    autocomplete="off"
                    data-multiscan-target="eanInput"
                    data-action="keydown.enter->multiscan#submitTyped">
-            <button type="button" class="btn btn-outline-secondary" data-action="click->multiscan#submitTyped" aria-label="+">
-                <i class="bi-plus-lg"></i>
+            <button type="button" class="btn btn-outline-secondary" data-action="click->multiscan#submitTyped" aria-label="{{ 'forms.add'|trans }}">
+                <i class="bi-plus-lg" aria-hidden="true"></i>
             </button>
         </div>
     </div>

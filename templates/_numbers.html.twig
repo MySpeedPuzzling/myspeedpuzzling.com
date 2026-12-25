@@ -16,6 +16,7 @@
                 With link: {href, and any other attribute of the link} a tap anywhere on it goes there
     big         where the numbers are the point of the page (statistics, your week), not a step before a list
     bare        true inside a white card: the thin lines only, no background, corners or shadow of its own (no cards in cards)
+    by_two      two by two at every width: four numbers where one is long (a range of times) and would break in a row of four
     class       of the page around it: a margin - never a colour or a size
     attributes  {name: value}: data-testid, aria-label ...
 -#}
@@ -48,7 +49,7 @@
         {%- if item.change|default(null) %}<dd class="numbers__sub">{{ _self.change(item.change) }}</dd>{% endif -%}
     </div>
 {%- endmacro -%}
-<div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ bare|default(false) ? ' numbers--bare' }}{{ class|default('') != '' ? ' ' ~ class }}"
+<div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ bare|default(false) ? ' numbers--bare' }}{{ by_two|default(false) ? ' numbers--by-two' }}{{ class|default('') != '' ? ' ' ~ class }}"
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
     <dl class="numbers__grid numbers__grid--{{ items|length }}{{ own|default(null) ? ' has-own' }}">

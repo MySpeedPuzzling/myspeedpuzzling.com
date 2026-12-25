@@ -13,7 +13,8 @@
   card, first in the row where there is room for all (up to three others). It may lead to its place in the list below: a tap
   anywhere on it, the word is underlined under a mouse.
 - Two to four numbers. Five or more, or a number with a list of its own, is a table or another part.
-- On a phone two by two (three stay side by side), on a wide page all in one row. It follows its own width, so it also fits
+- On a phone two by two (three stay side by side), on a wide page all in one row. Four with a long one among them
+  (a range of times) stay two by two at every width: `by_two: true`. It follows its own width, so it also fits
   a side card.
 
 ## The change against another time

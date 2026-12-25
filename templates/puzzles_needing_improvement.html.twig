@@ -199,32 +199,11 @@
         </div>
 
         {% if offer_scan %}
-            {# The add form's scanner modal (_solving_time_form.html.twig): full screen in the apps, where the shell's
-               own scanner opens instead when it has one #}
-            <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="improvement-scanner-title"
-                 {{ stimulus_target('improvement-scan', 'modal') }}
-                 data-controller="barcode-scanner"{% if is_native_app() %} data-native-scanner-sheet{% endif %}>
-                <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}" role="document">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <div class="min-w-0">
-                                <h5 class="modal-title" id="improvement-scanner-title">{{ 'scan.title'|trans }}</h5>
-                                <p class="small text-muted mb-0 text-truncate" {{ stimulus_target('improvement-scan', 'puzzleName') }}></p>
-                            </div>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                        </div>
-                        <div class="modal-body p-0">
-                            {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}) }}
-                        </div>
-                        <div class="modal-footer justify-content-center d-none">
-                            <button type="button" class="btn btn-outline-secondary d-none"
-                                    data-barcode-scanner-target="toggleButton"
-                                    data-action="click->barcode-scanner#toggle">{{ 'scan.title'|trans }}</button>
-                        </div>
-                        <input type="hidden" data-barcode-scanner-target="input">
-                    </div>
-                </div>
-            </div>
+            {{ include('_barcode_scanner_window.html.twig', {
+                id: 'improvement-scanner',
+                attributes: {'data-improvement-scan-target': 'modal'},
+                puzzle_name: {'data-improvement-scan-target': 'puzzleName'},
+            }, with_context: false) }}
         </div>
         {% endif %}
     {% endif %}

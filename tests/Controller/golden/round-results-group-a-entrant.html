@@ -1278,25 +1278,25 @@
         <button type="button"
                 data-action="click->barcode-scanner#toggleTorch"
                 data-barcode-scanner-target="torchButton"
-                class="btn btn-sm btn-outline-secondary rounded-circle p-1 d-none"
+                class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1 d-none"
                 aria-pressed="false"
                 aria-label="Light"
                 title="Light">
             <i class="bi-lightbulb" aria-hidden="true"></i>
         </button>
-        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center gap-1">
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center">
             <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
             <button type="button"
                     data-action="click->barcode-scanner#zoomOut"
                     data-barcode-scanner-target="zoomOut"
-                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
                     aria-label="Zoom out">
                 <i class="bi-dash" aria-hidden="true"></i>
             </button>
             <button type="button"
                     data-action="click->barcode-scanner#zoomIn"
                     data-barcode-scanner-target="zoomIn"
-                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
                     aria-label="Zoom in">
                 <i class="bi-plus" aria-hidden="true"></i>
             </button>
@@ -1319,8 +1319,8 @@
         <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
     </div>
     <div class="d-flex flex-wrap justify-content-center gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" data-action="barcode-scanner#retryCamera">Try again</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+                <button type="button" class="btn btn-outline-primary" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
     </div>
 </div>
 

@@ -995,7 +995,17 @@ td.rank {
 .barcode-scanner-pill {
     display: flex;
     align-items: center;
-    gap: 6px;
+
+    // The buttons are 32 px, a finger has 44 (48 on Android): just far enough apart that they do not overlap
+    &,
+    > span {
+        gap: 12px;
+
+        :where(html.platform-android) & {
+            gap: 16px;
+        }
+    }
+
     padding: 4px 10px;
     border-radius: 999px;
     background: $white;

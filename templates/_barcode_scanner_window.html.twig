@@ -1,0 +1,49 @@
+{#
+    The window with the barcode reader, where the camera has no place on the page (the add form, "Puzzles needing
+    improvement"). In the apps it fills the screen (_native-flows.scss `data-native-scanner-sheet`), and a shell with a
+    scanner of its own opens that one instead. The host opens it, starts the camera by `toggleButton` and listens to
+    `barcode-scanner:scanned`; it stands inside the host controller's scope.
+    - id: of the window; its title gets `<id>-title`
+    - attributes: what the host holds on to (its Stimulus target)
+    - puzzle_name: attributes of the line under the title that names the puzzle, filled by the host
+    - type_instead: the action of "Type the number instead"; without one there is no such button
+#}
+<div {{ html_attr({
+    class: 'modal fade',
+    id: id,
+    tabindex: '-1',
+    role: 'dialog',
+    'aria-labelledby': id ~ '-title',
+    'data-controller': 'barcode-scanner',
+}, attributes, is_native_app() ? {'data-native-scanner-sheet': ''} : {}) }}>
+    {# The apps (R4-10): the whole screen, the picture at the top and the hint under it, nothing cut by the bars #}
+    <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="min-w-0">
+                    <h2 class="modal-title" id="{{ id }}-title">{{ 'scan.title'|trans }}</h2>
+                    {% if puzzle_name is defined %}
+                        <p {{ html_attr({class: 'small text-muted mb-0 text-truncate'}, puzzle_name) }}></p>
+                    {% endif %}
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body p-0">
+                {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}, with_context: false) }}
+                {% if type_instead is defined %}
+                    <div class="barcode-type-instead">
+                        <button type="button" class="btn btn-outline-secondary" data-testid="type-instead" data-action="{{ type_instead }}">
+                            <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_instead'|trans }}
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+            {# Never seen: the host starts and stops the camera with it #}
+            <div class="modal-footer d-none">
+                <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-target="toggleButton" data-action="click->barcode-scanner#toggle">{{ 'scan.title'|trans }}</button>
+            </div>
+            {# The scanner's own, never a form field: starting the camera empties it #}
+            <input type="hidden" data-barcode-scanner-target="input">
+        </div>
+    </div>
+</div>

@@ -23,7 +23,7 @@ final class MonthRecapFactsTest extends KernelTestCase
     {
         $months = [
             'en' => ['December', 'December 2026', 'DECEMBER', '1 puzzle', '8 puzzles'],
-            'cs' => ['Prosinec', 'Prosinec 2026', 'PROSINEC', '1 puzzle', '8 puzzle'],
+            'cs' => ['Prosinec', 'Prosinec 2026', 'PROSINEC', '1 puzzle', '8 puzzlí'],
             'de' => ['Dezember', 'Dezember 2026', 'DEZEMBER', '1 Puzzle', '8 Puzzles'],
             'es' => ['Diciembre', 'Diciembre de 2026', 'DICIEMBRE', '1 puzzle', '8 puzzles'],
             'fr' => ['Décembre', 'Décembre 2026', 'DÉCEMBRE', '1 puzzle', '8 puzzles'],

@@ -479,8 +479,9 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   are not: a star or the word "optional", and "* Please fill in" once above. Nothing beside a field that already has an answer.
   A hint only where people really go wrong; the error takes its place and says what to do. Rare fields fold behind "More details".
 - **The end of a form.** Phone: the main button over the whole width, Cancel as words below, Delete after a line. Computer: one row on
-  the right, Delete alone on the left. No bar that stays, except Back and Continue in "Add an event". The place of Cancel only ever leads away and changes nothing: another answer
-  that sends or saves ("I solved them alone") is a white outlined second button, under the main one or left of it.
+  the right, Delete alone on the left. No bar that stays, except Back and Continue in "Add an event". The place of Cancel only
+  ever leads away and changes nothing: another answer that sends or saves ("I solved them alone") is a white outlined second
+  button, under the main one or left of it.
 - **Filters** above a list are pills in one line, after the search (`filters/_bar.html.twig`, `docs/design-system/filters.md`): the
   ones switched on stand first, pale coral with a ×. Back brings them again, a fresh visit starts empty.
 - **Places to go on to** (a brand, a number of pieces) are a plain list in columns with thin lines (`_place_links.html.twig`): names two on

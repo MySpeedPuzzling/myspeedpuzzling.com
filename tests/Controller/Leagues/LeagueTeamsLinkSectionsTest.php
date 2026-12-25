@@ -310,7 +310,7 @@ final class LeagueTeamsLinkSectionsTest extends WebTestCase
 
             if ($weekId === LeagueFixture::week(3)) {
                 // Removed in another tab while the form was open
-                $this->database->executeStatement('UPDATE league_entrant SET removed_at = NOW() WHERE id = :id', ['id' => LeagueFixture::ENTRANT_NIGHT_OWLS]);
+                $this->database->executeStatement('UPDATE league_entrant SET removed_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => LeagueFixture::ENTRANT_NIGHT_OWLS]);
             }
 
             $page = $this->browser->request('POST', $form->getUri(), $values);

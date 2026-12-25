@@ -58,7 +58,7 @@
                 {% endfor %}
 
                 {% if sheet.truncated %}
-                    <p class="fs-sm text-warning mb-2">{{ 'borrow_request.sheet.truncated'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskToBorrowPuzzles::MAX_PUZZLES')}) }}</p>
+                    {{ include('_status_line.html.twig', {icon: 'info', text: 'borrow_request.sheet.truncated'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskToBorrowPuzzles::MAX_PUZZLES')}), class: 'mb-3'}, with_context = false) }}
                 {% endif %}
 
                 <p class="fs-sm text-muted">{{ 'borrow_request.sheet.what_happens'|trans }}</p>

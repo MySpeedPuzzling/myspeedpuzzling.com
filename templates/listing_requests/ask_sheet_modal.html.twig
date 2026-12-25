@@ -89,23 +89,24 @@
                         {% endif %}
 
                         {% if sheet.acceptsSwap(listings) and sheet.ownListings is not empty %}
-                            <details class="mb-3" data-listing-ask-sheet-target="offers">
-                                <summary class="fs-sm">{{ 'listing_request.sheet.offer_in_exchange'|trans }}</summary>
-                                <p class="fs-xs text-muted mt-1 mb-1">{{ 'listing_request.sheet.offer_hint'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_OFFERS_PER_SELLER')}) }}</p>
-                                <div style="max-height: 12rem; overflow-y: auto;">
-                                    {% for own in sheet.ownListings %}
-                                        {% embed 'form/_choice.html.twig' with {
-                                            id: 'offer-' ~ seller_id ~ '-' ~ own.sellSwapListItemId,
-                                            name: 'offers[' ~ seller_id ~ '][]',
-                                            value: own.sellSwapListItemId,
-                                            input_attributes: {'data-action': 'listing-ask-sheet#offerChanged'},
-                                            puzzle: own,
-                                        } only %}
-                                            {% block words %}{{ puzzle.puzzleName }} <span class="text-muted">· {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% endblock %}
-                                        {% endembed %}
-                                    {% endfor %}
-                                </div>
-                            </details>
+                            {% embed '_fold.html.twig' with {fold: {title: 'listing_request.sheet.offer_in_exchange'|trans, wide: true, class: 'mb-3', attr: {'data-listing-ask-sheet-target': 'offers'}}, seller_id: seller_id, own_listings: sheet.ownListings} only %}
+                                {% block body %}
+                                    <p class="fs-sm text-muted mb-1">{{ 'listing_request.sheet.offer_hint'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_OFFERS_PER_SELLER')}) }}</p>
+                                    <div style="max-height: 13rem; overflow-y: auto;">
+                                        {% for own in own_listings %}
+                                            {% embed 'form/_choice.html.twig' with {
+                                                id: 'offer-' ~ seller_id ~ '-' ~ own.sellSwapListItemId,
+                                                name: 'offers[' ~ seller_id ~ '][]',
+                                                value: own.sellSwapListItemId,
+                                                input_attributes: {'data-action': 'listing-ask-sheet#offerChanged'},
+                                                puzzle: own,
+                                            } only %}
+                                                {% block words %}{{ puzzle.puzzleName }} <span class="text-muted">· {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% endblock %}
+                                            {% endembed %}
+                                        {% endfor %}
+                                    </div>
+                                {% endblock %}
+                            {% endembed %}
                         {% endif %}
 
                         {{ include('form/_label.html.twig', {words: 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}), for: 'listing-note-' ~ seller_id, mark: 'optional'}, with_context: false) }}
@@ -116,7 +117,7 @@
                 {% endfor %}
 
                 {% if sheet.truncated %}
-                    <p class="fs-sm text-warning mb-2">{{ 'listing_request.sheet.truncated'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_LISTINGS')}) }}</p>
+                    {{ include('_status_line.html.twig', {icon: 'info', text: 'listing_request.sheet.truncated'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_LISTINGS')}), class: 'mb-3'}, with_context = false) }}
                 {% endif %}
 
                 <p class="fs-sm text-muted">{{ 'listing_request.sheet.what_happens'|trans }}</p>

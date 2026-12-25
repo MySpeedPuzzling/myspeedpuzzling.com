@@ -298,30 +298,6 @@ $pstats-soft: $primary-tint;
 
 // --- Activity -----------------------------------------------------------------------------------------------------
 
-.pstats-metric {
-    display: inline-flex;
-    padding: .125rem;
-    border-radius: 999px;
-    background: $pstats-track;
-}
-
-.pstats-metric__option {
-    min-height: 28px;
-    padding: 0 .625rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: $pstats-ink-2;
-    font-size: .75rem;
-
-    &[aria-pressed="true"] {
-        background: $white;
-        box-shadow: $box-shadow-sm;
-        color: $pstats-ink;
-        font-weight: $font-weight-medium;
-    }
-}
-
 .pstats-chart {
     position: relative;
     height: 180px;

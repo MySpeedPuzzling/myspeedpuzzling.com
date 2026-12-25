@@ -51,51 +51,38 @@
         </div>
 
         <div class="col-lg-8">
-            <div class="card shadow">
-                <div class="card-header">
-                    <h5 class="mb-0">Action History</h5>
-                </div>
-                {% if actions is empty %}
-                    <div class="card-body">
-                        <p class="text-muted mb-0">No moderation actions recorded.</p>
-                    </div>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Action</th>
-                                    <th>Admin</th>
-                                    <th>Reason</th>
-                                    <th>Date</th>
-                                    <th>Expires</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for action in actions %}
-                                    <tr>
-                                        <td>
-                                            <span class="badge bg-{{ action.actionType.value == 'warning' ? 'warning text-dark' : (action.actionType.value == 'marketplace_ban' or action.actionType.value == 'listing_removed' ? 'danger' : (action.actionType.value == 'mute_lifted' or action.actionType.value == 'ban_lifted' ? 'success' : 'info')) }}">
-                                                {{ action.actionType.value|replace({'_': ' '})|capitalize }}
-                                            </span>
-                                        </td>
-                                        <td>{% if action.adminName is not null %}{{ action.adminName }}{% else %}<span class="text-muted">Deleted user</span>{% endif %}</td>
-                                        <td>{{ action.reason|default('-') }}</td>
-                                        <td>{{ action.performedAt|ago }}</td>
-                                        <td>
-                                            {% if action.expiresAt %}
-                                                {{ action.expiresAt|date('Y-m-d H:i') }}
-                                            {% else %}
-                                                -
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
+            <h2 class="h5">Action History</h2>
+            {% if actions is empty %}
+                <p class="text-muted mb-0">No moderation actions recorded.</p>
+            {% else %}
+                {% set rows = [] %}
+                {% for action in actions %}
+                    {% set what %}
+                        <span class="badge bg-{{ action.actionType.value == 'warning' ? 'warning text-dark' : (action.actionType.value == 'marketplace_ban' or action.actionType.value == 'listing_removed' ? 'danger' : (action.actionType.value == 'mute_lifted' or action.actionType.value == 'ban_lifted' ? 'success' : 'info')) }}">
+                            {{- action.actionType.value|replace({'_': ' '})|capitalize -}}
+                        </span>
+                    {% endset %}
+                    {% set admin %}{% if action.adminName is not null %}{{ action.adminName }}{% else %}<span class="text-muted">Deleted user</span>{% endif %}{% endset %}
+                    {% set rows = rows|merge([{
+                        what: what,
+                        admin: admin,
+                        reason: action.reason,
+                        date: action.performedAt|ago,
+                        expires: action.expiresAt ? action.expiresAt|date('Y-m-d H:i') : '',
+                    }]) %}
+                {% endfor %}
+
+                {{ include('admin/_happened.html.twig', {
+                    columns: [
+                        {key: 'what', name: 'Action', place: 'what', bare: true},
+                        {key: 'admin', name: 'Admin'},
+                        {key: 'reason', name: 'Reason', empty: '-'},
+                        {key: 'date', name: 'Date', place: 'when', bare: true},
+                        {key: 'expires', name: 'Expires', empty: '-'},
+                    ],
+                    rows: rows,
+                    table_from: 'xl',
+                }, with_context = false) }}
+            {% endif %}        </div>
     </div>
 {% endblock %}

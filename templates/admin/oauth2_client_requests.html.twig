@@ -8,42 +8,43 @@
     {% if requests is empty %}
         <p class="text-muted">No OAuth2 client requests yet.</p>
     {% else %}
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>App Name</th>
-                        <th>Requester</th>
-                        <th>Type</th>
-                        <th>Status</th>
-                        <th>Requested</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for request in requests %}
-                        <tr>
-                            <td>{{ request.clientName }}</td>
-                            <td>
-                                <a href="{{ path('player_profile', {playerId: request.playerId}) }}">{{ request.playerName }}</a>
-                                <span class="text-muted ms-1 fs-sm">#{{ request.playerCode|upper }}</span>
-                            </td>
-                            <td><span class="badge bg-secondary">{{ request.applicationType }}</span></td>
-                            <td>
-                                {% if request.status == 'pending' %}
-                                    <span class="badge bg-warning text-dark">Pending</span>
-                                {% elseif request.status == 'approved' %}
-                                    <span class="badge bg-success">Approved</span>
-                                {% else %}
-                                    <span class="badge bg-danger">Rejected</span>
-                                {% endif %}
-                            </td>
-                            <td>{{ request.createdAt|date('j. n. Y H:i') }}</td>
-                            <td><a href="{{ path('admin_oauth2_client_request_detail', {requestId: request.id}) }}" class="btn btn-sm btn-outline-primary">Detail</a></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for request in requests %}
+            {% set requester %}
+                <a href="{{ path('player_profile', {playerId: request.playerId}) }}">{{ request.playerName }}</a>
+                <span class="text-muted ms-1 fs-sm">#{{ request.playerCode|upper }}</span>
+            {% endset %}
+            {% set type %}<span class="badge bg-secondary">{{ request.applicationType }}</span>{% endset %}
+            {% set status %}
+                {% if request.status == 'pending' %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                {% elseif request.status == 'approved' %}
+                    <span class="badge bg-success">Approved</span>
+                {% else %}
+                    <span class="badge bg-danger">Rejected</span>
+                {% endif %}
+            {% endset %}
+            {% set detail %}<a href="{{ path('admin_oauth2_client_request_detail', {requestId: request.id}) }}" class="btn btn-sm btn-hit btn-outline-primary">Detail</a>{% endset %}
+            {% set rows = rows|merge([{
+                app: request.clientName,
+                requester: requester,
+                type: type,
+                status: status,
+                at: request.createdAt|date('j. n. Y H:i'),
+                detail: detail,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'app', name: 'App Name', place: 'what', bare: true},
+                {key: 'requester', name: 'Requester'},
+                {key: 'type', name: 'Type', bare: true},
+                {key: 'status', name: 'Status', place: 'more', bare: true},
+                {key: 'at', name: 'Requested', place: 'when', bare: true},
+                {key: 'detail', name: 'Detail', place: 'action'},
+            ],
+            rows: rows,
+            table_from: 'lg',
+        }, with_context = false) }}    {% endif %}
 {% endblock %}

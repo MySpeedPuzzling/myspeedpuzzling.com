@@ -62,37 +62,28 @@
     {% endif %}
 
     <h2 class="h5">Rows <small class="text-muted">(not added first; 500 at most)</small></h2>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle" data-testid="import-batch-rows">
-            <thead>
-                <tr>
-                    <th>Sheet</th>
-                    <th class="text-end">Row</th>
-                    <th>Kind</th>
-                    <th>Outcome</th>
-                    <th>Why</th>
-                    <th>Made</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in rows %}
-                    <tr>
-                        <td>{{ row.sheet_title }}</td>
-                        <td class="text-end">{{ row.row_number }}</td>
-                        <td>{{ row.kind }}</td>
-                        <td>
-                            <span class="badge {{ row.outcome == 'added' ? 'bg-success' : (row.outcome == 'failed' ? 'bg-danger' : (row.outcome == 'refused' ? 'bg-warning text-dark' : 'bg-secondary')) }}">{{ row.outcome }}</span>
-                        </td>
-                        <td class="fs-sm">{{ row.failure ?? row.already_yours_how ?? '' }}{% if row.kept_by_undo is not null %} kept by an Undo (changed since){% endif %}</td>
-                        <td class="fs-sm">
-                            {% if row.solving_time_id is not null %}<a href="{{ path('puzzle_result_detail', {_locale: 'en', timeId: row.solving_time_id}) }}">result</a>{% endif %}
-                            {% if row.collection_item_id is not null %} · collection puzzle{% endif %}
-                            {% if row.wish_list_item_id is not null %} · wish list puzzle{% endif %}
-                            {% if row.wish_list_items_removed > 0 %} · removed {{ row.wish_list_items_removed }} from the wish list{% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-{% endblock %}
+    {% set lines = [] %}
+    {% for row in rows %}
+        {% set outcome %}<span class="badge {{ row.outcome == 'added' ? 'bg-success' : (row.outcome == 'failed' ? 'bg-danger' : (row.outcome == 'refused' ? 'bg-warning text-dark' : 'bg-secondary')) }}">{{ row.outcome }}</span>{% endset %}
+        {% set why %}{{ row.failure ?? row.already_yours_how ?? '' }}{% if row.kept_by_undo is not null %} kept by an Undo (changed since){% endif %}{% endset %}
+        {% set made %}
+            {% if row.solving_time_id is not null %}<a href="{{ path('puzzle_result_detail', {_locale: 'en', timeId: row.solving_time_id}) }}">result</a>{% endif %}
+            {% if row.collection_item_id is not null %} · collection puzzle{% endif %}
+            {% if row.wish_list_item_id is not null %} · wish list puzzle{% endif %}
+            {% if row.wish_list_items_removed > 0 %} · removed {{ row.wish_list_items_removed }} from the wish list{% endif %}
+        {% endset %}
+        {% set lines = lines|merge([{sheet: row.sheet_title, row: row.row_number, kind: row.kind, outcome: outcome, why: why, made: made}]) %}
+    {% endfor %}
+    {{ include('admin/_happened.html.twig', {
+        columns: [
+            {key: 'sheet', name: 'Sheet', place: 'what', bare: true},
+            {key: 'row', name: 'Row', place: 'what', numbers: true},
+            {key: 'kind', name: 'Kind'},
+            {key: 'outcome', name: 'Outcome', place: 'when', bare: true},
+            {key: 'why', name: 'Why', place: 'more'},
+            {key: 'made', name: 'Made', place: 'more'},
+        ],
+        rows: lines,
+        table_from: 'lg',
+        testid: 'import-batch-rows',
+    }, with_context = false) }}{% endblock %}

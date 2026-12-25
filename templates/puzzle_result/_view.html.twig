@@ -14,7 +14,7 @@
     {%- if opened is not null -%}
         {#- An own result's Share, Edit and Photo stand under it as buttons -#}
         {{ include('puzzle_result/_menu.html.twig', {
-            result: result, attempt: opened, in_modal: in_modal,
+            result: result, attempt: opened, in_modal: in_modal, in_corner: in_modal,
             link: social and not own,
             gallery: editable and opened.finishedPuzzlePhoto is not null,
             report: opened.comment is not null and opened.comment != '' and viewer_id is not null and not editable,

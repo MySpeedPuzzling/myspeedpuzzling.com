@@ -740,13 +740,21 @@
         min-height: 44px;
         font-size: .9375rem;
     }
+
+    @media (max-width: 359.98px) {
+        gap: .5rem;
+
+        .filter-clear {
+            padding-inline: 0;
+        }
+    }
 }
 
 .filter-sheet-show {
     flex: 1 1 auto;
     min-width: 0;
 
-    // "12 Angebote anzeigen" beside "Alle zurücksetzen": two lines at the most
+    // "240 Ergebnisse anzeigen" beside "Alle zurücksetzen": two lines at the most
     @media (max-width: 359.98px) {
         padding-inline: .75rem;
     }

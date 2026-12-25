@@ -150,7 +150,7 @@
             {# The two things people come to do, then ⋯ with every action on the player #}
             <div class="player-head-actions" data-nosnippet{% if this.tabs is empty %} {{ stimulus_target('compact-bar', 'head') }}{% endif %}>
                 {% if this.isOwnProfile %}
-                    {{ include('player/_share_profile_button.html.twig', {class: 'btn btn-primary', label: 'player_header.share'|trans}) }}
+                    {{ include('player/_share_profile_button.html.twig', {class: 'btn ' ~ (this.hasQuietShare ? 'btn-outline-primary' : 'btn-primary'), label: 'player_header.share'|trans}) }}
                     <a class="btn btn-outline-primary" href="{{ path('edit_profile') }}">
                         {{ own_icon('edit', 'line', 'bi me-1') }} {{ 'menu.edit_profile'|trans }}
                     </a>

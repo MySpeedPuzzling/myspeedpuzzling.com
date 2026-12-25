@@ -65,7 +65,7 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 |---|---|---|---|---|
 | Name | real name or `#CODE` | same | "Hidden Puzzler" | same rules |
 | Chips | tier rules · MSP place (Member, Private profile on the #CODE line) | tier rules · MSP place (Member on the #CODE line) | none | locked tier · MSP place |
-| Buttons | Share · Edit profile | Favorite · Message (if `canMessage`) · compare icon | Favorite · Message (if `canMessage`) | Favorite (→ sign-in) · compare icon (→ sign-in) |
+| Buttons | Share (quiet white while achievements wait to be revealed: "Reveal them" is the coral one) · Edit profile | Favorite · Message (if `canMessage`) · compare icon | Favorite · Message (if `canMessage`) | Favorite (→ sign-in) · compare icon (→ sign-in) |
 | ⋯ menu | Share profile, Edit profile, Who can see my profile (if private) / Export data, Referral Program | Add to/Remove from favorites, Send message (if `canMessage`) / Add to comparison - or Open comparison + Remove from comparison, Share profile / Block player | no comparison items | Add to favorites, Add to comparison (→ sign-in), Share profile |
 | Tabs | 5 | 4 (no Favorites) | none | 4 |
 

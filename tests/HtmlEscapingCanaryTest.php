@@ -63,6 +63,10 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
+    // An <img> with an `onerror` of its own. The word inside a whole value is only text (a picture's alt with the escaped
+    // name); a quote opens a value only right after its `=`, so a stray one hides nothing. A tag inside a value is found
+    // from its own `<img`. Atomic and possessive: a long page never makes it step back
+    private const string IMG_WITH_ONERROR = '~<img\b(?:(?!\bonerror\b)(?>=\s*+(?:"[^"]*+"|\'[^\']*+\'|[^\s>"\'][^\s>]*+)|[^>]))*+\bonerror\b~i';
 
     /**
      * The bell row of a conversation request: the initiator's name, and the puzzle of a marketplace request
@@ -456,9 +460,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $browser->request('GET', '/en/puzzle');
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
-            // The pictures' alt text holds the escaped name ("…&lt;img src=x onerror=…&gt;… - puzzle image"): the pattern
-            // below would read the word inside the attribute as one of the tag's - the attributes go, the text stays
-            $this->assertEscaped((string) preg_replace('~\salt="[^"]*"~', '', $content), 'the starting view');
+            $this->assertEscaped($content, 'the starting view');
             self::assertStringContainsString('>Puzzle ' . self::ESCAPED . '</a>', $content, 'The row does not name its puzzle - no canary.');
             self::assertStringContainsString('Tile 1 ' . self::ESCAPED, $content, 'Trending does not name its puzzle - no canary.');
             self::assertStringContainsString('Event ' . self::ESCAPED, $content, 'The events card does not name its event - no canary.');
@@ -1189,7 +1191,51 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     {
         self::assertStringContainsString(self::ESCAPED, $html, "$surface does not print the typed text at all - it is no canary.");
         // A pattern, not the literal payload: the e-mails' CSS inliner re-serialises markup (`<img src="x" onerror="…">`)
-        self::assertDoesNotMatchRegularExpression('~<img\b[^>]*\bonerror\b~i', $html, "$surface prints typed text as markup (stored XSS).");
+        self::assertFalse(self::printsAnImageWithOnerror($html), "$surface prints typed text as markup (stored XSS).");
+    }
+
+    /**
+     * What assertEscaped() is made of catches the payload in every shape it can reach a page in
+     */
+    #[DataProvider('provideMarkup')]
+    public function testTheCanarySeesThePayloadAndOnlyThePayload(string $html, bool $isMarkup): void
+    {
+        self::assertSame($isMarkup, self::printsAnImageWithOnerror($html));
+        // The same far down a long page, behind pictures with long values, and behind a very long tag
+        $page = str_repeat('<p>&lt;img onerror&gt;</p><img srcset="' . str_repeat('/a.webp 2x, ', 200) . '" alt="onerror">', 300);
+        self::assertSame($isMarkup, self::printsAnImageWithOnerror($page . $html . $page));
+        self::assertSame($isMarkup, self::printsAnImageWithOnerror('<img ' . str_repeat('a b="c" ', 50_000) . '>' . $html));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function provideMarkup(): iterable
+    {
+        yield 'as typed' => [self::PAYLOAD, true];
+        yield 'as the e-mails\' CSS inliner writes it' => ['<img src="x" onerror="alert(1)">', true];
+        yield 'raw inside a quoted attribute' => ['<img src="/a.webp" alt="' . self::PAYLOAD . '">', true];
+        yield 'an attribute broken open' => ['<img src="/a.webp" alt="a" onerror="alert(1)">', true];
+        yield 'broken open without a space' => ['<img src="/a.webp" alt="a"onerror="alert(1)">', true];
+        yield 'single quotes, broken open' => ["<img alt='a' onerror='alert(1)'>", true];
+        yield 'behind a value with >' => ['<img alt="a > b" onerror="alert(1)">', true];
+        yield 'behind a stray apostrophe' => ["<img src=x title=it's onerror=alert(1) alt='a'>", true];
+        yield 'behind a quote inside an unquoted value' => ['<img src=a="b onerror=alert(1) alt="c">', true];
+        yield 'as typed, behind a quote that never closes' => ['<img alt="a ' . self::PAYLOAD, true];
+        yield 'on several lines, in capitals' => ["<IMG SRC=x\n  ONERROR = alert(1)>", true];
+        yield 'escaped text' => ['<p>' . self::ESCAPED . '</p>', false];
+        yield 'escaped inside an alt' => ['<img src="/a.webp" alt="Puzzle ' . self::ESCAPED . '" width="48">', false];
+        yield 'escaped inside an alt in single quotes' => ["<img alt = 'Puzzle " . self::ESCAPED . "' width='48'>", false];
+        yield 'a picture, then escaped text' => ['<img src="/a.webp" alt=""> ' . self::ESCAPED, false];
+    }
+
+    private static function printsAnImageWithOnerror(string $html): bool
+    {
+        $found = preg_match(self::IMG_WITH_ONERROR, $html);
+        // A pattern that gave up says nothing about the page
+        self::assertSame(PREG_NO_ERROR, preg_last_error(), preg_last_error_msg());
+
+        return $found === 1;
     }
 
     private static function asText(mixed $value): string

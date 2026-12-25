@@ -2764,8 +2764,8 @@ badges:
         "text": "Publica puzzles en el mercado y llévalos a los eventos."
         "short": "Publica en el mercado"
       "lending":
-        "title": "Presta puzzles"
-        "text": "Lleva la cuenta de lo que prestaste, a quién y desde cuándo."
+        "title": "Presta y pide prestado"
+        "text": "Lleva la cuenta de lo que prestaste o pediste prestado, a quién y desde cuándo."
       "picker":
         "title": "Elección de puzzles más inteligente"
         "text": "«¿Qué resuelvo ahora?» con filtros por dificultad, tu tiempo previsto y el tiempo que tienes."
@@ -4002,7 +4002,6 @@ badges:
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
   "membership_required":
-    "title": "Función Exclusiva para Miembros"
     "message": "La lista de venta/intercambio está disponible exclusivamente para miembros."
   "mark_sold":
     "title": "Marcar como Vendido/Intercambiado"
@@ -4107,7 +4106,6 @@ badges:
     "button": "Devolver al propietario"
     "confirm_message": "¿Devolver %puzzle% a su propietario?"
   "membership_required":
-    "title": "Función Exclusiva para Miembros"
     "message": "Prestar puzzles está disponible exclusivamente para miembros."
   "already_lent": "Este puzzle ya está prestado."
   "already_lent_short": "Ya prestado"

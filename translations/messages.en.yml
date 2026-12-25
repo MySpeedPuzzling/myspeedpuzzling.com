@@ -3309,8 +3309,8 @@ membership:
                 text: "List puzzles on the marketplace and bring them along to events."
                 short: "List on the marketplace"
             lending:
-                title: "Lend puzzles"
-                text: "Keep track of what you lent, to whom and since when."
+                title: "Lend and borrow"
+                text: "Keep track of what you lent or borrowed, with whom and since when."
             picker:
                 title: "Smarter puzzle picks"
                 text: "\"What should I solve next?\" with filters for difficulty, your predicted time and the time you have."
@@ -4654,7 +4654,6 @@ sell_swap_list:
     already_in_list: "This puzzle is already in your sell/swap list."
     not_in_collection: "Add to collection first"
     membership_required:
-        title: "Members Only Feature"
         message: "The sell/swap list is available exclusively to members."
     mark_sold:
         title: "Mark as Sold/Swapped"
@@ -4752,7 +4751,6 @@ lend_borrow:
         button: "Return to owner"
         confirm_message: "Return %puzzle% to its owner?"
     membership_required:
-        title: "Members Only Feature"
         message: "Lending puzzles is available exclusively to members."
     already_lent: "This puzzle is already lent out."
     already_lent_short: "Already lent"

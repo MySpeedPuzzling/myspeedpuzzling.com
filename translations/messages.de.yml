@@ -2754,8 +2754,8 @@ badges:
         "text": "Biete Puzzles auf dem Marktplatz an und bring sie zu Events mit."
         "short": "Auf dem Marktplatz anbieten"
       "lending":
-        "title": "Puzzles verleihen"
-        "text": "Behalte im Blick, was du verliehen hast, an wen und seit wann."
+        "title": "Verleihen und ausleihen"
+        "text": "Behalte im Blick, was du an wen verliehen oder von wem ausgeliehen hast und seit wann."
       "picker":
         "title": "Klügere Puzzle-Auswahl"
         "text": "„Was soll ich als Nächstes puzzeln?\" mit Filtern für Schwierigkeit, deine voraussichtliche Zeit und die Zeit, die du hast."
@@ -4001,7 +4001,6 @@ badges:
   "already_in_list": "Dieses Puzzle ist bereits auf deiner Verkauf/Tausch-Liste."
   "not_in_collection": "Zuerst zur Sammlung hinzufügen"
   "membership_required":
-    "title": "Nur für Mitglieder"
     "message": "Die Verkauf/Tausch-Liste ist ausschließlich für Mitglieder verfügbar."
   "mark_sold":
     "title": "Als verkauft/getauscht markieren"
@@ -4105,7 +4104,6 @@ badges:
     "button": "An Eigentümer zurückgeben"
     "confirm_message": "%puzzle% an seinen Eigentümer zurückgeben?"
   "membership_required":
-    "title": "Nur für Mitglieder"
     "message": "Das Verleihen von Puzzles ist ausschließlich für Mitglieder verfügbar."
   "already_lent": "Dieses Puzzle ist bereits verliehen."
   "already_lent_short": "Bereits verliehen"

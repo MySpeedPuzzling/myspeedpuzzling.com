@@ -2834,8 +2834,8 @@ competition_referees:
         "text": "Proposez des puzzles sur la place de marché et apportez-les aux événements."
         "short": "Proposez sur la place de marché"
       "lending":
-        "title": "Prêter des puzzles"
-        "text": "Gardez une trace de ce que vous avez prêté, à qui et depuis quand."
+        "title": "Prêter et emprunter"
+        "text": "Gardez une trace de ce que vous avez prêté ou emprunté, à qui et depuis quand."
       "picker":
         "title": "Un choix de puzzles plus malin"
         "text": "« Que faire ensuite ? » avec des filtres de difficulté, de votre temps prévu et du temps dont vous disposez."
@@ -4072,7 +4072,6 @@ competition_referees:
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
   "membership_required":
-    "title": "Fonctionnalité réservée aux membres"
     "message": "La liste vente/échange est disponible exclusivement aux membres."
   "mark_sold":
     "title": "Marquer comme vendu/échangé"
@@ -4177,7 +4176,6 @@ competition_referees:
     "button": "Retourner au propriétaire"
     "confirm_message": "Retourner %puzzle% à son propriétaire ?"
   "membership_required":
-    "title": "Fonctionnalité réservée aux membres"
     "message": "Le prêt de puzzles est disponible exclusivement aux membres."
   "already_lent": "Ce puzzle est déjà prêté."
   "already_lent_short": "Déjà prêté"

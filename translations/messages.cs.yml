@@ -2842,8 +2842,8 @@ recap_progress:
         "text": "Nabídni puzzle na tržišti a vezmi je s sebou na akce."
         "short": "Nabídni na tržišti"
       "lending":
-        "title": "Půjčování puzzle"
-        "text": "Přehled o tom, co komu půjčuješ a od kdy."
+        "title": "Půjčování a vypůjčování"
+        "text": "Přehled o tom, co komu půjčuješ, co máš od koho vypůjčené a od kdy."
       "picker":
         "title": "Chytřejší výběr puzzle"
         "text": "„Co složit příště?\" s filtry podle obtížnosti, tvého předpokládaného času a času, který máš."
@@ -4025,7 +4025,6 @@ recap_progress:
     "button": "Vrátit majiteli"
     "confirm_message": "Vrátit %puzzle% jeho majiteli?"
   "membership_required":
-    "title": "Funkce pouze pro členy"
     "message": "Půjčování puzzle je dostupné výhradně členům."
   "already_lent": "Toto puzzle je již půjčené."
   "already_lent_short": "Již půjčeno"
@@ -4115,7 +4114,6 @@ recap_progress:
   "already_in_list": "Toto puzzle už je ve tvém seznamu k prodeji/výměně."
   "not_in_collection": "Nejdřív přidej do sbírky"
   "membership_required":
-    "title": "Funkce pouze pro členy"
     "message": "Seznam k prodeji/výměně je dostupný výhradně členům."
   "listing_type":
     "sell": "Prodej"

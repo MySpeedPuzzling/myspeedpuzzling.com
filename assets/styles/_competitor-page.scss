@@ -53,15 +53,8 @@
 }
 
 .competitor-round {
-    border: 1px solid $border-color;
-    border-radius: .5rem;
+    @include white-card;
     padding: .75rem;
-    background: $white;
-
-    &.is-current {
-        border-color: $primary;
-        box-shadow: 0 0 0 1px $primary;
-    }
 }
 
 .competitor-round-head {
@@ -76,11 +69,6 @@
     font-size: 1.0625rem;
     margin: 0;
     overflow-wrap: anywhere;
-}
-
-.competitor-round-now {
-    background-color: rgba($primary, .12);
-    color: $primary;
 }
 
 .competitor-round-meta {
@@ -201,6 +189,91 @@
 
 .competitor-round-actions:empty {
     display: none;
+}
+
+// The round of the moment (_round.html.twig): "Next" until its schedule or its clock begins, then "Now". The script writes
+// the phase on the card, so both labels follow the clock without a redraw
+.competitor-round.is-ahead[data-competitor-round-phase='idle'] .competitor-round-now,
+.competitor-round:not([data-competitor-round-phase='idle']) .competitor-round-next {
+    display: none;
+}
+
+// "Now" is found at a glance in the hall: the head of the card (name, labels, clock) is a pale coral band. On that ground
+// the clock and its note take the darker inks
+.competitor-round.is-marked:is(:not(.is-ahead), :not([data-competitor-round-phase='idle'])) {
+    overflow: hidden;
+
+    > .competitor-round-head {
+        margin: -.75rem -.75rem .375rem;
+        padding: .5rem .75rem;
+        background: $primary-tint;
+
+        &:has(+ .competitor-round-clock:not([hidden])) {
+            margin-bottom: 0;
+            padding-bottom: .125rem;
+        }
+
+        // What the script writes, drawn as our label
+        > [data-competitor-round-badge] {
+            padding: 1px 7px;
+            border: 1px solid $edge;
+            background-color: $white !important;
+            color: $gray-700 !important;
+            font-size: .6875rem;
+            font-weight: 500;
+            line-height: 1.25;
+        }
+    }
+
+    > .competitor-round-clock {
+        margin: 0 -.75rem .5rem;
+        padding: 0 .75rem .25rem;
+        background: $primary-tint;
+    }
+
+    .competitor-round-clock-note {
+        color: $text-soft;
+    }
+
+    &.is-phase-running {
+        .competitor-round-clock-time {
+            color: $success-ink;
+        }
+
+        // "In progress": the running clock shows it, a screen reader still says it
+        [data-competitor-round-badge]:not([hidden]) {
+            @include visually-hidden;
+        }
+    }
+
+    // The words under the clock say it, so the label is not needed: in person as loud as they can be, it is the moment to
+    // stop; online calm, people may still puzzle in the extra time
+    &.is-phase-times_up {
+        &.is-online .competitor-round-clock-time {
+            color: inherit;
+        }
+
+        &:not(.is-online) {
+            .competitor-round-clock-time,
+            .competitor-round-clock-note {
+                color: $danger-ink;
+            }
+
+            .competitor-round-clock-note {
+                font-size: 1.75rem;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+        }
+
+        [data-competitor-round-badge] {
+            display: none;
+        }
+    }
+
+    &.is-phase-stopped .competitor-round-clock-time {
+        color: $text-soft;
+    }
 }
 
 // On a phone the round that runs now (or comes next) leads - person and line-up pages; a table page already lists it

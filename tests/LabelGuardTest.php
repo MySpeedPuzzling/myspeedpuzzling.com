@@ -33,7 +33,7 @@ final class LabelGuardTest extends TestCase
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
         'bracket/_round.html.twig' => [1, 'the state of a round in the bracket, changed by the live page'],
         'competition/_round_badge_field.html.twig' => [1, self::ROUND],
-        'competitor_page/_round.html.twig' => [5, 'the state of a round, changed by the live page'],
+        'competitor_page/_round.html.twig' => [4, 'the state of a round, changed by the live page'],
         'components/ActivityCalendar.html.twig' => [3, 'the colours of the calendar explained'],
         'gallery/select.html.twig' => [1, self::COUNT],
         'marketplace/_listing_card.html.twig' => [1, '"Reserved for you" is not decided yet'],

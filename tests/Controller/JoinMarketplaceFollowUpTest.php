@@ -43,7 +43,7 @@ final class JoinMarketplaceFollowUpTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString("You're going to Czech National Championship 2024!", $crawler->filter('.event-offers-picker-joined')->text());
+        self::assertStringContainsString("You're going to Czech National Championship 2024!", $crawler->filter('[data-testid="event-offers-picker-joined"]')->text());
         // The picker's own confirmation instead of the generic flash
         self::assertCount(0, $crawler->filter('[data-flash]'));
     }

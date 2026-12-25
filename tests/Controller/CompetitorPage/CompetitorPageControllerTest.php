@@ -213,6 +213,7 @@ final class CompetitorPageControllerTest extends WebTestCase
         self::assertStringContainsString('Table 1', $crawler->filter('h1')->text());
         self::assertSame([F::ROUND_PAIRS, F::ROUND_GROUP_A, F::ROUND_GROUP_B], $this->roundIds($crawler));
         self::assertCount(1, $this->round($crawler, F::ROUND_PAIRS)->filter('[data-competitor-round-current]'));
+        self::assertCount(0, $crawler->filter('.competitor-round-now'), 'Nothing of a round played days ago is now');
         self::assertStringContainsString('Puzzle Sharks', $this->round($crawler, F::ROUND_PAIRS)->filter('[data-competitor-entrant]')->text());
         self::assertStringContainsString('Anna Fast', $this->round($crawler, F::ROUND_GROUP_A)->filter('[data-competitor-entrant]')->text());
         self::assertSame('1', $this->round($crawler, F::ROUND_GROUP_A)->filter('[data-competitor-rank]')->text());
@@ -228,12 +229,45 @@ final class CompetitorPageControllerTest extends WebTestCase
         );
         $crawler = $browser->request('GET', '/en/competitor/' . self::CUP . '/t/1');
         self::assertSame([F::ROUND_GROUP_B, F::ROUND_GROUP_A, F::ROUND_PAIRS], $this->roundIds($crawler));
-        self::assertSame('running', $this->round($crawler, F::ROUND_GROUP_B)->attr('data-competitor-round-phase'));
+        $running = $this->round($crawler, F::ROUND_GROUP_B);
+        self::assertSame('running', $running->attr('data-competitor-round-phase'));
+
+        // Only the round of the moment is marked, and a screen reader is told that it runs
+        self::assertCount(1, $crawler->filter('.competitor-round.is-marked'));
+        self::assertStringContainsString('is-marked', (string) $running->attr('class'));
+        self::assertCount(1, $running->filter('.competitor-round-now'));
+        self::assertSame('In progress', $running->filter('[data-competitor-round-badge]:not([hidden])')->text());
 
         // A table nobody uses: the page, saying so
         $crawler = $browser->request('GET', '/en/competitor/' . self::CUP . '/t/99');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-competitor-no-rounds]'));
+    }
+
+    public function testARoundInItsExtraTimeStaysNowAndAForgottenClockDoesNot(): void
+    {
+        $browser = self::createClient();
+        $this->turnOn($browser);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $clock = "UPDATE competition_round SET minutes_limit = 780, stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL) WHERE id = :id';
+
+        // A limit of 13 hours, half an hour over: began long ago, people still puzzle
+        $connection->executeStatement($clock, ['ago' => '810 minutes', 'id' => F::ROUND_GROUP_B]);
+        $round = $this->round($browser->request('GET', '/en/competitor/' . self::CUP . '/t/1'), F::ROUND_GROUP_B);
+        self::assertStringContainsString('is-marked', (string) $round->attr('class'));
+        self::assertCount(1, $round->filter('.competitor-round-now'));
+
+        // "Time's up" is loud in person only (_competitor-page.scss)
+        self::assertStringNotContainsString('is-online', (string) $round->attr('class'));
+        $connection->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => self::CUP]);
+        $round = $this->round($browser->request('GET', '/en/competitor/' . self::CUP . '/t/1'), F::ROUND_GROUP_B);
+        self::assertStringContainsString('is-marked is-online', (string) $round->attr('class'));
+
+        // Nobody pressed Stop after the event: still the current round, but not now
+        $connection->executeStatement($clock, ['ago' => '26 hours', 'id' => F::ROUND_GROUP_B]);
+        $round = $this->round($browser->request('GET', '/en/competitor/' . self::CUP . '/t/1'), F::ROUND_GROUP_B);
+        self::assertStringContainsString('is-current', (string) $round->attr('class'));
+        self::assertCount(0, $round->filter('.competitor-round-now'));
     }
 
     public function testARoundEntryPageShowsThatRoundOnly(): void

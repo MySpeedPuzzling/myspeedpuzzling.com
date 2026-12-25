@@ -22,12 +22,13 @@
 
     <div class="event-offers-picker">
         {% if joined %}
-            <div class="event-offers-picker-joined" role="status">
-                <span class="event-offers-picker-joined-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
-                <span>
-                    <strong>{{ 'marketplace_events.picker.joined_title'|trans({'%event%': event_name}) }}</strong>
-                    {{ 'marketplace_events.picker.joined_text'|trans }}
-                </span>
+            <div role="status">
+                {{ include('_notice.html.twig', {
+                    kind: 'done',
+                    title: 'marketplace_events.picker.joined_title'|trans({'%event%': event_name}),
+                    text: 'marketplace_events.picker.joined_text'|trans,
+                    testid: 'event-offers-picker-joined',
+                }, with_context = false) }}
             </div>
             <p class="event-offers-picker-eyebrow">{{ 'marketplace_events.picker.optional'|trans }}</p>
             <h1 class="page-title mb-2">{{ 'marketplace_events.picker.joined_heading'|trans }}</h1>

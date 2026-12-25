@@ -3,9 +3,8 @@
 $event-offers-line: $gray-300;
 $event-offers-soft: $gray-200;
 $event-offers-dark: $gray-900;
-// The confirmation after "I'm going": green text on its tint is 5.4:1
+// "Bringing" in the listing form
 $event-offers-success: $success-ink;
-$event-offers-success-soft: $success-tint;
 
 // ---- The picker page (templates/marketplace/event_offers_picker.html.twig) ----
 
@@ -14,38 +13,10 @@ $event-offers-success-soft: $success-tint;
     margin: 0 auto;
 }
 
-.event-offers-picker-joined {
-    display: flex;
-    gap: .75rem;
-    align-items: center;
-    margin-bottom: 1rem;
-    padding: .75rem .875rem;
-    border-radius: .5rem;
-    background: $event-offers-success-soft;
-    color: $event-offers-success;
-
-    strong {
-        font-weight: 500;
-    }
-}
-
-.event-offers-picker-joined-icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 1.875rem;
-    height: 1.875rem;
-    border-radius: 50%;
-    background: $success;
-    color: $white;
-}
-
 .event-offers-picker-eyebrow {
     margin-bottom: .25rem;
     color: $gray-600;
-    font-size: .75rem;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    font-size: .8125rem;
 }
 
 .event-offers-picker-toolbar {
@@ -76,9 +47,8 @@ $event-offers-success-soft: $success-tint;
 }
 
 .event-offers-picker-list {
+    @include white-card;
     overflow: hidden;
-    border: 1px solid $event-offers-line;
-    border-radius: .5rem;
 }
 
 .event-offers-picker-row + .event-offers-picker-row {

@@ -103,17 +103,14 @@
 
 // The upload (event_photos_upload_controller.js)
 .ep-upload {
+    @include grey-tile;
     margin-bottom: 1.25rem;
     padding: 1rem;
-    border: 1px solid $gray-200;
-    border-radius: $border-radius-lg;
-    background: $gray-100;
 }
 
 // The organisers' own box: a card as on their other pages
 .ep-upload--team {
-    background: $white;
-    box-shadow: $shadow-card;
+    @include white-card;
 }
 
 .ep-upload-title {

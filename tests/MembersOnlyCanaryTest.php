@@ -76,7 +76,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'collections/modal.html.twig',
         'collections/move_modal.html.twig',
         'comparison/_swap_modal.html.twig',
-        'members_only/_needed.html.twig',
     ];
 
     public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void

@@ -23,6 +23,10 @@ enum MembersOnlyFeature: string
     case ActivityStatistics = 'activity_statistics';
     case DifficultyRanking = 'difficulty_ranking';
 
+    /** In place of a form: to lend or borrow a puzzle, to offer one */
+    case Lending = 'lending';
+    case SellSwap = 'sell_swap';
+
     /** The page after a saved result: a solo time of the viewer, of somebody else, a pair's or team's with and without them. */
     case RecapSolo = 'recap_solo';
     case RecapSoloOther = 'recap_solo_other';
@@ -34,6 +38,7 @@ enum MembersOnlyFeature: string
         return match ($this) {
             self::ActivityStatistics => 'activity_calendar.stats_locked_title',
             self::RecapSolo, self::RecapGroup => 'result_page.locked.title',
+            self::Lending, self::SellSwap => "membership.benefits.items.{$this->value}.title",
             self::RecapSoloOther, self::RecapGroupOther => 'result_page.locked.title_other',
             default => "members_only.{$this->value}.title",
         };
@@ -44,6 +49,7 @@ enum MembersOnlyFeature: string
         return match ($this) {
             self::ActivityStatistics => 'activity_calendar.stats_locked_text',
             self::ComparisonCharts => 'comparison.charts_locked.inside',
+            self::Lending, self::SellSwap => "membership.benefits.items.{$this->value}.text",
             self::RecapSolo, self::RecapSoloOther => 'result_page.locked.solo',
             self::RecapGroup, self::RecapGroupOther => 'result_page.locked.group',
             default => "members_only.{$this->value}.text",
@@ -59,6 +65,8 @@ enum MembersOnlyFeature: string
             self::PuzzleInsights => MembersOnlyPreview::Traits,
             self::StopwatchRank, self::DifficultyRanking => MembersOnlyPreview::Rank,
             self::ActivityStatistics => MembersOnlyPreview::Heat,
+            self::Lending => MembersOnlyPreview::Loans,
+            self::SellSwap => MembersOnlyPreview::Offers,
         };
     }
 }

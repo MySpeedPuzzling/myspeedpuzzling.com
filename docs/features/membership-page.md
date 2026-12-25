@@ -97,9 +97,10 @@ shape, words under it that say what members get, one way on. One template draws 
 - A new lock = a case in `MembersOnlyFeature` + `members_only.<feature>.title` / `.text` in all 6 locales. The padlock means "for members"
   only, never "private".
 - Locks that say the player's own real count in plain text (the Insights page, the lines on the statistics page, "N wait for you") stay as they
-  are, and so do forms and actions, which have nothing to show.
-- Lending, borrowing, passing on and offering a puzzle say it in place of their form: `_needed.html.twig`, one for the four pages
-  (`cancel_url`) and the three windows.
+  are, and so do other forms and actions, which have nothing to show.
+- Lending, borrowing and offering a puzzle show the glass in place of their form, on the page (Cancel under it) and in the window
+  (`in_modal`): drawn loans or drawn offers, with the words of the membership page's benefits. Passing a borrowed puzzle on is free for
+  everybody, on its page as in its window.
 
 `MembersOnlyCanaryTest` pins it: the shape is empty of text and the same for everybody, every include passes literals only, no other
 template blurs a lock by hand, and members' values do not reach the pages of others.

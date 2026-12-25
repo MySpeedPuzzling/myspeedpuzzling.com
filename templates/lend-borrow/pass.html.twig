@@ -7,18 +7,12 @@
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
         {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}">{{ puzzle.name }}</a>{% endset %}
-        {{ include('_page_head.html.twig', {title: 'lend_borrow.pass.title'|trans, facts: [logged_user.profile.activeMembership ? null : puzzle_link]}, with_context = false) }}
-        {% if logged_user.profile.activeMembership %}
-            <p class="page-intro">{{ 'lend_borrow.pass.description'|trans({'%puzzle%': puzzle_link})|raw }}</p>
-        {% endif %}
+        {{ include('_page_head.html.twig', {title: 'lend_borrow.pass.title'|trans}, with_context = false) }}
+        <p class="page-intro">{{ 'lend_borrow.pass.description'|trans({'%puzzle%': puzzle_link})|raw }}</p>
 
         <div class="card">
             <div class="card-body">
-                {% if not logged_user.profile.activeMembership %}
-                    {{ include('members_only/_needed.html.twig', {words: 'lend_borrow.membership_required', cancel_url: path('puzzle_detail', {puzzleId: puzzle.id})}, with_context = false) }}
-                {% else %}
-                    {{ include('lend-borrow/_pass_form.html.twig', {in_modal: false}) }}
-                {% endif %}
+                {{ include('lend-borrow/_pass_form.html.twig', {in_modal: false}) }}
             </div>
         </div>
     </div>

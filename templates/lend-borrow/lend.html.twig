@@ -6,23 +6,31 @@
 
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
-        {{ include('_page_head.html.twig', {title: 'lend_borrow.lend.title'|trans}, with_context = false) }}
+        {% set locked = not logged_user.profile.activeMembership %}
+        {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
+        {{ include('_page_head.html.twig', {title: 'lend_borrow.lend.title'|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
 
         <div class="card">
-            <div class="card-body">
-                {{ include('puzzle/_row_alone.html.twig', {
-                    puzzle_id: puzzle.puzzleId,
-                    link: false,
-                    name: puzzle.puzzleName,
-                    pieces: puzzle.piecesCount,
-                    brand: puzzle.manufacturerName,
-                    image: puzzle.puzzleImage,
-                    ratio: puzzle.puzzleImageRatio,
-                    class: 'mb-4',
-                }, with_context = false) }}
+            {# The glass has its own space at the sides #}
+            <div class="card-body{{ locked ? ' px-0 pt-2' }}">
+                {% if not locked %}
+                    {{ include('puzzle/_row_alone.html.twig', {
+                        puzzle_id: puzzle.puzzleId,
+                        link: false,
+                        name: puzzle.puzzleName,
+                        pieces: puzzle.piecesCount,
+                        brand: puzzle.manufacturerName,
+                        image: puzzle.puzzleImage,
+                        ratio: puzzle.puzzleImageRatio,
+                        class: 'mb-4',
+                    }, with_context = false) }}
+                {% endif %}
 
-                {% if not logged_user.profile.activeMembership %}
-                    {{ include('members_only/_needed.html.twig', {words: 'lend_borrow.membership_required', cancel_url: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, with_context = false) }}
+                {% if locked %}
+                    {{ include('members_only/_glass.html.twig', {feature: 'lending', size: 'tall', bare: true, testid: 'lending-locked'}, with_context = false) }}
+                    <div class="text-center">
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
+                    </div>
                 {% elseif is_already_lent %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_lent'|trans}, with_context = false) }}</div>
                     <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">

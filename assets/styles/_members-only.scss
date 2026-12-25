@@ -368,6 +368,64 @@ button.members-glass {
     span:nth-child(11n + 4) { background: $primary; }
 }
 
+// Three lent puzzles: a picture, two lines, the round picture of who has it
+.members-preview--loans {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 32px;
+    gap: .75rem;
+    align-items: center;
+
+    span:nth-child(3n + 1) {
+        height: 44px;
+        border-radius: .5rem;
+        background: $members-coral;
+    }
+
+    span:nth-child(3n + 2) {
+        height: 30px;
+        background:
+            linear-gradient($members-strip, $members-strip) left top / 72% 11px no-repeat,
+            linear-gradient($gray-300, $gray-300) left bottom / 46% 11px no-repeat;
+    }
+
+    span:nth-child(3n) {
+        height: 32px;
+        border-radius: 50%;
+        background: $gray-500;
+    }
+
+    span:nth-child(4) { background: $gray-400; }
+    span:nth-child(5) { background-size: 54% 11px, 46% 11px; }
+    span:nth-child(6) { background: $members-coral; }
+}
+
+// Three offers: a picture, two lines, a price
+.members-preview--offers {
+    display: grid;
+    grid: 44px 30px 20px / auto-flow minmax(0, 1fr);
+    gap: .45rem .75rem;
+
+    span:nth-child(3n + 1) {
+        border-radius: .5rem;
+        background: $members-coral;
+    }
+
+    span:nth-child(3n + 2) {
+        background:
+            linear-gradient($members-strip, $members-strip) left top / 88% 11px no-repeat,
+            linear-gradient($gray-300, $gray-300) left bottom / 56% 11px no-repeat;
+    }
+
+    span:nth-child(3n) {
+        width: 62%;
+        border-radius: 10px;
+        background: #a9ecd0;
+    }
+
+    span:nth-child(4) { background: $gray-400; }
+    span:nth-child(6) { width: 48%; }
+}
+
 // Twelve months, on the player card (players/_card.html.twig) - small, without the glass's words around it
 .members-preview--months {
     display: flex;

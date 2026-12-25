@@ -2,7 +2,7 @@
 <div {{ attributes }}>
     {% if this.isLoggedIn %}
         {% if not this.hasMembership %}
-            {{ include('members_only/_needed.html.twig', {words: 'lend_borrow.membership_required'}, with_context = false) }}
+            {{ include('members_only/_glass.html.twig', {feature: 'lending', size: 'tall', bare: true, in_modal: true, testid: 'lending-locked'}, with_context = false) }}
         {% elseif this.isPuzzleAlreadyBorrowed %}
             {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_borrowed'|trans}, with_context = false) }}
         {% else %}

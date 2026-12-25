@@ -7,18 +7,22 @@
         </div>
 
         <div class="modal-body">
-            {{ include('puzzle/_row_alone.html.twig', {
-                puzzle_id: puzzle.puzzleId,
-                link: false,
-                name: puzzle.puzzleName,
-                pieces: puzzle.piecesCount,
-                brand: puzzle.manufacturerName,
-                image: puzzle.puzzleImage,
-                ratio: puzzle.puzzleImageRatio,
-                class: 'mb-4',
-            }, with_context = false) }}
+            {% if logged_user.profile.activeMembership %}
+                {{ include('puzzle/_row_alone.html.twig', {
+                    puzzle_id: puzzle.puzzleId,
+                    link: false,
+                    name: puzzle.puzzleName,
+                    pieces: puzzle.piecesCount,
+                    brand: puzzle.manufacturerName,
+                    image: puzzle.puzzleImage,
+                    ratio: puzzle.puzzleImageRatio,
+                    class: 'mb-4',
+                }, with_context = false) }}
+            {% else %}
+                <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
+            {% endif %}
             {% if not logged_user.profile.activeMembership %}
-                {{ include('members_only/_needed.html.twig', {words: 'sell_swap_list.membership_required'}, with_context = false) }}
+                {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', bare: true, in_modal: true, testid: 'sell-swap-locked'}, with_context = false) }}
             {% elseif is_in_sell_swap_list %}
                 {{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: 'sell_swap_list.already_in_list'|trans}, with_context = false) }}
             {% else %}

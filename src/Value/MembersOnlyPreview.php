@@ -28,6 +28,12 @@ enum MembersOnlyPreview: string
     /** Days as small squares, some of them busier */
     case Heat = 'heat';
 
+    /** Three lent puzzles below each other: a picture, two lines, who has it */
+    case Loans = 'loans';
+
+    /** Three offers side by side: a picture, two lines, a price */
+    case Offers = 'offers';
+
     /** Puzzles of each of the last twelve months as bars - small, on the player card */
     case Months = 'months';
 
@@ -41,6 +47,7 @@ enum MembersOnlyPreview: string
             self::Traits => 3,
             self::Rank => 4,
             self::Heat => 56,
+            self::Loans, self::Offers => 9,
             self::Months => 12,
         };
     }

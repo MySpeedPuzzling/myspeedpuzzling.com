@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -287,10 +288,45 @@ final class LeagueTeamsLinkSectionsTest extends WebTestCase
         $values['weekId'] = LeagueFixture::week(2);
         $this->browser->request('POST', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . '/teams/entry', $values);
 
-        self::assertResponseRedirects(self::TEAMS, 303);
+        self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entry_link WHERE team_id = :id', ['id' => LeagueFixture::TEAM_A_WALK_IN_1]));
-        $this->browser->followRedirect();
-        self::assertSelectorTextContains('[data-flash="danger"]', 'make-up');
+
+        // Its form is open again with the team that was chosen and the reason; Cancel goes back to the page, not to the form's address
+        $form = sprintf('details[open] [data-league-entry-link="team:%s"][data-organizer-refused]', LeagueFixture::TEAM_A_WALK_IN_1);
+        self::assertSelectorCount(1, 'details[open] [data-league-entry-link]');
+        self::assertSelectorTextContains($form . ' [data-league-entry-error]', 'make-up');
+        self::assertSelectorExists($form . sprintf(' .is-invalid option[value="%s"][selected]', LeagueFixture::ENTRANT_TEA_AND_TILES));
+        self::assertSelectorExists($form . sprintf('[data-organizer-edit-form-page-value="%s"]', self::TEAMS));
+    }
+
+    public function testTheReasonStandsAtTheTeamOrTheWeekItIsAbout(): void
+    {
+        $this->makeUpNightInWeek4();
+        $submit = function (string $weekId): Crawler {
+            $form = $this->browser->request('GET', self::TEAMS)->filter('[data-league-needs-look] [data-league-issue="make_up"] form')->form()->disableValidation();
+            $form['weekId'] = $weekId;
+            $form['entrantId'] = LeagueFixture::ENTRANT_NIGHT_OWLS;
+            $values = $form->getPhpValues();
+
+            if ($weekId === LeagueFixture::week(3)) {
+                // Removed in another tab while the form was open
+                $this->database->executeStatement('UPDATE league_entrant SET removed_at = NOW() WHERE id = :id', ['id' => LeagueFixture::ENTRANT_NIGHT_OWLS]);
+            }
+
+            $page = $this->browser->request('POST', $form->getUri(), $values);
+            self::assertResponseStatusCodeSame(422);
+
+            return $page->filter('details[open] [data-league-entry-link]');
+        };
+
+        $later = $submit(LeagueFixture::week(5));
+        self::assertCount(1, $later->filter('select[name="weekId"].is-invalid'));
+        self::assertCount(0, $later->filter('select[name="entrantId"].is-invalid'));
+
+        $removed = $submit(LeagueFixture::week(3));
+        self::assertCount(1, $removed->filter('select[name="entrantId"].is-invalid'));
+        self::assertCount(0, $removed->filter('select[name="weekId"].is-invalid'));
+        self::assertSame(LeagueFixture::week(3), $removed->filter('select[name="weekId"] option[selected]')->attr('value'));
     }
 
     private function makeUpNightInWeek4(): void

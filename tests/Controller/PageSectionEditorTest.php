@@ -286,6 +286,37 @@ final class PageSectionEditorTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-page-section-errors]', 'A web address must be complete');
+        // ... and at the field it is about
+        self::assertSelectorTextContains('#link-url-0.is-invalid[aria-invalid="true"] ~ #link-url-0_error', 'A web address must be complete');
+        self::assertSelectorNotExists('#link-label-0.is-invalid');
+        self::assertSame(0, $this->sectionCount(self::OWN_EVENT));
+    }
+
+    public function testAReasonStandsAtTheFieldItIsAbout(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $refused = function (string $type, array $values): void {
+            $url = '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=' . $type;
+            $this->browser->submit($this->browser->request('GET', $url)->filter('form[data-page-section-form]')->form(), $values);
+            $this->assertResponseStatusCodeSame(422);
+        };
+
+        // Nothing typed: the first field the section needs
+        $refused('rich_text', []);
+        self::assertSelectorTextContains('#page-section-text-label', 'Text');
+        self::assertSelectorExists('.page-section-editor.is-invalid[data-wysiwyg-error-value="page-section-text-error"]');
+        self::assertSelectorExists('#page-section-text-error');
+
+        $refused('faq', ['items' => [['question' => '', 'answer' => 'At nine.']]]);
+        self::assertSelectorExists('#faq-question-0.is-invalid');
+        self::assertSelectorNotExists('#faq-answer-0.is-invalid');
+
+        $refused('gallery', ['images' => [['path' => '', 'caption' => 'Finals']]]);
+        self::assertSelectorExists('#gallery-photo-0.is-invalid');
+        self::assertSelectorExists('#gallery-photo-0_error:not(.d-none)');
+
+        $refused('contact', ['email' => 'not an address']);
+        self::assertSelectorExists('#page-section-email.is-invalid');
         self::assertSame(0, $this->sectionCount(self::OWN_EVENT));
     }
 

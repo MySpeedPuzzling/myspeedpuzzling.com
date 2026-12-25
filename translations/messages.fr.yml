@@ -5362,7 +5362,7 @@ competition:
       "reveal_delay_minutes": "Révélation automatique des puzzles secrets (minutes après le début)"
       "reveal_delay_minutes_help": "Les puzzles secrets à révélation automatique sont révélés ce nombre de minutes après le début de la manche – 0 signifie dès le début, %max% au maximum. Indiquez comme début le vrai début de la manche. Un puzzle peut aussi avoir sa propre heure de révélation sur la page des puzzles de la manche."
       "stopwatch_reveal_delay_minutes": "Révélation au démarrage du chronomètre : minutes après le départ"
-      "stopwatch_reveal_delay_minutes_help": "Uniquement pour les puzzles secrets révélés « au démarrage du chronomètre de la manche » : ils sont révélés ce nombre de minutes après que vous avez démarré le chronomètre avec « Révéler les puzzles » coché – 0 (par défaut) signifie dès le départ, %max% au maximum. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués jusqu'au prochain départ avec la case cochée (ou « Révéler maintenant »). Un changement compte à partir du prochain départ."
+      "stopwatch_reveal_delay_minutes_help": "Les puzzles secrets sont révélés ce nombre de minutes après que vous avez démarré le chronomètre avec « Révéler les puzzles » coché : 0 = aussitôt, %max% au maximum. Si vous l'arrêtez, le mettez en pause ou le réinitialisez avant, ils restent masqués."
   "puzzle":
     "name": "Nom"
     "brand": "Marque"
@@ -18641,7 +18641,7 @@ event_wizard_backfill:
         no_rounds: "Aucune pour l'instant"
         results: "Résultats"
         linked: "[0,1]%count% résultat lié|]1,Inf[%count% résultats liés"
-        waiting: "[0,1]%count% résultat - lié dès qu'un administrateur aura approuvé l'événement (généralement sous un jour)|]1,Inf[%count% résultats - liés dès qu'un administrateur aura approuvé l'événement (généralement sous un jour)"
+        waiting: "[0,1]%count% résultat attend l'approbation|]1,Inf[%count% résultats attendent l'approbation"
         open_event: "Ouvrir l'événement"
         link_more: "Lier d'autres résultats"
         edit: "Modifier l'événement"

@@ -27,6 +27,12 @@
     {% for block in blocks %}
         {% set set = plan.sets[block.setKey] %}
         {% set title = [block.divisionId ? plan.divisions[block.divisionId] : '', block.evening]|filter(part => part != '')|join(' · ') %}
+        {# A week with more than one evening says which one a number of copies belongs to: the day, on one day the place #}
+        {% set evenings = {} %}
+        {% for week_id, nights in block.nights|filter(nights => nights|length > 1) %}
+            {% set days = nights|map(night => night.dayKnown ? night.localStart|events_date('MMMd') : week_of(night.startsAt, night.timezone, 'MMMd')) %}
+            {% set evenings = evenings|merge({(week_id): days|reduce((known, day) => known|merge({(day): true}), {})|length == days|length ? days : nights|map(night => night.place ?: night.roundName)}) %}
+        {% endfor %}
         <div class="mng-card lpp-block" data-league-plan-block>
             {% if title %}<h3 class="lpp-card-title">{{ title }}</h3>{% endif %}
             <div class="lpp-scroll">
@@ -71,7 +77,9 @@
                                     <td role="cell" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
                                         {% for night in block.nights[week_id] ?? [] %}
                                             {% set used = plan.used(night, block.setKey, puzzle.id) %}
-                                            <span class="lpp-count{{ used > puzzle.copies ? ' is-over' : (used == puzzle.copies ? ' is-full') }}">{{ used }}/{{ puzzle.copies }}</span>
+                                            {% set count %}<span class="lpp-count{{ used > puzzle.copies ? ' is-over' : (used == puzzle.copies ? ' is-full') }}">{{ used }}/{{ puzzle.copies }}</span>{% endset %}
+                                            {% if evenings[week_id] is defined %}<span class="lpp-count-evening">{{ evenings[week_id][loop.index0] }} {{ count }}</span>{% else %}{{ count }}{% endif %}
+
                                         {% endfor %}
                                     </td>
                                 {% endfor %}

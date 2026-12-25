@@ -681,6 +681,13 @@ button.lpp-chip {
     }
 }
 
+// Two evenings in one week: each one's number of copies on a line of its own, after the day
+.lpp-count-evening {
+    display: block;
+    color: $lpp-muted;
+    font-size: .8125rem;
+}
+
 // ---- The picker, in the site's window (_window.scss) ----
 .lpp-picker-week {
     margin: 0 0 .75rem;

@@ -51,7 +51,7 @@
                                 {% for round_puzzle in round_puzzles %}
                                     <li>
                                         {{ include('_label.html.twig', {label: round_puzzle.label}, with_context = false) }}
-                                        <span>{{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small></span>
+                                        <span>{{ round_puzzle.puzzleName }} <small>{{ 'pieces_count'|trans({'%count%': round_puzzle.piecesCount})|raw }} · {{ round_puzzle.manufacturerName }}</small></span>
                                         {% if round_puzzle.hideUntilRoundStarts %}{{ include('_label.html.twig', {kind: 'private', label: 'event_wizard.puzzle.secret'|trans, class: 'mng-push'}, with_context = false) }}{% endif %}
                                     </li>
                                 {% endfor %}

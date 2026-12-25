@@ -259,7 +259,7 @@ final class EventWizardBackfillTest extends WebTestCase
         $this->browser->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="event-wizard-past-pending"]');
-        self::assertSelectorTextContains('[data-event-wizard-past-waiting]', 'linked once an admin approves the event');
+        self::assertSelectorTextContains('[data-event-wizard-past-waiting]', '1 result waits for the approval');
         self::assertSelectorTextContains('[data-event-wizard-past-rounds]', 'Solo');
 
         // The time's edit form still works while its link waits

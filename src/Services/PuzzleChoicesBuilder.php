@@ -121,12 +121,12 @@ readonly final class PuzzleChoicesBuilder
                 ? '<wbr><small class="text-muted ms-2">EAN: ' . self::escape($eans) . '</small>'
                 : '';
 
-            // A search across brands says whose puzzle it is
+            // A search across brands says whose puzzle it is. The dot stays with the pieces: no line starts with it
             $brand = $withBrand && $puzzle instanceof PuzzleOverview
-                ? '<span class="fw-semibold me-2" data-puzzle-option-brand>' . self::escape($puzzle->manufacturerName) . '</span><wbr>'
+                ? "\u{00A0}· " . '<span data-puzzle-option-brand>' . self::escape($puzzle->manufacturerName) . '</span>'
                 : '';
 
-            // Brand, pieces and EAN stand without a space between them: <wbr> lets a narrow field break there, not in a word
+            // The EAN stands without a space before it: <wbr> lets a narrow field break there, not in a word
             // "no-highlight" keeps Tom Select from marking a typed "pieces" in the label
             $text = <<<HTML
 <div class="py-1 d-flex low-line-height">
@@ -136,7 +136,7 @@ readonly final class PuzzleChoicesBuilder
             <span class="h6">{$name}</span>
             <small class="text-muted">{$identificationNumber}</small>
         </div>
-        <div class="description"><small>{$brand}<span class="no-highlight">{$piecesLabelBefore}</span>{$puzzle->piecesCount}<span class="no-highlight">{$piecesLabelAfter}</span></small>{$ean}</div>
+        <div class="description"><small><span class="no-highlight">{$piecesLabelBefore}</span>{$puzzle->piecesCount}<span class="no-highlight">{$piecesLabelAfter}</span>{$brand}</small>{$ean}</div>
     </div>
 </div>
 HTML;

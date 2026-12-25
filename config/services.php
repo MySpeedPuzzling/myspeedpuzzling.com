@@ -455,6 +455,11 @@ return static function (ContainerConfigurator $configurator): void {
 
     // Constraint validators with dependencies (EmailDomainAcceptsMailValidator) - autoconfigured as validators
     $services->load('SpeedPuzzling\\Web\\Validator\\', __DIR__ . '/../src/Validator/{*Validator.php}');
+    // Symfony's validator of `Range` is ours: the limits as the site writes numbers
+    $services->set('validator.range', \SpeedPuzzling\Web\Validator\PlainNumberRangeValidator::class)
+        ->autoconfigure(false)
+        ->args([service('property_accessor')->nullOnInvalid(), service('clock')->nullOnInvalid()])
+        ->tag('validator.constraint_validator', ['alias' => \Symfony\Component\Validator\Constraints\RangeValidator::class]);
 
     $services->load('SpeedPuzzling\\Web\\Query\\', __DIR__ . '/../src/Query/**/{*.php}');
     $services->load('SpeedPuzzling\\Web\\BadgeConditions\\', __DIR__ . '/../src/BadgeConditions/**/{*.php}');

@@ -5848,7 +5848,7 @@ competition:
             reveal_delay_minutes: "Automatic reveal of secret puzzles (minutes after the start)"
             reveal_delay_minutes_help: "Secret puzzles with an automatic reveal come out this many minutes after the round starts – 0 means right at the start, %max% at most. Keep the start time the round's real start. A puzzle can also get its own reveal time on the round's puzzles page."
             stopwatch_reveal_delay_minutes: "Reveal at the stopwatch start: minutes after the start"
-            stopwatch_reveal_delay_minutes_help: "Only for secret puzzles revealed “when the round's stopwatch starts”: they come out this many minutes after you start the stopwatch with “Reveal the puzzles” ticked – 0 (the default) means right at the start, %max% at most. Stop, pause or reset the stopwatch before then and they stay hidden until the next start with the tick (or “Reveal now”). A change counts from the next start."
+            stopwatch_reveal_delay_minutes_help: "Secret puzzles come out this many minutes after you start the stopwatch with “Reveal the puzzles” ticked: 0 = right away, %max% at most. Stop, pause or reset it before then and they stay hidden."
     puzzle:
         name: "Name"
         brand: "Brand"
@@ -18895,7 +18895,7 @@ event_wizard_backfill:
         no_rounds: "None yet"
         results: "Results"
         linked: "{1}1 result linked|[0,Inf[%count% results linked"
-        waiting: "{1}1 result - linked once an admin approves the event (usually within a day)|[0,Inf[%count% results - linked once an admin approves the event (usually within a day)"
+        waiting: "{1}1 result waits for the approval|[0,Inf[%count% results wait for the approval"
         open_event: "Open the event"
         link_more: "Link more results"
         edit: "Edit the event"

@@ -58,7 +58,7 @@
                     {% endif %}
                 </div>
 
-                <div class="mng-card mng-card--list">
+                <div class="mng-card mng-card--list mng-narrow">
                     {% set n = 0 %}
                     {% for row in gone %}
                         <input type="hidden" name="divisions[{{ n }}][id]" value="{{ row.id }}"><input type="hidden" name="divisions[{{ n }}][name]" value=""><input type="hidden" name="divisions[{{ n }}][position]" value="{{ row.position }}">
@@ -89,7 +89,7 @@
                                                 <input type="text" id="division-{{ n }}-name" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
                                             </div>
                                             <div class="field">
-                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName', mark: 'optional'}, with_context: false) }}
                                                 <input type="text" id="division-{{ n }}-shortName" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" aria-describedby="division-short-help-{{ n }}">
                                                 {{ include('form/_help.html.twig', {words: 'competition_toolkit.divisions.short_name_help'|trans, id: 'division-short-help-' ~ n}, with_context: false) }}
                                             </div>
@@ -126,7 +126,7 @@
                                                 <input type="text" id="division-{{ n }}-name" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ 'competition_toolkit.divisions.name_placeholder'|trans }}" data-division-new-name>
                                             </div>
                                             <div class="field">
-                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName', mark: 'optional'}, with_context: false) }}
                                                 <input type="text" id="division-{{ n }}-shortName" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" placeholder="{{ 'competition_toolkit.divisions.short_name_placeholder'|trans }}" aria-describedby="division-new-help">
                                             </div>
                                             <input type="hidden" name="divisions[{{ n }}][id]" value="">
@@ -147,9 +147,9 @@
             <section class="mng-section" id="divisions-rounds">
                 {{ include('organizer/_section_head.html.twig', {title: 'competition_toolkit.divisions.rounds_title'|trans, help: 'competition_toolkit.divisions.rounds_help'|trans}, with_context: false) }}
                 {% if rounds is empty %}
-                    <p class="mng-card mng-card-sub">{{ 'competition_toolkit.divisions.no_rounds'|trans }}</p>
+                    <p class="mng-card mng-card-sub mng-narrow">{{ 'competition_toolkit.divisions.no_rounds'|trans }}</p>
                 {% elseif divisions is empty %}
-                    <p class="mng-card mng-card-sub" data-divisions-grid-empty>{{ 'competition_toolkit.divisions.save_first'|trans }}</p>
+                    <p class="mng-card mng-card-sub mng-narrow" data-divisions-grid-empty>{{ 'competition_toolkit.divisions.save_first'|trans }}</p>
                 {% else %}
                     <div class="mng-card mng-card--list">
                         <ul class="mng-list" data-divisions-grid>

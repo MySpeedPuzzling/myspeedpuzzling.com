@@ -5292,7 +5292,7 @@ fair_use_policy:
       "reveal_delay_minutes": "Revelación automática de los puzzles secretos (minutos después del inicio)"
       "reveal_delay_minutes_help": "Los puzzles secretos con revelación automática se revelan estos minutos después de que empiece la ronda: 0 significa justo al empezar, %max% como máximo. Pon como inicio el inicio real de la ronda. Un puzzle también puede tener su propia hora de revelación en la página de puzzles de la ronda."
       "stopwatch_reveal_delay_minutes": "Revelación al iniciar el cronómetro: minutos después del inicio"
-      "stopwatch_reveal_delay_minutes_help": "Solo para puzzles secretos que se revelan «al iniciar el cronómetro de la ronda»: se revelan estos minutos después de que inicies el cronómetro con «Revelar los puzzles» marcado; 0 (por defecto) significa justo al inicio, %max% como máximo. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos hasta el siguiente inicio con la marca (o «Revelar ahora»). Un cambio cuenta desde el siguiente inicio."
+      "stopwatch_reveal_delay_minutes_help": "Los puzzles secretos se revelan estos minutos después de que inicies el cronómetro con «Revelar los puzzles» marcado: 0 = al instante, %max% como máximo. Si lo paras, pausas o reinicias antes, siguen ocultos."
   "puzzle":
     "name": "Nombre"
     "brand": "Marca"
@@ -18648,7 +18648,7 @@ event_wizard_backfill:
         no_rounds: "Aún ninguna"
         results: "Resultados"
         linked: "{1}1 resultado vinculado|[0,Inf[%count% resultados vinculados"
-        waiting: "{1}1 resultado: se vinculará cuando un administrador apruebe el evento (normalmente en un día)|[0,Inf[%count% resultados: se vincularán cuando un administrador apruebe el evento (normalmente en un día)"
+        waiting: "{1}1 resultado espera la aprobación|[0,Inf[%count% resultados esperan la aprobación"
         open_event: "Abrir el evento"
         link_more: "Vincular más resultados"
         edit: "Editar el evento"

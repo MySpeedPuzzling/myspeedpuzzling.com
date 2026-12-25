@@ -109,7 +109,7 @@
                                 {% for round_puzzle in existing %}
                                     <li>
                                         {{ include('_label.html.twig', {label: round_puzzle.label}, with_context = false) }}
-                                        <span>{{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
+                                        <span>{{ round_puzzle.puzzleName }} <small>{{ 'pieces_count'|trans({'%count%': round_puzzle.piecesCount})|raw }} · {{ round_puzzle.manufacturerName }}</small>
                                             {#- Another round of the category has the same puzzle (shared puzzles) -#}
                                             {% if round_puzzle.sharedWithRounds is not empty %}
                                                 <small class="d-block" data-event-wizard-puzzles-shared>

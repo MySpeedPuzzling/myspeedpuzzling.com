@@ -53,7 +53,7 @@
                                 <td class="cmp-table__cell{{ win ? (this.isSelf(subject.ref) ? ' is-win-self' : ' is-win') }}">
                                     {% if cell is not null %}
                                         {{ include('comparison/_time_link.html.twig', {cell: cell, win: win}) }}
-                                        {% if cell.deltaSeconds > 0 %}<span class="cmp-table__delta">{{ cell.deltaSeconds|gapTime }}</span>{% endif %}
+                                        {% if cell.deltaSeconds > 0 %}{{ include('comparison/_gap.html.twig', {seconds: cell.deltaSeconds, class: 'cmp-table__delta'}, with_context = false) }}{% endif %}
                                         {{ include('comparison/_cell_meta.html.twig', {cell: cell, stacked: true}) }}
                                     {% else %}
                                         <span class="cmp-table__none" title="{{ 'comparison.cell.not_solved'|trans }}">—<span class="visually-hidden"> {{ 'comparison.cell.not_solved'|trans }}</span></span>
@@ -70,5 +70,5 @@
 <p class="cmp-legend">
     <span><span class="cmp-legend__swatch cmp-legend__swatch--self" aria-hidden="true"></span>{{ 'comparison.table.legend_self'|trans }}</span>
     <span><span class="cmp-legend__swatch cmp-legend__swatch--other" aria-hidden="true"></span>{{ 'comparison.table.legend_other'|trans }}</span>
-    <span>{{ 'comparison.table.legend_marks'|trans }}</span>
+    <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ 'comparison.table.legend_marks'|trans }}</span>
 </p>

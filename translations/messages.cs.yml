@@ -865,7 +865,7 @@ comparison:
         puzzle: "Puzzle"
         legend_self: "Nejrychlejší jsi ty"
         legend_other: "Nejrychlejší je někdo jiný"
-        legend_marks: "+ ztráta na nejrychlejšího · — nesloženo"
+        legend_marks: "ztráta na nejrychlejšího · — nesloženo"
     charts_locked:
         inside: "Uvnitř: kdo vede puzzle po puzzle · tvůj čas vs. jejich · tempo podle počtu dílků · podle obtížnosti · forma v čase · tabulka vzájemné bilance"
     add:

@@ -1,0 +1,6 @@
+{# How far behind the fastest of the line-up: the crown as in every list of times, the words for a screen reader. Inputs: seconds, class #}
+{% set gap = seconds|plainTime %}
+<span class="{{ class }}">
+    {{- '' }}<span aria-hidden="true">{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ gap }}</span>
+    {{- '' }}<span class="visually-hidden">{{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': gap}) }}</span>
+    {{- '' }}</span>

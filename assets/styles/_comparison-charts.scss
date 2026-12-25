@@ -317,10 +317,6 @@ $cmp-divider: $gray-300;
     display: flex;
     flex-direction: column;
     gap: .75rem;
-    padding: .875rem;
-    border: 1px solid #fbdada;
-    border-radius: 12px;
-    background: mix($primary, $white, 5%);
 }
 
 .cmp-similar-head {

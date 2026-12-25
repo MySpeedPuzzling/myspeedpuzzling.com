@@ -1498,7 +1498,7 @@ competition_referees:
     "puzzle": "パズル"
     "legend_self": "あなたが最速"
     "legend_other": "ほかの人が最速"
-    "legend_marks": "+ 最速との差 · — 未完成"
+    "legend_marks": "最速との差 · — 未完成"
   "charts_locked":
     "inside": "内容：パズルごとのリード · あなたと相手のタイム · ピース数別のペース · 難易度別 · 調子の推移 · 対戦成績表"
   "add":

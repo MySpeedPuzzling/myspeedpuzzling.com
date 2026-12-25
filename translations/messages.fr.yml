@@ -861,7 +861,7 @@ loading_place:
     "puzzle": "Puzzle"
     "legend_self": "Le plus rapide : vous"
     "legend_other": "Le plus rapide : quelqu'un d'autre"
-    "legend_marks": "+ derrière le plus rapide · — non résolu"
+    "legend_marks": "derrière le plus rapide · — non résolu"
   "charts_locked":
     "inside": "Au programme : qui mène puzzle par puzzle · votre temps contre le leur · rythme par nombre de pièces · par difficulté · forme au fil du temps · grille des face-à-face"
   "add":

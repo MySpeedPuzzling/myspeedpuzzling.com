@@ -877,7 +877,7 @@ comparison:
         puzzle: "Puzzle"
         legend_self: "Your fastest in the line-up"
         legend_other: "Someone else's fastest"
-        legend_marks: "+ behind the fastest · — not solved"
+        legend_marks: "behind the fastest · — not solved"
     charts_locked:
         inside: "Inside: who's ahead puzzle by puzzle · your time vs theirs · pace by piece count · by difficulty · form over time · head-to-head grid"
     add:

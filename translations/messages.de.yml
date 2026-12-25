@@ -814,7 +814,7 @@ loading_place:
     "puzzle": "Puzzle"
     "legend_self": "Du bist am schnellsten"
     "legend_other": "Jemand anderes ist am schnellsten"
-    "legend_marks": "+ Rückstand auf die Bestzeit · — nicht gelöst"
+    "legend_marks": "Rückstand auf die Bestzeit · — nicht gelöst"
   "charts_locked":
     "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · deine Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
   "add":

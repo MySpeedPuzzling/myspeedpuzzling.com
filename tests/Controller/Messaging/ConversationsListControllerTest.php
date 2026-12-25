@@ -83,7 +83,7 @@ final class ConversationsListControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/messages');
 
         $this->assertResponseIsSuccessful();
-        $names = $crawler->filter('.list-group-item .fw-bold')->each(static fn ($node): string => trim($node->text()));
+        $names = $crawler->filter('.list-group-item .fw-bold')->each(static fn ($node): string => mb_trim($node->text()));
         self::assertContains('#ADMIN', $names);
         self::assertNotContains('admin', $names);
     }

@@ -16,21 +16,14 @@
                 <span class="filter-pill-words">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label}) }}</span>
                 <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
             </button>
-            <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
-                {{ include('action_list/_choice.html.twig', {
-                    label: 'insights.line_up.estimates_for.solo'|trans,
-                    chosen: solving is null,
-                    url: path('puzzle_picker', criteria.withSolving('solo').toQueryParams(seed)),
-                    rel: 'nofollow',
-                }, with_context = false) }}
-                {%- for line_up in line_up_choices.lineUps -%}
-                    {%- set line_up_name %}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{% endset -%}
-                    {{ include('action_list/_choice.html.twig', {
-                        label: line_up_name,
-                        chosen: solving is not null and solving.teamId == line_up.teamId,
-                        url: path('puzzle_picker', criteria.withSolving(line_up.teamId).toQueryParams(seed)),
-                        rel: 'nofollow',
-                    }, with_context = false) }}
+            <ul class="dropdown-menu action-list lu-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
+                {%- for line_up in [null]|merge(line_up_choices.lineUps) -%}
+                    {%- set chosen = line_up is null ? solving is null : (solving is not null and solving.teamId == line_up.teamId) -%}
+                    <li>
+                        <a class="dropdown-item lu-row{{ chosen ? ' is-current' }}" href="{{ path('puzzle_picker', criteria.withSolving(line_up is null ? 'solo' : line_up.teamId).toQueryParams(seed)) }}" rel="nofollow"{% if chosen %} aria-current="page"{% endif %}>
+                            {{- include('insights/line_up/_choice_row.html.twig', {line_up: line_up, chosen: chosen}, with_context = false) -}}
+                        </a>
+                    </li>
                 {%- endfor -%}
             </ul>
         </div>

@@ -261,7 +261,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `PuzzlingTeamNotFound`), POST `change_estimates_line_up` (`/{_locale}/estimates-for`, CSRF `estimates_line_up`;
   the apps' sheet → 303 `/refresh_historical_location`, a web frame → a morph refresh stream, else 303 to `return`).
   Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
-  The control on the lists and the Picker's "Who's solving?" look like the filters beside them (`.filter-pill` in `.filter-pills`;
+  The control on the lists and the Picker's "Who's solving?" look like the filters beside them, the rows of both lists are one partial, `_choice_row.html.twig` (`.filter-pill` in `.filter-pills`;
   a long team name goes on in the next line).
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team (the page's one switch above the card, a form into the frame,

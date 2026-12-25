@@ -360,8 +360,10 @@ is tall enough for a finger, in `ink` with a `text` icon.
   52), the page dimmed. A tap beside it only closes it. A long list scrolls, its top stays.
 - From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground` under the mouse, the page not dimmed.
 - What deletes or removes comes last, after a divider, in `coral-ink`, and asks first - unless one tap brings it back (off the Wish List). No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
-- *One of many* (the order of a list, the country, whose estimates): no icons, a coral tick before the chosen line, its words in
+- *One of many* (the order of a list, the country): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
+- *Whose times* ("Estimates for", "Who's solving?"): one row for both lists (`insights/line_up/_choice_row.html.twig`): faces, the name, how
+  often together, a thin line between rows, the coral tick at the end (Android a radio in front).
 - *Several can be on* (the columns of a table): the same tick before each one, the words stay normal. The same action for several
   rounds: words only, never a mix.
 - Until March 2027 the lists of the organiser pages (`.mng-menu-list`) have this look but open beside the button on a phone too (`docs/TODO.md`). The events page's ⋯ comes from the bottom.

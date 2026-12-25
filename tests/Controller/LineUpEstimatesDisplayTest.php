@@ -869,7 +869,12 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $solving = $browser->request('GET', $picker . '&solving=' . $pair)->filter('[data-testid="picker-solving"]');
         self::assertStringContainsString('Night & Co', $solving->filter('button')->text());
         self::assertStringNotContainsString('&amp;', $solving->filter('button')->text());
-        self::assertSame('Night & Co', trim($solving->filter('.action-list [aria-current]')->text()));
+        self::assertSame('Night & Co', trim($solving->filter('.action-list [aria-current] .lu-row__name')->text()));
+        self::assertCount(1, $solving->filter('.action-list [aria-current] .lu-avatar'));
+        self::assertSame(
+            $solving->filter('.action-list a')->count(),
+            $solving->filter('.action-list a[href*="solving="][href*="seed=6c6c6c6c"]')->count(),
+        );
 
         $page = $browser->request('GET', $picker . '&solving=solo');
         self::assertNotSame('line-up', $page->filter('.puzzle-picker-estimate [data-testid="estimate-line"]')->first()->attr('data-basis'));

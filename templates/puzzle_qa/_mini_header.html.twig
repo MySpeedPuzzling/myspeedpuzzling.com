@@ -1,5 +1,5 @@
 {#- The puzzle a Q&A page is about (docs/features/home-feed/phase-5-puzzle-qa.md "The question"), the way to its page.
-    `puzzle_id`, `name`, `brand`, `pieces`, `image` -#}
+    `puzzle_id`, `name`, `brand`, `pieces`, `image`, `ratio` -#}
 <div class="qa-puzzle">
-    {{ include('puzzle/_row_alone.html.twig', {puzzle_id: puzzle_id, name: name, pieces: pieces, brand: brand, image: image}, with_context = false) }}
+    {{ include('puzzle/_row_alone.html.twig', {puzzle_id: puzzle_id, name: name, pieces: pieces, brand: brand, image: image, ratio: ratio}, with_context = false) }}
 </div>

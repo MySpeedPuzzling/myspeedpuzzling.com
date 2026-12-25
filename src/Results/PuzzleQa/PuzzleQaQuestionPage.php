@@ -23,6 +23,7 @@ readonly final class PuzzleQaQuestionPage
         public int $piecesCount,
         public null|string $puzzleImage,
         public bool $viewerSolved,
+        public null|float $puzzleImageRatio = null,
     ) {
     }
 

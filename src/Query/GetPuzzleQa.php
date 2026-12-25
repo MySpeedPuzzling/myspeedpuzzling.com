@@ -142,6 +142,7 @@ SELECT {$columns},
     manufacturer.name AS manufacturer_name,
     puzzle.pieces_count,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
     {$solved} AS viewer_solved
 FROM puzzle_qa_entry e
     INNER JOIN puzzle ON puzzle.id = e.puzzle_id
@@ -186,6 +187,7 @@ SQL, [...$this->parameters($viewerId), 'questionId' => $questionId])->fetchAllAs
             piecesCount: self::int($row['pieces_count']),
             puzzleImage: is_string($row['puzzle_image']) ? $row['puzzle_image'] : null,
             viewerSolved: (bool) $row['viewer_solved'],
+            puzzleImageRatio: is_numeric($row['puzzle_image_ratio']) ? (float) $row['puzzle_image_ratio'] : null,
         );
     }
 

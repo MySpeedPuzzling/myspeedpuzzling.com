@@ -12,7 +12,7 @@
 
 {% block content %}
     <div class="py-3 qa-page">
-        {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: page.question.puzzleId, name: page.puzzleName, brand: page.manufacturerName, pieces: page.piecesCount, image: page.puzzleImage}) }}
+        {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: page.question.puzzleId, name: page.puzzleName, brand: page.manufacturerName, pieces: page.piecesCount, image: page.puzzleImage, ratio: page.puzzleImageRatio}) }}
         {% if guest|default(false) %}
             {{ include('puzzle_qa/_guest_question_body.html.twig', {page: page}) }}
         {% else %}

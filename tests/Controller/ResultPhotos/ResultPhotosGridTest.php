@@ -180,7 +180,7 @@ final class ResultPhotosGridTest extends WebTestCase
         $strip = $crawler->filter('[data-testid="result-photos"]');
         self::assertCount(1, $strip);
         self::assertSame('Photos 1', preg_replace('~\s+~', ' ', trim($strip->filter('h2')->text())));
-        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('.rp-strip-all')->attr('href'));
+        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('[data-testid="result-photos-all"]')->attr('href'));
         self::assertSame(['michael-cover'], $this->tiles($strip));
         self::assertCount(0, $strip->filter('.rp-tile-player, .rp-tile-more, .rp-tile-all, figcaption'), 'One photo: no "+N", no end tile, no captions');
         self::assertCount(1, $strip->filter('[data-controller="photo-viewer"]'));
@@ -223,7 +223,7 @@ final class ResultPhotosGridTest extends WebTestCase
     /**
      * The row takes the first 12 photos (SharedResultPhotosPage::STRIP_LIMIT) with the count of all of them, one
      * statement: a wider screen shows one line of small squares, its last one "+N" to the grid; a phone scrolls on and
-     * the row ends with "See all N"
+     * the row ends with "Show all N"
      */
     public function testTheProfilesRowShowsTheFirstTwelveAndTheWayToAll(): void
     {
@@ -252,7 +252,7 @@ final class ResultPhotosGridTest extends WebTestCase
         ]);
         self::assertCount(3, $strip->filter('.rp-tile-more[href="/en/player-profile/' . self::JOHN . '/photos"]'));
         self::assertSame([6, 4, 2], [$strip->filter('.rp-beyond-md')->count(), $strip->filter('.rp-beyond-lg')->count(), $strip->filter('.rp-beyond-xl')->count()], 'The squares past each line are for a phone only');
-        self::assertSame('See all 18', preg_replace('~\s+~', ' ', trim($strip->filter('.rp-tile-all')->text())));
+        self::assertSame('Show all 18', preg_replace('~\s+~', ' ', trim($strip->filter('.rp-tile-all')->text())));
     }
 
     public function testUnknownPuzzlesAndPlayersAreNotFound(): void

@@ -117,7 +117,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_partner-finder.scss' => 4,
         'assets/styles/_player-header.scss' => 3,
         'assets/styles/_progression-pages.scss' => 7,
-        'assets/styles/_progression-profile.scss' => 9,
+        'assets/styles/_progression-profile.scss' => 8,
         'assets/styles/_puzzle-result.scss' => 5,
         'assets/styles/_puzzle-row.scss' => 1, // its own: the difficulty tiers
         'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card

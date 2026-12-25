@@ -4972,7 +4972,7 @@ puzzle_intelligence:
         gap_days: "%days% dní"
         confidence_qualified: "%players% kvalifikovaných hráčů"
         confidence_players: "%players% hráčů"
-        tier_bottom: "Spodních %percent%%"
+        tier_bottom: "Spodních %percent%"
         tier_meaning:
             veryeasy: "O 25 % a víc snazší než obvykle"
             easy: "O 10–25 % snazší"
@@ -5129,8 +5129,8 @@ puzzle_intelligence:
     skill:
         title: "Úroveň dovedností"
         tier_label: "Úroveň dovedností"
-        percentile_label: "Top %percentile%%"
-        faster_than_label: "Rychlejší než %percentile%% hráčů"
+        percentile_label: "Top %percent%"
+        faster_than_label: "Rychlejší než %percent% hráčů"
         not_enough_data: "Nedostatek dat pro %pieces% dílků"
         need_more_puzzles: "Potřeba ještě %count% kvalifikovaných puzzlí"
         your_baseline: "Tvůj průměr"
@@ -14153,7 +14153,6 @@ msp_rating:
         most_active_title: "Puzzle na 500 dílků složená tento týden, která se počítají do MSP Rating"
     profile:
         heading: "MSP Rating v čase"
-        ladder_link: "Zobrazit žebříček"
     window_chip: "Posledních 24 měsíců"
     next_update: "Další přepočet"
     qualify:
@@ -22063,7 +22062,6 @@ result_photos:
         puzzle: "1 fotka od hráčů|%count% fotky od hráčů|%count% fotek od hráčů"
     strip:
         player_title: "Fotky"
-        see_all: "Zobrazit vše"
         more: "1 další fotka - zobrazit vše|%count% další fotky - zobrazit vše|%count% dalších fotek - zobrazit vše"
     grid:
         alt: "Hotové puzzle %puzzle% · %player%"

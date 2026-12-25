@@ -4962,7 +4962,7 @@ puzzle_intelligence:
         gap_days: "%days% Tage"
         confidence_qualified: "%players% qualifizierte Löser"
         confidence_players: "%players% Löser"
-        tier_bottom: "Untere %percent%%"
+        tier_bottom: "Untere %percent%"
         tier_meaning:
             veryeasy: "Mehr als 25 % leichter"
             easy: "10–25 % leichter"
@@ -5119,8 +5119,8 @@ puzzle_intelligence:
     skill:
         title: "Skill-Stufe"
         tier_label: "Skill-Stufe"
-        percentile_label: "Top %percentile%%"
-        faster_than_label: "Schneller als %percentile%% der Spieler"
+        percentile_label: "Top %percent%"
+        faster_than_label: "Schneller als %percent% der Spieler"
         not_enough_data: "Nicht genügend Daten für %pieces%-Teile"
         need_more_puzzles: "%count% weitere qualifizierende Puzzles benötigt"
         your_baseline: "Dein Durchschnitt"
@@ -14154,7 +14154,6 @@ msp_rating:
         most_active_title: "Diese Woche gelöste 500-Teile-Puzzles, die ins MSP Rating zählen"
     profile:
         heading: "MSP Rating im Verlauf"
-        ladder_link: "Zur Rangliste"
     window_chip: "Letzte 24 Monate"
     next_update: "Nächste Aktualisierung"
     qualify:
@@ -22064,7 +22063,6 @@ result_photos:
         puzzle: "1 Foto von Puzzlern|%count% Fotos von Puzzlern"
     strip:
         player_title: "Fotos"
-        see_all: "Alle ansehen"
         more: "1 weiteres Foto - alle ansehen|%count% weitere Fotos - alle ansehen"
     grid:
         alt: "%puzzle%, gelegt von %player%"

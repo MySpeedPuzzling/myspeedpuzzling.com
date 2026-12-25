@@ -6,15 +6,9 @@
     .btn,
     .link-button,
     .filter-pill,
-    .nav-link,
-    .rp-strip-title {
+    .nav-link {
         word-break: keep-all;
         overflow-wrap: break-word;
-    }
-
-    // The title of a row of photos no longer gives way: the links beside it go to a line of their own when they must
-    .rp-strip-head {
-        flex-wrap: wrap;
     }
 
     // `anywhere`: some headings are a flex row around bare words, there a long one would run out at the right

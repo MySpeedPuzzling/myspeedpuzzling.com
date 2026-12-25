@@ -246,7 +246,7 @@ a.xp-avatar-ring:focus-visible {
 
 // The achievements showcase (components/AchievementsShowcase.html.twig): best first, scrolling sideways on phones
 .achievements-showcase {
-    padding: .5rem .875rem .75rem;
+    padding: 1rem 1rem .75rem;
     @include white-card;
 }
 
@@ -337,48 +337,11 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-.achievements-showcase-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    column-gap: .75rem;
-}
-
-.achievements-showcase-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 44px;
-    color: $gray-700;
-    font-size: .8125rem;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-        color: #111;
-    }
-
-    .bi {
-        font-size: .75rem;
-    }
-}
-
-// Achievement Points: amber, never the indigo of the level
-.achievements-showcase-ap {
-    padding: .125rem .5rem;
-    border-radius: 999px;
-    background: $progress-amber-soft;
-    color: $progress-amber-text;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
 .achievements-showcase-row {
     display: flex;
     gap: .5rem;
-    margin: 0 -.875rem;
-    padding: .125rem .875rem;
+    margin: 0 -1rem;
+    padding: .125rem 1rem;
     overflow-x: auto;
     list-style: none;
     scroll-snap-type: x proximity;
@@ -407,22 +370,6 @@ a.xp-avatar-ring:focus-visible {
     &:focus-visible {
         outline: 2px solid $progress-indigo;
         outline-offset: 2px;
-    }
-}
-
-// A non-member's own profile: one quiet line, no lock
-.achievements-teaser {
-    display: flex;
-    align-items: baseline;
-    gap: .5rem;
-    color: $text-soft;
-    font-size: .875rem;
-
-    a {
-        display: inline-block;
-        padding-block: .625rem;
-        margin-block: -.625rem;
-        font-weight: 500;
     }
 }
 

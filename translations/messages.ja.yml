@@ -4952,7 +4952,7 @@ puzzle_intelligence:
         gap_days: "%days%日"
         confidence_qualified: "有資格プレイヤー%players%人"
         confidence_players: "プレイヤー%players%人"
-        tier_bottom: "下位%percent%%"
+        tier_bottom: "下位%percent%"
         tier_meaning:
             veryeasy: "通常より25%以上やさしい"
             easy: "10–25%やさしい"
@@ -5109,8 +5109,8 @@ puzzle_intelligence:
     skill:
         title: "スキルティア"
         tier_label: "スキルティア"
-        percentile_label: "上位%percentile%%"
-        faster_than_label: "プレイヤーの%percentile%%より速い"
+        percentile_label: "上位%percent%"
+        faster_than_label: "プレイヤーの%percent%より速い"
         not_enough_data: "%pieces%pcのデータが不足しています"
         need_more_puzzles: "あと%count%個の対象パズルが必要です"
         your_baseline: "あなたの平均"
@@ -14145,7 +14145,6 @@ msp_rating:
         most_active_title: "今週完成した、MSP Ratingに数えられる500ピースのパズル"
     profile:
         heading: "MSP Ratingの推移"
-        ladder_link: "ランキングを見る"
     window_chip: "過去24か月"
     next_update: "次の更新"
     qualify:
@@ -22056,7 +22055,6 @@ result_photos:
         puzzle: "プレイヤーの写真%count%枚"
     strip:
         player_title: "写真"
-        see_all: "すべて見る"
         more: "他%count%枚 - すべて見る"
     grid:
         alt: "%player%さんが完成させた%puzzle%"

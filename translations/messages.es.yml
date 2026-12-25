@@ -25852,7 +25852,7 @@ online_giveaways:
     more: "Sortea ganadores entre los participantes"
     intro: "Sortea ganadores entre la gente de este evento. El sorteo se hace en nuestro servidor y cada sorteo se guarda con la lista de la que se sacó."
     intro_by: "Sortea ganadores entre la gente de este evento: un sorteo de %organization%. El sorteo se hace en nuestro servidor y cada sorteo se guarda con la lista de la que se sacó."
-    no_addresses: "Nunca pedimos a los ganadores una dirección postal. Escribidles vosotros: su correo está en la lista si lo dieron."
+    no_addresses: "Nunca pedimos a los ganadores una dirección postal. Escríbales usted: el correo de cada uno está en la lista, si lo ha dado."
     new: "Nuevo sorteo"
     removed: "Sorteo eliminado (%count%)|Sorteos eliminados (%count%)"
     remove: "Eliminar este sorteo"
@@ -26187,8 +26187,8 @@ online_stage:
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
     notification:
-        sent: "Alguien ha hecho %round% (%competition%) por adelantado. Revisa la grabación."
-        asked: "Alguien pide hacer %round% (%competition%) por adelantado. Revisa el nombre que ha dado."
+        sent: "Alguien ha hecho %round% (%competition%) por adelantado. Revise la grabación."
+        asked: "Alguien pide hacer %round% (%competition%) por adelantado. Revise el nombre que ha dado."
     held: "{1}%count% resultado llega después del final.|[0,Inf[%count% resultados llegan después del final."
     held_publish: "{1}%count% resultado más llega por sí solo cuando termine la ronda.|[0,Inf[%count% resultados más llegan por sí solos cuando termine la ronda."
     unchecked_publish: "{1}%count% grabación aún no está revisada: %names%.|[0,Inf[%count% grabaciones aún no están revisadas: %names%."

@@ -26184,8 +26184,8 @@ online_stage:
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
     notification:
-        sent: "Někdo složil kolo %round% (%competition%) předem. Zkontroluj záznam."
-        asked: "Někdo chce složit kolo %round% (%competition%) předem. Zkontroluj jméno, které uvedl."
+        sent: "Někdo složil kolo %round% (%competition%) předem. Zkontrolujte záznam."
+        asked: "Někdo chce složit kolo %round% (%competition%) předem. Zkontrolujte jméno, které uvedl."
     held: "{1}%count% výsledek přibude po konci.|[2,4]%count% výsledky přibudou po konci.|[0,Inf[%count% výsledků přibude po konci."
     held_publish: "{1}%count% další výsledek přibude sám po konci kola.|[2,4]%count% další výsledky přibudou samy po konci kola.|[0,Inf[%count% dalších výsledků přibude samo po konci kola."
     unchecked_publish: "{1}%count% záznam ještě není zkontrolovaný: %names%.|[2,4]%count% záznamy ještě nejsou zkontrolované: %names%.|[0,Inf[%count% záznamů ještě není zkontrolovaných: %names%."

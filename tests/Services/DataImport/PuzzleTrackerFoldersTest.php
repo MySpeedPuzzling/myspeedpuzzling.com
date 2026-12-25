@@ -7,10 +7,12 @@ namespace SpeedPuzzling\Web\Tests\Services\DataImport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Tests\Services\DataImport\ImportTestKit as Kit;
+use SpeedPuzzling\Web\Value\DataImport\ImportField;
 use SpeedPuzzling\Web\Value\DataImport\ImportMapping;
 use SpeedPuzzling\Web\Value\DataImport\ImportQuestion;
 use SpeedPuzzling\Web\Value\DataImport\ImportSheetOptions;
 use SpeedPuzzling\Web\Value\DataImport\KnownExportLayout;
+use SpeedPuzzling\Web\Value\DataImport\MappedColumn;
 use SpeedPuzzling\Web\Value\DataImport\MisreadText;
 use SpeedPuzzling\Web\Value\DataImport\ParsedImportRow;
 
@@ -22,6 +24,7 @@ final class PuzzleTrackerFoldersTest extends TestCase
     private const array ENGLISH = ['ID', 'Name', 'Folder', 'Brand', 'Piece count', 'Start date', 'End date', 'Time', 'Satisfaction', 'Tags', 'Barcode'];
     private const array SWEDISH = ['ID', 'Namn', 'Mapp', 'Märke', 'Bitantal', 'Startdatum', 'Slutdatum', 'Tid', 'Tillfredsställelse', 'Taggar', 'Streckkod'];
     private const array HUNGARIAN = ['ID', 'Név', 'Mappa', 'Márka', 'Darabszám', 'Kezdés dátuma', 'Befejezés dátuma', 'Idő', 'Elégedettség', 'Címkék', 'Vonalkód'];
+    private const array FRENCH = ['ID', 'Nom', 'Dossier', 'Marque', 'Nombre de pièces', 'Date de début', 'Date de fin', 'Temps', 'Satisfaction', 'Étiquettes', 'Code-barres'];
 
     public function testTheFolderSaysWhatARowIs(): void
     {
@@ -72,7 +75,32 @@ final class PuzzleTrackerFoldersTest extends TestCase
 
         yield 'Swedish' => [self::SWEDISH, 'Färdig', 'Väntelista', '17 maj 2026'];
         yield 'Hungarian' => [self::HUNGARIAN, 'Befejezett', 'Várólista', '2026. máj. 17.'];
+        yield 'French' => [self::FRENCH, 'Terminé', 'Liste d\'attente', '17 mai 2026'];
         yield 'Hungarian, opened with the wrong encoding' => [array_map($misread, self::HUNGARIAN), 'Befejezett', $misread('Várólista'), $misread('2026. máj. 17.')];
+    }
+
+    public function testEveryColumnOfTheFrenchExportIsRead(): void
+    {
+        $sheet = (new Kit())->workbook([Kit::sheet('', [
+            1 => ['ID', 'Nom', 'Dossier', 'Marque', 'Nombre de pièces', 'Type de puzzle', 'Date de début', 'Date de fin', 'Temps', 'Satisfaction', 'Difficulté', 'Qualité', 'Étiquettes', 'Photos', 'Prix', 'Prix de vente', 'Pièces manquantes', 'Artiste', 'Lieu d\'achat', 'Notes', 'Code-barres'],
+            2 => ['1', 'Invented Harbour', 'Terminé', 'Trefl', '500', '', '30 août 2025', '01 déc. 2025', '1h 7min 9s', '4', '3', '5', '#2pers', '', '12', '', '1', '', 'Marché', 'Une note', '5900000000012'],
+            3 => ['2', 'Made-up Meadow', 'Liste d\'attente', 'Trefl', '500'],
+        ])])[''];
+        $row = $sheet['rows'][2];
+
+        self::assertSame(['both', 'owned'], self::kinds($sheet['rows']));
+        self::assertSame([[], []], [$row->problems, $sheet['rows'][3]->problems]);
+        self::assertSame(['2025-12-01', 4029, 'duo'], [$row->parsed['date'], $row->parsed['seconds'], $row->parsed['type']]);
+        self::assertIsArray($row->parsed['custom']);
+        self::assertEqualsCanonicalizing(
+            ['started_on', 'how_i_liked_it', 'how_hard_it_felt', 'quality', 'my_tags', 'price_paid', 'missing_pieces', 'bought_from', 'private_notes'],
+            array_keys($row->parsed['custom']),
+        );
+        // The row's number, the price it was sold for and the artist are not imported - and nothing else is left over
+        self::assertSame(['ID', 'Prix de vente', 'Artiste'], array_values(array_map(
+            static fn (MappedColumn $column): string => $column->header,
+            array_filter($sheet['proposal']->mapping->columns, static fn (MappedColumn $column): bool => $column->field === null && $column->role === null),
+        )));
     }
 
     public function testColumnsThePlayerLeftOutAndAnotherOrderAreStillTheExport(): void
@@ -197,7 +225,25 @@ final class PuzzleTrackerFoldersTest extends TestCase
             self::kinds($kit->workbook([Kit::sheet('Mine', $rows)])['Mine']['rows']),
         ));
         // A real collection column stays one
-        self::assertNull($kit->analyser->analyse(Kit::sheet('Shelves', $shelves))->mapping->column(\SpeedPuzzling\Web\Value\DataImport\ImportField::Status));
+        self::assertNull($kit->analyser->analyse(Kit::sheet('Shelves', $shelves))->mapping->column(ImportField::Status));
+    }
+
+    public function testAFrenchFolderIsFoundByItsValuesWhenTheHeadersAreNotTheExports(): void
+    {
+        // Without the "ID" column the sheet is not the known export any more
+        $rows = [1 => ['Nom', 'Dossier', 'Marque', 'Nombre de pièces', 'Date de fin', 'Temps']];
+
+        foreach (range(1, 6) as $number) {
+            $rows[] = $number === 4
+                ? ['Harbour ' . $number, 'Liste d\'attente', 'Trefl', '500']
+                : ['Harbour ' . $number, 'Terminé', 'Trefl', '500', '0' . $number . ' mars 2025', '45min ' . $number . 's'];
+        }
+
+        $sheet = (new Kit())->workbook([Kit::sheet('', $rows)])[''];
+
+        self::assertNull($sheet['proposal']->mapping->layout);
+        self::assertSame('Dossier', $sheet['proposal']->mapping->column(ImportField::Status)?->header);
+        self::assertSame('owned', $sheet['rows'][5]->kind->value);
     }
 
     /**

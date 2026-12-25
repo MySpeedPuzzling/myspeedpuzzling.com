@@ -56,6 +56,10 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-25 - **Puzzle Tracker's folders export is known in French too** (Sentry WEB-K3, the warning of 2026-12-20 did its
+  job): `Dossier` was not read, so a "Liste d'attente" puzzle was left out without a word and "Terminé" puzzles became
+  results that are not in the collection. The by-values net missed it because it did not know "Liste d'attente"; it does
+  now. The French words of "In progress" and "Wish list" were not seen in a file yet - such a folder is asked about.
 - 2026-12-21 - **Photos of a Puzzle Tracker import** ([photos.md](photos.md)): the player's own photos the file links to come
   to their results on one press, for imports read before this too.
 - 2026-12-20 - **Puzzle Tracker's new export is known (folders), and imports read before can be read again.** The app

@@ -51,7 +51,7 @@
 .place-links--short .place-links-rows {
     --place-gap: 1rem;
 
-    grid-template-columns: repeat(auto-fill, minmax(max(5.875rem, 12.5% - 1.75rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(6.125rem, 12.5% - 1.75rem), 1fr));
 
     @container (min-width: 720px) {
         --place-gap: 2rem;

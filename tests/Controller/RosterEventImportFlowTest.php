@@ -77,10 +77,10 @@ final class RosterEventImportFlowTest extends WebTestCase
         $this->assertStashHoldsNo(['555-01', 'Checked In', 'Buyer Email']);
 
         // A ticket type without a round says so in words, nothing is red before somebody made a mistake
-        $open = $crawler->filter('[data-ticket-open]');
-        self::assertGreaterThan(0, $open->count());
-        self::assertSame('Choose a round…', trim($open->first()->text()));
-        self::assertCount($open->count(), $crawler->filter('[data-roster-ticket-rounds][aria-describedby]'));
+        $answers = $crawler->filter('[data-ticket-answer]');
+        self::assertGreaterThan(0, $answers->count());
+        self::assertCount($answers->count(), $crawler->filter('[data-ticket-answer="open"]'));
+        self::assertSame('Choose a round…', trim($answers->first()->text()));
         self::assertCount(0, $crawler->filter('#participant-import-tickets .is-invalid, #participant-import-tickets [aria-invalid]'));
 
         // Every ticket type: both Monday rounds, the untitled one (only in the questionnaire) is skipped
@@ -93,7 +93,9 @@ final class RosterEventImportFlowTest extends WebTestCase
         $crawler = $this->browser->request('GET', $location . '?' . http_build_query([...$this->state($crawler), 'tickets' => $tickets]));
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-ticket="' . ColumnMapping::ticketKey('Monday Night - Competitive') . '"] input[type="checkbox"]:checked'));
-        self::assertCount(0, $crawler->filter('[data-ticket-open]'), 'Every ticket type is answered');
+        self::assertCount(0, $crawler->filter('[data-ticket-answer="open"]'), 'Every ticket type is answered');
+        self::assertSame('Monday week 1, Monday week 2', trim($crawler->filter('[data-ticket="' . ColumnMapping::ticketKey('Monday Night - Competitive') . '"] [data-ticket-answer]')->text()));
+        self::assertSame('Do not import', trim($crawler->filter('[data-ticket="' . ColumnMapping::ticketKey('All tickets') . '"] [data-ticket-answer]')->text()));
 
         $this->browser->submit($crawler->filter('#participant-import-confirm form')->form());
         $this->assertResponseRedirects(self::MANAGE_URL);

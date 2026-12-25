@@ -5046,6 +5046,11 @@ turbo-frame[busy] .import-confirm {
     }
 }
 
+// A frame drawn again after every choice (keep_place_controller.js): Chrome must not hold on to a line that is gone
+.keep-place {
+    overflow-anchor: none;
+}
+
 // The rounds one ticket type means: as many as the event has, so they scroll in a box with a field's edge
 .import-ticket-rounds {
     // Five and a half rows (.field-choice): the cut row shows that there are more

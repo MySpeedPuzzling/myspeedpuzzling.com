@@ -222,7 +222,11 @@ what changed in this import:
   (`ParticipantImportRows::$captainCarriesTicket`, not hashed).
 - **Preview.** A roster's card lists the files read (`league_roster/_files.html.twig`, shared with the league preview),
   what is read and never read, the captain-only count and the join's notes; the ticket cell is a checkbox list of the
-  rounds + a division select.
+  rounds (a box that scrolls from the sixth on) + a division select. Under the ticket type stands its answer: the rounds by name,
+  "Do not import", or "Choose a round…".
+- **Every choice draws the frame again, and it keeps its place** (`keep_place_controller.js`, `keep_place.js`): the control just
+  changed stays where it was on the screen, the boxes with `data-keep-scroll` and the focus come back. Without it a tick moved
+  the page by hundreds of pixels, because Chrome's scroll anchoring held on to a line that was gone (`overflow-anchor: none`).
 - Tests: `RosterJoinTest`, `RosterStashTest`, `ColumnMappingRosterTest`, `RosterEventImportTest`,
   `RosterEventImportFlowTest`, `ParticipantImportRowsFingerprintTest`.
 

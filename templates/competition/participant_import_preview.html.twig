@@ -28,7 +28,8 @@
 
             <p class="mng-card-sub mb-3">{{ (prefix ~ 'intro')|trans }}</p>
 
-            <turbo-frame id="participant-import-preview" data-turbo-action="advance">
+            {# Every choice draws the frame again: what was chosen stays under the finger (keep_place_controller.js) #}
+            <turbo-frame id="participant-import-preview" class="keep-place" data-turbo-action="advance" data-controller="keep-place">
                 {# File + start over #}
                 <div class="mng-card mng-card--list import-file">
                     <div class="import-file-head">
@@ -230,15 +231,23 @@
                                                 <td class="text-break">
                                                     <strong>{{ ticket.value }}</strong>
                                                     <span class="d-block small text-muted">{{ 'team_tickets.preview.ticket_rows'|trans({'%count%': ticket.rows}) }}</span>
-                                                    {# The ticks have no empty answer to say it, a select does #}
-                                                    {% if preview.roster is not null and ticket.choice is null %}
-                                                        <span class="d-block small fw-medium" id="participant-import-ticket-{{ ticket.key }}-open" data-ticket-open>{{ 'team_tickets.preview.choose_round'|trans }}</span>
+                                                    {# What the box says, also where its ticks are scrolled away. A select says it itself #}
+                                                    {% if preview.roster is not null %}
+                                                        <span class="d-block small fw-medium text-break" id="participant-import-ticket-{{ ticket.key }}-answer" data-ticket-answer="{{ ticket.choice is null ? 'open' : 'given' }}">
+                                                            {%- if ticket.choice is null -%}
+                                                                {{ 'team_tickets.preview.choose_round'|trans }}
+                                                            {%- elseif ticket.rounds is empty -%}
+                                                                {{ 'team_tickets.preview.skip'|trans }}
+                                                            {%- else -%}
+                                                                {{ preview.rounds|filter(round => round.id in ticket.rounds)|map(round => round.name)|join(', ') }}
+                                                            {%- endif -%}
+                                                        </span>
                                                     {% endif %}
                                                 </td>
                                                 <td>
                                                     {% if preview.roster is not null %}
                                                         {# A roster's ticket may mean every night of a season: several rounds, and a division #}
-                                                        <fieldset class="import-ticket-rounds" data-roster-ticket-rounds{% if ticket.choice is null %} aria-describedby="participant-import-ticket-{{ ticket.key }}-open"{% endif %}>
+                                                        <fieldset class="import-ticket-rounds" id="participant-import-ticket-{{ ticket.key }}-rounds" data-roster-ticket-rounds data-keep-scroll aria-describedby="participant-import-ticket-{{ ticket.key }}-answer">
                                                             <legend class="visually-hidden">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</legend>
                                                             {% for round in preview.rounds %}
                                                                 {{ include('form/_choice.html.twig', {

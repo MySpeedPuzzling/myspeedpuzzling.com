@@ -72,6 +72,8 @@
     max-width: 62rem;
 
     .mng-card:not(#{$table}),
+    .wz-fold,
+    .wz-intro,
     .mng-notice,
     .mng-section-help,
     .wz-actions,
@@ -93,9 +95,9 @@
             }
         }
 
-        // Five answers of a round on a line
-        &:has(.wz-table--rounds):not(:has(.wz-fold .wz-table--rounds)) {
-            @include table-wider-than-column(':has(.wz-table--rounds)');
+        // Five answers on a line: the rounds, the stages, the challenges
+        &:has(.wz-table--rounds, .wz-q--table) {
+            @include table-wider-than-column(':is(.wz-q--table, :has(.wz-table--rounds))');
         }
     }
 
@@ -1173,6 +1175,13 @@ html:has(.wz-bar) {
     }
 }
 
+// A round's day, start, category and limit on one line, the names of its puzzles wrap
+.wz-rounds--facts > li {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    }
+}
+
 .wz-round-puzzles {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1274,7 +1283,7 @@ html:has(.wz-bar) {
 }
 
 .wz-table--rounds {
-    --wz-columns: minmax(0, 3.5fr) minmax(0, 5fr) minmax(0, 2.75fr) minmax(4.5rem, 1.25fr) 5.5rem;
+    --wz-columns: minmax(0, 3.5fr) minmax(0, 5fr) minmax(0, 2.75fr) minmax(4.5rem, 1.25fr) 6.25rem;
 }
 
 .wz-table-head,

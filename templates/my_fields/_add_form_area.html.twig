@@ -51,9 +51,7 @@
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" data-own-fields-close>
-                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'my_fields.add_form.dialog_done'|trans }}
-                    </button>
+                    {{ include('form/_end.html.twig', {main: 'my_fields.add_form.dialog_done'|trans, main_attributes: {type: 'button', 'data-own-fields-close': true}}, with_context: false) }}
                 </div>
             </div>
         </div>{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}

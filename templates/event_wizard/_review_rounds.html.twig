@@ -29,10 +29,9 @@
                     {% for round_puzzle in round_puzzles %}
                         <div>
                             {%- if round_puzzle.customLabel is not null %}<b data-event-wizard-review-label>{{ round_puzzle.customLabel }}</b> {% endif -%}
-                            {{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}
-                            {%- if round.unboxed or round_puzzle.unboxed %} <span data-event-wizard-review-unboxed>· <i class="bi bi-box-seam" aria-hidden="true"></i> {{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif -%}
-                            {%- if round_puzzle.hideUntilRoundStarts %} · <i class="bi bi-lock" aria-hidden="true"></i> {{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}{% endif -%}
-                            </small>
+                            {{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
+                            {% if round.unboxed or round_puzzle.unboxed %}{{ include('_label.html.twig', {icon: 'unboxed', label: 'competition.round_puzzles.unboxed.badge'|trans, attributes: {'data-event-wizard-review-unboxed': ''}}, with_context = false) }}{% endif %}
+                            {% if round_puzzle.hideUntilRoundStarts %}<small class="d-block">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}</small>{% endif %}
                         </div>
                     {% else %}
                         <div class="wz-quiet" data-event-wizard-review-puzzle-later>{{ 'event_wizard.review.puzzle_later'|trans }}</div>

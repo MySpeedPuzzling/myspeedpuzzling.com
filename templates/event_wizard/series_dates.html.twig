@@ -15,12 +15,15 @@
 
 {% block wizard_title %}{{ (progress is not null ? 'event_wizard_series.dates.title' : 'event_wizard_series.next_dates.title')|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form wz-main--column{% endblock %}
+
 {% block wizard_intro %}
     {% if existing_count > 0 %}<span class="d-block" data-event-wizard-existing-dates>{{ 'event_wizard_series.dates.existing'|trans({'%count%': existing_count}) }}</span>{% endif %}
-    {% if has_events_to_add %}<span class="d-block" data-add-existing-events-link>{{ 'event_wizard_series.dates.existing_events'|trans }} <a class="wz-link" href="{{ path('add_events_to_series', {seriesId: series.id}) }}">{{ 'restructure.add_events.title'|trans }}</a></span>{% endif %}
+    {% if has_events_to_add %}<span class="d-block" data-add-existing-events-link>{{ 'event_wizard_series.dates.existing_events'|trans }} <a class="link-button link-button--quiet" href="{{ path('add_events_to_series', {seriesId: series.id}) }}">{{ 'restructure.add_events.title'|trans }}</a></span>{% endif %}
 {% endblock %}
 
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
     {#- The starts' zone: the zone question's answer (a country with several clocks), else the series' -#}
     {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
@@ -36,19 +39,18 @@
         method: 'GET',
         attr: {id: 'event-wizard-dates-form', 'data-stale-preview-target': 'answers', 'data-controller': 'organizer-form wizard-step', 'data-action': 'change->organizer-form#update', novalidate: 'novalidate', 'data-event-wizard-dates-form': ''},
     }) }}
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-when">{{ 'event_wizard_series.dates.when'|trans }}</h2></div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: 'event_wizard_series.dates.when'|trans, title_id: 'event-wizard-when'} %}
+            {% block fields %}
                 {{ include('event_wizard/_choices.html.twig', {field: form.how, labelledby: 'event-wizard-when', icons: {repeat: 'bi-arrow-repeat', pick: 'bi-calendar-plus'}}, with_context = false) }}
 
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="how" data-show-values="repeat"{{ repeat ? '' : ' hidden' }}>
                     <div class="wz-fields">
                         {{ form_row(form.rule) }}
                         <div data-organizer-form-target="part" data-show-field="rule" data-show-values="nth_weekday"{{ form.rule.vars.value == 'nth_weekday' ? '' : ' hidden' }}>
-                            {{ form_row(form.nth, {row_attr: {class: 'mb-0'}}) }}
+                            {{ form_row(form.nth) }}
                         </div>
                         {{ form_row(form.weekday) }}
-                        {{ include('event_wizard/_date_field.html.twig', {field: form.starting}, with_context = false) }}
+                        {{ include('event_wizard/_date_field.html.twig', {field: form.starting, own: true}, with_context = false) }}
                         {{ form_row(form.count) }}
                     </div>
                 </div>
@@ -60,24 +62,19 @@
                     <noscript><p class="form-text mt-0">{{ 'organizer_tools.add_editions.dates_typing'|trans }}</p></noscript>
                     {{ form_errors(form.dates) }}
                 </div>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ form_label(form.namePattern, null, {label_attr: {class: 'wz-q-label'}}) }}</h2></div>
-            <div class="wz-q-body">
-                {{ form_widget(form.namePattern) }}
-                {{ form_errors(form.namePattern) }}
-                {{ form_help(form.namePattern) }}
-                {% if name_example %}
-                    <p class="form-text" data-event-wizard-name-example>{{ 'event_wizard_series.dates.name_example'|trans({'%name%': name_example}) }}</p>
-                {% endif %}
-            </div>
-        </section>
+        {% embed 'form/_section.html.twig' %}
+            {% block fields %}
+                {{ form_row(form.namePattern) }}
+                {% if name_example %}<p class="form-text" data-event-wizard-name-example>{{ 'event_wizard_series.dates.name_example'|trans({'%name%': name_example}) }}</p>{% endif %}
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-rounds">{{ 'event_wizard_series.dates.rounds_label'|trans }}</h2></div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: 'event_wizard_series.dates.rounds_label'|trans, title_id: 'event-wizard-rounds'} %}
+            {% block fields %}
+                {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
                 {{ include('event_wizard/_choices.html.twig', {field: form.withRounds, labelledby: 'event-wizard-rounds'}, with_context = false) }}
 
                 {#- "Rounds on each date": a template every date of the list starts with - the first round is the form's own
@@ -88,8 +85,8 @@
                 {%- endfor -%}
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="withRounds" data-show-values="1" data-event-wizard-round-template{{ form.withRounds.vars.value == '1' ? '' : ' hidden' }}
                      data-controller="round-rows" data-round-rows-prefix-value="moreRounds" data-round-rows-max-value="{{ max_rounds_per_date }}">
-                    <h3 class="wz-q-title">{{ 'event_wizard_series.dates.rounds_on_each_date'|trans }}</h3>
-                    <p class="wz-q-help mb-3">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}{% if rounds_like is not null %} <span data-dates-rounds-like>{{ 'event_wizard_series.dates.rounds_like'|trans({'%date%': rounds_like|events_date('yMMMEd')}) }}</span>{% endif %}</p>
+                    <h3 class="field-group-title mb-1">{{ 'event_wizard_series.dates.rounds_on_each_date'|trans }}</h3>
+                    <p class="field-legend">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}{% if rounds_like is not null %} <span data-dates-rounds-like>{{ 'event_wizard_series.dates.rounds_like'|trans({'%date%': rounds_like|events_date('yMMMEd')}) }}</span>{% endif %}</p>
                     <div data-round-rows-target="list">
                         {{ include('event_wizard/_date_round_row.html.twig', {
                             row: {category: form.category.vars.value ?: 'solo', startTime: form.startTime.vars.value, minutesLimit: form.minutesLimit.vars.value, teamSize: form.teamSize.vars.value},
@@ -126,15 +123,15 @@
                     <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-2') }}</div>
                     {% if form.timezone is defined %}
                         {#- A country with several clocks (US, Canada, Australia…): the zone is asked, its zones first -#}
-                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+                        <div class="wz-part mng-field-narrow" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
                     {% endif %}
                 </div>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
         {#- The list below is what is saved; until it is there, this is the way on -#}
         {% if preview is not null %}
-            <button type="submit" class="btn btn-outline-secondary" data-show-dates>{{ 'event_wizard_series.dates.show_again'|trans }}</button>
+            <button type="submit" class="btn btn-outline-secondary wz-dates-again" data-show-dates>{{ 'event_wizard_series.dates.show_again'|trans }}</button>
         {% else %}
             {%- set to_review = progress is not null and existing_count > 0 -%}
             <div class="wz-bar{{ to_review ? ' wz-bar--three' }}">
@@ -154,15 +151,15 @@
                   data-controller="checked-count{{ refused ? ' wizard-step' }}" data-action="change->checked-count#update"
                   data-checked-count-message-value="{{ browser_translation(create_key)|json_encode }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                {% if selection_error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: selection_error, attr: row_errors is empty ? 'data-wizard-step-problem'}, with_context = false) }}{% endif %}
+                {% if selection_error %}<div class="wz-notice" role="alert"{{ row_errors is empty ? ' data-wizard-step-problem' }}>{{ include('_notice.html.twig', {kind: 'problem', text: selection_error}, with_context = false) }}</div>{% endif %}
                 {%- set with_rounds = form.vars.value.hasRounds -%}
                 {%- set template_rows = form.vars.value.templateRows -%}
                 {% if with_rounds %}
                     <input type="hidden" name="date_rounds_sent" value="1">
-                    <p class="mng-section-help" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
-                    <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'mng-section-help mb-3') }}</div>
+                    <p class="field-legend mb-1" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
+                    <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'field-legend') }}</div>
                 {% else %}
-                    <p class="mng-section-help mb-3" data-dates-no-rounds>{{ 'event_wizard_series.dates.list_no_rounds_help'|trans }}</p>
+                    <p class="field-legend" data-dates-no-rounds>{{ 'event_wizard_series.dates.list_no_rounds_help'|trans }}</p>
                 {% endif %}
                 <ul class="mng-card mng-card--list wz-date-list">
                     {% for item in preview %}
@@ -198,7 +195,7 @@
                                             prefix: null, id: 'date_round_new', template: true, team_visible: false, removable: true, labels: false, hint: start_hint,
                                         }) }}
                                     </template>
-                                    <button type="button" class="mng-quiet" data-action="round-rows#add" data-round-rows-target="add" hidden>
+                                    <button type="button" class="link-button link-button--quiet mt-2" data-action="round-rows#add" data-round-rows-target="add" hidden>
                                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.dates.add_round'|trans }}
                                     </button>
                                 </div>

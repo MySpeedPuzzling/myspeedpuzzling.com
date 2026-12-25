@@ -25,7 +25,7 @@
     minutesLimit: template ? null : (prefix is null ? 'minutesLimit' : prefix ~ '[minutesLimit]'),
     teamSize: template ? null : (prefix is null ? 'teamSize' : prefix ~ '[teamSize]'),
 } -%}
-{%- set label_class = labels|default(false) ? 'form-label' : 'visually-hidden' -%}
+{%- set label_class = labels|default(false) ? 'field-label' : 'visually-hidden' -%}
 <div class="ev-round-row{% if labels|default(false) %} has-labels{% endif %}" data-round-row{% if hint is defined %} {{ start_time_hint.controller(hint) }}{% endif %}>
     <div class="ev-round-row-category">
         <label class="{{ label_class }}" for="{{ id }}_category" data-for-field="category">{{ 'event_wizard.puzzle.who_competes'|trans }}</label>
@@ -66,7 +66,7 @@
         </div>
     {% endif %}
     {% if hint is defined %}
-        {{ start_time_hint.alert(template ? null : row.startTime, hint.label, 'ev-round-row-alert') }}
+        {{ start_time_hint.alert(template ? null : row.startTime, hint.label, 'ev-round-row-alert', true) }}
     {% endif %}
     {% if errors is not empty %}
         <div class="ev-round-row-errors invalid-feedback d-block">{{ errors|join(' ') }}</div>

@@ -94,6 +94,11 @@
     .ev-round-row-team {
         grid-area: auto;
         grid-column: 1 / -1;
+        max-width: none;
+
+        .form-control {
+            max-width: 7rem;
+        }
     }
 }
 

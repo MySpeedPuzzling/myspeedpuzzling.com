@@ -210,6 +210,8 @@ final class EventWizardDatesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardDatesFormData::class,
+            // Every answer is needed, most of them stand there already: no star
+            'field_marks' => false,
             // the series' country (lower-case code) - see the class comment
             'country' => null,
             // `kept` beside the rule: what was changed by hand on the list (EventWizardSeriesDatesController)

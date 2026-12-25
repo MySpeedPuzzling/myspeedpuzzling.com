@@ -287,6 +287,8 @@ final class EventWizardExtrasFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardExtrasFormData::class,
+            // The step is optional as a whole: no star and no "optional"
+            'field_marks' => false,
         ]);
 
         $resolver->setRequired('state');

@@ -83,11 +83,11 @@
                 </div>
             </div>
 
-            <div class="mng-form-end">
-                <button type="submit" class="btn btn-primary">{{ 'competition.add_puzzle'|trans }}</button>
-                <button type="submit" name="another" value="1" class="btn btn-outline-secondary">{{ 'event_manage.puzzles.add_another'|trans }}</button>
-                <a href="{{ safe_return_url(app.request.query.get('return'), path('manage_round_puzzles', {roundId: round.id})) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {
+                main: 'competition.add_puzzle'|trans,
+                second: {words: 'event_manage.puzzles.add_another'|trans, attributes: {name: 'another', value: '1'}},
+                cancel: {href: safe_return_url(app.request.query.get('return'), path('manage_round_puzzles', {roundId: round.id})), words: 'organizer.cancel'|trans},
+            }, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

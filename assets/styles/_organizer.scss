@@ -3265,24 +3265,13 @@ html:has(.has-bar) {
     background-color: $mng-warn-soft;
 }
 
-// The end of a page's one form: its Save and a line about what comes next
+// The end of the season of online evenings; every other form has form/_end.html.twig
 .mng-form-end {
     display: flex;
     flex-wrap: wrap;
     gap: .75rem 1rem;
     align-items: center;
     margin-top: 1.25rem;
-
-    > p {
-        flex: 1 1 14rem;
-        margin: 0;
-        color: $gray-700;
-        font-size: .875rem;
-
-        &.mng-row-sub--warn {
-            color: $mng-warn;
-        }
-    }
 }
 
 // What will happen, line by line, beside the button that does it
@@ -5168,7 +5157,35 @@ turbo-frame[busy] .import-confirm {
     margin-top: .5rem;
 }
 
+// An event's divisions and the league's: the names in one column, the selects in line; on a phone the select below its name
+.mng-division-match {
+    display: grid;
+    gap: .375rem;
+    width: 100%;
+
+    > [aria-hidden] {
+        display: none;
+    }
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: minmax(0, 14rem) auto minmax(0, 18rem);
+        gap: .75rem;
+        justify-content: start;
+        align-items: center;
+
+        > [aria-hidden] {
+            display: inline;
+        }
+    }
+}
+
+// The last field of a rule stands as far from Save as anywhere
+[data-league-rules] fieldset > .field:last-child {
+    margin-bottom: 0;
+}
+
 .mng-division-params-title {
+    float: none;
     margin-bottom: .25rem;
     font-size: .875rem;
     font-weight: 600;

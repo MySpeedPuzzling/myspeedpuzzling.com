@@ -28,10 +28,7 @@
                     {% endblock %}{% endembed %}
                 </div>
                 {{ include('restructure/_facts.html.twig', {facts: [texts ~ 'fact_stays', texts ~ (series is null ? 'fact_series' : 'fact_place')]|merge(series is null ? ['restructure.move_event.fact_format'] : [])|merge(['restructure.move_edition.fact_address'])}, with_context: false) }}
-                <div class="mng-form-end">
-                    <button type="submit" class="btn btn-primary">{{ (texts ~ 'submit')|trans }}</button>
-                    <a href="{{ safe_return_url(app.request.query.get('return'), event_home) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-                </div>
+                {{ include('form/_end.html.twig', {main: (texts ~ 'submit')|trans, cancel: {href: safe_return_url(app.request.query.get('return'), event_home), words: 'organizer.cancel'|trans}}, with_context: false) }}
             {{ form_end(form) }}
         {% endif %}
     </div>

@@ -165,10 +165,7 @@
                         {% endif %}
             </div>
 
-            <div class="mng-form-end">
-                <button type="submit" class="btn btn-primary">{{ (is_new ? 'page_sections.form.add' : 'page_sections.form.save')|trans }}</button>
-                <a href="{{ manage_url }}" class="mng-quiet">{{ 'forms.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: (is_new ? 'page_sections.form.add' : 'page_sections.form.save')|trans, cancel: {href: manage_url}}, with_context: false) }}
         </form>
     </div>
 {% endblock %}

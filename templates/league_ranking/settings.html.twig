@@ -118,7 +118,8 @@
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.how.title'|trans, help: 'league_ranking.settings.words_help'|trans}, with_context: false) }}
             <div class="mng-card">
                 <ul class="mb-0">{% for sentence in words %}<li>{{ sentence|trans }}</li>{% endfor %}</ul>
-                <div class="mng-edit-actions mt-3"><button type="submit" name="preview" value="1" class="btn btn-outline-secondary" data-ranking-see-table><i class="bi bi-eye me-2" aria-hidden="true"></i>{{ 'league_ranking.settings.see'|trans }}</button></div>
+                {% set see %}<i class="bi bi-eye" aria-hidden="true"></i>{{ 'league_ranking.settings.see'|trans }}{% endset %}
+                {{ include('form/_end.html.twig', {second: {words: see, attributes: {name: 'preview', value: '1', 'data-ranking-see-table': ''}}}, with_context: false) }}
             </div>
         </section>
 

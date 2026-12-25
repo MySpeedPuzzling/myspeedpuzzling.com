@@ -55,10 +55,7 @@
                 </section>
                 <div class="mng-form-aside">
                     {{ include('restructure/_facts.html.twig', {facts: ['restructure.to_organization.fact_copied', 'restructure.to_organization.fact_followers', 'restructure.to_organization.fact_address', approved_at_once ? 'restructure.to_organization.fact_approved' : 'restructure.to_organization.fact_approval']}, with_context: false) }}
-                    <div class="mng-form-end">
-                        <button type="submit" class="btn btn-primary">{{ 'restructure.to_organization.submit'|trans }}</button>
-                        <a href="{{ series_home }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'restructure.to_organization.submit'|trans, cancel: {href: series_home, words: 'organizer.cancel'|trans}}, with_context: false) }}
                 </div>
             {{ form_end(form) }}
         {% endif %}

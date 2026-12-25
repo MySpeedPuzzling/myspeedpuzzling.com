@@ -109,13 +109,10 @@
         {% endfor %}
 
         <p class="lpp-status-note lpp-sets-note">{{ 'league_manage.puzzle_plan.sets.zero'|trans }} {{ 'league_manage.puzzle_plan.sets.another'|trans }} <a href="{{ path('league_weeks', {leagueId: league_id}) }}" data-turbo-frame="_top">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a></p>
-        <div class="lpp-actions">
-            {% if plan.setsSaved %}
-                <button type="submit" class="btn btn-primary" data-league-plan-save-sets>{{ 'league_manage.puzzle_plan.sets.save'|trans }}</button>
-                <button type="button" class="mng-quiet" data-action="organizer-edit-form#undo league-puzzle-plan#cancelSets">{{ 'organizer.cancel'|trans }}</button>
-            {% else %}
-                <button type="submit" name="plan" value="1" class="btn btn-primary" data-league-plan-make>{{ 'league_manage.puzzle_plan.make'|trans }}</button>
-            {% endif %}
-        </div>
+        {{ include('form/_end.html.twig', {
+            main: (plan.setsSaved ? 'league_manage.puzzle_plan.sets.save' : 'league_manage.puzzle_plan.make')|trans,
+            main_attributes: plan.setsSaved ? {'data-league-plan-save-sets': ''} : {name: 'plan', value: '1', 'data-league-plan-make': ''},
+            cancel: plan.setsSaved ? {words: 'organizer.cancel'|trans, attributes: {'data-action': 'organizer-edit-form#undo league-puzzle-plan#cancelSets'}} : null,
+        }, with_context: false) }}
     </form>
 </section>

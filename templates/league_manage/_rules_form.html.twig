@@ -66,7 +66,7 @@
                 <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form.key) }}
                 {% if family_form.perDivision is defined %}
-                    <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {row_attr: {class: 'mb-3'}}) }}</div>
+                    <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {field_mark: 'none'}) }}</div>
                 {% endif %}
                 <div class="mng-options mng-options--list">
                     {% for choice in family_form.key %}
@@ -82,14 +82,14 @@
                             {% if params.children is not empty %}
                                 <div class="mng-option-more" data-rule-params="{{ key }}"{% if points %} data-league-points-target="block" data-points-list="{{ points.list }}" data-points-later="{{ points.later }}"{% endif %}>
                                     <div data-division-scoring="same">
-                                        {% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name, 'data-points-scope': 'same'}}) }}{% endfor %}
+                                        {% for field in params %}{{ form_row(field, {field_mark: 'none', row_attr: {'data-rule-param': field.vars.name, 'data-points-scope': 'same'}}) }}{% endfor %}
                                     </div>
                                     {% if by_division %}
                                         <div data-division-scoring="own">
                                             {% for division in by_division %}
                                                 <fieldset class="mng-division-params" data-points-division="{{ division.vars.name }}" data-points-label="{{ division.vars.label }}">
                                                     <legend class="mng-division-params-title">{{ division.vars.label }}</legend>
-                                                    {% for field in division[key] %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name, 'data-points-scope': division.vars.name}}) }}{% endfor %}
+                                                    {% for field in division[key] %}{{ form_row(field, {field_mark: 'none', row_attr: {'data-rule-param': field.vars.name, 'data-points-scope': division.vars.name}}) }}{% endfor %}
                                                 </fieldset>
                                             {% endfor %}
                                         </div>
@@ -135,8 +135,8 @@
                             {{ form_errors(item.on) }}
                             {% if item.position is defined or item.params.children is not empty %}
                                 <div class="mng-option-more" data-rule-item-params>
-                                    {% if item.position is defined %}{{ form_row(item.position, {row_attr: {class: 'mb-2'}}) }}{% endif %}
-                                    {% for field in item.params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}{% endfor %}
+                                    {% if item.position is defined %}{{ form_row(item.position, {field_mark: 'none'}) }}{% endif %}
+                                    {% for field in item.params %}{{ form_row(field, {field_mark: 'none', row_attr: {'data-rule-param': field.vars.name}}) }}{% endfor %}
                                 </div>
                             {% endif %}
                             {% do item.params.setRendered %}
@@ -176,8 +176,8 @@
                 {% block panel %}
                     <fieldset>
                         <legend class="visually-hidden">{{ title }}</legend>
-                        <p class="form-text mt-0">{{ 'league_manage.rules.season_word.help'|trans }}</p>
-                        {{ form_row(rules.seasonWord, {label: false, row_attr: {class: 'mb-0'}}) }}
+                        {{ include('form/_help.html.twig', {words: 'league_manage.rules.season_word.help'|trans, class: 'mt-0 mb-2'}, with_context: false) }}
+                        {{ form_row(rules.seasonWord, {label: false, field_mark: 'none'}) }}
                     </fieldset>
                 {% endblock %}
             {% endembed %}
@@ -195,8 +195,8 @@
                 {% block panel %}
                     <fieldset>
                         <legend class="visually-hidden">{{ title }}</legend>
-                        <p class="form-text mt-0">{{ 'league_manage.rules.side_tables.help'|trans }}</p>
-                        {{ form_row(rules.sideTables, {label: false, row_attr: {class: 'mb-0'}}) }}
+                        {{ include('form/_help.html.twig', {words: 'league_manage.rules.side_tables.help'|trans, class: 'mt-0 mb-2'}, with_context: false) }}
+                        {{ form_row(rules.sideTables, {label: false, field_mark: 'none'}) }}
                     </fieldset>
                 {% endblock %}
             {% endembed %}
@@ -224,9 +224,9 @@
                 {% block panel %}
                     <fieldset data-rule-round-score>
                         <legend class="visually-hidden">{{ title }}</legend>
-                        {{ form_row(rules.penaltySecondsPerPiece, {row_attr: {class: 'mb-3'}}) }}
-                        {{ form_row(rules.penaliseFinishedMissing, {row_attr: {class: 'mb-3'}}) }}
-                        {{ form_row(rules.order, {row_attr: {class: 'mb-0'}}) }}
+                        {{ form_row(rules.penaltySecondsPerPiece, {field_mark: 'none'}) }}
+                        {{ form_row(rules.penaliseFinishedMissing, {field_mark: 'none'}) }}
+                        {{ form_row(rules.order, {field_mark: 'none'}) }}
                     </fieldset>
                 {% endblock %}
             {% endembed %}

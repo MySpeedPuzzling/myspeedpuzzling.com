@@ -135,6 +135,42 @@
     }
 }
 
+// A phone on its side: title and buttons would leave two lines between them. The title stays, the buttons come after the last
+// line like on a page, so nobody presses one before everything above it went by. A question keeps its buttons in view: it has no ×
+@media #{$window-low-screen} {
+    .modal-dialog:is(.modal-dialog-scrollable, [class*='modal-fullscreen']):not(.modal-question) > .modal-content:has(.modal-footer) {
+        display: block;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scroll-padding-top: 4rem; // a field reached with Tab does not stop under the title
+
+        .modal-header {
+            position: sticky;
+            z-index: $zindex-sticky; // over a picker's open list
+            top: 0;
+            background: $modal-content-bg;
+            // The line under it as soon as something lies under it; browsers without it show none
+            animation: window-title-line linear both;
+            animation-timeline: scroll();
+            animation-range: 0 1px;
+        }
+
+        .modal-body {
+            overflow: visible;
+            background: none;
+        }
+
+        .modal-footer {
+            padding-top: 0;
+            border-top: 0;
+        }
+    }
+}
+
+@keyframes window-title-line {
+    to { box-shadow: 0 1px 0 $gray-300; }
+}
+
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
 // one opens below a strip of the dimmed page. Without `modal-dialog-scrollable` the .modal itself scrolls, so a tall window
 // rises to the top as the player scrolls and nothing in it is clipped (pickers' lists, the time form). A question is a card in

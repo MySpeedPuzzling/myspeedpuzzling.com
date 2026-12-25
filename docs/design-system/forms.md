@@ -93,7 +93,8 @@ On a page nothing stays: the end comes after the last field, never a bar over th
 always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery) the end stands in the
 `.modal-footer`; outside the `<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
 While a keyboard leaves a window with such a foot at most 26rem, the buttons stand in one row there too (`low-window`, a container query on
-the window: the iPhone app and browsers lower the window, not the page).
+the window: the iPhone app and browsers lower the window, not the page). On a phone on its side (`$window-low-screen`) the buttons
+come after the last field there too and scroll with it; a question keeps its buttons in view.
 
 **The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
 they keep `btn w-100` and the plain words under it.

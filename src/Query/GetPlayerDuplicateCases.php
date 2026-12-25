@@ -72,18 +72,25 @@ readonly final class GetPlayerDuplicateCases
     public function autoRemovalsOf(string $playerId): array
     {
         $query = <<<SQL
-SELECT id, kept_time_id, removed_at, snapshot
-FROM result_auto_removal
-WHERE player_id = :playerId
-    AND undone_at IS NULL
-    AND removed_at > :since
-ORDER BY removed_at DESC, id
+SELECT
+    removal.id,
+    removal.kept_time_id,
+    removal.removed_at,
+    removal.snapshot,
+    COALESCE(puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP), false) AS puzzle_image_hidden
+FROM result_auto_removal removal
+LEFT JOIN puzzle ON puzzle.id = CAST(removal.snapshot->>'puzzle_id' AS UUID)
+WHERE removal.player_id = :playerId
+    AND removal.undone_at IS NULL
+    AND removal.removed_at > :since
+ORDER BY removal.removed_at DESC, removal.id
 SQL;
 
-        /** @var list<array{id: string, kept_time_id: string, removed_at: string, snapshot: string}> $rows */
+        /** @var list<array{id: string, kept_time_id: string, removed_at: string, snapshot: string, puzzle_image_hidden: bool}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'since' => $this->clock->now()->modify('-' . self::AUTO_REMOVED_DAYS . ' days')->format('Y-m-d H:i:s'),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ]);
 
         return array_map(static function (array $row): AutoRemovedResult {
@@ -101,6 +108,7 @@ SQL;
                 savedAt: $snapshot->trackedAt,
                 removedAt: new DateTimeImmutable($row['removed_at']),
                 keptTimeId: $row['kept_time_id'],
+                imageHidden: $row['puzzle_image_hidden'],
             );
         }, $rows);
     }
@@ -121,8 +129,10 @@ SELECT
     c.time_b_id,
     c.resolved_at,
     c.snapshot,
-    a.id IS NOT NULL AS a_exists
+    a.id IS NOT NULL AS a_exists,
+    COALESCE(puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP), false) AS puzzle_image_hidden
 FROM result_duplicate_case c
+LEFT JOIN puzzle ON puzzle.id = CAST(c.snapshot->>'puzzle_id' AS UUID)
 LEFT JOIN puzzle_solving_time a ON a.id = c.time_a_id
 LEFT JOIN puzzle_solving_time b ON b.id = c.time_b_id
 WHERE c.player_id = :playerId
@@ -132,11 +142,12 @@ WHERE c.player_id = :playerId
 ORDER BY c.resolved_at DESC, c.id
 SQL;
 
-        /** @var list<array{time_a_id: string, time_b_id: string, resolved_at: string, snapshot: string, a_exists: bool}> $rows */
+        /** @var list<array{time_a_id: string, time_b_id: string, resolved_at: string, snapshot: string, a_exists: bool, puzzle_image_hidden: bool}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'statuses' => [DuplicateCaseStatus::CopyDeleted->value, DuplicateCaseStatus::Gone->value],
             'since' => $this->clock->now()->modify('-' . self::SETTLED_BY_OTHERS_DAYS . ' days')->format('Y-m-d H:i:s'),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ], [
             'statuses' => ArrayParameterType::STRING,
         ]);
@@ -173,6 +184,7 @@ SQL;
                 solvedDay: is_string($day) ? new DateTimeImmutable($day) : null,
                 settledAt: new DateTimeImmutable($row['resolved_at']),
                 keptTimeId: $keptTimeId,
+                imageHidden: $row['puzzle_image_hidden'],
             );
         }
 

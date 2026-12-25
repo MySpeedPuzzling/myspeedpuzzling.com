@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Value\DuplicateDetectedBy;
+use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
+use SpeedPuzzling\Web\Services\DuplicateResults\DailyDuplicateDetection;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -649,6 +652,43 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             'SELECT 1 FROM wish_list_item WHERE puzzle_id = :puzzleId',
             ['puzzleId' => $puzzleId],
         ));
+    }
+
+    public function testCheckYourResultsNamesASecretPuzzleButNeverLeadsToIt(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $browser->getContainer()->get(DailyDuplicateDetection::class)->run(DuplicateDetectedBy::Cron);
+        $database = $browser->getContainer()->get(Connection::class);
+
+        // Her teammate deleted their copy: the case is settled without her
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE id = :id', ['id' => DuplicateResultsFixture::TIME_TEAMMATE_B]);
+        $database->executeStatement(
+            "UPDATE result_duplicate_case SET status = 'gone', resolved_at = :now WHERE player_id = :playerId AND :id IN (time_a_id, time_b_id)",
+            ['now' => TestClock::now()->format('Y-m-d H:i:s'), 'playerId' => DuplicateResultsFixture::PLAYER_TWINS, 'id' => DuplicateResultsFixture::TIME_TEAMMATE_B],
+        );
+        TestingLogin::asPlayer($browser, DuplicateResultsFixture::PLAYER_TWINS);
+
+        $lists = ['duplicate-set', 'review-results-settled', 'review-results-removal'];
+        $page = $browser->request('GET', '/en/review-results');
+        $puzzleIds = [];
+
+        foreach ($lists as $list) {
+            $links = $page->filter('[data-testid="' . $list . '"] a[href^="/en/puzzle/"]');
+            self::assertGreaterThan(0, $links->count(), $list);
+            $puzzleIds[$list] = basename((string) $links->first()->attr('href'));
+        }
+
+        $database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01'");
+        $page = $browser->request('GET', '/en/review-results');
+
+        foreach ($lists as $list) {
+            $rows = $page->filter('[data-testid="' . $list . '"]');
+            self::assertGreaterThan(0, $rows->count(), $list);
+            self::assertStringNotContainsString($puzzleIds[$list], $rows->first()->outerHtml(), $list);
+        }
+
+        self::assertCount(0, $page->filter('#main-content a[href^="/en/puzzle/"]'));
     }
 
     public function testAnOrganiserIsToldWhenTheSecretOpens(): void

@@ -283,6 +283,8 @@ translated into all 6 locales like the rest of the player-facing UI (the first-t
    e-mail goes out, a teammate deletes their copy an hour later, and the player who clicks the e-mail's button found
    only "Nothing to review" with no word on what happened (a player's mail, 2026-12-10).
 3. **Removed automatically** (last 90 days) - each with **Undo**.
+   Both lists read the puzzle from the stored snapshot. While its picture is kept secret (`hide_image_until`), they and the
+   cards name the puzzle and link nothing (`imageHidden`, `SecretPuzzleRoutesTest`); the link to the kept result stays.
 4. First-try conflicts and late first tries as today. Deleting a twin often resolves a first-try conflict too.
 
 The recap after saving shows a twin straight away with the same actions. The player's results list marks open cases

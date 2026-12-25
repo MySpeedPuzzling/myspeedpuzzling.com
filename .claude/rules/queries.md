@@ -41,6 +41,8 @@ under `.claude/rules/features/` and in its doc.
 | Home's feed (`feed_event`) stores no privacy | every rule above is applied when `GetHomeFeedRows` / `GetBeatYourTime` read the log; a new feed surface goes into `HomeFeedCanaryTest` | `HomeFeedCanaryTest`, `HomeFeedGateTest` | home-feed.md |
 | Statement budgets | a page with a `*QueryBudgetTest` (`tests/**/*QueryBudgetTest.php` - Events page, detail pages, Players page, Insights, exports…) keeps its pinned statement count | the page's `*QueryBudgetTest` | the feature's entry |
 
+- A list that names a puzzle from a stored snapshot (a removed copy, a settled case) asks the puzzle itself whether its picture is still kept secret (`hide_image_until`): then only the name, no link and no id - `SecretPuzzleRoutesTest` ("Check your results").
+
 Write-side rules that the same features depend on:
 
 - A competition's tag carries its name: every reader of `tag` / `tag_puzzle` goes through `GetTags::sqlMayBeNamed()` (never an event that is not public) or, with a puzzle, `sqlMayBeNamedOnPuzzle()` (nor one that still keeps the puzzle secret) - `DraftCanaryTest`, `SecretPuzzleQueriesTest`.

@@ -22,6 +22,8 @@ readonly final class DuplicateSettledByOthers
         public null|DateTimeImmutable $solvedDay,
         public DateTimeImmutable $settledAt,
         public string $keptTimeId,
+        // The puzzle's picture is kept secret for now: the page names the puzzle, nothing leads to it
+        public bool $imageHidden = false,
     ) {
     }
 }

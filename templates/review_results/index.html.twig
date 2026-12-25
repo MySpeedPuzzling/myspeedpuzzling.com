@@ -31,7 +31,7 @@
     {% for settled in settled_by_others %}
         <div class="card card-body mb-2 py-2 fs-sm" data-testid="review-results-settled">
             <span>
-                <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="link-dark fw-medium">{{ settled.puzzleName }}</a>
+                {% if settled.imageHidden %}<span class="fw-medium">{{ settled.puzzleName }}</span>{% else %}<a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="link-dark fw-medium">{{ settled.puzzleName }}</a>{% endif %}
                 {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}
                 {% if settled.solvedDay is not null %}· {{ settled.solvedDay|format_date('medium') }}{% endif %}<br>
                 <span class="text-muted">{{ 'review_results.settled.row'|trans({'%date%': settled.settledAt|format_date('medium')}) }}</span>
@@ -51,7 +51,7 @@
         <div class="card card-body mb-2 py-2" data-testid="review-results-removal">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 fs-sm">
                 <span>
-                    <a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}" class="link-dark fw-medium">{{ removal.puzzleName }}</a>
+                    {% if removal.imageHidden %}<span class="fw-medium">{{ removal.puzzleName }}</span>{% else %}<a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}" class="link-dark fw-medium">{{ removal.puzzleName }}</a>{% endif %}
                     {% if removal.secondsToSolve is not null %}· {{ removal.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_date(removal.solvedAt, removal.datePrecision) }}<br>
                     <span class="text-muted">{{ 'review_results.removed.row'|trans({'%saved%': removal.savedAt|format_datetime('medium', 'medium'), '%removed%': removal.removedAt|format_date('medium')}) }}</span>

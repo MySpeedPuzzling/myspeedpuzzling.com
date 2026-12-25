@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\BorrowRequest;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Ask to borrow" over the web (docs/features/wishlist-availability.md): the wishlist shows offers and favorites who
@@ -150,6 +152,52 @@ final class BorrowRequestControllersTest extends WebTestCase
         $this->browser->request('GET', '/en/borrow-requests');
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('To Anna', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testOnlyAPuzzleAnsweredNotOwnedWithItsTickLeavesTheCollection(): void
+    {
+        $puzzles = [$this->lighthouse];
+
+        foreach (['Night Garden', 'Red Barn', 'Harbour'] as $name) {
+            $puzzles[] = $puzzle = $this->seedPuzzle(500, $name);
+            $this->seedOwned($this->owner, $puzzle);
+            $this->seedWished($this->asker, $puzzle);
+        }
+
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(Uuid::uuid7()->toString(), $this->asker, [$this->owner => $puzzles]));
+        $requestId = $this->connection()->fetchOne('SELECT id FROM borrow_request WHERE asker_id = :asker', ['asker' => $this->asker]);
+        self::assertIsString($requestId);
+        /** @var array<string, string> $items puzzle id => item id */
+        $items = $this->connection()->fetchAllKeyValue('SELECT puzzle_id, id FROM borrow_request_item WHERE request_id = :id', ['id' => $requestId]);
+        [$ticked, $unticked, $declined, $unanswered] = $puzzles;
+
+        TestingLogin::asPlayer($this->browser, $this->owner);
+        $page = $this->browser->request('GET', '/en/borrow-requests/' . $requestId);
+        $this->assertResponseIsSuccessful();
+        // The tick stands right after "I don't have it any more" and shows only with it, ticked as before
+        self::assertCount(4, $page->filter('.field-choice:has(input[value="not_owned"]) + .field-inside--chosen input[name="removeFromCollection[]"][checked]'));
+
+        // What a page sends, whether it hides the ticks or, opened before that, shows them all
+        $this->browser->request('POST', '/en/borrow-requests/' . $requestId, [
+            '_token' => 'csrf-token',
+            'answers' => [$items[$ticked] => 'not_owned', $items[$unticked] => 'not_owned', $items[$declined] => 'declined'],
+            'removeFromCollection' => [$items[$ticked], $items[$declined], $items[$unanswered]],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        $this->assertResponseRedirects('/en/borrow-requests/' . $requestId);
+
+        $left = $this->connection()->fetchFirstColumn('SELECT puzzle_id FROM collection_item WHERE player_id = :owner', ['owner' => $this->owner]);
+        self::assertEqualsCanonicalizing([$unticked, $declined, $unanswered], $left);
+
+        // The last answer: nothing on the page asks for one any more
+        self::assertStringContainsString('Answer for each puzzle', $page->text());
+        $this->browser->request('POST', '/en/borrow-requests/' . $requestId, [
+            '_token' => 'csrf-token',
+            'answers' => [$items[$unanswered] => 'declined'],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        $page = $this->browser->followRedirect();
+        self::assertStringNotContainsString('Answer for each puzzle', $page->text());
+        self::assertCount(1, $page->filter('.form-end button[name="chat"]'));
+        self::assertStringNotContainsString('Send answers', $page->text());
     }
 
     public function testTheSignedLinkUnsubscribesOnlyOnPost(): void

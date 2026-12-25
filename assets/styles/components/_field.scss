@@ -339,6 +339,11 @@ a.field-label-aside {
   border-left: 2px solid $input-disabled-border-color;
 }
 
+// What belongs to one answer of several, right after its circle: only while it is chosen (a browser without :has() shows it always)
+.field-choice:not(:has(> .form-check-input:checked)) + .field-inside--chosen {
+  display: none;
+}
+
 .field-choice--switch > .form-check-input {
   @include transition($form-switch-transition);
   width: 46px;

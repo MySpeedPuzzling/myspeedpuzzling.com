@@ -14553,7 +14553,7 @@ borrow_request:
         yes: "Ano, můžeš si ho půjčit"
         not_owned: "Už ho nemám"
         declined: "Tentokrát ne"
-        remove_from_collection: "Pokud ho už nemám, odebrat ho i z mé sbírky"
+        remove_from_collection: "Odebrat ho i z mé sbírky"
 wishlist_availability:
     offers: "{1}1 nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
     ships_to_you: "Pošle k tobě"
@@ -14683,7 +14683,7 @@ listing_request:
         yes: "Ano, rezervovat"
         gone: "Už ho nemám"
         declined: "Tentokrát ne"
-        remove_from_list: "Pokud ho už nemám, odeber ho i z mého seznamu na prodej/výměnu"
+        remove_from_list: "Odebrat ho i z mého seznamu na prodej/výměnu"
 sandbox_banner:
     text: "Sandbox: smyšlení hráči a výsledky na testování. Nic tady neovlivní skutečný MySpeedPuzzling."
     link: "Přejít na MySpeedPuzzling"
@@ -18902,7 +18902,7 @@ participant_claim_link:
         too_many_help: "Počkej prosím minutu a otevři odkaz znovu."
         draft_team: "Tento odkaz bude fungovat, jakmile bude akce zveřejněna."
         no_profile: "Tvůj účet zatím nemá hráčský profil, takže není co propojit. Napiš nám prosím a vyřešíme to."
-        is_this_you: "%name% – jsi to ty?"
+        is_this_you: "Jsi to ty?"
         guest_help: "Přihlas se nebo si vytvoř účet – vrátíš se sem a propojíš svůj profil s tímto jménem na seznamu účastníků."
         sign_in: "Přihlásit se"
         create_account: "Vytvořit účet"

@@ -80,7 +80,7 @@
             {% for suggestion in person.suggestions %}
                 {% set suggestion_words %}
                     <span class="text-break">{{ 'data_import.people.answer.player'|trans({'%player%': player_display_name(suggestion.name, suggestion.code), '%code%': suggestion.code|upper}) }}</span>
-                    {% if not suggestion.exact %}{{ include('_label.html.twig', {label: 'data_import.people.maybe'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
+                    {% if not suggestion.exact %}{{ include('_label.html.twig', {label: 'data_import.people.maybe'|trans}, with_context = false) }}{% endif %}
                 {% endset %}
                 {{ include('form/_choice.html.twig', {
                     kind: 'circle',

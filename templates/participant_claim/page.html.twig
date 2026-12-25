@@ -40,14 +40,14 @@
             {% elseif state == 'no_profile' %}
                 <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.no_profile'|trans }}</p>
             {% elseif state == 'guest' %}
-                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
+                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans }}</p>
                 <p class="text-muted small">{{ 'participant_claim_link.page.guest_help'|trans }}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{{ path('login', {return: return_path}) }}" class="btn btn-primary" data-claim-sign-in>{{ 'participant_claim_link.page.sign_in'|trans }}</a>
                     <a href="{{ path('register', {return: return_path}) }}" class="btn btn-outline-primary" data-claim-register>{{ 'participant_claim_link.page.create_account'|trans }}</a>
                 </div>
             {% elseif state == 'unlinked' %}
-                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
+                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans }}</p>
                 <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                     <button type="submit" class="btn btn-primary" data-claim-confirm>{{ 'participant_claim_link.page.confirm'|trans }}</button>

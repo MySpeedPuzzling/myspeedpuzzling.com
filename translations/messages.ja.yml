@@ -14545,7 +14545,7 @@ borrow_request:
         yes: "OK、貸せます"
         not_owned: "もう持っていません"
         declined: "今回は見送ります"
-        remove_from_collection: "もう持っていない場合、コレクションからも削除する"
+        remove_from_collection: "コレクションからも削除する"
 wishlist_availability:
     offers: "%count%件の出品"
     ships_to_you: "あなたの国へ発送可"
@@ -14675,7 +14675,7 @@ listing_request:
         yes: "OK、予約する"
         gone: "もう持っていない"
         declined: "今回は見送り"
-        remove_from_list: "もう持っていない場合は、販売/交換リストからも削除する"
+        remove_from_list: "販売/交換リストからも削除する"
 sandbox_banner:
     text: "サンドボックス：テスト用の架空のプレイヤーと記録です。ここでの操作は本物のMySpeedPuzzlingに影響しません。"
     link: "MySpeedPuzzlingへ"
@@ -18895,7 +18895,7 @@ participant_claim_link:
         too_many_help: "1分ほど待ってから、もう一度リンクを開いてください。"
         draft_team: "このリンクはイベントが公開されると使えるようになります。"
         no_profile: "お使いのアカウントにはまだプレイヤープロフィールがないため、連携できるものがありません。お問い合わせいただければ対応します。"
-        is_this_you: "%name% さんはあなたですか？"
+        is_this_you: "これはあなたですか？"
         guest_help: "ログインまたはアカウントを作成してください。この画面に戻り、参加者リストのこの名前とプロフィールを連携できます。"
         sign_in: "ログイン"
         create_account: "アカウントを作成"

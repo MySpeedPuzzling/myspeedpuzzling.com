@@ -155,6 +155,45 @@ final class ListingRequestControllersTest extends WebTestCase
         self::assertStringContainsString('answered your request', (string) $this->browser->getResponse()->getContent());
     }
 
+    public function testOnlyAPuzzleAnsweredGoneWithItsTickLeavesTheList(): void
+    {
+        $meadow = $this->seedListing($this->seller, $this->seedPuzzle(500, 'Red Barn'));
+        $harbour = $this->seedListing($this->seller, $this->seedPuzzle(500, 'Harbour'));
+        $this->askFor($this->buyer, [$this->seller => [$this->lighthouse, $this->garden, $meadow, $harbour]]);
+        $requestId = $this->connection()->fetchOne('SELECT id FROM listing_request WHERE buyer_id = :buyer', ['buyer' => $this->buyer]);
+        self::assertIsString($requestId);
+        /** @var array<string, string> $items listing id => item id */
+        $items = $this->connection()->fetchAllKeyValue('SELECT listing_id, id FROM listing_request_item WHERE request_id = :id', ['id' => $requestId]);
+
+        TestingLogin::asPlayer($this->browser, $this->seller);
+        $page = $this->browser->request('GET', '/en/sell-swap-requests/' . $requestId);
+        $this->assertResponseIsSuccessful();
+        // The tick stands right after "I don't have it any more" and shows only with it, ticked as before
+        self::assertCount(4, $page->filter('.field-choice:has(input[value="gone"]) + .field-inside--chosen input[name="removeFromList[]"][checked][form="listing-request-answer-form"]'));
+
+        // What a page sends, whether it hides the ticks or, opened before that, shows them all
+        $this->browser->request('POST', '/en/sell-swap-requests/' . $requestId, [
+            '_token' => 'csrf-token',
+            'answers' => [$items[$this->lighthouse] => 'gone', $items[$this->garden] => 'gone', $items[$meadow] => 'declined'],
+            'removeFromList' => [$items[$this->lighthouse], $items[$meadow], $items[$harbour]],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        $this->assertResponseRedirects('/en/sell-swap-requests/' . $requestId);
+
+        $left = $this->connection()->fetchFirstColumn('SELECT id FROM sell_swap_list_item WHERE player_id = :seller', ['seller' => $this->seller]);
+        self::assertEqualsCanonicalizing([$this->garden, $meadow, $harbour], $left);
+
+        // The last answer: nothing on the page asks for one any more
+        self::assertStringContainsString('Answer for each puzzle', $page->text());
+        $this->browser->request('POST', '/en/sell-swap-requests/' . $requestId, [
+            '_token' => 'csrf-token',
+            'answers' => [$items[$harbour] => 'declined'],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        $page = $this->browser->followRedirect();
+        self::assertStringNotContainsString('Answer for each puzzle', $page->text());
+        self::assertCount(1, $page->filter('.form-end button[name="chat"]'));
+        self::assertStringNotContainsString('Send answers', $page->text());
+    }
+
     public function testTheFactsOfARequestEndWithoutADot(): void
     {
         $this->askFor($this->buyer, [$this->seller => [$this->lighthouse]]);

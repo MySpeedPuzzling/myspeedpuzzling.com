@@ -195,95 +195,30 @@
 
 // ---- puzzles inside their round --------------------------------------------------------------------------------------
 
+// The shared compact row (puzzle/_row_compact.html.twig)
 .ev-round-puzzles {
-    display: grid;
-    gap: .25rem;
-    margin: .5rem 0 0;
-    padding: 0;
-    list-style: none;
+    margin-top: .125rem;
 }
 
-.ev-round-puzzle {
-    position: relative;
+// Not announced yet: a tile where the pictures of the other rounds stand
+.ev-round-puzzle-tba {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
     gap: .625rem;
-    min-height: 44px;
-    margin: 0;
-    padding: .125rem .375rem .125rem 0;
-    border-radius: 8px;
+    margin: .5rem 0 0;
+    color: $ev-muted;
     font-size: .8125rem;
-
-    &:has(a.ev-round-puzzle-name):hover {
-        background: rgba($ev-sunken, .7);
-    }
-}
-
-.ev-round-puzzle-tba {
-    margin-top: .5rem;
-    color: $ev-muted;
-}
-
-.ev-round-puzzle-thumb,
-.ev-round-puzzle-tile {
-    width: 44px;
-    height: 44px;
-    border-radius: 6px;
-}
-
-.ev-round-puzzle-thumb {
-    object-fit: cover;
-    background: $ev-sunken;
-}
-
-.ev-round-puzzle-tile {
-    display: grid;
-    place-items: center;
-    background: $ev-sunken;
-    color: $ev-muted;
-    font-size: 1.125rem;
 }
 
 .ev-round-puzzle-tile-tba {
+    display: grid;
+    place-items: center;
+    height: 48px;
     border: 1px dashed $ev-line;
+    border-radius: 6px;
     background: $gray-100;
-}
-
-.ev-round-puzzle-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.ev-round-puzzle-name {
-    color: $ev-ink;
-    font-size: .875rem;
-    font-weight: 500;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-}
-
-a.ev-round-puzzle-name {
-    @include ev-stretched-link;
-
-    &:hover {
-        color: $ev-coral-ink;
-    }
-}
-
-.ev-round-puzzle-meta {
-    color: $ev-muted;
-
-    .diff-icon {
-        vertical-align: -3px;
-    }
-}
-
-.ev-round-puzzle-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 .25rem;
+    font-size: 1.125rem;
 }
 
 // ---- links per round -------------------------------------------------------------------------------------------------
@@ -347,8 +282,7 @@ a.ev-round-puzzle-name {
 
     // The links inside keep their own targets above the card's
     .ev-round-links a,
-    .ev-round-puzzle,
-    .ev-round-puzzle-page,
+    .ev-round-puzzles,
     [data-organiser-round-links] {
         position: relative;
         z-index: 1;
@@ -364,11 +298,10 @@ a.ev-round-puzzle-name {
     }
 }
 
-.ev-round-puzzle-page {
-    position: relative;
-    z-index: 2;
+.puzzle-row .ev-round-puzzle-page,
+.ev-results-puzzle .ev-round-puzzle-page {
+    @include ev-hit-area(13px);
     color: $ev-muted;
-    font-size: .8125rem;
     text-decoration: underline;
     text-underline-offset: .15em;
 
@@ -424,8 +357,8 @@ a.ev-round-puzzle-name {
 }
 
 .ev-results-puzzle .ev-round-puzzle-page {
-    @include ev-hit-area(10px);
     align-self: flex-start;
+    font-size: .8125rem;
 }
 
 .ev-results-links {

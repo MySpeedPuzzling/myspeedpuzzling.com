@@ -93,7 +93,7 @@ $puzzle-rows-compact-narrow: 312px;
     border-bottom: 0;
     border-radius: 6px;
 
-    &:has(> .puzzle-row-picture):hover {
+    &:has(a.puzzle-row-name):hover {
         background: $gray-200;
     }
 
@@ -200,6 +200,26 @@ $puzzle-rows-compact-narrow: 312px;
         position: relative;
         z-index: 2;
     }
+
+    // A link among the facts too; a tap beside it still opens the row
+    .facts-line:has(a) {
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+
+        a {
+            pointer-events: auto;
+        }
+    }
+}
+
+// In place of a picture kept secret for now, and of a puzzle nobody has announced yet
+.puzzle-row-secret {
+    height: 48px;
+    border-radius: 6px;
+    background: $gray-200;
+    color: $text-soft;
+    font-size: 1.125rem;
 }
 
 // A picture of the number beside it, where there is room

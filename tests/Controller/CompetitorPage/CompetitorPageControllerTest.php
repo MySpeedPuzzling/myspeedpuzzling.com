@@ -523,6 +523,28 @@ final class CompetitorPageControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-competitor-rounds] [data-competitor-round]')->first());
     }
 
+    public function testAPuzzleWhosePictureIsSecretIsNamedAndNothingLeadsToIt(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $this->turnOn($browser);
+        $url = '/en/competitor/' . self::CUP . '/p/' . F::PARTICIPANT_ANNA;
+
+        $puzzle = $this->round($browser->request('GET', $url), F::ROUND_GROUP_A)->filter('[data-competitor-puzzle]')->first();
+        $puzzleId = (string) $puzzle->attr('data-competitor-puzzle');
+        $name = $puzzle->filter('a.puzzle-row-name')->text();
+        self::assertSame('/en/puzzle/' . $puzzleId, $puzzle->filter('a.puzzle-row-name')->attr('href'));
+
+        $browser->getContainer()->get(Connection::class)->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => $puzzleId]);
+        $puzzle = $this->round($browser->request('GET', $url), F::ROUND_GROUP_A)->filter('[data-competitor-puzzle=""]');
+
+        self::assertCount(1, $puzzle);
+        self::assertSame($name, $puzzle->filter('.puzzle-row-name')->text());
+        self::assertCount(1, $puzzle->filter('.puzzle-row-secret'));
+        self::assertCount(0, $puzzle->filter('a, img'));
+        self::assertStringNotContainsString($puzzleId, $puzzle->outerHtml());
+    }
+
     private function turnOn(KernelBrowser $browser, bool $liveResults = false): void
     {
         $browser->getContainer()->get(Connection::class)->executeStatement(

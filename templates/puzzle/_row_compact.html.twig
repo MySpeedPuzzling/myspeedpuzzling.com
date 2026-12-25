@@ -6,10 +6,14 @@
     Inputs:
       - puzzle_id, name; image (null|string), ratio (null|float), brand (null|string, for the picture's alt), names
         (null|PuzzleNames: the name in the viewer's language stands below). Without puzzle_id: a row without a picture and a link
+      - secret (bool, optional): the picture is kept secret for now - a tile instead of it. Pass no puzzle_id with it: nothing on
+        the page may lead to the puzzle
       - href (optional): the puzzle's page is the default; the whole row opens it
+      - statuses, with_difficulty, tier (optional): the small discs on the picture, see puzzle/_row_picture.html.twig
       - number (null|string: a row that is only the puzzle), note (null|string): a few words under the number. A longer note is the first of `facts`
       - bar (null|int): percent of a bar before the number where the list is wide, a picture of the same number
-      - meta, facts (lists): two lines of facts; a fact is its words, or {text, wide: true} for one that a phone leaves out
+      - meta, facts (lists): two lines of facts; a fact is its words (a link among them stays above the row's), or {text, wide: true}
+        for one that a phone leaves out
       - lead (markup, optional): before the name, in its line
       - under_name, under_facts (markup, optional): an estimate, a progress bar
       - position (int): the first 4 pictures of a page load at once
@@ -18,7 +22,9 @@
 {%- set linked = puzzle_id|default(null) is not null -%}
 <div class="puzzle-row puzzle-row-compact">
     {% if linked %}
-        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: null, with_difficulty: false, compact: true, position: position|default(999)}, with_context = false) }}
+        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: statuses|default(null), with_difficulty: with_difficulty ?? false, tier: tier|default(null), compact: true, position: position|default(999)}, with_context = false) }}
+    {% elseif secret ?? false %}
+        <span class="puzzle-row-picture puzzle-row-secret" aria-hidden="true">{{ own_icon('hidden', 'line', 'bi') }}</span>
     {% endif %}
     <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
         <div class="puzzle-row-head">

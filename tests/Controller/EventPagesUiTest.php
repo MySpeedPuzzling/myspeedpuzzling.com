@@ -103,7 +103,7 @@ final class EventPagesUiTest extends WebTestCase
         // puzzle's name and picture; the puzzle page is a small link of its own
         self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $sprint1->filter('[data-round-card-link]')->attr('href'));
         $puzzle = $sprint1->filter(sprintf('[data-round-puzzle="%s"]', PuzzleFixture::PUZZLE_500_01));
-        self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $puzzle->filter('a.ev-round-puzzle-name')->attr('href'));
+        self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $puzzle->filter('a.puzzle-row-name')->attr('href'));
         self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $puzzle->filter('[data-round-puzzle-page]')->attr('href'));
 
         // Nobody logged a time in Sprint 2 - no results page to link
@@ -226,12 +226,14 @@ final class EventPagesUiTest extends WebTestCase
         $crawler = $browser->request('GET', self::HILLTOP_URL);
 
         $this->assertResponseIsSuccessful();
-        $puzzle = $crawler->filter(sprintf('#round-%s [data-round-puzzle="%s"]', EventDetailFixture::ROUND_HILLTOP_SAT, PuzzleFixture::PUZZLE_500_04));
+        $round = $crawler->filter('#round-' . EventDetailFixture::ROUND_HILLTOP_SAT);
+        $puzzle = $round->filter('[data-round-puzzle=""]');
         self::assertCount(1, $puzzle);
-        self::assertCount(1, $puzzle->filter('.ev-round-puzzle-tile'));
+        self::assertCount(1, $puzzle->filter('.puzzle-row-secret'));
         self::assertCount(0, $puzzle->filter('img'));
         self::assertCount(0, $puzzle->filter('a'));
         self::assertStringContainsString('Picture revealed when the round starts', $puzzle->text());
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_04, $round->outerHtml(), 'Nothing in the round leads to the puzzle');
         self::assertStringNotContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_04, (string) $browser->getResponse()->getContent());
     }
 

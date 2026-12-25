@@ -1,16 +1,14 @@
-{#- One puzzle every viewer may see (VisibleRoundPuzzle): its picture unless still under wraps, name, pieces · brand. Expects: puzzle -#}
-<span class="competitor-puzzle" data-competitor-puzzle="{{ puzzle.puzzleId }}">
-    {%- if puzzle.imageHidden or puzzle.puzzleImage is null -%}
-        <span class="competitor-puzzle-tile" aria-hidden="true">{% if puzzle.imageHidden %}{{ own_icon('hidden', 'line', 'bi') }}{% else %}{{ include('_puzzle_icon.html.twig') }}{% endif %}</span>
-    {%- else -%}
-        <img class="competitor-puzzle-thumb" src="{{ puzzle.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="48" height="48" loading="lazy">
-    {%- endif -%}
-    <span class="competitor-puzzle-text">
-        {%- if puzzle.imageHidden -%}
-            <span class="competitor-puzzle-name">{{ puzzle.puzzleName }}</span>
-        {%- else -%}
-            <a class="competitor-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
-        {%- endif -%}
-        <span class="competitor-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
-    </span>
-</span>
+{#- One puzzle every viewer may see (VisibleRoundPuzzle), in the shared compact row: its picture unless still under wraps, then
+    without a link and without its id. Expects: puzzle -#}
+{%- set pieces %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset -%}
+<div class="competitor-puzzle" data-competitor-puzzle="{{ puzzle.imageHidden ? '' : puzzle.puzzleId }}">
+    {{- include('puzzle/_row_compact.html.twig', {
+        puzzle_id: puzzle.imageHidden ? null : puzzle.puzzleId,
+        secret: puzzle.imageHidden,
+        name: puzzle.puzzleName,
+        image: puzzle.puzzleImage,
+        ratio: puzzle.puzzleImageRatio,
+        brand: puzzle.manufacturerName,
+        meta: [pieces, puzzle.manufacturerName],
+    }, with_context = false) -}}
+</div>

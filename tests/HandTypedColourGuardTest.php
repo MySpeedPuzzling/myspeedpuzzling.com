@@ -95,7 +95,6 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_estimates.scss' => 7,
         'assets/styles/_event-parts.scss' => 4,
         'assets/styles/_events-page.scss' => 1, // its own: over a photo
-        'assets/styles/_favorite-puzzlers.scss' => 3,
         'assets/styles/_footer.scss' => 4, // its own: the dark footer
         'assets/styles/_gift-voucher.scss' => 6, // its own: a drawn card
         'assets/styles/_guides.scss' => 4, // its own: coral that runs into other colours

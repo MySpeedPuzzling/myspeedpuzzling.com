@@ -164,7 +164,8 @@ Jan: whom you follow is yours alone, and the page also shows who has *you* in fa
   players you blocked and players who blocked you are left out completely; a private follower hidden from you is
   only **counted** ("+ 2 private puzzlers") - the statement returns no id, code or name for them. Served by the GIN
   index on `favorite_players`.
-- Rows: `templates/favorite_puzzlers/_puzzler.html.twig` (avatar with the flag, name, `#CODE`; a star on followers you
-  have in favorites), `assets/styles/_favorite-puzzlers.scss`; two columns from 768 px.
+- Rows: `templates/_player_line.html.twig` (avatar with the flag, name, `#CODE`; a star on followers you have in
+  favorites; `assets/styles/_player-line.scss`) - the same line as for the people chosen for a private profile or a
+  collection. The page: `assets/styles/_favorite-puzzlers.scss`; two columns from 768 px.
 - Tests: `PlayerFavoritePuzzlersControllerTest`, `Query/GetFavoritePlayersTest`, new methods in
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.

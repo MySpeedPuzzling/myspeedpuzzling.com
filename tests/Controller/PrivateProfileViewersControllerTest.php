@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The private profile's allow list, end to end through HTTP
@@ -130,6 +131,37 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         self::assertStringContainsString('Your profile is public right now, so this list has no effect.', $line->text());
         self::assertSame('/en/settings/privacy', $line->filter('a')->attr('href'));
         self::assertSelectorTextNotContains('body', 'Your profile is private');
+    }
+
+    /**
+     * Added by her code, private to the owner: the row says "Hidden Puzzler" and leads nowhere
+     */
+    public function testAHiddenPlayersRowLeadsNowhere(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $browser->getContainer()->get(Connection::class)->executeStatement(
+                'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['owner' => PlayerFixture::PLAYER_WITH_STRIPE, 'viewer' => $viewer],
+            );
+        }
+
+        $crawler = $browser->request('GET', self::URL);
+        $row = $crawler->filter('[data-testid="private-profile-viewer"]')->reduce(
+            static fn (Crawler $row): bool => $row->filter('[data-testid="private-profile-viewer-masked"]')->count() === 1,
+        );
+        self::assertCount(1, $row);
+        self::assertSelectorTextContains('[data-testid="private-profile-viewer-masked"]', 'Hidden Puzzler');
+        self::assertCount(0, $row->filter('a'));
+        self::assertCount(0, $row->filter('[data-player-card]'));
+        // Her id stands only in the owner's own forms
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) preg_replace('~<form\b.*?</form>~s', '', $row->html()));
+        self::assertCount(1, $row->filter('form[action$="/' . PlayerFixture::PLAYER_PRIVATE . '/remove"]'));
+
+        // Everybody else's row is a link to the profile
+        self::assertCount(1, $crawler->filter('[data-testid="private-profile-viewer"] a.player-line[href*="' . PlayerFixture::PLAYER_ADMIN . '"]'));
     }
 
     public function testAfterTheMembershipEndedPeopleCanBeTakenOffTheListButNobodyAdded(): void

@@ -29,7 +29,7 @@
             {% else %}
                 <ul class="fp-list">
                     {% for favorite_player in favorite_players %}
-                        {{ include('favorite_puzzlers/_puzzler.html.twig', {player: favorite_player}) }}
+                        <li class="fp-item">{{ include('_player_line.html.twig', {player: favorite_player}, with_context = false) }}</li>
                     {% endfor %}
                 </ul>
             {% endif %}
@@ -46,18 +46,18 @@
             {% else %}
                 <ul class="fp-list">
                     {% for follower in followers.players %}
-                        {{ include('favorite_puzzlers/_puzzler.html.twig', {player: follower, favorite_star: true}) }}
+                        <li class="fp-item">{{ include('_player_line.html.twig', {player: follower, star: true}, with_context = false) }}</li>
                     {% endfor %}
 
                     {# Private profiles hidden from the viewer: counted, never identified (GetFavoritePlayers::followersOf) #}
                     {% if followers.privateCount > 0 %}
-                        <li class="fp-item fp-item-private">
+                        <li class="fp-item"><span class="player-line">
                             {{- include('_player_avatar.html.twig', {player_id: null, name: '', hidden: true}) -}}
-                            <span class="fp-text">
-                                <span class="fp-name">{{ (followers.players is empty ? 'favorite_puzzlers.followers.private_only' : 'favorite_puzzlers.followers.private_more')|trans({'%count%': followers.privateCount}) }}</span>
-                                <span class="fp-code">{{ 'favorite_puzzlers.followers.private_hint'|trans }}</span>
+                            <span class="player-line__text">
+                                <span class="player-line__name player-line__name--hidden">{{ (followers.players is empty ? 'favorite_puzzlers.followers.private_only' : 'favorite_puzzlers.followers.private_more')|trans({'%count%': followers.privateCount}) }}</span>
+                                <span class="player-line__code">{{ 'favorite_puzzlers.followers.private_hint'|trans }}</span>
                             </span>
-                        </li>
+                        </span></li>
                     {% endif %}
                 </ul>
             {% endif %}

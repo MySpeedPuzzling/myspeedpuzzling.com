@@ -1,0 +1,80 @@
+// One person in a list: avatar, name, #CODE (templates/_player_line.html.twig). The whole line is the link - a 52 px target
+.player-line {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    min-height: 52px;
+    padding: 8px 4px;
+    color: $gray-900;
+    text-decoration: none;
+
+    // One step bigger than in a ranking row: here it stands beside two lines of text
+    .lb-avatar {
+        width: 36px;
+        height: 36px;
+        margin-right: 0;
+    }
+
+    .lb-avatar-img {
+        font-size: 1rem;
+    }
+
+    .lb-flag.fi {
+        right: -5px;
+        bottom: -3px;
+        width: 16px;
+        height: 12px;
+        line-height: 12px;
+    }
+}
+
+a.player-line:hover,
+a.player-line:focus-visible {
+    background: $gray-100;
+    color: $gray-900;
+
+    .player-line__name {
+        text-decoration: underline;
+    }
+}
+
+.player-line__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.player-line__name,
+.player-line__code {
+    overflow-wrap: anywhere;
+}
+
+.player-line__name {
+    color: $gray-900;
+    font-size: .875rem;
+    line-height: 1.3;
+}
+
+.player-line__name--hidden {
+    color: $lb-secondary;
+}
+
+.player-line__code {
+    margin-top: 1px;
+    color: $lb-secondary;
+    font-size: .75rem;
+    line-height: 1.3;
+}
+
+// Something does not work yet: words one can read, only the icon in the amber of what waits
+.player-line__warning {
+    margin-top: 2px;
+    color: $gray-900;
+    font-size: .75rem;
+    line-height: 1.4;
+
+    > .bi {
+        color: $warning-ink;
+    }
+}

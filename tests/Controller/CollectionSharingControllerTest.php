@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * "Who can see <collection>" end to end (docs/features/collections/home-collection/sharing.md).
@@ -162,6 +163,37 @@ final class CollectionSharingControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="collection-sharing-status"] a');
         self::assertSame(['collection-sharing-private-profile'], $crawler->filter('.notice')->extract(['data-testid']));
         self::assertSelectorExists('[data-testid="collection-sharing-not-on-profile-list"]');
+    }
+
+    /**
+     * Chosen by her code, private to the owner: the row says "Hidden Puzzler" and leads nowhere
+     */
+    public function testAHiddenPlayersRowLeadsNowhere(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::MEMBER);
+
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $browser->getContainer()->get(Connection::class)->executeStatement(
+                "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :collection, :viewer, " . TestClock::SQL_NOW . ")",
+                ['owner' => self::MEMBER, 'collection' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'viewer' => $viewer],
+            );
+        }
+
+        $crawler = $browser->request('GET', self::COLLECTION_URL);
+        $row = $crawler->filter('[data-testid="collection-sharing-list"] > li')->reduce(
+            static fn (Crawler $row): bool => $row->filter('[data-testid="collection-sharing-masked"]')->count() === 1,
+        );
+        self::assertCount(1, $row);
+        self::assertSelectorTextContains('[data-testid="collection-sharing-masked"]', 'Hidden Puzzler');
+        self::assertCount(0, $row->filter('a'));
+        self::assertCount(0, $row->filter('[data-player-card]'));
+        // Her id stands only in the owner's own forms
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) preg_replace('~<form\b.*?</form>~s', '', $row->html()));
+        self::assertCount(1, $row->filter('form[action$="/' . PlayerFixture::PLAYER_PRIVATE . '/remove"]'));
+
+        // Everybody else's row is a link to the profile
+        self::assertCount(1, $crawler->filter('[data-testid="collection-sharing-list"] a.player-line[href*="' . PlayerFixture::PLAYER_ADMIN . '"]'));
     }
 
     /**

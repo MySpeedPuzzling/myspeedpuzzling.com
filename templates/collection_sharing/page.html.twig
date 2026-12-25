@@ -102,30 +102,9 @@
             {% for viewer in viewers %}
                 {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
                 {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
-                <li class="list-group-item d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between py-3 gap-2">
-                    <div class="d-flex align-items-center min-width-0 collection-sharing-person">
-                        <div class="me-2 me-sm-3 flex-shrink-0">
-                            {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 44}) }}
-                        </div>
-                        <div class="min-width-0">
-                            {% if viewer.isPrivate %}
-                                <span class="fw-bold d-block text-truncate" data-testid="collection-sharing-masked">{{ 'secret_puzzler_name'|trans }}</span>
-                            {% else %}
-                                <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}"{{ player_card(viewer.playerId, hidden: viewer.isPrivate) }}>{{ viewer_name }}</a>
-                            {% endif %}
-                            <span class="fs-sm text-muted">
-                                #{{ viewer.playerCode|upper }}
-                                {% if viewer.playerCountry is not null %}
-                                    <span class="fi fi-{{ viewer.playerCountry.name }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>
-                                {% endif %}
-                            </span>
-                            {% if not viewer.seesProfile %}
-                                <span class="d-block fs-xs text-warning" data-testid="collection-sharing-not-on-profile-list">
-                                    <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'collection_sharing.not_on_profile_list'|trans }}
-                                </span>
-                            {% endif %}
-                        </div>
-                    </div>
+                {% set note %}{% if not viewer.seesProfile %}<span class="player-line__warning" data-testid="collection-sharing-not-on-profile-list"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'collection_sharing.not_on_profile_list'|trans }}</span>{% endif %}{% endset %}
+                <li class="list-group-item d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between pt-2 pb-3 pb-sm-2 gap-2">
+                    {{ include('_player_line.html.twig', {player: viewer, link_hidden: false, hidden_testid: 'collection-sharing-masked', note: note, class: 'collection-sharing-person'}, with_context = false) }}
                     {% if collection_id is not null %}
                         {# What the person may do (docs/features/collections/types-and-look.md "Adding together"); without a membership only taking it back #}
                         <form action="{{ path('collection_sharing_level', {collectionId: route_collection_id, playerId: viewer.playerId}) }}" method="post" class="d-flex gap-1" data-controller="auto-submit" data-action="change->auto-submit#submit">

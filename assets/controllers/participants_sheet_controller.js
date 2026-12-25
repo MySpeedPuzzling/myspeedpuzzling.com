@@ -1570,9 +1570,9 @@ export default class extends Controller {
                 closeLabel: core.t('help_close'),
                 closeAttributes: 'data-help-close',
                 body: `
-                    <h3 class="h6 text-uppercase text-body-secondary mb-2" id="sheet-help-tasks">${escapeHtml(core.t('help_tasks_title'))}</h3>
+                    <h3 class="h5 mb-2" id="sheet-help-tasks">${escapeHtml(core.t('help_tasks_title'))}</h3>
                     <div class="sheet-help-tasks mb-4" role="group" aria-labelledby="sheet-help-tasks">${tasks}</div>
-                    <h3 class="h6 text-uppercase text-body-secondary mb-2" id="sheet-help-keys">${escapeHtml(core.t('help_keys_title'))}</h3>
+                    <h3 class="h5 mb-2" id="sheet-help-keys">${escapeHtml(core.t('help_keys_title'))}</h3>
                     <table class="table table-sm align-middle mb-3" aria-labelledby="sheet-help-keys"><tbody>${rows}</tbody></table>
                     <p class="small mb-0">${escapeHtml(core.t('help_mac'))}</p>`,
             });

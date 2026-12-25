@@ -104,6 +104,8 @@ $window-dim:            .45 !default;
 $window-radius:         16px !default;
 $window-radius-phone:   20px !default;
 $window-radius-app:     28px !default;
+// A phone on its side. Never an upright one whose keyboard makes the page low (the Android app): that is "landscape" too, but narrow
+$window-low-screen:     '(orientation: landscape) and (min-width: 576px) and (max-height: 430px)' !default;
 $window-close-size:     14px !default;
 $window-close-icon:     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='#{$text-soft}' stroke-width='1.75' stroke-linecap='round'><path d='M1.5 1.5l11 11M12.5 1.5l-11 11'/></svg>") !default;
 

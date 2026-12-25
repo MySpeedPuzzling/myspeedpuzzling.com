@@ -106,8 +106,9 @@ export class PreviewDialog {
 
         this.render();
         dialog.showModal();
-        // Confirm when there is something to confirm; while the server checks, the title (Enter must never cancel)
-        (dialog.querySelector('[data-preview-confirm]:not([disabled])') ?? dialog.querySelector(`#${this.id}-title`))?.focus();
+        // Confirm when there is something to confirm; while the server checks, the title (Enter must never cancel). On a phone
+        // on its side Confirm comes after the list: the window still opens at its top
+        (dialog.querySelector('[data-preview-confirm]:not([disabled])') ?? dialog.querySelector(`#${this.id}-title`))?.focus({ preventScroll: true });
 
         return this;
     }
@@ -124,7 +125,7 @@ export class PreviewDialog {
             const confirm = this.dialog.querySelector('[data-preview-confirm]');
 
             if (wasLoading && !this.options.loading && (document.activeElement === title || !this.dialog.contains(document.activeElement)) && !confirm.disabled) {
-                confirm.focus();
+                confirm.focus({ preventScroll: true });
             }
         }
     }

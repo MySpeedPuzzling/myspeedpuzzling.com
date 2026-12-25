@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  * closed the window under it too, and everything typed there was lost: Bootstrap's `hidden.bs.modal` and Escape travel up to
  * the shared window, which took them for its own (dynamic_modal_controller.js).
  *
- * @phpstan-type Facts array{shared: bool, typed: null|string, layout: string, upper: int, greys: int, pageHeld: bool, focusInside: bool}
+ * @phpstan-type Facts array{shared: bool, typed: null|string, layout: string, upper: int, greys: int, pageHeld: bool, focusInside: bool, scrolled: int}
  */
 final class WindowOverWindowScriptTest extends TestCase
 {
@@ -59,6 +59,17 @@ final class WindowOverWindowScriptTest extends TestCase
         self::assertSame(1, $refused['after']['greys']);
         self::assertTrue($refused['after']['pageHeld'], 'the page behind would scroll');
         $this->assertAllClosed($refused['closed']);
+    }
+
+    /**
+     * A phone on its side (_window.scss `$window-low-screen`)
+     */
+    public function testNewContentStartsAtTheTopAndARefusedFormStaysAtItsButtons(): void
+    {
+        [$new, $refused] = $this->scenarios([['contentAtTheEnd', 'form-end'], ['contentAtTheEnd', 'form-end-wrong']]);
+
+        self::assertSame(0, $new['after']['scrolled']);
+        self::assertSame(200, $refused['after']['scrolled'], '"One thing is missing. Go there" stands at the buttons');
     }
 
     /**

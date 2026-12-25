@@ -595,6 +595,12 @@ export default class extends Controller {
         this.queued = null;
 
         if (this.isOpen()) {
+            // On a phone on its side the whole window scrolls (_window.scss): new content starts at its top, like a new body does.
+            // A refused form stays at its buttons, where it says how much is missing
+            if (this.frameTarget.querySelector('.form-end-wrong') === null) {
+                this.element.querySelector('.modal-content').scrollTop = 0;
+            }
+
             // Shapes swapped for the content, or the content re-rendered (form with errors):
             // when the focused element was replaced, bring focus back into the dialog
             if (this.transition === null && !this.element.contains(document.activeElement)) {

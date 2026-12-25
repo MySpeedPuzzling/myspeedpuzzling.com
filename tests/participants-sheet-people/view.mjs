@@ -446,6 +446,26 @@ export default function (test) {
         assert.equal(announced.at(-1), 'make_team_cancelled');
     });
 
+    test('the preview opens at its top: on a phone on its side the focused button stands after the list', async () => {
+        const { view } = await setup();
+        const asked = [];
+        const focus = window.HTMLElement.prototype.focus;
+        window.HTMLElement.prototype.focus = function (options) {
+            asked.push([this.matches('[data-preview-confirm]'), options?.preventScroll]);
+            focus.call(this, options);
+        };
+
+        try {
+            view.makeTeam(['p-ana', 'p-pat'], 'r-pairs');
+            await tick();
+            assert.ok(document.activeElement.matches('[data-preview-confirm]'));
+            assert.deepEqual(asked.filter(([confirm]) => confirm), [[true, true]]);
+        } finally {
+            window.HTMLElement.prototype.focus = focus;
+        }
+        openDialog().querySelector('.btn-close').click();
+    });
+
     test('the preview of a paste is a long window: below a strip of the page on a phone\'s web, the whole screen with × first in the Android app; a new pair is as high as its few lines', async () => {
         const paste = (view) => view.paste({ row: '__new', col: 'name' }, [['Robin Sampler', 'cz']], [{ row: '__new', col: 'name' }]);
         const pair = (view) => view.makeTeam(['p-ana', 'p-pat'], 'r-pairs');

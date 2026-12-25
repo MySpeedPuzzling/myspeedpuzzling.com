@@ -5801,7 +5801,7 @@ qr_code:
   "join":
     "title": "%competitionName% beitreten"
     "picker_description": "Wähle deinen Namen aus der Teilnehmerliste, um dein MySpeedPuzzling-Profil zu verknüpfen."
-    "select_name": "— Wähle deinen Namen —"
+    "select_name": "Wähle deinen Namen"
     "connect_confirm": "Verknüpfen & Beitreten"
     "not_on_list": "Findest du deinen Namen nicht auf der Liste?"
     "join_as": "Beitreten als %name%"
@@ -8259,7 +8259,6 @@ difficulty_ranking:
     methodology_link: "So messen wir die Schwierigkeit"
     breadcrumb_pieces: "%pieces%-teilige Puzzles"
     solo_solves: "%count% Solo-Ergebnis|%count% Solo-Ergebnisse"
-    difficulty_locked: "Schwierigkeit – nur für Mitglieder"
     members_scope: "Top %count% von %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     members_scope_all: "Alle %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     all_pieces: "Alle %pieces%-teiligen Puzzles"
@@ -19217,7 +19216,8 @@ artists:
         empty: "Noch keine Künstler – ein Künstler erscheint hier, sobald ein Puzzle ihn nennt."
         letters: "Künstler nach Anfangsbuchstabe"
         all_link: "Alle Puzzle-Künstler A–Z"
-        for_artists_link: "Bist du Puzzle-Künstler? Über die Künstlerseiten"
+        for_artists_question: "Bist du Puzzle-Künstler?"
+        for_artists_link: "Über die Künstlerseiten"
     detail:
         on_msp: "Auf MySpeedPuzzling:"
         edit_page: "Seite bearbeiten"
@@ -19238,7 +19238,8 @@ artists:
         all_puzzles: "Puzzles mit Motiven von %name%"
         pieces_label: "Nach Teilezahl filtern"
         no_puzzles: "Noch kein Puzzle in unserer Datenbank nennt diesen Künstler"
-        about_pages: "Ist das deine Seite? Über die Künstlerseiten"
+        about_question: "Ist das deine Seite?"
+        about_pages: "Über die Künstlerseiten"
     for_artists:
         meta:
             title: "Für Puzzle-Künstler – deine Seite auf MySpeedPuzzling"

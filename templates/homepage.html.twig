@@ -64,7 +64,7 @@
                         <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
                     </div>
                     <p class="home-hero-browse">
-                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }}&nbsp;<i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }}&nbsp;<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                     </p>
                 {% endif %}
             </div>
@@ -122,7 +122,7 @@
                     <div class="home-feature-body">
                         <h3>{{ ('homepage.features.' ~ feature.key ~ '.title')|trans }}</h3>
                         <p>{{ ('homepage.features.' ~ feature.key ~ '.text')|trans(feature.params)|raw }}</p>
-                        <a class="home-feature-link" href="{{ feature.link }}">{{ ('homepage.features.' ~ feature.key ~ '.link')|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                        <a class="home-feature-link" href="{{ feature.link }}">{{ ('homepage.features.' ~ feature.key ~ '.link')|trans }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                     </div>
                 </article>
             {% endfor %}

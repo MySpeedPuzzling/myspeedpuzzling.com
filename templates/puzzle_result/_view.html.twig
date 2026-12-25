@@ -29,6 +29,6 @@
         </div>
     {% endif %}
     {{ include('puzzle_result/_puzzle.html.twig', {heading: in_modal ? 'h5' : 'h1'}) }}
-    {% if in_modal %}<div class="pr-name-line" aria-hidden="true"><span>{{ result.puzzleName }}</span></div>{% endif %}
+    {% if in_modal %}<div class="pr-name-line" aria-hidden="true"><span title="{{ result.puzzleName }}">{{ result.puzzleName }}</span></div>{% endif %}
     {{ include('puzzle_result/_body.html.twig', {result_in_modal: in_modal}) }}
 </div>

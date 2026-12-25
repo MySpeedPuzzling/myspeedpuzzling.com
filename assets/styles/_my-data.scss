@@ -20,6 +20,13 @@
         flex-wrap: wrap;
     }
 
+    // On a line of its own there, its words start at the page's edge
+    .filter-clear {
+        @media (max-width: 359.98px) {
+            margin-left: -.35rem;
+        }
+    }
+
     // The small table (_small-table.scss) with many columns: it scrolls inside its card, both ways, so the page itself never
     // scrolls sideways and the column names stay in sight
     .my-data-scroll {

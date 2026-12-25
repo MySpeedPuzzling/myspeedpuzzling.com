@@ -100,6 +100,7 @@
     </div>
 
     <p class="small mt-4 mb-0">
-        <a href="{{ path('for_artists') }}">{{ 'artists.directory.for_artists_link'|trans }}</a>
+        {{ 'artists.directory.for_artists_question'|trans }}
+        {{ include('_show_all.html.twig', {url: path('for_artists'), words: 'artists.directory.for_artists_link'|trans, class: 'is-in-line'}, with_context = false) }}
     </p>
 {% endblock %}

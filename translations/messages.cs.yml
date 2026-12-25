@@ -5881,7 +5881,7 @@ qr_code:
   "join":
     "title": "Přihlásit se na %competitionName%"
     "picker_description": "Vyber své jméno ze seznamu účastníků a propoj ho se svým profilem MySpeedPuzzling."
-    "select_name": "— Vyber své jméno —"
+    "select_name": "Vyber své jméno"
     "connect_confirm": "Propojit a přihlásit se"
     "not_on_list": "Nemůžeš najít své jméno na seznamu?"
     "join_as": "Přihlásit se jako %name%"
@@ -8339,7 +8339,6 @@ difficulty_ranking:
     methodology_link: "Jak měříme obtížnost puzzle"
     breadcrumb_pieces: "Puzzle %pieces% dílků"
     solo_solves: "%count% sólo složení"
-    difficulty_locked: "Obtížnost – jen pro členy"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."
     members_scope_all: "Všech %total% ohodnocených puzzlí, u každého jeho obtížnost."
     all_pieces: "Všechna puzzle s %pieces% dílky"
@@ -19216,7 +19215,8 @@ artists:
         empty: "Zatím tu nejsou žádní autoři – autor se tu objeví, jakmile ho uvede nějaké puzzle."
         letters: "Autoři podle počátečního písmene"
         all_link: "Všichni autoři obrázků A–Z"
-        for_artists_link: "Jsi autor obrázků na puzzle? O stránkách autorů"
+        for_artists_question: "Jsi autor obrázků na puzzle?"
+        for_artists_link: "O stránkách autorů"
     detail:
         on_msp: "Na MySpeedPuzzling:"
         edit_page: "Upravit stránku"
@@ -19237,7 +19237,8 @@ artists:
         all_puzzles: "Puzzle s obrázky od autora %name%"
         pieces_label: "Filtrovat podle počtu dílků"
         no_puzzles: "Zatím žádné puzzle v naší databázi neuvádí tohoto autora"
-        about_pages: "Je to tvoje stránka? O stránkách autorů"
+        about_question: "Je to tvoje stránka?"
+        about_pages: "O stránkách autorů"
     for_artists:
         meta:
             title: "Pro umělce – tvoje stránka na MySpeedPuzzling"

@@ -1546,6 +1546,13 @@ html.native-app .global-search-shown .global-search-overlay {
     display: none !important;
 }
 
+// Beside the three round buttons in the corner on the smallest phones, not touching them
+.multiscan-scanner .barcode-scanner-problem > .bi-camera-video-off {
+    @media (max-width: 359.98px) {
+        margin-right: 1.75rem;
+    }
+}
+
 // Scrolling inside a modal must never chain to the page: in the installed PWA the first
 // upward swipe at the top of a long modal body otherwise triggers pull-to-refresh.
 .modal,
@@ -1696,7 +1703,7 @@ header.sticky-top {
 }
 
 @media (max-width: 380px) {
-    header .container {
+    header.sticky-top .container {
         padding: 0 5px !important;
     }
 

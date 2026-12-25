@@ -84,10 +84,13 @@
         {% set count_range %}
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <label class="fs-sm text-muted mb-0" for="picker-solved-min">{{ 'puzzle_picker.filters.solved.between'|trans }}</label>
-                <input type="number" class="form-control" style="max-width: 5rem;" id="picker-solved-min" name="solved_min" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ show_count_min ? criteria.solvedMin : '' }}">
-                <label class="fs-sm text-muted mb-0" for="picker-solved-max">{{ 'puzzle_picker.filters.solved.and'|trans }}</label>
-                <input type="number" class="form-control" style="max-width: 5rem;" id="picker-solved-max" name="solved_max" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="3" value="{{ show_count_max ? criteria.solvedMax : '' }}">
-                <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.solved.times'|trans }}</span>
+                <input type="number" class="form-control px-2" style="width: 4rem;" id="picker-solved-min" name="solved_min" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ show_count_min ? criteria.solvedMin : '' }}">
+                {# The last word never alone on a line #}
+                <div class="d-flex align-items-center gap-2">
+                    <label class="fs-sm text-muted mb-0" for="picker-solved-max">{{ 'puzzle_picker.filters.solved.and'|trans }}</label>
+                    <input type="number" class="form-control px-2" style="width: 4rem;" id="picker-solved-max" name="solved_max" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="3" value="{{ show_count_max ? criteria.solvedMax : '' }}">
+                    <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.solved.times'|trans }}</span>
+                </div>
             </div>
         {% endset %}
         {{ include('filters/_switch_with_field.html.twig', {

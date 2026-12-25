@@ -6358,7 +6358,7 @@ competition:
     join:
         title: "Join %competitionName%"
         picker_description: "Select your name from the participant list to connect your MySpeedPuzzling profile."
-        select_name: "— Select your name —"
+        select_name: "Select your name"
         connect_confirm: "Connect & Join"
         not_on_list: "Can't find your name on the list?"
         join_as: "Join as %name%"
@@ -8764,7 +8764,6 @@ difficulty_ranking:
     methodology_link: "How we measure puzzle difficulty"
     breadcrumb_pieces: "%pieces%-Piece Puzzles"
     solo_solves: "%count% solo solve|%count% solo solves"
-    difficulty_locked: "Difficulty rating – for members"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."
     members_scope_all: "All %total% rated puzzles, each with its difficulty rating."
     all_pieces: "All %pieces%-piece puzzles"
@@ -19470,7 +19469,8 @@ artists:
         empty: "No artists yet – an artist appears here as soon as a puzzle names them."
         letters: "Artists by first letter"
         all_link: "All puzzle artists A–Z"
-        for_artists_link: "Are you a puzzle artist? About artist pages"
+        for_artists_question: "Are you a puzzle artist?"
+        for_artists_link: "About artist pages"
     detail:
         on_msp: "On MySpeedPuzzling:"
         edit_page: "Edit page"
@@ -19491,7 +19491,8 @@ artists:
         all_puzzles: "Puzzles with pictures by %name%"
         pieces_label: "Filter by piece count"
         no_puzzles: "No puzzle in our database names this artist yet"
-        about_pages: "Is this your page? About artist pages"
+        about_question: "Is this your page?"
+        about_pages: "About artist pages"
     for_artists:
         meta:
             title: "For Puzzle Artists – Your Page on MySpeedPuzzling"

@@ -174,6 +174,7 @@ export default function (test) {
 
         assert.ok(!dialog.innerHTML.includes('<Example>'), 'names are escaped');
         const ana = dialog.querySelector('[data-suggestion="p-ana"] [data-suggestion-choice]');
+        assert.equal(dialog.querySelector('[autofocus]'), dialog.querySelector('[data-suggestions-list] input:not([disabled])'), 'the focus starts on the first answer');
         assert.equal(ana.type, 'checkbox');
         assert.equal(ana.checked, true);
         assert.match(dialog.querySelector('[data-suggestion="p-ana"]').textContent, /linked at Open 2025/);
@@ -200,6 +201,17 @@ export default function (test) {
         submit.click();
         assert.deepEqual(sent, [[['p-lee', 'pl-3']]]);
         assert.equal(document.querySelector('[data-link-suggestions-dialog]'), null, 'closed and gone');
+    });
+
+    test('Android\'s system Back closes the <dialog> itself: the same as Cancel, nothing sent, nothing left in the page', () => {
+        setupDom();
+        const sent = [];
+        let closed = 0;
+        const entries = [{ participant: 'p-ana', name: 'Ana', country: 'cz', candidates: [candidate(LINKED_BEFORE, 'pl-1', { countryMatches: true, linkedAt: { name: 'Open 2025', date: null } })] }];
+
+        openSuggestionsDialog(document.body, { entries, labels: LABELS, onSubmit: (selection) => sent.push(selection), onClose: () => closed++ }).close();
+        assert.equal(document.querySelector('[data-link-suggestions-dialog]'), null);
+        assert.deepEqual([sent.length, closed], [0, 1]);
     });
 
     test('the dialog without suggestions says so and Link is disabled', () => {

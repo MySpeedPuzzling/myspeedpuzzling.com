@@ -1095,55 +1095,23 @@ button.sheet-request-chip {
 }
 
 // A person's personal claim link (participant-linking.md §7.1, §7.4 - assets/participants_sheet/claim_links.js): the
-// sheet's "Show claim QR" and the check-in desk's "Show QR", held up to the person's phone
-.claim-link-dialog {
-    width: min(26rem, calc(100vw - 2rem));
-    padding: 0;
-    border: 0;
-    border-radius: $border-radius-lg;
-    box-shadow: $box-shadow-lg;
+// sheet's "Show claim QR" and the check-in desk's "Show QR", held up to the person's phone: the code stays large, on white
+.claim-link-dialog__qr {
+    width: min(16rem, 100%);
+    background-color: $white;
 
-    &::backdrop {
-        background-color: rgba($black, .45);
-    }
-
-    .claim-link-dialog__body {
-        padding: 1.25rem;
-    }
-
-    .claim-link-dialog__qr {
-        width: min(16rem, 100%);
-        background-color: $white;
-
-        svg {
-            display: block;
-            width: 100%;
-            height: auto;
-        }
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
     }
 }
 
 // Link suggestions (participant-linking.md §7.2 - assets/participants_sheet/link_suggestions.js): who the people without
 // a profile may be, ticked and linked in one step
 .link-suggestions-dialog {
-    width: min(40rem, calc(100vw - 2rem));
-    max-height: calc(100vh - 2rem);
-    padding: 0;
-    border: 0;
-    border-radius: $border-radius-lg;
-    box-shadow: $box-shadow-lg;
-
-    &::backdrop {
-        background-color: rgba($black, .45);
-    }
-
-    .link-suggestions-dialog__body {
-        padding: 1.25rem;
-    }
-
-    [data-suggestions-list] {
-        max-height: 60vh;
-        overflow-y: auto;
+    @include media-breakpoint-up(sm) {
+        --#{$prefix}modal-width: 40rem;
     }
 
     .link-suggestion .badge {

@@ -57,6 +57,7 @@ import {
 } from '../sheet_changes.js';
 import { readBoolean, trimCell } from '../tsv.js';
 import { ask } from '../../question.js';
+import { windowEndHtml, windowHtml } from '../../window_html.js';
 import { markTapped } from '../../tapped.js';
 import { foldSearchText } from '../../search_fold.js';
 import { nameKey, parsePlace, roundTableText } from '../sheet_model.js';
@@ -3892,6 +3893,7 @@ export function suggestionLabels(context) {
         empty: say('sug_empty'),
         submit: say('sug_submit'),
         cancel: say('sug_cancel'),
+        close: t('preview_close'),
         several: say('sug_several'),
         notNow: say('sug_not_now'),
         follows: say('sug_follows'),
@@ -4105,20 +4107,24 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
     return new Promise((resolve) => {
         const id = `sheet-run-${Math.random().toString(36).slice(2)}`;
         const dialog = document.createElement('dialog');
-        dialog.className = 'sheet-preview sheet-confirm sheet-run';
+        dialog.className = 'modal sheet-confirm sheet-run';
         dialog.setAttribute('aria-labelledby', `${id}-title`);
         dialog.setAttribute('aria-describedby', `${id}-text`);
-        dialog.innerHTML = `<form method="dialog" class="sheet-preview-form" novalidate>
-                <div class="sheet-preview-head"><h2 class="h5 mb-0" id="${id}-title">${escapeHtml(title)}</h2><button type="button" class="btn-close" data-run-cancel aria-label="${escapeHtml(closeLabel)}"></button></div>
-                <div class="sheet-preview-body" id="${id}-text">
-                    ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
-                    <p class="sheet-run-progress fw-semibold" data-run-progress role="status" aria-live="polite"></p>
-                </div>
-                <div class="sheet-preview-foot"><div class="d-flex gap-2 justify-content-end">
-                    <button type="button" class="btn btn-outline-secondary" data-run-cancel>${escapeHtml(cancelLabel)}</button>
-                    <button type="submit" class="btn btn-primary" data-run-ok>${escapeHtml(confirmLabel)}</button>
-                </div></div>
-            </form>`;
+        dialog.innerHTML = windowHtml({
+            form: true,
+            titleId: `${id}-title`,
+            title,
+            closeLabel,
+            closeAttributes: 'data-run-cancel',
+            bodyAttributes: `id="${id}-text"`,
+            body: `
+                ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
+                <p class="sheet-run-progress fw-semibold" data-run-progress role="status" aria-live="polite"></p>`,
+            end: windowEndHtml({
+                main: { words: confirmLabel, attributes: 'type="submit" data-run-ok' },
+                cancel: { words: cancelLabel, attributes: 'data-run-cancel' },
+            }),
+        });
         const returnTo = document.activeElement;
         const control = { stopped: false };
         let running = false;
@@ -4129,10 +4135,12 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
             }
 
             settled = true;
+            // Closed already (Back): the browser gave the focus back then, the organiser may be elsewhere by now
+            const wasOpen = dialog.hasAttribute('open');
             dialog.close();
             dialog.remove();
 
-            if (returnTo?.isConnected && !returnTo.hidden) {
+            if (wasOpen && returnTo?.isConnected && !returnTo.hidden) {
                 returnTo.focus({ preventScroll: true });
             }
 
@@ -4154,6 +4162,9 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
             event.preventDefault();
             cancel();
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it.
+        // While it runs that is Stop: the one on its way is waited for behind the closed window, then it is said
+        dialog.addEventListener('close', cancel);
         dialog.querySelector('form').addEventListener('submit', async (event) => {
             event.preventDefault();
 
@@ -4164,7 +4175,7 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
             running = true;
             const ok = dialog.querySelector('[data-run-ok]');
             ok.disabled = true;
-            const stop = dialog.querySelector('.sheet-preview-foot [data-run-cancel]');
+            const stop = dialog.querySelector('.modal-footer [data-run-cancel]');
             stop.textContent = stopLabel;
             stop.focus();
             let result;
@@ -4198,21 +4209,24 @@ export function confirmTyped({ host, title, text, prompt, expected, confirmLabel
     return new Promise((resolve) => {
         const id = `sheet-confirm-${Math.random().toString(36).slice(2)}`;
         const dialog = document.createElement('dialog');
-        dialog.className = 'sheet-preview sheet-confirm';
+        dialog.className = 'modal sheet-confirm';
         dialog.setAttribute('aria-labelledby', `${id}-title`);
         dialog.setAttribute('aria-describedby', `${id}-text`);
-        dialog.innerHTML = `<form method="dialog" class="sheet-preview-form" novalidate>
-                <div class="sheet-preview-head"><h2 class="h5 mb-0" id="${id}-title">${escapeHtml(title)}</h2><button type="button" class="btn-close" data-confirm-cancel aria-label="${escapeHtml(closeLabel)}"></button></div>
-                <div class="sheet-preview-body">
-                    <p id="${id}-text">${escapeHtml(text)}</p>
-                    <label class="form-label" for="${id}-input">${escapeHtml(prompt)}</label>
-                    <input type="text" inputmode="numeric" class="form-control" id="${id}-input" autocomplete="off" data-confirm-input>
-                </div>
-                <div class="sheet-preview-foot"><div class="d-flex gap-2 justify-content-end">
-                    <button type="button" class="btn btn-outline-secondary" data-confirm-cancel>${escapeHtml(cancelLabel)}</button>
-                    <button type="submit" class="btn btn-delete" data-confirm-ok disabled>${escapeHtml(confirmLabel)}</button>
-                </div></div>
-            </form>`;
+        dialog.innerHTML = windowHtml({
+            form: true,
+            titleId: `${id}-title`,
+            title,
+            closeLabel,
+            closeAttributes: 'data-confirm-cancel',
+            body: `
+                <p id="${id}-text">${escapeHtml(text)}</p>
+                <label class="form-label" for="${id}-input">${escapeHtml(prompt)}</label>
+                <input type="text" inputmode="numeric" class="form-control" id="${id}-input" autocomplete="off" data-confirm-input>`,
+            end: windowEndHtml({
+                main: { words: confirmLabel, attributes: 'type="submit" data-confirm-ok disabled', remove: true },
+                cancel: { words: cancelLabel, attributes: 'data-confirm-cancel' },
+            }),
+        });
         const returnTo = document.activeElement;
         let settled = false;
         const finish = (value) => {
@@ -4240,6 +4254,8 @@ export function confirmTyped({ host, title, text, prompt, expected, confirmLabel
             event.preventDefault();
             finish(false);
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+        dialog.addEventListener('close', () => finish(false));
         dialog.querySelector('form').addEventListener('submit', (event) => {
             event.preventDefault();
 

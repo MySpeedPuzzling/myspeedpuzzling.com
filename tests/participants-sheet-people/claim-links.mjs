@@ -98,6 +98,36 @@ export default function (test) {
         assert.equal(closed, 1);
     });
 
+    test('the shared window: the focus starts on the link, the × and Close both close it, the iPhone app gets the strip behind its menu', () => {
+        for (const [app, strips] of [['', 0], ['native-app', 1], ['native-app platform-android', 0]]) {
+            setupDom();
+            document.documentElement.className = app;
+            const open = () => openClaimLinkDialog(document.body, { name: 'Ana', url: 'https://example.test/claim/Tok', qr: '', ...LABELS });
+
+            for (const way of ['.modal-header .btn-close', '.modal-footer .form-end-cancel']) {
+                const dialog = open();
+                assert.ok(dialog.matches('dialog.modal'));
+                assert.equal(dialog.querySelector('[autofocus]'), dialog.querySelector('[data-claim-link-url]'));
+                assert.equal(dialog.querySelectorAll(':scope > .bottom-edge').length, strips, app);
+                dialog.querySelector(way).click();
+                assert.equal(document.querySelector('[data-claim-link-dialog]'), null, way);
+            }
+        }
+    });
+
+    test('Android\'s system Back closes the <dialog> itself: out of the page, onClose once, and it opens again', () => {
+        setupDom();
+        let closed = 0;
+
+        for (const time of [1, 2]) {
+            const dialog = openClaimLinkDialog(document.body, { name: 'Ana', url: 'https://example.test/claim/Tok', qr: '', ...LABELS, onClose: () => closed++ });
+            assert.ok(dialog.hasAttribute('open'));
+            dialog.close();
+            assert.equal(document.querySelector('[data-claim-link-dialog]'), null);
+            assert.equal(closed, time);
+        }
+    });
+
     test('"copied" becomes "copy" again after 2.5 s, counted from the last click', async () => {
         setupDom();
         const real = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };

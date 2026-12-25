@@ -122,6 +122,17 @@ Back and Forward on the website return to the old place in a list (`assets/back_
 
 **Remove after Jan's iPhone try** on the sandbox (`docs/TODO.md` "Back on the web"): the extension, the attribute (also in `tests/Controller/golden/`), `backReturnsToPlace()` and the old handler in `installBackOnTheWeb()`, `gaLoadsAgain`.
 
+## A list's search goes to the top on a phone (admins only, 2026-12-25)
+
+A tap into the search above a list moves the page once, so that the first results are in sight above the keyboard
+(`docs/design-system/filters.md` "The search goes to the top on a phone"). **On only for admins** (`ADMIN_ACCESS`), so that it can be
+tried on real phones; no env var. The one gate is in `templates/filters/_search.html.twig`: `search-to-top` in `data-controller`.
+Everybody else's page is the same as before and never loads `search_to_top_controller.js`. Test: `SearchToTopGateTest` (both sides).
+
+**Remove when Jan says yes** after his try on an iPhone and an Android phone: the condition in the template and its note,
+`SearchToTopGateTest`, the notes in `search_to_top_controller.js` and in `filters.md`. If he says no: also the controller,
+`assets/search_to_top.js`, `SearchToTopScriptTest` with its harness, and the sections in `filters.md` and `keyboard.md`.
+
 ## Two-factor sign-in (`TWO_FACTOR_ENABLED`)
 
 Not a rollout flag: an emergency switch, kept for good. 1 in `.env` (production and the sandbox need no configuration), 0

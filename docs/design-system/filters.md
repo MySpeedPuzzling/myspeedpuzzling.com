@@ -111,7 +111,8 @@ and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. 
 
 ## The search goes to the top on a phone
 
-Jan's pick of 2026-12-25 (`assets/search_to_top.js`, called by `search_field_controller.js`). A tap into the search moves the page once,
+Jan's pick of 2026-12-25 (`assets/search_to_top.js`, called by `search_to_top_controller.js`). Until it was tried on
+real phones only an admin's page has it (`docs/features/feature_flags.md`). A tap into the search moves the page once,
 at once, so that the field stands 8 px under what is fixed at the top: the head, a compact bar, sticky tabs. The first results are in
 sight above the keyboard.
 

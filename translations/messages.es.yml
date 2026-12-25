@@ -115,9 +115,9 @@ loading_place:
 "fastest_time": "Más rápido:"
 "average_time": "Promedio:"
 "median_time": "Mediana:"
-"only_favorite_players_filter": "Solo jugadores favoritos"
-"only_my_pairs_filter": "Solo mis parejas"
-"only_my_teams_filter": "Solo mis equipos"
+"only_favorite_players_filter": "Jugadores favoritos"
+"only_my_pairs_filter": "Mis parejas"
+"only_my_teams_filter": "Mis equipos"
 "filtered_out_puzzlers_count_info": "Ocultos <strong>%count% puzzleros</strong> sin información del primer intento."
 "my_time": "Mi tiempo:"
 "puzzle_solved_count": "Número de completados:"
@@ -135,7 +135,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - imagen del puzzle"
 "back_to_top": "Volver arriba"
 "loading": "Cargando"
-"all_pieces": "Todas"
 "solo_solved": "Resuelto SOLO:"
 "first_attempt": "1er intento"
 "unboxed": "Sin caja"
@@ -888,7 +887,6 @@ loading_place:
   "add_to_favorites": "Añadir a favoritos"
   "remove_from_favorites": "Eliminar de favoritos"
   "not_filled": "No completado"
-  "avatar": "Avatar"
   "about_me": "Acerca de mí"
   "location": "Ubicación"
   "nationality": "Nacionalidad"
@@ -2549,6 +2547,7 @@ badges:
   "title": "WJPC 2024"
   "connected_participants": "Participantes conectados"
   "not_connected_participants": "Participantes"
+  "not_connected": "Sin conectar"
   order_note: "Ordenados por su tiempo medio en solitario con 500 piezas en los últimos 3 meses."
   average: "Media"
   best: "Mejor: %time%"
@@ -3714,7 +3713,6 @@ badges:
   "already_in_system_message": "Este puzzle ya está en tu Colección de Puzzles. ¿Quieres organizar tus puzzles en múltiples colecciones? ¡Desbloquea esta función con la membresía!"
   "back_to_library": "Biblioteca de puzzles"
   "collection_not_found": "Colección no encontrada"
-  "confirm_remove": "¿Estás seguro de que quieres eliminar este puzzle de la colección?"
   "copy_puzzle": "Copiar puzzle a la colección"
   "copy_puzzle_submit": "Copiar"
   "copy_to_collection": "Copiar a colección"
@@ -3880,7 +3878,6 @@ badges:
     "grey": "Gris"
 "unsolved_puzzles":
   "description": "Puzzles en tu colección que aún no has resuelto"
-  "description_other": "Puzzles que %name% posee pero aún no ha resuelto"
   "edit":
     "meta":
       "title": "Editar visibilidad de puzzles sin resolver"
@@ -3903,7 +3900,6 @@ badges:
   "title": "Lista de Deseos"
   "title_other": "Lista de Deseos de %name%"
   "description": "Puzzles que quieres conseguir"
-  "description_other": "Puzzles que %name% quiere conseguir"
   "edit":
     "title": "Editar Visibilidad de Lista de Deseos"
     "meta":
@@ -3937,7 +3933,6 @@ badges:
     "title": "Lista de Venta/Intercambio"
   "title": "Lista de Venta/Intercambio"
   "title_other": "Lista de Venta/Intercambio de %name%"
-  "description_other": "Puzzles que %name% está vendiendo o intercambiando"
   "not_in_collection": "Añadir a la colección primero"
   "edit_settings":
     "title": "Editar Configuración de Lista de Venta/Intercambio"
@@ -4171,7 +4166,6 @@ badges:
   "title": "Puzzles Resueltos"
   "title_other": "Puzzles Resueltos de %name%"
   "description": "Todos los puzzles que has completado"
-  "description_other": "Todos los puzzles que %name% ha completado"
   "private": "Esta lista de puzzles resueltos es privada"
   "edit":
     "title": "Editar visibilidad de puzzles resueltos"
@@ -4542,6 +4536,7 @@ badges:
   "sold": "Vendido"
   "sold_to": "Vendido a"
   "stars_label": "Calificación"
+  "star_count": "1 estrella|%count% estrellas"
   "submit_button": "Enviar calificación"
   "swapped": "Intercambiado"
   "swapped_with": "Intercambiado con"
@@ -8325,7 +8320,7 @@ private_profile_viewers:
 favorite_puzzlers:
     meta_title: "Tus puzzleros favoritos"
     meta_description: "Los puzzleros que sigues en MySpeedPuzzling y los puzzleros que te tienen en sus favoritos."
-    only_you: "Solo tú puedes ver esta página."
+    only_you: "Solo tú ves esta página."
     favorites:
         title: "Tus favoritos"
         find_puzzlers: "Buscar puzzleros"
@@ -8377,7 +8372,7 @@ favorite_puzzlers:
   "hide_team": "Ocultar «%name%» de las sugerencias"
   "team_hidden": "«%name%» ya no aparece en tus sugerencias (Parejas y equipos → Archivados)."
   "hide_pair": "Dejar de sugerir a %name% como pareja"
-  "pair_hidden": "La pareja con %name% ya no aparece en tus sugerencias (Parejas y equipos → Archivados)."
+  "pair_hidden": "La pareja con %name% ya no aparece en tus sugerencias, pero %name% sigue en la lista de personas (Parejas y equipos → Archivados)."
   "hide_failed": "No ha funcionado. Inténtalo de nuevo."
   "add_several": "Añadir a los %count%"
   "third":
@@ -10929,7 +10924,7 @@ puzzle_selection:
     wishlist:
         remove:
             title: "¿Quitar 1 puzzle de tu lista de deseos?|¿Quitar %count% puzzles de tu lista de deseos?"
-            message: "Solo salen de tu lista de deseos."
+            message: "Solo sale de tu lista de deseos.|Solo salen de tu lista de deseos."
             submit: "Quitar 1 puzzle|Quitar %count% puzzles"
             done: "1 puzzle quitado de tu lista de deseos.|%count% puzzles quitados de tu lista de deseos."
     sell_swap:

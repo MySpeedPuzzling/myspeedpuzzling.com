@@ -51,7 +51,7 @@
             {% for i in 1..5 %}
                 <div class="position-relative">
                     <input type="radio" name="stars" value="{{ i }}" id="stars_{{ i }}" class="visually-hidden star-radio" required{% if stars_wrong %} aria-invalid="true" aria-describedby="stars_error1"{% endif %}>
-                    <label for="stars_{{ i }}" class="star-label" style="cursor: pointer;" title="{{ i }} star{{ i != 1 ? 's' }}">
+                    <label for="stars_{{ i }}" class="star-label" style="cursor: pointer;" title="{{ 'rating.star_count'|trans({'%count%': i}) }}">
                         <i class="bi bi-star text-warning"></i>
                     </label>
                 </div>

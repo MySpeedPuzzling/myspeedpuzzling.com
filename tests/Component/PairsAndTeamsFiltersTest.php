@@ -43,7 +43,7 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-testid="team-link"]'));
         self::assertCount(1, $crawler->filter('button#filter-mine[aria-pressed="false"]'), 'The pill is offered to a signed-in player without membership');
         self::assertCount(1, $crawler->filter('[data-testid="filters-locked"]'), 'The others are for members');
-        self::assertStringContainsString('My pairs only', $crawler->text());
+        self::assertSame('My pairs', trim($crawler->filter('button#filter-mine')->text()));
 
         $component->call('toggleFilter', ['filter' => 'mine']);
 

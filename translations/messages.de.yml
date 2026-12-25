@@ -112,9 +112,9 @@ loading_place:
 "average_time_short": "Ø: %time%"
 "fastest_time": "Schnellste Zeit:"
 "average_time": "Durchschnitt:"
-"only_favorite_players_filter": "Nur Lieblingsspieler"
-"only_my_pairs_filter": "Nur meine Paare"
-"only_my_teams_filter": "Nur meine Teams"
+"only_favorite_players_filter": "Lieblingsspieler"
+"only_my_pairs_filter": "Meine Paare"
+"only_my_teams_filter": "Meine Teams"
 "filtered_out_puzzlers_count_info": "Versteckt <strong>%count% Puzzler</strong> ohne Info zum ersten Versuch."
 "my_time": "Meine Zeit:"
 "puzzle_solved_count": "Anzahl der Lösungen:"
@@ -132,7 +132,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - Puzzlebild"
 "back_to_top": "Nach oben"
 "loading": "Lädt"
-"all_pieces": "Alle"
 "median_time": "Median:"
 "solo_solved": "SOLO gelöst:"
 "first_attempt": "1. Versuch"
@@ -1172,7 +1171,6 @@ competition_referees:
   "add_to_favorites": "Zu Favoriten hinzufügen"
   "remove_from_favorites": "Aus Favoriten entfernen"
   "not_filled": "Nicht ausgefüllt"
-  "avatar": "Avatar"
   "about_me": "Über mich"
   "location": "Ort"
   "nationality": "Nationalität"
@@ -2539,6 +2537,7 @@ badges:
   "title": "WJPC 2024"
   "connected_participants": "Verbundene Teilnehmer"
   "not_connected_participants": "Teilnehmer"
+  "not_connected": "Nicht verbunden"
   order_note: "Sortiert nach der durchschnittlichen Solozeit bei 500 Teilen in den letzten 3 Monaten."
   average: "Durchschnitt"
   best: "Bestzeit %time%"
@@ -2570,8 +2569,8 @@ badges:
   "show_all_puzzles": "%count% Ergebnis anzeigen|Alle %count% Ergebnisse anzeigen"
 "added_tracking_recap":
   "meta":
-    "title": "Puzzle verfolgt"
-  "title": "Puzzle erfolgreich verfolgt!"
+    "title": "Puzzle eingetragen"
+  "title": "Puzzle eingetragen!"
   "manufacturer": "Hersteller"
   "pieces": "Teile"
   "group_puzzlers": "Gepuzzelt mit"
@@ -3790,7 +3789,6 @@ badges:
   remove_confirm: "Aus %collection% entfernen? Dein Kommentar, die Anzahl der Exemplare und die Fotos deines Exemplars dort gehen mit."
   remove_confirm_button: "Entfernen"
   "remove": "Entfernen"
-  "confirm_remove": "Möchtest du dieses Puzzle wirklich aus der Sammlung entfernen?"
   "items_count": "%count% Puzzle|%count% Puzzles"
   "added_on": "Hinzugefügt am %date%"
   "back_to_library": "Puzzle-Bibliothek"
@@ -3879,7 +3877,6 @@ badges:
     "grey": "Grau"
 "unsolved_puzzles":
   "description": "Puzzles in deiner Sammlung, die du noch nicht gelöst hast"
-  "description_other": "Puzzles, die %name% besitzt, aber noch nicht gelöst hat"
   "edit":
     "meta":
       "title": "Sichtbarkeit ungelöster Puzzles bearbeiten"
@@ -3902,7 +3899,6 @@ badges:
   "title": "Wunschliste"
   "title_other": "Wunschliste von %name%"
   "description": "Puzzles, die du bekommen möchtest"
-  "description_other": "Puzzles, die %name% bekommen möchte"
   "edit":
     "title": "Sichtbarkeit der Wunschliste bearbeiten"
     "meta":
@@ -3936,7 +3932,6 @@ badges:
     "title": "Verkauf/Tausch-Liste"
   "title": "Verkauf/Tausch-Liste"
   "title_other": "Verkauf/Tausch-Liste von %name%"
-  "description_other": "Puzzles, die %name% verkauft oder tauscht"
   "edit_settings":
     "title": "Verkauf/Tausch-Listen-Einstellungen bearbeiten"
     "meta":
@@ -4161,7 +4156,6 @@ badges:
   "title": "Gelöste Puzzles"
   "title_other": "Gelöste Puzzles von %name%"
   "description": "Alle Puzzles, die du gelöst hast"
-  "description_other": "Alle Puzzles, die %name% gelöst hat"
   "edit":
     "title": "Sichtbarkeit gelöster Puzzles bearbeiten"
     "meta":
@@ -4541,6 +4535,7 @@ badges:
   "sold": "Verkauft"
   "sold_to": "Verkauft an"
   "stars_label": "Bewertung"
+  "star_count": "1 Stern|%count% Sterne"
   "submit_button": "Bewertung abgeben"
   "swapped": "Getauscht"
   "swapped_with": "Getauscht mit"
@@ -8376,7 +8371,7 @@ favorite_puzzlers:
   "hide_team": "„%name%“ aus den Vorschlägen ausblenden"
   "team_hidden": "„%name%“ wird nicht mehr vorgeschlagen (Paare & Teams → Archiviert)."
   "hide_pair": "%name% nicht mehr als Paar vorschlagen"
-  "pair_hidden": "Das Paar mit %name% wird nicht mehr vorgeschlagen (Paare & Teams → Archiviert)."
+  "pair_hidden": "Das Paar mit %name% wird nicht mehr vorgeschlagen, in der Liste der Personen bleibt %name% (Paare & Teams → Archiviert)."
   "hide_failed": "Das hat nicht geklappt. Bitte versuche es erneut."
   "add_several": "Alle %count% hinzufügen"
   "third":
@@ -10929,7 +10924,7 @@ puzzle_selection:
     wishlist:
         remove:
             title: "1 Puzzle von der Wunschliste entfernen?|%count% Puzzles von der Wunschliste entfernen?"
-            message: "Sie verlassen nur deine Wunschliste."
+            message: "Es verlässt nur deine Wunschliste.|Sie verlassen nur deine Wunschliste."
             submit: "1 Puzzle entfernen|%count% Puzzles entfernen"
             done: "1 Puzzle von der Wunschliste entfernt.|%count% Puzzles von der Wunschliste entfernt."
     sell_swap:

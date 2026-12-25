@@ -126,7 +126,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::PPM));
-        self::assertMatchesRegularExpression('/PPM <span class="tabular-nums">7\.5<\/span>/', $content);
+        self::assertMatchesRegularExpression('/>7\.5 PPM</', $content);
     }
 
     public function testRoundResultsCarryTheLimitOfTheUnfinishedRowOnly(): void

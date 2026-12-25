@@ -104,7 +104,7 @@
                                         <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: move.puzzle.puzzleId}) }}">
                                             {{ lazy_puzzle_image(move.puzzle.image, 'puzzle_small', move.puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
                                             <span class="ins-row__main">
-                                                <span class="ins-row__name"><span class="ins-kind ins-kind--{{ move.kind.value }}">{{ ('insights.rating.kind.' ~ move.kind.value)|trans }}</span>{{ move.puzzle.name }}</span>
+                                                <span class="ins-row__name">{{ include('_label.html.twig', {label: ('insights.rating.kind.' ~ move.kind.value)|trans, class: 'me-1'}, with_context = false) }}{{ move.puzzle.name }}</span>
                                                 <span class="ins-row__meta">
                                                     {%- if move.kind.value == 'first_try' -%}
                                                         {{ 'insights.rating.moves.meta.first_try'|trans({'%window%': likely, '%percent%': ((move.fasterThanShare ?? 0) * 100)|round, '%count%': move.solverCount}) }}

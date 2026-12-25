@@ -205,10 +205,10 @@
         {% endif %}
 
         {% if pieces_chips|length > 1 or active_pieces is not null %}
-            <nav class="d-flex flex-wrap align-items-center gap-1 mb-2" aria-label="{{ 'artists.detail.pieces_label'|trans }}" data-artist-pieces>
-                <a class="btn btn-xs rounded-pill {{ active_pieces is null ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('artist_detail', {slug: artist.slug}) }}"{% if active_pieces is null %} aria-current="true"{% endif %}>{{ 'all_pieces'|trans }}</a>
+            <nav class="filter-pills{{ is_android() ? ' filter-pills--android' }} mb-3" aria-label="{{ 'artists.detail.pieces_label'|trans }}" data-artist-pieces>
+                <a class="filter-pill" href="{{ path('artist_detail', {slug: artist.slug}) }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}{% if active_pieces is null %} aria-current="true"{% endif %}>{{ 'filters.any'|trans }}</a>
                 {% for chip in pieces_chips %}
-                    <a class="btn btn-xs rounded-pill {{ chip.key == active_pieces ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('artist_detail', {slug: artist.slug, pieces: chip.key}) }}" rel="nofollow"{% if chip.key == active_pieces %} aria-current="true"{% endif %}>{{ chip.label }} <span class="opacity-75">{{ chip.count }}</span></a>
+                    <a class="filter-pill" href="{{ path('artist_detail', {slug: artist.slug, pieces: chip.key}) }}" rel="nofollow"{{ is_native_app() ? ' data-turbo-action="replace"' }}{% if chip.key == active_pieces %} aria-current="true"{% endif %}>{{ chip.label }} <span class="filter-pill-n">{{ chip.count|plain_number }}</span></a>
                 {% endfor %}
             </nav>
         {% endif %}

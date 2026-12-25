@@ -115,9 +115,9 @@ loading_place:
 "fastest_time": "Le plus rapide :"
 "median_time": "Médiane :"
 "average_time": "Moyenne :"
-"only_favorite_players_filter": "Joueurs favoris uniquement"
-"only_my_pairs_filter": "Mes duos uniquement"
-"only_my_teams_filter": "Mes équipes uniquement"
+"only_favorite_players_filter": "Joueurs favoris"
+"only_my_pairs_filter": "Mes duos"
+"only_my_teams_filter": "Mes équipes"
 "filtered_out_puzzlers_count_info": "Masqué <strong>%count% puzzleurs</strong> sans info de 1er essai."
 "my_time": "Mon temps :"
 "puzzle_solved_count": "Nombre de complétions :"
@@ -135,7 +135,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - image du puzzle"
 "back_to_top": "Retour en haut"
 "loading": "Chargement"
-"all_pieces": "Toutes"
 "pieces_filter":
   "label": "Pièces"
   "from": "De"
@@ -1219,7 +1218,6 @@ competition_referees:
   "add_to_favorites": "Ajouter aux favoris"
   "remove_from_favorites": "Retirer des favoris"
   "not_filled": "Non renseigné"
-  "avatar": "Avatar"
   "about_me": "À propos de moi"
   "location": "Lieu"
   "nationality": "Nationalité"
@@ -2591,6 +2589,7 @@ competition_referees:
   "title": "WJPC 2024"
   "connected_participants": "Participants connectés"
   "not_connected_participants": "Participants"
+  "not_connected": "Non connectés"
   order_note: "Triés selon leur temps moyen en solo sur 500 pièces au cours des 3 derniers mois."
   average: "Moyenne"
   best: "Meilleur temps %time%"
@@ -2618,8 +2617,8 @@ competition_referees:
     "need_more_solvers": "Plus de joueurs sont nécessaires pour calculer la difficulté de ce puzzle."
 "added_tracking_recap":
   "meta":
-    "title": "Puzzle suivi"
-  "title": "Puzzle suivi avec succès !"
+    "title": "Puzzle enregistré"
+  "title": "Puzzle enregistré !"
   "manufacturer": "Fabricant"
   "pieces": "Pièces"
   "group_puzzlers": "Puzzlé avec"
@@ -3784,7 +3783,6 @@ competition_referees:
   "already_in_system_message": "Ce puzzle est déjà dans votre Collection de Puzzles. Vous voulez organiser vos puzzles en plusieurs collections ? Débloquez cette fonctionnalité avec l'adhésion !"
   "back_to_library": "Bibliothèque de puzzles"
   "collection_not_found": "Collection non trouvée"
-  "confirm_remove": "Êtes-vous sûr de vouloir retirer ce puzzle de la collection ?"
   "copy_puzzle": "Copier le puzzle dans la collection"
   "copy_puzzle_submit": "Copier"
   "copy_to_collection": "Copier vers la collection"
@@ -3950,7 +3948,6 @@ competition_referees:
     "grey": "Gris"
 "unsolved_puzzles":
   "description": "Puzzles dans votre collection que vous n'avez pas encore résolus"
-  "description_other": "Puzzles que %name% possède mais n'a pas encore résolus"
   "edit":
     "meta":
       "title": "Modifier la visibilité des puzzles non résolus"
@@ -3973,7 +3970,6 @@ competition_referees:
   "title": "Liste de souhaits"
   "title_other": "Liste de souhaits de %name%"
   "description": "Puzzles que vous souhaitez obtenir"
-  "description_other": "Puzzles que %name% souhaite obtenir"
   "edit":
     "title": "Modifier la visibilité de la liste de souhaits"
     "meta":
@@ -4007,7 +4003,6 @@ competition_referees:
     "title": "Liste Vente/Échange"
   "title": "Liste Vente/Échange"
   "title_other": "Liste Vente/Échange de %name%"
-  "description_other": "Puzzles que %name% vend ou échange"
   "not_in_collection": "Ajouter d'abord à la collection"
   "edit_settings":
     "title": "Modifier les paramètres de la liste vente/échange"
@@ -4241,7 +4236,6 @@ competition_referees:
   "title": "Puzzles Résolus"
   "title_other": "Puzzles Résolus de %name%"
   "description": "Tous les puzzles que vous avez complétés"
-  "description_other": "Tous les puzzles que %name% a complétés"
   "edit":
     "title": "Modifier la visibilité des puzzles résolus"
     "meta":
@@ -4612,6 +4606,7 @@ competition_referees:
   "sold": "Vendu"
   "sold_to": "Vendu à"
   "stars_label": "Évaluation"
+  "star_count": "1 étoile|%count% étoiles"
   "submit_button": "Envoyer l'évaluation"
   "swapped": "Échangé"
   "swapped_with": "Échangé avec"
@@ -8448,7 +8443,7 @@ favorite_puzzlers:
   "hide_team": "Masquer « %name% » des suggestions"
   "team_hidden": "« %name% » n’apparaît plus dans vos suggestions (Duos et équipes → Archivés)."
   "hide_pair": "Ne plus proposer %name% en duo"
-  "pair_hidden": "Le duo avec %name% n’apparaît plus dans vos suggestions (Duos et équipes → Archivés)."
+  "pair_hidden": "Le duo avec %name% n’apparaît plus dans vos suggestions, mais %name% reste dans la liste des personnes (Duos et équipes → Archivés)."
   "hide_failed": "Cela n’a pas fonctionné. Veuillez réessayer."
   "add_several": "Ajouter les %count%"
   "third":
@@ -11016,7 +11011,7 @@ puzzle_selection:
     wishlist:
         remove:
             title: "Retirer 1 puzzle de votre liste de souhaits ?|Retirer %count% puzzles de votre liste de souhaits ?"
-            message: "Ils quittent seulement votre liste de souhaits."
+            message: "Il quitte seulement votre liste de souhaits.|Ils quittent seulement votre liste de souhaits."
             submit: "Retirer 1 puzzle|Retirer %count% puzzles"
             done: "1 puzzle retiré de votre liste de souhaits.|%count% puzzles retirés de votre liste de souhaits."
     sell_swap:
@@ -13418,7 +13413,7 @@ insights:
     meta_title: "Vos analyses"
     title: "Votre puzzle, expliqué"
     lead: "Uniquement vos propres résultats, comparés aux autres personnes qui ont fait chaque puzzle et à votre rythme habituel. Choisissez une question ou parcourez la page."
-    only_you: "Vous seul(e) voyez cette page."
+    only_you: "Cette page n'est visible que par vous."
     loading: "Chargement…"
     see_why: "Pourquoi ? Regardez dans vos analyses"
     percent: "%value% %"

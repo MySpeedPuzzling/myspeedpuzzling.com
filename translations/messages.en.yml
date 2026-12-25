@@ -117,9 +117,9 @@ average_time_short: "Avg: %time%"
 fastest_time: "Fastest:"
 median_time: "Median:"
 average_time: "Average:"
-only_favorite_players_filter: "Favorite players only"
-only_my_pairs_filter: "My pairs only"
-only_my_teams_filter: "My teams only"
+only_favorite_players_filter: "Favorite players"
+only_my_pairs_filter: "My pairs"
+only_my_teams_filter: "My teams"
 filtered_out_puzzlers_count_info: "Hidden <strong>%count% puzzlers</strong> without 1st try info."
 my_time: "My time:"
 puzzle_solved_count: "Number of completions:"
@@ -138,7 +138,6 @@ puzzle_img_alt: "%puzzle% - puzzle image"
 back_to: "Back to"
 back_to_top: "Back to top"
 loading: "Loading"
-all_pieces: "All"
 pieces_filter:
   label: "Pieces"
   from: "From"
@@ -1668,7 +1667,6 @@ profile:
     add_to_favorites: "Add to favorites"
     remove_from_favorites: "Remove from favorites"
     not_filled: "Not filled"
-    avatar: "Avatar"
     about_me: "About me"
     location: "Location"
     nationality: "Nationality"
@@ -3062,6 +3060,7 @@ wjpc2024:
     title: "WJPC 2024"
     connected_participants: "Connected participants"
     not_connected_participants: "Participants"
+    not_connected: "Not connected"
     order_note: "Ordered by their average solo time on 500 pieces in the last 3 months."
     average: "Average"
     best: "Best %time%"
@@ -4403,7 +4402,6 @@ collections:
     remove_confirm: "Remove it from %collection%? Your comment, copies and photos of your copy there go with it."
     remove_confirm_button: "Remove"
     remove: "Remove"
-    confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
     items_count: "%count% puzzle|%count% puzzles"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
@@ -4511,7 +4509,6 @@ unsolved_puzzles:
     title: "Unsolved Puzzles"
     title_other: "Unsolved Puzzles of %name%"
     description: "Puzzles in your collection, but haven't solved yet"
-    description_other: "Puzzles %name% owns but hasn't solved yet"
     edit:
         title: "Edit Unsolved Puzzles Visibility"
         meta:
@@ -4530,7 +4527,6 @@ solved_puzzles:
     title: "Solved Puzzles"
     title_other: "Solved Puzzles of %name%"
     description: "All puzzles you have completed"
-    description_other: "All puzzles %name% has completed"
     edit:
         title: "Edit Solved Puzzles Visibility"
         meta:
@@ -4549,7 +4545,6 @@ wish_list:
     title: "Wish List"
     title_other: "Wish List of %name%"
     description: "Puzzles you want to get"
-    description_other: "Puzzles %name% wants to get"
     edit:
         title: "Edit Wish List Visibility"
         meta:
@@ -4584,7 +4579,6 @@ sell_swap_list:
         title: "Sell/Swap List"
     title: "Sell/Swap List"
     title_other: "Sell/Swap List of %name%"
-    description_other: "Puzzles %name% is selling or swapping"
     settings_alert:
         title:
             currency: "Set your currency"
@@ -5162,6 +5156,7 @@ rating:
     title_for_player: "Ratings for %name%"
     submit_button: "Submit Rating"
     stars_label: "Rating"
+    star_count: "1 star|%count% stars"
     review_label: "Review"
     review_placeholder: "Share your experience..."
     thank_you: "Thank you for your rating!"
@@ -8831,7 +8826,7 @@ private_profile_viewers:
 favorite_puzzlers:
     meta_title: "Your favorite puzzlers"
     meta_description: "The puzzlers you follow on MySpeedPuzzling and the puzzlers who have you in their favorites."
-    only_you: "Only you can see this page."
+    only_you: "Only you see this page."
     favorites:
         title: "Your favorites"
         find_puzzlers: "Find puzzlers"
@@ -8884,7 +8879,7 @@ copuzzler_picker:
     hide_team: "Hide “%name%” from suggestions"
     team_hidden: "“%name%” is hidden from your suggestions (Pairs & teams → Archived)."
     hide_pair: "Stop offering %name% as your pair"
-    pair_hidden: "%name% is no longer offered as your pair (Pairs & teams → Archived)."
+    pair_hidden: "%name% is no longer offered as your pair, but stays in the list of people (Pairs & teams → Archived)."
     hide_failed: "That didn't work. Please try again."
     add_several: "Add %count% people"
     third:
@@ -11265,7 +11260,7 @@ puzzle_selection:
     wishlist:
         remove:
             title: "Remove 1 puzzle from your wishlist?|Remove %count% puzzles from your wishlist?"
-            message: "They leave your wishlist only."
+            message: "It leaves your wishlist only.|They leave your wishlist only."
             submit: "Remove 1 puzzle|Remove %count% puzzles"
             done: "1 puzzle removed from your wishlist.|%count% puzzles removed from your wishlist."
     sell_swap:

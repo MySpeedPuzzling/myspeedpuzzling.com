@@ -500,7 +500,7 @@ export default class extends Controller {
         const pair = person ? this.pairOf(person.key) : null;
 
         if (pair) {
-            this.hide(pair, this.textsValue.pairHidden.replace('%name%', person.label));
+            this.hide(pair, this.textsValue.pairHidden.replaceAll('%name%', person.label));
         }
     }
 

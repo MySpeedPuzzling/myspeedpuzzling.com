@@ -121,11 +121,13 @@
         {% endif %}
 
         {% if not_connected > 0 %}
-            {% set not_connected_title %}{{ 'wjpc2024.not_connected_participants'|trans }} <span class="part-count">{{ not_connected|plain_number }}</span>{% endset %}
+            {# Beside the connected ones, or with a filter that may hide those, the list says who is in it; else it is everybody #}
+            {% set not_connected_words = (connected > 0 or this.filtersOn > 0 ? 'wjpc2024.not_connected' : 'wjpc2024.not_connected_participants')|trans %}
+            {% set not_connected_title %}{{ not_connected_words }} <span class="part-count">{{ not_connected|plain_number }}</span>{% endset %}
             {{ include('_part_head.html.twig', {title: not_connected_title}, with_context = false) }}
 
             <div class="times-list times-list-event times-list-people times-list-unranked mb-3">
-                <table class="times-table" role="table" aria-label="{{ 'wjpc2024.not_connected_participants'|trans }}">
+                <table class="times-table" role="table" aria-label="{{ not_connected_words }}">
                     <tbody role="rowgroup">
                     {% for participant in this.notConnectedParticipants %}
                         {%- set facts -%}

@@ -11216,7 +11216,6 @@ organization_page:
         not_public: "Neveřejné"
     directory:
         filter_placeholder: "Filtrovat podle názvu nebo místa"
-        filter_none: "Žádná organizace neodpovídá."
         meta_title: "Puzzle organizace – asociace, kluby, obchody a místa konání"
         meta_description: "Asociace, kluby, obchody a místa konání, které pořádají speed puzzling události – jejich série, nejbližší termíny a proběhlé události."
         intro: "Asociace, kluby, obchody a místa konání, které pořádají speed puzzling události."

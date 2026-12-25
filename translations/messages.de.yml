@@ -11125,7 +11125,6 @@ organization_page:
         not_public: "Nicht öffentlich"
     directory:
         filter_placeholder: "Nach Name oder Ort filtern"
-        filter_none: "Keine Organisation passt."
         meta_title: "Puzzle-Organisationen – Verbände, Clubs, Geschäfte und Veranstaltungsorte"
         meta_description: "Verbände, Clubs, Geschäfte und Veranstaltungsorte, die Speed Puzzle Veranstaltungen ausrichten – ihre Serien, ihre nächsten Termine und ihre vergangenen Veranstaltungen."
         intro: "Verbände, Clubs, Geschäfte und Veranstaltungsorte, die Speed Puzzle Veranstaltungen ausrichten."

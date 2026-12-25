@@ -161,12 +161,6 @@
     overflow-wrap: anywhere;
 }
 
-.ev-org-empty-text {
-    margin: 0;
-    color: $ev-ink-2;
-    font-size: .9375rem;
-}
-
 // ---- organization page: "What we run" cards -----------------------------------------------------------------------------
 
 .ev-org-cards {
@@ -307,10 +301,6 @@
     margin: .375rem 0 0;
     color: $ev-ink-2;
     font-size: .9375rem;
-}
-
-.ev-org-dir-list + .ev-org-empty-text {
-    margin-top: .75rem;
 }
 
 .ev-org-dir-list {

@@ -11116,7 +11116,6 @@ organization_page:
         not_public: "非公開"
     directory:
         filter_placeholder: "名前や場所で絞り込む"
-        filter_none: "一致する団体はありません。"
         meta_title: "パズル団体 - 協会、クラブ、ショップ、会場"
         meta_description: "スピードパズルのイベントを運営する協会、クラブ、ショップ、会場。シリーズ、次回の日程、過去のイベントを紹介します。"
         intro: "スピードパズルのイベントを運営する協会、クラブ、ショップ、会場です。"

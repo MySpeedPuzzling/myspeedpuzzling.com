@@ -34,7 +34,7 @@
         </header>
 
         {% if directory.items is empty %}
-            <p class="ev-org-empty-text" data-org-directory-empty>{{ 'organization_page.directory.empty'|trans }}</p>
+            {{ include('_nothing_here.html.twig', {rows: 'events', title: 'organization_page.directory.empty'|trans, test_id: 'organizations-empty'}, with_context = false) }}
         {% else %}
             <div data-controller="organizations-filter">
             <div class="filter-place mb-2" data-organizations-filter-target="box" hidden>
@@ -91,7 +91,17 @@
                     </li>
                 {% endfor %}
             </ul>
-            <p class="ev-org-empty-text" data-organizations-filter-target="empty" data-org-directory-no-match hidden>{{ 'organization_page.directory.filter_none'|trans }}</p>
+            <div data-organizations-filter-target="empty" data-org-directory-no-match role="status" hidden>
+                {{ include('_nothing_found.html.twig', {
+                    rows: 'events',
+                    in_browser: 0,
+                    query: '%query%',
+                    clear_search: {
+                        label: 'filters.clear_search'|trans,
+                        attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'ev-org-dir-filter-input', 'data-action': 'search-field#clear'},
+                    },
+                }, with_context = false) }}
+            </div>
             </div>
         {% endif %}
     </div>

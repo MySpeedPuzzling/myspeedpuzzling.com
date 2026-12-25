@@ -140,7 +140,18 @@ for (const page of input.directory ?? []) {
         const items = () => [...document.querySelectorAll('[data-org-directory-item]')].filter(shows).map((item) => item.dataset.orgDirectoryItem);
         type(dom, field, query);
         await settle();
-        const found = { query, box: shows(box), items: items(), none: shows(document.querySelector('[data-org-directory-no-match]')) };
+        const none = document.querySelector('[data-org-directory-no-match]');
+        const found = { query, box: shows(box), items: items(), none: shows(none), says: null };
+
+        if (found.none) {
+            // Its button empties the field, on a phone without opening the keyboard
+            const says = none.querySelector('[data-nothing-found]').textContent;
+            none.querySelector('button').click();
+            await settle();
+            found.says = { title: says, valueAfter: field.value, itemsAfter: items(), noneAfter: shows(none) };
+            type(dom, field, query);
+            await settle();
+        }
 
         document.querySelector('.search-field-clear').click();
         await settle();

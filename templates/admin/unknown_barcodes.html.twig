@@ -32,50 +32,45 @@
             {{ active_tab == 'resolved' ? 'No missed barcode was resolved in the last 30 days.' : 'No unknown barcodes.' }}
         </div>
     {% else %}
-        <div class="card shadow">
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0 fs-sm">
-                    <thead>
-                        <tr>
-                            <th>Barcode</th>
-                            <th class="text-end">Players</th>
-                            <th class="text-end">Scans</th>
-                            <th>Brand (prefix)</th>
-                            <th>Where</th>
-                            <th>Last seen</th>
-                            <th>{{ active_tab == 'resolved' ? 'What came of it' : 'Next step' }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for group in groups %}
-                            <tr data-testid="unknown-barcode" data-ean="{{ group.ean }}">
-                                <td class="font-monospace text-nowrap">{{ group.ean }}</td>
-                                <td class="text-end">{{ group.players }}</td>
-                                <td class="text-end">{{ group.scans }}</td>
-                                <td>{{ group.brands is empty ? '-' : group.brands|join(', ') }}</td>
-                                <td>
-                                    {{ group.surfaces|map(surface => surface.label)|join(', ') }}
-                                    <span class="text-muted">· {{ group.platforms|map(platform => platform.label)|join(', ') }}</span>
-                                </td>
-                                <td class="text-nowrap" title="First seen {{ group.firstSeenAt|date('Y-m-d H:i') }}">{{ group.lastSeenAt|date('Y-m-d H:i') }}</td>
-                                <td>
-                                    {% if group.resolution is not null %}
-                                        {{ group.resolution.label }}
-                                        {% if group.puzzleId is not null %}
-                                            - <a href="{{ path('puzzle_detail', {puzzleId: group.puzzleId}) }}">{{ group.puzzleName }}</a>
-                                        {% endif %}
-                                    {% else %}
-                                        {% if group.proposalPending %}
-                                            <span class="badge bg-warning text-dark me-1">Proposal waiting</span>
-                                        {% endif %}
-                                        <a class="text-nowrap" href="{{ path('admin_add_puzzle', {ean: group.ean, return: path('admin_unknown_barcodes'), return_title: 'Unknown barcodes'}) }}">Add puzzle</a>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        {% set rows = [] %}
+        {% for group in groups %}
+            {% set code %}<span class="font-monospace">{{ group.ean }}</span>{% endset %}
+            {% set where %}{{ group.surfaces|map(surface => surface.label)|join(', ') }} <span class="text-muted">· {{ group.platforms|map(platform => platform.label)|join(', ') }}</span>{% endset %}
+            {% set seen %}<span title="First seen {{ group.firstSeenAt|date('Y-m-d H:i') }}">{{ group.lastSeenAt|date('Y-m-d H:i') }}</span>{% endset %}
+            {% set step %}
+                {% if group.resolution is not null %}
+                    {{ group.resolution.label }}
+                    {% if group.puzzleId is not null %}- <a href="{{ path('puzzle_detail', {puzzleId: group.puzzleId}) }}">{{ group.puzzleName }}</a>{% endif %}
+                {% else %}
+                    {% if group.proposalPending %}<span class="badge bg-warning text-dark me-1">Proposal waiting</span>{% endif %}
+                    <a class="text-nowrap" href="{{ path('admin_add_puzzle', {ean: group.ean, return: path('admin_unknown_barcodes'), return_title: 'Unknown barcodes'}) }}">Add puzzle</a>
+                {% endif %}
+            {% endset %}
+            {% set rows = rows|merge([{
+                code: code,
+                players: group.players,
+                scans: group.scans,
+                brand: group.brands|join(', '),
+                where: where,
+                seen: seen,
+                step: step,
+                attributes: {'data-testid': 'unknown-barcode', 'data-ean': group.ean},
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'code', name: 'Barcode', place: 'what', bare: true},
+                {key: 'players', name: 'Players', numbers: true},
+                {key: 'scans', name: 'Scans', place: 'more', numbers: true},
+                {key: 'brand', name: 'Brand (prefix)', empty: '-'},
+                {key: 'where', name: 'Where'},
+                {key: 'seen', name: 'Last seen', place: 'when', bare: true},
+                {key: 'step', name: active_tab == 'resolved' ? 'What came of it' : 'Next step'},
+            ],
+            rows: rows,
+            table_from: 'lg',
+            table_class: 'fs-sm',
+        }, with_context = false) }}
     {% endif %}
 {% endblock %}

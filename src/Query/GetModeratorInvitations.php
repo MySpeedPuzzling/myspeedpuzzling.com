@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\ModeratorInvitationRow;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 readonly final class GetModeratorInvitations
 {
@@ -13,6 +14,7 @@ readonly final class GetModeratorInvitations
 
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -24,6 +26,8 @@ readonly final class GetModeratorInvitations
      */
     public function notAccepted(): array
     {
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+
         $query = <<<SQL
 SELECT
     moderator_invitation.id AS invitation_id,
@@ -31,6 +35,8 @@ SELECT
     player.name AS player_name,
     player.code AS player_code,
     player.country AS player_country,
+    player.avatar AS player_avatar,
+    {$isPrivate} AS player_private,
     invited_by.name AS invited_by_name,
     moderator_invitation.invited_at,
     moderator_invitation.answered_at,
@@ -48,7 +54,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative($query, ['limit' => self::LIMIT]);
 
         return array_map(static function (array $row): ModeratorInvitationRow {
-            /** @var array{invitation_id: string, player_id: string, player_name: null|string, player_code: string, player_country: null|string, invited_by_name: null|string, invited_at: string, answered_at: null|string, withdrawn_at: null|string} $row */
+            /** @var array{invitation_id: string, player_id: string, player_name: null|string, player_code: string, player_country: null|string, player_avatar: null|string, player_private: bool, invited_by_name: null|string, invited_at: string, answered_at: null|string, withdrawn_at: null|string} $row */
             return ModeratorInvitationRow::fromDatabaseRow($row);
         }, $rows);
     }

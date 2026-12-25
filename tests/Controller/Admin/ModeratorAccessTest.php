@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Query\GetModerators;
@@ -236,6 +237,34 @@ final class ModeratorAccessTest extends WebTestCase
         self::assertResponseRedirects('/admin/moderators');
 
         self::assertCount(0, $browser->getContainer()->get(GetModerators::class)->all());
+    }
+
+    public function testAPrivateModeratorKeepsTheNameButShowsNeitherPhotoNorCountry(): void
+    {
+        $browser = self::createClient();
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE player SET avatar = 'avatars/walk.jpg', country = 'cz' WHERE id IN (:private, :open)",
+            ['private' => PlayerFixture::PLAYER_PRIVATE, 'open' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $bus = $browser->getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_PRIVATE));
+        $bus->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
+        $name = $database->fetchOne('SELECT name FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
+        self::assertIsString($name);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/admin/moderators');
+
+        $private = $crawler->filter('.happened-rows a.player-line[href$="/' . PlayerFixture::PLAYER_PRIVATE . '"]');
+        self::assertCount(1, $private);
+        self::assertStringContainsString($name, $private->text());
+        self::assertCount(1, $private->filter('.lb-avatar-private'));
+        self::assertCount(0, $private->filter('img, .fi'));
+
+        $open = $crawler->filter('.happened-rows a.player-line[href$="/' . PlayerFixture::PLAYER_REGULAR . '"]');
+        self::assertCount(1, $open->filter('img'));
+        self::assertCount(1, $open->filter('.fi'));
     }
 
     public function testEmptySelectionIsRejected(): void

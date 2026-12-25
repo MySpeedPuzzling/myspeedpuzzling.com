@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\Moderator;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 readonly final class GetModerators
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -22,6 +24,8 @@ readonly final class GetModerators
      */
     public function all(): array
     {
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+
         $query = <<<SQL
 SELECT
     player.id AS player_id,
@@ -29,6 +33,7 @@ SELECT
     player.code AS player_code,
     player.country AS player_country,
     player.avatar AS player_avatar,
+    {$isPrivate} AS player_private,
     player.moderator_since,
     player.karma,
     -- When they agreed to the moderator guide: null for moderators appointed before invitations (2026-10)
@@ -56,7 +61,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative($query);
 
         return array_map(static function (array $row): Moderator {
-            /** @var array{player_id: string, player_name: null|string, player_code: string, player_country: null|string, player_avatar: null|string, moderator_since: string, reviewed_change_requests: int|string, reviewed_merge_requests: int|string, last_review_at: null|string, karma: int|string, agreed_at: null|string} $row */
+            /** @var array{player_id: string, player_name: null|string, player_code: string, player_country: null|string, player_private: bool, player_avatar: null|string, moderator_since: string, reviewed_change_requests: int|string, reviewed_merge_requests: int|string, last_review_at: null|string, karma: int|string, agreed_at: null|string} $row */
             return Moderator::fromDatabaseRow($row);
         }, $rows);
     }

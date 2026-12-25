@@ -18083,7 +18083,6 @@ bracket:
     qualified_mark: "Qualifié"
     more: "+ %count% de plus"
     no_results: "Pas de résultats classés."
-    not_published: "Résultats pas encore publiés."
     all_results: "Tous les résultats"
     legend:
         qualified: "Qualifié pour la phase suivante."

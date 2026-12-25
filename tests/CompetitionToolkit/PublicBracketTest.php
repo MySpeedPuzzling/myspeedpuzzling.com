@@ -71,7 +71,6 @@ final class PublicBracketTest extends WebTestCase
         $groupB = $this->box($crawler, OfficialResultsFixture::ROUND_GROUP_B);
         self::assertSame('finished', $groupB->attr('data-bracket-round-status'));
         self::assertCount(0, $groupB->filter('[data-bracket-entry]'));
-        self::assertCount(1, $groupB->filter('[data-bracket-not-published]'));
         self::assertCount(0, $groupB->filter('[data-bracket-round-link]'));
         $content = (string) $this->browser->getResponse()->getContent();
         foreach (['Gina Quick', 'Hugo Slow', 'Ivan Last', 'Puzzle Sharks', 'Edge Hunters'] as $unpublished) {
@@ -86,6 +85,13 @@ final class PublicBracketTest extends WebTestCase
         $this->publish(OfficialResultsFixture::ROUND_GROUP_B);
         $crawler = $this->browser->request('GET', self::URL);
         self::assertSame([['1', 'Gina Quick'], ['2', 'Hugo Slow']], self::entries($this->box($crawler, OfficialResultsFixture::ROUND_GROUP_B)));
+        self::assertCount(0, $crawler->filter('[data-bracket-entry] .label-pill--you'));
+
+        // Your own row says so in words, not only by its colour
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $own = $this->browser->request('GET', self::URL)->filter('[data-bracket-entry] .label-pill--you');
+        self::assertCount(1, $own);
+        self::assertStringContainsString('Hugo Slow', $own->closest('.bracket-entry-viewer')?->text() ?? '');
     }
 
     public function testARoundThatQualifiedNobodyShowsItsTopThree(): void

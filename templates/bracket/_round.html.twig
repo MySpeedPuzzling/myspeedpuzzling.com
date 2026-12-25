@@ -2,7 +2,7 @@
     One round's box of the bracket (competition toolkit A9). Variables: round (BracketRound), feed (null|BracketFeed),
     organiser (bool).
 #}
-<article class="bracket-round bracket-round-{{ round.status.value }}" data-bracket-round="{{ round.id }}" data-bracket-round-status="{{ round.status.value }}">
+<article class="bracket-round" data-bracket-round="{{ round.id }}" data-bracket-round-status="{{ round.status.value }}">
     <header class="bracket-round-head">
         <h4 class="bracket-round-name">
             {%- if round.url is not null -%}
@@ -11,10 +11,7 @@
                 {{ round.name }}
             {%- endif -%}
         </h4>
-        <span class="badge bracket-status bracket-status-{{ round.status.value }}">
-            {%- if round.status.value == 'live' %}<span class="bracket-live-dot" aria-hidden="true"></span>{% endif -%}
-            {{ ('bracket.status.' ~ round.status.value)|trans -}}
-        </span>
+        {{ include('_label.html.twig', {kind: {live: 'live', published: 'done'}[round.status.value]|default('fact'), label: ('bracket.status.' ~ round.status.value)|trans, class: 'flex-shrink-0'}, with_context = false) }}
     </header>
     <p class="bracket-round-when">
         {{ own_icon('cal', 'line', 'bi me-1') }}
@@ -60,7 +57,7 @@
                                 <span class="bracket-entry-team">{{ entry.teamName }}</span>
                             {%- endif -%}
                             {%- for entrant in entry.entrants -%}
-                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: true, show_tier: false}) }}
+                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: true, show_tier: false, says_you: true}) }}
                             {%- endfor -%}
                         </span>
                         {% if entry.qualified %}<i class="bi bi-check-circle-fill text-success bracket-entry-mark" role="img" aria-label="{{ 'bracket.qualified_mark'|trans }}" title="{{ 'bracket.qualified_mark'|trans }}"></i>{% endif %}
@@ -71,8 +68,6 @@
         {% else %}
             <p class="bracket-round-note">{{ 'bracket.no_results'|trans }}</p>
         {% endif %}
-        {% if round.url is not null %}<a href="{{ round.url }}" class="bracket-round-all small">{{ 'bracket.all_results'|trans }} <span aria-hidden="true">→</span></a>{% endif %}
-    {% else %}
-        <p class="bracket-round-note" data-bracket-not-published>{{ 'bracket.not_published'|trans }}</p>
+        {% if round.url is not null %}<a href="{{ round.url }}" class="bracket-round-all">{{ 'bracket.all_results'|trans }}</a>{% endif %}
     {% endif %}
 </article>

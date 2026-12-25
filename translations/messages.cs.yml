@@ -18086,7 +18086,6 @@ bracket:
     qualified_mark: "Postupuje"
     more: "+ %count% dalších"
     no_results: "Žádné výsledky s umístěním."
-    not_published: "Výsledky zatím nejsou zveřejněné."
     all_results: "Všechny výsledky"
     legend:
         qualified: "Postupuje do další fáze."

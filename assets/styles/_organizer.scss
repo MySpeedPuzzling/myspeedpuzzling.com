@@ -3673,8 +3673,9 @@ html:has(.has-bar) {
     }
 }
 
-// The fields of a new puzzle on "Add puzzle to round": one part of the card, so its space has to be given again
-.mng-form-card > .mng-new-puzzle {
+// The fields of a new puzzle ("Add puzzle to round", the event wizard): their own space below is taken away there
+.mng-form-card > .mng-new-puzzle,
+.wz-part.mng-new-puzzle {
     display: grid;
     gap: 1.125rem;
 }

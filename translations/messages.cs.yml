@@ -879,7 +879,7 @@ comparison:
         search_placeholder_pairs: "Název dvojice, jméno člena nebo #kód"
         search_placeholder_teams: "Název týmu, jméno člena nebo #kód"
         no_results: "Nikdo nenalezen"
-        no_suggestions_solo: "Zatím nemáme koho navrhnout – hledej podle jména nebo #kódu."
+        no_suggestions_solo: "Zatím tu nejsou žádní oblíbení ani lidé, se kterými skládáš. Hledej podle jména nebo #kódu."
         no_suggestions_pairs: "Žádná tvoje dvojice k přidání – vyhledej nahoře jakoukoli dvojici."
         no_suggestions_teams: "Žádný tvůj tým k přidání – vyhledej nahoře jakýkoli tým."
         favorites_heading: "Tví oblíbení (%count%)"

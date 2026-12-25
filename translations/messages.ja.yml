@@ -1512,7 +1512,7 @@ competition_referees:
     "search_placeholder_pairs": "ペア名、メンバー名、#コード"
     "search_placeholder_teams": "チーム名、メンバー名、#コード"
     "no_results": "見つかりません"
-    "no_suggestions_solo": "おすすめはまだありません。名前か#コードで検索してください。"
+    "no_suggestions_solo": "お気に入りや一緒にパズルをする人はまだいません。名前か#コードで検索してください。"
     "no_suggestions_pairs": "追加できる自分のペアはありません。上の検索でどのペアでも探せます。"
     "no_suggestions_teams": "追加できる自分のチームはありません。上の検索でどのチームでも探せます。"
     "favorites_heading": "お気に入り (%count%)"

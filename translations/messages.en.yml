@@ -891,7 +891,7 @@ comparison:
         search_placeholder_pairs: "Pair name, member name or #code"
         search_placeholder_teams: "Team name, member name or #code"
         no_results: "Nobody found"
-        no_suggestions_solo: "Nobody to suggest yet - search by name or #code."
+        no_suggestions_solo: "No favorites or puzzle partners here yet. Search by name or #code."
         no_suggestions_pairs: "None of your pairs to add - search for any pair above."
         no_suggestions_teams: "None of your teams to add - search for any team above."
         favorites_heading: "Your favorites (%count%)"

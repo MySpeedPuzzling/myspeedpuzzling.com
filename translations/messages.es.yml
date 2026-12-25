@@ -830,7 +830,7 @@ loading_place:
     "search_placeholder_pairs": "Nombre de pareja, miembro o #código"
     "search_placeholder_teams": "Nombre de equipo, miembro o #código"
     "no_results": "No se ha encontrado a nadie"
-    "no_suggestions_solo": "Aún no hay nadie que sugerir - busca por nombre o #código."
+    "no_suggestions_solo": "Aquí aún no hay favoritos ni compañeros de puzzle. Busca por nombre o #código."
     "no_suggestions_pairs": "No tienes parejas que añadir - busca cualquier pareja arriba."
     "no_suggestions_teams": "No tienes equipos que añadir - busca cualquier equipo arriba."
     "favorites_heading": "Tus favoritos (%count%)"

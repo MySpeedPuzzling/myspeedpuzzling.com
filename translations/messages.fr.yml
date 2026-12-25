@@ -875,7 +875,7 @@ loading_place:
     "search_placeholder_pairs": "Nom du duo, d'un membre ou #code"
     "search_placeholder_teams": "Nom de l'équipe, d'un membre ou #code"
     "no_results": "Aucun résultat"
-    "no_suggestions_solo": "Personne à suggérer pour l'instant - recherchez par nom ou #code."
+    "no_suggestions_solo": "Aucun favori ni partenaire de puzzle ici pour l'instant. Recherchez par nom ou #code."
     "no_suggestions_pairs": "Aucun de vos duos à ajouter - recherchez n'importe quel duo ci-dessus."
     "no_suggestions_teams": "Aucune de vos équipes à ajouter - recherchez n'importe quelle équipe ci-dessus."
     "favorites_heading": "Vos favoris (%count%)"

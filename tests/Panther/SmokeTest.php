@@ -22,6 +22,6 @@ final class SmokeTest extends AbstractPantherTestCase
 
         $client->request('GET', '/en/ladder/solo/500-pieces');
 
-        self::assertSelectorExists('.table');
+        self::assertSelectorExists('#times-board-rows [role="row"]');
     }
 }

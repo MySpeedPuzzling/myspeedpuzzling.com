@@ -46,14 +46,11 @@ final class WishListTest extends AbstractPantherTestCase
         // Wait for dropdown to open
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
-        // Click the "Remove from list" button (it's a form submit button with text-danger class)
-        $client->getCrawler()
-            ->filter($puzzleCardSelector . ' .dropdown-menu form button.text-danger')
-            ->first()
-            ->click();
+        // Click the "Remove from Wish List" button (it's a form submit button)
+        self::clickMenuItem($client, $puzzleCardSelector . ' .dropdown-menu form[action*="remove-from-wish-list"] button');
 
         // Wait for Turbo Stream to process and update the count
-        $client->waitForElementToContain('#wishlist-count', '2', timeoutInSecond: 2);
+        $client->waitForElementToContain('#wishlist-count', '2');
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -118,7 +115,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Wait for Turbo Stream to process and update the count
         // Since PUZZLE_9000 has removeOnCollectionAdd: true, it should be auto-removed
-        $client->waitForElementToContain('#wishlist-count', '2', timeoutInSecond: 2);
+        $client->waitForElementToContain('#wishlist-count', '2');
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -188,7 +185,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Wait for Turbo Stream to process and update the count
         // Since PUZZLE_9000 has removeOnCollectionAdd: true, it should be auto-removed when borrowed
-        $client->waitForElementToContain('#wishlist-count', '2', timeoutInSecond: 2);
+        $client->waitForElementToContain('#wishlist-count', '2');
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -252,7 +249,7 @@ final class WishListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for modal to close (form processed)
-        $client->waitForInvisibility('#modal-frame', timeoutInSecond: 2);
+        $client->waitForInvisibility('#modal-frame');
 
         // Since PUZZLE_3000 has removeOnCollectionAdd: false, it should stay in wishlist
         // The count should remain 3

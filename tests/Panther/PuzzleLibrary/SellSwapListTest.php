@@ -46,13 +46,11 @@ final class SellSwapListTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
         // Click the "Remove from list" button (it's a form submit button)
-        $client->getCrawler()
-            ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/remove"] button')
-            ->first()
-            ->click();
+        self::clickMenuItem($client, $puzzleCardSelector . ' .dropdown-menu form[action*="/remove"] button');
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and update the count
-        $client->waitForElementToContain('#sellswap-count', '6', timeoutInSecond: 2);
+        $client->waitForElementToContain('#sellswap-count', '6');
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -127,7 +125,7 @@ final class SellSwapListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process and update the count
-        $client->waitForElementToContain('#sellswap-count', '6', timeoutInSecond: 2);
+        $client->waitForElementToContain('#sellswap-count', '6');
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);

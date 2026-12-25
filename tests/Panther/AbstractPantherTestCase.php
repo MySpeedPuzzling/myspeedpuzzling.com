@@ -106,6 +106,24 @@ abstract class AbstractPantherTestCase extends PantherTestCase
     }
 
     /**
+     * Waits until the answer to an action (a form sent, a removal) is on the page: the site's message that it is done is the
+     * last part of every such answer (_toast_stream.html.twig), so what the answer changes is there too. How long it takes
+     * depends on the machine - never sleep for it. A message is counted once: the next call waits for the next one.
+     */
+    protected static function waitForDoneMessage(Client $client): void
+    {
+        $client->wait()->until(
+            static fn (): bool => $client->executeScript(<<<'JS'
+                const message = document.querySelector('[data-toast-target="message"][data-kind="done"]:not([data-panther-seen])');
+                message?.setAttribute('data-panther-seen', '');
+
+                return message !== null;
+                JS) === true,
+            'The message that the action is done did not come.',
+        );
+    }
+
+    /**
      * Opens the Tom Select picker inside $scope the way a person does: a tap on the field's empty end. WebDriver's own
      * click lands in the very middle of the field - and a collection picker opens with the member's default chosen
      * ("Puzzle Collection [Default] ×", docs/features/collections/default-collection.md), whose × remove button sits

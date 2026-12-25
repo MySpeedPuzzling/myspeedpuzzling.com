@@ -169,7 +169,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $gray-900;
+        @include focus-ring;
         outline-offset: -8px;
     }
 }
@@ -217,6 +217,11 @@
     &:hover {
         background: $gray-100;
         color: $gray-900;
+    }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+        border-radius: inherit; // the card's corners
     }
 }
 
@@ -401,8 +406,7 @@ form.ns-row-action {
     }
 
     &:focus-visible {
-        outline: 2px solid $gray-900;
-        outline-offset: 3px;
+        @include focus-ring;
     }
 }
 

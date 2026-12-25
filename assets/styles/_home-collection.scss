@@ -137,8 +137,7 @@
         overflow: hidden;
 
         &:focus-visible {
-            outline: 3px solid var(--#{$prefix}primary);
-            outline-offset: -3px;
+            @include focus-ring($inside: true);
         }
 
         img {
@@ -300,11 +299,10 @@
         }
 
         .copy-photo-add-input:focus-visible + .copy-photo-add-submit,
-        .copy-photo-add-form:focus-within .copy-photo-add-tile {
+        .copy-photo-add-form:has(:focus-visible) .copy-photo-add-tile {
             border-color: var(--#{$prefix}primary);
             color: var(--#{$prefix}primary);
-            outline: 3px solid rgba(var(--#{$prefix}primary-rgb), 0.35);
-            outline-offset: 1px;
+            @include focus-ring;
         }
     }
 
@@ -653,7 +651,7 @@
         }
 
         &:has(input:focus-visible) {
-            box-shadow: 0 0 0 0.25rem rgba($primary, 0.35);
+            @include focus-ring;
         }
     }
 

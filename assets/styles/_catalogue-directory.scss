@@ -61,7 +61,8 @@
         overflow-x: auto;
         margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
         margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
-        padding: 0 var(--#{$prefix}gutter-x, .75rem);
+        margin-top: -4px;
+        padding: 4px var(--#{$prefix}gutter-x, .75rem) 0;
         scrollbar-width: none;
 
         &::-webkit-scrollbar {

@@ -330,7 +330,7 @@ participants                          (the CompetitionParticipants component, un
 - Year chips are buttons with `aria-pressed` and `aria-controls`; without JavaScript every year shows. "Show N earlier
   rounds" is a native `<details>`.
 - The visitor's time is plain text after the event's time, never instead of it.
-- 44 px targets, visible focus (`ev-` focus ring), contrast of the events page tokens (≥ 4.5:1), checked at 320/360/390
+- 44 px targets, visible focus (DESIGN.md "The Focus Rule"), contrast of the events page tokens (≥ 4.5:1), checked at 320/360/390
   px in all 6 locales.
 - **No theme colour that fails on white** inside `.ev-page` / `.ev-detail` (`_event-parts.scss`, scoped - the site's
   `$primary` stays): links, `btn-primary`, the icon and the filling of `btn-outline-primary` (its words are dark, as on

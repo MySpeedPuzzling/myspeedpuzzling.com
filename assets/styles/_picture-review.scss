@@ -6,8 +6,7 @@
   // The keyboard's place in the grid (J / K) - visible, not only the browser's thin ring
   &:focus,
   &:focus-visible {
-    outline: 3px solid $primary;
-    outline-offset: 2px;
+    @include focus-ring;
   }
 }
 

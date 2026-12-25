@@ -255,8 +255,8 @@ $hf-chips-fade: 28px;
     overscroll-behavior-x: contain;
     touch-action: pan-x pan-y;
     scrollbar-width: none;
-    padding: 8px 2px;
-    margin: -8px -2px;
+    padding: 8px 4px;
+    margin: -8px -4px;
 
     &::-webkit-scrollbar {
         display: none;

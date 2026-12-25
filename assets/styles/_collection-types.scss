@@ -115,8 +115,7 @@
     }
 
     &:has(:focus-visible) {
-        outline: 3px solid rgba(var(--#{$prefix}primary-rgb), .45);
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     @include media-breakpoint-down(sm) {
@@ -175,8 +174,7 @@
 
 .btn-check:focus-visible + .collection-icon-choice,
 .btn-check:focus-visible + .collection-color-choice {
-    outline: 3px solid rgba(var(--#{$prefix}primary-rgb), .45);
-    outline-offset: 2px;
+    @include focus-ring;
 }
 
 // A list of the player's own on a label: a long name stays on one line
@@ -318,8 +316,7 @@
     position: static;
 
     &:focus-visible::after {
-        outline: 3px solid rgba(var(--#{$prefix}primary-rgb), .45);
-        outline-offset: -3px;
+        @include focus-ring($inside: true);
         border-radius: .75rem;
     }
 }

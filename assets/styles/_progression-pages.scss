@@ -39,6 +39,11 @@ $progression-muted: $text-soft;
         background: $gray-100;
         color: inherit;
     }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+        border-radius: inherit; // the card's corners
+    }
 }
 
 .progression-hub-icon {

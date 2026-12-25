@@ -171,7 +171,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
-        outline: 3px solid $primary;
+        @include focus-ring;
         outline-offset: 4px;
     }
 

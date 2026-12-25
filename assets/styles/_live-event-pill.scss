@@ -103,8 +103,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 
     &:focus-visible {
-        outline: 2px solid $comparison-launcher-count-bg;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     .live-dot {

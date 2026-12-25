@@ -634,6 +634,11 @@ $shelf-press: scale(.97);
     &:focus-visible {
         background: $shelf-tint;
     }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+        border-radius: 0 0 $card-border-radius $card-border-radius; // the card's corners
+    }
 }
 
 // "How achievements work" on top of the reference: open until hidden, then one line that opens it again

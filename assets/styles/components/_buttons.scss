@@ -295,8 +295,28 @@ button:not(#{$focus-kept}):focus-visible {
   @include focus-ring;
 }
 
-// What has this ring everywhere, also on the event pages, whose links have another one
-$focus-ring-own: '.btn, .link-button, .filter-pill, .filter-pill *, .seg-switch-option, .puzzle-row-menu-button';
+// A link, a fold's line, a table that scrolls: the same, unless it draws the ring on another part of itself
+a:where(:not(#{$focus-kept})):focus-visible,
+:where(summary, [role="button"], [tabindex="0"]):where(:not(#{$focus-kept})):focus-visible {
+  @include focus-ring;
+}
+
+// Tabs stand in a row that slides or lie on its line
+.nav-tabs, .nav.overflow-auto {
+  .nav-link:not(#{$focus-kept}):focus-visible {
+    @include focus-ring($inside: true);
+  }
+}
+
+// "Skip to content" stands in the corner of the screen
+.visually-hidden-focusable:focus-visible {
+  @include focus-ring($inside: true);
+}
+
+// A link in a sentence has no corners of its own
+a:where(:not([class], #{$focus-kept})):focus-visible {
+  border-radius: 4px;
+}
 
 .btn-outline-primary {
   $focus-ring: 0 0 0 .2rem rgba($primary, .35);

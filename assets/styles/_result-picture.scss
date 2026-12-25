@@ -32,8 +32,7 @@
     }
 
     :focus-visible {
-        outline: 3px solid #3b6fd4;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 

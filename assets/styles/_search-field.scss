@@ -73,7 +73,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $gray-900;
+        @include focus-ring;
         outline-offset: -4px;
     }
 }
@@ -113,7 +113,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $gray-900;
+        @include focus-ring;
         outline-offset: -4px;
     }
 }

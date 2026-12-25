@@ -14,7 +14,9 @@
 
     @include media-breakpoint-down(md) {
         min-width: 0;
-        max-width: 100%;
+        max-width: calc(100% + 8px);
+        margin-inline: -4px;
+        padding-inline: 4px;
         overflow-x: auto;
         scrollbar-width: none;
 
@@ -950,6 +952,11 @@
     .form-check-input:checked ~ .form-option-label {
         border-color: mix($primary, $white, 50%);
         background: $primary-tint;
+    }
+
+    // The circle is not seen, its pill shows where the keys are
+    .form-check-input:focus-visible {
+        outline: 0;
     }
 
     .form-check-input:focus-visible ~ .form-option-label {

@@ -91,7 +91,7 @@ $lpr-navy: $gray-900;
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 3px rgba($primary, .45);
+    @include focus-ring;
   }
 }
 

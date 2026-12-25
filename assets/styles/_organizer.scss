@@ -4087,12 +4087,19 @@ html:has(.has-bar) {
     }
 }
 
-// Told beside a field: what changed along with it
-.mng-form-said {
-    margin: .375rem 0 0;
-    color: $mng-info;
-    font-size: .875rem;
-    font-weight: 500;
+// A tick at the end of a card: the card's own space is enough below it
+.mng-form-card > :last-child .field:last-child > .field-choice {
+    padding-bottom: 0;
+}
+
+// Written by a script under a tick, in line with its words
+.mng-tick-said {
+    margin-top: .125rem;
+    padding-left: calc(24px + .75rem);
+}
+
+.field:has(+ .mng-tick-said) > .field-choice {
+    padding-bottom: 0;
 }
 
 // Inside a card, not over its whole width

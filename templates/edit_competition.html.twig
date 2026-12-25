@@ -29,17 +29,19 @@
     {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id, notes: league_places}, with_context: false) }}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
+    {% form_theme form 'form/fields.html.twig' %}
     {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
     <div data-controller="competition-form">
         {{ form_errors(form) }}
 
+        <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
         <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="event-basics">
-                <div class="required">{{ form_row(form.name) }}</div>
+                {{ form_row(form.name) }}
                 {{ form_row(form.description) }}
                 {# An edition without its own shows its series' #}
-                <div class="mng-kinds">{{ form_row(form.eventTypes, competition.seriesId ? {help: 'organizer_tools.form.event_types_edition_help'} : {}) }}</div>
+                {{ include('event_wizard/_types.html.twig', {field: form.eventTypes, help: competition.seriesId ? 'organizer_tools.form.event_types_edition_help' : null}, with_context: false) }}
                 {{ form_row(form.eligibility, competition.seriesId ? {help: 'organizer_tools.form.eligibility_edition_help'} : {}) }}
                 {{ include('_competition_logo_field.html.twig', {
                     field: form.logo,
@@ -56,7 +58,7 @@
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.when_where'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="event-when">
                 <fieldset data-action="change->competition-form#toggle">
-                    <legend class="form-label">{{ 'competition.form.event_type'|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: 'competition.form.event_type'|trans, tag: 'legend'}, with_context: false) }}
                     <div class="mng-options mng-options--cards">
                         {% for choice in form.isOnline %}
                             {% set online = choice.vars.value == '1' %}
@@ -70,9 +72,7 @@
 
                 <div class="mng-fields">
                     <div data-competition-form-target="offlineFields">
-                        {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
-                        {{ form_widget(form.location) }}
-                        {{ form_errors(form.location) }}
+                        {{ form_row(form.location) }}
                         {% if place_only %}<div class="form-text" data-event-league-place-only>{{ place_only }}</div>{% endif %}
                     </div>
                     <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
@@ -85,15 +85,15 @@
                 <div data-competition-form-target="dateFields" data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-date-move-rounds-moves-value="{{ form.moveRoundsWithDate is defined ? 'true' : 'false' }}" {% if day_in_name %} data-date-move-rounds-name-value="{{ day_in_name.name }}" data-date-move-rounds-name-base-value="{{ day_in_name.base }}" data-date-move-rounds-name-locale-value="{{ day_in_name.locale }}" data-date-move-rounds-name-field-value="#{{ form.name.vars.id }}" data-date-move-rounds-name-effect-value="{{ 'event_manage.details.rename_effect'|trans }}"{% endif %} data-action="change->date-move-rounds#update input@window->date-move-rounds#update">
                     <div class="mng-fields">
                         {% for field, target in {dateFrom: 'date', dateTo: 'end'} %}
-                            <div>
-                                {{ form_label(form[field], null, {label_attr: {class: 'form-label required', 'data-competition-form-target': 'dateLabel'}}) }}
+                            <div class="field">
+                                {{ form_label(form[field], null, {label_attr: {class: form.isOnline.vars.data is same as(true) ? '' : 'required', 'data-competition-form-target': 'dateLabel'}}) }}
                                 {{ form_widget(form[field], {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}', 'data-date-move-rounds-target': target}}) }}
                                 {{ form_errors(form[field]) }}
                             </div>
                         {% endfor %}
                     </div>
-                    <p class="mng-form-said" data-date-move-rounds-target="followed" role="status" hidden>{{ 'event_manage.details.end_follows'|trans }}</p>
-                    <div class="form-text">{{ form_help(form.dateFrom) }}</div>
+                    {{ include('organizer/_form_fact.html.twig', {words: 'event_manage.details.end_follows'|trans, attributes: {'data-date-move-rounds-target': 'followed', role: 'status', hidden: true}}, with_context: false) }}
+                    {{ form_help(form.dateFrom) }}
                     <div class="form-text" data-competition-form-target="onlineDatesHelp"{% if form.isOnline.vars.data is not same as(true) %} style="display: none;"{% endif %}>
                         {{ 'competition.form.dates_optional_online'|trans }}
                     </div>
@@ -101,7 +101,7 @@
                         <div class="mt-3" data-date-move-rounds-target="option" data-move-rounds-option>
                             {{ form_row(form.moveRoundsWithDate) }}
                             {#- The concrete effect (from → to), written by date_move_rounds_controller.js -#}
-                            <div class="form-text" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
+                            <div class="form-text mng-tick-said" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
                         </div>
                     {% elseif rounds_stay %}
                         <div class="mng-together mng-together--inset mt-3" data-date-move-rounds-target="option" data-rounds-stay="{{ rounds_stay.value }}" hidden>
@@ -113,7 +113,7 @@
                     {% if form.renameWithDate is defined %}
                         <div class="mt-3" data-date-move-rounds-target="rename" data-rename-with-date>
                             {{ form_row(form.renameWithDate) }}
-                            <div class="form-text" data-date-move-rounds-target="renameEffect" hidden></div>
+                            <div class="form-text mng-tick-said" data-date-move-rounds-target="renameEffect" hidden></div>
                         </div>
                     {% endif %}
                 </div>
@@ -140,7 +140,7 @@
                     {# An edition belongs to its series' organization (docs/features/organizations/README.md) - named
                        while it is public, else only to its team (a draft's name is theirs to know) #}
                     <div data-series-organization>
-                        <span class="form-label d-block">{{ 'organizer_tools.form.organization'|trans }}</span>
+                        {{ include('form/_label.html.twig', {words: 'organizer_tools.form.organization'|trans, tag: 'span'}, with_context: false) }}
                         <p class="mb-0">{{ 'organizer_tools.form.edition_organization'|trans({'%name%': series_organization.name}) }}</p>
                     </div>
                 {% endif %}

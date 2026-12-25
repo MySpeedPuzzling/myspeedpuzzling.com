@@ -6,12 +6,14 @@
 #}
 {% set is_new = form.saveDraft is defined %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
+{% form_theme form 'form/fields.html.twig' %}
 {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
     {{ form_errors(form) }}
+    <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
     <section class="mng-form-section">
         {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
         <div class="mng-card mng-form-card" id="org-basics">
-            <div class="required">{{ form_row(form.name) }}</div>
+            {{ form_row(form.name) }}
             <div class="mng-fields">
                 {% if is_new %}{{ form_row(form.shortName) }}{% endif %}
                 {{ form_row(form.kind) }}
@@ -48,7 +50,7 @@
         <div class="mng-card mng-form-card" id="org-team">
             {% if team|default([]) is not empty %}
                 <div data-org-team>
-                    <span class="form-label d-block">{{ 'organization_page.form.team_now'|trans }}</span>
+                    {{ include('form/_label.html.twig', {words: 'organization_page.form.team_now'|trans, tag: 'span'}, with_context: false) }}
                     <ul class="mng-people">
                         {% for member in team %}<li data-org-team-member="{{ member.code }}">{{ member.name }} <span class="mng-people-code">#{{ member.code|upper }}</span>{% if member.creator %} {{ include('_label.html.twig', {label: 'organization_page.form.creator'|trans, attributes: {'data-org-creator': ''}}, with_context = false) }}{% endif %}</li>{% endfor %}
                     </ul>

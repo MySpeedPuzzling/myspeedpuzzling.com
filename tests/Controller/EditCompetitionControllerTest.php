@@ -37,6 +37,27 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * The star says what the save refuses empty: the place and the days of an event in person, not those of an online one.
+     */
+    public function testAStarStandsOnWhatTheSaveRefusesEmpty(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([CompetitionFixture::COMPETITION_UNAPPROVED => true, CompetitionFixture::COMPETITION_RECURRING_ONLINE => false] as $event => $inPerson) {
+            $form = $browser->request('GET', '/en/edit-event/' . $event)->filter('form[name="competition_form"]');
+            self::assertStringContainsString('Please fill in', $form->filter('.field-legend')->text());
+
+            foreach (['name' => true, 'location' => true, 'slug' => true, 'dateFrom' => $inPerson, 'dateTo' => $inPerson, 'link' => false] as $field => $needed) {
+                self::assertCount($needed ? 1 : 0, $form->filter('label.required[for="competition_form_' . $field . '"] .field-star'), $event . ' ' . $field);
+            }
+
+            // Both marks are there: competition_form_controller.js turns the class when the answer changes
+            self::assertCount(1, $form->filter('label[data-competition-form-target="dateLabel"][for="competition_form_dateTo"] .field-optional'));
+        }
+    }
+
     public function testNonMaintainerDenied(): void
     {
         $browser = self::createClient();

@@ -14,15 +14,14 @@
 }} %}
     {% block body %}
         <div class="mng-form-card">
-            <div>
+            <div class="field">
                 {{ form_label(slug) }}
                 {% if slug_prefix|default(null) is not null %}
                     {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
                     <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
                 {% endif %}
                 {{ form_widget(slug) }}
-                {{ form_help(slug) }}
-                {{ form_errors(slug) }}
+                {{ slug.vars.valid ? form_help(slug) : form_errors(slug) }}
             </div>
             {{ form_row(short) }}
         </div>

@@ -214,8 +214,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   now stands in the line while it is closed); a fold with fields opens by itself when one of them was refused, also when the page lands
   at another card; it has no button of its own, the form's Save is the only one; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.
-- The round's form has the shared fields (`docs/design-system/forms.md`). What is a fact there ("The time limit isn't known", the event's
-  day, a start outside the event's days) is a line with an icon, `organizer/_form_fact.html.twig`, never the small grey help. The question
+- The forms of an event, a series, an organization and a round have the shared fields (`docs/design-system/forms.md`): an event's place
+  and days have a star, an online event's days are "optional" (`competition-form` turns the class `required` of their names). What is a
+  fact there ("The time limit isn't known", a round's day, a start outside the event's days, "The end date moved with it") is a line with an icon, `organizer/_form_fact.html.twig`, never the small grey help. The question
   before an earlier reveal is the shared notice, its tick and `confirm_reveal_hash` inside.
 
 ## A series, an organization, Manage events

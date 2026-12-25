@@ -45,7 +45,7 @@ something:
   small lists, and there are two signs for "private".
 - **Turned down:** the crossed eye (ours: our sign for hidden, clear when small).
 
-### A player without a photo (`noph`, `cface`, 25 December, live; in messages being built)
+### A player without a photo (`noph`, `cface`, 25 December, live)
 
 - **What:** the whole flag, everywhere; the first letter only where no country is known.
 - **Why this one:** ours: people know the flags from every list, so only the few other places change. **Turned down:** letter
@@ -121,12 +121,12 @@ something:
 - **What:** "8 Oct 2026", without the year when it is this year; "19:30".
 - **Why this one:** ours: 08.10. is August for an American and October for a European. Other languages keep their own way.
 
-### Thousands (`thou`, 26 December, being built)
+### Thousands (`thou`, 26 December, live)
 
 - **What:** no comma ever, a space only from 100000; a rounded number with a plus has the space earlier: "12 500+".
 - **Why this one:** Jan's own rule from October, and his change for the rounded ones; why no comma: reason not recorded.
 
-### Country names (`ctry`, 26 December, being built)
+### Country names (`ctry`, 26 December, live)
 
 - **What:** four long English names are short. **Why this one:** ours: the standard list has heavy ones, and profiles and
   filters should say the same.

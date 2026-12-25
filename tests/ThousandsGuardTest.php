@@ -9,8 +9,8 @@ use Symfony\Component\Finder\Finder;
 
 /**
  * Never a comma (nor a point) between the thousands: "18380", from 100000 "1 234 567" (Value\PlainNumber). A template
- * prints a number with `|plain_number`, a script with plainNumber() of assets/plain_number.js. `format_number` and
- * `locale_number` write "18,380" in English and "18.380" in German.
+ * prints a number with `|plain_number`, a script with plainNumber() of assets/plain_number.js. `format_number`
+ * writes "18,380" in English and "18.380" in German. A rounded one with its plus has a space: "12 500+" (`|rounded_down`).
  *
  * The numbers here only fall: fewer than the number is fine, more or a new file is not. The admin is not looked at.
  */
@@ -22,7 +22,6 @@ final class ThousandsGuardTest extends TestCase
         'competitor_page/_round.html.twig' => [1, 'a place in words ("3rd")'],
         'components/Players/Facts.html.twig' => [1, 'a value with decimals'],
         'home_feed/cards/listing.html.twig' => [1, 'a price'],
-        'homepage.html.twig' => [1, 'an exact number beside the rounded ones ("49,000+"), RoundedDownCount'],
         'insights/frames/pairs.html.twig' => [2, 'a value with decimals'],
         'insights/frames/rating.html.twig' => [9, 'a value with decimals'],
         'insights/frames/top.html.twig' => [1, 'a value with decimals'],
@@ -64,7 +63,7 @@ final class ThousandsGuardTest extends TestCase
 
         foreach (new Finder()->files()->in(self::TEMPLATES)->exclude('admin')->name('*.twig')->sortByName() as $file) {
             $template = (string) preg_replace('~\{#.*?#\}~s', '', $file->getContents());
-            $found = (int) preg_match_all('~\|\s*(?:format_number|locale_number)\b~', $template);
+            $found = (int) preg_match_all('~\|\s*format_number\b~', $template);
             $path = $file->getRelativePathname();
 
             if ($found > (self::STAY[$path][0] ?? self::NOT_YET[$path] ?? 0)) {

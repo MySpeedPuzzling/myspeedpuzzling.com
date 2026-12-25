@@ -146,6 +146,8 @@ address to nobody. Two independent halves:
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
 - **Live Components** (`src/Component/`): Server-rendered dynamic components
+- **A page of an older release** whose Live Components cannot re-render (stale checksum, or a signed prop that no longer fits
+  after a `LiveProp` type was narrowed) is reloaded by `StaleLiveComponentPageSubscriber`; a repeat within 10 min reaches Sentry.
 - **Every list runs edge to edge on phones** (below 576 px; DESIGN.md "The Edge to Edge Rule"): the mixin
   `list-edge-to-edge` (`assets/styles/_mixins.scss`) on the list, never negative margins of its own. `sm` is 500 px here,
   so no `media-breakpoint-down(sm)` for what belongs to it; `var(--list-edge-room)` is the side room inside.

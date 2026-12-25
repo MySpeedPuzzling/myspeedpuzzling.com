@@ -36,7 +36,7 @@
                 {{ own_icon('import', 'line', 'bi') }}
                 <span>
                     {{ 'import_guide.newcomer.title'|trans }}
-                    <small class="d-block fw-normal">{{ 'import_guide.newcomer.hint'|trans }}</small>
+                    <small class="d-block fw-normal{{ continues_to_import ? '' : ' opacity-75' }}">{{ 'import_guide.newcomer.hint'|trans }}</small>
                 </span>
             </a>
         {% endset %}
@@ -58,7 +58,7 @@
                 {{ own_icon('one', 'line', 'bi') }}
                 <span>
                     {{ 'onboarding.welcome.finish_profile'|trans }}
-                    <small class="d-block fw-normal">{{ 'onboarding.welcome.finish_profile_hint'|trans }}</small>
+                    <small class="d-block fw-normal opacity-75">{{ 'onboarding.welcome.finish_profile_hint'|trans }}</small>
                 </span>
             </a>
 

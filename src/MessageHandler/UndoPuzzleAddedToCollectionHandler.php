@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\CollectionItemHoldsMore;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
@@ -79,7 +78,7 @@ readonly final class UndoPuzzleAddedToCollectionHandler
 
         if ($message->wishedAt !== null && $this->wishListItemRepository->findByPlayerAndPuzzle($player, $puzzle) === null) {
             $this->wishListItemRepository->save(new WishListItem(
-                Uuid::uuid7(),
+                $this->wishListItemRepository->freeId($message->wishListItemId),
                 $player,
                 $puzzle,
                 // Only such a wish goes when the puzzle comes

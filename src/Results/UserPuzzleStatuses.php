@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\BareCollectionItem;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
+use SpeedPuzzling\Web\Value\ItemContents;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 readonly final class UserPuzzleStatuses
@@ -41,6 +43,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, CollectionType> $collectionTypes Mapping collectionId -> its type, of the custom collections in $puzzleCollections
      * @param array<string, CollectionLook> $collectionLooks Mapping collectionId -> its look, the same collections
      * @param array<string, true> $organizationCollections The collections among them that belong to an organization: the club's puzzles, never the player's own (organization-collections.md)
+     * @param null|array<string, array<string, ItemContents>> $itemContents Mapping puzzleId -> [collectionId => what goes with the item] - only the items that hold something, null = nobody asked
      */
     public function __construct(
         public array $solved,
@@ -62,6 +65,7 @@ readonly final class UserPuzzleStatuses
         public array $collectionTypes = [],
         public array $collectionLooks = [],
         public array $organizationCollections = [],
+        public null|array $itemContents = null,
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -140,6 +144,36 @@ readonly final class UserPuzzleStatuses
         }
 
         return $lists;
+    }
+
+    /**
+     * What would go with the puzzle when it leaves that collection. Null = nothing of the player's own.
+     */
+    public function contentsOf(string $puzzleId, string $collectionId): null|ItemContents
+    {
+        return $this->itemContents[$puzzleId][$collectionId] ?? null;
+    }
+
+    /**
+     * May "Remove from X" do it at one tap, with Undo (BareCollectionItem)? The handler decides again.
+     */
+    public function leavesAtOnce(string $puzzleId, string $collectionId): bool
+    {
+        $type = $this->collectionType($collectionId);
+        $ofOrganization = $this->isOfOrganization($collectionId);
+
+        return $this->itemContents !== null && BareCollectionItem::leavesItsLineAtOnce(
+            isOwned: OwnedCollectionItem::in($type, $ofOrganization),
+            ofOrganization: $ofOrganization,
+            isBare: isset($this->itemContents[$puzzleId][$collectionId]) === false,
+            isForSale: in_array($puzzleId, $this->sellSwap, true),
+            isLent: $this->isLent($puzzleId),
+        );
+    }
+
+    public function isOfOrganization(string $collectionId): bool
+    {
+        return isset($this->organizationCollections[$collectionId]);
     }
 
     /**

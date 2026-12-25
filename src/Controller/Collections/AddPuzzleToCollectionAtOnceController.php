@@ -98,13 +98,15 @@ final class AddPuzzleToCollectionAtOnceController extends AbstractController
             $puzzleId,
             $this->translator->trans('collections.flash.puzzle_added_to', ['%collection%' => $collectionName]),
             undo: $item === null ? null : new UndoOffer(
-                'collection',
                 $this->generateUrl('collection_add_at_once_undo', ['puzzleId' => $puzzleId]),
+                $player->playerId,
                 [
                     'itemId' => $item->collectionItemId,
                     'awaited' => $awaitedItemIds,
                     'wishedAt' => $wishedAt ?? '',
+                    'wishId' => $wish?->id->toString() ?? '',
                 ],
+                toggle: 'collection',
             ),
             detailsUrl: $item === null ? null : $this->generateUrl('my_data_puzzle_row', [
                 'itemId' => $item->collectionItemId,

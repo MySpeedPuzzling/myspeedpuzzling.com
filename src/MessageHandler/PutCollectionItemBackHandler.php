@@ -67,6 +67,7 @@ readonly final class PutCollectionItemBackHandler
             comment: null,
             addedAt: min($message->addedAt, $this->clock->now()),
         );
+        $item->goOnWaitingSince($message->openSince === null ? null : min($message->openSince, $this->clock->now()));
 
         // The constructor says "added": a wish would go and waiting lists would finish. Nothing was added here
         foreach ($item->popEvents() as $event) {

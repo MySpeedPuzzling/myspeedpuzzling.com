@@ -19,6 +19,16 @@ readonly final class PuzzleCollectionOverview
         public bool $isOwned,
         // BareCollectionItem: nothing is lost when it goes
         public bool $isBare,
+        // CollectionItem::$openSince - for the Undo
+        public null|DateTimeImmutable $openSince = null,
     ) {
+    }
+
+    /**
+     * Null = the main collection, whose name is a translation.
+     */
+    public function storedCollectionName(): null|string
+    {
+        return $this->collectionId === null ? null : $this->collectionName;
     }
 }

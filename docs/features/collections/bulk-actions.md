@@ -8,7 +8,8 @@ batch with a puzzle already in the target.
 ## Decisions (Jan, 2026-10-08)
 
 - Actions: **Move to…**, **Copy to…** (keep it here too - a puzzle may sit in several collections), **Lend to…**
-  (added after Jan's first try, 2026-10-08) and **Remove from this collection** (asks to confirm).
+  (added after Jan's first try, 2026-10-08) and **Remove from this collection** (asks to confirm and says how many hold something: "3 of 12 have
+  your comments or photos", `../undo.md`).
 - **Members only**, on their own collection pages (custom and system). Free players keep the one-by-one actions.
 - Checkboxes on the cards, the floating bar appears with the first tick - no separate "Select" mode button.
 - **One request, one message, one transaction** for any selection, set-based inside (not a handler per puzzle).

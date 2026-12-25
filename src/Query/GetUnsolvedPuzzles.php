@@ -66,7 +66,7 @@ WHERE ci.player_id = :playerId
       )
   )
 GROUP BY p.id, p.name, p.alternative_names, p.search_names, p.search_codes, p.pieces_count, m.name
-ORDER BY added_at DESC
+ORDER BY added_at DESC, p.id DESC
 SQL;
 
         $data = $this->database

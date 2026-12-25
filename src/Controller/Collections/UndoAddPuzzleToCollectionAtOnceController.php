@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\UndoPuzzleAddedToCollection;
 use SpeedPuzzling\Web\Services\PuzzleTogglesResponder;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\UndoneAt;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,6 +55,10 @@ final class UndoAddPuzzleToCollectionAtOnceController extends AbstractController
         $player = $this->retrieveLoggedUserProfile->getProfile();
         assert($player !== null);
 
+        if (UndoOffer::isFor($request, $player->playerId) === false) {
+            return new Response(status: Response::HTTP_CONFLICT);
+        }
+
         try {
             $this->messageBus->dispatch(new UndoPuzzleAddedToCollection(
                 playerId: $player->playerId,
@@ -64,6 +69,7 @@ final class UndoAddPuzzleToCollectionAtOnceController extends AbstractController
                     static fn (mixed $id): bool => is_string($id) && Uuid::isValid($id),
                 )),
                 wishedAt: UndoneAt::tryFrom($request->request->getString('wishedAt')),
+                wishListItemId: $request->request->getString('wishId'),
             ));
         } catch (CollectionItemHoldsMore) {
             return $this->responder->answer($request, $player->playerId, $puzzleId, $this->translator->trans('puzzle_toggles.kept'), 'warning');

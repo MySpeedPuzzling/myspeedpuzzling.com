@@ -34,6 +34,8 @@ final class CopyPhotosCoverageTest extends TestCase
         'Entity/CopyPhoto.php' => 'The entity: one photo of one copy, of one player.',
         // The puzzle page's one-tap switch (docs/features/puzzle-page.md): only whether the player's own item has a photo - then it never goes at one tap
         'Value/BareCollectionItem.php' => 'SELECT fragment: does the viewer\'s own item have any photo, yes or no - never which.',
+        'Value/ItemContents.php' => 'the question before the player\'s own item leaves a list: how many photos',
+        'Query/GetSelectedItemContents.php' => 'the same for the player\'s own ticked puzzles: how many hold something',
         'MessageHandler/RemoveCollectionItemAtOnceHandler.php' => 'Has the player\'s own item any photo: then it is not taken out at one tap.',
         'MessageHandler/UndoPuzzleAddedToCollectionHandler.php' => 'Has the player\'s own item got a photo since: then the Undo leaves it.',
         'Repository/CopyPhotoRepository.php' => 'Write-side repository: get / getOnItemOf (somebody else\'s photo is "not found"), save, delete, the rows of given items for the writers - never for display.',

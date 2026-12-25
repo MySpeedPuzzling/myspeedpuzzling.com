@@ -137,10 +137,10 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         $forged = ['itemId' => Uuid::uuid7()->toString(), 'collectionId' => '', 'addedAt' => '2026-01-01 10:00:00', 'wishedAt' => '2026-01-01 10:00:00'];
 
-        foreach (['/en/collections/{id}/add-at-once', '/en/collections/{id}/add-at-once/undo', '/en/collections/{id}/remove-at-once/undo'] as $path) {
+        foreach (['/en/collections/{id}/add-at-once', '/en/collections/{id}/add-at-once/undo', '/en/collections/{id}/remove-at-once/undo', '/en/remove-from-wish-list/{id}/undo'] as $path) {
             foreach ([PlayerFixture::PLAYER_PRIVATE => true, PlayerFixture::PLAYER_WITH_STRIPE => true, PlayerFixture::PLAYER_WITH_FAVORITES => false, PlayerFixture::PLAYER_ADMIN => false] as $playerId => $isUnknown) {
                 TestingLogin::asPlayer($browser, $playerId);
-                $browser->request('POST', str_replace('{id}', $puzzleId, $path), $forged, server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+                $browser->request('POST', str_replace('{id}', $puzzleId, $path), ['undoFor' => $playerId, ...$forged], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
                 self::assertSame($isUnknown, $browser->getResponse()->getStatusCode() === 404, $path . ' ' . $playerId);
             }
         }

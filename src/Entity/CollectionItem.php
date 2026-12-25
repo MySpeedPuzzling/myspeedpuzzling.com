@@ -265,6 +265,14 @@ class CollectionItem implements EntityWithEvents
     }
 
     /**
+     * Undo puts it back on its list: it waits since when it waited before.
+     */
+    public function goOnWaitingSince(null|DateTimeImmutable $openSince): void
+    {
+        $this->openSince = $this->collection?->type->keepsDone() === true ? $openSince : null;
+    }
+
+    /**
      * Two merged puzzles on one list: finished on either = finished.
      */
     public function takeDoneFrom(self $leaving): void

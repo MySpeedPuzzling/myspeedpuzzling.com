@@ -22,6 +22,8 @@ readonly final class UndoPuzzleAddedToCollection
         public string $collectionItemId,
         public array $awaitedItemIds,
         public null|DateTimeImmutable $wishedAt,
+        // The wish's id, so it comes back as the same one
+        public null|string $wishListItemId = null,
     ) {
     }
 }

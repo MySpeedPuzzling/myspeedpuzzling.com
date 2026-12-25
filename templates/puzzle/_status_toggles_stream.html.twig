@@ -4,7 +4,7 @@
     Required variables: puzzle_id, puzzle_statuses (the viewer's)
 #}
 <turbo-stream action="replace" method="morph" targets=".puzzle-toggles-{{ puzzle_id }}">
-    <template><twig:PuzzleStatusToggles puzzleId="{{ puzzle_id }}" :statuses="puzzle_statuses" /></template>
+    <template><twig:PuzzleStatusToggles puzzleId="{{ puzzle_id }}" :puzzleName="puzzle_offers(puzzle_id).puzzleName|default(null)" :statuses="puzzle_statuses" /></template>
 </turbo-stream>
 <turbo-stream action="update" targets=".puzzle-pills-{{ puzzle_id }}">
     <template>{{ include('puzzle/_status_pills.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}</template>

@@ -1,0 +1,67 @@
+{#
+    After "Remove from X" in a puzzle's ⋯ list, and after its Undo (CollectionRemovalResponder): each page shows what is true now.
+
+    Parameters:
+    - puzzle_id, puzzle_statuses (UserPuzzleStatuses), message, message_type, undo (null|UndoOffer)
+    - context: 'collection-detail', 'unsolved-detail', 'solved-detail', 'list' (the wishlist page), else a row or the puzzle page
+    - item: the card's puzzle, null = it is not on that page's list any more
+    - collection-detail: shown_collection_id, count, is_the_list (it left or came back to the collection on the screen)
+    - unsolved-detail: count
+    - back_as_item_id: after an Undo the item's id on the card that left, else null
+#}
+{{ include('_modal_close_stream.html.twig') }}
+
+{% set page = {'collection-detail': 'collection', 'unsolved-detail': 'unsolved', 'solved-detail': 'solved'}[context] ?? null %}
+{% if page is not null %}
+    {% set container = page ~ '-list-container' %}
+    {% if item is null %}
+        {{ include('_library_item_stream.html.twig', {
+            action: 'take_off',
+            page_context: page,
+            puzzle_id: puzzle_id,
+            container: container,
+            empty_state: (count ?? 1) > 0 ? null : (page == 'unsolved' ? include('unsolved_puzzles/_empty_state.html.twig', {own: true}, with_context = false) : include('collections/_empty_state.html.twig', {own_collection: true})),
+        }) }}
+    {% else %}
+        {% set draw %}
+            {{ include('_library_item_stream.html.twig', {
+                action: 'replace',
+                page_context: page,
+                item: item,
+                puzzle_statuses: puzzle_statuses,
+                logged_user: logged_user,
+                isOwnProfile: true,
+                source_collection_id: page == 'collection' ? shown_collection_id : null,
+                currentCollectionId: page == 'collection' ? shown_collection_id : null,
+            }) }}
+        {% endset %}
+        {# The card that never left this page #}
+        {{ draw }}
+        {% if back_as_item_id is not null %}
+            {# The very card that left says everything, unless the puzzle was added anew since #}
+            {{ include('_library_item_stream.html.twig', {action: 'put_back', page_context: page, puzzle_id: puzzle_id, container: container}) }}
+            {% if item.collectionItemId is defined and item.collectionItemId != back_as_item_id %}{{ draw }}{% endif %}
+        {% endif %}
+    {% endif %}
+
+    {% if count is defined %}
+        <turbo-stream action="update" target="{{ page }}-count">
+            <template>{{ 'collections.items_count'|trans({'%count%': count}) }}</template>
+        </turbo-stream>
+    {% endif %}
+    {% if is_the_list ?? false %}
+        {{ include('collections/_done_section_stream.html.twig', {collection_id: shown_collection_id}, with_context = false) }}
+    {% endif %}
+{% else %}
+    {% if context != 'list' %}
+        <turbo-stream action="update" target="puzzle-badges-{{ puzzle_id }}">
+            <template>{{ include('puzzle/_badges.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}) }}</template>
+        </turbo-stream>
+
+        {{ include('puzzle/_row_mark_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
+        {{ include('puzzle/_status_toggles_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
+    {% endif %}
+    {{ include('puzzle/_dropdown_actions_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses, context: context}) }}
+{% endif %}
+
+{{ include('_toast_stream.html.twig', {message: message, type: message_type, undo: undo}, with_context = false) }}

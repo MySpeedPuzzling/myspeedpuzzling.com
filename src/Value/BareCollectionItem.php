@@ -43,6 +43,16 @@ final class BareCollectionItem
      */
     public static function goesAtOnce(int $openItems, bool $isOwned, bool $isBare, bool $isForSale, bool $isLent): bool
     {
-        return $openItems === 1 && $isOwned && $isBare && $isForSale === false && $isLent === false;
+        return $openItems === 1 && $isOwned && self::leavesItsLineAtOnce($isOwned, false, $isBare, $isForSale, $isLent);
+    }
+
+    /**
+     * The same for a line that names its collection ("Remove from X" in a ⋯ list): the puzzle may be on other lists too, and
+     * a list of puzzles the player does not (necessarily) have knows nothing of offers and loans. A club's collection always
+     * asks: others look after it too.
+     */
+    public static function leavesItsLineAtOnce(bool $isOwned, bool $ofOrganization, bool $isBare, bool $isForSale, bool $isLent): bool
+    {
+        return $isBare && $ofOrganization === false && ($isOwned === false || ($isForSale === false && $isLent === false));
     }
 }

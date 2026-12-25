@@ -185,7 +185,7 @@ final class PuzzleTogglesTest extends WebTestCase
 
             // Written between the tap that added it and its Undo: it stays too
             if ($what !== 'a second collection') {
-                $this->browser->request('POST', self::ADD . '/undo', ['itemId' => $itemId], server: self::STREAM);
+                $this->browser->request('POST', self::ADD . '/undo', ['undoFor' => self::PLAYER, 'itemId' => $itemId], server: self::STREAM);
                 self::assertSame($items, $this->items(), 'undo: ' . $what);
             }
 
@@ -195,9 +195,9 @@ final class PuzzleTogglesTest extends WebTestCase
         // Another player's item is nobody's to take out
         $this->database->executeStatement('UPDATE collection_item SET player_id = :other WHERE id = :id', ['other' => PlayerFixture::PLAYER_REGULAR, 'id' => $itemId]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $this->browser->request('POST', self::ADD . '/undo', ['itemId' => $itemId], server: self::STREAM);
+        $this->browser->request('POST', self::ADD . '/undo', ['undoFor' => self::PLAYER, 'itemId' => $itemId], server: self::STREAM);
         self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM collection_item WHERE id = :id', $copy));
-        $this->browser->request('POST', self::REMOVE . '/undo', ['itemId' => $itemId, 'collectionId' => CollectionFixture::COLLECTION_FAVORITES, 'addedAt' => 'nonsense'], server: self::STREAM);
+        $this->browser->request('POST', self::REMOVE . '/undo', ['undoFor' => self::PLAYER, 'itemId' => $itemId, 'collectionId' => CollectionFixture::COLLECTION_FAVORITES, 'addedAt' => 'nonsense'], server: self::STREAM);
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->items(), 'nor somebody else\'s collection to put it into');
     }

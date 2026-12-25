@@ -6,16 +6,12 @@ namespace SpeedPuzzling\Web\Controller\Wishlist;
 
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\WholeBox;
+use SpeedPuzzling\Web\Services\WishlistChangeResponder;
 use SpeedPuzzling\Web\Message\AddPuzzleToWishList;
-use SpeedPuzzling\Web\Query\GetCollectionItems;
-use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
-use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PuzzleToggle;
-use SpeedPuzzling\Web\Value\UndoneAt;
 use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,10 +30,7 @@ final class AddPuzzleToWishListController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
-        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
-        readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
-        readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        readonly private WishlistChangeResponder $responder,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private WholeBox $wholeBox,
     ) {
@@ -80,7 +73,6 @@ final class AddPuzzleToWishListController extends AbstractController
                     playerId: $loggedPlayer->playerId,
                     puzzleId: $puzzleId,
                     removeOnCollectionAdd: $removeOnCollectionAdd,
-                    wishedAt: $toggle === PuzzleToggle::Undo ? UndoneAt::tryFrom($request->request->getString('wishedAt')) : null,
                 ));
             } else {
                 $added = $this->wholeBox->addToWishlist($loggedPlayer->playerId, $box, $removeOnCollectionAdd);
@@ -92,51 +84,18 @@ final class AddPuzzleToWishListController extends AbstractController
             // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay
             // and offer the same once more
             if ($context !== 'page' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
-                $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
-
-                $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId(
-                    $loggedPlayer->playerId
-                );
-
-                $templateParams = [
-                    'puzzle_id' => $puzzleId,
-                    'puzzle_statuses' => $puzzleStatuses,
-                    'action' => 'added',
-                    // The switch itself says that its Undo is done
-                    'message' => $toggle === PuzzleToggle::Undo ? null : $message,
-                    'context' => $context,
-                    'undo' => $toggle !== PuzzleToggle::Tap ? null : new UndoOffer(
-                        'wish',
+                return $this->responder->answer(
+                    $request,
+                    $loggedPlayer->playerId,
+                    $puzzleId,
+                    $message,
+                    $toggle !== PuzzleToggle::Tap ? null : new UndoOffer(
                         $this->generateUrl('remove_puzzle_from_wish_list', ['puzzleId' => $puzzleId]),
-                        ['toggle' => PuzzleToggle::Undo->value],
-                    ),
-                ];
-
-                // For collection-detail context, fetch the collection item for full card replacement
-                if ($context === 'collection-detail') {
-                    $collectionId = $request->request->getString('collection_id');
-                    // Handle __system_collection__ marker - treat as null (system collection)
-                    $collectionIdForQuery = ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null;
-
-                    $collectionItem = $this->getCollectionItems->getByPuzzleIdAndPlayerId(
-                        $puzzleId,
                         $loggedPlayer->playerId,
-                        $collectionIdForQuery,
-                    );
-
-                    $templateParams['item'] = $collectionItem;
-                    $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    // For unsolved-detail context, fetch the unsolved puzzle item
-                    $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['item'] = $unsolvedItem;
-                } elseif ($context === 'solved-detail') {
-                    // For solved-detail context, fetch the solved puzzle item
-                    $solvedItem = $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['item'] = $solvedItem;
-                }
-
-                return $this->render('wishlist/_stream.html.twig', $templateParams);
+                        ['toggle' => PuzzleToggle::Undo->value],
+                        toggle: 'wish',
+                    ),
+                );
             }
 
             // Non-Turbo request: redirect with flash message

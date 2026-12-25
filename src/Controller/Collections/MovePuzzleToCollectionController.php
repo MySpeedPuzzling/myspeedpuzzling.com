@@ -202,12 +202,8 @@ final class MovePuzzleToCollectionController extends AbstractController
 
                     return $this->render('collections/_remove_from_list_stream.html.twig', [
                         'puzzle_id' => $puzzleId,
-                        'puzzle_statuses' => $puzzleStatuses,
-                        'removed_from_collection_id' => $currentCollectionId,
                         'current_collection_id' => $currentCollectionId,
                         'remaining_count' => $remainingCount,
-                        'source_collection_id' => $currentCollectionId,
-                        'context' => 'list',
                         'message' => $this->translator->trans('collections.flash.puzzle_moved'),
                     ]);
                 }

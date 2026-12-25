@@ -20,6 +20,17 @@ readonly final class GetPuzzleCollections
     }
 
     /**
+     * The open item on one list of the player, null = the main collection.
+     */
+    public function onList(string $playerId, string $puzzleId, null|string $collectionId): null|PuzzleCollectionOverview
+    {
+        return array_find(
+            $this->byPlayerAndPuzzle($playerId, $puzzleId),
+            static fn (PuzzleCollectionOverview $item): bool => $item->collectionId === $collectionId,
+        );
+    }
+
+    /**
      * The open items of the puzzle, on every list of the player.
      *
      * @return list<PuzzleCollectionOverview>
@@ -39,6 +50,7 @@ SELECT
     c.name as collection_name,
     c.visibility,
     ci.added_at,
+    ci.open_since,
     {$owned} AS is_owned,
     {$bare} AS is_bare
 FROM collection_item ci
@@ -63,6 +75,7 @@ SQL;
              *     collection_name: string|null,
              *     visibility: string|null,
              *     added_at: string,
+             *     open_since: string|null,
              *     is_owned: bool,
              *     is_bare: bool,
              * } $row
@@ -76,6 +89,7 @@ SQL;
                 addedAt: new DateTimeImmutable($row['added_at']),
                 isOwned: $row['is_owned'],
                 isBare: $row['is_bare'],
+                openSince: $row['open_since'] === null ? null : new DateTimeImmutable($row['open_since']),
             );
         }, $data);
     }

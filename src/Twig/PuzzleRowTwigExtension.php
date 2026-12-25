@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Twig;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Results\PuzzleListInsights;
 use SpeedPuzzling\Web\Results\PuzzleOffers;
+use SpeedPuzzling\Web\Services\RemovalWords;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Twig\Extension\AbstractExtension;
@@ -17,6 +18,7 @@ use Twig\TwigFunction;
  * card a stream puts on the page again (lending, the wishlist, moving…): a dozen streams render one, and the page's own
  * list is not at hand there. A page passes them for all its puzzles at once (ResolvePuzzleListInsights::forRows()).
  * `puzzle_offers(puzzle_id)` - the same for the "Offers (2)" line of its list behind ⋯ (_dropdown_actions_stream.html.twig).
+ * `removal_question(statuses, puzzle_id, collection_id, puzzle_name)` - what its "Remove from X" asks (RemovalWords).
  */
 final class PuzzleRowTwigExtension extends AbstractExtension
 {
@@ -24,6 +26,7 @@ final class PuzzleRowTwigExtension extends AbstractExtension
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetSellSwapListItems $getSellSwapListItems,
+        readonly private RemovalWords $removalWords,
     ) {
     }
 
@@ -38,6 +41,7 @@ final class PuzzleRowTwigExtension extends AbstractExtension
                 [$puzzleId],
             )),
             new TwigFunction('puzzle_offers', fn (string $puzzleId): null|PuzzleOffers => $this->getSellSwapListItems->offersOfPuzzle($puzzleId)),
+            new TwigFunction('removal_question', $this->removalWords->question(...)),
         ];
     }
 }

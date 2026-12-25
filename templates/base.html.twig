@@ -570,7 +570,7 @@
         <template id="player-card-waiting">{{ include('players/_card_waiting.html.twig', with_context = false) }}</template>
 
         {# The one floating message (toast_controller.js) and its empty form per kind for messages made in a script #}
-        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="{{ 'loading_place.failed'|trans }}" data-lost-action="{{ 'loading_place.action_lost'|trans }}">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
+        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="{{ 'loading_place.failed'|trans }}" data-lost-action="{{ 'loading_place.action_lost'|trans }}" data-undo-failed="{{ 'removal.undo_failed'|trans }}">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
 
         <!-- Dynamic Modal (Turbo-powered) -->
         <div id="dynamic-modal-container"

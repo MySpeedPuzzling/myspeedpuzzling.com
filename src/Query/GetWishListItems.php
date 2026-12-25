@@ -41,7 +41,7 @@ FROM wish_list_item wli
 JOIN puzzle p ON wli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE wli.player_id = :playerId
-ORDER BY wli.added_at DESC
+ORDER BY wli.added_at DESC, wli.id DESC
 SQL;
 
         $data = $this->database

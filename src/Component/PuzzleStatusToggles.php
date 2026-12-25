@@ -24,6 +24,9 @@ final class PuzzleStatusToggles
 {
     public string $puzzleId = '';
 
+    /** For the question before it leaves a list */
+    public null|string $puzzleName = null;
+
     public null|UserPuzzleStatuses $statuses = null;
 
     /** @var null|list<PuzzleCollectionOverview> */

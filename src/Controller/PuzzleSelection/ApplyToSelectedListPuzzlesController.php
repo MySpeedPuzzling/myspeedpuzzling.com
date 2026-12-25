@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\PuzzleSelection;
 
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
+use SpeedPuzzling\Web\Query\GetSelectedItemContents;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Message\MarkPuzzlesAsSoldOrSwapped;
 use SpeedPuzzling\Web\Message\RemovePuzzleListingReservations;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Message\ReturnLentPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\MultiscanEligibility;
 use SpeedPuzzling\Web\Services\PuzzleListSelectionResponder;
+use SpeedPuzzling\Web\Services\RemovalWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\MultiscanAction;
 use SpeedPuzzling\Web\Value\PuzzleList;
@@ -47,6 +49,8 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private PuzzleListSelectionResponder $responder,
         readonly private GetSellSwapListItems $getSellSwapListItems,
+        readonly private GetSelectedItemContents $getSelectedItemContents,
+        readonly private RemovalWords $words,
     ) {
     }
 
@@ -89,6 +93,10 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
                 // "Sell or swap" listings among them: how they left is asked once for all (the single dialog asks too)
                 'asks_how' => $action === PuzzleListSelectionAction::Sold
                     && $this->getSellSwapListItems->hasSellOrSwapAmong($player->playerId, $selection->puzzleIds),
+                // They leave the collections with what the player wrote there
+                'holds' => $selection->puzzleIds !== [] && $list === PuzzleList::Unsolved && $action === PuzzleListSelectionAction::Remove
+                    ? $this->words->selected($this->getSelectedItemContents->inOwnedCollections($player->playerId, $selection->puzzleIds), count($selection->puzzleIds))
+                    : null,
             ]);
         }
 

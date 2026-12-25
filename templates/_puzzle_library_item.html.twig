@@ -477,6 +477,7 @@
                         {% if page_context not in ['sell-swap', 'lend-borrow-lent', 'lend-borrow-borrowed'] %}
                             {{ include('puzzle/_dropdown_actions.html.twig', {
                                 puzzle_id: item.puzzleId,
+                                puzzle_name: item.puzzleName,
                                 puzzle_statuses: puzzle_statuses,
                                 context: dropdown_context,
                                 source_collection_id: source_collection_id,

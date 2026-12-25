@@ -33,6 +33,9 @@ const widthOf = (message) => [...message.querySelector('[data-floating-message-t
 // What is not drawn (a list in a part that is closed) lies over nothing
 const openLayers = () => [...document.querySelectorAll(LAYERS)].filter((layer) => layer.checkVisibility?.() ?? true);
 
+// An Undo in a list. The one of the puzzle page's switches is theirs (puzzle_toggles_controller.js)
+const isUndo = (form) => form instanceof HTMLFormElement && form.matches('form[data-undo]:not([data-puzzle-toggle])');
+
 /**
  * The one floating message of the page (DESIGN.md "The Message Rule", templates/_floating_message.html.twig): on <body>,
  * the messages arrive in #toast-container from a Turbo Stream (_toast_stream.html.twig), from say() (floating_message.js),
@@ -48,6 +51,7 @@ const openLayers = () => [...document.querySelectorAll(LAYERS)].filter((layer) =
  *   least STAYS_AFTER_MS once nothing lies over it any more. It never steps aside: an Undo that moves is missed by the
  *   finger. It looks for itself what is open, so a menu that went with its row or its page never holds it. A message that
  *   comes while something is open is the answer to what was done there and stands above it.
+ * - An Undo that is refused or gets no answer says so; the page stays as it is.
  * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time - and out again as
  *   soon as it closes, or it would be gone with the dialog until the next look.
  */
@@ -67,6 +71,8 @@ export default class extends Controller {
         // At once, not at the next look
         this.onLayer = () => window.queueMicrotask(() => this.current !== null && this.look());
         this.openThen = new Set();
+        // An error page as the answer to an Undo: Turbo would put it in place of the whole page
+        this.onAnswer = (event) => isUndo(event.target) && event.detail.fetchResponse.succeeded === false && event.preventDefault();
     }
 
     connect() {
@@ -74,6 +80,7 @@ export default class extends Controller {
         // (left_page_release.js) and showed each message once per page
         document.addEventListener('toast:show', this.onShow);
         window.addEventListener('pagehide', this.onLeave);
+        document.addEventListener('turbo:before-fetch-response', this.onAnswer);
         // `close` does not bubble: caught on its way down
         document.addEventListener('close', this.onDialogClosed, true);
         BOOTSTRAP_OPENS_OR_CLOSES.forEach((name) => document.addEventListener(name, this.onLayer));
@@ -82,6 +89,7 @@ export default class extends Controller {
     disconnect() {
         document.removeEventListener('toast:show', this.onShow);
         window.removeEventListener('pagehide', this.onLeave);
+        document.removeEventListener('turbo:before-fetch-response', this.onAnswer);
         document.removeEventListener('close', this.onDialogClosed, true);
         BOOTSTRAP_OPENS_OR_CLOSES.forEach((name) => document.removeEventListener(name, this.onLayer));
         this.stopSwipe();
@@ -129,8 +137,12 @@ export default class extends Controller {
     }
 
     /** The action was tapped: the message has done its work. A form (Undo) is answered by the page that owns it */
-    used() {
+    used({ target, detail: { success } = {} }) {
         this.leave();
+
+        if (success === false && isUndo(target)) {
+            this.containerTarget.append(buildMessage(this.containerTarget.dataset.undoFailed, 'error'));
+        }
     }
 
     swipeStart(event) {

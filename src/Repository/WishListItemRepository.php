@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\WishListItem;
@@ -102,6 +103,19 @@ readonly final class WishListItemRepository
             ->count([
                 'player' => $playerId,
             ]);
+    }
+
+    /**
+     * A wish that comes back keeps its old id, for whoever remembers it (an import's Undo: DataImportRow::$wishListItemId) -
+     * a new one when it is taken or the page sent something else.
+     */
+    public function freeId(null|string $oldId): UuidInterface
+    {
+        if ($oldId === null || Uuid::isValid($oldId) === false || $this->entityManager->find(WishListItem::class, $oldId) !== null) {
+            return Uuid::uuid7();
+        }
+
+        return Uuid::fromString($oldId);
     }
 
     public function save(WishListItem $wishListItem): void

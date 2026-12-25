@@ -61,6 +61,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('turbo-frame#modal-frame input[name="confirm"]');
         self::assertSelectorTextContains('.modal-title', 'Remove 2 puzzles from your wishlist?');
+        self::assertSelectorTextContains('turbo-frame#modal-frame', 'They leave your wishlist only.');
         // The count stands on the button too: more can be ticked than is on the screen
         self::assertSelectorTextSame('[data-modal-size="modal-question"] form .btn-delete[type="submit"]', 'Remove 2 puzzles');
         self::assertSame(1, $this->rows('wish_list_item', PuzzleFixture::PUZZLE_9000));

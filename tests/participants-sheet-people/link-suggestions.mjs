@@ -174,6 +174,7 @@ export default function (test) {
 
         assert.ok(!dialog.innerHTML.includes('<Example>'), 'names are escaped');
         const ana = dialog.querySelector('[data-suggestion="p-ana"] [data-suggestion-choice]');
+        assert.equal(dialog.querySelector('[autofocus]'), dialog.querySelector('[data-suggestions-list] input:not([disabled])'), 'the focus starts on the first answer');
         assert.equal(ana.type, 'checkbox');
         assert.equal(ana.checked, true);
         assert.match(dialog.querySelector('[data-suggestion="p-ana"]').textContent, /linked at Open 2025/);

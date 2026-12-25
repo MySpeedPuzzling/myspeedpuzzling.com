@@ -618,6 +618,36 @@ export default function (test) {
         assert.equal(shown.at(-1).text, 'bulk_reg_none_markPaid');
     });
 
+    test('BR13: while it runs, Stop, the × and Escape all do the same: the one on its way is waited for, the rest is not sent and it is said', async () => {
+        const ways = {
+            stop: (dialog) => dialog.querySelectorAll('[data-run-cancel]')[1].click(),
+            cross: (dialog) => dialog.querySelector('.btn-close').click(),
+            escape: (dialog) => dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })),
+        };
+
+        for (const [way, stop] of Object.entries(ways)) {
+            const { view, model, shown } = await setup({ state: managed(smallState()) });
+            const server = registrationServer(model);
+            view.setSelected(['p-ana', 'p-kim', 'p-pat'], true);
+            view.bulkElement.querySelector('[data-bulk="markPaid"]').click();
+            await tick();
+            const dialog = openDialog('dialog.sheet-run');
+            submit(dialog);
+            assert.equal(dialog.querySelectorAll('[data-run-cancel]')[1].textContent, 'bulk_reg_stop', way);
+            assert.equal(document.activeElement, dialog.querySelectorAll('[data-run-cancel]')[1], `${way}: the focus stands on Stop`);
+            stop(dialog);
+            assert.ok(dialog.isConnected, `${way}: it stays until the answer is there`);
+
+            for (let i = 0; i < 20 && dialog.isConnected; i++) {
+                await new Promise((resolve) => setTimeout(resolve, 5));
+            }
+
+            assert.equal(dialog.isConnected, false, way);
+            assert.equal(server.calls.length, 1, `${way}: the rest is not sent`);
+            assert.ok(shown.at(-1).text.includes('bulk_reg_stopped_by_you 2'), `${way}: ${shown.at(-1).text}`);
+        }
+    });
+
     test('BR17: ?filter=waitlist opens the tab with the filter on - read once, taken out of the URL', async () => {
         const state = managed(smallState());
         state.people = state.people.map((row) => (row.id === 'p-kim' ? { ...row, registration: { ...row.registration, status: 'waitlisted', waitlistPosition: 1 } } : row));

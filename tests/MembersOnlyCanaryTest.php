@@ -77,13 +77,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'collections/modal.html.twig',
         'collections/move_modal.html.twig',
         'comparison/_swap_modal.html.twig',
-        'components/BorrowPuzzleForm.html.twig',
-        'components/LendPuzzleForm.html.twig',
-        'lend-borrow/borrow.html.twig',
-        'lend-borrow/lend.html.twig',
-        'lend-borrow/pass.html.twig',
-        'sell-swap/add_item.html.twig',
-        'sell-swap/modal.html.twig',
+        'members_only/_needed.html.twig',
     ];
 
     public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void
@@ -303,7 +297,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
         $member = $browser->request('GET', $page);
         self::assertResponseIsSuccessful();
         $prediction = trim($member->filter('[data-testid="estimate-card"] .range-bar__range')->text());
-        $difficulty = trim($member->filter('#puzzleInsights .card-title + div')->text());
+        $difficulty = trim($member->filter('#puzzleInsights .part-title + div')->text());
         self::assertNotSame('', $prediction);
         self::assertNotSame('', $difficulty);
         self::assertGreaterThan(0, $member->filter('[' . self::CHART_VALUE . ']')->count(), 'control: a member gets the chart');

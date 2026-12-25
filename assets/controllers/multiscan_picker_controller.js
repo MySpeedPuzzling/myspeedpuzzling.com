@@ -81,10 +81,28 @@ export default class extends Controller {
         });
     }
 
+    // A re-render that moves the field in the page takes the controller off and puts it back: Tom Select gives the select
+    // its first options again, so what the player picked or typed goes back into it for the next connect()
     disconnect() {
-        if (this.tomSelect) {
-            this.tomSelect.destroy();
+        if (!this.tomSelect) {
+            return;
         }
+
+        const value = this.tomSelect.getValue();
+        const picked = this.tomSelect.options[value];
+        this.tomSelect.destroy();
+        this.tomSelect = null;
+
+        if (value !== '' && picked && ![...this.element.options].some((option) => option.value === value)) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = picked.text;
+            const { code, avatar, logo, created } = picked;
+            option.dataset.data = JSON.stringify({ code, avatar, logo, created });
+            this.element.append(option);
+        }
+
+        this.element.value = value;
     }
 
     async loadBrands(callback) {

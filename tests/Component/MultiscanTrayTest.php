@@ -1011,6 +1011,27 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('One was already there.', $html);
     }
 
+    /**
+     * "to" and "from" beside a box say too little to somebody who hears the page: the label goes on with what is asked
+     */
+    public function testTheBarsShortWordsSayToAScreenReaderWhatIsAsked(): void
+    {
+        $tray = $this->tray(self::createClient());
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+
+        $names = [
+            'move_to_collection' => ['multiscan-collection', 'to: Collection'],
+            'remove_from_collection' => ['multiscan-source-collection', 'from: Collection'],
+            'lend' => ['multiscan-person', "to: Borrower's player code or name"],
+            'borrow' => ['multiscan-person', "from: Owner's player code or name"],
+        ];
+
+        foreach ($names as $action => [$field, $name]) {
+            $tray->set('action', $action);
+            self::assertSame($name, $tray->render()->crawler()->filter('label[for="' . $field . '"]')->text(), $action);
+        }
+    }
+
     public function testMarkAsSolvedSkipsSolvedPuzzlesQuietlyAndTakesTheSharedDate(): void
     {
         $client = self::createClient();

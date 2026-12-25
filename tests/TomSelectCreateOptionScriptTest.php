@@ -106,6 +106,25 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame('#WANDA9', $playerson['value']);
     }
 
+    /**
+     * Another action on the multiscan tray's bar may move the field in the page, and Tom Select is built anew: the person
+     * found by the search or typed as a name was gone from it (2026-12-25)
+     */
+    public function testAPickedPersonStaysWhenTheFieldIsMovedInThePage(): void
+    {
+        $person = ['groups' => ['Favourites' => [['value' => '#PIPER1', 'text' => 'Piper Wandering', 'code' => 'PIPER1']]], 'searchTakes' => 50, 'keys' => ['Enter']];
+
+        [$found, $name, $favourite] = $this->answers([
+            [...$person, 'typed' => 'playerson', 'found' => [['code' => 'WANDA9', 'label' => 'Wanda Playerson', 'avatar' => null]]],
+            [...$person, 'typed' => 'Nobody Known', 'found' => []],
+            [...$person, 'typed' => 'piper', 'found' => []],
+        ]);
+
+        self::assertSame(['rebuilt' => true, 'value' => '#WANDA9', 'shown' => 'Wanda Playerson'], $found['afterMove']);
+        self::assertSame(['rebuilt' => true, 'value' => 'Nobody Known', 'shown' => 'Nobody Known'], $name['afterMove']);
+        self::assertSame(['rebuilt' => true, 'value' => '#PIPER1', 'shown' => 'Piper Wandering'], $favourite['afterMove']);
+    }
+
     public function testAPickerWithoutCreateIsLeftAlone(): void
     {
         $result = $this->scenario(['options' => self::BRANDS, 'create' => false, 'typed' => 'rav', 'keys' => ['Enter']]);

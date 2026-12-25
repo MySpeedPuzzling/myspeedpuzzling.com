@@ -293,7 +293,7 @@ button, pill, switch, ×, link, fold and card that can be pressed, only for the 
 click. The 2px are white around a button, so it is seen on coral and on a photo; a white button has a white line outside as well;
 on a dark ground (footer, the picture viewer) the line itself is white. Inside where it would be cut off or lie over a neighbour (a
 line of a list, a row that is one link, ⋯ on a card, the ×). `focus-ring` and `focus-ring-white` in `_mixins.scss`, a real `outline`;
-nothing moves. Links have it by themselves (`components/_buttons.scss`), no part draws a ring of its own colour. A field keeps its
+nothing moves. It follows the part's own corners, 4px where the part has none. Links have it by themselves (`components/_buttons.scss`), no part draws a ring of its own colour. A field keeps its
 edge. The clap and the comment under a result have no ring, they turn coral (Jan, 10 December 2026: a ring is too close to them).
 The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).
 

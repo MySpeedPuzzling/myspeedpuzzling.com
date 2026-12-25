@@ -433,9 +433,15 @@
         color: $primary-ink;
     }
 
+    // The words end at the button's edge, so the ring stands a little further out there
     &:focus-visible {
-        @include focus-ring;
-        border-radius: 8px;
+        outline: 0;
+
+        &::after {
+            @include focus-ring;
+            inset: 0 -.375rem 0 0;
+            border-radius: 8px;
+        }
     }
 }
 

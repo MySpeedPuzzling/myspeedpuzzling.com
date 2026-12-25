@@ -1,0 +1,34 @@
+{#
+    "It is this one": a catalogue puzzle an unlisted puzzle may be, in the shared compact row, and one button under it that
+    matches the two (docs/features/data-import/unlisted-puzzles.md).
+
+    Inputs:
+      - url, csrf, request_id: the form's; catalogue (ImportCataloguePuzzle)
+      - file_pieces (null|int): the file's piece count
+      - testid (string)
+      - main (bool, optional): the coral button of the screen; the white one when left out
+      - line (bool, optional): a thin line above it, between it and the puzzle before - each button belongs to one puzzle
+      - class (string, optional): the room under it
+-#}
+<form action="{{ url }}" method="post" class="{{ line|default(false) ? 'border-top mt-3 pt-2 ' }}{{ class|default('mb-0') }}" data-turbo-frame="_top" data-testid="{{ testid }}" data-puzzle-id="{{ catalogue.puzzleId }}">
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <input type="hidden" name="puzzle_id" value="{{ catalogue.puzzleId }}">
+    {% set name_id = testid ~ '-' ~ catalogue.puzzleId %}
+    {% set count %}{{ 'pieces_count'|trans({'%count%': catalogue.piecesCount})|raw }}{% endset %}
+    <div class="puzzle-rows-compact puzzle-rows-compact-alone mt-0" data-testid="catalogue-puzzle" data-how="{{ catalogue.how }}">
+        {{ include('puzzle/_row_compact.html.twig', {
+            puzzle_id: catalogue.puzzleId,
+            link: false,
+            name: catalogue.name,
+            name_id: name_id,
+            names: catalogue.alternativeNames,
+            image: catalogue.image,
+            ratio: catalogue.imageRatio,
+            brand: catalogue.brandName,
+            meta: [count, catalogue.brandName],
+            under_facts: include('data_import/_catalogue_puzzle_why.html.twig', {puzzle: catalogue, file_pieces: file_pieces}, with_context = false),
+        }, with_context = false) }}
+    </div>
+    <button type="submit" class="btn btn-{{ main|default(false) ? 'primary' : 'outline-secondary' }} w-100 mt-2" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
+</form>

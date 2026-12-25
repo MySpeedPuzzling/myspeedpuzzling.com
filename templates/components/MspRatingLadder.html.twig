@@ -121,7 +121,7 @@
             {{ include('leaderboards/_window_announcer.html.twig', announcement) }}
         {% endif %}
     {% else %}
-        {% set clear_filters = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+        {% set clear_filters = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
         {% if this.search|trim != '' or this.onlyFavorites %}
             {{ include('_nothing_found.html.twig', {
                 rows: 'people',

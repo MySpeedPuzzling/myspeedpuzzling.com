@@ -1,0 +1,25 @@
+{#
+    Under a catalogue puzzle that is offered: why, in plain words, and - prominently - what differs from the player's file.
+    In _catalogue_puzzle.html.twig and unlisted_puzzles/_it_is_this_one.html.twig.
+
+    Variables: puzzle (ImportCataloguePuzzle), file_pieces (the file's piece count or null)
+#}
+{% set why = ('data_import.puzzles.why.' ~ puzzle.how)|trans %}
+<span class="d-block fs-sm mt-1" data-testid="catalogue-puzzle-why"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ why == 'data_import.puzzles.why.' ~ puzzle.how ? 'data_import.puzzles.why.chosen'|trans : why }}</span>
+{% if puzzle.rejected %}
+    {# The player's own earlier word: it is shown, never offered as if nothing was said #}
+    <span class="d-block fs-sm fw-semibold text-danger mt-1" data-testid="catalogue-puzzle-rejected">
+        <i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.rejected'|trans }}
+    </span>
+{% endif %}
+{% if puzzle.piecesDiffer and file_pieces is not null %}
+    <span class="d-block fs-sm fw-semibold text-danger mt-1" data-testid="catalogue-puzzle-pieces-differ">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.pieces_differ'|trans({'%file%': file_pieces|plain_number, '%puzzle%': puzzle.piecesCount|plain_number}) }}
+    </span>
+{% endif %}
+{% if puzzle.brandDiffers and puzzle.brandName is not null %}
+    {# The file names another brand: as prominent as another piece count - no extra question #}
+    <span class="d-block fs-sm fw-semibold text-danger mt-1" data-testid="catalogue-puzzle-brand-differs">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.brand_differs'|trans({'%brand%': puzzle.brandName}) }}
+    </span>
+{% endif %}

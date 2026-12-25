@@ -40,7 +40,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
         'membership/native_store.html.twig' => [1, self::TRIAL],
-        'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, 'the white ground of the puzzle in a coral button'],
     ];
 
     /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */

@@ -217,7 +217,7 @@
                         ? 'leaderboards.empty_country'|trans({'%country%': selected_country_name})
                         : (xp_period.value == 'month' ? 'xp.leaderboard.month_empty' : board ~ '.empty')|trans,
                     button: selected_country_name is not null
-                        ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans, attributes: is_native_app() ? {'data-turbo-action': 'replace'} : {}}
+                        ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans, attributes: {'data-clears-filters': ''}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}
                         : (tab.hasKarmaFilters()
                             ? {url: explained_url, label: 'karma.history.how_it_works'|trans, attributes: {rel: 'nofollow'}}
                             : {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'}),

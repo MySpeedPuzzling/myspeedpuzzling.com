@@ -1,13 +1,13 @@
 {#
     One thing to know and one thing to do about it - once per page, never on every row. `tone` (info|attention|success|
-    error), `title`, `text`, `icon` (a Bootstrap icon instead of the tone's), `attr`; embed it to fill `body` (a list) and
-    `actions` (one button).
+    error), `title`, `text`, `icon` (a name of _icon_named.html.twig instead of the tone's), `attr`; embed it to fill
+    `body` (a list) and `actions` (one button).
 #}
 {% set tone = tone|default('info') %}
 {% set icons = {info: 'bi-info-lg', attention: 'bi-exclamation-lg', success: 'bi-check-lg', error: 'bi-x-lg'} %}
 <div class="mng-notice mng-notice--{{ tone }}"{% if tone == 'error' %} role="alert"{% endif %}{% if attr|default %} {{ attr|raw }}{% endif %}>
     <div class="mng-notice-main">
-        <span class="mng-notice-icon" aria-hidden="true"><i class="bi {{ icon|default(icons[tone]) }}"></i></span>
+        <span class="mng-notice-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon|default(icons[tone])}, with_context = false) }}</span>
         <div class="mng-notice-text">
             <p class="mng-notice-title">{{ title }}</p>
             {% if text|default %}<p>{{ text }}</p>{% endif %}

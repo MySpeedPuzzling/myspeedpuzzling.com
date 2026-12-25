@@ -5,7 +5,7 @@
     team also gets its drafts and the ones waiting for approval, tagged.
     Variables: card (OrganizationSeriesCard)
 #}
-<li class="ev-org-card{{ card.isOnline ? ' ev-org-card-online' }}{{ card.isDraft or card.isPending ? ' ev-org-card-pending' }}" data-org-series="{{ card.seriesId }}">
+<li class="ev-org-card" data-org-series="{{ card.seriesId }}">
     <div class="ev-org-card-main">
         {% if card.url %}
             <a class="ev-org-card-name" href="{{ card.url }}">{{ card.name }}</a>

@@ -23,7 +23,7 @@
 
         {% if registration.closesAt %}
             <p class="small text-muted mb-3">
-                <i class="bi bi-clock me-1"></i>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}
+                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}
             </p>
         {% endif %}
 
@@ -31,7 +31,7 @@
             <input type="hidden" name="self_join" value="1">
             <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
             <button type="submit" class="btn {{ registration.isFull ? 'btn-warning' : 'btn-primary' }} gr-submit" data-registration-submit>
-                <i class="bi {{ registration.isFull ? 'bi-hourglass-split' : 'bi-person-plus' }} me-1"></i>
+                {% if registration.isFull %}{{ own_icon('wait', 'line', 'bi me-1') }}{% else %}<i class="bi bi-person-plus me-1" aria-hidden="true"></i>{% endif %}
                 {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.localizedName(app.request.locale) : ''}) -}}
             </button>
         </form>

@@ -192,7 +192,6 @@
     text-transform: uppercase;
 }
 
-// In person: the coral of the date leaves along its edge, online: the sky blue
 .ev-org-card {
     position: relative;
     display: flex;
@@ -200,10 +199,7 @@
     align-items: flex-start;
     min-width: 0;
     padding: .875rem .875rem .875rem 1rem;
-    border: 1px solid $ev-line;
-    border-radius: 12px;
-    background: $white;
-    box-shadow: inset 3px 0 0 $ev-in-person;
+    @include white-card;
 
     &:hover .ev-org-card-name {
         color: $ev-coral-ink;
@@ -216,14 +212,6 @@
     .ev-tags {
         margin-top: .5rem;
     }
-}
-
-.ev-org-card-online {
-    box-shadow: inset 3px 0 0 $ev-sky-ink;
-}
-
-.ev-org-card-pending {
-    box-shadow: inset 3px 0 0 $ev-line;
 }
 
 .ev-org-card-main {
@@ -241,7 +229,7 @@
     overflow-wrap: anywhere;
 
     &:focus-visible::after {
-        border-radius: 12px;
+        border-radius: $card-border-radius;
     }
 }
 

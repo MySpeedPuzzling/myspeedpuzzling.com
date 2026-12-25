@@ -19,9 +19,8 @@
             <i class="bi bi-person-check text-success me-1" aria-hidden="true"></i>
             {{ ('data_import.people.state.player_' ~ person.decidedHow.value)|trans({'%player%': player_label}) }}
         {% elseif person.choice.value == 'me' %}
-            <i class="bi bi-person-fill text-primary me-1" aria-hidden="true"></i>{{ 'data_import.people.state.me'|trans }}
+            {{ 'data_import.people.state.me'|trans }}
         {% else %}
-            <i class="bi bi-person text-muted me-1" aria-hidden="true"></i>
             {{ (person.isRemembered ? 'data_import.people.state.guest_remembered' : 'data_import.people.state.guest')|trans }}
         {% endif %}
     </p>

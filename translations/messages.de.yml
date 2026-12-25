@@ -7101,7 +7101,7 @@ seating:
     proposing: "Vorschlag wird erstellt…"
     no_data: "Ein Eintrag hat keine Daten – er wird nach den anderen platziert, nach Namen.|%count% Einträge haben keine Daten – sie werden nach den anderen platziert, nach Namen."
     pieces_assumed: "Die Runde hat noch kein Puzzle – verglichen werden Zeiten für %pieces% Teile."
-    draw: "Auslosung Nr. %seed%"
+    draw: "Auslosung Nr. %seed%."
     draw_again: "Erneut auslosen"
     apply: "Diese Tische anwenden"
     cancel: "Schließen"

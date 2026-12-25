@@ -251,7 +251,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Competition toolkit** (`competition_toolkit`, `templates/competition_toolkit/hub.html.twig`): a list of tools in three groups
   (people · screens and rankings · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
   its state now ("Off", "On - One code per table", "None yet", a number). A setting opens on its own under its row (one at a time,
-  `<details name>`) with **its own form and one Save** (`_tool_save.html.twig`); a tool with a page of its own is a link. A refused
+  `<details name>`) with **its own form and one Save** (`organizer/_panel_end.html.twig`); a tool with a page of its own is a link. A refused
   save answers 422 with its tool open, a saved one lands at it.
 - What a switch needs is asked only when it is on (CSS `:has()`), never removed from the form: what an open older page posts is the
   same. Something new (a display, a standing) opens from a button.

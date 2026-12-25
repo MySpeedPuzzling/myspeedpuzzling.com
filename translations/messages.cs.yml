@@ -7181,7 +7181,7 @@ seating:
     proposing: "Připravuje se návrh…"
     no_data: "Jeden soutěžící nemá data - zařadí se za ostatní, podle jména.|%count% soutěžící nemají data - zařadí se za ostatní, podle jména.|%count% soutěžících nemá data - zařadí se za ostatní, podle jména."
     pieces_assumed: "Kolo zatím nemá puzzle - porovnává se podle časů na %pieces% dílků."
-    draw: "Los č. %seed%"
+    draw: "Los č. %seed%."
     draw_again: "Losovat znovu"
     apply: "Použít tyto stoly"
     cancel: "Zavřít"

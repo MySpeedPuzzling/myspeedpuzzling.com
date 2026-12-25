@@ -336,7 +336,8 @@ changing behaviour; update both when behaviour changes.
     agreement given on a card with the line - `consentData()`, never carried from before). "Watch the broadcast"
     `online_broadcast_watch` (+ `/state`): only while Broadcast on + YouTube link (`BroadcastWatchGate`,
     `YoutubeVideoId`), still + Play, no YouTube before a tap; names as the stage watch. Link: director card
-    `online_broadcast_youtube`. `online_watch` falls back to it without spectators (never `?obs=1`).
+    `online_broadcast_youtube`, checked first by `YoutubeOembed` in the controller (3 s, only the watch link; 401 =
+    `youtube_embeddable` false → the page links out, 403 kept, 400/404 = 422, else kept unchecked). `online_watch` falls back to it without spectators (never `?obs=1`).
     Commentator seats (B3): `AddBroadcastSeat` / `RemoveBroadcastSeat` (4 a day, one per host, a private host's label
     typed); pages `online_broadcast_seat` `/broadcast-seat/{token}` + a host's `online_broadcast_host_seat`
     (`BroadcastSeatAccess`), state = `ProgramState` + `me`, off air nothing sent; removed/off = 404 + `BroadcastSeatKeys`;

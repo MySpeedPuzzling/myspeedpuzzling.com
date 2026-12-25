@@ -593,6 +593,12 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([HttpClient::class, 'create'])
         ->args([['max_redirects' => 0]]);
 
+    // YouTube's oEmbed for the Broadcast's stream (YoutubeOembed; tests swap it, config/services_test.php): only the video's
+    // plain watch link is sent, every time bound is given per request
+    $services->set('youtube_oembed.http_client', HttpClientInterface::class)
+        ->factory([HttpClient::class, 'create'])
+        ->args([['max_redirects' => 0]]);
+
     // Cloudflare's siteverify for the Turnstile check (tests swap it, config/services_test.php)
     $services->set('turnstile.http_client', HttpClientInterface::class)
         ->factory([HttpClient::class, 'create'])

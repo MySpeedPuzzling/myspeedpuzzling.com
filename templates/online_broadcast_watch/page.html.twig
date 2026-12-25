@@ -6,7 +6,9 @@
     (online_stage_watch/page.html.twig, its styles in the online_watch entry). **Nothing of YouTube runs before a tap**:
     the first paint is the video's still, a Play button, the clock and the results in HTML; the tap puts the player in
     (assets/controllers/online_broadcast_watch_controller.js). The box is 16:9 from the first paint.
-    Variables: competition, event (CompetitionReference), is_public, day (LoungeDay), video (YoutubeVideoId),
+    A stream whose owner turned off "Allow embedding" (`embeddable` false) gets a link out to YouTube over the still
+    instead of the Play button - never a player that can only say "Video unavailable".
+    Variables: competition, event (CompetitionReference), is_public, day (LoungeDay), video (YoutubeVideoId), embeddable,
     state (BroadcastWatchState), urls {state, time}, topics
 #}
 
@@ -37,6 +39,7 @@
          data-online-broadcast-watch-topics-value="{{ topics|json_encode|e('html_attr') }}"
          data-online-broadcast-watch-mercure-url-value="{{ mercure_public_url }}"
          data-online-broadcast-watch-video-value="{{ video.id }}"
+         data-online-broadcast-watch-embeddable-value="{{ embeddable ? 'true' : 'false' }}"
          data-online-broadcast-watch-clock-value="{{ state.round.clock|json_encode|e('html_attr') }}"
          data-online-broadcast-watch-texts-value="{{ include('online_broadcast_watch/_texts.html.twig')|e('html_attr') }}">
 
@@ -60,11 +63,19 @@
 
         <div class="stage-watch-body">
             <div class="stage-watch-box broadcast-watch-box" data-online-broadcast-watch-target="box">
-                <button type="button" class="broadcast-watch-facade" data-online-broadcast-watch-target="facade" data-action="online-broadcast-watch#play">
-                    <img class="broadcast-watch-still" src="{{ video.thumbnailUrl }}" alt="" width="480" height="360" fetchpriority="high" decoding="async" data-online-broadcast-watch-target="still">
+                <img class="broadcast-watch-still" src="{{ video.thumbnailUrl }}" alt="" width="480" height="360" fetchpriority="high" decoding="async" data-online-broadcast-watch-target="still">
+                {#- The stream plays here: a tap puts YouTube's player in #}
+                <button type="button" class="broadcast-watch-facade" data-online-broadcast-watch-target="facade" data-action="online-broadcast-watch#play"{% if not embeddable %} hidden{% endif %}>
                     <span class="broadcast-watch-play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
                     <span class="visually-hidden">{{ 'online_broadcast_watch.play'|trans }}</span>
                 </button>
+                {#- Its owner turned off "Allow embedding" (YouTube's oEmbed when the link was saved): our player could only say
+                    "Video unavailable", so the still links out to the stream on YouTube #}
+                <a class="broadcast-watch-facade broadcast-watch-out" href="{{ video.watchUrl }}" target="_blank" rel="noopener noreferrer" data-online-broadcast-watch-target="out"{% if embeddable %} hidden{% endif %}>
+                    <span class="broadcast-watch-out-pill"><i class="bi bi-youtube" aria-hidden="true"></i>{{ 'online_broadcast_watch.on_youtube'|trans }}<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+                    <span class="broadcast-watch-out-note">{{ 'online_broadcast_watch.on_youtube_note'|trans }}</span>
+                    <span class="visually-hidden">{{ 'online_broadcast_watch.new_tab'|trans }}</span>
+                </a>
                 <p class="broadcast-watch-gone" data-online-broadcast-watch-target="gone" role="status" hidden>{{ 'online_broadcast_watch.gone'|trans }}</p>
             </div>
 

@@ -16,7 +16,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * The YouTube stream of the Broadcast set or taken away (venue-parts.md §3 "As built: B"): one plain watch link is kept,
  * built from the video's id (YoutubeVideoId::watchUrl()) - whatever else the pasted link carried is dropped. Refused while
- * the Broadcast is off; an id that is no video id changes nothing (the caller says why).
+ * the Broadcast is off; an id that is no video id changes nothing (the caller says why). YouTube's verdict of the video
+ * (`embeddable`, asked by the caller) is stored with it - OnlineStageSettings::youtubeStream() keeps a known one when the
+ * same link comes again without one.
  */
 #[AsMessageHandler]
 readonly final class ChangeBroadcastYoutubeLinkHandler
@@ -45,6 +47,6 @@ readonly final class ChangeBroadcastYoutubeLinkHandler
             return;
         }
 
-        $settings->youtubeStream($video?->watchUrl(), $this->playerRepository->get($message->playerId), $this->clock->now());
+        $settings->youtubeStream($video?->watchUrl(), $video === null ? null : $message->embeddable, $this->playerRepository->get($message->playerId), $this->clock->now());
     }
 }

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\YoutubeOembedHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,7 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * "Watch the broadcast" (venue-parts.md §3 "As built: B"): the organiser's YouTube stream beside our live results - a
  * still picture and a Play button until a tap (no YouTube player or script in the page), only while the Broadcast is on
- * with a link; the director's YouTube card; the old studio address leading to it when spectators are not allowed.
+ * with a link; the director's YouTube card and its oEmbed check (a stream with embedding off is kept and linked out to,
+ * an unknown video refused); the old studio address leading to it when spectators are not allowed.
  */
 final class OnlineBroadcastWatchTest extends WebTestCase
 {
@@ -25,10 +27,14 @@ final class OnlineBroadcastWatchTest extends WebTestCase
 
     private const string HOST = PlayerFixture::PLAYER_ADMIN;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+    // Made-up videos for the oEmbed answers YouTube gives (YoutubeEmbedCheck)
+    private const string NO_EMBED = 'NoEmbed0001';
+    private const string PRIVATE = 'Private0001';
 
     protected function setUp(): void
     {
         self::resetLiveVideoDoubles();
+        YoutubeOembedHttpMock::reset();
     }
 
     protected function tearDown(): void
@@ -56,7 +62,7 @@ final class OnlineBroadcastWatchTest extends WebTestCase
 
         // Performance first: YouTube's still and a Play button - no player, no YouTube script before a tap
         self::assertSame('https://i.ytimg.com/vi/' . BroadcastWatchScene::VIDEO . '/hqdefault.jpg', $crawler->filter('.broadcast-watch-still')->attr('src'));
-        self::assertCount(1, $crawler->filter('button.broadcast-watch-facade[data-action="online-broadcast-watch#play"]'));
+        self::assertCount(1, $crawler->filter('button.broadcast-watch-facade[data-action="online-broadcast-watch#play"]:not([hidden])'));
         self::assertCount(0, $crawler->filter('iframe'));
         self::assertStringNotContainsString('youtube.com/iframe_api', $html);
         self::assertStringNotContainsString('<script src="https://www.youtube', $html);
@@ -74,8 +80,10 @@ final class OnlineBroadcastWatchTest extends WebTestCase
         $browser->request('GET', BroadcastWatchScene::STATE);
         self::assertResponseIsSuccessful();
         $state = $this->json($browser);
-        self::assertSame(['video', 'round', 'results', 'serverNowMs'], array_keys($state));
+        self::assertSame(['video', 'embeddable', 'round', 'results', 'serverNowMs'], array_keys($state));
         self::assertSame(BroadcastWatchScene::VIDEO, $state['video']);
+        self::assertTrue($state['embeddable']);
+        self::assertCount(0, $crawler->filter('a.broadcast-watch-out:not([hidden])'));
         self::assertIsArray($state['round']);
         self::assertSame(['name', 'clock'], array_keys($state['round']));
         self::assertIsArray($state['results']);
@@ -179,14 +187,17 @@ final class OnlineBroadcastWatchTest extends WebTestCase
         $this->postLink($browser, 'youtu.be/' . BroadcastWatchScene::VIDEO . '?si=shared');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
-        self::assertSame(['youtube' => ['url' => BroadcastWatchScene::LINK, 'watchUrl' => 'http://localhost' . BroadcastWatchScene::PAGE]], $this->withoutHost($this->json($browser)));
+        self::assertSame(['youtube' => ['url' => BroadcastWatchScene::LINK, 'watchUrl' => 'http://localhost' . BroadcastWatchScene::PAGE, 'embeddable' => true], 'check' => 'embeddable'], $this->withoutHost($this->json($browser)));
+        // Only the plain watch link went to YouTube - never the pasted `si` token
+        self::assertSame(['https://www.youtube.com/oembed?url=https://www.youtube.com/watch%3Fv%3D' . BroadcastWatchScene::VIDEO . '&format=json'], array_column(YoutubeOembedHttpMock::requests(), 'url'));
         $browser->request('GET', BroadcastWatchScene::PAGE);
         self::assertResponseIsSuccessful();
 
         // Removed: the page goes at once
         $this->postLink($browser, '');
         self::assertResponseIsSuccessful();
-        self::assertSame(['youtube' => ['url' => null, 'watchUrl' => null]], $this->json($browser));
+        self::assertSame(['youtube' => ['url' => null, 'watchUrl' => null, 'embeddable' => null], 'check' => null], $this->json($browser));
+        self::assertCount(1, YoutubeOembedHttpMock::requests(), 'Removing asks YouTube nothing');
         $browser->request('GET', BroadcastWatchScene::PAGE);
         self::assertResponseStatusCodeSame(404);
 
@@ -195,6 +206,112 @@ final class OnlineBroadcastWatchTest extends WebTestCase
         $this->postLink($browser, BroadcastWatchScene::LINK);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('broadcast_off', $this->json($browser)['error'] ?? null);
+    }
+
+    public function testAStreamWithEmbeddingOffIsKeptAndTheWatchPageLinksOutToYoutube(): void
+    {
+        $browser = self::createClient();
+        BroadcastWatchScene::open($browser->getContainer(), self::HOST, link: null);
+        TestingLogin::asPlayer($browser, self::HOST);
+        YoutubeOembedHttpMock::answerWith(self::NO_EMBED, 401);
+
+        $this->postLink($browser, 'https://www.youtube.com/live/' . self::NO_EMBED);
+        self::assertResponseIsSuccessful();
+        $answer = $this->withoutHost($this->json($browser));
+        self::assertSame('embedding_off', $answer['check'] ?? null);
+        self::assertSame(['url' => 'https://www.youtube.com/watch?v=' . self::NO_EMBED, 'watchUrl' => 'http://localhost' . BroadcastWatchScene::PAGE, 'embeddable' => false], $answer['youtube'] ?? null);
+
+        // The director's card has the steps (shown by the script while `embeddable` is false)
+        $crawler = $browser->request('GET', '/en/online-competitions/' . BroadcastWatchScene::COMPETITION . '/broadcast');
+        self::assertResponseIsSuccessful();
+        $steps = $crawler->filter('[data-online-broadcast-target="youtubeEmbeddingOff"]');
+        self::assertCount(1, $steps);
+        self::assertNotNull($steps->attr('hidden'));
+        self::assertStringContainsString('Allow embedding', $steps->text());
+        self::assertCount(1, $steps->filter('button[data-action="online-broadcast#recheckYoutube"]'));
+
+        // The watch page: the still links out to YouTube, no Play button, no player - for anybody
+        $browser->getCookieJar()->clear();
+        $crawler = $browser->request('GET', BroadcastWatchScene::PAGE);
+        self::assertResponseIsSuccessful();
+        $out = $crawler->filter('a.broadcast-watch-out[data-online-broadcast-watch-target="out"]');
+        self::assertCount(1, $out);
+        self::assertNull($out->attr('hidden'));
+        self::assertSame('https://www.youtube.com/watch?v=' . self::NO_EMBED, $out->attr('href'));
+        self::assertSame('_blank', $out->attr('target'));
+        self::assertSame('noopener noreferrer', $out->attr('rel'));
+        self::assertSame('Watch on YouTube', trim($out->filter('.broadcast-watch-out-pill')->text()));
+        self::assertNotNull($crawler->filter('button.broadcast-watch-facade')->attr('hidden'));
+        self::assertSame('false', $crawler->filter('[data-controller="online-broadcast-watch"]')->attr('data-online-broadcast-watch-embeddable-value'));
+        self::assertCount(0, $crawler->filter('iframe'));
+        $browser->request('GET', BroadcastWatchScene::STATE);
+        self::assertFalse($this->json($browser)['embeddable'] ?? null);
+
+        // YouTube unreachable when the same link is saved again: the verdict it had stays
+        TestingLogin::asPlayer($browser, self::HOST);
+        YoutubeOembedHttpMock::answerWith(self::NO_EMBED, YoutubeOembedHttpMock::DOWN);
+        $this->postLink($browser, 'https://www.youtube.com/watch?v=' . self::NO_EMBED);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        self::assertSame('unchecked', $answer['check'] ?? null);
+        self::assertIsArray($answer['youtube'] ?? null);
+        self::assertFalse($answer['youtube']['embeddable']);
+
+        // "Allow embedding" turned on, "Check again" = the same link saved again: the page plays it once more
+        YoutubeOembedHttpMock::answerWith(self::NO_EMBED, 200);
+        $this->postLink($browser, 'https://www.youtube.com/watch?v=' . self::NO_EMBED);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        self::assertSame('embeddable', $answer['check'] ?? null);
+        self::assertIsArray($answer['youtube'] ?? null);
+        self::assertTrue($answer['youtube']['embeddable']);
+        $crawler = $browser->request('GET', BroadcastWatchScene::PAGE);
+        self::assertNull($crawler->filter('button.broadcast-watch-facade')->attr('hidden'));
+        self::assertNotNull($crawler->filter('a.broadcast-watch-out')->attr('hidden'));
+        $browser->request('GET', BroadcastWatchScene::STATE);
+        self::assertTrue($this->json($browser)['embeddable'] ?? null);
+    }
+
+    public function testAPrivateOrUnreachableVideoIsKeptWithoutAVerdictAnUnknownOneIsRefused(): void
+    {
+        $browser = self::createClient();
+        BroadcastWatchScene::open($browser->getContainer(), self::HOST, link: null);
+        TestingLogin::asPlayer($browser, self::HOST);
+
+        // No such video (YouTube answers 400 or 404 for unknown ids): refused with the reason, nothing kept
+        foreach (['Unknown0400' => 400, 'Unknown0404' => 404] as $video => $status) {
+            YoutubeOembedHttpMock::answerWith($video, $status);
+            $this->postLink($browser, 'https://youtu.be/' . $video);
+            self::assertResponseStatusCodeSame(422);
+            $answer = $this->json($browser);
+            self::assertSame('youtube_not_found', $answer['error'] ?? null);
+            self::assertSame('YouTube does not know this video. Check the link - copy it from the stream\'s page on YouTube.', $answer['message'] ?? null);
+        }
+
+        $browser->request('GET', BroadcastWatchScene::PAGE);
+        self::assertResponseStatusCodeSame(404);
+
+        // Private (a stream may stay private until the show): kept, said once, the page keeps its player
+        YoutubeOembedHttpMock::answerWith(self::PRIVATE, 403);
+        $this->postLink($browser, 'https://youtu.be/' . self::PRIVATE);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        self::assertSame('private', $answer['check'] ?? null);
+        self::assertIsArray($answer['youtube'] ?? null);
+        self::assertNull($answer['youtube']['embeddable']);
+        $crawler = $browser->request('GET', BroadcastWatchScene::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertNull($crawler->filter('button.broadcast-watch-facade')->attr('hidden'));
+
+        // YouTube unreachable for a new link: kept without a verdict, never a refusal
+        YoutubeOembedHttpMock::answerWith(BroadcastWatchScene::VIDEO, YoutubeOembedHttpMock::DOWN);
+        $this->postLink($browser, BroadcastWatchScene::LINK);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        self::assertSame('unchecked', $answer['check'] ?? null);
+        self::assertIsArray($answer['youtube'] ?? null);
+        self::assertSame(BroadcastWatchScene::LINK, $answer['youtube']['url']);
+        self::assertNull($answer['youtube']['embeddable']);
     }
 
     private function postLink(KernelBrowser $browser, string $url): void

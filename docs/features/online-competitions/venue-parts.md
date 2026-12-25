@@ -2119,8 +2119,30 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 - **The director's YouTube card** (aside, after "Program for OBS"): `online_broadcast_youtube` POST `{url}` (`""` =
   remove) → `ChangeBroadcastYoutubeLink` (StageLock; 409 `broadcast_off`; 422 `not_youtube`) - any YouTube shape
   (watch, youtu.be, live, embed, shorts) is kept as one plain watch link (`OnlineStageSettings::youtubeStream()`, the
-  link stays when Broadcast goes off); the answer and the director state's `youtube {url, watchUrl}`. The card says to
-  allow embedding in the stream's YouTube settings (`online_broadcast.youtube.embedding`) - a real check is a TODO.
+  link stays when Broadcast goes off); the answer and the director state's `youtube {url, watchUrl, embeddable}`. The card says to
+  allow embedding in the stream's YouTube settings (`online_broadcast.youtube.embedding`).
+- **The link checked with YouTube's oEmbed (2026-12-26)**: before dispatching, `OnlineBroadcastYoutubeController` asks
+  `YoutubeOembed` (`GET https://www.youtube.com/oembed?url=<plain watch link>&format=json`, own client
+  `youtube_oembed.http_client`, no redirects, 3 s timeout + max duration; only the watch link built from the id leaves
+  us, only the status is read) - in the controller, so no StageLock or transaction waits for YouTube; the verdict rides
+  on `ChangeBroadcastYoutubeLink::$embeddable` into `online_stage_settings.youtube_embeddable` (nullable). What YouTube
+  really answered on 2026-12-25 (`YoutubeEmbedCheck`): **200** a playable video (one scheduled, not yet started public
+  stream too) → `true`; **401** "Unauthorized" = "Allow embedding" off → kept, `false`, the answer's `check:
+  embedding_off`; **403** "Forbidden" = a private video → kept without a verdict, `check: private` (a stream may stay
+  private until the show); **400** "Bad Request" or **404** "Not Found" = unknown ids (both seen) → 422
+  `youtube_not_found`, nothing kept; anything else (timeout, 429, 5xx) → kept without a verdict, `check: unchecked`,
+  logged at info, never a refusal. The same link saved again without a verdict keeps the stored one
+  (`OnlineStageSettings::youtubeStream()`): YouTube unreachable says nothing new, and a link out always works. The card
+  while `embeddable` is false: a waiting notice with the steps (YouTube Studio → Content → the Live tab → Details →
+  "Show more" → tick "Allow embedding" → Save) and "Check again" (= the same link posted again); the status line says
+  the page links out; private / unchecked are said by that save's status line only. **"Watch the broadcast" with
+  `embeddable` false** (`BroadcastWatchDay::$embeddable`, state `embeddable`, shared answer keyed with it, prefix
+  `v2`): the still stays, the Play button is hidden and a link out over it ("Watch on YouTube", `target=_blank`,
+  `rel=noopener noreferrer`, `youtube.com/watch?v=<id>`) - the player is never built; a page not playing follows a
+  change of `embeddable` in the state at once. Tests: `YoutubeOembedTest` (`MockHttpClient`), `OnlineBroadcastWatchTest`
+  (`YoutubeOembedHttpMock`: every video 200 unless a test says otherwise). Not measured: a live stream (not a video)
+  with embedding off, an unlisted video. The director page without live video now draws its aside too (the screen
+  share targets are absent there).
 - **The ways in**: the Stage's second tab "Broadcast" (only while the switch is on, `online_stage/page.html.twig`);
   `online_studio` → 302 to `online_broadcast` while it is on, else `online_stage`; the old `online_watch` → the stage
   watch while spectators are allowed (`?obs=1` kept), else "Watch the broadcast" when it exists (never for `?obs=1`),

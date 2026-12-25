@@ -79,127 +79,80 @@
             No {{ active_tab }}{% if origin.value != 'all' %} {{ origin.value }}{% endif %} vouchers.
         </div>
     {% else %}
-        <div class="card shadow">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr class="d-none d-md-table-row">
-                            <th>Code</th>
-                            <th>Type</th>
-                            <th>Origin</th>
-                            <th>Value</th>
-                            <th>Usage</th>
-                            <th>Valid Until</th>
-                            <th>Status</th>
-                            {% if active_tab == 'used' %}
-                                <th>Used By</th>
-                                <th>Used At</th>
-                            {% endif %}
-                            <th>Note</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for voucher in vouchers %}
-                            <tr>
-                                <td>
-                                    <code class="fs-6">{{ voucher.maskedCode }}</code>
-                                    <div class="d-md-none mt-1">
-                                        <small class="text-muted">
-                                            {% if voucher.voucherType.value == 'percentage_discount' %}
-                                                {{ voucher.percentageDiscount }}% off
-                                            {% elseif voucher.voucherType.value == 'lifetime' %}
-                                                Lifetime membership
-                                            {% else %}
-                                                {{ voucher.monthsValue }} month{% if voucher.monthsValue > 1 %}s{% endif %}
-                                            {% endif %}
-                                            &bull; Valid until {{ voucher.validUntil|date('d.m.Y') }}
-                                        </small>
-                                        <div>{{ _self.origin(voucher) }}</div>
-                                    </div>
-                                    {% if active_tab == 'used' and voucher.voucherType.singleUse %}
-                                        <div class="d-md-none">
-                                            <small class="text-muted">
-                                                Used {{ voucher.usedAt|ago }}
-                                                {% if voucher.usedByName %}
-                                                    by <a href="{{ path('player_profile', {playerId: voucher.usedById}) }}">{{ voucher.usedByName }}</a>
-                                                {% endif %}
-                                            </small>
-                                        </div>
-                                    {% endif %}
-                                    {% if voucher.internalNote %}
-                                        <div class="d-md-none">
-                                            <small class="text-muted">{{ voucher.internalNote }}</small>
-                                        </div>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if voucher.voucherType.value == 'percentage_discount' %}
-                                        <span class="badge bg-info">Discount</span>
-                                    {% elseif voucher.voucherType.value == 'lifetime' %}
-                                        <span class="badge bg-warning text-dark">Lifetime</span>
-                                    {% else %}
-                                        <span class="badge bg-primary">Free Months</span>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ _self.origin(voucher) }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ voucher.value }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ voucher.usageDisplay }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ voucher.validUntil|date('d.m.Y') }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if voucher.isUsed %}
-                                        <span class="badge bg-secondary">Used</span>
-                                    {% elseif voucher.isRevoked %}
-                                        <span class="badge bg-danger">Revoked</span>
-                                        <br><small class="text-muted">{{ voucher.revokedAt|date('d.m.Y') }}</small>
-                                    {% elseif voucher.isExpired(now) %}
-                                        <span class="badge bg-danger">Expired</span>
-                                    {% else %}
-                                        <span class="badge bg-success">Available</span>
-                                    {% endif %}
-                                </td>
-                                {% if active_tab == 'used' %}
-                                    <td class="d-none d-md-table-cell">
-                                        {% if voucher.voucherType.singleUse %}
-                                            {% if voucher.usedByName %}
-                                                <a href="{{ path('player_profile', {playerId: voucher.usedById}) }}">
-                                                    {{ voucher.usedByName }}
-                                                </a>
-                                            {% else %}
-                                                <span class="text-muted">Unknown</span>
-                                            {% endif %}
-                                        {% else %}
-                                            <span class="text-muted">Multiple users</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="d-none d-md-table-cell">
-                                        {% if voucher.usedAt %}
-                                            {{ voucher.usedAt|ago }}
-                                            {% if voucher.freePeriodStartsAt and voucher.freePeriodEndsAt %}
-                                                <br><small class="text-muted">Free {{ voucher.freePeriodStartsAt|date('d.m.Y') }} – {{ voucher.freePeriodEndsAt|date('d.m.Y') }}</small>
-                                            {% endif %}
-                                        {% else %}
-                                            <span class="text-muted">-</span>
-                                        {% endif %}
-                                    </td>
-                                {% endif %}
-                                <td class="d-none d-md-table-cell">
-                                    {% if voucher.internalNote %}
-                                        <small class="text-muted">{{ voucher.internalNote }}</small>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for voucher in vouchers %}
+            {% set code %}<code class="fs-6">{{ voucher.maskedCode }}</code>{% endset %}
+            {% set type %}
+                {% if voucher.voucherType.value == 'percentage_discount' %}
+                    <span class="badge bg-info">Discount</span>
+                {% elseif voucher.voucherType.value == 'lifetime' %}
+                    <span class="badge bg-warning text-dark">Lifetime</span>
+                {% else %}
+                    <span class="badge bg-primary">Free Months</span>
+                {% endif %}
+            {% endset %}
+            {% set status %}
+                {% if voucher.isUsed %}
+                    <span class="badge bg-secondary">Used</span>
+                {% elseif voucher.isRevoked %}
+                    <span class="badge bg-danger">Revoked</span>
+                    <small class="d-xl-block text-muted">{{ voucher.revokedAt|date('d.m.Y') }}</small>
+                {% elseif voucher.isExpired(now) %}
+                    <span class="badge bg-danger">Expired</span>
+                {% else %}
+                    <span class="badge bg-success">Available</span>
+                {% endif %}
+            {% endset %}
+            {% set used_by %}
+                {% if active_tab == 'used' %}
+                    {% if not voucher.voucherType.singleUse %}
+                        <span class="text-muted">Multiple users</span>
+                    {% elseif voucher.usedByName %}
+                        <a href="{{ path('player_profile', {playerId: voucher.usedById}) }}">{{ voucher.usedByName }}</a>
+                    {% else %}
+                        <span class="text-muted">Unknown</span>
+                    {% endif %}
+                {% endif %}
+            {% endset %}
+            {% set used_at %}
+                {% if active_tab == 'used' and voucher.usedAt %}
+                    {{ voucher.usedAt|ago }}
+                    {% if voucher.freePeriodStartsAt and voucher.freePeriodEndsAt %}
+                        <small class="d-xl-block text-muted">Free {{ voucher.freePeriodStartsAt|date('d.m.Y') }} – {{ voucher.freePeriodEndsAt|date('d.m.Y') }}</small>
+                    {% endif %}
+                {% endif %}
+            {% endset %}
+            {% set rows = rows|merge([{
+                code: code,
+                type: type,
+                origin: _self.origin(voucher),
+                value: voucher.value,
+                usage: voucher.usageDisplay,
+                until: voucher.validUntil|date('d.m.Y'),
+                status: status,
+                used_by: used_by,
+                used_at: used_at,
+                note: voucher.internalNote,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'code', name: 'Code', place: 'what', bare: true},
+                {key: 'type', name: 'Type', bare: true},
+                {key: 'origin', name: 'Origin', place: 'more', bare: true},
+                {key: 'value', name: 'Value'},
+                {key: 'usage', name: 'Usage', place: 'more'},
+                {key: 'until', name: 'Valid Until', place: 'more'},
+                {key: 'status', name: 'Status', place: 'when', bare: true},
+                ...(active_tab == 'used' ? [
+                    {key: 'used_by', name: 'Used By'},
+                    {key: 'used_at', name: 'Used At', place: 'more', empty: '-'},
+                ] : []),
+                {key: 'note', name: 'Note'},
+            ],
+            rows: rows,
+            table_from: 'xl',
+            table_class: 'fs-sm',
+        }, with_context = false) }}    {% endif %}
 {% endblock %}

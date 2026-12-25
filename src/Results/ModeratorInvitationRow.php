@@ -15,6 +15,9 @@ readonly final class ModeratorInvitationRow
         public null|string $playerName,
         public string $playerCode,
         public null|CountryCode $playerCountry,
+        public null|string $playerAvatar,
+        /** A private profile: named on the admins' page, but without a face or a flag */
+        public bool $isPrivate,
         public null|string $invitedByName,
         public DateTimeImmutable $invitedAt,
         /** 'pending' | 'declined' | 'withdrawn' */
@@ -30,6 +33,8 @@ readonly final class ModeratorInvitationRow
      *     player_name: null|string,
      *     player_code: string,
      *     player_country: null|string,
+     *     player_avatar: null|string,
+     *     player_private: bool,
      *     invited_by_name: null|string,
      *     invited_at: string,
      *     answered_at: null|string,
@@ -46,6 +51,8 @@ readonly final class ModeratorInvitationRow
             playerName: $row['player_name'],
             playerCode: $row['player_code'],
             playerCountry: CountryCode::fromCode($row['player_country']),
+            playerAvatar: $row['player_avatar'],
+            isPrivate: $row['player_private'],
             invitedByName: $row['invited_by_name'],
             invitedAt: new DateTimeImmutable($row['invited_at']),
             status: match (true) {

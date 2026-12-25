@@ -49,49 +49,54 @@
     {% if batches is empty %}
         <p class="text-muted">Nothing was added yet.</p>
     {% else %}
-        <div class="table-responsive mb-4">
-            <table class="table table-sm align-middle" data-testid="import-batches">
-                <thead>
-                    <tr>
-                        <th>Started (UTC)</th>
-                        <th>Player</th>
-                        <th>File</th>
-                        <th>State</th>
-                        <th class="text-end">Rows</th>
-                        <th class="text-end">Added</th>
-                        <th class="text-end">Already theirs</th>
-                        <th class="text-end">Refused</th>
-                        <th class="text-end">Failed</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for batch in batches %}
-                        <tr>
-                            <td class="text-nowrap">{{ batch.started_at|date('d.m.Y H:i') }}</td>
-                            <td><a href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a></td>
-                            <td>{{ batch.file_name }} <small class="text-muted">{{ batch.file_kind }}</small></td>
-                            <td>
-                                {% if batch.undone_at is not null %}
-                                    <span class="badge bg-secondary">undone</span>
-                                {% elseif batch.state == 'running' %}
-                                    <span class="badge bg-warning text-dark">running · {{ batch.rows_queued }} left</span>
-                                {% else %}
-                                    <span class="badge bg-success">finished</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">{{ batch.rows_requested }}</td>
-                            <td class="text-end">{{ batch.rows_added }} <small class="text-muted">({{ batch.results_added }} results)</small></td>
-                            <td class="text-end">{{ batch.rows_already_yours }}</td>
-                            <td class="text-end">{{ batch.rows_refused }}</td>
-                            <td class="text-end {{ batch.rows_failed > 0 ? 'text-danger fw-bold' : '' }}">{{ batch.rows_failed }}</td>
-                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ path('admin_import_batch', {batchId: batch.id}) }}">Open</a></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for batch in batches %}
+            {% set player %}<a href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a>{% endset %}
+            {% set file %}<span class="text-break">{{ batch.file_name }}</span> <small class="text-muted">{{ batch.file_kind }}</small>{% endset %}
+            {% set state %}
+                {% if batch.undone_at is not null %}
+                    <span class="badge bg-secondary">undone</span>
+                {% elseif batch.state == 'running' %}
+                    <span class="badge bg-warning text-dark">running · {{ batch.rows_queued }} left</span>
+                {% else %}
+                    <span class="badge bg-success">finished</span>
+                {% endif %}
+            {% endset %}
+            {% set added %}{{ batch.rows_added }} <small class="text-muted">({{ batch.results_added }} results)</small>{% endset %}
+            {% set failed %}<span{% if batch.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ batch.rows_failed }}</span>{% endset %}
+            {% set open %}<a class="btn btn-sm btn-hit btn-outline-primary" href="{{ path('admin_import_batch', {batchId: batch.id}) }}">Open</a>{% endset %}
+            {% set rows = rows|merge([{
+                at: batch.started_at|date('d.m.Y H:i'),
+                player: player,
+                file: file,
+                state: state,
+                rows: batch.rows_requested,
+                added: added,
+                theirs: batch.rows_already_yours,
+                refused: batch.rows_refused,
+                failed: failed,
+                open: open,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'at', name: 'Started (UTC)', place: 'when', bare: true},
+                {key: 'player', name: 'Player', place: 'what', bare: true},
+                {key: 'file', name: 'File', bare: true},
+                {key: 'state', name: 'State', place: 'more', bare: true},
+                {key: 'rows', name: 'Rows', numbers: true},
+                {key: 'added', name: 'Added', place: 'more', numbers: true},
+                {key: 'theirs', name: 'Already theirs', place: 'more', numbers: true},
+                {key: 'refused', name: 'Refused', place: 'more', numbers: true},
+                {key: 'failed', name: 'Failed', place: 'more', numbers: true},
+                {key: 'open', name: 'Open', place: 'action'},
+            ],
+            rows: rows,
+            table_from: 'xl',
+            table_class: 'fs-sm',
+            testid: 'import-batches',
+        }, with_context = false) }}    {% endif %}
 
     <h2 class="h5">Latest undos</h2>
     {% if undos is empty %}
@@ -104,35 +109,37 @@
     {% if imports is empty %}
         <p class="text-muted">No imports yet.</p>
     {% else %}
-        <div class="table-responsive mb-4">
-            <table class="table table-sm align-middle" data-testid="imports">
-                <thead>
-                    <tr>
-                        <th>Last activity (UTC)</th>
-                        <th>Player</th>
-                        <th>File</th>
-                        <th>Status</th>
-                        <th class="text-end">Rows read</th>
-                        <th class="text-end">Added</th>
-                        <th class="text-end">Queued</th>
-                        <th class="text-end">Failed</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for import in imports %}
-                        <tr>
-                            <td class="text-nowrap">{{ import.last_activity_at|date('d.m.Y H:i') }}</td>
-                            <td><a href="{{ path('player_profile', {playerId: import.player_id}) }}">{{ import.player_name }}</a></td>
-                            <td>{{ import.file_name }} <small class="text-muted">{{ import.file_kind ?? import.source }}</small></td>
-                            <td>{{ import.status }}</td>
-                            <td class="text-end">{{ import.rows_read }}</td>
-                            <td class="text-end">{{ import.rows_added }}</td>
-                            <td class="text-end">{{ import.rows_queued }}</td>
-                            <td class="text-end {{ import.rows_failed > 0 ? 'text-danger fw-bold' : '' }}">{{ import.rows_failed }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for import in imports %}
+            {% set player %}<a href="{{ path('player_profile', {playerId: import.player_id}) }}">{{ import.player_name }}</a>{% endset %}
+            {% set file %}<span class="text-break">{{ import.file_name }}</span> <small class="text-muted">{{ import.file_kind ?? import.source }}</small>{% endset %}
+            {% set failed %}<span{% if import.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ import.rows_failed }}</span>{% endset %}
+            {% set rows = rows|merge([{
+                at: import.last_activity_at|date('d.m.Y H:i'),
+                player: player,
+                file: file,
+                status: import.status,
+                read: import.rows_read,
+                added: import.rows_added,
+                queued: import.rows_queued,
+                failed: failed,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'at', name: 'Last activity (UTC)', place: 'when', bare: true},
+                {key: 'player', name: 'Player', place: 'what', bare: true},
+                {key: 'file', name: 'File', bare: true},
+                {key: 'status', name: 'Status', place: 'more', bare: true},
+                {key: 'read', name: 'Rows read', numbers: true},
+                {key: 'added', name: 'Added', place: 'more', numbers: true},
+                {key: 'queued', name: 'Queued', place: 'more', numbers: true},
+                {key: 'failed', name: 'Failed', place: 'more', numbers: true},
+            ],
+            rows: rows,
+            table_from: 'xl',
+            table_class: 'fs-sm',
+            testid: 'imports',
+        }, with_context = false) }}    {% endif %}
 {% endblock %}

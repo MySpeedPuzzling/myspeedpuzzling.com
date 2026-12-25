@@ -49,86 +49,46 @@
             Nobody has joined the referral program yet.
         </div>
     {% else %}
-        <div class="card shadow">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead>
-                        <tr class="d-none d-md-table-row">
-                            <th>Player</th>
-                            <th>Referrals</th>
-                            <th>Unpaid</th>
-                            <th>Paid out</th>
-                            <th>Joined</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for affiliate in affiliates %}
-                            <tr>
-                                <td>
-                                    <a href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}">
-                                        {{ affiliate.player_name ?? 'Unknown' }}
-                                    </a>
-                                    <span class="text-muted ms-1">#{{ affiliate.code|upper }}</span>
-                                    {% if affiliate.referral_program_suspended %}
-                                        <span class="badge bg-danger ms-1">Suspended</span>
-                                    {% endif %}
-                                    <div class="d-md-none mt-1">
-                                        <small class="text-muted">
-                                            {{ affiliate.referral_count }} referrals
-                                            {% if affiliate.unpaid_total_cents > 0 %}
-                                                &bull;
-                                                <span class="text-warning fw-bold">
-                                                    {% for payout in affiliate.payouts %}{% if payout.unpaid_cents > 0 %}{{ _self.money(payout.unpaid_cents, payout.currency) }} {% endif %}{% endfor %}
-                                                    unpaid
-                                                </span>
-                                            {% endif %}
-                                        </small>
-                                    </div>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ affiliate.referral_count }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if affiliate.unpaid_total_cents > 0 %}
-                                        {% for payout in affiliate.payouts %}
-                                            {% if payout.unpaid_cents > 0 %}
-                                                <div class="text-warning fw-bold">{{ _self.money(payout.unpaid_cents, payout.currency) }}</div>
-                                            {% endif %}
-                                        {% endfor %}
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% set has_paid = false %}
-                                    {% for payout in affiliate.payouts %}
-                                        {% if payout.paid_cents > 0 %}
-                                            {% set has_paid = true %}
-                                            <div>{{ _self.money(payout.paid_cents, payout.currency) }}</div>
-                                        {% endif %}
-                                    {% endfor %}
-                                    {% if not has_paid %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if affiliate.referral_program_joined_at is not null %}
-                                        {{ affiliate.referral_program_joined_at|date('j. n. Y') }}
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}" class="btn btn-sm btn-outline-primary">
-                                        Detail
-                                    </a>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for affiliate in affiliates %}
+            {% set player %}
+                <a href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}">{{ affiliate.player_name ?? 'Unknown' }}</a>
+                <span class="text-muted ms-1">#{{ affiliate.code|upper }}</span>
+                {% if affiliate.referral_program_suspended %}<span class="badge bg-danger ms-1">Suspended</span>{% endif %}
+            {% endset %}
+            {% set unpaid %}
+                {% if affiliate.unpaid_total_cents > 0 %}
+                    {% for payout in affiliate.payouts|filter(payout => payout.unpaid_cents > 0) %}
+                        <span class="d-lg-block text-warning-ink fw-bold">{{ _self.money(payout.unpaid_cents, payout.currency) }}</span>
+                    {% endfor %}
+                {% endif %}
+            {% endset %}
+            {% set paid %}
+                {% for payout in affiliate.payouts|filter(payout => payout.paid_cents > 0) %}
+                    <span class="d-lg-block">{{ _self.money(payout.paid_cents, payout.currency) }}</span>
+                {% endfor %}
+            {% endset %}
+            {% set detail %}<a href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}" class="btn btn-sm btn-hit btn-outline-primary">Detail</a>{% endset %}
+            {% set rows = rows|merge([{
+                player: player,
+                referrals: affiliate.referral_count,
+                unpaid: unpaid,
+                paid: paid,
+                joined: affiliate.referral_program_joined_at is not null ? affiliate.referral_program_joined_at|date('j. n. Y') : '',
+                detail: detail,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'player', name: 'Player', place: 'what', bare: true},
+                {key: 'referrals', name: 'Referrals'},
+                {key: 'unpaid', name: 'Unpaid', place: 'more', empty: '—'},
+                {key: 'paid', name: 'Paid out', place: 'more', empty: '—'},
+                {key: 'joined', name: 'Joined', place: 'when', empty: '—'},
+                {key: 'detail', name: 'Detail', place: 'action'},
+            ],
+            rows: rows,
+            table_from: 'lg',
+        }, with_context = false) }}    {% endif %}
 {% endblock %}

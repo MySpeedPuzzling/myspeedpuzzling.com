@@ -31,77 +31,50 @@
             No {{ active_tab }} reports.
         </div>
     {% else %}
-        <div class="card shadow">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr class="d-none d-md-table-row">
-                            <th>Reporter</th>
-                            <th>Reported User</th>
-                            <th>Reason</th>
-                            <th>Status</th>
-                            <th>Reported</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for report in reports %}
-                            <tr>
-                                <td>
-                                    {% if report.reporterCode is not null %}
-                                        <div>{{ player_display_name(report.reporterName, report.reporterCode) }}</div>
-                                        {% if report.reporterName|default('')|trim is not empty %}<small class="text-muted">#{{ report.reporterCode }}</small>{% endif %}
-                                    {% else %}
-                                        <div class="text-muted">Deleted account</div>
-                                    {% endif %}
-                                    <div class="d-md-none mt-1">
-                                        <small class="text-muted">
-                                            {{ report.reportedAt|ago }}
-                                            &bull;
-                                            <span class="badge bg-{{ report.status.value == 'pending' ? 'warning text-dark' : (report.status.value == 'resolved' ? 'success' : (report.status.value == 'dismissed' ? 'secondary' : 'info')) }}">
-                                                {{ report.status.value|capitalize }}
-                                            </span>
-                                        </small>
-                                    </div>
-                                </td>
-                                <td>
-                                    {% if report.reportedPlayerId is not null %}
-                                        <div>{{ player_display_name(report.reportedPlayerName, report.reportedPlayerCode) }}</div>
-                                        {% if report.reportedPlayerName|default('')|trim is not empty %}<small class="text-muted">#{{ report.reportedPlayerCode }}</small>{% endif %}
-                                    {% else %}
-                                        {% if report.reportedPlayerName is not null %}<div>{{ report.reportedPlayerName }}</div>{% endif %}
-                                        <small class="text-muted">deleted account</small>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    <div class="text-truncate" style="max-width: 250px;">
-                                        {{ report.reason }}
-                                    </div>
-                                    {% if report.puzzleName %}
-                                        <small class="text-muted">Puzzle: {{ report.puzzleName }}</small>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    <span class="badge bg-{{ report.status.value == 'pending' ? 'warning text-dark' : (report.status.value == 'resolved' ? 'success' : (report.status.value == 'dismissed' ? 'secondary' : 'info')) }}">
-                                        {{ report.status.value|capitalize }}
-                                    </span>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ report.reportedAt|ago }}
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ path('admin_report_detail', {reportId: report.reportId}) }}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        View
-                                    </a>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for report in reports %}
+            {% set reporter %}
+                {% if report.reporterCode is not null %}
+                    {{ player_display_name(report.reporterName, report.reporterCode) }}
+                    {% if report.reporterName|default('')|trim is not empty %}<small class="d-lg-block text-muted">#{{ report.reporterCode }}</small>{% endif %}
+                {% else %}
+                    <span class="text-muted">Deleted account</span>
+                {% endif %}
+            {% endset %}
+            {% set reported %}
+                {% if report.reportedPlayerId is not null %}
+                    {{ player_display_name(report.reportedPlayerName, report.reportedPlayerCode) }}
+                    {% if report.reportedPlayerName|default('')|trim is not empty %}<small class="d-lg-block text-muted">#{{ report.reportedPlayerCode }}</small>{% endif %}
+                {% else %}
+                    {{ report.reportedPlayerName }}
+                    <small class="d-lg-block text-muted">deleted account</small>
+                {% endif %}
+            {% endset %}
+            {% set reason %}
+                {{ report.reason }}
+                {% if report.puzzleName %}<small class="d-block text-muted">Puzzle: {{ report.puzzleName }}</small>{% endif %}
+            {% endset %}
+            {% set status %}
+                <span class="badge bg-{{ report.status.value == 'pending' ? 'warning text-dark' : (report.status.value == 'resolved' ? 'success' : (report.status.value == 'dismissed' ? 'secondary' : 'info')) }}">
+                    {{- report.status.value|capitalize -}}
+                </span>
+            {% endset %}
+            {% set view %}<a href="{{ path('admin_report_detail', {reportId: report.reportId}) }}" class="btn btn-sm btn-hit btn-outline-primary">View</a>{% endset %}
+            {% set rows = rows|merge([{reporter: reporter, reported: reported, reason: reason, status: status, at: report.reportedAt|ago, view: view}]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'reporter', name: 'Reporter'},
+                {key: 'reported', name: 'Reported User', place: 'what'},
+                {key: 'reason', name: 'Reason'},
+                {key: 'status', name: 'Status', bare: true},
+                {key: 'at', name: 'Reported', place: 'when', bare: true},
+                {key: 'view', name: 'View', place: 'action'},
+            ],
+            rows: rows,
+            table_from: 'lg',
+        }, with_context = false) }}    {% endif %}
 
     {# "Report" on profiles, results and marketplace listings (docs/features/content-reports.md). Each new one is also
        e-mailed (ReportContentHandler); act with the player's moderation tools, then mark it resolved or dismissed. #}

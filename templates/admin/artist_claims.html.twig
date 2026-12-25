@@ -84,32 +84,24 @@
     {% if maintainers is empty %}
         <p class="text-muted">No artist page has a maintainer yet.</p>
     {% else %}
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">Artist</th>
-                        <th scope="col">Player</th>
-                        <th scope="col" class="d-none d-md-table-cell">Since</th>
-                        <th scope="col"><span class="visually-hidden">Remove</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in maintainers %}
-                        <tr data-testid="artist-maintainer-row">
-                            <td><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></td>
-                            <td><a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a></td>
-                            <td class="d-none d-md-table-cell small text-muted">{{ row.since|date('Y-m-d') }}</td>
-                            <td class="text-end">
-                                <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('artist-maintainer-' ~ row.artistId ~ '-' ~ row.playerId) }}">
-                                    <button type="submit" class="btn btn-xs btn-delete">Remove</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="small-table-card">
+            <ul class="happened-rows">
+                {% for row in maintainers %}
+                    <li class="d-flex align-items-center gap-2" data-testid="artist-maintainer-row">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="happened-head"><span class="happened-what"><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></span></div>
+                            <div class="happened-more">
+                                <a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a>
+                                · Since {{ row.since|date('Y-m-d') }}
+                            </div>
+                        </div>
+                        <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
+                            <input type="hidden" name="_token" value="{{ csrf_token('artist-maintainer-' ~ row.artistId ~ '-' ~ row.playerId) }}">
+                            <button type="submit" class="btn btn-sm btn-hit btn-delete">Remove</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
         </div>
     {% endif %}
 
@@ -117,17 +109,26 @@
     {% if decided is empty %}
         <p class="text-muted">None yet.</p>
     {% else %}
-        <ul class="list-unstyled small">
-            {% for claim in decided %}
-                <li class="py-1 border-bottom" data-testid="artist-claim-decided">
-                    <span class="badge {{ claim.status.value == 'approved' ? 'bg-success' : 'bg-secondary' }} me-1">{{ claim.status.value }}</span>
-                    {{ claim.isRequest ? 'New page' : 'Claim' }}:
-                    {% if claim.artistSlug is not null %}<a href="{{ path('artist_detail', {slug: claim.artistSlug}) }}">{{ claim.displayName }}</a>{% else %}{{ claim.displayName }}{% endif %}
-                    · <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
-                    · {{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }} by {{ claim.decidedByName ?? '-' }}
-                    {% if claim.decisionNote is not null %}<div class="text-muted">“{{ claim.decisionNote }}”</div>{% endif %}
-                </li>
-            {% endfor %}
-        </ul>
+        <div class="small-table-card">
+            <ul class="happened-rows">
+                {% for claim in decided %}
+                    <li data-testid="artist-claim-decided">
+                        <div class="happened-head">
+                            <span class="happened-what">
+                                <span class="badge {{ claim.status.value == 'approved' ? 'bg-success' : 'bg-secondary' }} me-1">{{ claim.status.value }}</span>
+                                {{ claim.isRequest ? 'New page' : 'Claim' }}:
+                                {% if claim.artistSlug is not null %}<a href="{{ path('artist_detail', {slug: claim.artistSlug}) }}">{{ claim.displayName }}</a>{% else %}{{ claim.displayName }}{% endif %}
+                            </span>
+                            <span class="happened-when">{{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }}</span>
+                        </div>
+                        <div class="happened-more">
+                            <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
+                            · by {{ claim.decidedByName ?? '-' }}
+                        </div>
+                        {% if claim.decisionNote is not null %}<div class="happened-more">“{{ claim.decisionNote }}”</div>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     {% endif %}
 {% endblock %}

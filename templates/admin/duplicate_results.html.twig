@@ -235,7 +235,7 @@
             </table>
         </div>
 
-        <div class="row g-4 g-lg-5">
+        <div class="row g-4 gy-lg-5">
             <div class="col-lg-6">
                 <h3 class="h5 mb-1">New twins per month</h3>
                 <p class="small mb-2">
@@ -425,7 +425,8 @@
         {% if cases is empty %}
             <p class="dr-empty">No cases here.</p>
         {% else %}
-            <table class="table table-sm fs-sm dr-stack dr-cases" data-testid="admin-duplicate-cases">
+            <div class="small-table-card mb-3">
+            <table class="small-table small-table-words fs-sm dr-stack dr-cases" data-testid="admin-duplicate-cases">
                 <caption class="visually-hidden">{{ tab.label }} cases</caption>
                 <thead>
                     <tr>
@@ -497,6 +498,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
 
             {{ helpers.pagination(page, pages, 'Cases pages', {tab: tab.value, tier: tier ? tier.value : null, kind: kind ? kind.value : null}, 'page', 'cases') }}
         {% endif %}
@@ -513,7 +515,8 @@
         {% if auto_removals is empty %}
             <p class="dr-empty">Nothing removed automatically yet.</p>
         {% else %}
-            <table class="table table-sm fs-sm dr-stack" data-testid="admin-auto-removals">
+            <div class="small-table-card">
+            <table class="small-table small-table-words fs-sm dr-stack" data-testid="admin-auto-removals">
                 <caption class="visually-hidden">Copies removed automatically</caption>
                 <thead>
                     <tr>
@@ -553,6 +556,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
         {% endif %}
     </section>
 {% endblock %}

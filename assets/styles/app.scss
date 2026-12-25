@@ -907,17 +907,6 @@ td.rank {
     }
 }
 
-.avatar-name {
-    display: inline-block;
-    width: 60px;
-    height: 60px;
-    text-align: center;
-    line-height: 60px;
-    background: $gray-300;
-    color: $gray-900;
-    font-size: 24px;
-}
-
 // Every scanner's camera (_barcode_scanner_viewfinder.html.twig): add form, panels, global search and multiscan are one
 // picture - the same 8:5 window on the stream (a 1080x1920 portrait stream cropped to its middle), so the same box
 // held at the same distance looks the same and reads the same everywhere (Jan, 2026-10-19: the windows differed and

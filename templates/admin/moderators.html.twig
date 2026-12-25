@@ -2,6 +2,18 @@
 
 {% block title %}{{ 'admin.moderators.title'|trans }}{% endblock %}
 
+{# Rows at every width: a form stands on the page once. A private player keeps the name and the code they have here - the face
+   is the hat, without a flag #}
+{% macro person(player) %}
+    {% set code %}<span class="player-line__code">#{{ player.playerCode|upper }}</span>{% endset %}
+    {{- include('_player_line.html.twig', {
+        player: player,
+        name: player.isPrivate ? player_display_name(player.playerName, player.playerCode) : null,
+        note: player.isPrivate ? code : '',
+        class: 'player-line--cell',
+    }, with_context = false) -}}
+{% endmacro %}
+
 {% block content %}
     <h1 class="h3 mb-2">{{ 'admin.moderators.title'|trans }}</h1>
     <p class="text-muted mb-4">{{ 'admin.moderators.intro'|trans }}</p>
@@ -24,98 +36,76 @@
 
     {% if invitations is not empty %}
         <h2 class="h5">{{ 'admin.moderators.invitations_title'|trans }}</h2>
-        <div class="table-responsive mb-4">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>{{ 'admin.moderators.column_player'|trans }}</th>
-                        <th>{{ 'admin.moderators.column_invited'|trans }}</th>
-                        <th>{{ 'admin.moderators.column_status'|trans }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for invitation in invitations %}
-                        <tr>
-                            <td>
-                                {% if invitation.playerCountry is not null %}
-                                    <span class="shadow-custom fi fi-{{ invitation.playerCountry.name }} me-1"></span>
-                                {% endif %}
-                                <a href="{{ path('player_profile', {playerId: invitation.playerId}) }}">{{ player_display_name(invitation.playerName, invitation.playerCode) }}</a>
-                                <small class="text-muted">#{{ invitation.playerCode }}</small>
-                            </td>
-                            <td>
-                                {{ invitation.invitedAt|date('d.m.Y') }}
-                                {% if invitation.invitedByName is not null %}<small class="text-muted">· {{ invitation.invitedByName }}</small>{% endif %}
-                            </td>
-                            <td>
-                                {% if invitation.isPending %}
-                                    <span class="badge bg-warning text-dark">{{ 'admin.moderators.status_pending'|trans }}</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">{{ ('admin.moderators.status_' ~ invitation.status)|trans }}</span>
-                                    {% if invitation.closedAt is not null %}<small class="text-muted">{{ invitation.closedAt|date('d.m.Y') }}</small>{% endif %}
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                {% if invitation.isPending %}
-                                    <form method="post" action="{{ path('admin_withdraw_moderator_invitation', {invitationId: invitation.invitationId}) }}" class="d-inline"
-                                          onsubmit="return confirm('{{ 'admin.moderators.withdraw_confirm'|trans|e('js') }}')">
-                                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\WithdrawModeratorInvitationController::CSRF_TOKEN_ID')) }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'admin.moderators.withdraw'|trans }}</button>
-                                    </form>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {% set rows = [] %}
+        {% for invitation in invitations %}
+            {% set invited %}{{ invitation.invitedAt|date('d.m.Y') }}{% if invitation.invitedByName is not null %} <small class="text-muted">· {{ invitation.invitedByName }}</small>{% endif %}{% endset %}
+            {% set status %}
+                {% if invitation.isPending %}
+                    <span class="badge bg-warning text-dark">{{ 'admin.moderators.status_pending'|trans }}</span>
+                {% else %}
+                    <span class="badge bg-secondary">{{ ('admin.moderators.status_' ~ invitation.status)|trans }}</span>
+                    {% if invitation.closedAt is not null %}<small class="text-muted">{{ invitation.closedAt|date('d.m.Y') }}</small>{% endif %}
+                {% endif %}
+            {% endset %}
+            {% set withdraw %}
+                {% if invitation.isPending %}
+                    <form method="post" action="{{ path('admin_withdraw_moderator_invitation', {invitationId: invitation.invitationId}) }}" class="d-inline"
+                          onsubmit="return confirm('{{ 'admin.moderators.withdraw_confirm'|trans|e('js') }}')">
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\WithdrawModeratorInvitationController::CSRF_TOKEN_ID')) }}">
+                        <button type="submit" class="btn btn-sm btn-hit btn-outline-secondary">{{ 'admin.moderators.withdraw'|trans }}</button>
+                    </form>
+                {% endif %}
+            {% endset %}
+            {% set rows = rows|merge([{player: _self.person(invitation), invited: invited, status: status, withdraw: withdraw}]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'player', name: 'admin.moderators.column_player'|trans, place: 'what', bare: true},
+                {key: 'invited', name: 'admin.moderators.column_invited'|trans},
+                {key: 'status', name: 'admin.moderators.column_status'|trans, place: 'more', bare: true},
+                {key: 'withdraw', name: 'admin.moderators.withdraw'|trans, place: 'action'},
+            ],
+            rows: rows,
+        }, with_context = false) }}
     {% endif %}
 
     {% if moderators is empty %}
         <p class="text-muted">{{ 'admin.moderators.empty'|trans }}</p>
     {% else %}
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>{{ 'admin.moderators.column_player'|trans }}</th>
-                        <th>{{ 'admin.moderators.column_since'|trans }}</th>
-                        <th>{{ 'admin.moderators.column_agreed'|trans }}</th>
-                        <th class="text-end">{{ 'admin.moderators.column_change_requests'|trans }}</th>
-                        <th class="text-end">{{ 'admin.moderators.column_merge_requests'|trans }}</th>
-                        <th>{{ 'admin.moderators.column_last_review'|trans }}</th>
-                        <th class="text-end">{{ 'admin.moderators.column_karma'|trans }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for moderator in moderators %}
-                        <tr>
-                            <td>
-                                {% if moderator.playerCountry is not null %}
-                                    <span class="shadow-custom fi fi-{{ moderator.playerCountry.name }} me-1"></span>
-                                {% endif %}
-                                <a href="{{ path('player_profile', {playerId: moderator.playerId}) }}">{{ player_display_name(moderator.playerName, moderator.playerCode) }}</a>
-                                <small class="text-muted">#{{ moderator.playerCode }}</small>
-                            </td>
-                            <td>{{ moderator.moderatorSince|date('d.m.Y') }}</td>
-                            <td>{{ moderator.agreedAt is not null ? moderator.agreedAt|date('d.m.Y') : 'admin.moderators.agreed_before_invitations'|trans }}</td>
-                            <td class="text-end">{{ moderator.reviewedChangeRequests }}</td>
-                            <td class="text-end">{{ moderator.reviewedMergeRequests }}</td>
-                            <td>{{ moderator.lastReviewAt is not null ? moderator.lastReviewAt|date('d.m.Y H:i') : 'admin.moderators.never'|trans }}</td>
-                            <td class="text-end">{{ moderator.karma|plain_number }}</td>
-                            <td class="text-end">
-                                <form method="post" action="{{ path('admin_revoke_moderator', {playerId: moderator.playerId}) }}" class="d-inline"
-                                      onsubmit="return confirm('{{ 'admin.moderators.revoke_confirm'|trans|e('js') }}')">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\RevokeModeratorController::CSRF_TOKEN_ID')) }}">
-                                    <button type="submit" class="btn btn-sm btn-delete">{{ 'admin.moderators.revoke'|trans }}</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {% set rows = [] %}
+        {% for moderator in moderators %}
+            {% set revoke %}
+                <form method="post" action="{{ path('admin_revoke_moderator', {playerId: moderator.playerId}) }}" class="d-inline"
+                      onsubmit="return confirm('{{ 'admin.moderators.revoke_confirm'|trans|e('js') }}')">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\RevokeModeratorController::CSRF_TOKEN_ID')) }}">
+                    <button type="submit" class="btn btn-sm btn-hit btn-delete">{{ 'admin.moderators.revoke'|trans }}</button>
+                </form>
+            {% endset %}
+            {% set rows = rows|merge([{
+                player: _self.person(moderator),
+                since: moderator.moderatorSince|date('d.m.Y'),
+                agreed: moderator.agreedAt is not null ? moderator.agreedAt|date('d.m.Y') : 'admin.moderators.agreed_before_invitations'|trans,
+                changes: moderator.reviewedChangeRequests,
+                merges: moderator.reviewedMergeRequests,
+                last: moderator.lastReviewAt is not null ? moderator.lastReviewAt|date('d.m.Y H:i') : 'admin.moderators.never'|trans,
+                karma: moderator.karma|plain_number,
+                revoke: revoke,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'player', name: 'admin.moderators.column_player'|trans, place: 'what', bare: true},
+                {key: 'since', name: 'admin.moderators.column_since'|trans},
+                {key: 'agreed', name: 'admin.moderators.column_agreed'|trans, place: 'more'},
+                {key: 'changes', name: 'admin.moderators.column_change_requests'|trans, numbers: true},
+                {key: 'merges', name: 'admin.moderators.column_merge_requests'|trans, place: 'more', numbers: true},
+                {key: 'last', name: 'admin.moderators.column_last_review'|trans},
+                {key: 'karma', name: 'admin.moderators.column_karma'|trans, place: 'more', numbers: true},
+                {key: 'revoke', name: 'admin.moderators.revoke'|trans, place: 'action'},
+            ],
+            rows: rows,
+        }, with_context = false) }}
     {% endif %}
 {% endblock %}

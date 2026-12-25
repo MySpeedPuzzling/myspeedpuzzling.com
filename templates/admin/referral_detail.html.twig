@@ -105,142 +105,89 @@
     {% if referrals is empty %}
         <div class="alert alert-info">This player has not referred anyone yet.</div>
     {% else %}
-        <div class="card shadow mb-4">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead>
-                        <tr class="d-none d-md-table-row">
-                            <th>Player</th>
-                            <th>Source</th>
-                            <th>Referred</th>
-                            <th>Subscription</th>
-                            <th>Payments</th>
-                            <th>Commission</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for referral in referrals %}
-                            <tr>
-                                <td>
-                                    <a href="{{ path('player_profile', {playerId: referral.subscriber_id}) }}">
-                                        {{ referral.subscriber_name ?? 'Unknown' }}
-                                    </a>
-                                    <span class="text-muted ms-1">#{{ referral.subscriber_code|upper }}</span>
-                                    <div class="d-md-none mt-1">
-                                        <small class="text-muted">
-                                            {{ referral.created_at|date('j. n. Y') }}
-                                            &bull; {{ referral.source }}
-                                            {% for payment in referral.payments %}
-                                                &bull; {{ _self.money(payment.commission_cents, payment.currency) }}
-                                            {% endfor %}
-                                        </small>
-                                    </div>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    <span class="badge bg-secondary">{{ referral.source }}</span>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ referral.created_at|date('j. n. Y') }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if referral.has_active_subscription %}
-                                        <span class="badge bg-success">Active</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">Inactive</span>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% set payment_count = 0 %}
-                                    {% for payment in referral.payments %}
-                                        {% set payment_count = payment_count + payment.payment_count %}
-                                    {% endfor %}
-                                    {{ payment_count }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% for payment in referral.payments %}
-                                        <div>
-                                            {{ _self.money(payment.commission_cents, payment.currency) }}
-                                            {% if payment.unpaid_cents > 0 %}
-                                                <small class="text-warning">({{ _self.money(payment.unpaid_cents, payment.currency) }} unpaid)</small>
-                                            {% endif %}
-                                        </div>
-                                    {% else %}
-                                        <span class="text-muted">—</span>
-                                    {% endfor %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for referral in referrals %}
+            {% set player %}
+                <a href="{{ path('player_profile', {playerId: referral.subscriber_id}) }}">{{ referral.subscriber_name ?? 'Unknown' }}</a>
+                <span class="text-muted ms-1">#{{ referral.subscriber_code|upper }}</span>
+            {% endset %}
+            {% set source %}<span class="badge bg-secondary">{{ referral.source }}</span>{% endset %}
+            {% set subscription %}
+                {% if referral.has_active_subscription %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            {% endset %}
+            {% set commission %}
+                {% for payment in referral.payments %}
+                    <span class="d-lg-block">
+                        {{- _self.money(payment.commission_cents, payment.currency) }}
+                        {% if payment.unpaid_cents > 0 %}<small class="text-warning-ink">({{ _self.money(payment.unpaid_cents, payment.currency) }} unpaid)</small>{% endif -%}
+                    </span>
+                {% endfor %}
+            {% endset %}
+            {% set rows = rows|merge([{
+                player: player,
+                source: source,
+                at: referral.created_at|date('j. n. Y'),
+                subscription: subscription,
+                payments: referral.payments|reduce((count, payment) => count + payment.payment_count, 0),
+                commission: commission,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'player', name: 'Player', place: 'what', bare: true},
+                {key: 'source', name: 'Source'},
+                {key: 'at', name: 'Referred', place: 'when', bare: true},
+                {key: 'subscription', name: 'Subscription', place: 'more'},
+                {key: 'payments', name: 'Payments'},
+                {key: 'commission', name: 'Commission', place: 'more', empty: '—'},
+            ],
+            rows: rows,
+            table_from: 'lg',
+        }, with_context = false) }}    {% endif %}
 
     <h2 class="h5 mb-3">Commissions ({{ payouts|length }})</h2>
 
     {% if payouts is empty %}
         <div class="alert alert-info">No commissions yet.</div>
     {% else %}
-        <div class="card shadow">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead>
-                        <tr class="d-none d-md-table-row">
-                            <th>Date</th>
-                            <th>Subscriber</th>
-                            <th>Invoice</th>
-                            <th>Payment</th>
-                            <th>Commission</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for payout in payouts %}
-                            <tr>
-                                <td>
-                                    {{ payout.created_at|date('j. n. Y') }}
-                                    <div class="d-md-none mt-1">
-                                        <small class="text-muted">
-                                            {{ payout.subscriber_name ?? 'Unknown' }}
-                                            &bull; {{ _self.money(payout.payout_amount_cents, payout.currency) }}
-                                            &bull;
-                                            {% if payout.status == 'paid' %}
-                                                paid
-                                            {% else %}
-                                                <span class="text-warning fw-bold">unpaid</span>
-                                            {% endif %}
-                                        </small>
-                                    </div>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    <a href="{{ path('player_profile', {playerId: payout.subscriber_id}) }}">
-                                        {{ payout.subscriber_name ?? 'Unknown' }}
-                                    </a>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    <code class="fs-sm">{{ payout.stripe_invoice_id }}</code>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {{ _self.money(payout.payment_amount_cents, payout.currency) }}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    <strong>{{ _self.money(payout.payout_amount_cents, payout.currency) }}</strong>
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if payout.status == 'paid' %}
-                                        <span class="badge bg-success">Paid</span>
-                                        {% if payout.paid_at is not null %}
-                                            <small class="text-muted d-block">{{ payout.paid_at|date('j. n. Y') }}</small>
-                                        {% endif %}
-                                    {% else %}
-                                        <span class="badge bg-warning text-dark">Unpaid</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+        {% set rows = [] %}
+        {% for payout in payouts %}
+            {% set subscriber %}<a href="{{ path('player_profile', {playerId: payout.subscriber_id}) }}">{{ payout.subscriber_name ?? 'Unknown' }}</a>{% endset %}
+            {% set invoice %}<code class="fs-sm">{{ payout.stripe_invoice_id }}</code>{% endset %}
+            {% set commission %}<strong>{{ _self.money(payout.payout_amount_cents, payout.currency) }}</strong>{% endset %}
+            {% set status %}
+                {% if payout.status == 'paid' %}
+                    <span class="badge bg-success">Paid</span>
+                    {% if payout.paid_at is not null %}<small class="d-lg-block text-muted">{{ payout.paid_at|date('j. n. Y') }}</small>{% endif %}
+                {% else %}
+                    <span class="badge bg-warning text-dark">Unpaid</span>
+                {% endif %}
+            {% endset %}
+            {% set rows = rows|merge([{
+                at: payout.created_at|date('j. n. Y'),
+                subscriber: subscriber,
+                invoice: invoice,
+                payment: _self.money(payout.payment_amount_cents, payout.currency),
+                commission: commission,
+                status: status,
+            }]) %}
+        {% endfor %}
+
+        {{ include('admin/_happened.html.twig', {
+            columns: [
+                {key: 'at', name: 'Date', place: 'when', bare: true},
+                {key: 'subscriber', name: 'Subscriber', place: 'what', bare: true},
+                {key: 'invoice', name: 'Invoice'},
+                {key: 'payment', name: 'Payment'},
+                {key: 'commission', name: 'Commission', place: 'more'},
+                {key: 'status', name: 'Status', place: 'more', bare: true},
+            ],
+            rows: rows,
+            table_from: 'lg',
+        }, with_context = false) }}    {% endif %}
 {% endblock %}

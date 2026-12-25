@@ -13,66 +13,64 @@
 {% if log is empty %}
     <div class="alert alert-info">No decisions yet.</div>
 {% else %}
-    <div class="table-responsive">
-        <table class="table table-sm align-middle fs-sm" data-testid="time-verification-log">
-            <thead>
-                <tr>
-                    <th scope="col">When</th>
-                    <th scope="col" class="tv-col-md">Decision</th>
-                    <th scope="col" class="tv-col-md">Puzzle</th>
-                    <th scope="col" class="text-end">Time</th>
-                    <th scope="col" class="tv-col-sm">Player</th>
-                    <th scope="col" class="tv-col-lg">Player reads</th>
-                    <th scope="col" class="tv-col-sm">By</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in log %}
-                    <tr>
-                        <td class="text-nowrap">{{ item.decidedAt|date('j M Y') }}<div class="text-muted">{{ item.decidedAt|date('H:i') }}</div></td>
-                        <td><span class="d-inline-flex gap-2"><i class="bi {{ decision_icons[item.decision.value] ?? 'bi-dot text-muted' }}" aria-hidden="true"></i><span>{{ item.label }}</span></span></td>
-                        <td class="text-break">
-                            {% if item.puzzleSecret %}
-                                <span class="text-muted" data-testid="time-verification-log-secret">A puzzle kept secret until its reveal</span>
-                            {% elseif item.puzzleExists %}
-                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName ?? item.puzzleId }}</a>
-                            {% else %}
-                                {{ item.puzzleName ?? item.puzzleId }} <span class="text-muted">(deleted)</span>
-                            {% endif %}
-                            {% if item.piecesCount %}<span class="text-muted">· {{ item.piecesCount }} pcs</span>{% endif %}
-                        </td>
-                        <td class="text-end text-nowrap">
-                            {% if item.timeId is not null %}
-                                {{ item.seconds is not null ? item.seconds|puzzlingTime : 'no time' }}
-                                {% if not item.timeExists %}<span class="text-muted">(deleted)</span>{% endif %}
-                                {% if item.expectedSeconds is not null %}<div class="text-muted">expected {{ item.expectedSeconds|puzzlingTime }}</div>{% endif %}
-                            {% endif %}
-                        </td>
-                        <td class="text-break">
-                            {% if item.trackerId is not null %}
-                                {% if item.trackerCode is not null %}
-                                    <a href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ player_display_name(item.trackerName, item.trackerCode) }}</a>
-                                {% else %}
-                                    <span class="text-muted">(deleted)</span>
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% for reason in item.reasonsShown %}
-                                <div>{{ include('suspicious_time/_reason.html.twig', {reason: reason}, with_context = false) }}</div>
-                            {% endfor %}
-                            {% if item.note %}<div><em class="text-break">{{ item.note }}</em></div>{% endif %}
-                        </td>
-                        <td class="text-break">
-                            {% if item.decidedByName or item.decidedByCode %}
-                                {{ player_display_name(item.decidedByName, item.decidedByCode) }}
-                            {% else %}
-                                <span class="text-muted">{{ item.decision.value in ['marked_outside_app', 'unmarked_outside_app'] ? 'outside the app' : 'the app' }}</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-{% endif %}
+    {% set rows = [] %}
+    {% for item in log %}
+        {% set when %}{{ item.decidedAt|date('j M Y') }} <span class="d-xl-block text-muted">{{ item.decidedAt|date('H:i') }}</span>{% endset %}
+        {% set decision %}<span class="d-inline-flex gap-2"><i class="bi {{ decision_icons[item.decision.value] ?? 'bi-dot text-muted' }}" aria-hidden="true"></i><span>{{ item.label }}</span></span>{% endset %}
+        {% set puzzle %}
+            {% if item.puzzleSecret %}
+                <span class="text-muted" data-testid="time-verification-log-secret">A puzzle kept secret until its reveal</span>
+            {% elseif item.puzzleExists %}
+                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName ?? item.puzzleId }}</a>
+            {% else %}
+                {{ item.puzzleName ?? item.puzzleId }} <span class="text-muted">(deleted)</span>
+            {% endif %}
+            {% if item.piecesCount %}<span class="text-muted">· {{ item.piecesCount }} pcs</span>{% endif %}
+        {% endset %}
+        {% set time %}
+            {% if item.timeId is not null %}
+                {{ item.seconds is not null ? item.seconds|puzzlingTime : 'no time' }}
+                {% if not item.timeExists %}<span class="text-muted">(deleted)</span>{% endif %}
+                {% if item.expectedSeconds is not null %}<span class="d-xl-block text-muted">expected {{ item.expectedSeconds|puzzlingTime }}</span>{% endif %}
+            {% endif %}
+        {% endset %}
+        {% set player %}
+            {% if item.trackerId is not null %}
+                {% if item.trackerCode is not null %}
+                    <a href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ player_display_name(item.trackerName, item.trackerCode) }}</a>
+                {% else %}
+                    <span class="text-muted">(deleted)</span>
+                {% endif %}
+            {% endif %}
+        {% endset %}
+        {% set reads %}
+            {% for reason in item.reasonsShown %}
+                <span class="d-block">{{ include('suspicious_time/_reason.html.twig', {reason: reason}, with_context = false) }}</span>
+            {% endfor %}
+            {% if item.note %}<span class="d-block"><em class="text-break">{{ item.note }}</em></span>{% endif %}
+        {% endset %}
+        {% set by %}
+            {% if item.decidedByName or item.decidedByCode %}
+                {{ player_display_name(item.decidedByName, item.decidedByCode) }}
+            {% else %}
+                <span class="text-muted">{{ item.decision.value in ['marked_outside_app', 'unmarked_outside_app'] ? 'outside the app' : 'the app' }}</span>
+            {% endif %}
+        {% endset %}
+        {% set rows = rows|merge([{when: when, decision: decision, puzzle: puzzle, time: time, player: player, reads: reads, by: by}]) %}
+    {% endfor %}
+
+    {{ include('admin/_happened.html.twig', {
+        columns: [
+            {key: 'when', name: 'When', place: 'when', bare: true},
+            {key: 'decision', name: 'Decision', place: 'what', bare: true},
+            {key: 'puzzle', name: 'Puzzle', bare: true},
+            {key: 'time', name: 'Time', numbers: true},
+            {key: 'player', name: 'Player'},
+            {key: 'reads', name: 'Player reads'},
+            {key: 'by', name: 'By'},
+        ],
+        rows: rows,
+        table_from: 'xl',
+        table_class: 'fs-sm',
+        testid: 'time-verification-log',
+    }, with_context = false) }}{% endif %}

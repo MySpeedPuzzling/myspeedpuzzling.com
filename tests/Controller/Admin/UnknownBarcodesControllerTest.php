@@ -39,7 +39,7 @@ final class UnknownBarcodesControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/admin/unknown-barcodes');
 
         self::assertResponseIsSuccessful();
-        $row = $crawler->filter('[data-testid="unknown-barcode"][data-ean="' . PuzzleFixture::EAN_UNKNOWN . '"]');
+        $row = $crawler->filter('li[data-testid="unknown-barcode"][data-ean="' . PuzzleFixture::EAN_UNKNOWN . '"]');
         self::assertCount(1, $row);
         self::assertStringContainsString('Ravensburger', $row->text());
         self::assertStringContainsString('Multiscan', $row->text());

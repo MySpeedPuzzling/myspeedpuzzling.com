@@ -21,71 +21,51 @@
         {% endfor %}
 
         {% if competitions|length > 0 %}
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Logo</th>
-                            <th>Name</th>
-                            <th>Location</th>
-                            <th>Author</th>
-                            <th>Dates</th>
-                            <th>Created</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for competition in competitions %}
-                            <tr>
-                                <td>
+            <div class="small-table-card">
+                <ul class="happened-rows">
+                    {% for competition in competitions %}
+                        <li>
+                            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                                <div class="col-12 col-md d-flex gap-3 min-w-0">
                                     {% if competition.logo %}
-                                        <img src="{{ competition.logo|thumbnail('puzzle_small') }}" alt="" style="max-height: 40px;">
+                                        <img src="{{ competition.logo|thumbnail('puzzle_small') }}" alt="" class="flex-shrink-0 align-self-start" style="max-height: 40px;">
                                     {% endif %}
-                                </td>
-                                <td>{{ competition.name }}</td>
-                                <td>
-                                    {% if competition.isOnline %}
-                                        <span class="badge bg-info text-dark">Online</span>
-                                    {% else %}
-                                        {% if competition.locationCountryCode %}
-                                            <span class="shadow-custom fi fi-{{ competition.locationCountryCode.name }} me-2"></span>
-                                        {% endif %}
-                                        {{ competition.location }}
-                                    {% endif %}
-                                </td>
-                                <td>{{ competition.addedByPlayerName ?? '—' }}</td>
-                                <td>
-                                    {% if competition.dateFrom %}
-                                        {{ competition.dateFrom|date('d.m.Y') }}
-                                        {% if competition.dateTo %}
-                                            - {{ competition.dateTo|date('d.m.Y') }}
-                                        {% endif %}
-                                    {% else %}
-                                        -
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if competition.createdAt %}
-                                        {{ competition.createdAt|date('d.m.Y H:i') }}
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ path('edit_competition', {'competitionId': competition.id, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-outline-secondary me-1">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="happened-head">
+                                            <span class="happened-what">{{ competition.name }}</span>
+                                            {% if competition.createdAt %}<span class="happened-when">Created {{ competition.createdAt|date('d.m.Y H:i') }}</span>{% endif %}
+                                        </div>
+                                        <div class="happened-more">
+                                            {% if competition.isOnline %}
+                                                <span class="badge bg-info text-dark">Online</span>
+                                            {% else %}
+                                                {% if competition.locationCountryCode %}<span class="shadow-custom fi fi-{{ competition.locationCountryCode.name }} me-1"></span>{% endif %}
+                                                {{ competition.location }}
+                                            {% endif %}
+                                            {% if competition.dateFrom %}
+                                                {{ competition.isOnline or competition.locationCountryCode or competition.location ? '· ' }}{{ competition.dateFrom|date('d.m.Y') }}{% if competition.dateTo %} - {{ competition.dateTo|date('d.m.Y') }}{% endif %}
+                                            {% endif %}
+                                        </div>
+                                        <div class="happened-more">Author <span class="text-body">{{ competition.addedByPlayerName ?? '—' }}</span></div>
+                                    </div>
+                                </div>
+                                <div class="btn-hit-row">
+                                    <a href="{{ path('edit_competition', {'competitionId': competition.id, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-hit btn-outline-secondary">
                                         <i class="bi bi-eye me-1"></i>View
                                     </a>
                                     <form method="post" action="{{ path('admin_approve_competition', {'competitionId': competition.id}) }}" class="d-inline">
                                         <input type="hidden" name="_token" value="{{ csrf_token('approve_' ~ competition.id) }}">
-                                        <button type="submit" class="btn btn-sm btn-success">
+                                        <button type="submit" class="btn btn-sm btn-hit btn-success">
                                             <i class="bi bi-check-lg me-1"></i>Approve
                                         </button>
                                     </form>
-                                    <button type="button" class="btn btn-sm btn-delete ms-1" data-bs-toggle="collapse" data-bs-target="#reject-{{ competition.id }}">
+                                    <button type="button" class="btn btn-sm btn-hit btn-delete" data-bs-toggle="collapse" data-bs-target="#reject-{{ competition.id }}">
                                         <i class="bi bi-x-lg me-1"></i>Reject
                                     </button>
-                                </td>
-                            </tr>
-                            <tr class="collapse" id="reject-{{ competition.id }}">
-                                <td colspan="7">
+                                </div>
+                            </div>
+                            <div class="collapse" id="reject-{{ competition.id }}">
+                                <div class="pt-3">
                                     <form method="post" action="{{ path('admin_reject_competition', {'competitionId': competition.id}) }}">
                                         <div class="d-flex gap-2 align-items-end">
                                             <div class="flex-grow-1">
@@ -97,11 +77,11 @@
                                             </button>
                                         </div>
                                     </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
         {% else %}
             <p class="text-muted">No competitions pending approval.</p>
@@ -111,65 +91,49 @@
            drafts; approving one also approves its pending series and one-time events (P2) #}
         {% if organizations|length > 0 %}
             <h2 class="h4 mt-4" id="pending-organizations">Pending Organizations</h2>
-            <div class="table-responsive">
-                <table class="table table-hover" data-pending-organizations>
-                    <thead>
-                        <tr>
-                            <th>Logo</th>
-                            <th>Name</th>
-                            <th>Kind</th>
-                            <th>Region</th>
-                            <th>Author</th>
-                            <th>Created</th>
-                            <th>Website</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for o in organizations %}
-                            <tr data-pending-organization="{{ o.id }}">
-                                <td>
+            <div class="small-table-card" data-pending-organizations>
+                <ul class="happened-rows">
+                    {% for o in organizations %}
+                        <li data-pending-organization="{{ o.id }}">
+                            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                                <div class="col-12 col-md d-flex gap-3 min-w-0">
                                     {% if o.logo %}
-                                        <img src="{{ o.logo|thumbnail('puzzle_small') }}" alt="" style="max-height: 40px;">
+                                        <img src="{{ o.logo|thumbnail('puzzle_small') }}" alt="" class="flex-shrink-0 align-self-start" style="max-height: 40px;">
                                     {% endif %}
-                                </td>
-                                <td>
-                                    {{ o.name }}
-                                    {% if o.shortName %}<small class="text-muted">({{ o.shortName }})</small>{% endif %}
-                                </td>
-                                <td>{{ o.kind ? o.kind.translationKey|trans : '—' }}</td>
-                                <td>
-                                    {% if o.countryCode %}
-                                        <span class="shadow-custom fi fi-{{ o.countryCode.name }} me-2"></span>
-                                    {% endif %}
-                                    {{ o.region ?? '' }}
-                                </td>
-                                <td>{{ o.addedByPlayerName ?? '—' }}</td>
-                                <td>{{ o.createdAt|date('d.m.Y H:i') }}</td>
-                                <td>
-                                    {% if o.website %}
-                                        <a href="{{ o.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ o.website|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <a href="{{ path('organization_detail', {'slug': o.slug, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-outline-secondary me-1">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="happened-head">
+                                            <span class="happened-what">{{ o.name }}{% if o.shortName %} <small class="text-muted">({{ o.shortName }})</small>{% endif %}</span>
+                                            <span class="happened-when">Created {{ o.createdAt|date('d.m.Y H:i') }}</span>
+                                        </div>
+                                        <div class="happened-more">
+                                            Kind <span class="text-body">{{ o.kind ? o.kind.translationKey|trans : '—' }}</span>
+                                            {% if o.countryCode or o.region %}
+                                                · {% if o.countryCode %}<span class="shadow-custom fi fi-{{ o.countryCode.name }} me-1"></span>{% endif %}{{ o.region ?? '' }}
+                                            {% endif %}
+                                        </div>
+                                        <div class="happened-more">
+                                            Author <span class="text-body">{{ o.addedByPlayerName ?? '—' }}</span>
+                                            {% if o.website %}· <a href="{{ o.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ o.website|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>{% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="btn-hit-row">
+                                    <a href="{{ path('organization_detail', {'slug': o.slug, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-hit btn-outline-secondary">
                                         <i class="bi bi-eye me-1"></i>View
                                     </a>
                                     <form method="post" action="{{ path('admin_approve_organization', {'organizationId': o.id}) }}" class="d-inline">
                                         <input type="hidden" name="_token" value="{{ csrf_token('approve_organization_' ~ o.id) }}">
-                                        <button type="submit" class="btn btn-sm btn-success">
+                                        <button type="submit" class="btn btn-sm btn-hit btn-success">
                                             <i class="bi bi-check-lg me-1"></i>Approve
                                         </button>
                                     </form>
-                                    <button type="button" class="btn btn-sm btn-delete ms-1" data-bs-toggle="collapse" data-bs-target="#reject-organization-{{ o.id }}">
+                                    <button type="button" class="btn btn-sm btn-hit btn-delete" data-bs-toggle="collapse" data-bs-target="#reject-organization-{{ o.id }}">
                                         <i class="bi bi-x-lg me-1"></i>Reject
                                     </button>
-                                </td>
-                            </tr>
-                            <tr class="collapse" id="reject-organization-{{ o.id }}">
-                                <td colspan="8">
+                                </div>
+                            </div>
+                            <div class="collapse" id="reject-organization-{{ o.id }}">
+                                <div class="pt-3">
                                     <form method="post" action="{{ path('admin_reject_organization', {'organizationId': o.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('reject_organization_' ~ o.id) }}">
                                         <div class="d-flex gap-2 align-items-end">
@@ -182,61 +146,56 @@
                                             </button>
                                         </div>
                                     </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
         {% endif %}
 
         {% if series|length > 0 %}
             <h2 class="h4 mt-4">Pending Series</h2>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Logo</th>
-                            <th>Name</th>
-                            <th>Type</th>
-                            <th>Author</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for s in series %}
-                            <tr>
-                                <td>
+            <div class="small-table-card">
+                <ul class="happened-rows">
+                    {% for s in series %}
+                        <li>
+                            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                                <div class="col-12 col-md d-flex gap-3 min-w-0">
                                     {% if s.logo %}
-                                        <img src="{{ s.logo|thumbnail('puzzle_small') }}" alt="" style="max-height: 40px;">
+                                        <img src="{{ s.logo|thumbnail('puzzle_small') }}" alt="" class="flex-shrink-0 align-self-start" style="max-height: 40px;">
                                     {% endif %}
-                                </td>
-                                <td>{{ s.name }}</td>
-                                <td>
-                                    {% if s.isOnline %}
-                                        <span class="badge bg-info text-dark">Online</span>
-                                    {% else %}
-                                        {{ s.location }}
-                                    {% endif %}
-                                    <span class="badge bg-secondary">Recurring</span>
-                                </td>
-                                <td>{{ s.addedByPlayerName ?? '—' }}</td>
-                                <td class="text-end">
-                                    <a href="{{ path('manage_competition_series', {'seriesId': s.id, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-outline-secondary me-1">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="happened-head">
+                                            <span class="happened-what">{{ s.name }}</span>
+                                        </div>
+                                        <div class="happened-more">
+                                            {% if s.isOnline %}
+                                                <span class="badge bg-info text-dark">Online</span>
+                                            {% else %}
+                                                {{ s.location }}
+                                            {% endif %}
+                                            <span class="badge bg-secondary">Recurring</span>
+                                        </div>
+                                        <div class="happened-more">Author <span class="text-body">{{ s.addedByPlayerName ?? '—' }}</span></div>
+                                    </div>
+                                </div>
+                                <div class="btn-hit-row">
+                                    <a href="{{ path('manage_competition_series', {'seriesId': s.id, return: path('admin_competition_approvals'), return_title: 'admin.competition_approvals.back_title'|trans}) }}" class="btn btn-sm btn-hit btn-outline-secondary">
                                         <i class="bi bi-eye me-1"></i>View
                                     </a>
                                     <form method="post" action="{{ path('admin_approve_competition_series', {'seriesId': s.id}) }}" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-success">
+                                        <button type="submit" class="btn btn-sm btn-hit btn-success">
                                             <i class="bi bi-check-lg me-1"></i>Approve
                                         </button>
                                     </form>
-                                    <button type="button" class="btn btn-sm btn-delete ms-1" data-bs-toggle="collapse" data-bs-target="#reject-series-{{ s.id }}">
+                                    <button type="button" class="btn btn-sm btn-hit btn-delete" data-bs-toggle="collapse" data-bs-target="#reject-series-{{ s.id }}">
                                         <i class="bi bi-x-lg me-1"></i>Reject
                                     </button>
-                                </td>
-                            </tr>
-                            <tr class="collapse" id="reject-series-{{ s.id }}">
-                                <td colspan="5">
+                                </div>
+                            </div>
+                            <div class="collapse" id="reject-series-{{ s.id }}">
+                                <div class="pt-3">
                                     <form method="post" action="{{ path('admin_reject_competition_series', {'seriesId': s.id}) }}">
                                         <div class="d-flex gap-2 align-items-end">
                                             <div class="flex-grow-1">
@@ -248,11 +207,11 @@
                                             </button>
                                         </div>
                                     </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
         {% endif %}
     </div>

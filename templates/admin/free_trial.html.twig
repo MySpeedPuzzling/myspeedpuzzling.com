@@ -21,18 +21,18 @@
     <td class="text-end d-none d-sm-table-cell">{{ counts.inTrial|plain_number }}</td>
     <td class="text-end">{{ counts.subscribed|plain_number }}</td>
     <td class="text-end d-none d-sm-table-cell">{{ counts.endedWithoutPaying|plain_number }}</td>
-    <td class="text-end text-nowrap fw-medium pe-3">{{ _self.rate(counts) }}</td>
+    <td class="text-end text-nowrap fw-medium">{{ _self.rate(counts) }}</td>
 {% endmacro %}
 
 {% macro count_head(first_column) %}
     <thead>
         <tr class="fs-sm text-muted">
-            <th class="fw-normal ps-3">{{ first_column }}</th>
+            <th class="fw-normal">{{ first_column }}</th>
             <th class="fw-normal text-end" title="Trials started">Started</th>
             <th class="fw-normal text-end text-nowrap d-none d-sm-table-cell" title="Free days not over yet, no subscription yet">In trial</th>
             <th class="fw-normal text-end" title="Started a subscription, during the free days or later">Subscribed</th>
             <th class="fw-normal text-end d-none d-sm-table-cell" title="Free days over, never subscribed">Ended</th>
-            <th class="fw-normal text-end pe-3" title="Subscribed ÷ (Subscribed + Ended) - trials still running left out">Rate</th>
+            <th class="fw-normal text-end" title="Subscribed ÷ (Subscribed + Ended) - trials still running left out">Rate</th>
         </tr>
     </thead>
 {% endmacro %}
@@ -98,15 +98,15 @@
             </p>
         </div>
         {% if statistics.byMonth is empty %}
-            <p class="text-muted px-3">No trial has been started yet.</p>
+            <p class="text-muted card-body py-0">No trial has been started yet.</p>
         {% else %}
             <div class="table-responsive">
-                <table class="small-table small-table-tight" data-testid="free-trial-months">
+                <table class="small-table small-table-tight" style="--small-table-side: 1.25rem" data-testid="free-trial-months">
                     {{ _self.count_head('Month') }}
                     <tbody>
                         {% for month, counts in statistics.byMonth %}
                             <tr data-month="{{ month }}">
-                                <td class="text-nowrap ps-3">{{ (month ~ '-01')|date('M Y', 'UTC') }}</td>
+                                <td class="text-nowrap">{{ (month ~ '-01')|date('M Y', 'UTC') }}</td>
                                 {{ _self.count_cells(counts) }}
                             </tr>
                         {% endfor %}
@@ -125,13 +125,13 @@
             </p>
         </div>
         <div class="table-responsive">
-            <table class="small-table small-table-tight" data-testid="free-trial-platforms">
+            <table class="small-table small-table-tight" style="--small-table-side: 1.25rem" data-testid="free-trial-platforms">
                 {{ _self.count_head('Started on') }}
                 <tbody>
                     {% for platform, counts in statistics.byPlatform %}
                         {% set info = platforms[platform] %}
                         <tr data-platform="{{ platform }}">
-                            <td class="ps-3">
+                            <td>
                                 <i class="bi {{ info.icon }} me-1" aria-hidden="true"></i><span class="fw-medium">{{ info.name }}</span>
                                 <div class="fs-xs text-muted lh-sm">
                                     {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|date('j M Y', 'UTC') }}{% endif %}
@@ -167,27 +167,27 @@
             </p>
         </div>
         {% if modals is empty %}
-            <p class="text-muted px-3">No pop-up has been shown yet.</p>
+            <p class="text-muted card-body py-0">No pop-up has been shown yet.</p>
         {% else %}
             <div class="table-responsive">
-                <table class="small-table small-table-tight" data-testid="announcement-modals">
+                <table class="small-table small-table-tight" style="--small-table-side: 1.25rem" data-testid="announcement-modals">
                     <thead>
                         <tr class="fs-sm text-muted">
-                            <th class="fw-normal ps-3">Pop-up</th>
+                            <th class="fw-normal">Pop-up</th>
                             <th class="fw-normal text-end text-nowrap" title="Players it was shown to">Shown to</th>
                             <th class="fw-normal text-end" title="Share of them whose browser confirmed it opened">Opened</th>
                             <th class="fw-normal text-end text-nowrap d-none d-sm-table-cell" title="Players it was shown to in the last 7 days">Last 7 days</th>
-                            <th class="fw-normal text-nowrap pe-3">Last shown</th>
+                            <th class="fw-normal text-nowrap">Last shown</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for modal in modals %}
                             <tr data-modal="{{ modal.modal }}">
-                                <td class="ps-3">{{ modal_names[modal.modal] ?? modal.modal }}</td>
+                                <td>{{ modal_names[modal.modal] ?? modal.modal }}</td>
                                 <td class="text-end fw-medium">{{ modal.displayed|plain_number }}</td>
                                 <td class="text-end text-nowrap">{{ modal.seenPercent is not null ? modal.seenPercent ~ ' %' : '-' }}</td>
                                 <td class="text-end d-none d-sm-table-cell">{{ modal.displayedLast7Days|plain_number }}</td>
-                                <td class="text-nowrap fs-sm pe-3"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i', 'UTC') }} UTC"{% endif %}>
+                                <td class="text-nowrap fs-sm"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i', 'UTC') }} UTC"{% endif %}>
                                     {{ modal.lastDisplayedAt ? modal.lastDisplayedAt|ago : '-' }}
                                 </td>
                             </tr>

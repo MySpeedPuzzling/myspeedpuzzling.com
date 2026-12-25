@@ -53,4 +53,9 @@
     font-size: .8125rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
+
+    // Small already: a note in the line keeps its size
+    small {
+        font-size: inherit;
+    }
 }

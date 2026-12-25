@@ -1,0 +1,82 @@
+{#
+    What happened, for the pages of admins and moderators: rows on a phone, a table where all its columns have the room
+    (docs/design-system/README.md "Tables"). The page writes every value once, here both views are made of it - so they never
+    differ. Both stand on the page: nothing with an id and no form in a value.
+
+    Inputs:
+      - columns: list in the order of the table
+          key      of its value in a row
+          name     the head of the column, on a phone the word before the value
+          place    in a row of the phone: 'what' (its title), 'when' (at its end), 'more' (goes on in the line above),
+                   'action' (the button, beside the lines), left out: a line of its own
+          bare     true: on a phone the value stands without the name
+          numbers  true: a number, at the end of its cell
+          width    the least width of the column in the table (a CSS length): its values stay on one line up to there
+          empty    what the table says without a value; on a phone the value is left out
+      - rows: list of maps key => markup (a value of a `set` block); `attributes` (optional) = of the whole row, in both views
+      - table_from: the width from which it is a table, 'lg' or 'xl'; null = rows at every width
+      - table_class (optional), testid (optional): on the whole
+#}
+{%- set table_from = table_from ?? null -%}
+{%- macro value(column, value) -%}
+    <span{% if column.numbers ?? false %} class="text-nowrap"{% endif %}>{% if not (column.bare ?? false) %}{{ column.name }} {% endif %}<span class="text-body">{{ value }}</span></span>
+{%- endmacro -%}
+<div class="mb-4"{% if (testid ?? '') != '' %} data-testid="{{ testid }}"{% endif %}>
+    <div class="small-table-card{{ table_from is not null ? ' d-' ~ table_from ~ '-none' }}">
+        <ul class="happened-rows">
+            {% for row in rows %}
+                {% set filled = columns|filter(column => row[column.key]|trim != '') %}
+                {% set lines = [] %}
+                {% for column in filled|filter(column => (column.place ?? '') in ['', 'more']) %}
+                    {% set lines = column.place is defined and lines is not empty
+                        ? lines|slice(0, -1)|merge([lines|last|merge([column])])
+                        : lines|merge([[column]]) %}
+                {% endfor %}
+                <li{% if row.attributes is defined %} {{ html_attr(row.attributes) }}{% endif %}>
+                    <div class="happened-head">
+                        <span class="happened-what">
+                            {%- for column in filled|filter(column => (column.place ?? '') == 'what') -%}
+                                {{ loop.first ? '' : ' · ' }}{% if not (column.bare ?? false) %}<span class="happened-more fw-normal">{{ column.name }}</span> {% endif %}{{ row[column.key] }}
+                            {%- endfor -%}
+                        </span>
+                        {%- for column in filled|filter(column => (column.place ?? '') == 'when') %} <span class="happened-when">{% if not (column.bare ?? false) %}{{ column.name }} {% endif %}{{ row[column.key] }}</span>{% endfor %}
+                    </div>
+                    <div class="d-flex align-items-end gap-2">
+                        <div class="flex-grow-1 min-w-0 align-self-start">
+                            {% for line in lines %}
+                                <div class="happened-more">
+                                    {%- for column in line %}{{ loop.first ? '' : ' · ' }}{{ _self.value(column, row[column.key]) }}{% endfor -%}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% for column in filled|filter(column => (column.place ?? '') == 'action') %}
+                            <div class="flex-shrink-0">{{ row[column.key] }}</div>
+                        {% endfor %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% if table_from is not null %}
+        <div class="small-table-card d-none d-{{ table_from }}-block">
+            <table class="small-table small-table-words{{ (table_class ?? '') != '' ? ' ' ~ table_class }}">
+                <thead>
+                    <tr>
+                        {% for column in columns %}
+                            <th scope="col"{% if column.numbers ?? false %} class="text-end"{% endif %}{% if column.width is defined %} style="min-width: {{ column.width }}"{% endif %}>{{ (column.place ?? '') == 'action' ? '' : column.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr{% if row.attributes is defined %} {{ html_attr(row.attributes) }}{% endif %}>
+                            {% for column in columns %}
+                                <td{% if (column.numbers ?? false) or (column.place ?? '') == 'action' %} class="text-end text-nowrap"{% elseif (column.place ?? '') == 'when' %} class="text-nowrap"{% endif %}>{{ row[column.key]|trim != '' ? row[column.key] : column.empty ?? '' }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>

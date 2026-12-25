@@ -498,8 +498,11 @@ $dr-meter-track: #cde2fb;
   vertical-align: top;
 
   thead th {
-    font-weight: $font-weight-medium;
     white-space: nowrap;
+  }
+
+  > tbody > tr > td {
+    vertical-align: top;
   }
 
   // The second line of a cell: below it in the table, after it on a phone
@@ -519,11 +522,15 @@ $dr-meter-track: #cde2fb;
     }
 
     > tbody > tr {
-      padding: .625rem 0;
-      border-bottom: 1px solid $gray-300;
+      padding: .625rem var(--small-table-side);
+      border-bottom: 1px solid $border-color;
+
+      &:last-child {
+        border-bottom: 0;
+      }
     }
 
-    > :not(caption) > * > * {
+    &.small-table > tbody > tr > td {
       position: relative;
       display: block;
       padding: .125rem 0 .125rem 5.25rem;
@@ -532,7 +539,7 @@ $dr-meter-track: #cde2fb;
       white-space: normal !important;
     }
 
-    > :not(caption) > * > *::before {
+    > tbody > tr > td::before {
       content: attr(data-label);
       position: absolute;
       top: .25rem;
@@ -544,7 +551,7 @@ $dr-meter-track: #cde2fb;
       color: $gray-700;
     }
 
-    > :not(caption) > * > .dr-stack-title {
+    &.small-table > tbody > tr > .dr-stack-title {
       padding-left: 0;
       padding-bottom: .25rem;
       font-size: $font-size-base;

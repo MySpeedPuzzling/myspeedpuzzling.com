@@ -117,9 +117,11 @@ final class EditCompetitionSeriesController extends AbstractController
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
+        // Before isValid(): an address that cannot be used is said together with everything else that is wrong
+        $slug = $form->isSubmitted() ? $this->urlField->seriesSlug($form->get('slug'), $series->slug, $seriesId) : null;
+
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            $slug = $this->urlField->seriesSlug($form->get('slug'), $series->slug, $seriesId);
 
             // Into an organization the player is no longer on the team of (left it since the form was opened): refused
             // before anything is saved

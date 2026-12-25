@@ -2,8 +2,8 @@
 
 One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors and ticks reach the whole site through
 `assets/styles/_variables.scss` ("Forms"), `components/_field.scss` and `_tom-select.scss`. Names, stars, switches and the end of
-a form come from `templates/form/` and are switched on form by form. Organiser pages keep their " * Required" for now;
-the event wizard's own steps have the star.
+a form come from `templates/form/` and are switched on form by form. The event wizard's own steps and the forms of an event, a series, an
+organization and a round have them; other organiser pages keep their " * Required" until their turn.
 
 ## A Symfony form
 

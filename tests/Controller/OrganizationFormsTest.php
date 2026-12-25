@@ -259,6 +259,12 @@ final class OrganizationFormsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('This address is already taken.', $crawler->filter('form')->text());
         self::assertNotNull(self::organizationRowOrNull(OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG), 'nothing changed');
+
+        // Said in the same round as everything else that is wrong
+        $crawler = $browser->submit($crawler->selectButton('Save changes')->form(['organization_form[name]' => '']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('This address is already taken.', $crawler->filter('#org-address[open]')->text());
     }
 
     public function testTheEditPageSaysWhyItIsNotPublicYet(): void

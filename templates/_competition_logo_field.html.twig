@@ -30,15 +30,9 @@
             <img style="max-height: 84px;" src="{{ current_logo|thumbnail('puzzle_small') }}" alt="{{ 'competition.form.logo_current'|trans }}" class="img-fluid rounded border logo-field-current">
         </div>
         {% if remove_field is not null and inherited is not null %}
-            <div class="form-check d-flex align-items-center gap-2 mb-2 ps-0" data-logo-use-inherited>
-                {#- the input alone: the form theme would wrap it in another indented .form-check -#}
-                <input type="checkbox" id="{{ remove_field.vars.id }}" name="{{ remove_field.vars.full_name }}" value="1" class="form-check-input flex-shrink-0 mt-0 ms-0"{{ remove_field.vars.checked ? ' checked' }}>
-                {%- do remove_field.setRendered -%}
-                <label class="form-check-label d-flex align-items-center gap-2" for="{{ remove_field.vars.id }}">
-                    <img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0 bg-white" style="width: 28px; height: 28px; object-fit: contain;" loading="lazy">
-                    <span>{{ 'competition.form.logo_use_inherited'|trans({'%name%': inherited.fromName}) }}</span>
-                </label>
-            </div>
+            {%- do remove_field.setRendered -%}
+            {% set inherited_words %}<span class="d-inline-flex align-items-start gap-2"><img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0 bg-white" style="width: 28px; height: 28px; object-fit: contain;" loading="lazy"><span>{{ 'competition.form.logo_use_inherited'|trans({'%name%': inherited.fromName}) }}</span></span>{% endset %}
+            {{ include('form/_choice.html.twig', {id: remove_field.vars.id, name: remove_field.vars.full_name, checked: remove_field.vars.checked, words: inherited_words, attributes: {'data-logo-use-inherited': ''}}, with_context: false) }}
         {% endif %}
     {% elseif current_logo is null and kept_photo is null and inherited is not null %}
         <div class="d-flex align-items-center gap-2 mb-2" data-logo-inherited>

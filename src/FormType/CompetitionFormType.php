@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Results\OrganizationChoice;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\LogoUpload;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -46,6 +47,10 @@ final class CompetitionFormType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // The edit form of an event: an event in person is refused without a place and days (CompetitionFormData), an online
+        // one is not. The wizard's forms say it themselves, a series needs neither
+        $editsEvent = $options['url_field'] === true && $options['series'] === false;
+
         $builder->add('name', TextType::class, [
             'label' => 'competition.form.name',
         ]);
@@ -80,6 +85,8 @@ final class CompetitionFormType extends AbstractType
         $builder->add('location', TextType::class, [
             'label' => 'competition.form.location',
             'required' => false,
+            // Hidden while the event is online
+            'field_mark' => $editsEvent ? FieldMark::Needed : null,
         ]);
 
         $builder->add('locationCountryCode', ChoiceType::class, [
@@ -96,6 +103,7 @@ final class CompetitionFormType extends AbstractType
         $builder->add('dateFrom', DateType::class, [
             'label' => 'competition.form.date_from',
             'required' => false,
+            'field_mark' => $editsEvent ? FieldMark::Changes : null,
             'widget' => 'single_text',
             'format' => 'dd.MM.yyyy',
             'html5' => false,
@@ -107,6 +115,7 @@ final class CompetitionFormType extends AbstractType
         $builder->add('dateTo', DateType::class, [
             'label' => 'competition.form.date_to',
             'required' => false,
+            'field_mark' => $editsEvent ? FieldMark::Changes : null,
             'widget' => 'single_text',
             'format' => 'dd.MM.yyyy',
             'html5' => false,
@@ -227,6 +236,7 @@ final class CompetitionFormType extends AbstractType
                 'label' => 'competition.form.slug',
                 'help' => 'competition.form.slug_help',
                 'required' => false,
+                'field_mark' => FieldMark::Needed, // CompetitionUrlField refuses it empty
                 'attr' => [
                     'autocapitalize' => 'off',
                     'autocomplete' => 'off',

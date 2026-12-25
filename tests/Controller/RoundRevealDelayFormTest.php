@@ -331,6 +331,15 @@ final class RoundRevealDelayFormTest extends WebTestCase
         self::assertStringContainsString('23 Oct 2030, 10:15', $crawler->filter('[data-revealed-when]')->text());
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
 
+        // The question is on the page with its tick and the list's hash - saved again without the tick, nothing changes
+        $notice = $crawler->filter('[data-confirm-reveal] .notice.is-waiting');
+        self::assertCount(1, $notice->filter('input[type="hidden"][name="confirm_reveal_hash"]'));
+        self::assertNull($notice->filter('input[name="' . self::CONFIRM_FIELD . '"]')->attr('checked'));
+        $crawler = $browser->submitForm('Save changes', ['competition_round_form[startsAt]' => '23.10.2030 10:05']);
+        $this->assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Earlier Start Secret', $crawler->filter('[data-confirm-reveal]')->text());
+        self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
+
         $browser->submitForm('Save changes', ['competition_round_form[startsAt]' => '23.10.2030 10:05', self::CONFIRM_FIELD => '1']);
         $this->assertResponseRedirects(self::ROUNDS_URL);
         $after = $this->snapshot($roundId, $roundPuzzleId);

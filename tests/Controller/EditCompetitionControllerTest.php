@@ -37,6 +37,27 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * The star says what the save refuses empty: the place and the days of an event in person, not those of an online one.
+     */
+    public function testAStarStandsOnWhatTheSaveRefusesEmpty(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([CompetitionFixture::COMPETITION_UNAPPROVED => true, CompetitionFixture::COMPETITION_RECURRING_ONLINE => false] as $event => $inPerson) {
+            $form = $browser->request('GET', '/en/edit-event/' . $event)->filter('form[name="competition_form"]');
+            self::assertStringContainsString('Please fill in', $form->filter('.field-legend')->text());
+
+            foreach (['name' => true, 'location' => true, 'slug' => true, 'dateFrom' => $inPerson, 'dateTo' => $inPerson, 'link' => false] as $field => $needed) {
+                self::assertCount($needed ? 1 : 0, $form->filter('label.required[for="competition_form_' . $field . '"] .field-star'), $event . ' ' . $field);
+            }
+
+            // Both marks are there: competition_form_controller.js turns the class when the answer changes
+            self::assertCount(1, $form->filter('label[data-competition-form-target="dateLabel"][for="competition_form_dateTo"] .field-optional'));
+        }
+    }
+
     public function testNonMaintainerDenied(): void
     {
         $browser = self::createClient();
@@ -135,8 +156,8 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
         $this->assertResponseIsSuccessful();
-        // Optional for an online event - said right under the date fields
-        $this->assertSelectorTextContains('[data-competition-form-target="onlineDatesHelp"]', 'Optional for an online event');
+        // When it may stay empty - said right under the date fields
+        $this->assertSelectorTextContains('[data-competition-form-target="onlineDatesHelp"]', 'Leave them empty if the event is ongoing');
 
         $browser->submitForm('Save changes', [
             'competition_form[description]' => 'Still monthly',
@@ -387,6 +408,14 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Use lower-case letters, digits and hyphens');
         self::assertSame('euro-jigsaw-jam', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['slug']);
+
+        // Said in the same round as everything else that is wrong
+        $browser->submitForm('Save changes', [
+            'competition_form[name]' => '',
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('#event-address[open]', 'Use lower-case letters, digits and hyphens');
 
         // A refused field is never behind a closed fold, also when the page lands at another one
         $browser->submitForm('Save changes', [

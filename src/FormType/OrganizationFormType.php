@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\FormData\OrganizationFormData;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\OrganizationKind;
 use SpeedPuzzling\Web\Value\SocialLinks;
 use SpeedPuzzling\Web\Value\LogoUpload;
@@ -61,6 +62,7 @@ final class OrganizationFormType extends AbstractType
                 'label' => 'competition.form.slug',
                 'help' => 'organization_page.form.slug_help',
                 'required' => false,
+                'field_mark' => FieldMark::Needed, // CompetitionUrlField refuses it empty
                 'attr' => [
                     'autocapitalize' => 'off',
                     'autocomplete' => 'off',

@@ -17,16 +17,18 @@
     {{ include('organizer/_state_notice.html.twig', {head: head, kind: 'series'}, with_context: false) }}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
+    {% form_theme form 'form/fields.html.twig' %}
     {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
     <div data-controller="competition-form" data-competition-form-series-value="true">
         {{ form_errors(form) }}
 
+        <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
         <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="series-basics">
-                <div class="required">{{ form_row(form.name, {label: 'series_manage.name'}) }}</div>
+                {{ form_row(form.name, {label: 'series_manage.name'}) }}
                 {{ form_row(form.description) }}
-                <div class="mng-kinds">{{ form_row(form.eventTypes) }}</div>
+                {{ include('event_wizard/_types.html.twig', {field: form.eventTypes}, with_context: false) }}
                 {{ form_row(form.eligibility) }}
                 {{ include('_competition_logo_field.html.twig', {
                     field: form.logo,
@@ -43,7 +45,7 @@
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.when_where'|trans, help: 'series_manage.when_where_help'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="series-when">
                 <fieldset data-action="change->competition-form#toggle">
-                    <legend class="form-label">{{ 'competition.form.event_type'|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: 'competition.form.event_type'|trans, tag: 'legend'}, with_context: false) }}
                     <div class="mng-options mng-options--cards">
                         {% for choice in form.isOnline %}
                             {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: (choice.vars.value == '1' ? 'event_manage.details.online_help' : 'event_manage.details.offline_help')|trans}, with_context: false) }}
@@ -54,9 +56,9 @@
                     {% do form.isOnline.setRendered %}
                 </fieldset>
                 <div class="mng-fields">
-                    <div data-competition-form-target="offlineFields">
+                    <div class="field" data-competition-form-target="offlineFields">
                         {#- Optional: every edition of a series has its own location -#}
-                        {{ form_label(form.location, null, {label_attr: {class: 'form-label'}}) }}
+                        {{ form_label(form.location) }}
                         {{ form_widget(form.location) }}
                         <div class="form-text" data-competition-form-target="seriesLocationHelp">{{ 'competition.form.location_series_help'|trans }}</div>
                         {{ form_errors(form.location) }}

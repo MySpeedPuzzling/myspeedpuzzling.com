@@ -86,7 +86,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_OFFLINE);
-        $this->assertSelectorTextContains('[data-competition-form-target="seriesLocationHelp"]', 'each date has its own location');
+        $this->assertSelectorTextContains('[data-competition-form-target="seriesLocationHelp"]', 'Each date has its own location');
 
         $browser->submitForm('Save changes', [
             'competition_form[location]' => '',
@@ -131,6 +131,12 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('euro-jigsaw-jam-series', self::seriesRow(CompetitionSeriesFixture::SERIES_EJJ)['slug']);
+
+        // Said in the same round as everything else that is wrong
+        $browser->submitForm('Save changes', ['competition_form[name]' => '']);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('#series-address[open]', 'This address is already taken');
     }
 
     public function testTheCurrentLogoIsShownAndKept(): void

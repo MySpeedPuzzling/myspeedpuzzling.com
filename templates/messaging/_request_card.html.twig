@@ -24,6 +24,7 @@
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: conversation.puzzleId,
                             secret: conversation.puzzleImageHidden,
+                            asked: true,
                             name: conversation.puzzleName,
                             image: conversation.puzzleImage,
                             ratio: conversation.puzzleImageRatio,

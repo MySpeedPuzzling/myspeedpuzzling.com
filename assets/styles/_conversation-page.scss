@@ -53,6 +53,11 @@ body.conversation-page {
     min-width: 0;
 }
 
+// 12 px under the picture with the row's own 6
+.conversation-puzzle-asked {
+    margin-bottom: .375rem;
+}
+
 .conversation-puzzle-offer {
     display: flex;
     flex-wrap: wrap;

@@ -6,6 +6,7 @@
       - puzzle_id, name, pieces (null|int), brand, image, ratio (all but the first two optional)
       - link (bool, optional, default true): false over a message being written - a tap must not throw it away
       - secret (bool, optional): the picture is kept secret for now, nothing leads to the puzzle
+      - asked (bool, optional): in a message request, the buttons stand right under it
       - listing_type (null|string), price (null|string, with its currency), condition (null|string)
 #}
 {%- set count = null -%}
@@ -22,7 +23,7 @@
         </div>
     {%- endset -%}
 {%- endif -%}
-<div class="puzzle-rows-compact puzzle-rows-compact-whole conversation-puzzle">
+<div class="puzzle-rows-compact puzzle-rows-compact-whole conversation-puzzle{{ asked ?? false ? ' conversation-puzzle-asked' }}">
     {{ include('puzzle/_row_compact.html.twig', {
         puzzle_id: secret ? null : puzzle_id,
         secret: secret,

@@ -2237,10 +2237,22 @@ html:has(.has-bar) {
             flex: 1 1 calc(100% - 3rem);
         }
 
+        // An icon before the name (the block `lead`) needs its room too, or the arrow falls into the second line
+        > i:first-child + .fold-title {
+            flex-basis: calc(100% - 5rem);
+        }
+
         > .fold-state,
         > .fold-count {
             flex: 0 1 auto;
             order: 1;
+        }
+    }
+
+    // The bar with its words is higher than a label: the name stands in the middle beside it
+    &:has(> .fold-state > .mng-progress) {
+        @include media-breakpoint-up(md) {
+            align-items: center;
         }
     }
 }
@@ -3494,23 +3506,11 @@ html:has(.has-bar) {
     font-size: .875rem;
 }
 
-// The checklist before an event
-.mng-ready-head {
-    flex-wrap: nowrap;
-    cursor: pointer;
-
-    details:not([open]) > & {
-        border-bottom: 0;
-        border-radius: calc(#{$mng-radius} - 1px);
-    }
-
-    > .mng-push {
-        flex: none;
-    }
-
-    > .bi {
-        color: $mng-muted;
-    }
+// The checklist before an event: the tick of "Published" belongs to the words behind it
+[data-get-ready] .fold-line > .bi:first-child {
+    display: flex;
+    align-items: center;
+    margin-right: -.25rem;
 }
 
 .mng-ready-icon {

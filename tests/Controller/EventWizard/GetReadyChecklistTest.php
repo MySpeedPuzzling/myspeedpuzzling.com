@@ -43,7 +43,7 @@ final class GetReadyChecklistTest extends WebTestCase
 
         self::assertSame(['details' => 'done', 'rounds' => 'todo', 'judges' => 'tip'], self::rows($crawler));
         self::assertSelectorTextContains('[data-get-ready-count]', '1 of 2 done');
-        self::assertSelectorTextContains('[data-get-ready-heading]', 'Get ready for');
+        self::assertSelectorTextContains('#get-ready-heading', 'Get ready for');
         self::assertStringContainsString('/en/manage-event-rounds/' . self::EVENT, (string) $crawler->filter('[data-get-ready-row="rounds"] a')->attr('href'));
         self::assertSelectorNotExists('[data-event-wizard-continue]');
         self::assertSame('false', $crawler->filter('[data-get-ready]')->attr('data-get-ready-force-open-value'));
@@ -208,7 +208,7 @@ final class GetReadyChecklistTest extends WebTestCase
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
 
         $crawler = $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
-        self::assertSelectorTextContains('[data-get-ready-heading]', "Published - here's what's left");
+        self::assertSelectorTextContains('#get-ready-heading', "Published - here's what's left");
         self::assertSame('true', $crawler->filter('[data-get-ready]')->attr('data-get-ready-force-open-value'));
         self::assertSame('todo', $crawler->filter('[data-get-ready-row="rounds"]')->attr('data-get-ready-state'));
         self::assertStringStartsWith('To do:', $crawler->filter('[data-get-ready-row="rounds"]')->text());
@@ -216,7 +216,7 @@ final class GetReadyChecklistTest extends WebTestCase
 
         // Once: the next visit is the plain checklist
         $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
-        self::assertSelectorTextContains('[data-get-ready-heading]', 'Get ready for');
+        self::assertSelectorTextContains('#get-ready-heading', 'Get ready for');
     }
 
     /**

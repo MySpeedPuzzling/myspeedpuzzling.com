@@ -2,7 +2,7 @@
     The "Get ready" checklist on an event's Overview (W2 of the event creation wizard,
     docs/features/competitions-management/toolkit/W-creation-wizard-research.md §3.10): rows derived from the event's data
     (EventGetReadyChecklist, one GetReadyItem each) - ✓ done, ○ to do (counted in "n of m done"), 💡 a tip without a tick.
-    Collapsible: a <details> (works without JavaScript); get_ready_controller.js remembers a collapse per viewer and event
+    A card that folds (_fold.html.twig, works without JavaScript); get_ready_controller.js remembers a collapse per viewer and event
     in localStorage - except right after Publish (published), when it is open under "Published - here's what's left".
 
     Variables: checklist (GetReadyChecklist), published (bool), started (its first
@@ -11,39 +11,47 @@
 {%- set done = checklist.doneCount -%}
 {%- set total = checklist.totalCount -%}
 {%- set first_open = checklist.rows|filter(row => row.done is same as(false) and row.route is not null)|first -%}
-<section class="mng-card mng-card--list" data-get-ready data-controller="get-ready" data-get-ready-id-value="{{ checklist.competitionId }}" data-get-ready-force-open-value="{{ published ? 'true' : 'false' }}" data-get-ready-started-value="{{ started|default(false) ? 'true' : 'false' }}" aria-label="{{ 'event_wizard.get_ready.aria'|trans }}">
-    <details{{ started|default(false) and not published ? '' : ' open' }} data-get-ready-target="details" data-action="toggle->get-ready#toggled">
-        <summary class="mng-card-head mng-ready-head">
-            <h2 class="mng-card-title" data-get-ready-heading>
-                {%- if published -%}
-                    <i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'event_wizard.get_ready.published_heading'|trans }}
-                {%- elseif checklist.dateFrom is not null and not started|default(false) -%}
-                    {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')|replace({' ': ' '})}) }}
-                {%- else -%}
-                    {{ 'event_wizard.get_ready.heading'|trans }}
-                {%- endif -%}
-            </h2>
-            <span class="mng-push" data-get-ready-count>{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'event_wizard.get_ready.done_count'|trans({'%done%': done, '%total%': total})}, with_context: false) }}</span>
-            <i class="bi bi-chevron-down get-ready-chevron" aria-hidden="true"></i>
-        </summary>
-        <ul class="mng-list">
-            {% for row in checklist.rows %}
-                {% set state = row.done is same as(true) ? 'done' : (row.done is same as(false) ? 'todo' : 'tip') %}
-                <li class="mng-row mng-ready mng-ready--{{ state }}" data-get-ready-row="{{ row.key }}" data-get-ready-state="{{ state }}">
-                    <span class="mng-ready-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: {done: 'bi-check-lg', todo: 'bi-circle', tip: 'tip'}[state]}, with_context: false) }}</span>
-                    <span class="visually-hidden">{{ ('event_wizard.get_ready.state_' ~ state)|trans }}</span>
-                    <div class="mng-row-main">
-                        <div class="mng-row-title">{{ row.labelKey|trans(row.labelParameters) }}</div>
-                        {% if row.noteKey is not null %}<span class="mng-row-sub">{{ row.noteKey|trans(row.noteParameters) }}</span>{% endif %}
-                        {% if row.copyRoute is not null %}
-                            {{ include('event_wizard/_get_ready_copy.html.twig', {row: row}, with_context: false) }}
+{%- set heading -%}
+    {%- if published -%}
+        {{ 'event_wizard.get_ready.published_heading'|trans }}
+    {%- elseif checklist.dateFrom is not null and not started|default(false) -%}
+        {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')|replace({' ': ' '})}) }}
+    {%- else -%}
+        {{ 'event_wizard.get_ready.heading'|trans }}
+    {%- endif -%}
+{%- endset -%}
+<section data-get-ready data-controller="get-ready" data-get-ready-id-value="{{ checklist.competitionId }}" data-get-ready-force-open-value="{{ published ? 'true' : 'false' }}" data-get-ready-started-value="{{ started|default(false) ? 'true' : 'false' }}" aria-label="{{ 'event_wizard.get_ready.aria'|trans }}">
+    {% embed '_fold.html.twig' with {fold: {
+        title: heading,
+        title_id: 'get-ready-heading',
+        heading: 2,
+        card: true,
+        class: 'mng-card-fold--list mb-4',
+        open: published or not started|default(false),
+        attr: {'data-get-ready-target': 'details', 'data-action': 'toggle->get-ready#toggled'},
+    }} %}
+        {% block lead %}{% if published %}<i class="bi bi-check2-circle text-success" aria-hidden="true"></i>{% endif %}{% endblock %}
+        {% block state %}<span class="fold-state" data-get-ready-count>{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'event_wizard.get_ready.done_count'|trans({'%done%': done, '%total%': total})}, with_context = false) }}</span>{% endblock %}
+        {% block body %}
+            <ul class="mng-list">
+                {% for row in checklist.rows %}
+                    {% set state = row.done is same as(true) ? 'done' : (row.done is same as(false) ? 'todo' : 'tip') %}
+                    <li class="mng-row mng-ready mng-ready--{{ state }}" data-get-ready-row="{{ row.key }}" data-get-ready-state="{{ state }}">
+                        <span class="mng-ready-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: {done: 'bi-check-lg', todo: 'bi-circle', tip: 'tip'}[state]}, with_context = false) }}</span>
+                        <span class="visually-hidden">{{ ('event_wizard.get_ready.state_' ~ state)|trans }}</span>
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">{{ row.labelKey|trans(row.labelParameters) }}</div>
+                            {% if row.noteKey is not null %}<span class="mng-row-sub">{{ row.noteKey|trans(row.noteParameters) }}</span>{% endif %}
+                            {% if row.copyRoute is not null %}
+                                {{ include('event_wizard/_get_ready_copy.html.twig', {row: row}, with_context: false) }}
+                            {% endif %}
+                        </div>
+                        {% if row.route is not null and row.linkKey is not null %}
+                            <div class="mng-row-aside"><a href="{{ path(row.route, row.routeParameters|merge({return: path('manage_competition', {competitionId: checklist.competitionId}), return_title: 'event_manage.tabs.overview'|trans})) }}" class="{{ state == 'todo' ? (is_main|default(false) and first_open and first_open.key == row.key ? 'btn btn-primary' : 'btn btn-outline-primary') : 'mng-quiet' }}">{{ row.linkKey|trans }}<span class="visually-hidden">: {{ row.labelKey|trans(row.labelParameters) }}</span></a></div>
                         {% endif %}
-                    </div>
-                    {% if row.route is not null and row.linkKey is not null %}
-                        <div class="mng-row-aside"><a href="{{ path(row.route, row.routeParameters|merge({return: path('manage_competition', {competitionId: checklist.competitionId}), return_title: 'event_manage.tabs.overview'|trans})) }}" class="{{ state == 'todo' ? (is_main|default(false) and first_open and first_open.key == row.key ? 'btn btn-primary' : 'btn btn-outline-primary') : 'mng-quiet' }}">{{ row.linkKey|trans }}<span class="visually-hidden">: {{ row.labelKey|trans(row.labelParameters) }}</span></a></div>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
-    </details>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
 </section>

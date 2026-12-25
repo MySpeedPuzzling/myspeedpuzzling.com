@@ -45,7 +45,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 
 | # | Section | Builder data | Free | Members |
 |---|---|---|---|---|
-| 1 | Question chips | `Insights::getQuestions()` | all; a lock icon on members' answers | all |
+| 1 | Questions this page answers (one line that opens) | `Insights::getQuestions()` | all; a lock icon on members' answers | all |
 | 2 | Findings + tiles | `findings`, `summary`, `consistency`; the MSP rating tile from `InsightsReport::$rating500` / `$ratingPlace500` (the context statement); "Try next" + "MSP rating" cards = lazy frame `insights_top` | every finding but `surprises` (a lock with the count); speed + form tiles; "Try next" / "MSP rating" locked with counts | + surprises, consistency tile, MSP rating tile (rating + place on today's ladder), "Try next" (best shelf pick + likely window), "MSP rating" (what the best 5 moves add) |
 | 3 | Puzzler profile (7 axes) | `profileCard` | yes (radar + bars) | yes |
 | 4 | Form | `form` | yes - the criteria limit free players to 3 / 6 months | any period |
@@ -62,7 +62,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 15 | Improvement curve + rating over time | lazy frame `insights_improvement` (`ImprovementCurve` + `RatingOverTime`) | lock: "N big jumps in your pace over M first tries" | pace curve (+ typical newcomer at 500), biggest jumps, plateau, other piece counts, MSP rating day by day |
 | 16 | Make your insights sharper | `nudges` (`NudgesBuilder`) | yes | yes |
 
-**Accessibility:** the findings are a labelled region; a locked question chip and a locked finding say "members only" to screen readers;
+**Accessibility:** the findings are a labelled region; a locked question and a locked finding say "members only" to screen readers;
 the weekday and histogram charts carry a visually hidden table with every bar's numbers (the weekday pace only for
 members). List rows show the name in the viewer's language under the main title (`puzzle/_name.html.twig`).
 
@@ -181,8 +181,8 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
 
 **How a frame works:**
 - The placeholder (`templates/insights/frames/_lazy.html.twig`, included by the four `_lazy_*` partials) is
-  `<turbo-frame loading="lazy" target="_top" data-live-ignore>` with the sections' heads and anchors (the question
-  chips jump there before it loads). Twig `insights_frame(part, criteria)` gives its id and src.
+  `<turbo-frame loading="lazy" target="_top" data-live-ignore>` with the sections' heads and anchors (the
+  questions jump there before it loads). Twig `insights_frame(part, criteria)` gives its id and src.
 - **The frame id is keyed by the filters the part reads** (`InsightsLazyPart::frameId()`). The live component leaves a
   frame with the same id alone (`data-live-ignore`); when a filter the part reads changes, the id changes, Live puts
   the placeholder back with the new `src` and Turbo loads it again. Live never removes an ignored element, so the frame
@@ -263,7 +263,12 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 - The strips' axis (`.ins-saxis`, skill map) shows from md up only: in a phone's narrow strip column its labels were
   cut off (6a), and every row's tag says faster or slower in words. The pairs section has no strips since step 6 of the
   pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
-- The question chips' row scrolls sideways on a phone; it is `position: relative`, so the locked chips'
-  visually-hidden labels stay inside it instead of widening the page.
+- The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;
+  Jan's pick, 2026-12-25). Closed at first on every width, it stays open when a filter changes and after a tap on a question.
+  Open: a question under the other, 44 px high (48 in the Android app), from 768 px in two columns, from 992 px in three, read
+  downwards. In the apps a tap is `jump-link#jump`: left to the shell such a link loads the page again and the line would
+  be closed.
+- Nothing glides to a part of this page (`html:has(.ins-asks)` in `_insights.scss`), from a question, a finding or a link
+  from another page: the lazy parts on the way load as they come into view, and it ended up to 850 px past the title.
 - Checked 2026-10-19: no text overflow and no sideways page scroll in 6 locales × member / free × 320, 375, 390, 414,
-  768, 992, 1200 px (buttons, labels, tags, chips, the skill-map and pairs axes, every lazy frame).
+  768, 992, 1200 px (buttons, labels, tags, the skill-map and pairs axes, every lazy frame).

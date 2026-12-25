@@ -34,67 +34,52 @@ $ins-primary-ink: $primary-ink;
     margin: .5rem 0 0;
 }
 
-.ins-asks {
-    // The containing block of the chips' visually-hidden labels: absolutely positioned, they would escape the scroller
-    // and widen the whole page on a phone
-    position: relative;
-    display: flex;
-    gap: .5rem;
-    margin-top: .875rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    // From md up the chips wrap; on a phone they are one line that scrolls inside itself
-    @include media-breakpoint-up(md) {
-        flex-wrap: wrap;
-        overflow-x: visible;
-    }
+// No glide to a part of this page (app.scss): the lazy parts on the way load and grow as they come into view, and it
+// would end far past its place - from a question, a finding or a link from another page
+html:has(.ins-asks) {
+    scroll-behavior: auto;
 }
 
-.ins-ask {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 44px;
-    padding: .25rem .875rem;
-    border: 1px solid $ins-line;
-    border-radius: 999px;
-    background: $white;
-    flex: 0 0 auto;
-    color: $ins-ink;
-    font-size: .875rem;
-    white-space: nowrap;
-    text-decoration: none;
+.ins-asks {
+    margin-top: 1rem;
 
-    :where(html.platform-android) & {
-        min-height: 48px;
-    }
+    // Read down, not across: on a computer in columns
+    ul {
+        margin: 0;
 
-    // Several lines of them: smaller to look at, 44px to hit - with the gap between the lines nothing overlaps
-    @include media-breakpoint-up(md) {
-        position: relative;
-        min-height: 36px;
+        @include media-breakpoint-up(md) {
+            columns: 2;
+            column-gap: 1.5rem;
+        }
 
-        &::before {
-            position: absolute;
-            inset: -5px 0;
-            content: '';
+        @include media-breakpoint-up(lg) {
+            columns: 3;
         }
     }
 
-    &:hover {
-        border-color: $primary;
-        background: $ins-primary-soft;
+    li {
+        margin: 0;
+        break-inside: avoid;
+    }
+
+    a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: .25rem 0;
         color: $ins-ink;
+        text-decoration: none;
+
+        :where(html.platform-android) & {
+            min-height: 48px;
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
     }
 
-    &__q {
-        color: $ins-primary-ink;
-        font-weight: 600;
-    }
-
-    &__lock {
-        font-size: .75rem;
+    .own-icon {
         color: $ins-muted;
     }
 }

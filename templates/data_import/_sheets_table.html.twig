@@ -16,7 +16,7 @@
         <tbody>
             {% for sheet in sheets %}
                 <tr data-testid="import-sheet">
-                    <th scope="row" class="text-break">
+                    <th scope="row" class="text-wrap text-break">
                         {% if sheet.title != '' %}{{ sheet.title }}{% else %}<span class="text-muted">{{ 'data_import.sheets.untitled'|trans }}</span>{% endif %}
                         {% if sheet.hidden %}
                             {{ include('_label.html.twig', {kind: 'private', label: 'data_import.sheets.hidden'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-hidden'}}, with_context = false) }}

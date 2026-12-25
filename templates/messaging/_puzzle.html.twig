@@ -1,0 +1,38 @@
+{#
+    The puzzle people write about, in the shared compact row: on top of a conversation, in a message request, over a new
+    message. Below its facts stands what is offered: price, kind and condition.
+
+    Inputs:
+      - puzzle_id, name, pieces (null|int), brand, image, ratio (all but the first two optional)
+      - link (bool, optional, default true): false over a message being written - a tap must not throw it away
+      - secret (bool, optional): the picture is kept secret for now, nothing leads to the puzzle
+      - listing_type (null|string), price (null|string, with its currency), condition (null|string)
+#}
+{%- set count = null -%}
+{%- if pieces|default(null) is not null -%}{%- set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset -%}{%- endif -%}
+{%- set secret = secret ?? false -%}
+{%- set price = listing_type|default(null) in ['free', 'swap'] ? null : price|default(null) -%}
+{%- set offer = null -%}
+{%- if listing_type|default(null) is not null or price is not null -%}
+    {%- set offer -%}
+        <div class="conversation-puzzle-offer">
+            {%- if price is not null %}<strong>{{ price }}</strong>{% endif -%}
+            {%- if listing_type|default(null) is not null %}{{ include('_label.html.twig', {kind: listing_type}, with_context = false) }}{% endif -%}
+            {%- if condition|default(null) is not null %}{{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ condition)|trans}, with_context = false) }}{% endif -%}
+        </div>
+    {%- endset -%}
+{%- endif -%}
+<div class="puzzle-rows-compact puzzle-rows-compact-whole conversation-puzzle">
+    {{ include('puzzle/_row_compact.html.twig', {
+        puzzle_id: secret ? null : puzzle_id,
+        secret: secret,
+        link: link ?? true,
+        name: name,
+        image: image|default(null),
+        ratio: ratio|default(null),
+        brand: brand|default(null),
+        meta: [count, brand|default(null)],
+        under_facts: offer,
+        position: 1,
+    }, with_context = false) }}
+</div>

@@ -46,6 +46,21 @@ body.conversation-page {
     flex-shrink: 0;
 }
 
+// The puzzle people write about (messaging/_puzzle.html.twig), in all places the same: the conversation, a request, a new message
+.conversation-puzzle {
+    min-width: 0;
+}
+
+.conversation-puzzle-offer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    align-items: center;
+    margin-top: .125rem;
+    color: $gray-900;
+    font-size: .8125rem;
+}
+
 .conversation-header {
     background-color: $gray-100;
 

@@ -1,15 +1,21 @@
 {#
-    The picker of a player without a membership: only the main collection, locked. The real field stays hidden and empty, which
-    means the main one.
+    The picker of a player without a membership: only the main collection, locked. In a window the real field stays hidden
+    and empty, which means the main one. The add form names it (`sends`): there an empty field is a mistake, and a refused
+    form must send the main collection next time, not the one it was refused for.
 
-    Parameters: form, in_modal
+    Parameters: form, in_modal, sends (optional: the main collection's id for the hidden field, its error is shown here)
 #}
-<div class="field">
+{% set sends = sends ?? null %}
+{% set wrong = sends is not null and form.collection.vars.errors|length > 0 %}
+<div class="field"{% if sends is not null %} id="{{ form.collection.vars.id }}"{% endif %}>
     {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context: false) }}
     <div class="input-group">
         <input type="text" class="form-control" id="main-collection-only" value="{{ 'collections.system_name'|trans }}" disabled readonly>
         <span class="input-group-text">{{ own_icon('lock', 'line', 'bi') }}</span>
     </div>
+    {% if wrong %}
+        {{ form_errors(form.collection) }}
+    {% endif %}
     <div class="form-text">
         {{ 'collections.membership_required.help_text'|trans }}
         <button type="button" class="link-button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if in_modal %} data-bs-dismiss="modal"{% endif %}>
@@ -17,4 +23,9 @@
         </button>
     </div>
 </div>
+{% if sends is not null %}
+    <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ sends }}">
+    {% do form.collection.setRendered() %}
+{% else %}
 {{ form_row(form.collection, {row_attr: {class: 'd-none'}, attr: {'data-puzzle-collection-form-target': 'collection'}}) }}
+{% endif %}

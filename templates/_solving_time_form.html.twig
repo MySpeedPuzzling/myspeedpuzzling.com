@@ -680,27 +680,11 @@
                 {% if solving_time_form.collection is defined %}
                     <div class="field-group result-form-part d-none" data-puzzle-add-form-target="collectionSection">
                         <h2 class="field-group-title">{{ 'added_time_recap.add_to_collection'|trans }}</h2>
-                        {% if not has_active_membership|default(true) %}
-                            {# Non-member: show locked input with system collection name #}
-                            <div class="field">
-                                {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context = false) }}
-                                <div class="input-group">
-                                    <input type="text" class="form-control" id="main-collection-only"
-                                           value="{{ 'collections.system_name'|trans }}" disabled readonly>
-                                    <span class="input-group-text">
-                                        {{ own_icon('lock', 'line', 'bi') }}
-                                    </span>
-                                </div>
-                                <div class="form-text">
-                                    {{ 'collections.membership_required.help_text'|trans }}
-                                    <button type="button" class="link-button"
-                                            data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                        {{ own_icon('lock', 'line', 'bi me-1') }}{{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
-                                    </button>
-                                </div>
-                            </div>
-                            {# Hidden actual collection field with system collection pre-selected #}
-                            {{ form_row(solving_time_form.collection, {'row_attr': {'class': 'd-none'}, 'field_mark': 'none'}) }}
+                        {% if not (has_active_membership ?? true) %}
+                            {{ include('collections/_main_collection_only.html.twig', {form: solving_time_form, in_modal: false, sends: system_collection_id}, with_context = false) }}
+                            {# The fields of a new collection are not offered: form_end() would print them at the end #}
+                            {% do solving_time_form.collectionVisibility.setRendered() %}
+                            {% do solving_time_form.collectionDescription.setRendered() %}
                         {% else %}
                             {# Member: one-tap chips (default first) above the collection selector with autocomplete #}
                             {{ include('collections/_collection_quick_pick.html.twig', {

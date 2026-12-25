@@ -3750,6 +3750,7 @@ badges:
     "message": "Mit einer Mitgliedschaft ordnest du deine Puzzles in beliebig vielen Sammlungen!"
     "toast": "Das Erstellen von Sammlungen erfordert eine aktive Mitgliedschaft."
     "help_text": "Möchtest du Puzzles in mehrere Sammlungen ordnen?"
+    "only_main": "Für weitere Sammlungen brauchst du eine Mitgliedschaft. Deine Angaben sind noch da: Speichere noch einmal, dann kommt das Puzzle in „%collection%“."
     "unlock_link": "Mit Mitgliedschaft freischalten"
   "visibility":
     "public": "Öffentlich"

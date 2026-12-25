@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventDetailFixture;
@@ -703,6 +705,125 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertSame('collection', $crawler->filter('[data-controller="puzzle-add-form"]')->attr('data-puzzle-add-form-mode-value'));
         self::assertSame('collection', $crawler->filter('select[name="puzzle_add_form[mode]"] option[selected]')->attr('value'));
         self::assertCount(1, $crawler->filter('#puzzle_add_form_collection_error1'));
+    }
+
+    /**
+     * PLAYER_REGULAR has two collections of their own and no membership: the form offers the main one, locked, with the
+     * way to the membership.
+     */
+    public function testWithoutAMembershipTheFormOffersTheMainCollectionOnly(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection&collection=' . CollectionFixture::COLLECTION_FAVORITES);
+
+        self::assertResponseIsSuccessful();
+        $section = $crawler->filter('[data-puzzle-add-form-target="collectionSection"]');
+        self::assertSame('Puzzle Collection', $section->filter('#main-collection-only[disabled]')->attr('value'));
+        self::assertCount(1, $section->filter('[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal'));
+        self::assertSame([Collection::SYSTEM_ID], $crawler->filter('[name="puzzle_add_form[collection]"]')->extract(['value']));
+        self::assertCount(0, $crawler->filter('[name="puzzle_add_form[collectionVisibility]"], [name="puzzle_add_form[collectionDescription]"]'), 'the fields of a new collection are nowhere, not at the end of the form either');
+        self::assertCount(1, $section->filter('[name="puzzle_add_form[collectionComment]"]'));
+        self::assertStringNotContainsString('Completed Favorites', $crawler->filter('form[name="puzzle_add_form"]')->html());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection&collection=' . CollectionFixture::COLLECTION_PUBLIC);
+
+        self::assertCount(0, $crawler->filter('#main-collection-only'), 'control: a member picks');
+        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $crawler->filter('[name="puzzle_add_form[collection]"]')->attr('value'));
+        self::assertCount(1, $crawler->filter('[data-puzzle-add-form-target="newCollectionFields"]'));
+    }
+
+    /**
+     * A page opened before the membership ended still sends the collection picked there. It is refused with everything
+     * filled in kept, and saving once more puts the puzzle into the main collection.
+     */
+    #[DataProvider('provideCollectionsOfMembers')]
+    public function testWithoutAMembershipAnotherCollectionIsRefusedAndNothingIsLost(string $collection): void
+    {
+        $browser = self::createClient();
+        // The kept box photo lives in the in-memory storage of this kernel
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $database = self::getContainer()->get(Connection::class);
+        $ownBefore = $this->collectionsOfThePlayer($database);
+        self::assertNotSame([], $ownBefore);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection');
+        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        $ids = ['time_id' => $crawler->filter('input[name="time_id"]')->attr('value'), 'new_puzzle_id' => $newPuzzleId];
+
+        $submission = $this->submissionOf($crawler);
+        $submission['mode'] = 'collection';
+        $submission['puzzle'] = 'Puzzle For My Favorites';
+        $submission['puzzlePiecesCount'] = '500';
+        $submission['collection'] = $collection;
+        $submission['collectionComment'] = 'From my grandmother';
+
+        $crawler = $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($database->fetchOne('SELECT 1 FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]), 'nothing is saved');
+        self::assertSame($ownBefore, $this->collectionsOfThePlayer($database));
+
+        // Said where it can be seen: the way to the first mistake leads to the block with the locked field
+        self::assertSame('collection', $crawler->filter('[data-controller="puzzle-add-form"]')->attr('data-puzzle-add-form-mode-value'));
+        self::assertSame('#puzzle_add_form_collection', $crawler->filter('.form-end-wrong a')->attr('href'));
+        self::assertStringContainsString('save again and the puzzle goes to "Puzzle Collection"', $crawler->filter('#puzzle_add_form_collection #puzzle_add_form_collection_error1')->text());
+
+        // Everything filled in is still there, the photo too, and the main collection is what the form sends next
+        self::assertSame('Puzzle For My Favorites', $crawler->filter('[name="puzzle_add_form[puzzle]"]')->attr('value'));
+        self::assertSame('From my grandmother', $crawler->filter('[name="puzzle_add_form[collectionComment]"]')->text());
+        $photoToken = $crawler->filter('input[name="photo_stash[puzzlePhoto]"]')->attr('value');
+        self::assertNotNull($photoToken);
+
+        $submission['_token'] = (string) $crawler->filter('input[name="puzzle_add_form[_token]"]')->attr('value');
+        $submission['collection'] = (string) $crawler->filter('[name="puzzle_add_form[collection]"]')->attr('value');
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids, 'photo_stash' => ['puzzlePhoto' => $photoToken]]);
+
+        self::assertResponseRedirects('/en/puzzle-collection/' . PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(
+            [['collection_id' => null, 'comment' => 'From my grandmother']],
+            $database->fetchAllAssociative('SELECT collection_id, comment FROM collection_item WHERE puzzle_id = :id', ['id' => $newPuzzleId]),
+        );
+        self::assertSame($ownBefore, $this->collectionsOfThePlayer($database), 'the player keeps every collection and every puzzle in it');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCollectionsOfMembers(): iterable
+    {
+        yield 'a collection of their own' => [CollectionFixture::COLLECTION_FAVORITES];
+        yield 'a new one' => ['Brand New Shelf'];
+        yield 'none, from a page that let them clear it' => [''];
+    }
+
+    /**
+     * Only "Puzzle to collection" asks: the same old page saves a result as before.
+     */
+    public function testWithoutAMembershipAResultIsSavedWhateverCollectionItsHiddenFieldHolds(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $database = self::getContainer()->get(Connection::class);
+        $timesBefore = $this->countPlayerTimes($database);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $submission = $this->submissionOf($crawler);
+        $submission['collection'] = CollectionFixture::COLLECTION_FAVORITES;
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $submission,
+            'time_id' => $crawler->filter('input[name="time_id"]')->attr('value'),
+            'new_puzzle_id' => $crawler->filter('input[name="new_puzzle_id"]')->attr('value'),
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertSame($timesBefore + 1, $this->countPlayerTimes($database));
     }
 
     public function testInvalidEanOfANewPuzzleIsRefusedKeepingThePhotoWithAClearButton(): void
@@ -1426,6 +1547,19 @@ final class PuzzleAddControllerTest extends WebTestCase
         $classes = explode(' ', (string) $section->attr('class'));
 
         return in_array('hidden', $classes, true);
+    }
+
+    /**
+     * The collections PLAYER_REGULAR made, each with its puzzles.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function collectionsOfThePlayer(Connection $database): array
+    {
+        return $database->fetchAllAssociative(
+            'SELECT collection.id, collection.name, collection_item.puzzle_id FROM collection LEFT JOIN collection_item ON collection_item.collection_id = collection.id WHERE collection.player_id = :playerId ORDER BY collection.id, collection_item.puzzle_id',
+            ['playerId' => PlayerFixture::PLAYER_REGULAR],
+        );
     }
 
     private function countPlayerTimes(Connection $database): int

@@ -252,7 +252,8 @@ you've both solved") and shortcuts, never best times side by side. The rating pa
 **The People Of A Result Rule.** The names of the people of one result, outside of a list (`lb-people`): face and name are one
 link, `ink`, medium weight, side by side where whole names fit, else under each other; a long one goes on on the next line. Their
 lines are 36 px high (40 in the Android app) without a gap, so they read as one team. That is less than the 44 (48) of everything
-else that is tapped, and only for these names: not for buttons, switches, choices or rows that are tapped as a whole.
+else that is tapped, and only for these names and the quiet "Team page" right under them: not for buttons, switches, choices or
+rows that are tapped as a whole.
 
 **The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
 one `meta` line of facts, the time right in `ink`. Pills stand under the name. The whole line opens; other

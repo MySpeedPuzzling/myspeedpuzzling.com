@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionPageSections;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetEventOffers;
+use SpeedPuzzling\Web\Query\GetOwnRoundsNow;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -53,6 +54,7 @@ final class EventDetailController extends AbstractController
         readonly private GetCompetitionEvents $getCompetitionEvents,
         readonly private GetEventAttendance $getEventAttendance,
         readonly private GetEventOffers $getEventOffers,
+        readonly private GetOwnRoundsNow $getOwnRoundsNow,
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
         readonly private GetEditionRounds $getEditionRounds,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -214,6 +216,8 @@ final class EventDetailController extends AbstractController
             'puzzle_statuses' => $puzzleStatuses,
             'attendance' => $attendance,
             'can_add_time' => $canAddTime,
+            // The viewer's own round is marked while it runs and, later today, as the next one
+            'own_rounds_now' => $this->getOwnRoundsNow->onEventPage($competitionId, $loggedPlayer?->playerId, $attendance, $timeline),
             // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
             'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             // A one-time event's star follows itself - not once it is over, only on a public page

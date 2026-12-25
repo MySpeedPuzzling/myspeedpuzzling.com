@@ -78,19 +78,48 @@
     }
 }
 
-// The next round (or one running now): a soft coral wash, set off from its neighbours
-.ev-round-next,
-.ev-round-live {
-    margin: .25rem -.5rem;
-    padding-inline: .5rem;
-    border-bottom-color: transparent;
-    border-radius: 10px;
-    background: linear-gradient(90deg, $ev-coral-soft, rgba($ev-coral-soft, 0) 85%);
-    box-shadow: $bar-coral;
+// The viewer's own round while it runs, as on their competitor page: a card whose head - the date, the name, the facts - is a
+// pale coral band; its puzzles and links stay on white
+.ev-round-own-now {
+    @include white-card;
+    row-gap: 0;
+    margin: .5rem -.5rem;
+    padding: .625rem .5rem .75rem;
 
     @include media-breakpoint-up(lg) {
         margin-inline: -.75rem;
         padding-inline: .75rem;
+    }
+
+    &::before {
+        content: "";
+        grid-area: 1 / 1 / 2 / -1;
+        align-self: stretch;
+        margin: -.625rem -.5rem 0;
+        border-radius: $card-border-radius $card-border-radius 0 0;
+        background: $primary-tint;
+
+        @include media-breakpoint-up(lg) {
+            margin-inline: -.75rem;
+        }
+    }
+
+    .ev-leaf,
+    .ev-round-head {
+        grid-row: 1;
+        margin-bottom: .625rem;
+    }
+
+    .ev-leaf {
+        grid-column: 1;
+    }
+
+    .ev-round-body {
+        display: contents;
+
+        > * {
+            grid-column: 2;
+        }
     }
 }
 

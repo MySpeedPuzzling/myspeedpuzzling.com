@@ -77,6 +77,26 @@ final class OwnIconNamesTest extends TestCase
         );
     }
 
+    /** The gap to the word is the one margin of _own-icons.scss; a blank behind the icon would make it wider here and there. */
+    public function testNoBlankFollowsAnIconThatHasAMargin(): void
+    {
+        // Not touched before the event season of February 2027 is over
+        $others = ['stopwatch.html.twig'];
+        $scanned = 0;
+        $blank = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../templates')->name('*.twig') as $template) {
+            $scanned += preg_match_all('~own_icon\([^\n)]*\bme-1\b[^\n)]*\) ?-?\}\}~', $template->getContents());
+
+            if (preg_match('~own_icon\([^\n)]*\bme-1\b[^\n)]*\) ?(\}\}\s|-\}\}\s*\{%[^\n]*[^-]%\}\s)~', $template->getContents()) === 1) {
+                $blank[] = $template->getRelativePathname();
+            }
+        }
+
+        self::assertGreaterThan(200, $scanned, 'The scan found almost no icons');
+        self::assertSame([], array_values(array_diff($blank, $others)), 'Close the icon with -}} or put the word right behind it');
+    }
+
     public function testTheDictionaryListsEveryIconOnce(): void
     {
         $document = (string) file_get_contents(__DIR__ . '/../docs/design-system/icons.md');

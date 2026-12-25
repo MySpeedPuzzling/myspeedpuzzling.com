@@ -181,10 +181,10 @@
                         <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span>
-                                    {{ own_icon('cal', 'line', 'bi text-muted me-1') }}
-                                    {% if row.attempt.finishedAt is not null %}
+                                    {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
+                                    {% if row.attempt.finishedAt is not null -%}
                                         <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision) }}</span>
-                                    {% else %}
+                                    {% else -%}
                                         <span class="text-muted">&mdash;</span>
                                     {% endif %}
                                 </span>
@@ -206,9 +206,9 @@
                                 {% else %}
                                 <span>
                                     {% if row.isBest %}
-                                        {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') }}
-                                    {% endif %}
-                                    {{ own_icon('time', 'line', 'bi text-muted me-1') }}
+                                        {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') -}}
+                                    {% endif -%}
+                                    {{ own_icon('time', 'line', 'bi text-muted me-1') -}}
                                     <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
                                     {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
                                         {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
@@ -239,7 +239,7 @@
                                     {% if showBestDelta %}
                                         {% set delta_best = row.attempt.time - myBest.time %}
                                         <div>
-                                            {{ own_icon('best', 'line', 'bi text-muted me-1') }}
+                                            {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
                                             <span class="text-danger tabular-nums">+{{ delta_best|puzzlingTime }}</span>
                                         </div>
                                     {% endif %}

@@ -188,10 +188,10 @@
         <div class="field" data-locked-field>
             {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.photo'|trans}, with_context: false) }}
             <div class="form-text">
-                {{ own_icon('wait', 'line', 'bi me-1') }}
-                {% if waiting is not null %}
+                {{ own_icon('wait', 'line', 'bi me-1') -}}
+                {% if waiting is not null -%}
                     {{ 'puzzle_report.locked.waiting'|trans({'%value%': 'puzzle_report.locked.new_photo'|trans}) }}
-                {% else %}
+                {% else -%}
                     {{ 'puzzle_report.locked.merge_pending'|trans }}
                 {% endif %}
                 <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle_id}) }}"

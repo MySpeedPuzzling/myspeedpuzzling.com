@@ -14,7 +14,7 @@
         {{ include('_label.html.twig', {kind: {live: 'live', published: 'done'}[round.status.value]|default('fact'), label: ('bracket.status.' ~ round.status.value)|trans, class: 'flex-shrink-0'}, with_context = false) }}
     </header>
     <p class="bracket-round-when">
-        {{ own_icon('cal', 'line', 'bi me-1') }}
+        {{ own_icon('cal', 'line', 'bi me-1') -}}
         {{- date(round.startsAt, round.timezone)|events_date('MMMd') }}{% if round.startTimeKnown %}, {{ round.startsAt|date('H:i', round.timezone) }}{% endif -%}
     </p>
     {% if feed is not null %}

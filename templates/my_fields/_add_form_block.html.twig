@@ -9,7 +9,7 @@
 <div class="my-fields-block" data-controller="toggle" data-testid="add-form-my-fields">
     {% set my_fields_open = open|default(false) or my_fields.hasAnyInput %}
     <button type="button" class="btn btn-outline-secondary w-100 mb-3 {{ my_fields_open ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="myFields" style="min-height: 44px;">
-        {{ own_icon('data', 'line', 'bi me-1') }} {{ 'my_fields.add_form.toggle'|trans }}
+        {{ own_icon('data', 'line', 'bi me-1') }}{{ 'my_fields.add_form.toggle'|trans }}
     </button>
 
     <div class="card card-body mb-3 {{ not my_fields_open ? 'hidden' }}" data-toggle-target="myFields">

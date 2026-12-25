@@ -160,7 +160,7 @@ puzzle_difficulty = median(all qualifying indices)
 
             {# Skill recency weighting with progress bars #}
             <div class="fs-sm mb-4">
-                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.skill_decay_title'|trans }}</p>
+                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.methodology.skill_decay_title'|trans }}</p>
                 <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.skill_decay_desc'|trans }}</p>
                 <div class="row">
                     <div class="col-md-6">
@@ -249,7 +249,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
 
             {# Rating recency weighting with progress bars #}
             <div class="fs-sm mb-4">
-                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.elo_decay_title'|trans }}</p>
+                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.methodology.elo_decay_title'|trans }}</p>
                 <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.elo_decay_desc'|trans }}</p>
                 <div class="row">
                     <div class="col-md-6">
@@ -360,7 +360,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
 
             {# Personal Prediction with Blending #}
             <div class="fs-sm mb-4">
-                <p class="mb-1 fw-medium">{{ own_icon('one', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_personal_title'|trans }}</p>
+                <p class="mb-1 fw-medium">{{ own_icon('one', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.methodology.prediction_personal_title'|trans }}</p>
                 <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_desc'|trans|raw }}</p>
                 <pre class="methodology-formula grey-tile p-2 fs-sm mt-2"><code>{{ 'puzzle_intelligence.methodology.prediction_personal_formula'|trans|raw }}</code></pre>
                 <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_dampening'|trans }}</p>
@@ -392,7 +392,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 goes into it but our own URL.
             #}
             <div class="fs-sm methodology-anchor" id="pair-team-estimates" data-testid="methodology-pair-team">
-                <p class="mb-1 fw-medium">{{ own_icon('team', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_group_title'|trans }}</p>
+                <p class="mb-1 fw-medium">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.methodology.prediction_group_title'|trans }}</p>
                 <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_desc'|trans }}</p>
                 <ol class="ps-3 mb-2 text-muted">
                     <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_paces'|trans|raw }}</li>
@@ -427,7 +427,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 {% for metric in metrics %}
                     <div class="col-md-6">
                         <h3 class="part-title mb-1">
-                            {{ include('_icon_named.html.twig', {name: metric.icon, class: 'me-1'}, with_context = false) }}
+                            {{ include('_icon_named.html.twig', {name: metric.icon, class: 'me-1'}, with_context = false) -}}
                             {{ metric.name|trans }}
                         </h3>
                         <p class="fs-sm text-muted mb-1">{{ metric.desc|trans }}</p>
@@ -503,7 +503,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
     </div>
 
     <p class="text-muted fs-sm text-center mt-4 mb-2" data-controller="next-quarter-countdown">
-        {{ own_icon('wait', 'line', 'bi me-1') }}
+        {{ own_icon('wait', 'line', 'bi me-1') -}}
         {{ 'puzzle_intelligence.methodology.section_recalculation_countdown'|trans }}
         <strong><span data-next-quarter-countdown-target="display">--:--</span></strong>
     </p>

@@ -7,7 +7,7 @@
                class="{{ this.buttonClass }}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                {{ own_icon('list', 'line', 'bi') }} {{ 'added_time_recap.add_to_collection'|trans }}
+                {{ own_icon('list', 'line', 'bi me-1') }}{{ 'added_time_recap.add_to_collection'|trans }}
             </a>
         {% else %}
             {# Non-member: only the system collection exists, so one click is enough #}
@@ -22,7 +22,7 @@
                 <button type="submit"
                         class="{{ this.buttonClass }}"
                         data-loading-text="{{ 'forms.saving'|trans }}">
-                    {{ own_icon('list', 'line', 'bi') }} {{ 'added_time_recap.add_to_collection'|trans }}
+                    {{ own_icon('list', 'line', 'bi me-1') }}{{ 'added_time_recap.add_to_collection'|trans }}
                 </button>
             </form>
         {% endif %}

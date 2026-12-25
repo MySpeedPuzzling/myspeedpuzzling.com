@@ -39,7 +39,7 @@
     <span class="player-line__text">
         <span class="player-line__name{{ hidden and given_name is null ? ' player-line__name--hidden' }}"{% if hidden and (hidden_testid ?? '') != '' %} data-testid="{{ hidden_testid }}"{% endif %}>
             {%- if in_favorites -%}
-                {{ own_icon('fav', 'on', 'bi me-1') }}
+                {{ own_icon('fav', 'on', 'bi me-1') -}}
                 <span class="visually-hidden">{{ 'favorite_puzzlers.followers.in_your_favorites'|trans }}:</span>
             {%- endif -%}
             {{- name -}}

@@ -590,7 +590,7 @@
                         {% set has_group_players = filled_group_players is defined and filled_group_players|length > 0 %}
                         <div data-controller="toggle">
                             <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ has_group_players ? 'hidden' }}" data-action="click->toggle#toggle click->add-copuzzler#addPuzzler" data-toggle-target-param="group">
-                                {{ own_icon('plus', 'line', 'bi me-1') }} {{ 'puzzle_add.group_puzzling'|trans }}
+                                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_add.group_puzzling'|trans }}
                             </button>
 
                             <div class="card card-body result-form-box mb-3 {{ not has_group_players ? 'hidden' }}" data-toggle-target="group">
@@ -603,7 +603,7 @@
                                     {% endfor %}
                                 </div>
 
-                                <button id="add-puzzler" data-action="click->add-copuzzler#addPuzzler" data-add-copuzzler-target="addPuzzlerBtn" type="button" class="btn btn-sm btn-outline-primary">{{ own_icon('plus', 'line', 'bi') }} {{ 'puzzle_add.add_puzzler'|trans }}</button>
+                                <button id="add-puzzler" data-action="click->add-copuzzler#addPuzzler" data-add-copuzzler-target="addPuzzlerBtn" type="button" class="btn btn-sm btn-outline-primary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_add.add_puzzler'|trans }}</button>
                             </div>
                         </div>
                     {% endif %}
@@ -614,7 +614,7 @@
                     {% set competition_filled = solving_time_form.competition.vars.value is not empty %}
                     <div data-controller="toggle">
                         <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
-                            {{ own_icon('event', 'line', 'bi me-1') }} {{ 'puzzle_add.competition_result'|trans }}
+                            {{ own_icon('event', 'line', 'bi me-1') }}{{ 'puzzle_add.competition_result'|trans }}
                         </button>
 
                         {# One-time events and series (MySpeedPuzzling finds the edition); editions by typing (competition-picker)
@@ -695,7 +695,7 @@
                                     {{ 'collections.membership_required.help_text'|trans }}
                                     <button type="button" class="link-button"
                                             data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                        {{ own_icon('lock', 'line', 'bi') }} {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
+                                        {{ own_icon('lock', 'line', 'bi me-1') }}{{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
                                     </button>
                                 </div>
                             </div>

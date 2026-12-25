@@ -47,7 +47,7 @@
     {% if puzzle_id in puzzle_statuses.collection %}
     <turbo-stream action="update" target="recap-collection-cta">
         <template>
-            <span class="small text-success text-nowrap">{{ own_icon('list', 'line', 'bi') }} {{ 'added_time_recap.in_collection'|trans }}</span>
+            <span class="small text-success text-nowrap">{{ own_icon('list', 'line', 'bi me-1') }}{{ 'added_time_recap.in_collection'|trans }}</span>
         </template>
     </turbo-stream>
     {% endif %}

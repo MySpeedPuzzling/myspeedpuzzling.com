@@ -41,7 +41,7 @@
                         </form>
                         <form action="{{ path('ignore_conversation', {conversationId: conversation.conversationId}) }}" method="post">
                             <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
-                                {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
+                                {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'messaging.ignore'|trans }}
                             </button>
                         </form>
                         <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="btn btn-sm btn-outline-secondary btn-hit">

@@ -33,7 +33,7 @@
                 <i class="bi bi-check-circle text-success me-1"></i>
                 {{ 'feature_requests.votes_remaining'|trans({'%count%': 3 - votes_used_this_month}) }}
             {% else %}
-                {{ own_icon('wait', 'line', 'bi me-1') }}
+                {{ own_icon('wait', 'line', 'bi me-1') -}}
                 {{ 'feature_requests.no_votes_remaining'|trans }}
             {% endif %}
 
@@ -46,7 +46,7 @@
     {% if logged_user.profile is not null %}
         {# Which of these e-mails the player gets - the setting lives in the profile settings (docs/features/feature-requests.md) #}
         <p class="small text-muted mb-3" data-testid="feature-request-emails-setting">
-            {{ own_icon('mail', 'line', 'bi me-1') }}
+            {{ own_icon('mail', 'line', 'bi me-1') -}}
             {{ 'feature_requests.emails_setting'|trans({'%setting%': logged_user.profile.featureRequestEmails.translationKey|trans}) }}
             <a href="{{ path('push_notification_settings') }}#feature-request-emails" class="link-underline ms-1">{{ 'feature_requests.emails_setting_change'|trans }}</a>
         </p>

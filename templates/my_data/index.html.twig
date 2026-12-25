@@ -41,7 +41,7 @@
     {% if page.rows is not empty %}
         <div class="{{ selectable ? 'd-flex' : 'd-none d-lg-flex' }} align-items-center justify-content-end gap-2 mb-2">
             {% if selectable %}
-                <p class="fs-sm text-muted mb-0 me-auto" data-testid="my-data-select-hint">{{ own_icon('team', 'line', 'bi me-1') }} {{ 'my_data.select.hint'|trans }}</p>
+                <p class="fs-sm text-muted mb-0 me-auto" data-testid="my-data-select-hint">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'my_data.select.hint'|trans }}</p>
             {% endif %}
             {{ include('my_data/_columns.html.twig') }}
         </div>

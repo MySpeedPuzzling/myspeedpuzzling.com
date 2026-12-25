@@ -10,13 +10,13 @@
         <input type="hidden" name="context" value="conversation">
         <input type="hidden" name="other_player_id" value="{{ other_player.id }}">
         <button type="submit" class="btn btn-outline-secondary btn-sm btn-hit">
-            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
+            {{ own_icon('saved', 'line', 'bi me-1') }}{{ 'sell_swap_list.remove_reservation.button'|trans }}
         </button>
     </form>
 {% else %}
     <div class="dropdown">
         <button class="btn btn-outline-primary btn-sm btn-hit dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'messaging.actions.reserved'|trans }}
+            {{ own_icon('saved', 'line', 'bi me-1') }}{{ 'messaging.actions.reserved'|trans }}
         </button>
         <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_context.name, note: 'messaging.actions.reserved'|trans, picture: puzzle_context.image}, with_context = false) }}>
             <li>

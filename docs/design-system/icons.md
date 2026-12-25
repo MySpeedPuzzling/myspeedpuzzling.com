@@ -27,6 +27,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying, and the drawing is
   as large as the glyph was (1.25em in the place of 1em, `_own-icons.scss`), so nothing around it moves. A new component
   that sets its own size leaves `bi` out.
+- Beside a word in a text or a button it has `me-1` and no blank behind it: `{{ own_icon('edit', 'line', 'bi me-1') }}{{ … }}`, or
+  `-}}` at the end of a line. The gap is the same everywhere (`_own-icons.scss`); a flex part with its own `gap` needs no `me-1`.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is

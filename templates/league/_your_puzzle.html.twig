@@ -14,7 +14,7 @@
                     {{ puzzle.dayKnown ? puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) : week_of(puzzle.localStart, puzzle.localStart|date('e', false), 'MMMd') }}
                     {%- if puzzle.timeKnown %}, {{ puzzle.localStart|date('H:i', false) }}{% endif -%}
                 {%- endset %}
-                {% set team %}{% if puzzle.teamName %}<span data-league-your-puzzle-team>{{ own_icon(category == 'duo' ? 'pair' : 'team', 'line', 'bi') }} {{ puzzle.teamName }}</span>{% endif %}{% endset %}
+                {% set team %}{% if puzzle.teamName %}<span data-league-your-puzzle-team>{{ own_icon(category == 'duo' ? 'pair' : 'team', 'line', 'bi me-1') }}{{ puzzle.teamName }}</span>{% endif %}{% endset %}
                 <li>
                     {# A picture kept back: a tile and no link to the puzzle #}
                     {{ include('puzzle/_row_compact.html.twig', {

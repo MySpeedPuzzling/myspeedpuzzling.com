@@ -313,7 +313,7 @@
                     {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.gift.question'|trans}} %}
                         {% block body %}
                             <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
-                            <p><a href="{{ path('gift_membership') }}">{{ own_icon('voucher', 'line', 'bi me-1') }} {{ 'gift_voucher.buy_button'|trans }}</a></p>
+                            <p><a href="{{ path('gift_membership') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'gift_voucher.buy_button'|trans }}</a></p>
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

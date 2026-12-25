@@ -225,7 +225,7 @@
             {% if left_out_sheet|default(null) is not null %}
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="import-add-list-sheet-left-out">
                     <span class="fs-sm flex-grow-1" style="min-width: 0;" role="status">
-                        {{ own_icon('info', 'line', 'bi text-primary me-1') }}
+                        {{ own_icon('info', 'line', 'bi text-primary me-1') -}}
                         {{- left_out_sheet.title == '' ? 'data_import.add_list.flash.left_out_file'|trans : 'data_import.add_list.flash.left_out_sheet'|trans({'%title%': left_out_sheet.title}) -}}
                     </span>
                     {% if left_out_sheet.kind is not null %}

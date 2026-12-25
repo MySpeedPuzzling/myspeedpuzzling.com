@@ -49,12 +49,12 @@
         {% elseif owners is not empty %}
             {% set names = owners|map(owner => owner.ownerDisplayName) %}
             <div class="text-muted fs-xs" title="{{ names|join(', ') }}">
-                {{ own_icon('fav', 'line', 'bi me-1') }}
-                {% if wishlist_availability.lendableOwnersCount(item.puzzleId) == 0 %}
+                {{ own_icon('fav', 'line', 'bi me-1') -}}
+                {% if wishlist_availability.lendableOwnersCount(item.puzzleId) == 0 -%}
                     {{ 'wishlist_availability.favorites_lent_out'|trans({'%names%': names|slice(0, 2)|join(', '), '%count%': names|length}) }}
-                {% elseif names|length <= 2 %}
+                {% elseif names|length <= 2 -%}
                     {{ 'wishlist_availability.favorites_have_it'|trans({'%names%': names|join(', '), '%count%': names|length}) }}
-                {% else %}
+                {% else -%}
                     {{ 'wishlist_availability.favorites_have_it_more'|trans({'%names%': names|slice(0, 2)|join(', '), '%count%': names|length - 2}) }}
                 {% endif %}
             </div>

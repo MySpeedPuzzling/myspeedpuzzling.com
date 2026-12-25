@@ -75,7 +75,7 @@
                             </div>
                         {% endif %}
                     </div>
-                    {% if form.startTime is defined %}{{ start_time_hint.alert(form.startTime.vars.value, start_zone_label, 'mt-3', true) }}{% endif %}
+                    {% if form.startTime is defined %}{{ start_time_hint.alert(form.startTime.vars.value, start_zone_label, 'mt-3 mb-2', true) }}{% endif %}
                     {{ form_row(form.multiDay, {attr: {'data-past-day-target': 'several'}, row_attr: {class: 'wz-more-days'}}) }}
                     <div class="field-inside" data-organizer-form-target="part" data-show-field="multiDay" data-show-values="1"{{ form.multiDay.vars.checked ? '' : ' hidden' }}>
                         <div class="mng-field-narrow">{{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to', target: 'last', own: true}, with_context = false) }}</div>

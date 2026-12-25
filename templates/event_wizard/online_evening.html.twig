@@ -89,15 +89,15 @@
                  data-controller="online-evening event-wizard-puzzles" data-online-evening-max-value="{{ max_rounds }}"
                  data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
           <div {{ start_time_hint.controller(start_hint) }}>
-            <div class="mng-section-head">
-                <div>
-                    <h2 class="mng-section-title" id="online-evening-rounds-title">{{ 'event_wizard_evening.rounds'|trans }}</h2>
+            {% embed 'organizer/_section_head.html.twig' with {title: 'event_wizard_evening.rounds'|trans, id: 'online-evening-rounds-title', zone_label: zone_label, as_last_time: prefill is not null and not form.vars.submitted ? prefill.eventName : null} only %}
+                {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
+                {% block more %}
                     {{ start_time_hint.help(zone_label, 'mng-section-help') }}
-                    {% if prefill is not null and not form.vars.submitted %}
-                        <p class="mng-section-help" data-online-evening-prefill>{{ 'event_wizard_evening.as_last_time'|trans({'%event%': prefill.eventName}) }}</p>
+                    {% if as_last_time is not null %}
+                        <p class="mng-section-help" data-online-evening-prefill>{{ 'event_wizard_evening.as_last_time'|trans({'%event%': as_last_time}) }}</p>
                     {% endif %}
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
             <div data-online-evening-target="list" data-action="change->online-evening#refresh input->online-evening#refresh"
                  data-online-evening-next-day="{{ 'event_wizard_evening.next_day'|trans }}" data-online-evening-later-days="{{ 'event_wizard_evening.later_days'|trans }}">
                 {% for round in form.rounds %}
@@ -138,16 +138,22 @@
         </section>
 
         {%- set more_open = not form.description.vars.valid or (form.series is defined and not form.series.vars.valid) or form.description.vars.value is not empty or (form.series is defined and form.series.vars.value is not empty) -%}
-        <details class="mng-more mb-4" data-online-evening-more{% if more_open %} open{% endif %}>
-            <summary>{{ 'event_wizard_evening.more'|trans }}</summary>
-            <div class="wz-fields mt-3">
+        {% embed '_fold.html.twig' with {fold: {
+            title: 'event_wizard_evening.more'|trans,
+            heading: 2,
+            card: true,
+            class: 'wz-more-details',
+            open: more_open,
+            attr: {'data-online-evening-more': ''},
+        }} %}{% block body %}
+            <div class="wz-fields">
                 {% if form.series is defined %}
                     {{ form_row(form.series, {help: 'event_wizard.review.series_help'}) }}
                 {% endif %}
                 {{ form_row(form.description) }}
                 <p class="form-text mb-0">{{ 'event_wizard_evening.more_later'|trans }}</p>
             </div>
-        </details>
+        {% endblock %}{% endembed %}
 
         {{ include('event_wizard/_publish.html.twig', {back: path('event_wizard', {organization: organization.id}), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}
     {{ form_end(form) }}

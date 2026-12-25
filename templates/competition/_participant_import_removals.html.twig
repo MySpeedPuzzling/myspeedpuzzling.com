@@ -8,7 +8,7 @@
     <div class="row g-3">
         {% if removals.participants is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_participants')|trans({'%count%': removals.participants|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_participants')|trans }}&nbsp;<span class="part-count">{{ removals.participants|length }}</span></h4>
                 <ul class="small mb-0 ps-3">
                     {% for participant in removals.participants %}
                         <li>
@@ -23,7 +23,7 @@
 
         {% if removals.selfJoined is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_self_joined')|trans({'%count%': removals.selfJoined|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_self_joined')|trans }}&nbsp;<span class="part-count">{{ removals.selfJoined|length }}</span></h4>
                 <p class="small text-muted mb-1">{{ (prefix ~ 'removals_self_joined_help')|trans }}</p>
                 <ul class="small mb-0 ps-3">
                     {% for participant in removals.selfJoined %}
@@ -39,7 +39,7 @@
 
         {% if removals.roundEntries is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_round_entries')|trans({'%count%': removals.roundEntries|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_round_entries')|trans }}&nbsp;<span class="part-count">{{ removals.roundEntries|length }}</span></h4>
                 <ul class="small mb-0 ps-3">
                     {% for entry in removals.roundEntries %}
                         <li>
@@ -53,7 +53,7 @@
 
         {% if removals.teamChanges is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_team_changes')|trans({'%count%': removals.teamChanges|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_team_changes')|trans }}&nbsp;<span class="part-count">{{ removals.teamChanges|length }}</span></h4>
                 <ul class="small mb-0 ps-3">
                     {% for change in removals.teamChanges %}
                         <li>
@@ -68,7 +68,7 @@
 
         {% if removals.teams is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_teams')|trans({'%count%': removals.teams|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_teams')|trans }}&nbsp;<span class="part-count">{{ removals.teams|length }}</span></h4>
                 <ul class="small mb-0 ps-3">
                     {% for team in removals.teams %}
                         <li>
@@ -82,7 +82,7 @@
 
         {% if removals.participantsKeptWithResults is not empty or removals.roundEntriesKeptWithResults is not empty %}
             <div class="col-md-6">
-                <h4 class="h6">{{ (prefix ~ 'removals_kept_with_results')|trans({'%count%': removals.participantsKeptWithResults|length + removals.roundEntriesKeptWithResults|length}) }}</h4>
+                <h4 class="mng-legend">{{ (prefix ~ 'removals_kept_with_results')|trans }}&nbsp;<span class="part-count">{{ removals.participantsKeptWithResults|length + removals.roundEntriesKeptWithResults|length }}</span></h4>
                 <p class="small text-muted mb-1">{{ (prefix ~ 'removals_kept_with_results_help')|trans }}</p>
                 <ul class="small mb-0 ps-3">
                     {% for participant in removals.participantsKeptWithResults %}

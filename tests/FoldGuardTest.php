@@ -15,7 +15,7 @@ final class FoldGuardTest extends TestCase
 {
     /** Pages of the results desk, admins, competing, venue and stage: their folds come later (docs/TODO.md "Folds") */
     public const string OTHER_PAGES = '#^(
-        (admin|analytics_studio|compete|event_wizard
+        (admin|analytics_studio|compete
         |live_results|official_results|online_advance|online_giveaways
         |online_moderation|online_rounds|online_venue
         |seating|unofficial_results)/

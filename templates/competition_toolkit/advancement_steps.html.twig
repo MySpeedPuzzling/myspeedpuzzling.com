@@ -53,7 +53,7 @@
 
         {% if view.items is not empty %}
             <section class="mng-section" aria-labelledby="advancement-steps-title">
-                <h2 class="mng-section-title mb-2" id="advancement-steps-title">{{ 'advancement_step.list.steps'|trans }}</h2>
+                {{ include('organizer/_section_head.html.twig', {title: 'advancement_step.list.steps'|trans, id: 'advancement-steps-title'}, with_context = false) }}
                 <div class="mng-card mng-card--list">
                     <ul class="mng-list">
                         {% for item in view.items %}

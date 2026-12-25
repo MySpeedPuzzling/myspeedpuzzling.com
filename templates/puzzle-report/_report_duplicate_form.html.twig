@@ -103,18 +103,9 @@
     {{ form_row(report_form.duplicatePuzzleUrl) }}
 
     {# Optional and quiet: "this record is the Czech box" - the merge review starts from it #}
-    {% set languages_id = report_form.vars.id ~ '_name_languages' %}
     {% set languages_given = report_form.sourceNameLanguage.vars.value is not empty or report_form.duplicateNameLanguage.vars.value is not empty %}
-    <button type="button"
-            class="link-button small mb-2"
-            data-bs-toggle="collapse"
-            data-bs-target="#{{ languages_id }}"
-            aria-expanded="{{ languages_given ? 'true' : 'false' }}"
-            aria-controls="{{ languages_id }}">
-        {{- 'puzzle_names.report_languages_link'|trans -}}
-    </button>
-    <div class="collapse {{ languages_given ? 'show' }}" id="{{ languages_id }}">
-        <div class="row g-2">
+    {% embed '_fold.html.twig' with {fold: {title: 'puzzle_names.report_languages_link'|trans, more: true, class: 'fs-sm mb-3', open: languages_given}} %}{% block body %}
+        <div class="row g-2 pt-2">
             <div class="col-sm-6">
                 {{ form_row(report_form.sourceNameLanguage, {attr: {'data-controller': 'language-select'}}) }}
             </div>
@@ -122,7 +113,7 @@
                 {{ form_row(report_form.duplicateNameLanguage, {attr: {'data-controller': 'language-select'}}) }}
             </div>
         </div>
-    </div>
+    {% endblock %}{% endembed %}
 
     {{ include('form/_end.html.twig', {
         main: 'puzzle_report.form.submit_duplicate'|trans,

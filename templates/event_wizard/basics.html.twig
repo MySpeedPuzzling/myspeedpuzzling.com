@@ -60,7 +60,7 @@
             <div{% if form.startTime is defined %} {{ start_time_hint.controller({label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id, country_select: '#' ~ form.locationCountryCode.vars.id, country_zones: form.vars.country_zones, fallback_zone: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')}) }}{% endif %}>
                 <div data-controller="past-day" data-action="change->past-day#check">
                     <div class="{{ form.startTime is defined ? 'wz-fields' : 'mng-field-narrow' }}">
-                        {{ include('event_wizard/_date_field.html.twig', {field: form.dateFrom, label: 'event_wizard.basics.date', target: 'first', own: true}, with_context = false) }}
+                        {{ include('event_wizard/_date_field.html.twig', {field: form.dateFrom, label: 'event_wizard.basics.date', target: 'first'}, with_context = false) }}
                         {% if form.startTime is defined %}
                             <div class="field">
                                 {{ form_label(form.startTime) }}
@@ -78,7 +78,7 @@
                     {% if form.startTime is defined %}{{ start_time_hint.alert(form.startTime.vars.value, start_zone_label, 'mt-3 mb-2', true) }}{% endif %}
                     {{ form_row(form.multiDay, {attr: {'data-past-day-target': 'several'}, row_attr: {class: 'wz-more-days'}}) }}
                     <div class="field-inside" data-organizer-form-target="part" data-show-field="multiDay" data-show-values="1"{{ form.multiDay.vars.checked ? '' : ' hidden' }}>
-                        <div class="mng-field-narrow">{{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to', target: 'last', own: true}, with_context = false) }}</div>
+                        <div class="mng-field-narrow">{{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to', target: 'last'}, with_context = false) }}</div>
                     </div>
                     {#- Only said: a day that has passed can be saved -#}
                     <div class="mt-3" role="status" data-past-day-target="note" data-event-wizard-past-day hidden>

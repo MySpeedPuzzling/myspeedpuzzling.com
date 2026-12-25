@@ -10,6 +10,8 @@
 
 {% block wizard_title %}{{ 'event_wizard_evening.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_intro %}
     {{ 'event_wizard_evening.intro'|trans({'%organization%': organization.name}) }}
 {% endblock %}
@@ -19,28 +21,36 @@
 {% macro round(round, hint, later = 0) %}
     {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
     {%- set team = round.category.vars.value == 'team' -%}
-    {#- Labels as the series' round rows: short, no "Required" marks - every field of a row is needed -#}
-    <section class="mng-card wz-q wz-q--wide" data-evening-round>
+    {%- set wrong = {} -%}
+    {%- for name in ['category', 'startTime', 'minutesLimit', 'teamSize'] -%}
+        {%- set wrong = wrong|merge({(name): round[name].vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': round[name].vars.id ~ '_error1'} : {}}) -%}
+    {%- endfor -%}
+    {%- set start_words -%}
+        {{ 'event_wizard.basics.start_time'|trans }}<wbr><span class="ms-1 fw-normal text-muted" data-evening-next-day{% if later == 0 %} hidden{% endif %}>· {{ later > 1 ? 'event_wizard_evening.later_days'|trans({'%days%': later}) : 'event_wizard_evening.next_day'|trans }}</span>
+    {%- endset -%}
+    {#- Names as the series' round rows: the star at the start and the puzzle, the other two start with an answer -#}
+    {% embed 'form/_section.html.twig' with {class: 'wz-round', attributes: {'data-evening-round': ''}, round: round, hint: hint, team: team, wrong: wrong, start_words: start_words} only %}
+      {% block fields %}
+        {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
         <div class="ev-round-row has-labels" {{ start_time_hint.controller(hint) }}>
-            <div class="ev-round-row-category">
-                <label class="form-label" for="{{ round.category.vars.id }}">{{ 'event_wizard.puzzle.who_competes'|trans }}</label>
-                {{ form_widget(round.category) }}
+            <div class="field mb-0 ev-round-row-category">
+                {{ form_label(round.category) }}
+                {{ form_widget(round.category, {attr: wrong.category}) }}
             </div>
-            <div class="ev-round-row-time" data-controller="datepicker">
-                <label class="form-label" for="{{ round.startTime.vars.id }}">{{ 'event_wizard.basics.start_time'|trans }}
-                    <span class="fw-normal text-muted" data-evening-next-day{% if later == 0 %} hidden{% endif %}>· {{ later > 1 ? 'event_wizard_evening.later_days'|trans({'%days%': later}) : 'event_wizard_evening.next_day'|trans }}</span></label>
-                {{ form_widget(round.startTime) }}
+            <div class="field mb-0 ev-round-row-time" data-controller="datepicker">
+                {{ form_label(round.startTime, start_words, {label_html: true, translation_domain: false}) }}
+                {{ form_widget(round.startTime, {attr: wrong.startTime}) }}
             </div>
-            <div class="ev-round-row-limit">
-                <label class="form-label" for="{{ round.minutesLimit.vars.id }}">{{ 'event_wizard.review.time_limit'|trans }}</label>
+            <div class="field mb-0 ev-round-row-limit">
+                {{ form_label(round.minutesLimit, 'event_wizard.review.time_limit', {field_mark: 'none'}) }}
                 <div class="input-group">
-                    {{ form_widget(round.minutesLimit) }}
+                    {{ form_widget(round.minutesLimit, {attr: wrong.minutesLimit}) }}
                     <span class="input-group-text">{{ 'event_wizard_series.dates.minutes_short'|trans }}</span>
                 </div>
             </div>
-            <div class="ev-round-row-team" data-evening-team-size{% if not team %} hidden{% endif %}>
-                <label class="form-label" for="{{ round.teamSize.vars.id }}">{{ 'event_wizard.puzzle.team_size'|trans }}</label>
-                {{ form_widget(round.teamSize) }}
+            <div class="field mb-0 ev-round-row-team" data-evening-team-size{% if not team %} hidden{% endif %}>
+                {{ form_label(round.teamSize) }}
+                {{ form_widget(round.teamSize, {attr: wrong.teamSize}) }}
             </div>
             <div class="ev-round-row-remove">
                 <button type="button" class="btn btn-icon btn-outline-secondary" data-action="online-evening#remove" data-evening-remove hidden
@@ -48,17 +58,19 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            {{ start_time_hint.alert(round.startTime.vars.value, hint.label, 'ev-round-row-alert') }}
+            {{ start_time_hint.alert(round.startTime.vars.value, hint.label, 'ev-round-row-alert', true) }}
             <div class="ev-round-row-errors">{{ form_errors(round.category) }}{{ form_errors(round.startTime) }}{{ form_errors(round.minutesLimit) }}{{ form_errors(round.teamSize) }}</div>
         </div>
         <div class="mt-3">
-            {{ include('event_wizard/_puzzle_picker.html.twig', {slot: round.puzzle}, with_context = false) }}
+            {{ include('event_wizard/_puzzle_picker.html.twig', {slot: round.puzzle, own: true, needed: true}, with_context = false) }}
             {{ form_errors(round.puzzle) }}
         </div>
-    </section>
+      {% endblock %}
+    {% endembed %}
 {% endmacro %}
 
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
     {%- set zone_label = start_time_zone_label(zone, zone_assumed) -%}
     {%- set start_hint = {label: zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
@@ -75,17 +87,18 @@
         {{ form_widget(form.draftId) }}
         {{ form_errors(form) }}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-fields">
-                {{ form_row(form.name, {row_attr: {class: 'mb-0'}}) }}
-                {{ include('event_wizard/_date_field.html.twig', {field: form.day, required: true}, with_context = false) }}
-                {% if form.timezone is defined %}
-                    {{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}
-                {% endif %}
-            </div>
-        </section>
+        {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+        {% embed 'form/_section.html.twig' %}
+            {% block fields %}
+                {{ form_row(form.name) }}
+                <div class="wz-fields">
+                    {{ include('event_wizard/_date_field.html.twig', {field: form.day}, with_context = false) }}
+                    {% if form.timezone is defined %}{{ form_row(form.timezone) }}{% endif %}
+                </div>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-section" aria-labelledby="online-evening-rounds-title"
+        <section class="mng-section mt-4" aria-labelledby="online-evening-rounds-title"
                  data-controller="online-evening event-wizard-puzzles" data-online-evening-max-value="{{ max_rounds }}"
                  data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
           <div {{ start_time_hint.controller(start_hint) }}>
@@ -106,7 +119,7 @@
             </div>
             <template data-online-evening-target="template">{{ _self.round(form.rounds.vars.prototype, start_hint) }}</template>
             {% do form.rounds.setRendered %}
-            <button type="button" class="btn btn-outline-secondary mt-1" data-action="online-evening#add" data-online-evening-target="add" hidden>
+            <button type="button" class="btn btn-outline-secondary mt-3" data-action="online-evening#add" data-online-evening-target="add" hidden>
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_evening.add_round'|trans }}
             </button>
             {{ form_errors(form.rounds) }}
@@ -114,9 +127,8 @@
           </div>
         </section>
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="online-evening-camera">{{ 'online_rounds.settings.camera_mode.label'|trans }}</h2></div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: 'online_rounds.settings.camera_mode.label'|trans, title_id: 'online-evening-camera'} %}
+            {% block fields %}
                 <div class="wz-choices" role="radiogroup" aria-labelledby="online-evening-camera">
                     {% for child in form.cameraMode %}
                         <div class="mng-option" data-online-evening-camera="{{ child.vars.value }}">
@@ -133,9 +145,9 @@
                 </div>
                 {% do form.cameraMode.setRendered %}
                 {{ form_errors(form.cameraMode) }}
-                <p class="wz-q-help mt-2 mb-0" data-online-evening-defaults>{{ 'event_wizard_evening.defaults'|trans({'%online_timing%': 'online_rounds.links.title'|trans}) }}</p>
-            </div>
-        </section>
+                <p class="form-text mt-2 mb-0" data-online-evening-defaults>{{ 'event_wizard_evening.defaults'|trans({'%online_timing%': 'online_rounds.links.title'|trans}) }}</p>
+            {% endblock %}
+        {% endembed %}
 
         {%- set more_open = not form.description.vars.valid or (form.series is defined and not form.series.vars.valid) or form.description.vars.value is not empty or (form.series is defined and form.series.vars.value is not empty) -%}
         {% embed '_fold.html.twig' with {fold: {
@@ -151,8 +163,8 @@
                     {{ form_row(form.series, {help: 'event_wizard.review.series_help'}) }}
                 {% endif %}
                 {{ form_row(form.description) }}
-                <p class="form-text mb-0">{{ 'event_wizard_evening.more_later'|trans }}</p>
             </div>
+            <p class="form-text mt-3 mb-0">{{ 'event_wizard_evening.more_later'|trans }}</p>
         {% endblock %}{% endembed %}
 
         {{ include('event_wizard/_publish.html.twig', {back: path('event_wizard', {organization: organization.id}), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}

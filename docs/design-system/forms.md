@@ -62,8 +62,9 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
 
-Two shared parts also stand on pages without our fields (organisers, moderators): `puzzle/_code_inputs.html.twig` (barcodes, brand
-codes) and `puzzle/_names_editor.html.twig`. They look like the rest of the form when the page gives them a `mark`.
+Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.html.twig` (barcodes, brand codes) and
+`puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
+`event_wizard/_puzzle_search.html.twig` ("Find the puzzle", the league wizard) with `own: true`.
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).

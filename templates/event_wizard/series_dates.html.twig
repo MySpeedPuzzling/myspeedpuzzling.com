@@ -50,7 +50,7 @@
                             {{ form_row(form.nth) }}
                         </div>
                         {{ form_row(form.weekday) }}
-                        {{ include('event_wizard/_date_field.html.twig', {field: form.starting, own: true}, with_context = false) }}
+                        {{ include('event_wizard/_date_field.html.twig', {field: form.starting}, with_context = false) }}
                         {{ form_row(form.count) }}
                     </div>
                 </div>

@@ -1,8 +1,12 @@
 {#- "Find the puzzle" across every brand (puzzle_search_picker_controller.js, creation-wizard.md "Puzzle search") - the
     field has no name, it never reaches the server: a pick selects the brand and puzzle of the brand path below.
-    Expects `search_id` (unique on the page) -#}
-<div class="mb-2" data-event-wizard-puzzle-search>
-    <label class="form-label" for="{{ search_id }}">{{ 'event_wizard_more.puzzle_search.label'|trans }}</label>
-    <input type="text" id="{{ search_id }}" class="form-control" autocomplete="off" data-puzzle-search-picker-target="input" placeholder="{{ 'event_wizard_more.puzzle_search.placeholder'|trans }}">
+    Expects `search_id` (unique on the page); `own`: the form has our fields (form/fields.html.twig), `mark`: its name with
+    this mark (form/_label.html.twig) -#}
+{%- set own = own|default(false) -%}
+<div class="{{ own ? 'field ' }}mb-2" data-event-wizard-puzzle-search>
+    {% if own %}{{ include('form/_label.html.twig', {words: 'event_wizard_more.puzzle_search.label'|trans, for: search_id, mark: mark|default('none')}, with_context = false) }}
+    {%- else %}<label class="form-label" for="{{ search_id }}">{{ 'event_wizard_more.puzzle_search.label'|trans }}</label>{% endif %}
+
+    <input type="text" id="{{ search_id }}" class="form-control" autocomplete="off"{% if own and mark|default('none') == 'needed' %} aria-required="true"{% endif %} data-puzzle-search-picker-target="input" placeholder="{{ 'event_wizard_more.puzzle_search.placeholder'|trans }}">
     <div class="small"><button type="button" class="link-button link-button--quiet mt-2" data-puzzle-search-picker-target="toggle" data-action="puzzle-search-picker#showBrand" data-event-wizard-puzzle-by-brand hidden>{{ 'event_wizard_more.puzzle_search.by_brand'|trans }}</button></div>
 </div>

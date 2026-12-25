@@ -35,7 +35,7 @@
                         </div>
                         <div class="wz-fields mt-3">
                             {% for field in [form.opensAt, form.closesAt] %}
-                                {{ include('event_wizard/_date_field.html.twig', {field: field, own: true, options: '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}, with_context = false) }}
+                                {{ include('event_wizard/_date_field.html.twig', {field: field, options: '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}, with_context = false) }}
                             {% endfor %}
                         </div>
                         <p class="form-text mb-0">{{ 'event_wizard.extras.registration_zone'|trans({'%zone%': timezone_name(extras.registrationTimezone, false)}) }}</p>

@@ -47,15 +47,6 @@
 .wz-main.wz-main--form {
     max-width: 39rem;
 
-    // "Find the puzzle", a part of other steps too: a name like those beside it
-    .form-label {
-        display: block;
-        margin-bottom: $form-label-margin-bottom;
-        color: $form-label-color;
-        font-size: $form-label-font-size;
-        line-height: 1.35;
-    }
-
     // The space between them is the grid's, below the last one the group's
     .mng-field-narrow > .field,
     .wz-fields > .field,
@@ -1356,14 +1347,7 @@ html.platform-android .wz-main--form {
         padding: .875rem 0;
     }
 
-    .form-label {
-        font-size: .875rem;
-
-        // Every cell is filled in - the question above the rows says so once
-        &.required::after {
-            display: none;
-        }
-
+    .field-label {
         @include media-breakpoint-up(md) {
             &:not(.wz-label-always) {
                 position: absolute;
@@ -1403,7 +1387,7 @@ html.platform-android .wz-main--form {
             grid-column: span 3;
         }
 
-        .form-label:not(.wz-label-always) {
+        .field-label:not(.wz-label-always) {
             position: static;
             width: auto;
             height: auto;

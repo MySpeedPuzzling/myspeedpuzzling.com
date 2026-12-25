@@ -10,7 +10,7 @@
     {#- Category + W1's picker (time_form_autocomplete) - empty = no round -#}
     <div class="field-group wz-past-row" data-event-wizard-past-row>
         {{ form_row(row.category) }}
-        {{ include('event_wizard/_puzzle_picker.html.twig', {slot: row.slot}, with_context = false) }}
+        {{ include('event_wizard/_puzzle_picker.html.twig', {slot: row.slot, own: true}, with_context = false) }}
     </div>
 {% endmacro %}
 

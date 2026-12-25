@@ -62,15 +62,15 @@
                     {% endif %}
 
                     <div class="wz-picker" data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
-                        {{ include('event_wizard/_puzzle_search.html.twig', {search_id: form.vars.id ~ '_search'}, with_context = false) }}
-                        <div class="wz-fields" data-puzzle-search-picker-target="brandPath">
+                        {{ include('event_wizard/_puzzle_search.html.twig', {search_id: form.vars.id ~ '_search', own: true}, with_context = false) }}
+                        <div class="wz-fields pt-2" data-puzzle-search-picker-target="brandPath">
                             {{ form_row(form.brand, {attr: {'data-time-form-autocomplete-target': 'brand'}, help: false}) }}
                             {{ form_row(form.puzzle, {attr: {'data-time-form-autocomplete-target': 'puzzle'}, help: false}) }}
                         </div>
                     </div>
 
                     <div data-time-form-autocomplete-target="newPuzzle" class="wz-part mng-new-puzzle d-none">
-                        <div class="mng-field-narrow">{{ form_row(form.piecesCount, {field_mark: 'needed', label_attr: {class: 'required'}, row_attr: {class: 'field mb-3'}}) }}</div>
+                        <div class="mng-field-narrow">{{ form_row(form.piecesCount, {field_mark: 'needed', label_attr: {class: 'required'}, row_attr: {class: 'field'}}) }}</div>
                         <div class="field">
                             {{ form_label(form.puzzlePhoto) }}
                             {{ include('photo_stash/_photo_drop_area.html.twig', {

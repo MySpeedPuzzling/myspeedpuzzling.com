@@ -450,13 +450,14 @@ ol.community-most-active-list {
     .players-person-name,
     .players-person-note-text,
     .players-person-value {
-        overflow-wrap: anywhere;
+        @include long-name-wraps;
         white-space: normal;
     }
 
     .players-person-value {
         flex: 0 1 auto;
         overflow-wrap: normal;
+        hyphens: manual;
         text-align: right;
     }
 

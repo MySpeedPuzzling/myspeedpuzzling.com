@@ -3,15 +3,12 @@
 // Rows: avatar | main | side (action) from 640 px; below, the side moves under the main column as one line.
 
 $pf-border: $progress-track;
-$pf-soft: $gray-200;
 $pf-muted: $gray-600;
 $pf-ink: $gray-800;
 $pf-coral-soft: mix($primary, $white, 10%);
 $pf-coral-ink: $primary-ink;
 $pf-group-soft: $success-tint;
 $pf-group-ink: $success-ink;
-$pf-goal-soft: #fff6e3;
-$pf-goal-ink: #8a5a00;
 
 .pf-page {
     max-width: 52rem;
@@ -56,36 +53,18 @@ $pf-goal-ink: #8a5a00;
     flex-shrink: 0;
 }
 
-// Chips: "Good at", languages, goal
+// The form's own words for "Good at", each with its × (partner_strengths_controller.js); on a listing they are labels
 .pf-chip {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
     padding: .1875rem .5625rem;
-    border: 1px solid transparent;
+    border: 1px solid $edge;
     border-radius: 999px;
-    background: $pf-soft;
+    background: $white;
     color: $gray-700;
     font-size: .75rem;
     line-height: 1.35;
-}
-
-.pf-chip-custom {
-    border: 1px dashed $edge;
-    background: $white;
-}
-
-.pf-chip-lang {
-    border-color: $pf-border;
-    background: $white;
-    font-family: $font-family-monospace;
-    font-size: .6875rem;
-    letter-spacing: .02em;
-}
-
-.pf-chip-goal {
-    background: $pf-goal-soft;
-    color: $pf-goal-ink;
 }
 
 .pf-chip-remove {

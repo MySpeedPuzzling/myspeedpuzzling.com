@@ -114,7 +114,6 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_numbers.scss' => 1, // its own: "down", shared
         'assets/styles/_offer-card.scss' => 1,
         'assets/styles/_organizer.scss' => 12,
-        'assets/styles/_partner-finder.scss' => 4,
         'assets/styles/_player-header.scss' => 3,
         'assets/styles/_progression-pages.scss' => 7,
         'assets/styles/_progression-profile.scss' => 8,

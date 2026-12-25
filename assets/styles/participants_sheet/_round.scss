@@ -297,7 +297,7 @@
     }
 
     &.is-create {
-        color: shade-color($sheet-focus, 25%);
+        color: $primary-ink;
         font-weight: $font-weight-semibold;
     }
 }

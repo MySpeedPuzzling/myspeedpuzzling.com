@@ -361,8 +361,10 @@
         font-variant-numeric: normal;
     }
 
+    // As quiet on your own row, whose cells are stronger: R1, R2 stand out on every line
     .standing-round-line {
         font-size: .75rem;
+        font-weight: $font-weight-normal;
     }
 
     // A phone keeps the name readable: what is missing goes under the time

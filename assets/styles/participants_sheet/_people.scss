@@ -24,25 +24,8 @@ $people-panel-width: 24rem;
     margin-bottom: .5rem;
 }
 
-.sheet-people-search {
-    position: relative;
-    flex: 0 1 20rem;
-    min-width: 12rem;
-
-    .bi {
-        position: absolute;
-        top: 50%;
-        left: .625rem;
-        color: $gray-700;
-        transform: translateY(-50%);
-        pointer-events: none;
-    }
-
-    .form-control {
-        padding-left: 2rem;
-        // 16 px: no iOS zoom
-        font-size: 1rem;
-    }
+.sheet-people-toolbar > .search-field {
+    flex: 0 1 26rem;
 }
 
 // Search and Columns on the first line, the filters on a line of their own below them
@@ -51,45 +34,11 @@ $people-panel-width: 24rem;
     flex: 1 1 100%;
     flex-wrap: wrap;
     order: 3;
-    gap: .25rem;
-}
-
-.sheet-filter {
-    border: 1px solid $sheet-line;
-    border-radius: 1rem;
-    background-color: $white;
-    color: $gray-800;
-
-    &:hover {
-        background-color: $gray-100;
-    }
-
-    // The active filter: a filled pill and a bold label (pressed state is in aria-pressed, not only the colour)
-    &.active,
-    &[aria-pressed='true'] {
-        border-color: $gray-800;
-        background-color: $gray-800;
-        color: $white;
-        font-weight: $font-weight-semibold;
-
-        .sheet-filter-count {
-            color: $white;
-        }
-    }
-
-    &:focus-visible {
-        outline: 2px solid $sheet-focus;
-        outline-offset: 1px;
-    }
-
-    &[hidden] {
-        display: none;
-    }
+    gap: .6rem .4rem;
 }
 
 .sheet-filter-count {
-    margin-left: .125rem;
-    color: $gray-700;
+    color: $text-soft;
     font-variant-numeric: tabular-nums;
 }
 
@@ -992,18 +941,25 @@ dialog.sheet-cell-menu {
     }
 }
 
+// The search on a line of its own, under it the two selects - the first alone where the event has no rounds
 .sheet-plist-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem;
+
+    > .search-field,
+    > .form-select:has(+ .sheet-plist-round[hidden]) {
+        grid-column: 1 / -1;
+    }
+
+    // Too narrow for two selects with whole words
+    @media (max-width: 359.98px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
-.sheet-plist-round {
-    grid-column: 1 / -1;
-
-    &[hidden] {
-        display: none;
-    }
+.sheet-plist-round[hidden] {
+    display: none;
 }
 
 // ---------------------------------------------------------------- previews and dialogs of the People tab

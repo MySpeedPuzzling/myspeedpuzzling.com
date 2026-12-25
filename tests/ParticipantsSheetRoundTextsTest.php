@@ -31,8 +31,6 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'copy_people_offer_many_' => ['pair', 'team'],
         'size_same_name_' => ['pair', 'team', 'other_pair', 'other_team'],
         'filter_without_' => ['pair', 'team'],
-        'tray_title_' => ['pair', 'team'],
-        'tray_short_' => ['pair', 'team'],
         'count_new_' => ['pairs', 'teams'],
         'count_' => ['pairs_matched', 'teams_matched', 'moves', 'new_people', 'to_choose', 'shared_names', 'results', 'replaces', 'skipped', 'unreadable', 'listed_twice', 'into_round', 'already_in'],
         'results_' => ['shown', 'hidden'],
@@ -111,7 +109,8 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
     {
         $texts = $this->render();
 
-        self::assertSame(['message' => 'In the round without a pair (1)|In the round without a pair (%count%)', 'locale' => 'en'], $texts['tray_title_pair'] ?? null);
+        self::assertSame('In the round without a pair', $texts['tray_title_pair'] ?? null);
+        self::assertSame(['message' => '1 too many|%count% too many', 'locale' => 'en'], $texts['filter_too_many'] ?? null);
         self::assertSame('%count% of %expected% people', $texts['size_incomplete_team'] ?? null);
         self::assertSame('Did not start', $texts['result_did_not_start'] ?? null);
         self::assertSame('%placed% / %pieces% pcs', $texts['result_pieces_placed_of'] ?? null);

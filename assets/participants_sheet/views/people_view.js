@@ -40,6 +40,7 @@
 
 import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { iconHtml } from '../sheet_icon.js';
+import { searchFieldHtml } from '../sheet_search.js';
 import {
     addPerson,
     approveRequest,
@@ -940,11 +941,7 @@ export class PeopleView {
 
     chromeHtml() {
         return `<div class="sheet-people-toolbar" data-people-toolbar>
-                <div class="sheet-people-search">
-                    ${iconHtml('search')}
-                    <input type="search" class="form-control form-control-sm" data-people-search autocomplete="off" spellcheck="false"
-                           placeholder="${escapeHtml(this.say('search_placeholder'))}" aria-label="${escapeHtml(this.say('search_label'))}">
-                </div>
+                ${searchFieldHtml(`type="search" data-people-search aria-label="${escapeHtml(this.say('search_label'))}"`, { placeholder: this.say('search_placeholder'), clear: this.say('search_clear') })}
                 <select class="form-select form-select-sm sheet-people-round" data-people-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                 <div class="sheet-people-filters" role="group" aria-label="${escapeHtml(this.say('filters_label'))}" data-people-filters></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary sheet-people-add" data-people-add><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.say('add_people'))}</button>
@@ -1074,7 +1071,7 @@ export class PeopleView {
             // Optional filters that would show nobody stay out of the way (All and the active one are always there)
             const hidden = !pressed && key !== 'all' && counts[key] === 0 && HIDDEN_WHEN_EMPTY.includes(key);
 
-            return `<button type="button" class="btn btn-sm sheet-filter${pressed ? ' active' : ''}" data-filter="${escapeHtml(key)}" aria-pressed="${pressed ? 'true' : 'false'}"${hidden ? ' hidden' : ''}>${escapeHtml(this.say(`filter_${key}`))} <span class="sheet-filter-count">${counts[key]}</span><span class="visually-hidden"> (${escapeHtml(this.sayCount('people_count', counts[key]))})</span></button>`;
+            return `<button type="button" class="filter-pill" data-filter="${escapeHtml(key)}" aria-pressed="${pressed ? 'true' : 'false'}"${hidden ? ' hidden' : ''}>${escapeHtml(this.say(`filter_${key}`))} <span class="sheet-filter-count">${counts[key]}</span><span class="visually-hidden"> (${escapeHtml(this.sayCount('people_count', counts[key]))})</span></button>`;
         }).join('');
 
         if (this.filtersElement.dataset.html !== html) {
@@ -1597,7 +1594,7 @@ export class PeopleView {
         }
 
         if (person.source === 'self_joined') {
-            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>`);
+            badges.push(`<span class="sheet-fact-joined">${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>`);
         }
 
         if (person.removedAt === null && this.duplicateIds.has(person.id)) {

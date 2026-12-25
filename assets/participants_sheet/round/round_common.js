@@ -20,6 +20,7 @@ import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTableLookup, roundTableText } from '../sheet_model.js';
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
 import { refusalDetails } from '../sheet_changes.js';
+import { searchFieldHtml } from '../sheet_search.js';
 import { buildAction } from '../sheet_changes.js';
 import {
     enteredLabel,
@@ -811,7 +812,7 @@ export class RoundDialog {
     }
 
     windowHtml() {
-        const { title, description, picker, form, content, closeLabel } = this.options;
+        const { title, description, picker, form, content, closeLabel, clearLabel = '' } = this.options;
         const field = (id, label, input) => `<div class="field"><label class="field-label" for="${this.id}-${id}">${escapeHtml(label)}</label>${input}</div>`;
         let body = content;
         let end = '';
@@ -821,7 +822,7 @@ export class RoundDialog {
             end = windowEndHtml({ main: { words: form.submitLabel, attributes: 'type="submit"' }, cancel: { words: form.cancelLabel, attributes: 'data-dialog-close' } });
         } else if (picker) {
             body = `${picker.extra ? field('extra', picker.extra.label, `<input type="text" class="form-control sheet-round-dialog-extra" id="${this.id}-extra" autocomplete="off" placeholder="${escapeHtml(picker.extra.placeholder ?? '')}">`) : ''}
-                ${field('input', picker.label, `<input type="text" class="form-control sheet-round-dialog-input" id="${this.id}-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${this.id}-list" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(picker.placeholder ?? '')}">`)}
+                ${field('input', picker.label, searchFieldHtml(`type="text" id="${this.id}-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${this.id}-list"`, { placeholder: picker.placeholder ?? ' ', clear: clearLabel, classes: 'sheet-round-dialog-input' }))}
                 <ul class="sheet-round-dialog-options list-unstyled" role="listbox" id="${this.id}-list" aria-label="${escapeHtml(picker.label)}"></ul>
                 <p class="sheet-round-dialog-hint small text-body-secondary mb-0" aria-live="polite"></p>`;
             end = picker.submit ? `<div class="form-end"><button type="button" class="btn btn-outline-primary form-end-main" data-dialog-submit>${escapeHtml(picker.submit.label)}</button></div>` : '';

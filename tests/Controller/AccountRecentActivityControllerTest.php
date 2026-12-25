@@ -41,6 +41,12 @@ final class AccountRecentActivityControllerTest extends WebTestCase
         self::assertStringNotContainsString('203.0.113.79', $pageText, 'Invisible event types must be filtered out');
         self::assertStringNotContainsString('198.51.100.99', $pageText, 'Other accounts events must not leak');
         self::assertStringContainsString('Chrome on Windows', $pageText);
+
+        // What happened: rows on a phone, a table on a computer - the same events in both
+        $rows = $crawler->filter('[data-testid="activity-rows"] > li');
+        self::assertCount(2, $rows);
+        self::assertCount(2, $crawler->filter('.small-table > tbody > tr'));
+        self::assertStringContainsString('Chrome on Windows', $rows->first()->filter('.happened-more')->first()->text());
     }
 
     public function testEmptyStateRenders(): void

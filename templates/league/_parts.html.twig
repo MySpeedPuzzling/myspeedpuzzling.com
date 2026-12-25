@@ -9,14 +9,14 @@
 #}
 {%- set part = league.part -%}
 {%- set frame = links.table_url is not null -%}
-{%- macro name(part) -%}
+{%- macro name(part, season_word) -%}
     {{- part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans -}}
 {%- endmacro -%}
 {%- set link = frame ? ' data-turbo-frame=standing-table' : ' target=_self' -%}
 <div class="lg-parts" data-league-part="{{ part.key }}"{% if frame %} data-league-part-page="{{ path(links.route, links.params|merge({table: part.key, round: league.weekRanking ? league.weekRanking.position : null})) }}" data-league-part-table="{{ links.table_url }}"{% endif %}>
     <nav class="lg-parts-list" aria-label="{{ 'league_public.parts.label'|trans }}">
         {% for other in league.parts %}
-            <a class="lg-part" href="{{ path(links.route, links.params|merge({table: other.key})) }}"{{ link }}{% if other.key == part.key %} aria-current="true"{% endif %} data-league-part-link="{{ other.key }}">{{ _self.name(other) }}</a>
+            <a class="lg-part" href="{{ path(links.route, links.params|merge({table: other.key})) }}"{{ link }}{% if other.key == part.key %} aria-current="true"{% endif %} data-league-part-link="{{ other.key }}">{{ _self.name(other, season_word) }}</a>
         {% endfor %}
     </nav>
     {% set table = league.result.tables|first %}

@@ -3,6 +3,16 @@
 {% block title %}{{ 'account_activity.title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
+{% macro what(type) %}
+    {%- set words = ('account_activity.event.' ~ type)|trans -%}
+    {{- type == 'login_failure' ? include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: words}, with_context = false) : words -}}
+{% endmacro %}
+
+{# An IPv6 address is long: it breaks after a ":" if it can #}
+{% macro address(address) %}
+    {{- ('<code class="fs-sm text-break text-reset">' ~ (address|e|replace({':': ':<wbr>'})) ~ '</code>')|raw -}}
+{% endmacro %}
+
 {% block content %}
     <div class="row gy-3 pb-4">
         <div class="col-lg-8">
@@ -13,34 +23,41 @@
             {% if events is empty %}
                 {{ include('_nothing_here.html.twig', {rows: 'results', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
             {% else %}
-                <div class="small-table-card my-3">
-                    <table role="table" class="small-table small-table-folds">
-                        <thead role="rowgroup">
-                            <tr role="row">
-                                <th role="columnheader" scope="col">{{ 'account_activity.column_event'|trans }}</th>
-                                <th role="columnheader" scope="col">{{ 'account_activity.column_when'|trans }}</th>
-                                <th role="columnheader" scope="col">{{ 'account_activity.column_ip'|trans }}</th>
-                                <th role="columnheader" scope="col">{{ 'account_activity.column_device'|trans }}</th>
+                {# What happened: rows on a phone, the table where its column has the room (docs/design-system/README.md "Tables") #}
+                <div class="small-table-card my-3 d-xl-none">
+                    <ul class="happened-rows" data-testid="activity-rows">
+                        {% for event in events %}
+                            <li>
+                                <div class="happened-head">
+                                    <span class="happened-what">{{ _self.what(event.eventType.value) }}</span>
+                                    <span class="happened-when">{{ event.occurredAt|ago }}</span>
+                                </div>
+                                <div class="happened-more">{{ event.occurredAt|format_datetime('medium', 'short') }}{% if event.deviceLabel is not null %} · {{ event.deviceLabel }}{% endif %}</div>
+                                {% if event.ipAddress is not null %}<div class="happened-more">{{ 'account_activity.column_ip'|trans }} {{ _self.address(event.ipAddress) }}</div>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="small-table-card my-3 d-none d-xl-block">
+                    <table class="small-table small-table-words">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'account_activity.column_event'|trans }}</th>
+                                <th scope="col">{{ 'account_activity.column_when'|trans }}</th>
+                                <th scope="col">{{ 'account_activity.column_ip'|trans }}</th>
+                                <th scope="col">{{ 'account_activity.column_device'|trans }}</th>
                             </tr>
                         </thead>
-                        <tbody role="rowgroup">
+                        <tbody>
                             {% for event in events %}
-                                <tr role="row">
-                                    <td role="cell">
-                                        {% if event.eventType.value == 'login_failure' %}
-                                            {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: ('account_activity.event.' ~ event.eventType.value)|trans}, with_context = false) }}
-                                        {% else %}
-                                            {{ ('account_activity.event.' ~ event.eventType.value)|trans }}
-                                        {% endif %}
-                                    </td>
-                                    {# Beside a long label at 320 px it moves to a line of its own: at the right there too #}
-                                    <td role="cell" class="ms-auto">
+                                <tr>
+                                    <td>{{ _self.what(event.eventType.value) }}</td>
+                                    <td class="text-nowrap">
                                         {{ event.occurredAt|ago }}
                                         <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
                                     </td>
-                                    {# An IPv6 address is long: it breaks after a ":" if it can #}
-                                    <td role="cell" data-label="{{ event.ipAddress is null ? '' : 'account_activity.column_ip'|trans }}"><code class="fs-sm text-break">{{ (event.ipAddress ?? '—')|e|replace({':': ':<wbr>'})|raw }}</code></td>
-                                    <td role="cell" data-label="{{ event.deviceLabel is null ? '' : 'account_activity.column_device'|trans }}">{{ event.deviceLabel ?? '—' }}</td>
+                                    <td>{{ _self.address(event.ipAddress ?? '—') }}</td>
+                                    <td class="text-nowrap">{{ event.deviceLabel ?? '—' }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

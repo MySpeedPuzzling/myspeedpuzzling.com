@@ -16,7 +16,7 @@
     Variables: row (LeagueRow), team (null|LeagueViewTeam), table (LeagueTable), state (null|LeaguePublicTableState), weeks
     (list<LeaguePublicWeek>), running (bool), players (the ids "Jump to my row" looks for, '' = none), row_class, solo,
     noun, side_names, marks (division id => {name, mark}, empty = none shown), usual_id (null|string), season_word,
-    with_card (league/_people.html.twig).
+    with_card, calm (league/_people.html.twig).
 #}
 {%- macro week_name(week, season_word) -%}
     {{- week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -}}
@@ -40,7 +40,7 @@
 {%- set with_marks = marks is not empty and listed|filter(l => l.cell.divisionId is not null and l.cell.status.value != 'played_elsewhere') is not empty -%}
 {%- set behind = state ? state.behind[row.entrantId] ?? null : null -%}
 {%- set more -%}
-    {%- if team is not null and team.people is not empty and solo_person is null %}<div class="lg-row-people">{{ include('league/_people.html.twig', {people: team.people, with_card: with_card}, with_context = false) }}</div>{% endif -%}
+    {%- if team is not null and team.people is not empty and solo_person is null %}<div class="lg-row-people">{{ include('league/_people.html.twig', {people: team.people, with_card: with_card, calm: calm ?? false}, with_context = false) }}</div>{% endif -%}
     {%- if listed is not empty -%}
         <ul class="lg-row-list list-unstyled" role="list" data-league-row-list>
             {% for line in listed %}

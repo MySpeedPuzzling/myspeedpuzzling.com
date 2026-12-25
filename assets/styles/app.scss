@@ -112,6 +112,8 @@
 @import 'history';
 @import 'api-list';
 @import 'search-field';
+// What happened and when, as rows (sign-ins, logs)
+@import 'happened-rows';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
 @import 'players';
@@ -191,6 +193,7 @@
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
+@import "league-calm";
 @import "league-ranking";
 @import "league-puzzle-plan";
 

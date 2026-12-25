@@ -67,7 +67,11 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-league-week-ranking] [data-league-jump]'));
         // Names open the player card on the page, not in the embed (its page has no script for it)
         self::assertGreaterThan(0, $rows->filter('a[data-player-card]')->count());
-        self::assertCount(0, $browser->request('GET', self::EMBED . '?table=everybody&round=1')->filter('[data-player-card]'));
+        $embed = $browser->request('GET', self::EMBED . '?table=everybody&round=1');
+        self::assertCount(0, $embed->filter('[data-player-card]'));
+        // The calm table is our own page's, on other sites the date keeps its look
+        self::assertCount(1, $crawler->filter('.small-table-card > .small-table.lg-week-ranking'));
+        self::assertCount(1, $embed->filter('.custom-table-wrapper > .custom-table.lg-week-ranking'));
         // A date nobody has published yet, or none at all = the season
         self::assertCount(1, $browser->request('GET', self::PAGE . '?table=everybody&round=5')->filter('[data-league-table]'));
 
@@ -83,6 +87,24 @@ final class LeaguePartsPagesTest extends WebTestCase
         // An old link to a side that is gone opens the first part
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table=nowhere')->filter('[data-league-part-link][aria-current]')->text());
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table[]=north&round[]=1')->filter('[data-league-part-link][aria-current]')->text());
+    }
+
+    /**
+     * Without tables of the sides the other part has no name of its own: "By division".
+     */
+    public function testEverybodyBesideTheDivisionsNamesBothParts(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        LeagueReaderPartsTest::sidesByVenue($connection);
+        $connection->executeStatement("UPDATE league SET rules = rules - 'sideTables' WHERE id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        foreach ([self::PAGE, self::EMBED] as $url) {
+            $crawler = $browser->request('GET', $url . '?table=divisions');
+            self::assertResponseIsSuccessful();
+            self::assertEqualsCanonicalizing(['All towns', 'By division'], self::texts($crawler, '[data-league-part-link]'), $url);
+            self::assertSame('By division · Competitive', $crawler->filter('[data-league-division]')->first()->text(), $url);
+        }
     }
 
     /**

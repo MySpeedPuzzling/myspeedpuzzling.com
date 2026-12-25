@@ -83,7 +83,7 @@
                                 <span class="membership-benefit-text">{{ ('membership.benefits.items.' ~ item.key ~ '.text')|trans }}</span>
                             </span>
                             {% if show_links and item.url is defined %}
-                                <a href="{{ item.url }}"{% if item.rel is defined %} rel="{{ item.rel }}"{% endif %} class="membership-benefit-link">{{ 'membership.benefits.open'|trans }}<span class="visually-hidden">: {{ ('membership.benefits.items.' ~ item.key ~ '.title')|trans }}</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                                <a href="{{ item.url }}"{% if item.rel is defined %} rel="{{ item.rel }}"{% endif %} class="membership-benefit-link">{{ 'membership.benefits.open'|trans }}<span class="visually-hidden">: {{ ('membership.benefits.items.' ~ item.key ~ '.title')|trans }}</span> <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                             {% endif %}
                         </li>
                     {% endfor %}

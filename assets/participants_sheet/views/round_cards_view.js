@@ -673,7 +673,7 @@ export class RoundCardsView {
         const picked = await this.openDialog({
             title: this.tk('new_card'),
             picker: {
-                extra: { label: this.tk('new_name_label'), placeholder: this.t('new_name_placeholder') },
+                extra: { label: this.tk('new_name_label'), optional: this.t('new_name_mark'), placeholder: this.t('new_name_placeholder') },
                 label: this.t('new_first_member'),
                 placeholder: this.t('search_people_placeholder'),
                 empty: this.t('member_hint'),

@@ -1408,8 +1408,8 @@ log (the production `EXPLAIN` at 32.7k rows is in "Follow-ups 2026-12-09"), the 
   replaces them (`$hf-fact-strong-*`).
 - **Standard components:** the pill is `btn btn-primary btn-sm rounded-pill btn-shadow` (a 44/48 hit area around it); the
   piece buckets are the site's `btn-check` + `btn-outline-secondary` toggles (chosen: tint + primary check).
-- **Links:** "Show all", "Results →", "Community →" are one `.hf-link-more` (primary, semi-bold, trailing arrow - a
-  chevron that turns for what opens in place -, underline on hover/focus, 44 px, 48 in the apps).
+- **Links:** to another page ("Results ›") the shared `_show_all.html.twig`; what opens in place is `.hf-link-more` (primary,
+  semi-bold, a chevron that turns, underline on hover/focus, 44 px, 48 in the apps).
 - **Cards:** the site's white card (card border + `$box-shadow-sm`, as the Community and player cards).
 - **Group cards:** a busy player's "Finished 3 puzzles" is a secondary line (regular, muted) under the name; covers are
   52 px squares with a gap, rounded, a hairline edge, a "+N" on the 4th when there are more (it opens the list). Expanded

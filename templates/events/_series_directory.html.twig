@@ -15,10 +15,7 @@
 {% set ongoing_shown = page.ongoing|filter(r => r.visible and (sid is null or r.indexIds|filter(i => i in sid)|length > 0)) %}
 {% set total_shown = total_shown + ongoing_shown|length %}
 <section class="ev-block ev-series" aria-labelledby="ev-series-title" data-ev-section="series" {{ total_shown == 0 ? 'hidden' }}>
-    <div class="ev-block-head">
-        <h2 class="part-title" id="ev-series-title">{{ 'events_page.series.title'|trans }}</h2>
-        <a class="ev-block-link" href="{{ path('organizations') }}" data-ev-organizations-link>{{ 'organization_page.directory.link'|trans }}<span aria-hidden="true"> →</span></a>
-    </div>
+    {{ include('_part_head.html.twig', {title: 'events_page.series.title'|trans, id: 'ev-series-title', link: {url: path('organizations'), label: 'organization_page.directory.link'|trans, attr: {'data-ev-organizations-link': ''}}}, with_context = false) }}
     {% for group in groups %}
         {% if group.lines is not empty %}
             {% set shown_lines = group.lines|filter(l => l.visible and (sid is null or l.indexId in sid)) %}

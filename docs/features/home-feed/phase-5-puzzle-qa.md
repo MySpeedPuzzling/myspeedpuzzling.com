@@ -251,7 +251,7 @@ Tips and questions                                         (_part_head, id="puzz
 │ ◯ Petr                                              ⋯  │  only when not the page's language
 │   Do the record sleeves first - they are ribbon-cut.   │
 │   [👍︎] 4                                               │
-│ All 5 tips →                                           │  .hf-link-more
+│ All 5 tips ›                                           │  _show_all.html.twig
 │────────────────────────────────────────────────────────│
 │ ◯ Kate  asks                                      2 h  │  name element + muted "asks"; FeedTimeWords stamp
 │   Are the record sleeves all the same piece shape?     │  clamped to 3 lines (the page opens it whole)

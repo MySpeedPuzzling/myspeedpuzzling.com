@@ -16,7 +16,7 @@
                     {% endfor %}
                 </ol>
                 {% if section.tipsCount > section.guestTips|length %}
-                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}) }}">{{ 'puzzle_qa.all_tips'|trans({'%count%': section.tipsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}), words: 'puzzle_qa.all_tips'|trans({'%count%': section.tipsCount})}, with_context = false) }}
                 {% endif %}
             {% endif %}
             {% if section.guestQuestions is not empty %}
@@ -26,7 +26,7 @@
                     {% endfor %}
                 </ol>
                 {% if section.questionsCount > section.guestQuestions|length %}
-                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}) }}">{{ 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}), words: 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount})}, with_context = false) }}
                 {% endif %}
             {% endif %}
             <div class="qa-actions">
@@ -45,7 +45,7 @@
                     {% endfor %}
                 </ol>
                 {% if section.tipsCount > section.tips|length %}
-                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}) }}">{{ 'puzzle_qa.all_tips'|trans({'%count%': section.tipsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}), words: 'puzzle_qa.all_tips'|trans({'%count%': section.tipsCount})}, with_context = false) }}
                 {% endif %}
             {% endif %}
             {% if section.questions is not empty %}
@@ -55,10 +55,10 @@
                     {% endfor %}
                 </ol>
                 {% if section.questionsCount > section.questions|length %}
-                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}) }}">{{ 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}), words: 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount})}, with_context = false) }}
                 {% endif %}
             {% elseif section.questionsCount > 0 %}
-                <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}) }}">{{ 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                {{ include('_show_all.html.twig', {url: path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}), words: 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount})}, with_context = false) }}
             {% endif %}
             <div class="qa-actions">
                 {{ include('puzzle_qa/_buttons.html.twig', {puzzle_id: section.puzzleId, has_own_tip: section.ownTipId is not null, solved: solved}) }}

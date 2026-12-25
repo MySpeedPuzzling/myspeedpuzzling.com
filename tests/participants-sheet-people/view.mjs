@@ -458,6 +458,19 @@ export default function (test) {
         assert.ok(shown.some((entry) => entry.text.startsWith('bulk_refused 2') && entry.kind === 'error'), 'the refusals are shown');
     });
 
+    test('the number to type: Android\'s system Back closes the <dialog> itself - answered as Cancel, nobody removed, nothing left in the page', async () => {
+        const state = smallState();
+        state.people.push(person('p-x1', 'Xia One'), person('p-x2', 'Xia Two'), person('p-x3', 'Xia Three'));
+        const { view, acted, announced } = await setup({ state });
+        const done = view.removeWithCheck(['p-ana', 'p-jo', 'p-lee', 'p-max', 'p-pat', 'p-t1', 'p-t2', 'p-t3', 'p-x1', 'p-x2']);
+        await tick();
+        openDialog('dialog.sheet-confirm').close();
+        await done;
+        assert.equal(document.querySelector('dialog.sheet-confirm'), null);
+        assert.equal(acted.length, 0);
+        assert.equal(announced.at(-1), 'remove_cancelled');
+    });
+
     test('m1: the view follows the event - a capacity changed by another organiser, registration management switched on', async () => {
         const state = managed(smallState(), 12);
         const { view, model, queue } = await setup({ state });
@@ -646,6 +659,36 @@ export default function (test) {
             assert.equal(server.calls.length, 1, `${way}: the rest is not sent`);
             assert.ok(shown.at(-1).text.includes('bulk_reg_stopped_by_you 2'), `${way}: ${shown.at(-1).text}`);
         }
+    });
+
+    test('BR13: Android\'s system Back closes the <dialog> itself: Cancel before it starts, Stop while it runs - never a run going on behind it', async () => {
+        const { view, model, shown, announced } = await setup({ state: managed(smallState()) });
+        const server = registrationServer(model);
+        const open = async () => {
+            view.bulkElement.querySelector('[data-bulk="markPaid"]').click();
+            await tick();
+
+            return openDialog('dialog.sheet-run');
+        };
+        view.setSelected(['p-ana', 'p-kim', 'p-pat'], true);
+
+        (await open()).close();
+        await tick();
+        assert.equal(document.querySelector('dialog.sheet-run'), null);
+        assert.equal(server.calls.length, 0);
+        assert.equal(announced.at(-1), 'make_team_cancelled');
+
+        const dialog = await open();
+        submit(dialog);
+        dialog.close();
+
+        for (let i = 0; i < 20 && dialog.isConnected; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+
+        assert.equal(dialog.isConnected, false);
+        assert.equal(server.calls.length, 1, 'the rest is not sent');
+        assert.ok(shown.at(-1).text.includes('bulk_reg_stopped_by_you 2'), shown.at(-1).text);
     });
 
     test('BR17: ?filter=waitlist opens the tab with the filter on - read once, taken out of the URL', async () => {

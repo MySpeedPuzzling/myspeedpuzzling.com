@@ -428,6 +428,8 @@ export function openSuggestionsDialog(host, { entries, labels, onSubmit = () => 
         event.preventDefault();
         close();
     });
+    // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+    dialog.addEventListener('close', close);
     dialog.addEventListener('click', (event) => {
         if (event.target === dialog) {
             close();

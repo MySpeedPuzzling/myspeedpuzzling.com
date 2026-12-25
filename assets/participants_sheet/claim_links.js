@@ -129,8 +129,14 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
     host.append(dialog);
 
     let copiedTimer;
+    let closed = false;
 
     const close = () => {
+        if (closed) {
+            return;
+        }
+
+        closed = true;
         clearTimeout(copiedTimer);
 
         if (dialog.open && typeof dialog.close === 'function') {
@@ -163,6 +169,8 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
         event.preventDefault();
         close();
     });
+    // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+    dialog.addEventListener('close', close);
     dialog.addEventListener('click', (event) => {
         if (event.target === dialog) {
             close();

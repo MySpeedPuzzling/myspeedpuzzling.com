@@ -115,6 +115,19 @@ export default function (test) {
         }
     });
 
+    test('Android\'s system Back closes the <dialog> itself: out of the page, onClose once, and it opens again', () => {
+        setupDom();
+        let closed = 0;
+
+        for (const time of [1, 2]) {
+            const dialog = openClaimLinkDialog(document.body, { name: 'Ana', url: 'https://example.test/claim/Tok', qr: '', ...LABELS, onClose: () => closed++ });
+            assert.ok(dialog.hasAttribute('open'));
+            dialog.close();
+            assert.equal(document.querySelector('[data-claim-link-dialog]'), null);
+            assert.equal(closed, time);
+        }
+    });
+
     test('"copied" becomes "copy" again after 2.5 s, counted from the last click', async () => {
         setupDom();
         const real = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };

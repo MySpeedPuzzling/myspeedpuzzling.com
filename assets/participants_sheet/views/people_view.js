@@ -4135,10 +4135,12 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
             }
 
             settled = true;
+            // Closed already (Back): the browser gave the focus back then, the organiser may be elsewhere by now
+            const wasOpen = dialog.hasAttribute('open');
             dialog.close();
             dialog.remove();
 
-            if (returnTo?.isConnected && !returnTo.hidden) {
+            if (wasOpen && returnTo?.isConnected && !returnTo.hidden) {
                 returnTo.focus({ preventScroll: true });
             }
 
@@ -4160,6 +4162,9 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
             event.preventDefault();
             cancel();
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it.
+        // While it runs that is Stop: the one on its way is waited for behind the closed window, then it is said
+        dialog.addEventListener('close', cancel);
         dialog.querySelector('form').addEventListener('submit', async (event) => {
             event.preventDefault();
 
@@ -4249,6 +4254,8 @@ export function confirmTyped({ host, title, text, prompt, expected, confirmLabel
             event.preventDefault();
             finish(false);
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+        dialog.addEventListener('close', () => finish(false));
         dialog.querySelector('form').addEventListener('submit', (event) => {
             event.preventDefault();
 

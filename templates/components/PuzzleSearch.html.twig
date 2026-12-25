@@ -229,7 +229,7 @@
         {% if ps_popular_list.count == 0 %}
             {# A picked window with nothing ranked in it: one line and the next wider window #}
             {% set ps_wider = ps_popular.window.wider() %}
-            <div class="popular-empty" id="puzzle-search-popular-empty">
+            <div class="mt-2 mb-4" id="puzzle-search-popular-empty">
                 {{ include('_nothing_here.html.twig', {
                     rows: 'puzzles',
                     short: true,

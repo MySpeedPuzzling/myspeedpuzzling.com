@@ -174,9 +174,7 @@
                         <li><strong>Respect secrets.</strong> Never talk about a puzzle a competition keeps hidden.</li>
                         <li><strong>Your own proposals:</strong> you may decide them - we trust you. Judge them as strictly as anybody else's.</li>
                     </ul>
-                    {% embed '_notice.html.twig' with {kind: 'info'} only %}
-                        {% block body %}<p>Every decision is recorded with your name - who decided what, and when - so we can always look back and fix a mistake together. Each catalogue decision and each time verification also earns you one <a href="{{ path('karma_explainer') }}">karma</a>.</p>{% endblock %}
-                    {% endembed %}
+                    <p>Every decision is recorded with your name - who decided what, and when - so we can always look back and fix a mistake together. Each catalogue decision and each time verification also earns you one <a href="{{ path('karma_explainer') }}">karma</a>.</p>
                 </section>
 
                 <section id="tools" class="mg-section">
@@ -197,20 +195,18 @@
                             <tr><td><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a></td><td>Puzzles without an EAN or with a poor picture; you also see “Wrong picture” - <a href="#improvement">more</a>.</td></tr>
                         </tbody>
                     </table>
-                    <div class="mg-todo" role="note">
-                        <i class="bi bi-cone-striped" aria-hidden="true"></i>
-                        <p><strong>TODO, sorry :-)</strong> Screenshots of each queue are coming here, so you know what every screen looks like before you open it.</p>
-                    </div>
+                    {% embed '_notice.html.twig' with {kind: 'problem', title: 'TODO, sorry :-)'} only %}
+                        {% block body %}<p>Screenshots of each queue are coming here, so you know what every screen looks like before you open it.</p>{% endblock %}
+                    {% endembed %}
                 </section>
 
                 <section id="day-to-day" class="mg-section">
                     {{ include('_part_head.html.twig', {title: 'Day to day'}, with_context = false) }}
                     <p>Any order works, and any amount of time helps - even ten minutes now and then.</p>
                     <p id="working-together"><strong>Working at the same time as others.</strong> When another moderator has an item open, you see it: <em><i class="bi bi-eye" aria-hidden="true"></i> Anna has this open right now</em> on the item, and their name in an <i class="bi bi-eye" aria-hidden="true"></i> badge in the queue. Pick another item - they are probably deciding it. If two of you decide the same item anyway, only the first decision counts: yours is not saved, and the page tells you who decided it and when.</p>
-                    <div class="mg-todo" role="note">
-                        <i class="bi bi-cone-striped" aria-hidden="true"></i>
-                        <p><strong>TODO, sorry :-)</strong> How our experienced moderators work day to day is still being written down: which queue first, how to check a box quickly (where to search, what to compare), and the cases that come up most often. Until then, start with <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> and <a href="{{ path('admin_puzzle_change_requests') }}">change requests</a> - they are the quickest to learn.</p>
-                    </div>
+                    {% embed '_notice.html.twig' with {kind: 'problem', title: 'TODO, sorry :-)'} only %}
+                        {% block body %}<p>How our experienced moderators work day to day is still being written down: which queue first, how to check a box quickly (where to search, what to compare), and the cases that come up most often. Until then, start with <a class="status-line-link" href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> and <a class="status-line-link" href="{{ path('admin_puzzle_change_requests') }}">change requests</a> - they are the quickest to learn.</p>{% endblock %}
+                    {% endembed %}
                 </section>
 
                 {# ---------- Change requests ---------- #}
@@ -234,61 +230,61 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-another-code'].title, id: 's-another-code'}} %}
                             {% block body %}
                                 <p>Fine - one puzzle may have several EANs and brand codes, one per edition or region. <em>+ another</em> adds a row.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }} Never reduce a list to one code.</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }} Never reduce a list to one code.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-piece-count'].title, id: 's-piece-count'}} %}
                             {% block body %}
                                 <p>Look at the box picture. Many boxes say “1000” for 1008 pieces and the other way round - the number printed on the box wins.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Box agrees → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }}. Box disagrees → {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} “Thank you! The box says 1000 pieces, so we kept it.”</p>
+                                <p><strong>Do:</strong> Box agrees → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }}. Box disagrees → {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} “Thank you! The box says 1000 pieces, so we kept it.”</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-bad-picture'].title, id: 's-bad-picture'}} %}
                             {% block body %}
                                 <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
+                                <p><strong>Do:</strong> Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-translated-name'].title, id: 's-translated-name'}} %}
                             {% block body %}
                                 <p>“Kočky” for “Cats” is the same puzzle in another language. Don't replace the main title.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Add it under <em>Other names</em> with its language. The puzzle is then found under both.</p>
+                                <p><strong>Do:</strong> Add it under <em>Other names</em> with its language. The puzzle is then found under both.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-partly-right'].title, id: 's-partly-right'}} %}
                             {% block body %}
                                 <p>Take the good part. Press <em>Keep current</em> on each field that is wrong, fix a typo yourself if needed.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }} - it shows as “Approved in part”.</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }} - it shows as “Approved in part”.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-changed-since'].title, id: 's-changed-since'}} %}
                             {% block body %}
                                 <p>Somebody changed this field after the player made the proposal. Approving the proposed value would overwrite the newer one.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Compare both with the box. Keep current where the newer value is right.</p>
+                                <p><strong>Do:</strong> Compare both with the box. Keep current where the newer value is right.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
                             {% block body %}
                                 <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                                <p><strong>Do:</strong> Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-no-barcode'].title, id: 's-no-barcode'}} %}
                             {% block body %}
                                 <p>Some boxes (often competition prints) carry no barcode at all. A player can tick <em>“The box has no barcode (EAN)”</em>, and the review shows the card <em>“No barcode on the box”</em>. Once confirmed, the puzzle leaves the “EAN missing” list. Any EAN added later clears it again.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Approve only when the box pictures show no barcode anywhere. Not sure → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> Approve only when the box pictures show no barcode anywhere. Not sure → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artists-proposed'].title, id: 's-artists-proposed'}} %}
                             {% block body %}
                                 <p>Up to five artists, in order. A name nobody has yet becomes a new artist only when you approve.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Check the spelling against the box or the artist's own website, and pick an existing artist when one fits rather than creating a near-duplicate.</p>
+                                <p><strong>Do:</strong> Check the spelling against the box or the artist's own website, and pick an existing artist when one fits rather than creating a near-duplicate.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-pipeline'].title, id: 's-pipeline'}} %}
                             {% block body %}
                                 <p>Some requests come from our picture analysis or from our own tools, not from a player. They show a confidence (%) and tags, and you can filter by <em>Filed by</em> and <em>Tag</em>.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Treat them like any other request - a machine can be confidently wrong.</p>
+                                <p><strong>Do:</strong> Treat them like any other request - a machine can be confidently wrong.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -334,37 +330,37 @@
                                     <li><strong>Same:</strong> the same box of the same brand - one entry with an EAN and one without; a typo in the name; added twice on the same day.</li>
                                     <li><strong>Not the same:</strong> another piece count (500 and 1000 of one picture are two puzzles), another brand with the same title, another artwork, a mini edition, a reissue with a different picture.</li>
                                 </ul>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Same → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and merge'}, with_context = false) }}. Not the same → {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }}. Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> Same → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and merge'}, with_context = false) }}. Not the same → {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }}. Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-which-keeps'].title, id: 's-which-keeps'}} %}
                             {% block body %}
                                 <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                                <p><strong>Do:</strong> Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-different-pieces'].title, id: 's-different-pieces'}} %}
                             {% block body %}
                                 <p>Almost always two different puzzles. Sometimes one entry simply has the wrong count.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Check the box photos. Clearly the same box → merge and pick the right count. Otherwise {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> Check the box photos. Clearly the same box → merge and pick the right count. Otherwise {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-double-results'].title, id: 's-double-results'}} %}
                             {% block body %}
                                 <p>The review lists players who have times on more than one of the entries: <em>Saved twice for sure</em>, <em>Most likely saved twice</em>, <em>Different times - they stay as separate solves</em>.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Nothing extra - it helps you see the entries really are one puzzle. Times saved twice are sorted out with the players afterwards by our duplicate check.</p>
+                                <p><strong>Do:</strong> Nothing extra - it helps you see the entries really are one puzzle. Times saved twice are sorted out with the players afterwards by our duplicate check.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-multipack'].title, id: 's-multipack'}} %}
                             {% block body %}
                                 <p>Probably <strong>one box with several puzzles</strong>: a 2×500 set, an advent calendar, or a Wasgij box with the box-image puzzle and the Wasgij puzzle inside. Each puzzle is solved on its own, so each keeps its own entry - even with the same name, EAN and brand code.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Same box, different puzzles'}, with_context = false) }}, check the box and answer {{ include('moderators/_button.html.twig', {look: 'first', label: 'One box, different puzzles'}, with_context = false) }} - the merge request closes by itself. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
+                                <p><strong>Do:</strong> Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Same box, different puzzles'}, with_context = false) }}, check the box and answer {{ include('moderators/_button.html.twig', {look: 'first', label: 'One box, different puzzles'}, with_context = false) }} - the merge request closes by itself. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-nothing-left'].title, id: 's-nothing-left'}} %}
                             {% block body %}
                                 <p>The puzzles were merged or deleted since the report.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} now, or leave it - it closes by itself with the next daily check.</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} now, or leave it - it closes by itself with the next daily check.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -409,29 +405,29 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-new-duplicate'].title, id: 's-new-duplicate'}} %}
                             {% block body %}
                                 <p>Pick the language the new puzzle's name is in (it is kept as another name), then merge.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'second', label: "It's the same puzzle - merge"}, with_context = false) }} → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and merge'}, with_context = false) }}. The player's time moves over.</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'second', label: "It's the same puzzle - merge"}, with_context = false) }} → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and merge'}, with_context = false) }}. The player's time moves over.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-not-listed'].title, id: 's-not-listed'}} %}
                             {% block body %}
                                 <p>Search the catalogue yourself (brand + pieces, or the EAN).</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Paste the puzzle's address or ID under <em>“The same as a puzzle not listed here?”</em> → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Merge'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> Paste the puzzle's address or ID under <em>“The same as a puzzle not listed here?”</em> → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Merge'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-duplicate'].title, id: 's-brand-duplicate'}} %}
                             {% block body %}
                                 <p>Players often type an existing brand differently (“Lluneta Puzzles” was created seven times). <em>Looks like: …</em> suggests the brand it probably is.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is an existing brand - merge … into the brand below</em>. All its puzzles move and the duplicate brand is deleted.</p>
+                                <p><strong>Do:</strong> <em>It is an existing brand - merge … into the brand below</em>. All its puzzles move and the duplicate brand is deleted.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-wrong'].title, id: 's-brand-wrong'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span><em>Only this puzzle belongs to another brand - move it to the brand below</em>.</p>
+                                <p><strong>Do:</strong> <em>Only this puzzle belongs to another brand - move it to the brand below</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-real'].title, id: 's-brand-real'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a real new brand - approve …</em> - after checking the spelling the brand itself uses (its website or logo).</p>
+                                <p><strong>Do:</strong> <em>It is a real new brand - approve …</em> - after checking the spelling the brand itself uses (its website or logo).</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -446,18 +442,18 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-own-mistake'].title, id: 's-own-mistake'}} %}
                             {% block body %}
                                 <p>Clear mistake? Fix it right away with <em>Edit puzzle</em> → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Save'}, with_context = false) }}.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>If the form says <em>“A proposal for this puzzle is waiting for review”</em>, approve that proposal instead - the player gets thanked and it counts for them.</p>
+                                <p><strong>Do:</strong> If the form says <em>“A proposal for this puzzle is waiting for review”</em>, approve that proposal instead - the player gets thanked and it counts for them.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-restore-picture'].title, id: 's-restore-picture'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Open <em>History</em>, find the earlier picture, press <em>Restore this picture</em>.</p>
+                                <p><strong>Do:</strong> Open <em>History</em>, find the earlier picture, press <em>Restore this picture</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-save-refused'].title, id: 's-save-refused'}} %}
                             {% block body %}
                                 <p>Somebody saved the puzzle while you had the form open. Nothing of yours was saved, and the form comes back with what you typed.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Reload, look at what changed, then make your change again if it is still needed.</p>
+                                <p><strong>Do:</strong> Reload, look at what changed, then make your change again if it is still needed.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -471,29 +467,29 @@
                     <div class="fold-list mb-4">
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-typo'].title, id: 's-artist-typo'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Rename'}, with_context = false) }}. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
+                                <p><strong>Do:</strong> Open the artist → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Rename'}, with_context = false) }}. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-twice'].title, id: 's-artist-twice'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Merge'}, with_context = false) }}. Its puzzles move over and its name stays findable as an other name of the right one - untick <em>Keep … as other names</em> when it was only a typo. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
+                                <p><strong>Do:</strong> Open the one to remove → under <em>Merge into another artist</em> pick the right one → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Merge'}, with_context = false) }}. Its puzzles move over and its name stays findable as an other name of the right one - untick <em>Keep … as other names</em> when it was only a typo. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-other-name'].title, id: 's-artist-other-name'}} %}
                             {% block body %}
                                 <p>The same person appears under another name: a pen name, a longer or shorter form, another spelling (“Tom Shifter Wood” for Tom Wood, “Eva Nikolskaia” for Eva Nikolskaya).</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <em>Other names</em> → <em>+ Add name</em> → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save other names'}, with_context = false) }}. Every search then finds the artist by it, and the artist's page shows it as “Also known as”. {{ include('moderators/_button.html.twig', {look: 'second', label: 'Make main'}, with_context = false) }} swaps it with the main name. Only names printed on a box or used publicly by the artist.</p>
+                                <p><strong>Do:</strong> Open the artist → <em>Other names</em> → <em>+ Add name</em> → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save other names'}, with_context = false) }}. Every search then finds the artist by it, and the artist's page shows it as “Also known as”. {{ include('moderators/_button.html.twig', {look: 'second', label: 'Make main'}, with_context = false) }} swaps it with the main name. Only names printed on a box or used publicly by the artist.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-not-artist'].title, id: 's-artist-not-artist'}} %}
                             {% block body %}
                                 <p>A brand, a puzzle title or a typo got saved as an artist.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Remove it from its puzzles (<em>Edit</em> next to each), then {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Delete'}, with_context = false) }} - only an artist no puzzle has can be deleted.</p>
+                                <p><strong>Do:</strong> Remove it from its puzzles (<em>Edit</em> next to each), then {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Delete'}, with_context = false) }} - only an artist no puzzle has can be deleted.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-page'].title, id: 's-artist-page'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>On the public artist page press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Edit page'}, with_context = false) }} - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
+                                <p><strong>Do:</strong> On the public artist page press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Edit page'}, with_context = false) }} - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -508,7 +504,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-wrong-picture'].title, id: 's-wrong-picture'}} %}
                             {% block body %}
                                 <p>The analysis thinks the picture may not show the puzzle's image. It is right for packaging photos (a tube, a tin, a bag, a closed cube box) and often wrong for a photographed artwork (food, flowers, pins).</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the picture and compare with the name, brand and pieces. Fine → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Picture is fine'}, with_context = false) }}: it leaves the list until the picture changes (the puzzle's history names you). Really wrong → <em>Edit puzzle</em> and upload a picture of the right box. Unsure → leave it.</p>
+                                <p><strong>Do:</strong> Open the picture and compare with the name, brand and pieces. Fine → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Picture is fine'}, with_context = false) }}: it leaves the list until the picture changes (the puzzle's history names you). Really wrong → <em>Edit puzzle</em> and upload a picture of the right box. Unsure → leave it.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -531,37 +527,37 @@
                     <div class="fold-list mb-4">
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-typo'].title, id: 's-time-typo'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'attention', label: 'Needs verification'}, with_context = false) }}, with the matching reason ticked. If a <em>Suggested time</em> is shown, mention it in the note: “Did you mean 1:05:00?”</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Needs verification'}, with_context = false) }}, with the matching reason ticked. If a <em>Suggested time</em> is shown, mention it in the note: “Did you mean 1:05:00?”</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-real'].title, id: 's-time-real'}} %}
                             {% block body %}
                                 <p>A fast puzzler on a puzzle they practised, a big improvement after a lot of solving - these happen.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Plausible → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine'}, with_context = false) }}. Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> Plausible → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine'}, with_context = false) }}. Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-replied'].title, id: 's-time-replied'}} %}
                             {% block body %}
                                 <p>The player answered on the <em>Player replied</em> tab.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Be extra kind here.</p>
+                                <p><strong>Do:</strong> Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Be extra kind here.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-import'].title, id: 's-time-import'}} %}
                             {% block body %}
                                 <p>Under <em>Spreadsheet imports</em> one card groups the flagged times of one import. <em>Consistent</em> means the imported times match the pace of the times the player typed in by hand.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>A real history → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - all N'}, with_context = false) }}. Does not add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Mark all N as needing verification'}, with_context = false) }} (the player is told once). Mixed → <em>Open them one by one</em>.</p>
+                                <p><strong>Do:</strong> A real history → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - all N'}, with_context = false) }}. Does not add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Mark all N as needing verification'}, with_context = false) }} (the player is told once). Mixed → <em>Open them one by one</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-pieces'].title, id: 's-time-pieces'}} %}
                             {% block body %}
                                 <p>Under <em>Puzzles first</em> a puzzle card groups its times. When everybody is fast, the piece count is usually wrong.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span><em>The piece count is wrong</em> → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Edit the puzzle'}, with_context = false) }}.</p>
+                                <p><strong>Do:</strong> <em>The piece count is wrong</em> → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Edit the puzzle'}, with_context = false) }}.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-hard'].title, id: 's-time-hard'}} %}
                             {% block body %}
                                 <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save the threshold'}, with_context = false) }}. Neither? <em>To the N times</em> and decide them one by one.</p>
+                                <p><strong>Do:</strong> <em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save the threshold'}, with_context = false) }}. Neither? <em>To the N times</em> and decide them one by one.</p>
                             {% endblock %}
                         {% endembed %}
                     </div>
@@ -613,18 +609,18 @@
                     <div class="fold-list mb-4">
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-not-sure'].title, id: 's-not-sure'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>{{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} → a short note → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Pass to the team'}, with_context = false) }}. Passing something on is never a failure.</p>
+                                <p><strong>Do:</strong> {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} → a short note → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Pass to the team'}, with_context = false) }}. Passing something on is never a failure.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-back-from-team'].title, id: 's-back-from-team'}} %}
                             {% block body %}
                                 <p>We handed the item back with a hint, shown on the item.</p>
-                                <p class="mg-do"><span class="mg-do-label">Do</span>Read the note and decide it yourself - or press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} again.</p>
+                                <p><strong>Do:</strong> Read the note and decide it yourself - or press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} again.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-own-proposal'].title, id: 's-own-proposal'}} %}
                             {% block body %}
-                                <p class="mg-do"><span class="mg-do-label">Do</span>You may decide it - judge it as strictly as anybody else's. If you would rather have a second pair of eyes, leave it for another moderator.</p>
+                                <p><strong>Do:</strong> You may decide it - judge it as strictly as anybody else's. If you would rather have a second pair of eyes, leave it for another moderator.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-someone-else'].title, id: 's-someone-else'}} %}

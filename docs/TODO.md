@@ -2113,7 +2113,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Moderator invitations + guide (`docs/features/community-moderators.md`, 2026-10-20)
 
-- [ ] Simona's day-to-day routine into the guide: the red "TODO, sorry :-)" box in section `#day-to-day` of `templates/moderators/guide.html.twig` (order of the queues, how she checks a box - which sites/searches, typical cases and their answers)
+- [ ] Simona's day-to-day routine into the guide: the "TODO, sorry :-)" notice in section `#day-to-day` of `templates/moderators/guide.html.twig` (order of the queues, how she checks a box - which sites/searches, typical cases and their answers)
 - [ ] Screenshots of the queues in the guide (the red TODO box under "Your tools") - once the routine is written, so they show what it describes
 
 ## Photo uploads on slow connections (`docs/features/photo-uploads/README.md`)

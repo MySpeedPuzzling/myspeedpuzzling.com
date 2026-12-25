@@ -122,6 +122,29 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertStringContainsString('+12 % for difficulty', $crawler->filter('[data-testid="msp-what-counts-list"] > li')->first()->text());
     }
 
+    public function testAPictureKeptSecretForNowIsNotShownInWhatCounts(): void
+    {
+        $browser = $this->browser('2026-06-21 12:00');
+        $this->world();
+        $this->whatCountsEntries();
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        $picture = function (string $until) use ($browser, $connection): string {
+            $connection->executeStatement(
+                "UPDATE puzzle SET image = 'kept-secret-box.webp', image_ratio = 1.4, hide_image_until = :until WHERE id = :puzzle",
+                ['until' => $until, 'puzzle' => PuzzleFixture::PUZZLE_500_02],
+            );
+            $row = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN)->filter('[data-testid="msp-what-counts-list"] > li')->first();
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, (string) $row->filter('a')->attr('href'));
+
+            return $row->html();
+        };
+
+        self::assertStringNotContainsString('kept-secret-box', $picture('2026-07-01 10:00'));
+        self::assertStringContainsString('kept-secret-box', $picture('2026-06-20 10:00'));
+    }
+
     /**
      * Beside world()'s first try on PUZZLE_500_01: its best time, a stronger one on another puzzle, an entry outside the counted ones and one on a
      * puzzle a competition keeps secret

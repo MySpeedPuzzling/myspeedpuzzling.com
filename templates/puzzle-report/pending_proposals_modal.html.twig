@@ -23,7 +23,8 @@
 
                     {# Display merge puzzle details #}
                     {% if proposal.mergePuzzles is not empty %}
-                        <ul class="puzzle-rows-compact mt-2">
+                        {# Whole names: puzzles somebody thinks are the same often differ at the end of the name #}
+                        <ul class="puzzle-rows-compact puzzle-rows-compact-whole mt-2">
                             {% for merged in proposal.mergePuzzles %}
                                 {% set count = null %}
                                 {% if merged.piecesCount %}{% set count %}{{ 'pieces_count'|trans({'%count%': merged.piecesCount})|raw }}{% endset %}{% endif %}

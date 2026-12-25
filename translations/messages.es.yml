@@ -2501,10 +2501,10 @@ badges:
     "try_again": "Reintentar"
     "type_instead": "Escribir el código"
   "puzzle_form":
-    "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
-    "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, seleccione uno de la lista."
+    "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, elige una de la lista."
+    "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, elige uno de la lista."
     "looking_up": "Buscando %ean% …"
-    "lookup_failed": "No se pudo buscar el código de barras %ean% (¿sin conexión?). Inténtelo de nuevo o busque por nombre."
+    "lookup_failed": "No se pudo buscar el código de barras %ean% (¿sin conexión?). Inténtalo de nuevo o busca por nombre."
     "try_again": "Reintentar"
   "suggestions":
     "title": "¿Es este?"
@@ -3702,7 +3702,7 @@ badges:
   "add_puzzle_form":
     "title": "Añadir puzzle a la colección"
     "button": "Añadir puzzle"
-    "description": "Seleccione un puzzle existente o añada uno nuevo a su colección."
+    "description": "Elige un puzzle existente o añade uno nuevo a tu colección."
     "submit": "Añadir a la colección"
     "success": "El puzzle se ha añadido correctamente a la colección."
   "add_to_collection": "Añadir a la colección"
@@ -4045,7 +4045,7 @@ badges:
     "button": "Marcar como reservado"
     "confirm": "Confirmar reserva"
     "reserved_for_input": "Reservado para"
-    "reserved_for_input_help": "Ingrese el código del jugador (ej. #ABC123) o nombre. Deje vacío si no lo sabe."
+    "reserved_for_input_help": "Escribe el código del jugador (ej. #ABC123) o su nombre. Déjalo vacío si no lo sabes."
     "reserved_for_input_placeholder": "#ABC123 o nombre..."
     "title": "Marcar como reservado"
   "on_marketplace": "En el mercado"

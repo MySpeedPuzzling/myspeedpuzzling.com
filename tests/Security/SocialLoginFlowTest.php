@@ -1104,7 +1104,7 @@ final class SocialLoginFlowTest extends WebTestCase
         }
 
         self::assertSame(
-            'Přihlášení přes Apple jste zrušili. Nic se nezměnilo.',
+            'Přihlášení přes Apple bylo zrušeno. Nic se nezměnilo.',
             $translator->trans(SocialLoginFailureReason::MESSAGE_CANCELLED, ['%provider%' => 'Apple'], 'security', 'cs'),
         );
     }

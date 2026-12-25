@@ -1,5 +1,5 @@
-image_invalid_mime_type: "Bitte geben Sie eine Datei in einem gültigen Bildformat ein. Unterstützt werden: jpg, jpeg, gif, png, webp, heic, heif, avif"
-puzzling_time_format: "Bitte geben Sie die Zeit im Format HH:MM:SS oder MM:SS ein"
+image_invalid_mime_type: "Bitte gib eine Datei in einem gültigen Bildformat ein. Unterstützt werden: jpg, jpeg, gif, png, webp, heic, heif, avif"
+puzzling_time_format: "Bitte gib die Zeit im Format HH:MM:SS oder MM:SS ein"
 player_code: "Der Spielercode darf nur Buchstaben und Zahlen enthalten, ohne Sonderzeichen oder Leerzeichen."
 competition_referees_choose_player: "Wählen Sie mindestens einen Spieler aus."
 
@@ -11,8 +11,8 @@ competition_round_badge_color_invalid: "Gib eine Farbe wie #1e88e5 ein oder lass
 competition_round_reveal_delay_range: "Gib ganze Minuten von {{ min }} bis {{ max }} ein."
 finished_at_required_for_speed: "Datum der Fertigstellung ist für Speed Puzzling erforderlich."
 duplicate_puzzle_or_url_required: "Wähle ein doppeltes Puzzle aus oder gib eine Puzzle-URL ein."
-ean_invalid: "„%code%“ ist kein gültiger EAN- oder UPC-Code. Übernehmen Sie die Ziffern unter dem Strichcode auf der Schachtel - ein Code pro Feld."
-ean_missing_zeros: "„%code%“ sieht aus wie %suggestion% ohne zwei Nullen. Bitte verwenden Sie den vollständigen Code unter dem Strichcode."
+ean_invalid: "„%code%“ ist kein gültiger EAN- oder UPC-Code. Übernimm die Ziffern unter dem Strichcode auf der Schachtel - ein Code pro Feld."
+ean_missing_zeros: "„%code%“ sieht aus wie %suggestion% ohne zwei Nullen. Bitte verwende den vollständigen Code unter dem Strichcode."
 puzzle_names:
     main_title_required: "Das Puzzle braucht einen Haupttitel."
     name_too_long: "Ein Name darf höchstens {{ limit }} Zeichen lang sein."
@@ -24,7 +24,7 @@ admin:
     moderators:
         choose_player: "Wählen Sie mindestens einen Spieler aus."
 private_profile_viewers:
-    choose_player: "Wählen Sie mindestens einen Spieler."
+    choose_player: "Wähle mindestens einen Spieler."
 organization_fields:
     social_links_too_many: "Fügen Sie höchstens {{ limit }} Links hinzu."
     social_link_invalid: "{{ value }} ist keine Webadresse (http:// oder https://)."
@@ -39,16 +39,16 @@ add_editions:
     starting_missing: "Wähle den Tag, ab dem die Termine beginnen."
     count_range: "Wähle 1 bis %max% Termine."
     none_selected: "Markiere mindestens einen Termin."
-registration_terms_required: "Um ein Konto zu erstellen, stimmen Sie bitte den Nutzungsbedingungen und der Datenschutzerklärung zu."
+registration_terms_required: "Um ein Konto zu erstellen, stimme bitte den Nutzungsbedingungen und der Datenschutzerklärung zu."
 auth:
-    email_required: "Geben Sie Ihre E-Mail-Adresse ein."
-    email_invalid: "Geben Sie eine gültige E-Mail-Adresse ein, z. B. name@example.com."
-    email_mistyped: "Meinten Sie {{ suggestion }}? Die eingegebene Adresse hat einen Tippfehler in der Domain, unsere E-Mails würden sie nie erreichen."
-    email_domain_no_mail: "{{ domain }} nimmt keine E-Mails an, unsere E-Mails würden diese Adresse also nie erreichen. Bitte überprüfen Sie sie."
-    password_required: "Geben Sie ein Passwort ein."
-    password_too_short: "Verwenden Sie mindestens {{ limit }} Zeichen."
-    password_too_common: "Dieses Passwort ist zu leicht zu erraten. Bitte wählen Sie ein anderes."
-    current_password_required: "Geben Sie Ihr aktuelles Passwort ein."
+    email_required: "Gib deine E-Mail-Adresse ein."
+    email_invalid: "Gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
+    email_mistyped: "Meintest du {{ suggestion }}? Die eingegebene Adresse hat einen Tippfehler in der Domain, unsere E-Mails würden sie nie erreichen."
+    email_domain_no_mail: "{{ domain }} nimmt keine E-Mails an, unsere E-Mails würden diese Adresse also nie erreichen. Bitte überprüfe sie."
+    password_required: "Gib ein Passwort ein."
+    password_too_short: "Verwende mindestens {{ limit }} Zeichen."
+    password_too_common: "Dieses Passwort ist zu leicht zu erraten. Bitte wähle ein anderes."
+    current_password_required: "Gib dein aktuelles Passwort ein."
 # The logo upload of events, series and organizations (Value\LogoUpload)
 logo_upload:
     wrong_type: "Diese Datei können wir nicht als Bild verwenden. Bitte wähle ein JPG-, PNG-, GIF- oder WebP-Bild."

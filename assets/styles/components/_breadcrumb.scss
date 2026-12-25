@@ -3,14 +3,6 @@
 // --------------------------------------------------
 
 .breadcrumb-item {
-  &::before {
-    margin-top: .0625rem;
-    font: {
-      family: 'cartzilla-icons';
-      size: .9em;
-    }
-    vertical-align: middle;
-  }
   > a {
     transition: $nav-link-transition;
     color: $breadcrumb-color;

@@ -187,9 +187,9 @@
     }
 }
 
-// On the narrowest phones long buttons in a card or a form start under the icon and have the notice's whole width
+// On the narrowest phones long buttons start under the icon and have the notice's whole width (a .notice-form does so everywhere)
 @media (max-width: 359.98px) {
-    .notice.is-inside .notice-main:has(> .notice-actions .btn:not([hidden])) {
+    .notice-main:has(> .notice-actions .btn:not([hidden])):not(:has(.notice-form)) {
         > .notice-words {
             min-height: 36px;
         }

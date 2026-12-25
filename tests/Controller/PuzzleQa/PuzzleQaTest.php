@@ -637,6 +637,7 @@ final class PuzzleQaTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.puzzle-head-toggles[data-controller~="scroll-tabs"][data-scroll-tabs-target="scroller"]'), 'the edge that hides more chips fades');
         $toggle = $crawler->filter('.puzzle-head-toggles .puzzle-toggle-qa');
         self::assertCount(1, $toggle);
         self::assertSame('puzzleQa', $toggle->attr('aria-controls'));

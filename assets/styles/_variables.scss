@@ -685,13 +685,13 @@ $figure-caption-color:                rgba($body-color, .9) !default;
 // Breadcrumb
 
 $breadcrumb-font-size:                $font-size-base * .8125 !default;
-$breadcrumb-item-padding:             .425rem !default;
+$breadcrumb-item-padding-x:           .375rem !default;
 $breadcrumb-margin-bottom:            0 !default;
 $breadcrumb-color:                    $gray-700 !default;
 $breadcrumb-hover-color:              var(--#{$prefix}primary) !default;
-$breadcrumb-divider-color:            darken($gray-500, 3%) !default;
+$breadcrumb-divider-color:            $text-soft !default;
 $breadcrumb-active-color:             $gray-600 !default;
-$breadcrumb-divider:                  quote("\e90a") !default;
+$breadcrumb-divider:                  quote("›") !default; // as in the other trail (_page-crumbs.scss)
 $breadcrumb-light-color:              $white !default;
 $breadcrumb-light-hover-color:        $white !default;
 $breadcrumb-light-active-color:       rgba($white, .6) !default;

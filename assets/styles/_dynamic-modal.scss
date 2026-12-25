@@ -1,12 +1,77 @@
 // Global dynamic modal (base.html.twig #dynamic-modal-container, controllers/dynamic_modal_controller.js)
 // and whole-row links (controllers/row_link_controller.js) that usually open it
 
-// Spinner placeholder shown while a slow modal response is loading
-.dynamic-modal-loading:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 10rem;
+// Grey shapes of a window (_loading.scss) while a slow response is on its way: title, ×, three lines, a button
+.dynamic-modal-loading {
+    --room-top: 1.25rem;
+    --room-side: 1rem;
+
+    position: relative;
+    padding: var(--room-top) var(--room-side) var(--room-side);
+
+    @include media-breakpoint-up(sm) {
+        --room-top: 1.5rem;
+        --room-side: 1.5rem;
+    }
+
+    > .btn-close {
+        @include window-close;
+        position: absolute;
+        // Where a window's own × stands: beside the title
+        top: calc(var(--room-top) - 9.5px);
+        right: calc(var(--room-side) - (44px - #{$window-close-size}) * .5);
+        margin: 0;
+        z-index: 1;
+    }
+
+    .ls-bar + .ls-bar {
+        margin-top: .75rem;
+    }
+
+    .dynamic-modal-loading-title {
+        width: 45%;
+        height: 1.125rem;
+        margin-top: .1875rem; // in the middle of the title's line
+
+        + .ls-bar {
+            margin-top: 1.75rem;
+        }
+    }
+
+    .ls-block {
+        width: 8.5rem;
+        height: 44px;
+        margin: 1.75rem 0 0 auto;
+        border-radius: 999px;
+    }
+
+    // A question has no ×
+    .modal-question & > .btn-close {
+        display: none;
+    }
+}
+
+// What opens the window answers the tap at once (dynamic_modal_controller.js press()): it stays as it is under the finger
+// until the window is there, and nobody taps twice. No wheel
+[data-window-coming] {
+    pointer-events: none;
+    opacity: .7;
+}
+
+.btn[data-window-coming] {
+    border-color: var(--#{$prefix}btn-active-border-color);
+    background-color: var(--#{$prefix}btn-active-bg);
+    color: var(--#{$prefix}btn-active-color);
+}
+
+// A whole row
+[data-controller~="row-link"][data-window-coming] {
+    background-color: rgba($gray-900, .07);
+    opacity: 1;
+
+    > td {
+        --#{$prefix}table-accent-bg: #{rgba($gray-900, .07)};
+    }
 }
 
 // "Couldn't load this" + Try again, after a network error (dynamic_modal_controller.js showError)

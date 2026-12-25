@@ -8,6 +8,8 @@
       `ls-block` (a picture, a chart, a button), `ls-face` (a person). Never a picture of data
     kind: null|'person' - ready shapes: `count` rows of a face with a name
     count: int - how many rows
+    again: string (optional) - the Stimulus action of "Try again" where the place's own script asks again and says what failed
+      (dynamic_modal_controller.js); without it loading_place_controller.js does both
     says: bool - false for a second place of one frame: a screen reader hears one "Loading"
 -#}
 <div class="ls" data-loading-place-target="shapes">
@@ -21,6 +23,7 @@
             {%- endfor -%}
         {%- endif -%}
     </div>
-    <p class="ls-words ls-slow">{{ 'loading_place.slow'|trans }} <button type="button" class="ls-again" data-action="loading-place#retry">{{ 'loading_place.again'|trans }}</button></p>
-    <template><p class="ls-words">{{ 'loading_place.failed'|trans }} <button type="button" class="ls-again" data-action="loading-place#retry">{{ 'loading_place.again'|trans }}</button></p></template>
+    <p class="ls-words ls-slow">{{ 'loading_place.slow'|trans }} <button type="button" class="ls-again" data-action="{{ again ?? 'loading-place#retry' }}">{{ 'loading_place.again'|trans }}</button></p>
+    {% if again is not defined %}<template><p class="ls-words">{{ 'loading_place.failed'|trans }} <button type="button" class="ls-again" data-action="loading-place#retry">{{ 'loading_place.again'|trans }}</button></p></template>{% endif %}
+
 </div>

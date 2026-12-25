@@ -1170,10 +1170,14 @@
              data-controller="dynamic-modal">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
-                                        <div class="dynamic-modal-loading" data-dynamic-modal-target="loading" hidden>
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Loading</span>
-                        </div>
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
                     </div>
                                         <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
                         <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>

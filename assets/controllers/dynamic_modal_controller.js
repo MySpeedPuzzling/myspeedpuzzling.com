@@ -2,8 +2,9 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 
-// A response faster than this opens the modal straight with its content; a slower one shows a spinner first
-const LOADING_DELAY_MS = 150;
+// A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
+// tapped keeps its pressed look meanwhile (press())
+const LOADING_DELAY_MS = 300;
 
 // A click this recent is what started the frame request (focus goes back to it on close)
 const TRIGGER_CLICK_WINDOW_MS = 1000;
@@ -20,9 +21,11 @@ const TITLE_ID = 'dynamic-modal-title';
  * Lifecycle:
  * - turbo:before-fetch-request on the frame (a link with data-turbo-frame="modal-frame" was followed,
  *   or a form inside the modal was submitted) marks that the modal should open when content arrives.
+ *   The tapped link or button answers at once: it stays pressed and aria-busy until the window opens or the request fails.
  *   When the modal is not open yet and the response takes longer than LOADING_DELAY_MS, the modal
- *   opens with a spinner placeholder. Form submissions inside an open modal never show it.
- * - turbo:frame-load opens the modal (or swaps the spinner for the content) and applies the size
+ *   opens with grey shapes (DESIGN.md "The Loading Rule"); after ten seconds words offer "Try again". Form submissions
+ *   inside an open modal never show it.
+ * - turbo:frame-load opens the modal (or swaps the shapes for the content) and applies the size
  *   from the first [data-modal-size] element in the content.
  * - The modal closes when the frame becomes empty (Turbo Stream `update` with an empty template,
  *   see _modal_close_stream.html.twig), on a `modal:close` document event, Escape or a backdrop click.
@@ -55,10 +58,11 @@ const TITLE_ID = 'dynamic-modal-title';
  * in it.
  *
  * Back button / back gesture (data-modal-history on the same element): the open modal gets a history entry
- * of its own, so "back" closes it instead of leaving the page. Turbo's history is paused meanwhile - Turbo
- * answers every pop with a restoration visit, which app.js turns into a full page load. Closing the modal
- * otherwise takes the entry back out; a Turbo visit from inside the modal resumes Turbo's history first,
- * which turns the entry into a normal one of the page.
+ * of its own when its content is there, so "back" closes it instead of leaving the page. Turbo's history is
+ * paused meanwhile - Turbo answers every pop with a restoration visit, which would build the page under the
+ * window anew. Closing the modal otherwise always takes the entry back out, also when a link tapped meanwhile
+ * is on its way; a Turbo visit from inside the modal resumes Turbo's history first, which turns the entry into
+ * a normal one of the page.
  */
 export default class extends Controller {
     static targets = ['frame', 'loading', 'error'];
@@ -75,6 +79,10 @@ export default class extends Controller {
     trigger = null;
     lastClicked = null;
     lastClickedAt = 0;
+
+    // The tapped link or button while its window is on the way, and what shows it: itself, its row, the menu's button
+    busyTrigger = null;
+    pressed = null;
 
     // 'showing' | 'hiding' while Bootstrap animates; Bootstrap ignores show()/hide() during a transition,
     // so a request made meanwhile is queued and replayed when the transition ends
@@ -165,6 +173,7 @@ export default class extends Controller {
         window.removeEventListener('popstate', this.handlePopState);
         document.removeEventListener('turbo:before-visit', this.handleBeforeVisit);
         this.releaseHistory();
+        this.release();
         // Bootstrap keeps the instance (and through its element the whole page that went) until dispose()
         // (left_page_release.js) - every visit's <body> stayed in memory for the document's life
         disposeBootstrapInstance(this.modal);
@@ -189,12 +198,13 @@ export default class extends Controller {
         this.requestedUrl = url && method === 'GET' && !this.externalForm ? String(url) : null;
         this.element.setAttribute('aria-busy', 'true');
 
-        // Navigation or form submission inside the already open modal - no spinner, keep the trigger
+        // Navigation or form submission inside the already open modal - no shapes, keep the trigger
         if (this.isOpen()) {
             return;
         }
 
         this.trigger = this.findTrigger();
+        this.press();
 
         clearTimeout(this.loadingTimer);
         this.loadingTimer = setTimeout(this.showLoading, LOADING_DELAY_MS);
@@ -220,7 +230,7 @@ export default class extends Controller {
     handleExternalFormResponse = (event) => {
         if (event.target === this.externalForm) {
             this.externalForm = null;
-            this.handleBeforeFetchResponse();
+            this.handleBeforeFetchResponse(event);
         }
     };
 
@@ -231,9 +241,20 @@ export default class extends Controller {
         }
     };
 
-    handleBeforeFetchResponse = () => {
-        // Turbo Stream responses never fire turbo:frame-load, so the busy state ends here
+    handleBeforeFetchResponse = (event) => {
         this.element.removeAttribute('aria-busy');
+
+        if (!String(event?.detail?.fetchResponse?.contentType ?? '').startsWith('text/vnd.turbo-stream.html')) {
+            return;
+        }
+
+        // Turbo Stream responses never fire turbo:frame-load, so the request ends here: no window comes, and one with only
+        // the shapes goes. A form's own window stays until the stream empties it
+        this.pendingOpen = false;
+
+        if (!this.isOpen() || this.isLoading()) {
+            this.close();
+        }
     };
 
     handleFetchError = () => {
@@ -243,7 +264,8 @@ export default class extends Controller {
 
         // Keep an open modal with a form in it (the visitor can submit again); when nothing arrived, say so and
         // offer Try again - closing would look like the tap did nothing. Without a URL to repeat: close.
-        if (this.frameTarget.innerHTML.trim() === '') {
+        // While the old window still closes its content is in the frame, but nobody submitted that.
+        if (this.frameTarget.innerHTML.trim() === '' || this.transition === 'hiding') {
             if (this.requestedUrl && this.hasErrorTarget) {
                 this.showError();
             } else {
@@ -284,7 +306,17 @@ export default class extends Controller {
 
         const url = this.requestedUrl;
         this.hideError();
-        // A changed src makes Turbo fetch again; the same src would be ignored
+
+        // "This takes longer than usual": the shapes from the start again, the focus stays in the window
+        if (this.isLoading()) {
+            this.loadingTarget.hidden = true;
+            void this.loadingTarget.offsetWidth;
+            this.loadingTarget.hidden = false;
+            this.focusDialog();
+        }
+
+        // A changed src makes Turbo fetch again (and drop the request still on its way, so two answers never race); the
+        // same src would be ignored
         this.frameTarget.removeAttribute('src');
         this.frameTarget.src = url;
     }
@@ -393,6 +425,7 @@ export default class extends Controller {
     handleShow = (event) => {
         if (event.target === this.element) {
             this.transition = 'showing';
+            this.release();
         }
     };
 
@@ -424,6 +457,11 @@ export default class extends Controller {
             return;
         }
 
+        // Closed while it was loading (a tap beside it never comes through close()): the late content is not wanted
+        if (this.isLoading()) {
+            this.pendingOpen = false;
+        }
+
         this.transition = 'hiding';
     };
 
@@ -435,14 +473,25 @@ export default class extends Controller {
         this.transition = null;
         document.body.classList.remove('modal-open');
 
+        // The history entry goes with its window, however it was closed and whatever a link tapped meanwhile answers: the
+        // next window takes one of its own
+        if (this.historyEntry) {
+            this.historyEntry = false;
+            this.leavingHistoryEntry = true;
+            history.back();
+        }
+
         // A new link was followed while the modal was closing
         if (this.queued === 'open') {
             this.queued = null;
 
-            // Still waiting for the content: drop the old one, show the spinner
+            // Still waiting for the content: drop the old one, show the shapes
             if (this.pendingOpen) {
                 this.frameTarget.innerHTML = '';
                 this.showLoading();
+            } else if (this.hasErrorTarget && !this.errorTarget.hidden) {
+                this.frameTarget.innerHTML = '';
+                this.modal.show();
             } else {
                 this.open();
             }
@@ -452,16 +501,16 @@ export default class extends Controller {
         this.frameTarget.innerHTML = '';
         this.element.removeAttribute('aria-labelledby');
         this.setLayout(null);
-        this.stopLoading();
         this.hideError();
-        this.requestedUrl = null;
 
-        // Closed with the close button, Escape, the backdrop or a stream: take the modal's history entry back out
-        if (this.historyEntry) {
-            this.historyEntry = false;
-            this.leavingHistoryEntry = true;
-            history.back();
+        // A new link was followed while the modal was closing, and it is too early for the shapes: its request, its timer
+        // and what opened it stay
+        if (this.loadingTimer !== null) {
+            return;
         }
+
+        this.stopLoading();
+        this.requestedUrl = null;
 
         // Return focus to whatever opened the modal (unless the page changed meanwhile)
         const trigger = this.trigger;
@@ -493,6 +542,10 @@ export default class extends Controller {
         this.setLayout(null);
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
+        // Only a link can be asked for again
+        this.loadingTarget.querySelectorAll('.ls-again').forEach((again) => {
+            again.hidden = this.requestedUrl === null;
+        });
         this.loadingTarget.hidden = false;
         this.modal.show();
     };
@@ -500,6 +553,7 @@ export default class extends Controller {
     stopLoading() {
         clearTimeout(this.loadingTimer);
         this.loadingTimer = null;
+        this.release();
         this.element.removeAttribute('aria-busy');
 
         if (this.hasLoadingTarget) {
@@ -541,10 +595,15 @@ export default class extends Controller {
         this.queued = null;
 
         if (this.isOpen()) {
-            // Spinner swapped for the content, or the content re-rendered (form with errors):
+            // Shapes swapped for the content, or the content re-rendered (form with errors):
             // when the focused element was replaced, bring focus back into the dialog
             if (this.transition === null && !this.element.contains(document.activeElement)) {
                 this.focusDialog();
+            }
+
+            // Opened with the shapes: only now it is known that Back closes it
+            if (this.transition === null) {
+                this.claimHistory();
             }
             return;
         }
@@ -570,7 +629,35 @@ export default class extends Controller {
         return this.element.classList.contains('show');
     }
 
-    /** A button that opens a question says so itself: the wheel stands in the card the question will have */
+    /**
+     * The tap is answered at once: what was tapped stays pressed, and a second tap does nothing (_dynamic-modal.scss). In a
+     * row that opens as a whole the row shows it, in a menu that closed the button of the menu.
+     */
+    press() {
+        this.release();
+
+        const trigger = this.trigger;
+
+        if (trigger === null || trigger !== this.lastClicked) {
+            return;
+        }
+
+        const row = trigger.matches('[data-row-link-target]') ? trigger.closest('[data-controller~="row-link"]') : null;
+        const menu = trigger.closest('.dropdown-menu')?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? null;
+        this.busyTrigger = trigger;
+        this.busyTrigger.setAttribute('aria-busy', 'true');
+        this.pressed = row ?? menu ?? trigger;
+        this.pressed.setAttribute('data-window-coming', '');
+    }
+
+    release() {
+        this.busyTrigger?.removeAttribute('aria-busy');
+        this.pressed?.removeAttribute('data-window-coming');
+        this.busyTrigger = null;
+        this.pressed = null;
+    }
+
+    /** A button that opens a question says so itself: the shapes stand in the card the question will have */
     expectedSize() {
         return this.trigger?.dataset?.modalSize ?? null;
     }
@@ -596,6 +683,11 @@ export default class extends Controller {
         if (this.leavingHistoryEntry) {
             this.leavingHistoryEntry = false;
             this.resumeTurboHistory();
+
+            // The next window was there first
+            if (this.isOpen() && this.transition === null) {
+                this.claimHistory();
+            }
             return;
         }
 
@@ -608,6 +700,9 @@ export default class extends Controller {
     };
 
     handleBeforeVisit = () => {
+        // The page may be kept for Back: without a pressed button
+        this.release();
+
         // A link from inside the modal leaves the page: Turbo needs its history back for the new page,
         // and starting it again replaces the modal's entry with a normal entry of this page
         if (this.historyEntry) {
@@ -619,7 +714,8 @@ export default class extends Controller {
     claimHistory() {
         const contentRoot = this.frameTarget.querySelector('[data-modal-size]');
 
-        if (this.historyEntry || contentRoot === null || !contentRoot.hasAttribute('data-modal-history')) {
+        // The entry of the window before is still on its way out: handlePopState() comes back here
+        if (this.historyEntry || this.leavingHistoryEntry || contentRoot === null || !contentRoot.hasAttribute('data-modal-history')) {
             return;
         }
 

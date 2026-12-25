@@ -26250,7 +26250,7 @@ online_advance:
         pieces_invalid: "Diese Zahl passt nicht."
         pieces_left: "{0}Keine Teile übrig|{1}%count% Teil übrig|]1,Inf[%count% Teile übrig"
         check_title: "Prüfen und senden"
-        note: "Eine Notiz für die Veranstalter (freiwillig)"
+        note: "Eine Notiz für die Veranstalter (optional)"
         pictures_waiting: "{1}%count% Bild ist noch unterwegs.|[0,Inf[%count% Bilder sind noch unterwegs."
         pictures_sent: "Alle Bilder sind gesendet."
         pictures_lost: "Einige Bilder konnten nicht gesendet werden. Die Veranstalter sehen, dass sie fehlen."

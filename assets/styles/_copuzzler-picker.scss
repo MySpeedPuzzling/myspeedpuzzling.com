@@ -71,6 +71,15 @@
   }
 }
 
+// "Undo" beside the words, or at the left edge of a line of its own
+.copuzzler-identity,
+.copuzzler-hide-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .5rem;
+}
+
 .copuzzler-identity {
   margin-top: .5rem;
   font-size: .9rem;
@@ -84,7 +93,7 @@
     margin-bottom: .4rem;
     font-size: .8125rem;
     font-weight: 600;
-    color: $gray-600;
+    color: $text-soft;
   }
 }
 

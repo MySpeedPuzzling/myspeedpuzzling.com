@@ -247,6 +247,9 @@ lose anything typed.
 - Closing it (Done, ×, Esc, the backdrop) after a form in it was submitted fetches `my_fields_add_form_block` (`AddFormMyFieldsBlockController`: the
   block alone, empty inputs, never a value, `no-store`, clears the session's "has none" memo) and swaps it into the
   form; what was typed into the old inputs is put back by input name (a choice taken off the list is not).
+- What was typed into "Make your own field" and not added yet stands there again whenever the panel shows that form: after
+  Done, × or Esc, after adding a ready-made field or moving one. Kept in the page only (`data-own-fields-add` marks the
+  form), gone once the field is added or the page is left; no question window asks about it.
 - Anything failing leaves the form as it was: no `<dialog>` support or no JavaScript = the links open the manage page
   in a new tab (as "Manage my fields" always did); a panel that can not load (signed out) says so with that link; a
   block that can not be fetched keeps the old block.

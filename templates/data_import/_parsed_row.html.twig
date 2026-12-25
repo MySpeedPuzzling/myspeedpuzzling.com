@@ -3,21 +3,25 @@
     need a look"): the puzzle, pieces, time and date as understood, and - in plain words, with the value as the sheet
     has it - what could not be read. Everything here is the player's own text: escaped, never part of a URL.
 
-    Variables: row (ImportSheetRow); open_row_import_id (optional) - the import's id where the card links to the
-    row sheet, on which the row can be fixed (docs/features/data-import/pairing-screens.md "The row sheet");
-    in_list (optional) - one line of an `.import-rows` list, else a card of its own.
+    Variables: row (ImportSheetRow); in_list (optional) - one line of an `.import-rows` list, else a card of its own;
+    open_row_import_id (optional) - the import's id where the whole line opens the row sheet, on which the row can be
+    fixed (docs/features/data-import/pairing-screens.md "The row sheet").
 #}
-<div class="{{ in_list|default(false) ? 'list-group-item' : 'card card-body mb-2 py-2 px-3' }}" data-testid="parsed-row" data-row="{{ row.rowNumber }}">
+{% set row_url = open_row_import_id|default(null) is not null and row.rowId is not null ? path('data_import_row', {importId: open_row_import_id, rowId: row.rowId, return: app.request.requestUri}) : null %}
+<div class="{{ in_list|default(false) ? 'list-group-item' : 'card card-body mb-2 py-2 px-3' }}{% if row_url is not null %} list-group-item-action d-flex align-items-center gap-2{% endif %}" data-testid="parsed-row" data-row="{{ row.rowNumber }}">
+    {%- if row_url is not null %}<div class="flex-grow-1 min-width-0">{% endif %}
     <div class="d-flex justify-content-between align-items-baseline gap-2">
         <div class="fw-medium text-break" data-testid="parsed-row-name">
+            {%- if row_url is not null %}<a href="{{ row_url }}" class="stretched-link text-reset text-decoration-none" data-testid="parsed-row-open">{% endif -%}
             {%- if row.text('name') is not null %}{{ row.text('name') }}{% else %}<span class="text-muted fw-normal">{{ 'data_import.columns.row.no_name'|trans }}</span>{% endif -%}
+            {%- if row_url is not null %}</a>{% endif -%}
         </div>
-        <div class="fs-xs text-muted text-nowrap flex-shrink-0">{{ 'data_import.columns.row.number'|trans({'%number%': row.rowNumber|format_number}) }}</div>
+        <div class="fs-xs text-muted text-nowrap flex-shrink-0">{{ 'data_import.columns.row.number'|trans({'%number%': row.rowNumber|plain_number}) }}</div>
     </div>
-    <div class="fs-sm text-muted text-break">
+    <div class="facts-line fs-sm text-muted text-break">
         {%- set facts = [] -%}
         {%- if row.text('brand') is not null %}{% set facts = facts|merge([row.text('brand')]) %}{% endif -%}
-        {%- if row.pieces is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': row.pieces|format_number})]) %}{% endif -%}
+        {%- if row.pieces is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': row.pieces|plain_number})]) %}{% endif -%}
         {%- if row.time is not null %}{% set facts = facts|merge(['data_import.columns.row.time'|trans({'%time%': row.time})]) %}{% endif -%}
         {%- if row.day is not null %}
             {%- set facts = facts|merge(['data_import.columns.row.solved_on'|trans({'%date%': row.day|format_date('medium', timezone='UTC')})]) -%}
@@ -29,8 +33,8 @@
         {%- endif -%}
         {%- if row.people is not empty %}{% set facts = facts|merge(['data_import.columns.row.with'|trans({'%people%': row.people|join(', ')})]) %}{% endif -%}
         {%- if row.copies is not null and row.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': row.copies})]) %}{% endif -%}
-        {{ include('_label.html.twig', {label: ('data_import.columns.row.kind.' ~ row.kind)|trans, class: 'me-1', attributes: {'data-testid': 'parsed-row-kind'}}, with_context = false) }}
-        {{ facts|join(' · ') }}
+        <span>{{ include('_label.html.twig', {label: ('data_import.columns.row.kind.' ~ row.kind)|trans, class: 'me-1', attributes: {'data-testid': 'parsed-row-kind'}}, with_context = false) }}{% if facts is not empty %} {{ facts|first }}{% endif %}</span>
+        {% for fact in facts|slice(1) %}<span><span class="facts-dot">·</span> {{ fact }}</span> {% endfor %}
     </div>
     {% for problem in row.problems %}
         <div class="fs-sm mt-2 d-flex gap-2" data-testid="parsed-row-problem" data-code="{{ problem.code }}"{% if problem.waiting %} data-waiting="true"{% endif %}>
@@ -50,9 +54,6 @@
             </span>
         </div>
     {% endfor %}
-    {% if open_row_import_id|default(null) is not null and row.rowId is not null %}
-        <a href="{{ path('data_import_row', {importId: open_row_import_id, rowId: row.rowId, return: app.request.requestUri}) }}" class="btn btn-outline-primary btn-sm mt-2 d-inline-flex align-items-center align-self-start" style="min-height: 44px;" data-testid="parsed-row-open">
-            {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.row.open'|trans }}
-        </a>
-    {% endif %}
+    {% if row_url is not null %}</div>
+    <i class="bi bi-chevron-right text-body-secondary flex-shrink-0" aria-hidden="true"></i>{% endif %}
 </div>

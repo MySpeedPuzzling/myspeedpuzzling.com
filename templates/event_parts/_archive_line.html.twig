@@ -33,9 +33,15 @@
                 {{ events_date_range(line.from, line.to, with_year ? 'yMMMd' : 'MMMd') }}
             {%- endif -%}
         </span>
-        {% set title = line.isRollUp
-            ? 'events_page.archive.editions_in'|trans({'%series%': line.title, '%count%': line.editionCount, '%year%': line.year})
-            : (line.editionName ? line.title ~ ', ' ~ line.editionName : line.title) %}
+        {% set title %}
+            {%- if line.isRollUp -%}
+                {#- Two facts, like lineElement() in assets/controllers/events_page_controller.js. Inside the link: a line of facts cuts
+                    its edge off, and the link is stretched over the whole line -#}
+                <span class="facts-line facts-line--auto"><span>{{ line.title }}</span> <span>{{ 'events_page.archive.editions_in'|trans({'%count%': line.editionCount, '%year%': line.year}) }}</span></span>
+            {%- else -%}
+                {{ line.editionName ? line.title ~ ', ' ~ line.editionName : line.title }}
+            {%- endif -%}
+        {% endset %}
         <span class="ev-line-main">
             {% if line.url %}<a class="ev-line-title" href="{{ line.url }}">{{ title }}</a>{% else %}<span class="ev-line-title">{{ title }}</span>{% endif %}
             {%- if row_details|default(null) %}{{ include('event_parts/_row_rounds.html.twig', {details: row_details, show_categories: show_categories|default(false), class: 'ev-line-rounds'}) }}{% endif %}

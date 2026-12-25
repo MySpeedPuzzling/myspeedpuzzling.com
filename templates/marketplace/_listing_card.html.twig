@@ -105,10 +105,10 @@
     {% if chosen_event is null and item.bringingTo is not null %}
         {% set bringing_to = item.bringingTo %}
         {% set bringing_to_dates = event_dates(bringing_to.dateFrom, bringing_to.dateTo) %}
-        <div class="offer-event" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name, '%date%': bringing_to_dates}) }}">
-            {{- own_icon('event') }}<span class="offer-event-text">
-                {{- 'marketplace_events.label.bringing_to'|trans({'%event%': '<span class="offer-event-name">' ~ bringing_to.shortName|e ~ '</span>', '%date%': '<span class="offer-event-date">' ~ bringing_to_dates|e ~ '</span>'})|raw -}}
-            </span>
+        <div class="offer-event" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name}) }} · {{ bringing_to_dates }}">
+            {{- own_icon('event') }}<span class="offer-event-text facts-line facts-line--auto">
+                {{- '' }}<span>{{ 'marketplace_events.label.bringing_to'|trans({'%event%': '<span class="offer-event-name">' ~ bringing_to.shortName|e ~ '</span>'})|raw }}</span> <span class="offer-event-date">{{ bringing_to_dates }}</span>
+            {{- '' }}</span>
         </div>
     {% endif %}
 

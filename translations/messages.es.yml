@@ -9196,7 +9196,7 @@ player_header:
 
 marketplace_events:
     label:
-        bringing_to: "Lo lleva a %event% · %date%"
+        bringing_to: "Lo lleva a %event%"
         bringing: "Lo lleva"
         seller_goes_to: "El vendedor va a %event% · %date%"
         reserved_for_you: "Reservado para ti · %event% · %date%"
@@ -10564,7 +10564,7 @@ participants_sheet_people:
     "show_all": "Ver todos los de %year% (%count%)"
     "past_in": "Pasados · %scope%"
     "none": "Todavía no hay ninguno."
-    "editions_in": "%series% · %count% edición en %year%|%series% · %count% ediciones en %year%"
+    "editions_in": "%count% edición en %year%|%count% ediciones en %year%"
   "foot":
     "title": "¿Organizas un evento de puzzles?"
     "text": "Añádelo al calendario. Es gratis y los puzzleros pueden indicar que van."

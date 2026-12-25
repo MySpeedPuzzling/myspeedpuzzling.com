@@ -115,7 +115,7 @@ sentence). Event names and dates are parameters, never translated text.
 ```yaml
 marketplace_events:
     label:
-        bringing_to: "Bringing to %event% · %date%"
+        bringing_to: "Bringing to %event%"
         bringing: "Bringing"
         seller_goes_to: "Seller goes to %event% · %date%"
         reserved_for_you: "Reserved for you · %event% · %date%"

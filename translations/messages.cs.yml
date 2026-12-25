@@ -9288,7 +9288,7 @@ player_progress:
 
 marketplace_events:
     label:
-        bringing_to: "Přiveze na %event% · %date%"
+        bringing_to: "Přiveze na %event%"
         bringing: "Přiveze"
         seller_goes_to: "Prodejce bude na %event% · %date%"
         reserved_for_you: "Rezervováno pro tebe · %event% · %date%"
@@ -10656,7 +10656,7 @@ participants_sheet_people:
     "show_all": "Zobrazit celý rok %year% (%count%)"
     "past_in": "Proběhlé · %scope%"
     "none": "Zatím nic."
-    "editions_in": "%series% · %count% edice v roce %year%|%series% · %count% edice v roce %year%|%series% · %count% edic v roce %year%"
+    "editions_in": "%count% edice v roce %year%|%count% edice v roce %year%|%count% edic v roce %year%"
   "foot":
     "title": "Pořádáš puzzle událost?"
     "text": "Přidej ji do kalendáře. Je to zdarma a puzzleři mohou označit, že se zúčastní."

@@ -9184,7 +9184,7 @@ player_header:
 
 marketplace_events:
     label:
-        bringing_to: "%event%に持参 · %date%"
+        bringing_to: "%event%に持参"
         bringing: "持参予定"
         seller_goes_to: "販売者が%event%に参加 · %date%"
         reserved_for_you: "あなたに予約済み · %event% · %date%"
@@ -10552,7 +10552,7 @@ participants_sheet_people:
     "show_all": "%year%年をすべて表示（%count%）"
     "past_in": "過去 · %scope%"
     "none": "まだありません。"
-    "editions_in": "%series% · %year%年のエディション%count%件"
+    "editions_in": "%year%年のエディション%count%件"
   "foot":
     "title": "パズルイベントを開催しますか？"
     "text": "カレンダーに追加しましょう。無料で、パズラーが参加予定を表明できます。"

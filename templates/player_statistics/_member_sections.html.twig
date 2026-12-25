@@ -199,7 +199,7 @@
         {% set firsts = report.firstTimedBests %}
         {% set lead = improved is not empty ? improved : firsts %}
         <section class="pstats-card" aria-labelledby="pstats-bests-title" data-testid="statistics-bests">
-            {% set bests_title %}{{ 'statistics.page.bests.title'|trans({'%period%': period_words}) }} <span class="part-count">· {{ report.personalBests|length|plain_number }}</span>{% endset %}
+            {% set bests_title %}{{ 'statistics.page.bests.title'|trans({'%period%': period_words}) }}&nbsp;<span class="part-count">·&nbsp;{{ report.personalBests|length|plain_number }}</span>{% endset %}
             {{ stats.head(bests_title, 'pstats-bests-title', '', filter_note) }}
             <ul class="pstats-bests" role="list">
                 {% for best in lead|slice(0, 5) %}{{ stats.best_row(best) }}{% endfor %}

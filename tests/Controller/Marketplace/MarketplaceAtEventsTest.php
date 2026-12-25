@@ -146,7 +146,7 @@ final class MarketplaceAtEventsTest extends WebTestCase
 
         $label = $crawler->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' [data-testid="listing-bringing-to"]');
         self::assertCount(1, $label);
-        self::assertStringStartsWith('Bringing to Puzzle Swap Fair · ', $label->text());
+        self::assertSame('Bringing to Puzzle Swap Fair', $label->filter('.facts-line--auto > span:first-child')->text());
         // Over the card's whole width, not in the column beside the picture
         self::assertCount(1, $crawler->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' > .offer-card > [data-testid="listing-bringing-to"]'));
         self::assertCount(0, $crawler->filter('[data-testid="listing-seller-goes-to"]'));
@@ -169,7 +169,7 @@ final class MarketplaceAtEventsTest extends WebTestCase
             ->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' [data-testid="listing-bringing-to"]');
 
         // The stylesheet cuts the name only; the whole text is there to read and in the title
-        self::assertSame('Bringing to ' . $name . ' · Feb 6–7, 2027', $label->text());
+        self::assertSame('Bringing to ' . $name . ' Feb 6–7, 2027', $label->text());
         self::assertSame('Bringing to ' . $name . ' · Feb 6–7, 2027', $label->attr('title'));
         self::assertSame($name, $label->filter('.offer-event-name')->text());
         self::assertSame('Feb 6–7, 2027', $label->filter('.offer-event-date')->text());

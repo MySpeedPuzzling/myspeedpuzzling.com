@@ -345,8 +345,10 @@
                                     {{ 'pieces_count'|trans({ '%count%': puzzle.piecesCount })|raw }}
                                 {%- endif -%}
                             </span>
-                        </h1>
-                        <span class="puzzle-head-brand">·
+                        {#- The one space between the two: the dot is drawn in it, a line that breaks there loses both -#}
+                        </h1><span class="puzzle-head-dot"> </span>
+                        {#- -#}
+                        <span class="puzzle-head-brand">
                             {% if puzzle.manufacturerSlug is not null %}
                                 <a href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
                             {% else %}

@@ -20,6 +20,11 @@
             flex: 1 1 0;
             min-width: 0;
         }
+
+        // Its middle on the middle of the name's first line, which stands lower by the row's own room
+        > .dropdown {
+            margin-top: .28125rem;
+        }
     }
 }
 

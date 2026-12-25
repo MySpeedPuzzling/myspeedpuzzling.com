@@ -9,6 +9,7 @@
       - name_id (optional): the id of the name
       - asked (bool, optional): in a message request, the buttons stand right under it
       - listing_type (null|string), price (null|string, with its currency), condition (null|string)
+      - price_now (null|string, a sentence): what it costs today when that changed, right behind the price
 #}
 {%- set count = null -%}
 {%- if pieces|default(null) is not null -%}{%- set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset -%}{%- endif -%}
@@ -19,6 +20,7 @@
     {%- set offer -%}
         <div class="conversation-puzzle-offer">
             {%- if price is not null %}<strong>{{ price }}</strong>{% endif -%}
+            {%- if price_now|default(null) is not null %}{{ include('_label.html.twig', {label: price_now}, with_context = false) }}{% endif -%}
             {%- if listing_type|default(null) is not null %}{{ include('_label.html.twig', {kind: listing_type}, with_context = false) }}{% endif -%}
             {%- if condition|default(null) is not null %}{{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ condition)|trans}, with_context = false) }}{% endif -%}
         </div>

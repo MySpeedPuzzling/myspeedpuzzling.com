@@ -8,7 +8,7 @@
 {% set row = entry.row %}
 <div class="previously-owned-sheet" data-testid="previously-owned-sheet">
     {% set count %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
-    {% set left %}<div class="fs-sm text-muted mt-1 previously-owned-facts">{{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}</div>{% endset %}
+    {% set left %}<div class="fs-sm text-muted mt-1 facts-line facts-line--auto">{{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}</div>{% endset %}
     <div class="puzzle-rows-compact puzzle-rows-compact-alone mb-3">
         {{ include('puzzle/_row_compact.html.twig', {
             puzzle_id: row.puzzleId,
@@ -33,7 +33,7 @@
         {% endif %}
         {% if row.ownedSince is not null %}
             <dt>{{ 'previously_owned.sheet.owned_since'|trans }}</dt>
-            <dd>{{ row.ownedSince|format_date('medium') }}</dd>
+            <dd class="text-nowrap">{{ row.ownedSince|format_date('medium') }}</dd>
         {% endif %}
         {% if row.comment is not null and row.comment|trim is not empty %}
             <dt>{{ 'previously_owned.sheet.comment'|trans }}</dt>

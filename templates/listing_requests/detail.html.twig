@@ -57,12 +57,10 @@
                             image: item.image,
                             listing_type: item.listingType.value,
                             price: item.price is not null and item.price > 0 ? (item.price ~ ' ' ~ item.currency)|trim : null,
+                            price_now: item.status.isOpen and item.priceChanged and item.currentPrice is not null ? 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency}) : null,
                             condition: item.condition.value,
                             asked: true,
                         }, with_context = false) }}
-                        {% if item.status.isOpen and item.priceChanged and item.currentPrice is not null %}
-                            <div class="mb-1">{{ include('_label.html.twig', {label: 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency})}, with_context = false) }}</div>
-                        {% endif %}
                         {% if not asks %}
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 {{ include('listing_requests/_status_badge.html.twig', {status: item.status, buyer_name: is_seller ? name : null}) }}
@@ -71,7 +69,7 @@
                                 {% endif %}
                                 {% if is_seller and item.status.value == 'yes' and item.listingId is not null %}
                                     <form method="post" action="{{ path('sellswap_mark_sold_to_player', {itemId: item.listingId, buyerPlayerId: request_overview.buyerId}) }}" data-turbo-confirm="{{ 'listing_request.detail.mark_sold_confirm'|trans({'%name%': name}) }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary btn-hit">
                                             <i class="bi bi-check-circle me-1"></i>{{ 'listing_request.detail.mark_sold'|trans({'%name%': name}) }}
                                         </button>
                                     </form>
@@ -124,6 +122,12 @@
                 <ul class="puzzle-rows-compact puzzle-rows-compact-whole mb-3">
                     {% for offer in request_overview.offers %}
                         {% set count %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endset %}
+                        {% set state %}
+                            <div class="conversation-puzzle-offer">
+                                {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ offer.condition.value)|trans}, with_context = false) }}
+                                {% if offer.listingId is null %}<span class="text-muted">{{ 'listing_request.detail.offer_gone'|trans }}</span>{% endif %}
+                            </div>
+                        {% endset %}
                         <li>
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: offer.puzzleId,
@@ -131,7 +135,7 @@
                                 image: offer.image,
                                 brand: offer.manufacturerName,
                                 meta: [count, offer.manufacturerName],
-                                facts: [('sell_swap_list.condition.' ~ offer.condition.value)|trans, offer.listingId is null ? 'listing_request.detail.offer_gone'|trans : null],
+                                under_facts: state,
                             }, with_context = false) }}
                         </li>
                     {% endfor %}

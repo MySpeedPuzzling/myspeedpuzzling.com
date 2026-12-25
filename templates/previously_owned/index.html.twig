@@ -39,11 +39,11 @@
                             <span class="previously-owned-text">
                                 <span class="previously-owned-name">{{ row.puzzleName }}</span>
                                 <span class="d-block fs-xs text-muted">{{ row.manufacturerName ?? '' }}{{ row.manufacturerName ? ' · ' }}{{ 'pieces_count_short'|trans({'%count%': row.piecesCount})|raw }}</span>
-                                <span class="previously-owned-facts fs-xs text-muted">
+                                <span class="facts-line facts-line--auto fs-xs text-muted">
                                     {{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}
-                                    {%- if row.photoCount > 0 %}
-                                        <span aria-hidden="true">·</span> <span>{{ own_icon('photo', 'line', 'bi me-1') }}{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</span>
-                                    {%- endif %}
+                                    {% if row.photoCount > 0 %}
+                                        <span>{{ own_icon('photo', 'line', 'bi me-1') }}{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</span>
+                                    {% endif %}
                                 </span>
                             </span>
                             <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>

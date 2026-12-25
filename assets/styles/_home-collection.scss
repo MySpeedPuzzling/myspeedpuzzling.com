@@ -719,17 +719,11 @@
     white-space: nowrap;
 }
 
-.previously-owned-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.25rem;
-}
-
 .previously-owned-sheet {
     .previously-owned-details {
         display: grid;
-        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        // A date never breaks: the words before it wrap instead
+        grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
         column-gap: 1rem;
         row-gap: 0.25rem;
         font-size: 0.875rem;
@@ -741,6 +735,7 @@
 
         dd {
             margin: 0;
+            overflow-wrap: anywhere;
         }
     }
 

@@ -1,8 +1,8 @@
 {#
     The plan: one table per division and evening, a row per team, a column per week. Every place of a night to come is a
     button that opens the picker (one dialog per set, filled in by league_puzzle_plan_controller.js from the place's
-    data-*). On phones the week bar picks the one column that shows. Under the teams: how many copies of each puzzle are
-    on the tables. Variables: plan, blocks,
+    data-*). On phones the week bar picks the one column that shows; the table gives up its boxes there, so the roles stand in
+    the markup, as in the list of times. Under the teams: how many copies of each puzzle are on the tables. Variables: plan, blocks,
     current_week_id, used_by_night, token, league_id, noun
 #}
 {% set many_weeks = plan.weeks|length > 1 %}
@@ -22,26 +22,26 @@
         <div class="mng-card lpp-block" data-league-plan-block>
             {% if title %}<h3 class="lpp-card-title">{{ title }}</h3>{% endif %}
             <div class="lpp-scroll">
-                <table class="lpp-table">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="lpp-team">{{ ('league_manage.puzzle_plan.noun.' ~ noun)|trans }}</th>
+                <table role="table" class="lpp-table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col" class="lpp-team">{{ ('league_manage.puzzle_plan.noun.' ~ noun)|trans }}</th>
                             {% for week_id, week in plan.weeks %}
                                 {% set nights = block.nights[week_id] ?? [] %}
-                                <th scope="col" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                <th role="columnheader" scope="col" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
                                     <span class="lpp-week-name">{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false) }}</span>
                                     {% if nights|length == 1 %}<span class="lpp-week-day">{{ nights[0].dayKnown ? nights[0].localStart|events_date('MMMd') : week_of(nights[0].startsAt, nights[0].timezone, 'MMMd') }}</span>{% endif %}
                                 </th>
                             {% endfor %}
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         {% for team in block.teams %}
-                            <tr data-league-plan-team="{{ team.id }}">
-                                <th scope="row" class="lpp-team">{{ team.name }}</th>
+                            <tr role="row" data-league-plan-team="{{ team.id }}">
+                                <th role="rowheader" scope="row" class="lpp-team">{{ team.name }}</th>
                                 {% for week_id, week in plan.weeks %}
                                     {% set cell = team.cells[week_id] ?? null %}
-                                    <td class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                    <td role="cell" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
                                         {%- if cell is not null -%}
                                             {{- include('league_manage/puzzle_plan/_cell.html.twig', {season_word: season_word, cell: cell, team: team, set: set, set_key: block.setKey, week: week}, with_context = false) -}}
                                         {%- elseif week_id in team.unknownWeekIds -%}
@@ -54,13 +54,13 @@
                             </tr>
                         {% endfor %}
                     </tbody>
-                    <tbody class="lpp-counts" data-league-plan-counts>
-                        <tr><th scope="rowgroup" colspan="{{ plan.weeks|length + 1 }}" class="lpp-counts-title">{{ 'league_manage.puzzle_plan.on_the_tables'|trans }}</th></tr>
+                    <tbody role="rowgroup" class="lpp-counts" data-league-plan-counts>
+                        <tr role="row"><th role="rowheader" scope="rowgroup" colspan="{{ plan.weeks|length + 1 }}" class="lpp-counts-title">{{ 'league_manage.puzzle_plan.on_the_tables'|trans }}</th></tr>
                         {% for puzzle in set.puzzles %}
-                            <tr>
-                                <th scope="row" class="lpp-team"><span class="lpp-letter lpp-letter--small lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span> <span class="lpp-count-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span></th>
+                            <tr role="row">
+                                <th role="rowheader" scope="row" class="lpp-team"><span class="lpp-letter lpp-letter--small lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span> <span class="lpp-count-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span></th>
                                 {% for week_id, week in plan.weeks %}
-                                    <td class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                    <td role="cell" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
                                         {% for night in block.nights[week_id] ?? [] %}
                                             {% set used = plan.used(night, block.setKey, puzzle.id) %}
                                             <span class="lpp-count{{ used > puzzle.copies ? ' is-over' : (used == puzzle.copies ? ' is-full') }}">{{ used }}/{{ puzzle.copies }}</span>

@@ -1491,7 +1491,7 @@ competition_referees:
   "spotlight":
     "small":
       "title": "Une petite communauté."
-      "active": "{0}Chaque puzzle enregistré ici met %country% sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
+      "active": "{0}Chaque puzzle enregistré ici met ce pays sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
     "full_list": "Voir la liste complète"
     "followed":
       "title": "Les plus suivis"
@@ -1562,7 +1562,7 @@ competition_referees:
     "empty_per_puzzler": "Aucun pays avec %minimum% puzzleurs actifs en %month% pour l'instant."
     "empty_total": "Aucune pièce en %month% pour l'instant."
     "note_minimum": "Pays comptant au moins %minimum% puzzleurs actifs."
-    "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score du pays %country%."
+    "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score de votre pays."
     "note_no_country": "Ajoutez votre pays et vos pièces compteront pour lui."
     "note_guest": "Connectez-vous et enregistrez un puzzle pour ajouter vos pièces au score de votre pays."
   "directory":
@@ -1607,7 +1607,7 @@ competition_referees:
     "unknown_country": "Nous n'avons pas trouvé ce pays. Veuillez le choisir dans la liste."
     "back": "Retour aux puzzleurs"
     "flash":
-      "saved": "C'est enregistré : vous figurez maintenant parmi les puzzleurs du pays %country%."
+      "saved": "C'est enregistré. Votre pays : %country%."
       "try_again": "Cela n'a pas fonctionné. Veuillez réessayer."
   "period":
     "label": "Période"
@@ -1661,18 +1661,18 @@ competition_referees:
       "sentence": "%pieces% pièces a été le nombre de pièces préféré %window% : %share% % des puzzles"
     "country_rank":
       "caption": "{1}sur 1 pays|]1,Inf[sur %number% pays|{0}sur %number% pays"
-      "sentence": "%country% est n° %rank% sur %number% pays en puzzles terminés %window%"
+      "sentence": "N° %rank% sur %number% pays en puzzles terminés %window%"
     "world_share":
       "value": "%share% %"
       "caption": "des puzzles du monde"
-      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans le pays %country%"
+      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans ce pays"
     "upcoming_events": "{1}1 événement à venir|]1,Inf[%number% événements à venir|{0}Aucun événement à venir"
     "empty": "Aucun puzzle terminé %window% pour l’instant."
     "below_floor":
-      "week": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 7 derniers jours."
-      "month": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 30 derniers jours."
-      "last_month": "Moins de 5 puzzleurs du pays %country% ont été actifs en %month%."
-      "all_time": "Jusqu’ici, moins de 5 puzzleurs du pays %country% ont terminé un puzzle."
+      "week": "Moins de 5 puzzleurs de ce pays ont été actifs ces 7 derniers jours."
+      "month": "Moins de 5 puzzleurs de ce pays ont été actifs ces 30 derniers jours."
+      "last_month": "Moins de 5 puzzleurs de ce pays ont été actifs en %month%."
+      "all_time": "Jusqu’ici, moins de 5 puzzleurs de ce pays ont terminé un puzzle."
   "most_active":
     "title": "Les plus actifs"
     "title_country": "Les plus actifs : %country%"
@@ -1696,7 +1696,7 @@ competition_referees:
 "players_per_country":
   "meta":
     "title": "Speed puzzleurs : %country% – Classements et temps"
-    "description": "Découvrez les speed puzzleurs de ce pays (%country%) : profils de joueurs, meilleurs temps de puzzle et classements nationaux sur MySpeedPuzzling."
+    "description": "%country% : profils des speed puzzleurs, meilleurs temps de puzzle et classements nationaux sur MySpeedPuzzling."
   "title": "Speed puzzleurs : %country%"
   "empty": "Aucun speed puzzleur de ce pays n'a encore de profil public."
 "player_profile":
@@ -3837,7 +3837,7 @@ competition_referees:
     "color": "Couleur"
     "who_sees": "Qui peut la voir ?"
     "visibility":
-      "private": "Seulement moi"
+      "private": "Moi seulement"
       "shared": "Seulement les personnes que je choisis"
       "public": "Tout le monde"
     "people": "Qui peut la voir"
@@ -8123,7 +8123,6 @@ puzzle_picker:
         solved:
             count_toggle: "Limiter le nombre de fois fait"
             label: "Mon historique"
-            any: "Peu importe"
             never: "Jamais fait"
             before: "Déjà fait"
             between: "Fait entre"
@@ -8160,7 +8159,6 @@ puzzle_picker:
             placeholder: "Toutes les marques"
         community:
             label: "Résultats de la communauté"
-            any: "Peu importe"
             few: "Peu de résultats (jusqu'à %count%) – soyez pionnier"
             rated: "Coté (%count%+ réalisations)"
             popular: "Populaire (%count%+ réalisations)"
@@ -8175,7 +8173,6 @@ puzzle_picker:
             difficulty_note: "Seuls les puzzles avec assez de données ont un niveau de difficulté – ce filtre réduit beaucoup la sélection."
             gap:
                 label: "Par rapport à ma prédiction"
-                any: "Peu importe"
                 slower: "Je suis plus lent que prévu"
                 faster: "Je suis plus rapide que prévu"
                 by_at_least: "d'au moins"
@@ -10590,7 +10587,7 @@ participants_sheet_people:
     "none_yet": "Aucun sur MySpeedPuzzling pour l'instant."
     "know_one": "Vous en connaissez un ?"
   "home_callout":
-    "nothing_planned": "Rien de prévu en %country% pour l'instant."
+    "nothing_planned": "Rien de prévu pour l'instant : %country%."
     "know_one": "Vous connaissez un événement ?"
     "add_it": "Ajoutez-le au calendrier"
   "when":
@@ -11126,7 +11123,7 @@ organizer_tools:
         move_round: "Déplacer vers un autre événement"
     form:
         organization: "Organisation"
-        organization_help: "Qui l'organise. Vous pouvez choisir les organisations dont vous faites partie de l'équipe."
+        organization_help: "Qui l'organise. Vous pouvez choisir les organisations où vous faites partie de l'équipe."
         organization_none: "Aucune"
         organization_draft: "%name% (brouillon)"
         organization_pending: "%name% (en attente d'approbation)"
@@ -11612,13 +11609,13 @@ leaderboards:
         level: "Niv. %level%"
         achievements: "%count% succès"
         karma_total: "%count% au total"
-    empty_country: "Personne du pays %country% ici pour l'instant"
+    empty_country: "Personne ici pour l'instant : %country%"
     rating:
         gap: "%value% points de rating"
         private_note: "Votre profil est privé, vous n'apparaissez donc pas dans les classements."
     times:
         empty: "Pas encore de temps. Ajoutez le vôtre et soyez le premier de ce classement."
-        empty_country: "Pas encore de temps du pays %country%"
+        empty_country: "Pas encore de temps : %country%"
         around_you: "Voir le classement complet autour de vous"
         goal: "%gap% plus vite pour le top %rank%"
         private_note: "Votre profil est privé, vos temps en solo n'apparaissent donc pas dans les classements."
@@ -11637,7 +11634,7 @@ leaderboards:
         karma: "Votre première contribution acceptée à la base de données de puzzles vous fera entrer dans ce classement."
         karma_filtered: "Rien de votre part ne compte encore dans cette liste."
         not_member: "Les points de succès font partie de l'adhésion : ce classement affiche les membres."
-        other_country: "Cette liste n'affiche que les puzzleurs du pays %country%."
+        other_country: "Cette liste n'affiche qu'un pays : %country%."
         settings: "Modifier dans les réglages"
         membership: "Adhésion"
         sign_in: "Se connecter"
@@ -18196,7 +18193,7 @@ event_wizard:
         more_details_none: "description, site web, logo, co-organisateurs"
         more_details_set: "rempli : %fields%"
         belongs: "Qui l'organise"
-        belongs_help: "Vous pouvez choisir les organisations dont vous faites partie de l'équipe."
+        belongs_help: "Vous pouvez choisir les organisations où vous faites partie de l'équipe."
         past_day: "Ce jour est passé. L'événement a-t-il déjà eu lieu ?"
     puzzle:
         title: "Puzzle et format"
@@ -18587,7 +18584,7 @@ event_wizard_backfill:
         new_series_name: "Nom de la série"
         organization_new: "Une nouvelle organisation…"
         new_organization_name: "Nom de l'organisation"
-        organization_help: "Seules les organisations dont vous faites partie de l'équipe peuvent être choisies - un administrateur vérifie toute nouvelle organisation."
+        organization_help: "Seules les organisations où vous faites partie de l'équipe peuvent être choisies - un administrateur vérifie toute nouvelle organisation."
         approval_note: "Un administrateur vérifie chaque nouvel événement avant qu'il apparaisse dans nos listes (généralement sous un jour). Vos résultats sont liés dès son approbation."
     matches:
         title: "S'agit-il de l'un de ceux-ci ?"
@@ -21925,7 +21922,7 @@ gallery:
         no_photo: "Plus de photo"
         needs_verification: "En attente de vérification"
         hidden_puzzle: "Masqué jusqu'à la révélation du puzzle"
-        only_you: "Vous seul"
+        only_you: "Moi seulement"
         teammate_decides: "C'est à la personne qui a ajouté ce résultat de décider"
         private_teammate: "Une personne de ce résultat a un profil privé"
     select:
@@ -25091,7 +25088,7 @@ organization_collection:
             confirm_librarians: "{1}Sa personne responsable ne s'en occupe plus.|[0,Inf[Ses %count% responsables ne s'en occupent plus."
     attach:
         title: "Appartient à une organisation"
-        lead: "Confiez %collection% à une organisation dont vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
+        lead: "Confiez %collection% à une organisation où vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
         no_organization: "Vous n'êtes encore dans l'équipe d'aucune organisation."
         which: "Quelle organisation ?"
         loans_moving: "{1}Un puzzle que vous avez prêté devient un prêt de l'organisation.|[0,Inf[%count% puzzles que vous avez prêtés deviennent des prêts de l'organisation."

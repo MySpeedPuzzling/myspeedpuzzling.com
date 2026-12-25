@@ -181,7 +181,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('1', $this->ranks($crawler)[0]);
         self::assertSame('67', trim($crawler->filter('#board-row-' . self::VIEWER . ' .board-place')->text()));
-        self::assertStringContainsString('#67 of 76 in Czechia', $crawler->filter('[data-testid="lb-position"]')->text());
+        self::assertStringContainsString('#67 of 76 (Czechia)', $crawler->filter('[data-testid="lb-position"]')->text());
     }
 
     public function testPrivateAndOptedOutPlayersStayOffTheBoard(): void
@@ -374,7 +374,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
 
         // Another country's list
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
-        self::assertStringContainsString('from Czechia only', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
+        self::assertStringContainsString('one country only: Czechia', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
 
         // Opted out of levels and achievements: where to switch it back
         $database->executeStatement('UPDATE player SET experience_system_opted_out = true WHERE id = :id', ['id' => self::VIEWER]);

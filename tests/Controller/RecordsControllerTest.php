@@ -231,7 +231,7 @@ final class RecordsControllerTest extends WebTestCase
 
         $boards = [
             '' => ['No times yet.', 'Add a time', '/en/puzzle-add'],
-            '&country=nz' => ['No times from New Zealand yet', 'Clear all', $noFilters],
+            '&country=nz' => ['No times yet: New Zealand', 'Clear all', $noFilters],
             '&first_try=1' => ['Nobody fits this filter', 'Clear all', $noFilters],
             '&country=nz&unboxed=1' => ['Nobody fits both filters', 'Clear all', $noFilters],
         ];

@@ -1502,7 +1502,7 @@ competition_referees:
   "spotlight":
     "small":
       "title": "Malá komunita."
-      "active": "{0}Každé puzzle, které tu zaznamenáš, pomáhá dostat zemi %country% na mapu.|{1}Za posledních 30 dní složil puzzle 1 puzzler.|[2,4]Za posledních 30 dní složili puzzle %count% puzzleři.|[5,Inf[Za posledních 30 dní složilo puzzle %count% puzzlerů."
+      "active": "{0}Každé puzzle, které tu zaznamenáš, pomáhá dostat tuhle zemi na mapu.|{1}Za posledních 30 dní složil puzzle 1 puzzler.|[2,4]Za posledních 30 dní složili puzzle %count% puzzleři.|[5,Inf[Za posledních 30 dní složilo puzzle %count% puzzlerů."
     "full_list": "Zobrazit celý seznam"
     "followed":
       "title": "Nejsledovanější"
@@ -1516,10 +1516,10 @@ competition_referees:
       "empty": "Za posledních 14 dní se nikdo nový nepřipojil."
       "country_note": "Veřejní hráči s alespoň jedním výsledkem"
     "fastest_world": "Nejrychlejší puzzleři: žebříček"
-    "fastest_country": "Nejrychlejší ze země %country%: žebříček"
+    "fastest_country": "Žebříček nejrychlejších: %country%"
     "members_only": "(jen pro členy)"
     "browse_world": "Procházet všechny puzzlery"
-    "browse_country": "Procházet všechny puzzlery ze země %country%"
+    "browse_country": "Procházet všechny puzzlery: %country%"
   "suggestions":
     "title": "Doporučení pro tebe"
     "hint": "U každého uvidíš, proč ho doporučujeme"
@@ -1573,7 +1573,7 @@ competition_referees:
     "empty_per_puzzler": "Za %month% zatím žádná země nemá %minimum% aktivních puzzlerů."
     "empty_total": "Za %month% zatím nejsou položené žádné dílky."
     "note_minimum": "Země s alespoň %minimum% aktivními puzzlery."
-    "note_your_country": "Každé puzzle, které zaznamenáš, připíše své dílky zemi %country%."
+    "note_your_country": "Každé puzzle, které zaznamenáš, připíše své dílky tvojí zemi."
     "note_no_country": "Přidej svou zemi a tvoje dílky se jí budou počítat."
     "note_guest": "Přihlas se a zaznamenej puzzle – jeho dílky se připíšou tvé zemi."
   "directory":
@@ -1618,7 +1618,7 @@ competition_referees:
     "unknown_country": "Tuhle zemi jsme nenašli. Vyber ji prosím ze seznamu."
     "back": "Zpět mezi puzzlery"
     "flash":
-      "saved": "Uloženo: teď patříš mezi puzzlery ze země %country%."
+      "saved": "Uloženo. Tvoje země: %country%."
       "try_again": "Nepovedlo se to. Zkus to prosím znovu."
   "period":
     "label": "Období"
@@ -1672,18 +1672,18 @@ competition_referees:
       "sentence": "%pieces% dílků byl nejoblíbenější počet dílků %window%: %share% % puzzlí"
     "country_rank":
       "caption": "{1}z 1 země|]1,Inf[z %number% zemí|{0}z %number% zemí"
-      "sentence": "%country% je %rank%. z %number% zemí podle složených puzzlí %window%"
+      "sentence": "%rank%. z %number% zemí podle složených puzzlí %window%"
     "world_share":
       "value": "%share% %"
       "caption": "všech puzzlí světa"
-      "sentence": "%share% % puzzlí celého světa %window% složili puzzleři ze země %country%"
+      "sentence": "%share% % puzzlí celého světa %window% složili puzzleři z této země"
     "upcoming_events": "{1}1 nadcházející event|[2,4]%number% nadcházející eventy|[5,Inf[%number% nadcházejících eventů|{0}Žádné nadcházející eventy"
     "empty": "Zatím žádná složená puzzle %window%."
     "below_floor":
-      "week": "Za posledních 7 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
-      "month": "Za posledních 30 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
-      "last_month": "V měsíci %month% bylo aktivních méně než 5 puzzlerů ze země %country%."
-      "all_time": "Puzzle zatím složilo méně než 5 puzzlerů ze země %country%."
+      "week": "Za posledních 7 dní bylo aktivních méně než 5 puzzlerů z této země."
+      "month": "Za posledních 30 dní bylo aktivních méně než 5 puzzlerů z této země."
+      "last_month": "V měsíci %month% bylo aktivních méně než 5 puzzlerů z této země."
+      "all_time": "Puzzle zatím složilo méně než 5 puzzlerů z této země."
   "most_active":
     "title": "Nejaktivnější"
     "title_country": "Nejaktivnější: %country%"
@@ -1707,7 +1707,7 @@ competition_referees:
 "players_per_country":
   "meta":
     "title": "Speed puzzleři: %country% – Žebříčky a časy"
-    "description": "Poznej speed puzzlery této země (%country%): profily hráčů, nejrychlejší časy skládání a národní žebříčky na MySpeedPuzzling."
+    "description": "%country%: profily speed puzzlerů, nejrychlejší časy skládání a národní žebříčky na MySpeedPuzzling."
   "title": "Speed puzzleři: %country%"
   "empty": "Z této země zatím nemá veřejný profil žádný speed puzzler."
 "player_profile":
@@ -8131,7 +8131,6 @@ puzzle_picker:
         solved:
             count_toggle: "Omezit počet složení"
             label: "Moje historie"
-            any: "Bez omezení"
             never: "Ještě neskládané"
             before: "Už poskládané"
             between: "Poskládáno"
@@ -8168,7 +8167,6 @@ puzzle_picker:
             placeholder: "Jakákoli značka"
         community:
             label: "Výsledky komunity"
-            any: "Bez omezení"
             few: "Málo výsledků (do %count%) – buď mezi prvními"
             rated: "Hodnocené (%count%+ složení)"
             popular: "Oblíbené (%count%+ složení)"
@@ -8183,7 +8181,6 @@ puzzle_picker:
             difficulty_note: "Obtížnost mají jen puzzle s dostatkem dat – tento filtr výběr hodně zúží."
             gap:
                 label: "V porovnání s mojí predikcí"
-                any: "Bez omezení"
                 slower: "Jsem pomalejší, než se čekalo"
                 faster: "Jsem rychlejší, než se čekalo"
                 by_at_least: "alespoň o"
@@ -10598,7 +10595,7 @@ participants_sheet_people:
     "none_yet": "Na MySpeedPuzzling zatím žádná."
     "know_one": "Víš o nějaké?"
   "home_callout":
-    "nothing_planned": "%country%: zatím nic nenaplánováno."
+    "nothing_planned": "Zatím nic nenaplánováno: %country%."
     "know_one": "Víš o nějaké události?"
     "add_it": "Přidej ji do kalendáře"
   "when":
@@ -11602,7 +11599,7 @@ page_crumbs:
 leaderboards:
     position:
         rank_scoped: "%rank%. místo z %total% %scope%"
-        in_country: "v zemi %country%"
+        in_country: "(%country%)"
         in_favorites: "mezi tebou a tvými oblíbenými"
         rank_world: "%rank%. místo z %total% na světě"
         top_share: "top %percent%"
@@ -11616,13 +11613,13 @@ leaderboards:
         level: "Lv %level%"
         achievements: "1 úspěch|%count% úspěchy|%count% úspěchů"
         karma_total: "celkem %count%"
-    empty_country: "Zatím tu nikdo ze země %country% není"
+    empty_country: "Zatím tu nikdo není: %country%"
     rating:
         gap: "%value% b. ratingu"
         private_note: "Tvůj profil je soukromý, proto v žebříčcích nejsi."
     times:
         empty: "Zatím žádné časy. Přidej svůj a buď v tomto žebříčku první."
-        empty_country: "Zatím žádné časy ze země %country%"
+        empty_country: "Zatím žádné časy: %country%"
         around_you: "Celý žebříček kolem tvého místa"
         goal: "o %gap% rychleji do top %rank%"
         private_note: "Tvůj profil je soukromý, proto tvé sólo časy v žebříčcích nejsou."
@@ -11641,7 +11638,7 @@ leaderboards:
         karma: "Tvůj první přijatý příspěvek do databáze puzzlí tě dostane do tohoto žebříčku."
         karma_filtered: "V tomto výběru se ti zatím nic nepočítá."
         not_member: "Body za úspěchy jsou součástí členství: najdeš tu členy."
-        other_country: "Tento seznam ukazuje jen puzzlery ze země %country%."
+        other_country: "Tento seznam ukazuje jen jednu zemi: %country%."
         settings: "Změnit v nastavení"
         membership: "Členství"
         sign_in: "Přihlásit se"
@@ -21928,7 +21925,7 @@ gallery:
         no_photo: "Už bez fotky"
         needs_verification: "Čeká na ověření"
         hidden_puzzle: "Skryto do odhalení puzzle"
-        only_you: "Jen ty"
+        only_you: "Jen já"
         teammate_decides: "Rozhoduje hráč, který výsledek přidal"
         private_teammate: "Hráč z tohoto výsledku má soukromý profil"
     select:

@@ -110,7 +110,7 @@ final class CommunityFactsTest extends WebTestCase
         foreach (['week', 'month', 'last_month', 'all_time'] as $period) {
             $panel = $crawler->filter('#community-facts-' . $period);
             self::assertCount(0, $panel->filter('.community-fact'), $period);
-            self::assertStringContainsString('Fewer than 5 puzzlers from Czechia', $panel->text(), $period);
+            self::assertStringContainsString('Fewer than 5 puzzlers from this country', $panel->text(), $period);
         }
 
         // Only the page's own time in the head is left out: a second like 1798123427 has "1234" in it by chance
@@ -153,7 +153,7 @@ final class CommunityFactsTest extends WebTestCase
                 $panel = $crawler->filter('#community-facts-' . $period);
                 self::assertCount(1, $panel, $url . ' ' . $period);
                 self::assertCount(0, $panel->filter('.community-fact'), $url . ' ' . $period);
-                self::assertStringContainsString('Fewer than 5 puzzlers from Fiji', $panel->text(), $url . ' ' . $period);
+                self::assertStringContainsString('Fewer than 5 puzzlers from this country', $panel->text(), $url . ' ' . $period);
             }
 
             self::assertSame('Sep', trim($crawler->filter('#community-period-tab-last_month')->text()), $url);

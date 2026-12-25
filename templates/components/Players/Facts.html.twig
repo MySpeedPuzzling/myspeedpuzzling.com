@@ -74,9 +74,9 @@
                 {% if row.belowPrivacyFloor %}
                     <p class="community-facts-note">
                         {%- if option.value == 'last_month' -%}
-                            {{ 'players.facts.below_floor.last_month'|trans({'%country%': country.localizedName(app.request.locale), '%month%': row.periodStart|format_date(pattern: 'LLLL', timezone: false)}) }}
+                            {{ 'players.facts.below_floor.last_month'|trans({'%month%': row.periodStart|format_date(pattern: 'LLLL', timezone: false)}) }}
                         {%- else -%}
-                            {{ ('players.facts.below_floor.' ~ option.value)|trans({'%country%': country.localizedName(app.request.locale)}) }}
+                            {{ ('players.facts.below_floor.' ~ option.value)|trans }}
                         {%- endif -%}
                     </p>
                 {% elseif row.empty %}
@@ -109,13 +109,13 @@
                     {% else %}
                         {% if row.countryRank is not null %}
                             {% set cards = cards|merge([
-                                {key: 'rank', value: '#' ~ row.countryRank, caption: 'players.facts.country_rank.caption'|trans({'%count%': row.worldCountries, '%number%': row.worldCountries|plain_number}), sentence: 'players.facts.country_rank.sentence'|trans({'%country%': country.localizedName(app.request.locale), '%rank%': row.countryRank, '%count%': row.worldCountries, '%number%': row.worldCountries|plain_number, '%window%': window})},
+                                {key: 'rank', value: '#' ~ row.countryRank, caption: 'players.facts.country_rank.caption'|trans({'%count%': row.worldCountries, '%number%': row.worldCountries|plain_number}), sentence: 'players.facts.country_rank.sentence'|trans({'%rank%': row.countryRank, '%count%': row.worldCountries, '%number%': row.worldCountries|plain_number, '%window%': window})},
                             ]) %}
                         {% endif %}
                         {% if row.worldSharePercent is not null %}
                             {% set share = row.worldSharePercent|format_number({fraction_digit: 1}) %}
                             {% set cards = cards|merge([
-                                {key: 'share', value: 'players.facts.world_share.value'|trans({'%share%': share}), caption: 'players.facts.world_share.caption'|trans, sentence: 'players.facts.world_share.sentence'|trans({'%country%': country.localizedName(app.request.locale), '%share%': share, '%window%': window})},
+                                {key: 'share', value: 'players.facts.world_share.value'|trans({'%share%': share}), caption: 'players.facts.world_share.caption'|trans, sentence: 'players.facts.world_share.sentence'|trans({'%share%': share, '%window%': window})},
                             ]) %}
                         {% endif %}
                     {% endif %}
@@ -164,7 +164,7 @@
         {% if month_row is not null and month_row.smallCommunity %}
             <p class="community-facts-small">
                 <strong>{{ 'players.spotlight.small.title'|trans }}</strong>
-                {{ 'players.spotlight.small.active'|trans({'%count%': month_row.puzzlers, '%country%': country.localizedName(app.request.locale)}) }}
+                {{ 'players.spotlight.small.active'|trans({'%count%': month_row.puzzlers}) }}
             </p>
         {% endif %}
 

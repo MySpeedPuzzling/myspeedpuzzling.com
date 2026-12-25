@@ -57,7 +57,11 @@ final class EventsArchiveControllerTest extends WebTestCase
         // Harbor's two editions of last year are one line linking the series page
         $rollUp = $crawler->filter('.ev-archive-lines a[href="/en/series/harbor-jigsaw-nights"]');
         self::assertCount(1, $rollUp);
-        self::assertSame(EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME . ' · 2 editions in ' . $lastYear, trim($rollUp->text()));
+        // Two facts, the dot between them is drawn (.facts-line--auto)
+        self::assertSame(
+            [EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME, '2 editions in ' . $lastYear],
+            $rollUp->filter('.facts-line--auto > span')->each(static fn (Crawler $fact): string => $fact->text()),
+        );
         self::assertCount(0, $crawler->filter('.ev-archive-lines a[href="/en/series/harbor-jigsaw-nights/spring-session"]'));
 
         // Valley Cup: a line of its own with its results tag

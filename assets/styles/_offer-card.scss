@@ -268,8 +268,12 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   overflow-wrap: anywhere;
 
   @include media-breakpoint-up(md) {
-    display: flex;
-    white-space: pre; // keeps the spaces around the name
+    flex-wrap: nowrap;
+
+    > :first-child {
+      display: flex;
+      white-space: pre; // keeps the spaces around the name
+    }
   }
 }
 
@@ -282,6 +286,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 }
 
 .offer-event-date {
+  flex: none;
   white-space: nowrap;
 }
 

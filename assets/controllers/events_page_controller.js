@@ -954,7 +954,14 @@ export default class extends Controller {
             element.classList.add('ev-line-rollup');
             element.setAttribute('data-ev-ids', line.entries.map((item) => item.id).sort((a, b) => a - b).join(' '));
             const series = this.byId.get(entry.sid);
-            this.setText(slot('title'), this.t('editionsIn', { series: entry.n, count: line.editions, year }));
+            const facts = [entry.n, this.t('editionsIn', { count: line.editions, year })].map((fact) => {
+                const span = document.createElement('span');
+                span.textContent = fact;
+
+                return span;
+            });
+            slot('title').classList.add('facts-line', 'facts-line--auto');
+            slot('title').replaceChildren(facts[0], ' ', facts[1]);
             const link = slot('link');
 
             if (series?.u) {

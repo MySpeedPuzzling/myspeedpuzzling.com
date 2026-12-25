@@ -1140,7 +1140,7 @@ events_page:
         show_all: "Show all %year% (%count%)"
         past_in: "Past · %scope%"
         none: "None yet."
-        editions_in: "%series% · %count% edition in %year%|%series% · %count% editions in %year%"
+        editions_in: "%count% edition in %year%|%count% editions in %year%"
     foot:
         title: "Organising a puzzle event?"
         text: "Add it to the calendar. It's free, and puzzlers can say they're going."
@@ -9714,7 +9714,7 @@ player_progress:
 
 marketplace_events:
     label:
-        bringing_to: "Bringing to %event% · %date%"
+        bringing_to: "Bringing to %event%"
         bringing: "Bringing"
         seller_goes_to: "Seller goes to %event% · %date%"
         reserved_for_you: "Reserved for you · %event% · %date%"

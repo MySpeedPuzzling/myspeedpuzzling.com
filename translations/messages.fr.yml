@@ -9280,7 +9280,7 @@ player_progress:
 
 marketplace_events:
     label:
-        bringing_to: "Sera à %event% · %date%"
+        bringing_to: "Sera à %event%"
         bringing: "Prévu"
         seller_goes_to: "Le vendeur va à %event% · %date%"
         reserved_for_you: "Réservé pour vous · %event% · %date%"
@@ -10648,7 +10648,7 @@ participants_sheet_people:
     "show_all": "Tout afficher pour %year% (%count%)"
     "past_in": "Passés · %scope%"
     "none": "Aucun pour l'instant."
-    "editions_in": "%series% · %count% édition en %year%|%series% · %count% éditions en %year%"
+    "editions_in": "%count% édition en %year%|%count% éditions en %year%"
   "foot":
     "title": "Vous organisez un événement de puzzle ?"
     "text": "Ajoutez-le au calendrier. C'est gratuit, et les puzzleurs peuvent indiquer qu'ils y vont."

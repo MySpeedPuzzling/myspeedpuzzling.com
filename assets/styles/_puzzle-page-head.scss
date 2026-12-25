@@ -149,6 +149,13 @@ $puzzle-head-gap: .75rem;
     text-decoration: underline !important;
 }
 
+// "1000 pieces · Brand" stands in the middle, so no strip at the left can hide the dot of a brand that goes to the next line
+// (.facts-line). It is drawn behind the space instead: at the end of a line the browser takes the space away, and the dot with it
+.puzzle-head-dot {
+    background: radial-gradient(circle closest-side, currentcolor 90%, transparent) 50% 55% / .22em .22em no-repeat;
+    word-spacing: .575em;
+}
+
 .puzzle-head-facts {
     display: flex;
     flex-wrap: wrap;

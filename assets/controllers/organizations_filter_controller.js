@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { sayNothingFound } from '../nothing_found.js';
 import { foldSearchText } from '../search_fold.js';
 
 // The organizations directory's filter box (docs/features/organizations/README.md "Directory"): every typed word must be
@@ -17,7 +18,8 @@ export default class extends Controller {
     }
 
     filter() {
-        const tokens = foldSearchText(this.hasInputTarget ? this.inputTarget.value : '').split(' ').filter((token) => token !== '');
+        const typed = this.hasInputTarget ? this.inputTarget.value.trim() : '';
+        const tokens = foldSearchText(typed).split(' ').filter((token) => token !== '');
         let shown = 0;
 
         this.itemTargets.forEach((item) => {
@@ -28,6 +30,7 @@ export default class extends Controller {
         });
 
         if (this.hasEmptyTarget) {
+            sayNothingFound(this.emptyTarget, { query: typed });
             this.emptyTarget.hidden = shown > 0;
         }
     }

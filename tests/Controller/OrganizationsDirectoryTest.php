@@ -56,7 +56,7 @@ final class OrganizationsDirectoryTest extends WebTestCase
         $browser->request('GET', '/en/organizations');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
-        self::assertSelectorExists('[data-org-directory-empty]');
+        self::assertSelectorExists('[data-testid="organizations-empty"]');
 
         $browser->request('GET', '/sitemap-static.xml');
         self::assertResponseIsSuccessful();

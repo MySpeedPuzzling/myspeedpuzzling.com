@@ -11125,7 +11125,6 @@ organization_page:
         not_public: "No público"
     directory:
         filter_placeholder: "Filtrar por nombre o lugar"
-        filter_none: "Ninguna organización coincide."
         meta_title: "Organizaciones de puzzles: asociaciones, clubes, tiendas y sedes"
         meta_description: "Asociaciones, clubes, tiendas y sedes que organizan eventos de speed puzzling: sus series, sus próximas fechas y sus eventos pasados."
         intro: "Asociaciones, clubes, tiendas y sedes que organizan eventos de speed puzzling."

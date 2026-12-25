@@ -17,6 +17,9 @@ export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form, .keyboard-keep'
 // "The scanner's not-found sheet"), and the participants sheet's person on a phone
 export const OWN_SCROLLER = '.modal, .multiscan-sheet, .sheet-person.is-modal';
 
+// What stands on the keyboard by itself: a docked bar (_native-app.scss) and a conversation's message field
+const STANDS_ITSELF = '[data-native-keyboard-dock], .conversation-input';
+
 // Tom Select: its field and list are fitted together (native_keyboard_fields_controller.js `fit()`)
 const PICKER = '.ts-wrapper';
 
@@ -64,7 +67,8 @@ export function sheetDelta(field, box, margin = MARGIN) {
 
 /**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
- * null
+ * null. In any other form a text of several lines is kept too, by itself: WebKit brings up only the caret's line, the
+ * field's lower edge stayed under the accessory bar ("Additional info" of a result)
  */
 export function keptFieldOf(element) {
     if (!element || typeof element.closest !== 'function') {
@@ -78,7 +82,7 @@ export function keptFieldOf(element) {
     const form = element.closest(KEEP_FORMS);
 
     if (form === null) {
-        return null;
+        return element.tagName === 'TEXTAREA' && element.closest(STANDS_ITSELF) === null ? { field: element, submit: null } : null;
     }
 
     const submit = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')]

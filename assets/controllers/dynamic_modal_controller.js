@@ -198,8 +198,9 @@ export default class extends Controller {
         this.requestedUrl = url && method === 'GET' && !this.externalForm ? String(url) : null;
         this.element.setAttribute('aria-busy', 'true');
 
-        // Navigation or form submission inside the already open modal - no shapes, keep the trigger
-        if (this.isOpen()) {
+        // Navigation or form submission inside the already open modal - no shapes, keep the trigger. One that only finishes
+        // opening to close again is not open any more: it stays for whatever the new link brings (stayOpen())
+        if (this.isOpen() && !this.isClosingNext()) {
             return;
         }
 
@@ -252,7 +253,7 @@ export default class extends Controller {
         // the shapes goes. A form's own window stays until the stream empties it
         this.pendingOpen = false;
 
-        if (!this.isOpen() || this.isLoading()) {
+        if (!this.isOpen() || this.isLoading() || this.isClosingNext()) {
             this.close();
         }
     };
@@ -265,7 +266,7 @@ export default class extends Controller {
         // Keep an open modal with a form in it (the visitor can submit again); when nothing arrived, say so and
         // offer Try again - closing would look like the tap did nothing. Without a URL to repeat: close.
         // While the old window still closes its content is in the frame, but nobody submitted that.
-        if (this.frameTarget.innerHTML.trim() === '' || this.transition === 'hiding') {
+        if (this.frameTarget.innerHTML.trim() === '' || this.transition === 'hiding' || this.isClosingNext()) {
             if (this.requestedUrl && this.hasErrorTarget) {
                 this.showError();
             } else {
@@ -283,6 +284,10 @@ export default class extends Controller {
         if (this.transition === 'hiding') {
             this.queued = 'open';
             return;
+        }
+
+        if (this.isClosingNext()) {
+            this.stayOpen();
         }
 
         if (this.isOpen()) {
@@ -342,7 +347,7 @@ export default class extends Controller {
         // Opening from a link, but the response had an empty modal-frame: it is a full page that is not modal
         // content (error page extending base.html.twig, redirect to the login page) - show it as a page.
         // (Inside an open modal an empty frame keeps meaning "close", handled by the MutationObserver.)
-        if (this.frameTarget.innerHTML.trim() === '' && (!this.isOpen() || wasLoading)) {
+        if (this.frameTarget.innerHTML.trim() === '' && (!this.isOpen() || wasLoading || this.isClosingNext())) {
             this.visitFrameUrl();
             return;
         }
@@ -363,7 +368,7 @@ export default class extends Controller {
 
     handleMutation = () => {
         // Close modal if frame content is empty (cleared by Turbo Stream)
-        if (this.frameTarget.innerHTML.trim() === '' && this.isOpen() && !this.isLoading()) {
+        if (this.frameTarget.innerHTML.trim() === '' && this.isOpen() && !this.isLoading() && !this.isFailed()) {
             this.close();
         }
     };
@@ -436,7 +441,7 @@ export default class extends Controller {
 
         this.transition = null;
 
-        if (this.queued === 'close') {
+        if (this.isClosingNext()) {
             this.queued = null;
             this.modal.hide();
             return;
@@ -489,7 +494,7 @@ export default class extends Controller {
             if (this.pendingOpen) {
                 this.frameTarget.innerHTML = '';
                 this.showLoading();
-            } else if (this.hasErrorTarget && !this.errorTarget.hidden) {
+            } else if (this.isFailed()) {
                 this.frameTarget.innerHTML = '';
                 this.modal.show();
             } else {
@@ -525,7 +530,7 @@ export default class extends Controller {
         this.loadingTimer = null;
 
         // Content already arrived, or the request was abandoned
-        if (!this.pendingOpen || this.isOpen()) {
+        if (!this.pendingOpen || (this.isOpen() && !this.isClosingNext())) {
             return;
         }
 
@@ -547,6 +552,12 @@ export default class extends Controller {
             again.hidden = this.requestedUrl === null;
         });
         this.loadingTarget.hidden = false;
+
+        if (this.isClosingNext()) {
+            this.stayOpen();
+            return;
+        }
+
         this.modal.show();
     };
 
@@ -559,6 +570,10 @@ export default class extends Controller {
         if (this.hasLoadingTarget) {
             this.loadingTarget.hidden = true;
         }
+    }
+
+    isFailed() {
+        return this.hasErrorTarget && !this.errorTarget.hidden;
     }
 
     isLoading() {
@@ -629,6 +644,18 @@ export default class extends Controller {
         this.queued = null;
         this.modal.hide();
         // Content cleanup and focus return deferred to handleHidden (after animation)
+    }
+
+    // Closed while it still opens: it closes when the animation ends
+    isClosingNext() {
+        return this.queued === 'close';
+    }
+
+    // Instead of closing: what the next link brings takes the place of the old content
+    stayOpen() {
+        this.queued = null;
+        this.release();
+        this.frameTarget.innerHTML = '';
     }
 
     isOpen() {

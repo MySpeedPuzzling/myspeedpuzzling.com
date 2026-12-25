@@ -37,6 +37,9 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers = [];
         this.room = null;
+        // A list that is filled later than the last look (`schedule`): a slow answer left it under the keyboard until the
+        // first letter, which then moved the field
+        this.listObserver = new MutationObserver(() => this.fit());
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
@@ -110,6 +113,7 @@ export default class extends Controller {
         document.documentElement.style.removeProperty('--native-viewport-height');
         document.documentElement.style.removeProperty('--native-viewport-top');
         document.documentElement.style.removeProperty('--native-viewport-page-bottom');
+        this.listObserver.disconnect();
         this.timers.forEach((timer) => clearTimeout(timer));
         this.timers = [];
         this.keepTimers.forEach((timer) => clearTimeout(timer));
@@ -280,9 +284,13 @@ export default class extends Controller {
             && wrapper.querySelector('.ts-control .active') === null;
     }
 
-    // The keyboard animates in and the list fills after a fetch: look now, once the page has its new size and once more
-    // after a slow answer
+    // The keyboard animates in and the list fills after a fetch: look now, once the page has its new size, once more, and
+    // whenever the list gets other rows
     schedule() {
+        this.listObserver.disconnect();
+        const list = this.pickerOf(document.activeElement)?.querySelector('.ts-dropdown-content');
+        if (list) this.listObserver.observe(list, { childList: true });
+
         this.timers.forEach((timer) => clearTimeout(timer));
         this.timers = [0, 150, 450].map((delay) => setTimeout(() => this.fit(), delay));
     }

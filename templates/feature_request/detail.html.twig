@@ -89,7 +89,7 @@
             {% endif %}
 
             <div class="d-flex align-items-center gap-2 small text-muted mt-3 pt-3 border-top">
-                {{ include('messaging/_avatar.html.twig', {avatar: feature_request.authorAvatar, size: 24}) }}
+                {{ include('messaging/_avatar.html.twig', {player_id: feature_request.authorId, name: feature_request.authorName, avatar: feature_request.authorAvatar, country: feature_request.authorCountry, size: 24}, with_context = false) }}
                 <div class="facts-line">
                     <span>{{ 'feature_requests.requested_by'|trans }} <strong>{{ feature_request.authorName }}</strong></span>
                     <span><span class="facts-dot">·</span> {{ feature_request.createdAt|ago }}</span>
@@ -169,7 +169,7 @@
                 <div class="card">
                     <div class="card-body py-2 px-3">
                         <div class="d-flex align-items-start gap-2">
-                            {{ include('messaging/_avatar.html.twig', {avatar: comment.authorAvatar, size: 32}) }}
+                            {{ include('messaging/_avatar.html.twig', {player_id: comment.authorId, name: comment.authorName, avatar: comment.authorAvatar, country: comment.authorCountry, size: 32}, with_context = false) }}
                             <div class="flex-grow-1 min-width-0">
                                 <div class="d-flex align-items-center gap-2 small mb-1">
                                     <strong>{{ comment.authorName }}</strong>

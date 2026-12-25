@@ -2,20 +2,11 @@
 {# Usage: {% include 'rating/_rating_card.html.twig' with {rating: ratingView} %} #}
 <div class="d-flex gap-3 py-3 border-bottom">
     <div class="flex-shrink-0">
-        {% if rating.reviewerAvatar %}
-            <img src="{{ rating.reviewerAvatar|thumbnail('puzzle_small') }}" alt="" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
-        {% else %}
-            <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 16px;">
-                {{ rating.reviewerName|trim('#')|slice(0, 1)|upper }}
-            </span>
-        {% endif %}
+        {{ include('messaging/_avatar.html.twig', {player_id: rating.reviewerId, name: rating.reviewerName, avatar: rating.reviewerAvatar, country: rating.reviewerCountry, size: 40}, with_context = false) }}
     </div>
     <div class="flex-grow-1">
         <div class="d-flex align-items-center gap-2 mb-1">
             <strong>{{ rating.reviewerName }}</strong>
-            {% if rating.reviewerCountry %}
-                <small class="fi fi-{{ rating.reviewerCountry }} shadow-custom"></small>
-            {% endif %}
             {{ include('_label.html.twig', {label: (rating.reviewerRole == 'seller' ? 'rating.role.seller' : 'rating.role.buyer')|trans}, with_context = false) }}
         </div>
         <div class="mb-1">

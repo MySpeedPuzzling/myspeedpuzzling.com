@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\FeatureRequestOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\FeatureRequestStatus;
 
 readonly final class GetFeatureRequests
@@ -14,6 +15,7 @@ readonly final class GetFeatureRequests
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -38,6 +40,8 @@ readonly final class GetFeatureRequests
             $params['authorId'] = $authorId;
         }
 
+        // The author is named, they wrote in public - the country of a private profile stays theirs
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
 
         if ($whereClauses === [] && $notHidden !== '') {
@@ -73,7 +77,7 @@ SELECT
     p.id AS author_id,
     COALESCE(p.name, '#' || UPPER(p.code)) AS author_name,
     p.avatar AS author_avatar,
-    p.country AS author_country
+    CASE WHEN {$isPrivate} THEN NULL ELSE p.country END AS author_country
 FROM feature_request fr
 JOIN player p ON fr.author_id = p.id
 {$where}

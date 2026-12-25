@@ -9,15 +9,12 @@
     <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="stretched-link"{% if is_native_app() and conversation.status.value == 'accepted' %} data-action="conversation-list#readOnTap"{% endif %}></a>
 
     <div class="conversation-row-face">
-        {{ include('messaging/_avatar.html.twig', {avatar: conversation.otherPlayerAvatar, hidden: conversation.isOtherPlayerHidden, size: 48}) }}
+        {{ include('messaging/_avatar.html.twig', conversation.isOtherPlayerHidden ? {hidden: true} : {player_id: conversation.otherPlayerId, name: conversation.otherPlayerName, avatar: conversation.otherPlayerAvatar, country: conversation.otherPlayerCountry}, with_context = false) }}
     </div>
 
     <div class="conversation-row-head">
         <div class="conversation-row-name fw-bold {{ conversation.unreadCount > 0 ? 'text-dark' : '' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-dark"{% endif %}>
             {{ other_player_name }}
-            {%- if conversation.otherPlayerCountry -%}
-                <span class="text-nowrap">&nbsp;<span class="fi fi-{{ conversation.otherPlayerCountry }} shadow-custom ms-1" style="font-size: 0.75rem;"></span></span>
-            {%- endif %}
         </div>
 
         {% if conversation.lastMessageAt %}

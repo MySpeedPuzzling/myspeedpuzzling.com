@@ -28,7 +28,7 @@
 
         <h1 class="conversation-name min-width-0 flex-grow-1">
             <a href="{{ path('player_profile', {playerId: other_player.playerId}) }}" class="d-flex align-items-center text-reset text-decoration-none">
-                {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, hidden: other_player.isHidden, size: 36, class: 'conversation-avatar me-2'}) }}
+                {{ include('messaging/_avatar.html.twig', other_player.isHidden ? {hidden: true, size: 36, class: 'conversation-avatar me-2'} : {player_id: other_player.playerId, name: other_player.name, avatar: other_player.avatar, country: other_player.country, size: 36, class: 'conversation-avatar me-2'}, with_context = false) }}
                 <span class="fw-bold text-truncate">{{ other_player.name }}</span>
             </a>
         </h1>

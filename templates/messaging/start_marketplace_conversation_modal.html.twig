@@ -9,13 +9,8 @@
     <div class="modal-body">
         {# Seller info with avatar #}
         <div class="d-flex align-items-center mb-3">
-            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
-            <div>
-                <strong>{{ recipient.name }}</strong>
-                {% if recipient.country %}
-                    <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
-                {% endif %}
-            </div>
+            {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
+            <strong>{{ recipient.name }}</strong>
         </div>
 
         {# Puzzle context #}

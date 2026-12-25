@@ -2,6 +2,7 @@
     "Shared with you" on the viewer's own library: collections other players chose them for
     (docs/features/collections/home-collection/sharing.md). The rows of the library page itself: the collection's look
     and name, whose it is, how many puzzles. Parameters: shared_collections (list<SharedCollectionOverview>).
+    The owner's picture is 18 px: a flag is the whole picture, never on the corner of a photo - too small, the line cuts it.
 #}
 <section class="mb-4 collection-sharing-with-you" aria-labelledby="shared-with-you-title" data-testid="library-shared-with-you-section">
     <h2 class="part-title mb-2" id="shared-with-you-title">{{ 'collection_sharing.with_you.title'|trans }}</h2>
@@ -14,7 +15,7 @@
                 <span class="library-text">
                     <a class="library-name stretched-link" title="{{ shared_name }}"
                        href="{{ shared.collectionId is null ? path('system_collection_detail', {playerId: shared.ownerId}) : path('collection_detail', {collectionId: shared.collectionId}) }}">{{ shared_name }}</a>
-                    <span class="library-meta library-owner">{% if shared.organizationName is null %}{{ include('messaging/_avatar.html.twig', {avatar: shared.ownerAvatar, size: 18}) }}{% else %}{{ own_icon('organization', 'line', 'bi') }}{% endif %}<span class="text-truncate">{{ shared.organizationName ?? player_display_name(shared.ownerName, shared.ownerCode) }}{% if shared.level.adds %} · {{ 'shared_collection.you_can_add'|trans }}{% endif %}</span></span>
+                    <span class="library-meta library-owner">{% if shared.organizationName is null %}{{ include('messaging/_avatar.html.twig', {player_id: shared.ownerId, name: player_display_name(shared.ownerName, shared.ownerCode), avatar: shared.ownerAvatar, country: shared.ownerCountry and not shared.ownerAvatar ? shared.ownerCountry.name : null, size: 18}, with_context = false) }}{% else %}{{ own_icon('organization', 'line', 'bi') }}{% endif %}<span class="text-truncate">{{ shared.organizationName ?? player_display_name(shared.ownerName, shared.ownerCode) }}{% if shared.level.adds %} · {{ 'shared_collection.you_can_add'|trans }}{% endif %}</span></span>
                 </span>
                 <span class="library-count" title="{{ 'collections.items_count'|trans({'%count%': shared.itemCount}) }}"><span aria-hidden="true">{{ shared.itemCount }}</span><span class="visually-hidden">{{ 'collections.items_count'|trans({'%count%': shared.itemCount}) }}</span></span>
             </li>

@@ -1639,7 +1639,7 @@ export default class extends Controller {
         this._missedCode = { ean, suggested: null };
 
         if (typed && this.hasScannerMessageTarget && this.scannerMessageTarget.textContent !== '') {
-            const change = this._sharedButton('changeNumber', 'btn btn-link shared-code__link d-block', () => {
+            const change = this._sharedButton('changeNumber', 'link-button shared-code__link d-block', () => {
                 document.dispatchEvent(new CustomEvent('typed-barcode:open', { detail: { number: ean } }));
             });
             change.textContent = this.missedCodeTextsValue.changeNumber ?? '';
@@ -1677,7 +1677,7 @@ export default class extends Controller {
         this._pendingLink = { puzzleId: value, ean: missed.ean, proposeOnly: true };
         const text = this.missedCodeTextsValue.proposed.replace('%ean%', missed.ean);
         const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'missed-code-proposed');
-        const decline = this._sharedButton('decline', 'btn btn-link shared-code__link', () => this._declineMissedCode());
+        const decline = this._sharedButton('decline', 'link-button shared-code__link', () => this._declineMissedCode());
         decline.textContent = this.missedCodeTextsValue.decline ?? '';
         panel.append(this._sharedLine(text, 'small text-muted'), decline);
         this._saySharedCode(text);
@@ -2023,7 +2023,7 @@ export default class extends Controller {
             panel.append(list);
         }
         if (rows.length > SHARED_CODE_ROWS) {
-            const more = this._sharedButton('showAll', 'btn btn-link shared-code__link', () => {
+            const more = this._sharedButton('showAll', 'link-button shared-code__link', () => {
                 add(rows.slice(SHARED_CODE_ROWS));
                 more.remove();
                 list.children[SHARED_CODE_ROWS].focus();
@@ -2219,7 +2219,7 @@ export default class extends Controller {
         this._sharedCode = { ean, puzzles, chosen: chosen.id };
         const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-found');
         panel.classList.add('shared-code--found');
-        panel.append(this._sharedButton('notThis', 'btn btn-link shared-code__link', () => this._rejectFound()));
+        panel.append(this._sharedButton('notThis', 'link-button shared-code__link', () => this._rejectFound()));
     }
 
     // State 2 - several puzzles carry the code: which one is it, or none of them
@@ -2282,7 +2282,7 @@ export default class extends Controller {
         } else if (this.puzzleTarget.value === puzzle.id) {
             this._sharedCode = { ean, puzzles, chosen: puzzle.id };
             const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-taken');
-            panel.append(this._sharedButton('backTo', 'btn btn-link shared-code__link', () => {
+            panel.append(this._sharedButton('backTo', 'link-button shared-code__link', () => {
                 this._clearSharedCode();
                 const puzzleTom = this.puzzleTarget.tomselect;
                 puzzleTom.addOption({ value: back.typed, text: escapeHtml(back.typed) });
@@ -2342,7 +2342,7 @@ export default class extends Controller {
         this._saySharedCode(text);
 
         if (puzzles.length === 1) {
-            panel.append(this._sharedButton('backTo', 'btn btn-link shared-code__link', () => this._takeFound(puzzles[0]), { puzzle: puzzles[0].name }));
+            panel.append(this._sharedButton('backTo', 'link-button shared-code__link', () => this._takeFound(puzzles[0]), { puzzle: puzzles[0].name }));
         }
     }
 

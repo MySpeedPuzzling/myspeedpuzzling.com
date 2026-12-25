@@ -3051,9 +3051,15 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 - [x] Global search scanner layout on iPhone (Jan, 2026-10-19 screenshot): the video is narrower than the box and
       centred while the guide corners sit at the box's edges - make the video fill the width (`object-fit: cover` on
       a full-width video, as in multiscan) so picture, guide and decoded band line up.
+- [ ] Real-device check, iPhone and Android: the small words of the add form with a thumb ("What is it?", "+ name in another
+      language", the line below the puzzle field, "Remove" of a kept photo), and the field beside each still opens.
 - [ ] Real-device check, iPhone and Android: light and zoom over the camera picture and the round buttons of "Scan many
       boxes", each hit with a thumb (the test camera has neither light nor zoom).
 - [x] The scanner HUD's zoom − / + buttons are not round on iPhone (`_barcode_scanner_hud.html.twig`) - 32×32 now. Every scanner shares `_barcode_scanner_viewfinder.html.twig` (multiscan `compact`), global search with `data-live-ignore` (2026-10-19).
+- [ ] When the browser's own reader hangs, zbar never gets its turn: a test session on a busy Mac (2026-12-25) showed 62
+      pictures of the camera, the browser's reader took 3 s for each of the 2 it finished (30 ms as a rule) and zbar
+      had 0, so nothing was accepted in 22 s. `HelperBudget` waits for the first reader's pace; decide whether zbar may
+      start alone when the first answer is late.
 - [ ] Labels without a quiet zone: Anatolian boxes (white label tight around the bars on a black box, e.g.
       `8698543136342`, `8698543135796`) barely read or not at all - zbar needs the white margin to find the start.
       A test case for Step 4's decoder (it fits geometry, needs no quiet zone); her photo is in MSP inbox:8800.

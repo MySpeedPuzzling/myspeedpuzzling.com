@@ -106,7 +106,7 @@
     {% set languages_id = report_form.vars.id ~ '_name_languages' %}
     {% set languages_given = report_form.sourceNameLanguage.vars.value is not empty or report_form.duplicateNameLanguage.vars.value is not empty %}
     <button type="button"
-            class="btn btn-link btn-sm p-0 mb-2 text-wrap text-start"
+            class="link-button small mb-2"
             data-bs-toggle="collapse"
             data-bs-target="#{{ languages_id }}"
             aria-expanded="{{ languages_given ? 'true' : 'false' }}"

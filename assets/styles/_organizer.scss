@@ -3673,6 +3673,18 @@ html:has(.has-bar) {
     }
 }
 
+// The fields of a new puzzle ("Add puzzle to round", the event wizard): their own space below is taken away there
+.mng-form-card > .mng-new-puzzle,
+.wz-part.mng-new-puzzle {
+    display: grid;
+    gap: 1.125rem;
+
+    // A photo with a long name does not push the fields out of the phone
+    > * {
+        min-width: 0;
+    }
+}
+
 // A card that is one line until it is opened
 .mng-card--fold {
     padding-top: .5rem;

@@ -312,7 +312,7 @@
                                 <div class="label-row">
                                     {{ form_label(solving_time_form.puzzle) }}
                                     <button type="button"
-                                            class="btn btn-link label-row__link {{ hide_extra_names }}"
+                                            class="link-button label-row__link {{ hide_extra_names }}"
                                             data-time-form-autocomplete-target="newPuzzleExtra"
                                             data-optional-rows-target="add"
                                             data-action="optional-rows#add">
@@ -328,7 +328,7 @@
                                 {% set name_language_open = name_language.vars.value is not empty or name_language.vars.errors|length > 0 %}
                                 <div class="new-name-language {{ hide_extra_names }}" data-controller="toggle" data-time-form-autocomplete-target="newPuzzleExtra">
                                     <button type="button"
-                                            class="btn btn-link names-editor__quiet-link {{ name_language_open ? 'hidden' }}"
+                                            class="link-button names-editor__quiet-link {{ name_language_open ? 'hidden' }}"
                                             data-action="toggle#toggle"
                                             data-toggle-target-param="nameLanguage">
                                         {{- 'puzzle_names.no_english_title'|trans -}}
@@ -385,7 +385,7 @@
                                     {% endif %}
                                     {# A refused code: one tap empties the field, everything else (photo included) stays #}
                                     {% if ean_wrong %}
-                                        <button type="button" class="btn btn-outline-danger"
+                                        <button type="button" class="btn btn-outline-secondary"
                                                 data-time-form-autocomplete-target="eanClear"
                                                 data-action="click->time-form-autocomplete#clearEan">
                                             <i class="bi-x-lg me-1"></i>{{ 'forms.clear_ean'|trans }}
@@ -466,7 +466,7 @@
                                     <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                                     {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help')}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})}) }}
                                     <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
-                                    {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto'}) }}
+                                    {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto', quiet: true}) }}
                                 </div>
 
                                 {% if photo_wrong %}
@@ -669,7 +669,7 @@
                         <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                         {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {'attr': {'class': 'file-drop-input'}}) }}
                         <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
-                        {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'finishedPuzzlesPhoto'}) }}
+                        {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'finishedPuzzlesPhoto', quiet: true}) }}
                     </div>
                     {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
                     {% endif %}
@@ -691,7 +691,7 @@
                                 </div>
                                 <div class="form-text">
                                     {{ 'collections.membership_required.help_text'|trans }}
-                                    <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
+                                    <button type="button" class="link-button"
                                             data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                                         {{ own_icon('lock', 'line', 'bi') }} {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
                                     </button>

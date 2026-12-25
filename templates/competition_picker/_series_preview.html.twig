@@ -24,10 +24,10 @@
             {#- Two actions take a row of their own - the line keeps the card's whole width (desktop) -#}
             <span class="sp-line-actions{{ picked is not null ? ' sp-line-actions-row' }}">
                 {% if editions|length > 1 or picked is null %}
-                    <button type="button" class="btn btn-link sp-link" data-action="series-edition-preview#toggleList" aria-expanded="false">{{ 'series_picker.change'|trans }}</button>
+                    <button type="button" class="link-button link-button--quiet sp-link" data-action="series-edition-preview#toggleList" aria-expanded="false">{{ 'series_picker.change'|trans }}</button>
                 {% endif %}
                 {% if picked is not null %}
-                    <button type="button" class="btn btn-link sp-link" data-action="series-edition-preview#matchAutomatically" data-series-edition-preview-value-param="series:{{ series_id }}">{{ 'series_picker.let_us_match'|trans }}</button>
+                    <button type="button" class="link-button link-button--quiet sp-link" data-action="series-edition-preview#matchAutomatically" data-series-edition-preview-value-param="series:{{ series_id }}">{{ 'series_picker.let_us_match'|trans }}</button>
                 {% endif %}
             </span>
         </div>

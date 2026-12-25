@@ -258,7 +258,9 @@ input[type="search"]::-webkit-search-results-decoration {
     margin-bottom: 8px;
   }
 
-  .btn {
+  // Above the file field, which lies over the whole area
+  .btn,
+  .link-button {
     position: relative;
     z-index: 3;
   }

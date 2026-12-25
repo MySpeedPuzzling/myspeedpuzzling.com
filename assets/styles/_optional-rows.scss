@@ -26,6 +26,13 @@
     font-weight: 400;
     text-decoration: none;
 
+    // A finger's room goes up, over the label's line: below it the field begins
+    &.link-button::before {
+      top: auto;
+      bottom: -.5rem;
+      transform: translateX(-50%);
+    }
+
     &:hover,
     &:focus-visible {
       text-decoration: underline;

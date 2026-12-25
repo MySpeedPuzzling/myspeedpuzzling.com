@@ -38,7 +38,7 @@
         <h2 class="h5">{{ 'admin.moderators.invitations_title'|trans }}</h2>
         {% set rows = [] %}
         {% for invitation in invitations %}
-            {% set invited %}{{ invitation.invitedAt|date('d.m.Y') }}{% if invitation.invitedByName is not null %} <small class="text-muted">· {{ invitation.invitedByName }}</small>{% endif %}{% endset %}
+            {% set invited_by %}{% if invitation.invitedByName is not null %}<span class="text-muted">{{ invitation.invitedByName }}</span>{% endif %}{% endset %}
             {% set status %}
                 {% if invitation.isPending %}
                     <span class="badge bg-warning text-dark">{{ 'admin.moderators.status_pending'|trans }}</span>
@@ -56,7 +56,7 @@
                     </form>
                 {% endif %}
             {% endset %}
-            {% set rows = rows|merge([{player: _self.person(invitation), invited: invited, status: status, withdraw: withdraw}]) %}
+            {% set rows = rows|merge([{player: _self.person(invitation), invited: [invitation.invitedAt|date('d.m.Y'), invited_by], status: status, withdraw: withdraw}]) %}
         {% endfor %}
 
         {{ include('admin/_happened.html.twig', {

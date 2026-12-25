@@ -32,7 +32,7 @@
                                     <span class="happened-what">{{ _self.what(event.eventType.value) }}</span>
                                     <span class="happened-when">{{ event.occurredAt|ago }}</span>
                                 </div>
-                                <div class="happened-more">{{ event.occurredAt|format_datetime('medium', 'short') }}{% if event.deviceLabel is not null %} · {{ event.deviceLabel }}{% endif %}</div>
+                                <div class="happened-more facts-line facts-line--auto"><span>{{ event.occurredAt|format_datetime('medium', 'short') }}</span>{% if event.deviceLabel is not null %} <span>{{ event.deviceLabel }}</span>{% endif %}</div>
                                 {% if event.ipAddress is not null %}<div class="happened-more">{{ 'account_activity.column_ip'|trans }} {{ _self.address(event.ipAddress) }}</div>{% endif %}
                             </li>
                         {% endfor %}

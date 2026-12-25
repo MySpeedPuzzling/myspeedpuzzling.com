@@ -5,6 +5,8 @@
 //     <ul class="happened-rows">
 //       <li><div class="happened-head"><span class="happened-what">…</span><span class="happened-when">…</span></div>
 //           <div class="happened-more">…</div></li>
+//
+// Several facts in one line: .facts-line.facts-line--auto on it, a <span> per fact, no dot in the text.
 
 .happened-rows {
     margin: 0;
@@ -53,6 +55,7 @@
     font-size: .8125rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
+    row-gap: 0; // as a .facts-line: its wrapped lines stand as close as the lines under each other
 
     // Small already: a note in the line keeps its size
     small {

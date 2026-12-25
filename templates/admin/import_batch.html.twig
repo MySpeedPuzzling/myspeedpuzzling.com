@@ -66,12 +66,13 @@
     {% for row in rows %}
         {% set outcome %}<span class="badge {{ row.outcome == 'added' ? 'bg-success' : (row.outcome == 'failed' ? 'bg-danger' : (row.outcome == 'refused' ? 'bg-warning text-dark' : 'bg-secondary')) }}">{{ row.outcome }}</span>{% endset %}
         {% set why %}{{ row.failure ?? row.already_yours_how ?? '' }}{% if row.kept_by_undo is not null %} kept by an Undo (changed since){% endif %}{% endset %}
-        {% set made %}
-            {% if row.solving_time_id is not null %}<a href="{{ path('puzzle_result_detail', {_locale: 'en', timeId: row.solving_time_id}) }}">result</a>{% endif %}
-            {% if row.collection_item_id is not null %} · collection puzzle{% endif %}
-            {% if row.wish_list_item_id is not null %} · wish list puzzle{% endif %}
-            {% if row.wish_list_items_removed > 0 %} · removed {{ row.wish_list_items_removed }} from the wish list{% endif %}
-        {% endset %}
+        {% set result %}{% if row.solving_time_id is not null %}<a href="{{ path('puzzle_result_detail', {_locale: 'en', timeId: row.solving_time_id}) }}">result</a>{% endif %}{% endset %}
+        {% set made = [
+            result,
+            row.collection_item_id is not null ? 'collection puzzle',
+            row.wish_list_item_id is not null ? 'wish list puzzle',
+            row.wish_list_items_removed > 0 ? 'removed ' ~ row.wish_list_items_removed ~ ' from the wish list',
+        ] %}
         {% set lines = lines|merge([{sheet: row.sheet_title, row: row.row_number, kind: row.kind, outcome: outcome, why: why, made: made}]) %}
     {% endfor %}
     {{ include('admin/_happened.html.twig', {

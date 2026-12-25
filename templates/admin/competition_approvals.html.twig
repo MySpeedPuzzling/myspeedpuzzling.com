@@ -35,15 +35,14 @@
                                             <span class="happened-what">{{ competition.name }}</span>
                                             {% if competition.createdAt %}<span class="happened-when">Created {{ competition.createdAt|date('d.m.Y H:i') }}</span>{% endif %}
                                         </div>
-                                        <div class="happened-more">
+                                        <div class="happened-more facts-line facts-line--auto">
                                             {% if competition.isOnline %}
-                                                <span class="badge bg-info text-dark">Online</span>
-                                            {% else %}
-                                                {% if competition.locationCountryCode %}<span class="shadow-custom fi fi-{{ competition.locationCountryCode.name }} me-1"></span>{% endif %}
-                                                {{ competition.location }}
+                                                <span><span class="badge bg-info text-dark">Online</span></span>
+                                            {% elseif competition.locationCountryCode or competition.location %}
+                                                <span>{% if competition.locationCountryCode %}<span class="shadow-custom fi fi-{{ competition.locationCountryCode.name }} me-1"></span>{% endif %}{{ competition.location }}</span>
                                             {% endif %}
                                             {% if competition.dateFrom %}
-                                                {{ competition.isOnline or competition.locationCountryCode or competition.location ? '· ' }}{{ competition.dateFrom|date('d.m.Y') }}{% if competition.dateTo %} - {{ competition.dateTo|date('d.m.Y') }}{% endif %}
+                                                <span>{{ competition.dateFrom|date('d.m.Y') }}{% if competition.dateTo %} - {{ competition.dateTo|date('d.m.Y') }}{% endif %}</span>
                                             {% endif %}
                                         </div>
                                         <div class="happened-more">Author <span class="text-body">{{ competition.addedByPlayerName ?? '—' }}</span></div>
@@ -105,15 +104,15 @@
                                             <span class="happened-what">{{ o.name }}{% if o.shortName %} <small class="text-muted">({{ o.shortName }})</small>{% endif %}</span>
                                             <span class="happened-when">Created {{ o.createdAt|date('d.m.Y H:i') }}</span>
                                         </div>
-                                        <div class="happened-more">
-                                            Kind <span class="text-body">{{ o.kind ? o.kind.translationKey|trans : '—' }}</span>
+                                        <div class="happened-more facts-line facts-line--auto">
+                                            <span>Kind <span class="text-body">{{ o.kind ? o.kind.translationKey|trans : '—' }}</span></span>
                                             {% if o.countryCode or o.region %}
-                                                · {% if o.countryCode %}<span class="shadow-custom fi fi-{{ o.countryCode.name }} me-1"></span>{% endif %}{{ o.region ?? '' }}
+                                                <span>{% if o.countryCode %}<span class="shadow-custom fi fi-{{ o.countryCode.name }} me-1"></span>{% endif %}{{ o.region ?? '' }}</span>
                                             {% endif %}
                                         </div>
-                                        <div class="happened-more">
-                                            Author <span class="text-body">{{ o.addedByPlayerName ?? '—' }}</span>
-                                            {% if o.website %}· <a href="{{ o.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ o.website|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>{% endif %}
+                                        <div class="happened-more facts-line facts-line--auto">
+                                            <span>Author <span class="text-body">{{ o.addedByPlayerName ?? '—' }}</span></span>
+                                            {% if o.website %}<a href="{{ o.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ o.website|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>{% endif %}
                                         </div>
                                     </div>
                                 </div>

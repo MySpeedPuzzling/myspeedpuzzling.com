@@ -13,44 +13,54 @@
           numbers  true: a number, at the end of its cell
           width    the least width of the column in the table (a CSS length): its values stay on one line up to there
           empty    what the table says without a value; on a phone the value is left out
-      - rows: list of maps key => markup (a value of a `set` block); `attributes` (optional) = of the whole row, in both views
+      - rows: list of maps key => markup (a value of a `set` block), or a list of them for a value of several facts: the dots
+        between facts are drawn here (.facts-line), none stands at the start or the end of a line - so no dot in a value;
+        `attributes` (optional) = of the whole row, in both views
       - table_from: the width from which it is a table, 'lg' or 'xl'; null = rows at every width
       - table_class (optional), testid (optional): on the whole
 #}
 {%- set table_from = table_from ?? null -%}
-{%- macro value(column, value) -%}
-    <span{% if column.numbers ?? false %} class="text-nowrap"{% endif %}>{% if not (column.bare ?? false) %}{{ column.name }} {% endif %}<span class="text-body">{{ value }}</span></span>
+{%- macro facts(column, facts) -%}
+    {%- for fact in facts %}<span{% if column.numbers ?? false %} class="text-nowrap"{% endif %}>{% if loop.first and not (column.bare ?? false) %}{{ column.name }} {% endif %}<span class="text-body">{{ fact }}</span></span> {% endfor -%}
 {%- endmacro -%}
+{%- set filled_rows = [] -%}
+{%- for row in rows -%}
+    {%- set facts = {} -%}
+    {%- for column in columns -%}
+        {%- set value = row[column.key] -%}
+        {%- set facts = facts|merge({(column.key): (value is iterable ? value : [value])|filter(fact => fact|trim != '')}) -%}
+    {%- endfor -%}
+    {%- set filled_rows = filled_rows|merge([{facts: facts, attributes: row.attributes ?? null}]) -%}
+{%- endfor -%}
 <div class="mb-4"{% if (testid ?? '') != '' %} data-testid="{{ testid }}"{% endif %}>
     <div class="small-table-card{{ table_from is not null ? ' d-' ~ table_from ~ '-none' }}">
         <ul class="happened-rows">
-            {% for row in rows %}
-                {% set filled = columns|filter(column => row[column.key]|trim != '') %}
+            {% for row in filled_rows %}
+                {% set filled = columns|filter(column => row.facts[column.key] is not empty) %}
+                {% set title = filled|filter(column => (column.place ?? '') == 'what') %}
                 {% set lines = [] %}
                 {% for column in filled|filter(column => (column.place ?? '') in ['', 'more']) %}
                     {% set lines = column.place is defined and lines is not empty
                         ? lines|slice(0, -1)|merge([lines|last|merge([column])])
                         : lines|merge([[column]]) %}
                 {% endfor %}
-                <li{% if row.attributes is defined %} {{ html_attr(row.attributes) }}{% endif %}>
+                <li{% if row.attributes is not null %} {{ html_attr(row.attributes) }}{% endif %}>
                     <div class="happened-head">
-                        <span class="happened-what">
-                            {%- for column in filled|filter(column => (column.place ?? '') == 'what') -%}
-                                {{ loop.first ? '' : ' · ' }}{% if not (column.bare ?? false) %}<span class="happened-more fw-normal">{{ column.name }}</span> {% endif %}{{ row[column.key] }}
-                            {%- endfor -%}
+                        <span class="happened-what{{ title|length > 1 ? ' facts-line facts-line--auto' }}">
+                            {%- for column in title %}<span>{% if not (column.bare ?? false) %}<span class="happened-more fw-normal">{{ column.name }}</span> {% endif %}{{ row.facts[column.key]|first }}</span> {% endfor -%}
                         </span>
-                        {%- for column in filled|filter(column => (column.place ?? '') == 'when') %} <span class="happened-when">{% if not (column.bare ?? false) %}{{ column.name }} {% endif %}{{ row[column.key] }}</span>{% endfor %}
+                        {%- for column in filled|filter(column => (column.place ?? '') == 'when') %} <span class="happened-when">{% if not (column.bare ?? false) %}{{ column.name }} {% endif %}{{ row.facts[column.key]|first }}</span>{% endfor %}
                     </div>
                     <div class="d-flex align-items-end gap-2">
                         <div class="flex-grow-1 min-w-0 align-self-start">
                             {% for line in lines %}
-                                <div class="happened-more">
-                                    {%- for column in line %}{{ loop.first ? '' : ' · ' }}{{ _self.value(column, row[column.key]) }}{% endfor -%}
+                                <div class="happened-more facts-line facts-line--auto">
+                                    {%- for column in line %}{{ _self.facts(column, row.facts[column.key]) }}{% endfor -%}
                                 </div>
                             {% endfor %}
                         </div>
                         {% for column in filled|filter(column => (column.place ?? '') == 'action') %}
-                            <div class="flex-shrink-0">{{ row[column.key] }}</div>
+                            <div class="flex-shrink-0">{{ row.facts[column.key]|first }}</div>
                         {% endfor %}
                     </div>
                 </li>
@@ -68,10 +78,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for row in rows %}
-                        <tr{% if row.attributes is defined %} {{ html_attr(row.attributes) }}{% endif %}>
+                    {% for row in filled_rows %}
+                        <tr{% if row.attributes is not null %} {{ html_attr(row.attributes) }}{% endif %}>
                             {% for column in columns %}
-                                <td{% if (column.numbers ?? false) or (column.place ?? '') == 'action' %} class="text-end text-nowrap"{% elseif (column.place ?? '') == 'when' %} class="text-nowrap"{% endif %}>{{ row[column.key]|trim != '' ? row[column.key] : column.empty ?? '' }}</td>
+                                {% set facts = row.facts[column.key] %}
+                                <td{% if (column.numbers ?? false) or (column.place ?? '') == 'action' %} class="text-end text-nowrap"{% elseif (column.place ?? '') == 'when' %} class="text-nowrap"{% endif %}>
+                                    {%- if facts|length > 1 -%}
+                                        <div class="facts-line facts-line--auto">{% for fact in facts %}<span>{{ fact }}</span> {% endfor %}</div>
+                                    {%- else -%}
+                                        {{ facts is not empty ? facts|first : column.empty ?? '' }}
+                                    {%- endif -%}
+                                </td>
                             {% endfor %}
                         </tr>
                     {% endfor %}

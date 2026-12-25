@@ -35,7 +35,7 @@
         {% set rows = [] %}
         {% for group in groups %}
             {% set code %}<span class="font-monospace">{{ group.ean }}</span>{% endset %}
-            {% set where %}{{ group.surfaces|map(surface => surface.label)|join(', ') }} <span class="text-muted">· {{ group.platforms|map(platform => platform.label)|join(', ') }}</span>{% endset %}
+            {% set platforms %}<span class="text-muted">{{ group.platforms|map(platform => platform.label)|join(', ') }}</span>{% endset %}
             {% set seen %}<span title="First seen {{ group.firstSeenAt|date('Y-m-d H:i') }}">{{ group.lastSeenAt|date('Y-m-d H:i') }}</span>{% endset %}
             {% set step %}
                 {% if group.resolution is not null %}
@@ -51,7 +51,7 @@
                 players: group.players,
                 scans: group.scans,
                 brand: group.brands|join(', '),
-                where: where,
+                where: [group.surfaces|map(surface => surface.label)|join(', '), platforms],
                 seen: seen,
                 step: step,
                 attributes: {'data-testid': 'unknown-barcode', 'data-ean': group.ean},

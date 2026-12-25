@@ -676,46 +676,6 @@ $est-mint-text: $success-ink;
     }
 }
 
-// "Estimates for" control on list pages
-// A long team name or French / German label ends in "…" at 320 px instead of pushing past the page's edge
-.lu-estimates-for__label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.lu-estimates-for {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    max-width: 100%;
-    min-width: 0;
-    padding: .25rem .625rem;
-    border: 1px solid $est-grid;
-    border-radius: 999px;
-    background: $white;
-    color: $est-ink;
-    font-size: .8125rem;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover,
-    &:focus-visible {
-        border-color: rgba($primary, .5);
-        color: $est-ink;
-    }
-
-    &__label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    i {
-        color: $est-ref;
-    }
-}
-
 // --- An estimated tier on a thumbnail's corner (_difficulty_corner.html.twig) -------------------------------------------
 
 .diff-corner--estimated {

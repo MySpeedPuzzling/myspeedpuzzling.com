@@ -2,7 +2,8 @@
     "Estimates for: You + Anna ▾" on a list page (docs/features/pair-team-predictions/README.md D4): which line-up the
     list's predictions are for. Only for a member who sees estimates and has line-ups. The web opens the line-up sheet with
     "Estimates for" (a popover from 576 px, the bottom sheet below); the apps open their native sheet (iOS medium
-    detent, Android modal bottom sheet) - choosing reloads the list in place.
+    detent, Android modal bottom sheet) - choosing reloads the list in place. Its look is the shared filter pill's, a long
+    team name goes on in a second line.
     Inputs: return_path (this page), variant ('pill' | 'line' - a line of the collection's Display list)
 #}
 {%- set viewer = logged_user.profile|default(null) -%}
@@ -14,7 +15,8 @@
         ? 'insights.line_up.estimates_for.solo_short'|trans
         : (line_up.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': line_up.membersLabel})) -%}
     {%- set variant = variant|default('pill') -%}
-    {%- set classes = variant == 'line' ? 'dropdown-item' : 'lu-estimates-for' -%}
+    {%- set classes = variant == 'line' ? 'dropdown-item' : 'filter-pill' -%}
+    {%- if variant != 'line' -%}<div class="filter-pills{{ is_android() ? ' filter-pills--android' }}">{%- endif -%}
     {%- if is_web() -%}
         <button type="button" class="{{ classes }}" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ url }}" data-line-up-sheet-frame-value="estimates-for" data-line-up-sheet-title-value="{{ 'insights.line_up.estimates_for.title'|trans }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimates-for-control">
     {%- else -%}
@@ -24,9 +26,10 @@
     {%- if variant == 'line' -%}
         {{ include('action_list/_line.html.twig', {icon: icon, label: 'insights.line_up.estimates_for.control'|trans({'%who%': label})}, with_context = false) }}
     {%- else -%}
-        {{ own_icon(icon, 'line', 'bi') }}
-        <span class="lu-estimates-for__label">{{ 'insights.line_up.estimates_for.control'|trans({'%who%': label}) }}</span>
-        <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+        {{ own_icon(icon) }}
+        <span class="filter-pill-words">{{ 'insights.line_up.estimates_for.control'|trans({'%who%': label}) }}</span>
+        <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
     {%- endif -%}
     {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
+    {%- if variant != 'line' -%}</div>{%- endif -%}
 {%- endif -%}

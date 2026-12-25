@@ -265,6 +265,8 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         // The notice on top; organizer_landing_controller.js goes on to the first wrong field
         self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', $this->trans('organizer.not_saved'));
         self::assertSelectorTextContains('form[data-duplicate-form]', $this->trans('event_duplicate.form.date_required'));
+        // The field that is seen is the date picker's own: it takes the red edge from the options
+        self::assertStringContainsString('is-invalid', (string) $browser->getCrawler()->filter('[data-duplicate-form] input[name="dateFrom"]')->attr('data-datepicker-options'));
         self::assertSame($before, $this->copies());
     }
 

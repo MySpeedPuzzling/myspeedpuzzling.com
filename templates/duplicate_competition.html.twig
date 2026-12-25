@@ -20,7 +20,7 @@
                 {{ form_errors(form) }}
                 <div class="field">
                     {{ form_label(form.dateFrom) }}
-                    {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
+                    {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (form.dateFrom.vars.valid ? '' : ' is-invalid')}|json_encode}}) }}
                     {% if source_day %}
                         <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|events_date('yMMMMd')}) }}</div>
                     {% endif %}

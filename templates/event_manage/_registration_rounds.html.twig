@@ -54,10 +54,15 @@
                     {% endif %}
                     {% set months = {} %}
                     {% for round in ahead %}{% set months = months|merge({(round.month): months[round.month]|default([])|merge([round])}) %}{% endfor %}
+                    <div class="rr-setting-months">
                     {% for month, of_month in months %}
                     {# A long season shows its next two months; the numbers of a folded one are sent like the others #}
-                    <details class="rr-setting-month"{{ loop.index <= 2 or months|length <= 3 or places_error in of_month|map(round => round.id) ? ' open' }}>
-                        <summary>{{ of_month[0].localStart|events_date('MMMMy') }}<span class="rr-month-count">{{ 'round_registration.page.rounds'|trans({'%count%': of_month|length}) }}</span></summary>
+                    {% embed '_fold.html.twig' with {fold: {
+                        title: of_month[0].localStart|events_date('MMMMy'),
+                        count: 'round_registration.page.rounds'|trans({'%count%': of_month|length}),
+                        wide: true,
+                        open: loop.index <= 2 or months|length <= 3 or places_error in of_month|map(round => round.id),
+                    }} %}{% block body %}
                         {% for round in of_month %}
                         {% set typed = round_places[round.id]|default(null) %}
                         <div class="rr-setting" id="round-places-{{ round.id }}">
@@ -77,8 +82,9 @@
                             </span>
                         </div>
                         {% endfor %}
-                    </details>
+                    {% endblock %}{% endembed %}
                     {% endfor %}
+                    </div>
                 </div>
             {% endif %}
         </div>

@@ -3894,6 +3894,11 @@ html:has(.has-bar) {
     color: inherit;
 }
 
+// The card's own edge is room enough below its last fields
+.mng-form-card > .fold--ends-card > .fold-body {
+    padding-bottom: 0;
+}
+
 // What is set now is said while it is closed: open, the field says it (and a refused answer is none)
 .mng-form-card .fold[open] > .fold-line .fold-note,
 .mng-form-fold[open] > .fold-line .fold-note {
@@ -4364,8 +4369,7 @@ html:has(.has-bar) {
     min-height: 13.75rem;
 }
 
-// What is over: one line at the end of a list, or a card of its own
-.mng-list-more,
+// What is over, a card of its own (the results overview, an online season)
 .mng-fold-card {
     > summary {
         display: flex;
@@ -4401,8 +4405,38 @@ html:has(.has-bar) {
     }
 }
 
-.mng-list + .mng-list-more {
+// A fold at the end of a card (_fold.html.twig): as far in as the card's own rows
+.mng-card-fold {
     border-top: 1px solid $mng-line;
+    border-bottom: 0;
+
+    > .fold-line,
+    > .fold-body {
+        padding-inline: 1rem;
+
+        @include media-breakpoint-up(md) {
+            padding-inline: 1.25rem;
+        }
+    }
+}
+
+// What is over: its rows run to the edges of the card, the first one after a line
+.mng-card-fold--list {
+    &.fold--card {
+        margin-bottom: 1rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        > .fold-line {
+            padding-inline: 1.25rem;
+        }
+    }
+
+    > .fold-body {
+        padding: 0;
+        border-top: 1px solid $mng-line;
+        color: inherit;
+    }
 }
 
 .mng-org-head {

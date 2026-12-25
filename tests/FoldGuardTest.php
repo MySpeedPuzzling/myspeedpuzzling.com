@@ -13,14 +13,14 @@ use Symfony\Component\Finder\Finder;
  */
 final class FoldGuardTest extends TestCase
 {
-    /** Pages of organisers, admins, competing, venue and stage: their folds are not decided yet (docs/TODO.md "Folds") */
+    /** Pages of leagues, the results desk, admins, competing, venue and stage: their folds come later (docs/TODO.md "Folds") */
     public const string OTHER_PAGES = '#^(
-        (admin|analytics_studio|compete|competition_toolkit|event_manage|event_wizard
+        (admin|analytics_studio|compete|event_wizard
         |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
-        |online_moderation|online_rounds|online_venue|organizer|participants_sheet|restructure
+        |online_moderation|online_rounds|online_venue
         |seating|unofficial_results)/
-        |events/_(manage_items|organized_group|organized_menu)\.html\.twig$
-        |(manage_competition_series|manage_page_sections|manage_round_stopwatch|registrations_by_round)\.html\.twig$
+        |competition_toolkit/(_display_add_form|_stopwatch_reveal|display_control|display_editor|displays)\.html\.twig$
+        |manage_round_stopwatch\.html\.twig$
     )#x';
 
     private const string MENU = 'a menu or a panel behind its own button';
@@ -33,6 +33,9 @@ final class FoldGuardTest extends TestCase
         '_event_registration_card.html.twig' => [1, self::FORM],
         '_event_registration_rounds.html.twig' => [1, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
+        'competition_toolkit/_card_participant_links.html.twig' => [1, self::FORM],
+        'competition_toolkit/_tool.html.twig' => [1, self::ROW],
+        'competition_toolkit/divisions.html.twig' => [1, self::FORM],
         'competitor_page/page.html.twig' => [1, self::FORM],
         'data_import/_chooser.html.twig' => [1, self::FORM],
         'data_import/_flow_header.html.twig' => [1, self::MENU],
@@ -40,15 +43,21 @@ final class FoldGuardTest extends TestCase
         'data_import/add_list.html.twig' => [1, self::FORM],
         'data_import/layouts.html.twig' => [1, self::FORM],
         'data_import/sheet.html.twig' => [1, self::FORM],
+        'events/_manage_items.html.twig' => [1, self::FORM],
+        'events/_organized_menu.html.twig' => [1, self::MENU],
         'home_feed/cards/busy.html.twig' => [1, self::FEED],
         'home_feed/cards/more.html.twig' => [1, self::ROW],
         'home_feed/cards/puzzle_group.html.twig' => [1, self::FEED],
         'league/_phone_row.html.twig' => [1, self::ROW],
         'league/ranking/_table.html.twig' => [1, self::ROW],
         'listing_requests/ask_sheet_modal.html.twig' => [1, self::FORM],
+        'manage_page_sections.html.twig' => [1, self::FORM],
         'membership/_benefits.html.twig' => [1, self::ROW],
         'my_data/_columns.html.twig' => [1, self::MENU],
         'onboarding/finish_profile.html.twig' => [1, self::FORM],
+        'organizer/_delete.html.twig' => [1, self::FORM],
+        'organizer/_edit_summary.html.twig' => [1, self::FORM],
+        'organizer/_menu.html.twig' => [1, self::MENU],
         'pairs_and_teams/_guests.html.twig' => [2, self::FORM],
         'pairs_and_teams/_team_card.html.twig' => [1, self::FORM],
         'pairs_and_teams/guest_claims.html.twig' => [1, self::FORM],

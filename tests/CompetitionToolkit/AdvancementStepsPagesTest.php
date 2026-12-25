@@ -154,6 +154,20 @@ final class AdvancementStepsPagesTest extends WebTestCase
         self::assertSelectorExists('[data-toolkit-card="standings"] a[data-toolkit-advancement-steps-link][href="' . self::STEPS . '"]');
     }
 
+    public function testARefusedNumberPerCountryOpensItsFold(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', self::STEPS . '/new');
+        self::assertCount(1, $crawler->filter('[data-advancement-step-form] details.fold:not([open])'));
+
+        $form = $crawler->filter('[data-advancement-step-form] form')->form();
+        $form['advancement_step_form[bestOfEachCountry]'] = '9999';
+        $crawler = $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('9999', $crawler->filter('[data-advancement-step-form] details.fold[open] input[name="advancement_step_form[bestOfEachCountry]"]')->attr('value'));
+    }
+
     /**
      * A form rule's text is read from the validators domain: in messages alone the page shows its key
      */

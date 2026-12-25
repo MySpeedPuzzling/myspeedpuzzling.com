@@ -16,25 +16,6 @@
     }
 }
 
-@mixin rr-fold-mark {
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-
-    &::after {
-        content: '';
-        flex: none;
-        width: .5rem;
-        height: .5rem;
-        border: solid $gray-600;
-        border-width: 0 2px 2px 0;
-        transform: rotate(45deg) translate(-2px, -2px);
-        transition: transform .15s ease;
-    }
-}
-
 .rr-months {
     margin-bottom: 1rem;
 
@@ -43,12 +24,6 @@
         padding-right: 0;
         padding-left: 0;
     }
-}
-
-.rr-month-count {
-    margin-left: auto;
-    font-size: .875rem;
-    color: $text-soft;
 }
 
 .rr-month-ticked {
@@ -344,27 +319,11 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
-.rr-setting-month {
+.rr-setting-months {
     border-top: 1px solid $gray-300;
 
-    > summary {
-        display: flex;
-        align-items: center;
-        min-height: 2.75rem;
-        font-weight: 600;
-        cursor: pointer;
-        gap: .75rem;
-        padding-right: .25rem;
-
-        @include rr-fold-mark;
-
-        .rr-month-count {
-            font-weight: 400;
-        }
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
+    > .fold:last-child {
+        border-bottom: 0;
     }
 }
 

@@ -33,10 +33,9 @@
         </div>
 
         {% if past_editions is not empty %}
-            <details class="mng-card mng-card--list mng-fold-card"{{ past_editions|length <= 5 ? ' open' }} data-past-dates>
-                <summary>{{ 'series_manage.past'|trans({'%count%': past_editions|length}) }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'series_manage.past'|trans({'%count%': past_editions|length}), card: true, class: 'mng-card-fold--list', open: past_editions|length <= 5, attr: {'data-past-dates': ''}}} %}{% block body %}
                 {{ include('_series_editions_table.html.twig', {editions: past_editions, coming: false}) }}
-            </details>
+            {% endblock %}{% endembed %}
         {% endif %}
     {% endif %}
 

@@ -101,13 +101,18 @@
 
                 {#- The rare ones, folded with what is chosen in the line -#}
                 {% set country = form.bestOfEachCountry.vars.value %}
-                <details class="mng-more"{{ form.bestOfEachCountry.vars.errors|length > 0 or form.name.vars.errors|length > 0 ? ' open' }}>
-                    <summary>{{ 'advancement_step.form.more'|trans }} <span class="mng-more-now">{{ country is not empty ? 'advancement_step.summary.country'|trans({'%count%': country}) : 'advancement_step.form.no_country'|trans }}{{ form.name.vars.value is not empty ? ' · ' ~ form.name.vars.value }}</span></summary>
-                    <div class="mng-form-card mt-2">
+                {% embed '_fold.html.twig' with {fold: {
+                    title: 'advancement_step.form.more'|trans,
+                    note: (country is not empty ? 'advancement_step.summary.country'|trans({'%count%': country}) : 'advancement_step.form.no_country'|trans) ~ (form.name.vars.value is not empty ? ' · ' ~ form.name.vars.value),
+                    wide: true,
+                    class: 'fold--ends-card',
+                    open: form.bestOfEachCountry.vars.errors|length > 0 or form.name.vars.errors|length > 0,
+                }} %}{% block body %}
+                    <div class="mng-form-card">
                         {{ form_row(form.bestOfEachCountry, {row_attr: {class: 'mb-3'}, attr: {class: 'mng-short-number'}}) }}
                         {{ form_row(form.name, {row_attr: {class: 'mng-field-narrow mb-0'}}) }}
                     </div>
-                </details>
+                {% endblock %}{% endembed %}
             </section>
 
             {{ include('organizer/_save_bar.html.twig', {label: 'advancement_step.form.save'|trans, attr: 'data-advancement-step-save', cancel: steps_url}, with_context: false) }}

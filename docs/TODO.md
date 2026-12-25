@@ -55,7 +55,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
 
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
-- [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
+- [ ] The pages of leagues, the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
@@ -2868,6 +2868,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 - [ ] `.xls` / `.ods` uploads; localized header aliases ("Jméno", "Nom", …); a header row chosen by hand; remembering
       the mapping per event.
+- [ ] While the file storage does not answer, an uploaded spreadsheet is told "The photo could not be uploaded right now"
+      (`UploadFailureFlashSubscriber`) - the import goes on from the local copy, so say nothing or name the file.
 - [ ] A team renamed in the file (all its members under a new name) is planned as move + delete, not as a rename.
 - [ ] Clearing field values (country, external id) from empty cells in full sync - empty cells never clear today (D14).
 - [ ] A connected player the file wants to change for a participant who has one is refused with a row message (never

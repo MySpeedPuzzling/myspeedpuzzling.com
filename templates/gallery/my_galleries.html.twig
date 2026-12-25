@@ -28,7 +28,9 @@
                     <div>
                         <h2 class="part-title mb-1 text-body">{{ 'gallery.my.wall_title'|trans }}</h2>
                         <p class="fs-sm text-muted mb-2">{{ 'gallery.my.wall_text'|trans }}</p>
-                        {% if wall is not null and wall.linkPaused() %}
+                        {% if wall is not null and wall.hiddenByModerators %}
+                            {{ include('_label.html.twig', {kind: 'private', label: 'gallery.my.hidden_badge'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
+                        {% elseif wall is not null and wall.linkPaused() %}
                             {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
                         {% elseif wall is not null and wall.linkWorks() %}
                             {{ include('_label.html.twig', {icon: 'bi-link-45deg', label: 'photo_wall.shared_state'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}

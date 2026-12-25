@@ -145,15 +145,9 @@
 
     // Two tiles on a 320 px phone: four buttons fit, the last one (remove) was cut off
     @media (max-width: 374.98px) {
-        gap: 0;
-
         .btn {
-            width: 1.875rem;
-            height: 1.875rem;
-
-            &::before {
-                width: 100%;
-            }
+            width: 1.75rem;
+            height: 1.75rem;
         }
     }
 }

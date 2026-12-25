@@ -1,0 +1,26 @@
+{#
+    Moderators hid the owner's gallery or photo wall (docs/features/galleries.md "Hidden by moderators"): nobody else opens
+    it (GalleryAccess), so its page has no way to share it, only this notice. Whoever had shared it can still stop: then
+    it stays theirs also when moderators show it again.
+
+    Variables: text, page_url (its owner page, absolute: "Write to us" tells us which one - never an address with a token),
+    testid, button (null|{url, label}), stop (null|{action, token, fields?: {name: value}, testid})
+#}
+{% embed '_notice.html.twig' with {
+    kind: 'problem',
+    text: text,
+    button: button|default(null),
+    link: {url: path('feedback', {url: page_url}), label: 'event_manage.write_to_us'|trans, attributes: {rel: 'nofollow', 'data-turbo-frame': 'modal-frame', 'data-testid': 'gallery-hidden-write'}},
+    stop: stop|default(null),
+    testid: testid,
+} only %}
+    {% block actions %}
+        {%- if stop -%}
+            <form method="post" action="{{ stop.action }}" data-turbo-confirm="{{ 'photo_wall.hidden_stop_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'photo_wall.stop'|trans }}">
+                <input type="hidden" name="_token" value="{{ stop.token }}">
+                {% for name, value in stop.fields|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                <button type="submit" class="btn btn-outline-secondary" data-testid="{{ stop.testid }}">{{ 'photo_wall.stop'|trans }}</button>
+            </form>
+        {%- endif -%}
+    {% endblock %}
+{% endembed %}

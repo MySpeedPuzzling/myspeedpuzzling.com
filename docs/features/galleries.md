@@ -200,7 +200,7 @@ It is keyed by the result, like gallery items (2.3). Hiding never touches the re
 | `chosen` | everything | the gallery **if** not blocked either way **and** (owner public **or** viewer on `private_profile_viewer`) | 404 | 404 (the same page, with "If someone shared it with you, sign in") |
 | `link` | everything | the gallery unless blocked | the gallery unless blocked | the gallery |
 | `profile` | everything | as "other signed-in" | the gallery if the owner's profile is unmasked for them (public, or on the allow list) and not blocked | the gallery if the owner is public |
-| any, `hidden_by_moderators_at` set | everything + a banner "Hidden by moderators" | 404 | 404 | 404 |
+| any, `hidden_by_moderators_at` set | everything + a banner "Hidden by moderators", no sharing but "Stop sharing" | 404 | 404 | 404 |
 
 Further rules:
 - **Reached by id** (`GalleryResolvedBy::Id`: the owner routes, a report): a `link` gallery is visible to its owner and admins only. `chosen` and `profile` follow the matrix. A report of a `link` gallery carries `GalleryReportProof` instead (4.3), so knowing the uuid never opens it and a reset closes it too.
@@ -214,7 +214,7 @@ Further rules:
   - `HiddenPlayers::sqlExclude('pst.player_id')` and `sqlExcludeTeam('pst.team')`;
   - albums only: `ResultPhotosVisibility::sqlEditableBy('pst', ':ownerId')` (D3 re-checked when read).
 
-  **Two owner views, never mixed.** On the token page the owner sees exactly what a guest with the link sees (`sqlShownInOwnersGalleryToEveryone()`), plus the owner bar (5.4). Only the management page `my_gallery` shows every item. There, an item whose photos are not shown to others is greyed, with a badge: "Only you see this" (tracker, switch off), "The player who added this result decides" (pair/team result tracked by someone else), "Needs verification", "Hidden until the puzzle is revealed" or "No longer your result" (the owner was edited out of the group; Remove).
+  **Two owner views, never mixed.** On the token page the owner sees exactly what a guest with the link sees (`sqlShownInOwnersGalleryToEveryone()`), plus the owner bar (5.4). Only the management page `my_gallery` shows every item. There, an item whose photos are not shown to others is greyed, with a badge: "Only you" (tracker, switch off), "The player who added this result decides" (pair/team result tracked by someone else), "Needs verification", "Hidden until the puzzle is revealed" or "No longer your result" (the owner was edited out of the group; Remove).
 - **Secret or unboxed puzzles.** The puzzle-level `hide_until` / `hide_image_until` in the future hides the item for others; `sqlShownToOthers()` already checks them. Those dates cover only round puzzles with `hidesEverywhere` (a puzzle that was not public when the round made it secret). A catalogue puzzle that is secret or unboxed in a round is hidden **on that event's pages only** (`CompetitionRoundPuzzle`, `SecretPuzzleHides`), so the event's own Photos page applies `RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin()` (3.3). Albums and the wall follow the existing photo grids (puzzle-level dates only), as `player_photos` does today.
 - **Imported results** (`created_via = event_import`) have no photos and cannot be added.
 - **The share card** follows the guest column for access: only `link` galleries, or `profile` galleries of a public owner; any other gallery gets the 404 for the card. Which photos it shows is **independent of the viewer** (`sqlShownInOwnersGalleryToEveryone()`), for the owner and an allow-listed viewer too, so a cached card never carries an owner-only or allow-list-only photo.
@@ -1881,7 +1881,7 @@ every new route answers 404 before anything is read and the touched pages are by
   your profile (+ "only the people on your list" for a private owner) + Open my profile + Stop sharing / Only me) and
   "Change who sees it:" with the other ways (the link through the private warning dialog when needed). The gallery
   page's owner bar: the link / "Only the people you chose see this page." / "Everybody who sees your profile sees this
-  page." / off, the readiness, and "Moderators hid this gallery. Only you see it."
+  page." / off, the readiness, and "Moderators hid this gallery. Only you can see it for now."
   (2026-12-24: a quiet line under the title with Manage, `gallery/_owner_line.html.twig`; hidden and Paused are the page's
   one notice instead); Share for everybody exactly
   where anybody with the link may open it (`GalleryAccess::isOpenToGuests()`: a working link, a public owner's profile
@@ -1979,8 +1979,12 @@ Screenshots in the PR.
   the token page is no Turbo document, where Turbo's confirm never asks.
 - `block_by_content` answers home (the gallery is a 404 for the blocker afterwards and a token page's `Referer` is the
   origin only). E3 adds `event_photo`.
-- G1's loose end decided: sharing a moderator-hidden photo wall changes nothing and says so ("Moderators hid your photo
-  link. Only you see it." - flash and a banner on `photo_wall`).
+- G1's loose end decided: sharing a moderator-hidden photo wall changes nothing and says so ("Moderators hid the page
+  with your photos. Only you can see it for now." - flash and a banner on `photo_wall`; its photos stay where else they
+  show, so never "your photos are hidden").
+- **Hidden by moderators, for the owner** (2026-12-25, `gallery/_hidden_notice.html.twig`): `my_gallery` and `photo_wall`
+  show only that notice with "Write to us", no sharing card, no way to share, no "shown to others". One thing stays: whoever
+  had shared it (any visibility but `only_me`) gets "Stop sharing", and it stays theirs also when moderators show it again.
 - The 404 page's "If someone shared it with you, sign in" returns to `my_galleries` ("Shared with you") - never to the
   token page (§5.4's "then return" in the apps lands there too).
 - On the web the token page is not a Turbo document (G1), so "Report gallery" (a `modal-frame` link) opens the report as

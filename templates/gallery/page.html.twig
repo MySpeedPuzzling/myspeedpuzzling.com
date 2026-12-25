@@ -102,7 +102,7 @@
 
         {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'gallery', parameters: {token: gallery.shareToken}}, with_context = false) }}
 
-        <p class="text-muted fs-sm mt-4 mb-0">{{ (gallery.visibility.value == 'link' ? 'gallery.page.footer' : 'gallery.page.footer_shared')|trans }}</p>
+        <p class="text-muted fs-sm mt-4 mb-0">{{ (gallery.visibility.value == 'link' and not gallery.hiddenByModerators ? 'gallery.page.footer' : 'gallery.page.footer_shared')|trans }}</p>
 
         {% if report_proof is not null %}
             {# Report gallery / Block this player (§4.3, §7): the id + the proof, never the token; a guest signs in first and

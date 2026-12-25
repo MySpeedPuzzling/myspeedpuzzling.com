@@ -328,7 +328,14 @@ final class GallerySharingFlowTest extends WebTestCase
         $page = $this->page($browser, '/en/gallery/' . $token);
         self::assertSame(['gallery-hidden-banner'], $page->filter('.notice')->extract(['data-testid']));
         self::assertCount(0, $page->filter('[data-testid="gallery-owner-bar"]'), 'The notice says that only the owner sees it, and has Manage');
-        self::assertSame(['my-gallery-hidden'], $this->page($browser, '/en/my-galleries/' . $album)->filter('.notice')->extract(['data-testid']));
+        $manage = $this->page($browser, '/en/my-galleries/' . $album);
+        self::assertSame(['my-gallery-hidden'], $manage->filter('.notice')->extract(['data-testid']));
+        // Nothing to share while it is hidden, but whoever had shared it can stop
+        self::assertCount(0, $manage->filter('[data-testid="my-gallery-sharing"]'));
+        self::assertCount(1, $manage->filter('[data-testid="my-gallery-stop"]'));
+        self::assertStringContainsString('feedback', (string) $manage->filter('[data-testid="gallery-hidden-write"]')->attr('href'));
+        self::assertStringNotContainsString($token, $manage->html());
+        self::assertStringNotContainsString($token, (string) $page->filter('[data-testid="gallery-hidden-write"]')->attr('href'), 'The report of a problem never carries the link');
 
         // Shown again by the admin
         TestingLogin::asPlayer($browser, self::ADMIN);
@@ -336,6 +343,17 @@ final class GallerySharingFlowTest extends WebTestCase
         $this->as($browser, null);
         $browser->request('GET', '/en/gallery/' . $token);
         self::assertResponseIsSuccessful();
+
+        // Hidden once more, and the owner stops sharing: it stays theirs also when moderators show it again
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $album]);
+        TestingLogin::asPlayer($browser, self::JOHN);
+        $browser->submit($this->page($browser, '/en/my-galleries/' . $album)->filter('[data-testid="my-gallery-stop"]')->form());
+        self::assertResponseRedirects();
+        self::assertCount(0, $this->page($browser, '/en/my-galleries/' . $album)->filter('[data-testid="my-gallery-stop"], [data-testid="my-gallery-share"]'));
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = NULL WHERE id = :id', ['id' => $album]);
+        $this->as($browser, null);
+        $browser->request('GET', '/en/gallery/' . $token);
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**

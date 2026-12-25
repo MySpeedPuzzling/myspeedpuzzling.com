@@ -59,7 +59,7 @@
                             {% if in_gallery %}
                                 {{ include('_label.html.twig', {kind: 'done', label: 'gallery.pick.in_gallery'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% elseif not result.shownToOthers %}
-                                {{ include('_label.html.twig', {kind: 'private', label: 'gallery.item.only_you_short'|trans, class: 'gallery-select-mark'}, with_context = false) }}
+                                {{ include('_label.html.twig', {kind: 'private', label: 'gallery.item.only_you'|trans, class: 'gallery-select-mark'}, with_context = false) }}
                             {% endif %}
                         </span>
                         <span class="gallery-select-caption">

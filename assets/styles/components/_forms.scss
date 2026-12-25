@@ -349,9 +349,9 @@ input[type="search"]::-webkit-search-results-decoration {
   font-size: .6875rem;
   line-height: 1.1;
 
-  // One size and one fixed box for both glyph sets, so "Take photo" (bi-camera) and "Add photo" (ci-add) line up -
-  // `.bi` alone would take the tile's 1.5rem above, and Bootstrap Icons' `vertical-align: -.125em` on the glyph
-  // makes its line taller (the label sat ~1.5px lower)
+  // One size and one fixed box for a glyph and an icon of our own, so "Take photo" (bi-camera) and "Add photo" (plus)
+  // line up - `.bi` alone would take the tile's 1.5rem above, and Bootstrap Icons' `vertical-align: -.125em` on the
+  // glyph makes its line taller (the label sat ~1.5px lower)
   i,
   .bi {
     display: block;

@@ -124,7 +124,7 @@ final class OwnIcons
         'skillgap' => '<path class="own-icon__tone" d="M2.75 12c7.5 0 9.5-6.75 18.5-6.75v13.5c-9 0-11-6.75-18.5-6.75z" stroke="none"/><path d="M2.75 12c7.5 0 9.5-6.75 18.5-6.75M2.75 12c7.5 0 9.5 6.75 18.5 6.75"/><path class="own-icon__in" d="M18.25 9v6M16.5 10.5l1.75-1.75L20 10.5M16.5 13.5l1.75 1.75L20 13.5"/>',
         'predictable' => '<path class="own-icon__tone" d="M3 18.5c4.5 0 5.5-13 9-13s4.5 13 9 13z"/><path class="own-icon__in" d="M12 9.5v9"/>',
         'boxhelp' => '<path class="own-icon__tone" d="M4.5 9v9.5a2.25 2.25 0 0 0 2.25 2.25h10.5a2.25 2.25 0 0 0 2.25-2.25V9"/><rect class="own-icon__tone" x="2.75" y="4" width="18.5" height="5" rx="1.5"/><path class="own-icon__in" d="M4.5 18.25l4.25-4.5 3 3L13.5 15l6 3.25"/><circle class="own-icon__in" cx="15.5" cy="12.1" r=".9"/>',
-        'unsolved' => '<circle class="own-icon__tone" cx="12" cy="12" r="9.25" stroke="none"/><circle cx="12" cy="12" r="9.25" stroke-dasharray="3.229 3.229"/>',
+        'unsolved' => '<circle cx="12" cy="12" r="9.25" stroke-dasharray="3.229 3.229"/>',
         'noedit' => '<path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z" stroke="none"/><path d="M10 10l5.75-5.75a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L14 14M12 16l-3.5 3.5-5 1 1-5L8 12M4.5 4.5l15 15"/>',
         'signin' => '<path class="own-icon__tone" d="M9 7.75V5a2 2 0 0 1 2-2h7.75a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-2.75z" stroke="none"/><path d="M9 7.75V5a2 2 0 0 1 2-2h7.75a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-2.75M2.75 12H9"/><path class="own-icon__in" d="M9 12h6.75M12 8.25L15.75 12 12 15.75"/>',
         'plus' => '<path d="M12 4.75v14.5M4.75 12h14.5"/>',

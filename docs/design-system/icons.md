@@ -184,7 +184,7 @@ an icon that has one.
 | `plus` | add: always the plain plus, the button around it is the circle |
 | `private` | a private player, in place of a photo, from 32 px |
 | `privatesmall` | the same in a face under 32 px and beside their name: fewer, stronger lines |
-| `unsolved` | not solved yet |
+| `unsolved` | not solved yet: a ring that is never filled, `on` is only its colour |
 | `noedit` | cannot be edited here |
 | `signin` | sign in - the sign-in settings are `security` |
 | `out` | sign out: the mirror of `signin` |

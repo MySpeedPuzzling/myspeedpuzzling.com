@@ -151,6 +151,7 @@ final class LadderRowsController extends AbstractController
             'window' => $window,
             'reveal_url' => $this->generateUrl('ladder_rows', ['type' => $type, 'piecesCount' => $piecesCount]),
             'reveal_params' => LadderTable::revealParamsOf($window, $country, $filter->filterParams(withCountry: false)),
+            'kept_rows' => LadderTable::keptRowsOf($type, $piecesCount, $window, $country, $filter->filterParams(withCountry: false)),
             'focus_id' => $rowIds[0] ?? null,
         ]);
         $response->headers->set('Content-Type', TurboBundle::STREAM_MEDIA_TYPE);

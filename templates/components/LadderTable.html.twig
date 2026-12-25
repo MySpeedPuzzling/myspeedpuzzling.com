@@ -106,7 +106,7 @@
     {% endif %}
 
     {% if full_board %}
-        {{ include('leaderboards/_times_board_show_more.html.twig', {rows_below: this.rowsBelowCount, count: this.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params}) }}
+        {{ include('leaderboards/_times_board_show_more.html.twig', {rows_below: this.rowsBelowCount, count: this.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params, kept_rows: this.keptRows}) }}
         {# Filled by the answer to a tap on the gap row or "Show more": focus the first new row, announce the rows #}
         <div id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ANNOUNCER_ID') }}"></div>
     {% endif %}

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
 use SpeedPuzzling\Web\Value\KeptRows;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -63,6 +64,62 @@ final class KeptRowsTest extends WebTestCase
             self::assertSame($this->rows($opened, $rows), $this->rows($back, $rows), $name);
             self::assertSame($kept, $back->attr('data-kept-rows'), $name . ': Back a second time');
         }
+    }
+
+    /**
+     * The boards that fetch their further rows from an address: Times (streams), Level, the holders of an achievement (frames)
+     */
+    public function testTheBoardsWithAnAddressForMoreRowsHoldThemToo(): void
+    {
+        $this->seedLists();
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
+
+        // Times: the last answer has the rows of that tap only, so the whole board as the browser holds it
+        $board = $this->client->request('GET', '/en/ladder/solo/1000-pieces');
+        self::assertCount(0, $board->filter('[data-kept-rows]'));
+        $onScreen = new TimesBoardOnScreen($this->listOf('LadderTable', $board));
+        $onScreen->tap($this->client, 'down');
+        $onScreen->tap($this->client, 'up');
+        $kept = $this->keptIn((string) $this->client->getResponse()->getContent());
+        $back = $this->back('/en/ladder/solo/1000-pieces', $kept);
+        $backOnScreen = new TimesBoardOnScreen($this->listOf('LadderTable', $back));
+        self::assertGreaterThan(125, count($onScreen->ranks()));
+        self::assertSame($onScreen->ranks(), $backOnScreen->ranks());
+        self::assertSame($this->rows($onScreen->table(), 'tr'), $this->rows($backOnScreen->table(), 'tr'));
+        self::assertSame([$kept], $back->filter('[data-kept-rows]')->extract(['data-kept-rows']));
+        self::assertCount(0, $this->back('/en/ladder/solo/500-pieces', $kept)->filter('[data-kept-rows]'), 'Another board');
+
+        $framed = [
+            ['/en/ladder/level', '#progress-board', '.lb-gap-row form, .lb-show-more form', 'tbody tr, .lb-show-more', 2, '/en/ladder/level?country=cz'],
+            ['/en/achievements/zen_puzzler', '#holders-tier-1', '.show-more-button', '.holder-row, .show-more', 1, '/en/achievements/zen_puzzler?country=cz'],
+        ];
+
+        foreach ($framed as [$url, $frame, $tapped, $rows, $taps, $another]) {
+            $first = $this->client->request('GET', $url)->filter($frame);
+            self::assertCount(0, $first->filter('[data-kept-rows]'));
+            $opened = $first;
+
+            for ($tap = 0; $tap < $taps; $tap++) {
+                $button = $opened->filter($tapped)->first();
+                $address = $button->attr('href') ?? $button->attr('action') . '?' . http_build_query(array_combine($button->filter('input')->extract(['name']), $button->filter('input')->extract(['value'])));
+                $opened = $this->client->request('GET', $address, server: ['HTTP_TURBO_FRAME' => ltrim($frame, '#')])->filter($frame);
+            }
+
+            $kept = (string) $opened->filter('[data-kept-rows]')->attr('data-kept-rows');
+            $back = $this->back($url, $kept);
+            self::assertGreaterThan(count($this->rows($first, $rows)) + 90, count($this->rows($opened, $rows)), $url);
+            self::assertSame($this->rows($opened, $rows), $this->rows($back->filter($frame), $rows), $url);
+            self::assertSame([$kept], $back->filter('[data-kept-rows]')->extract(['data-kept-rows']), $url);
+            self::assertCount(0, $back->filter('[data-controller="leaderboard-window"]'), $url . ': nothing new to announce');
+            self::assertCount(0, $this->back($another, $kept)->filter('[data-kept-rows]'), $another);
+        }
+    }
+
+    private function keptIn(string $answer): string
+    {
+        self::assertSame(1, preg_match('/ data-kept-rows="([^"]+)"/', $answer, $found));
+
+        return html_entity_decode($found[1]);
     }
 
     /**
@@ -136,7 +193,7 @@ final class KeptRowsTest extends WebTestCase
      */
     private function seedLists(): void
     {
-        $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250);
+        $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250, firstSeconds: 100);
         $database = self::getContainer()->get(Connection::class);
         $now = TestClock::SQL_NOW;
 
@@ -147,6 +204,14 @@ final class KeptRowsTest extends WebTestCase
              ON CONFLICT (player_id, pieces_count) DO UPDATE SET elo_rating = EXCLUDED.elo_rating",
             ['players' => '{' . implode(',', [...$solvers, PlayerFixture::PLAYER_REGULAR]) . '}'],
         );
+        $players = ['players' => '{' . implode(',', $solvers) . '}'];
+        $database->executeStatement(
+            "UPDATE player SET country = CASE WHEN n % 100 = 0 THEN 'cz' END, xp_total = 90000 - n
+             FROM unnest(CAST(:players AS TEXT[])) WITH ORDINALITY AS seeded (seeded_id, n) WHERE player.id = CAST(seeded_id AS UUID)",
+            $players,
+        );
+        $database->executeStatement("INSERT INTO membership (id, player_id, created_at, granted_until) SELECT gen_random_uuid(), CAST(id AS UUID), {$now}, {$now} + INTERVAL '30 days' FROM unnest(CAST(:players AS TEXT[])) AS id", $players);
+        $database->executeStatement("INSERT INTO badge (id, player_id, type, earned_at, tier, revealed_at) SELECT gen_random_uuid(), CAST(id AS UUID), 'zen_puzzler', {$now} - n * INTERVAL '1 hour', 1, {$now} FROM unnest(CAST(:players AS TEXT[])) WITH ORDINALITY AS seeded (id, n)", $players);
         $database->executeStatement(
             "WITH puzzles AS (
                 INSERT INTO puzzle (id, pieces_count, name, approved, is_available, manufacturer_id)

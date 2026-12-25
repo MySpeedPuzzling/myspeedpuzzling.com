@@ -35,6 +35,18 @@ final readonly class KeptRows
     }
 
     /**
+     * A leaderboard's window as it stands, null while nothing was opened
+     */
+    public static function ofBoard(string $list, LeaderboardWindow $window): null|self
+    {
+        $opened = $window->limit() > LeaderboardWindow::BOARD_TOP_ROWS
+            || $window->aboveOwnRow() > LeaderboardWindow::NEIGHBOURS
+            || $window->belowOwnRow() > LeaderboardWindow::NEIGHBOURS;
+
+        return $opened ? new self($list, $window->limit(), $window->aboveOwnRow(), $window->belowOwnRow()) : null;
+    }
+
+    /**
      * For the attribute `data-kept-rows` of the list that is $name
      */
     public function attribute(string $name): string

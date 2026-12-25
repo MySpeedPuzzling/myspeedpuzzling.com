@@ -10,10 +10,12 @@ use SpeedPuzzling\Web\Query\GetFastestPlayers;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LeaderboardSlice;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use SpeedPuzzling\Web\Value\RecordsFilter;
@@ -106,6 +108,7 @@ final class LadderTable
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
     }
 
@@ -120,6 +123,44 @@ final class LadderTable
         if ($this->fullBoard) {
             $this->getSlice();
         }
+    }
+
+    // Back: as far as the board was opened (assets/kept_rows.js), before loadFullBoard()
+    #[PostMount(priority: 10)]
+    public function openAsItWasLeft(): void
+    {
+        $kept = $this->fullBoard ? $this->requestedKeptRows->of('times-board') : null;
+
+        if ($kept !== null && $kept->list === self::listKey($this->type, $this->piecesCount, $this->getCountry(), $this->filterParams)) {
+            $this->limit = max(LeaderboardWindow::BOARD_TOP_ROWS, $kept->rows);
+            $this->aboveOwnRow = max(LeaderboardWindow::NEIGHBOURS, $kept->above);
+            $this->belowOwnRow = max(LeaderboardWindow::NEIGHBOURS, $kept->below);
+        }
+    }
+
+    /**
+     * What Back asks for again, null while nothing was opened: in the box of "Show more", which every tap's answer brings anew
+     *
+     * @param array<string, string> $filterParams
+     */
+    public static function keptRowsOf(string $type, int $piecesCount, LeaderboardWindow $window, null|CountryCode $country, array $filterParams): null|string
+    {
+        return KeptRows::ofBoard(self::listKey($type, $piecesCount, $country, $filterParams), $window)?->attribute('times-board');
+    }
+
+    public function getKeptRows(): null|string
+    {
+        return self::keptRowsOf($this->type, $this->piecesCount, $this->getWindow(), $this->getCountry(), $this->filterParams);
+    }
+
+    /**
+     * @param array<string, string> $filterParams
+     */
+    private static function listKey(string $type, int $piecesCount, null|CountryCode $country, array $filterParams): string
+    {
+        ksort($filterParams);
+
+        return implode('|', [$type, $piecesCount, $country->name ?? '', http_build_query($filterParams)]);
     }
 
     // A Live request (a deferred table): the rows are loaded for the re-render

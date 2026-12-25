@@ -60,8 +60,10 @@ SQL . ActiveMembership::SQL;
      * filtered country).
      *
      * One tier can be expanded (the "Show more" / "Show all" of its section, Jan 2026-10-11): it lists up to
-     * $expandedLimit holders instead of LISTED_PER_TIER - still the same one statement.
+     * $expandedLimit holders instead of LISTED_PER_TIER - still the same one statement. Back asks for the tiers as they
+     * were expanded, several at once ($shownPerTier).
      *
+     * @param array<int, int> $shownPerTier tier => holders listed
      * @param HeldAtLaunch $heldAtLaunch LaunchStampWindow::current() - the tiers still stamped by the launch backfill
      * @return list<AchievementTierHolders>
      */
@@ -71,8 +73,16 @@ SQL . ActiveMembership::SQL;
         HeldAtLaunch $heldAtLaunch,
         null|BadgeTier $expandedTier = null,
         int $expandedLimit = self::LISTED_PER_TIER,
+        array $shownPerTier = [],
     ): array {
-        $tiers = implode(', ', array_map(static fn (BadgeTier $tier): string => '(' . $tier->value . ')', BadgeTier::cases()));
+        if ($expandedTier !== null) {
+            $shownPerTier[$expandedTier->value] = $expandedLimit;
+        }
+
+        $tiers = implode(', ', array_map(
+            static fn (BadgeTier $tier): string => sprintf('(%d, %d)', $tier->value, max(self::LISTED_PER_TIER, $shownPerTier[$tier->value] ?? 0)),
+            BadgeTier::cases(),
+        ));
 
         // Per tier one newest-first walk of the (type, tier, earned_at, id) index that stops at the section's limit,
         // instead of numbering every holder of the type twice with window functions. "Listed under the highest tier"
@@ -95,7 +105,7 @@ SELECT
     listed.code,
     listed.country,
     listed.avatar
-FROM (VALUES {$tiers}) AS tiers(tier)
+FROM (VALUES {$tiers}) AS tiers(tier, shown)
 CROSS JOIN LATERAL (
     SELECT
         b.id,
@@ -118,7 +128,7 @@ CROSS JOIN LATERAL (
       AND (CAST(:country AS TEXT) IS NULL OR p.country = :country)
       AND {$this->listedEligibility()}
     ORDER BY b.earned_at DESC, b.id DESC
-    LIMIT CASE WHEN tiers.tier = CAST(:expandedTier AS INT) THEN CAST(:expandedLimit AS INT) ELSE CAST(:limit AS INT) END
+    LIMIT tiers.shown
 ) listed
 LEFT JOIN first_holder ON first_holder.tier = listed.tier
 ORDER BY listed.tier DESC, listed.earned_at DESC, listed.id DESC
@@ -128,9 +138,6 @@ SQL;
         $listedRows = $this->database->executeQuery($listedSql, [
             'type' => $type->value,
             'country' => $country,
-            'limit' => self::LISTED_PER_TIER,
-            'expandedTier' => $expandedTier->value ?? 0,
-            'expandedLimit' => max(self::LISTED_PER_TIER, $expandedLimit),
             'now' => $this->now(),
         ])->fetchAllAssociative();
 

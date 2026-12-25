@@ -37,7 +37,7 @@
 </template></turbo-stream>
 {%- endif %}
 <turbo-stream action="replace" target="{{ constant(component ~ 'SHOW_MORE_ID') }}"><template>
-    {{- include('leaderboards/_times_board_show_more.html.twig', {rows_below: window.rowsBelow, count: window.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params}) -}}
+    {{- include('leaderboards/_times_board_show_more.html.twig', {rows_below: window.rowsBelow, count: window.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params, kept_rows: kept_rows}) -}}
 </template></turbo-stream>
 {%- if focus_id is not null %}
 <turbo-stream action="update" target="{{ constant(component ~ 'ANNOUNCER_ID') }}"><template>

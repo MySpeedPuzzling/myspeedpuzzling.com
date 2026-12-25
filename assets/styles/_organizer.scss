@@ -3934,6 +3934,11 @@ html:has(.has-bar) {
     border-color: $mng-warn;
 }
 
+// The import window's list of columns: in a window the description stands under the name (_small-table.scss `-folds`)
+.participants-import-columns {
+    container: small-table / inline-size;
+}
+
 // ---- A round's puzzles (manage_round_puzzles.html.twig) -----------------------------------------------------------
 
 .mng-legend {

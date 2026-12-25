@@ -31,11 +31,11 @@
                 <div class="mng-step-part"><fieldset class="field">
                     {% set words %}<span class="mng-step-no" aria-hidden="true">1</span>{{ form.sourceRoundIds.vars.label|trans }}{% endset %}
                     {{ include('form/_label.html.twig', {words: words, tag: 'legend', mark: form.sourceRoundIds.vars.field_mark}, with_context: false) }}
-                    {{ form_errors(form.sourceRoundIds) }}
                     <div class="mng-ticks mng-step-sources">
                         {% for choice in form.sourceRoundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label }}</span></label>{% do choice.setRendered %}{% endfor %}
                     </div>
                     {% do form.sourceRoundIds.setRendered %}
+                    {{ form_errors(form.sourceRoundIds) }}
                 </fieldset></div>
 
                 {#- How many -#}
@@ -61,18 +61,17 @@
                 <div class="mng-step-part"><fieldset class="field">
                     {% set words %}<span class="mng-step-no" aria-hidden="true">3</span>{{ form.targetRoundIds.vars.label|trans }}{% endset %}
                     {{ include('form/_label.html.twig', {words: words, tag: 'legend', mark: form.targetRoundIds.vars.field_mark}, with_context: false) }}
-                    {{ form_errors(form.targetRoundIds) }}
                     <div class="mng-ticks">
                         {% for choice in form.targetRoundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label }}</span></label>{% do choice.setRendered %}{% endfor %}
                     </div>
                     {% do form.targetRoundIds.setRendered %}
+                    {{ form_errors(form.targetRoundIds) }}
                     {{ include('form/_help.html.twig', {words: 'advancement_step.form.rounds_help'|trans}, with_context: false) }}
                 </fieldset></div>
 
                 {#- Spread over the places to go: matters with more than one -#}
                 <div class="mng-step-part"><fieldset class="field">
                     {{ include('form/_label.html.twig', {words: form.distribution.vars.label|trans, tag: 'legend'}, with_context: false) }}
-                    {{ form_errors(form.distribution) }}
                     <div class="mng-options">
                         {% for choice in form.distribution %}
                             {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('results_desk.advance.distribution.' ~ choice.vars.value ~ '_help')|trans} %}
@@ -99,6 +98,7 @@
                         {% endfor %}
                     </div>
                     {% do form.distribution.setRendered %}
+                    {{ form_errors(form.distribution) }}
                 </fieldset></div>
 
                 {#- The rare ones, folded with what is chosen in the line -#}

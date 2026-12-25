@@ -29,7 +29,7 @@ readonly final class PuzzleChoicesBuilder
      * differently for the same puzzles - a browser holding an older answer would otherwise get a 304 for it until
      * the next deploy changes the release in the ETag (on dev and in tests nothing else would).
      */
-    public const int FORMAT_VERSION = 2;
+    public const int FORMAT_VERSION = 3;
 
     /**
      * Tom Select's `searchField` for these options, weighted. Its scoring (@orchidjs/sifter) adds up, per field,
@@ -118,14 +118,15 @@ readonly final class PuzzleChoicesBuilder
             $brandCodes = implode(', ', BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->display());
             $identificationNumber = self::escape($brandCodes);
             $ean = $eans !== ''
-                ? '<small class="text-muted ms-2">EAN: ' . self::escape($eans) . '</small>'
+                ? '<wbr><small class="text-muted ms-2">EAN: ' . self::escape($eans) . '</small>'
                 : '';
 
             // A search across brands says whose puzzle it is
             $brand = $withBrand && $puzzle instanceof PuzzleOverview
-                ? '<span class="fw-semibold me-2" data-puzzle-option-brand>' . self::escape($puzzle->manufacturerName) . '</span>'
+                ? '<span class="fw-semibold me-2" data-puzzle-option-brand>' . self::escape($puzzle->manufacturerName) . '</span><wbr>'
                 : '';
 
+            // Brand, pieces and EAN stand without a space between them: <wbr> lets a narrow field break there, not in a word
             // "no-highlight" keeps Tom Select from marking a typed "pieces" in the label
             $text = <<<HTML
 <div class="py-1 d-flex low-line-height">

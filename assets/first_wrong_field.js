@@ -1,5 +1,5 @@
 const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-step-problem]';
-const PLACE = '.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q';
+const PLACE = '.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q, .rr-setting';
 
 /**
  * A refused form came back: its first wrong field is scrolled to and takes the focus, a fold it stands in opens. Gives back

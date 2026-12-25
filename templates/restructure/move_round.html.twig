@@ -30,10 +30,7 @@
                     {{ form_row(form.competitionId) }}
                 </div>
                 {{ include('restructure/_facts.html.twig', {facts: ['restructure.move_round.fact_moves', 'restructure.move_round.fact_times', 'restructure.move_round.fact_refused']}, with_context: false) }}
-                <div class="mng-form-end">
-                    <button type="submit" class="btn btn-primary">{{ 'restructure.move_round.submit'|trans }}</button>
-                    <a href="{{ back_url }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'restructure.move_round.submit'|trans, cancel: {href: back_url, words: 'organizer.cancel'|trans}}, with_context: false) }}
             {{ form_end(form) }}
         {% endif %}
     </div>

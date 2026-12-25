@@ -15,6 +15,7 @@
 {% block wizard_main_class %} wz-main--form{% endblock %}
 
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {% if waits %}{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'event_wizard_backfill.link.waits'|trans, testid: 'event-wizard-link-waits'}, with_context = false) }}{% endif %}
 
     {{ form_start(form) }}
@@ -28,31 +29,33 @@
         <div class="mng-card mng-card--list">
             <ul class="wz-times" data-event-wizard-link-times>
                 {% for time in times %}
+                    {#- One linked here already is ticked for good and not sent -#}
+                    {%- set choice = time.isLinkedHere ? null : form.times[time.timeId] -%}
                     <li data-time-id="{{ time.timeId }}">
-                        <label{% if not time.isLinkedHere %} for="{{ form.times[time.timeId].vars.id }}"{% endif %}>
-                            {% if time.isLinkedHere %}
-                                <i class="bi bi-check-circle-fill wz-ok" aria-hidden="true"></i>
-                            {% else %}
-                                {#- Only the box - the row itself is its label -#}
-                                {%- set choice = form.times[time.timeId] -%}
-                                <input type="checkbox" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
-                            {% endif %}
-                            <span class="wz-time-what">
-                                <span class="mng-row-title d-block">{{ time.puzzleName }}</span>
+                        {% embed 'form/_choice.html.twig' with {
+                            id: choice.vars.id ?? 'linked-' ~ time.timeId,
+                            name: choice.vars.full_name ?? null,
+                            value: choice.vars.value ?? null,
+                            checked: choice.vars.checked ?? true,
+                            disabled: time.isLinkedHere,
+                            time: time,
+                            waiting_for: waiting[time.timeId] ?? null,
+                        } only %}
+                            {% block words %}<span class="wz-time-line"><span class="mng-row-title">{{ time.puzzleName }}</span>{% if time.seconds is not null %} <b class="wz-time">{{ time.seconds|puzzlingTime }}</b>{% endif %}</span>{% endblock %}
+                            {% block more %}
                                 <span class="mng-row-sub">
-                                    {{ time.brandName }}{{ time.brandName is not null ? ' · ' : '' }}{{ time.piecesCount }} · {{ time.solvedAt|events_date('yMMMd') }}
+                                    {{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}{{ time.brandName is not null ? ' · ' ~ time.brandName }} · {{ time.solvedAt|events_date('yMMMd') }}
                                     · {{ (time.puzzlingType.value == 'solo' ? 'competition.round.category.solo' : (time.puzzlingType.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans }}
                                 </span>
                                 {% if time.isLinkedHere %}
                                     <span class="mng-row-sub wz-ok">{{ 'event_wizard_backfill.link.linked_here'|trans }}</span>
-                                {% elseif waiting[time.timeId] is defined %}
-                                    <span class="mng-row-sub" data-waiting>{{ own_icon('wait', 'line', 'me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting[time.timeId]}) }}</span>
+                                {% elseif waiting_for is not null %}
+                                    <span class="mng-row-sub" data-waiting>{{ own_icon('wait', 'line', 'me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting_for}) }}</span>
                                 {% elseif time.currentEventName is not null %}
                                     <span class="mng-row-sub wz-warn-text" data-linked-elsewhere>{{ 'event_wizard_backfill.link.linked_elsewhere'|trans({'%event%': time.currentEventName}) }}</span>
                                 {% endif %}
-                            </span>
-                            {% if time.seconds is not null %}<b class="wz-time">{{ time.seconds|puzzlingTime }}</b>{% endif %}
-                        </label>
+                            {% endblock %}
+                        {% endembed %}
                     </li>
                 {% endfor %}
             </ul>

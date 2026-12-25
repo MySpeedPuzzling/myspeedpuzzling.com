@@ -135,7 +135,7 @@
             {%- set chosen_home = form.home is defined ? form.home.vars.value|default('') : '' -%}
             <section class="mng-card wz-q"{% if form.home is defined %} data-organizer-form-target="part" data-show-field="home" data-show-values="{{ (['new']|merge(series_homes|map(home => home.value)))|join(' ') }}"{{ chosen_home starts with 'organization:' ? ' hidden' }}{% endif %} data-league-wizard-logo>
                 <div class="wz-q-head">
-                    <h2 class="wz-q-title">{{ 'league_wizard.basics.logo_optional'|trans }}</h2>
+                    <h2 class="wz-q-title">{{ 'league_wizard.basics.logo'|trans }} <span class="field-optional">{{ 'forms.mark.optional'|trans }}</span></h2>
                     {% if form.home is defined %}
                         <p class="wz-q-help" data-organizer-form-target="part" data-show-field="home" data-show-values="new"{{ chosen_home != 'new' ? ' hidden' }}>{{ 'league_wizard.basics.logo_help'|trans }}</p>
                         {% for home in series_homes %}

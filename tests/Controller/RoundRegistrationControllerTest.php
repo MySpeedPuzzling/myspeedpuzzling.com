@@ -131,6 +131,10 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('POST', $settings, $values);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[name="round_places[' . self::ROUND . ']"].is-invalid');
+        // Said once, at the round: the switch above is not what is wrong
+        self::assertSelectorNotExists('[name="competition_registration_form[registrationByRound]"].is-invalid');
+        self::assertSelectorTextContains('#round-places-error', 'Enter a number from 1 to');
+        self::assertStringNotContainsString('The places of a round are a whole number', (string) $browser->getResponse()->getContent());
 
         $values['round_places'] = [self::ROUND => '1'];
         $browser->request('POST', $settings, $values);

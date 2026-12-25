@@ -54,8 +54,8 @@ final class ImportAfterTheAddTest extends WebTestCase
             array_column($page->filter('[data-testid="import-added-tab"]')->each(static fn (Crawler $tab): array => [(string) $tab->attr('data-makes'), $tab->attr('data-count')]), 1, 0),
         );
         self::assertSame(
-            ['All sheets', 'First (3)', 'Second (2)'],
-            $page->filter('[data-testid="import-added-sheet"] option')->each(static fn (Crawler $option): string => self::spaced($option->text())),
+            ['Any', 'First 3', 'Second 2'],
+            $page->filter('[data-filter-part="sheet"] label')->each(static fn (Crawler $sheet): string => self::spaced($sheet->text())),
         );
         self::assertStringContainsString('Undo removes from your profile what this import added', $page->filter('[data-testid="import-explain-undo"]')->text());
         self::assertCount(5, $page->filter('[data-testid="import-added-take-back"]'));
@@ -69,14 +69,21 @@ final class ImportAfterTheAddTest extends WebTestCase
         self::assertEqualsCanonicalizing([$rows['meadow'], $rows['wish']], $this->listed($base . '?sheet=' . $sheets[1]));
         $second = $this->browser->request('GET', $base . '?sheet=' . $sheets[1]);
         self::assertSame(['2', '1'], [$second->filter('[data-testid="import-added-tab"][data-makes="all"]')->attr('data-count'), $second->filter('[data-testid="import-added-tab"][data-makes="results"]')->attr('data-count')]);
-        self::assertSame($sheets[1], $second->filter('[data-testid="import-added-sheet"] option[selected]')->attr('value'));
+        self::assertSame($sheets[1], $second->filter('[data-filter-part="sheet"] input[checked]')->attr('value'));
+        self::assertSame('Second', self::spaced($second->filter('.filter-pill--chosen')->text()));
+        self::assertSame($base, $second->filter('.filter-pill-remove')->attr('href'));
+        // The search keeps the sheet, the sheets keep the search - and neither the page
+        $both = $this->browser->request('GET', $base . '?q=harbour&makes=results&sheet=' . $sheets[0] . '&page=1');
+        self::assertSame(['makes' => 'results', 'sheet' => $sheets[0]], self::hidden($both->filter('[data-testid="import-added-search"]')));
+        self::assertSame(['makes' => 'results', 'q' => 'harbour'], self::hidden($both->filter('.filter-sheet-form')));
         // By a part of the puzzle's name - the player's own text is the only thing of a file the address holds
         self::assertEqualsCanonicalizing([$rows['harbour'], $rows['both']], $this->listed($base . '?q=harbour'));
         self::assertSame([$rows['both']], $this->listed($base . '?q=harbour&makes=collection'));
         $none = $this->browser->request('GET', $base . '?q=no-such-puzzle-qxv');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $none->filter('[data-testid="import-added-row"]'));
-        self::assertSame('No row with that puzzle.', self::spaced($none->filter('[data-testid="import-added-no-hit"]')->text()));
+        self::assertStringContainsString('Nothing found for “no-such-puzzle-qxv”', self::spaced($none->filter('[data-testid="import-added-no-hit"]')->text()));
+        self::assertSame($base, $none->filter('[data-testid="import-added-no-hit"] a')->attr('href'));
         self::assertSame('no-such-puzzle-qxv', $none->filter('[data-testid="import-added-q"]')->attr('value'));
         // A sheet of another import, a kind nobody knows, markup in the search: nothing breaks, nothing is echoed raw
         self::assertSame([], $this->listed($base . '?sheet=' . Uuid::uuid7()->toString()));
@@ -120,7 +127,7 @@ final class ImportAfterTheAddTest extends WebTestCase
         self::assertCount(5, $form->filter('input[type="checkbox"][name="rows[]"]'));
         self::assertCount(0, $form->filter('input[type="checkbox"][checked]'), 'nothing is ticked for the player');
         self::assertCount(0, $crawler->filter('[data-testid="import-added-take-back"]'));
-        self::assertSame(['Undo the ticked'], $crawler->filter('[data-import-flow-screen] .btn-primary')->each(static fn (Crawler $button): string => self::spaced($button->text())));
+        self::assertSame(['Undo the ticked'], $crawler->filter('[data-import-flow-screen] .btn-primary:not(.filter-sheet-show)')->each(static fn (Crawler $button): string => self::spaced($button->text())));
         // Without a script the button says it plainly; with one it counts - the texts come from the server
         self::assertSame(
             ['Undo the ticked', 'Undo the ticked (1)', 'Undo the ticked (2)'],
@@ -327,6 +334,20 @@ final class ImportAfterTheAddTest extends WebTestCase
         $this->pairingEntityManager()->refresh($sheet);
 
         return $sheet;
+    }
+
+    /**
+     * @return array<string, null|string> the hidden fields of a form, by name
+     */
+    private static function hidden(Crawler $form): array
+    {
+        $fields = [];
+
+        foreach ($form->filter('input[type="hidden"]')->each(static fn (Crawler $field): array => [(string) $field->attr('name'), $field->attr('value')]) as [$name, $value]) {
+            $fields[$name] = $value;
+        }
+
+        return $fields;
     }
 
     /**

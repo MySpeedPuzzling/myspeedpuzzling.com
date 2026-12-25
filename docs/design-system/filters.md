@@ -58,6 +58,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   replace the screen, so Back leaves the list.
 - **A search that is the page's address** (My data) stands in a GET form of its own before the row, with the filters as hidden
   fields. The × sends it once something was searched for.
+- **The rows of an import** ("What will be added", "What this import added", `data_import/_list_filters.html.twig`) are both: the search is a
+  form of its own, what a row makes are pills of the always-one kind, the file's sheets are a filter that a tap sends.
 - A choice can say how many it has (`counts`) and several can be chosen (`multiple`, `_choices.html.twig`). The owner's own fields
   are `_own_fields.html.twig` (`form: true` where the sheet is a form).
 - Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind

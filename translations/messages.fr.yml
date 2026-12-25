@@ -15200,7 +15200,6 @@ data_import:
             undo_ticked_plain: "Annuler les lignes cochées"
             undo_ticked_hint: "Vous voyez ce qui est retiré avant que quoi que ce soit ne soit annulé."
             none_ticked: "Cochez d'abord au moins une ligne."
-            no_such: "Aucune ligne de ce type."
             confirm:
                 title: "{1}Annuler cette ligne ?|[0,Inf[Annuler ces %number% lignes ?"
                 button: "{1}Annuler cette ligne|[0,Inf[Annuler ces %number% lignes"
@@ -16218,11 +16217,8 @@ data_import:
             wish: "Liste de souhaits"
         search:
             label: "Chercher un puzzle"
-            go: "OK"
-            clear: "Tout afficher à nouveau"
         sheet:
             label: "Feuille"
-            all: "Toutes les feuilles"
             rows: "{0,1}%number% ligne|[2,Inf[%number% lignes"
             leave_out: "N'en importer aucune"
             confirm: "{0,1}Ne pas importer la ligne de « %title% » ? Vous pouvez le modifier à l'étape 2.|[2,Inf[Ne pas importer les %number% lignes de « %title% » ? Vous pouvez le modifier à l'étape 2."
@@ -16243,7 +16239,6 @@ data_import:
             will_add: "{0}Rien ne sera ajouté|{1}1 sera ajouté|[2,Inf[%number% seront ajoutés"
             done: "Terminé - retour à la vérification"
         empty: "Rien n'est encore prêt à être ajouté."
-        no_hit: "Aucune ligne avec ce puzzle."
         reading_again: "Vos lignes sont en cours de lecture - un instant. Elles ne sont pas comptées ici tant qu'elles ne sont pas lues."
         reading_again_file: "Votre fichier est en cours de relecture - un instant. Ses lignes ne sont pas comptées ici tant qu'il n'est pas lu."
         taking_longer: "Cela prend plus de temps."

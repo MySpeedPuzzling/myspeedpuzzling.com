@@ -15205,7 +15205,6 @@ data_import:
             undo_ticked_plain: "Die angekreuzten rückgängig machen"
             undo_ticked_hint: "Du siehst, was entfernt wird, bevor etwas rückgängig gemacht wird."
             none_ticked: "Kreuze zuerst mindestens eine Zeile an."
-            no_such: "Keine Zeile dieser Art."
             confirm:
                 title: "{1}Diese Zeile rückgängig machen?|[0,Inf[Diese %number% Zeilen rückgängig machen?"
                 button: "{1}Diese Zeile rückgängig machen|[0,Inf[Diese %number% Zeilen rückgängig machen"
@@ -16223,11 +16222,8 @@ data_import:
             wish: "Wunschliste"
         search:
             label: "Puzzle suchen"
-            go: "Los"
-            clear: "Wieder alles zeigen"
         sheet:
             label: "Blatt"
-            all: "Alle Blätter"
             rows: "{1}1 Zeile|[0,Inf[%number% Zeilen"
             leave_out: "Keine importieren"
             confirm: "{1}Die 1 Zeile von „%title%“ nicht importieren? Das kannst du in Schritt 2 ändern.|[0,Inf[Die %number% Zeilen von „%title%“ nicht importieren? Das kannst du in Schritt 2 ändern."
@@ -16248,7 +16244,6 @@ data_import:
             will_add: "{0}Nichts wird hinzugefügt|{1}1 wird hinzugefügt|[2,Inf[%number% werden hinzugefügt"
             done: "Fertig - zurück zum Prüfen"
         empty: "Noch ist nichts zum Hinzufügen bereit."
-        no_hit: "Keine Zeile mit diesem Puzzle."
         reading_again: "Deine Zeilen werden gelesen - einen Moment. Sie werden hier erst gezählt, wenn sie gelesen sind."
         reading_again_file: "Deine Datei wird gerade neu gelesen - einen Moment. Ihre Zeilen zählen hier nicht mit, bis sie gelesen ist."
         taking_longer: "Das dauert länger."

@@ -479,6 +479,14 @@ $skill-legend: #1a1a2e;
             color: $white;
             gap: 2px;
         }
+
+        // Neither solo, pair nor team: the grey line of a label
+        &--unfinished {
+            border: 1px solid $edge;
+            background-color: $white;
+            color: $gray-700;
+            gap: 2px;
+        }
     }
 
     // Legend dot: small circular marker next to a label (separate from the

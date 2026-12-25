@@ -4,8 +4,8 @@
     "What will be added" (docs/features/data-import/guided-flow.md §7): every row an "Add" would take right now,
     fifty a page, in the file's order under its sheet's name - puzzle, time, date, solo / pair / team - each with
     "Don't import"; a row the player said that about stays in its place, muted, with "Put back". By what a row
-    makes (the tabs), by sheet and by a part of the puzzle's name - plain links and a GET form, so the address is
-    the list. Every "Don't import" / "Put back" - a row, every row of a puzzle, a whole sheet - is a small POST of
+    makes (the tabs), by sheet and by a part of the puzzle's name - the shared filters (_list_filters.html.twig),
+    so the address is the list. Every "Don't import" / "Put back" - a row, every row of a puzzle, a whole sheet - is a small POST of
     its own: without a script it answers with this page again, with Turbo only the list's frame is swapped and the
     page stays where it is. Nothing is added from here - the Add button is on
     "Check and add" only. Phone first: one column, every target 44 px.
@@ -50,54 +50,27 @@
 
     {# The list and its bar are one frame: a "Don't import" swaps them and leaves the page where it is #}
     <turbo-frame id="import-add-list" target="_top" style="display: block; padding-bottom: 10rem;" data-testid="import-add-list" data-total="{{ total }}" data-will-add="{{ add.toAdd }}" data-rows-taken="{{ add.rowsTaken }}">
-        {# What a row makes #}
-        <nav class="d-flex flex-wrap mb-2 {{ is_android() ? 'filter-pills--android' : 'gap-2' }}" aria-label="{{ 'data_import.add_list.title'|trans }}" data-testid="import-add-list-tabs">
-            {% set tabs = [
+        {{ include('data_import/_list_filters.html.twig', {
+            route: 'data_import_add_list',
+            import_id: import.importId,
+            filters: filters,
+            tabs: [
                 {makes: null, label: 'data_import.add_list.tab.all'|trans, count: add.rowsThatAdd},
                 {makes: 'results', label: 'data_import.add_list.tab.results'|trans, count: add.results},
                 {makes: 'collection', label: 'data_import.add_list.tab.collection'|trans, count: add.owned},
                 {makes: 'wish', label: 'data_import.add_list.tab.wish'|trans, count: add.wishList},
-            ] %}
-            {% for tab in tabs %}
-                {% if tab.makes is null or tab.count > 0 or filters.makes|default(null) == tab.makes %}
-                    {% set active = filters.makes|default(null) == tab.makes %}
-                    {% set target = {importId: import.importId}|merge(filters|filter((value, key) => key != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes}) %}
-                    <a href="{{ path('data_import_add_list', target) }}" class="filter-pill"
-                       data-testid="import-add-list-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}"{% if active %} aria-current="true"{% endif %}>
-                        {{ tab.label }} <span class="ms-1{{ active ? '' : ' text-muted' }}">{{ tab.count|format_number }}</span>
-                    </a>
-                {% endif %}
-            {% endfor %}
-        </nav>
-
-        {# Search and sheet: a plain GET form - the player's own text is the only thing of a file an address holds #}
-        <form action="{{ path('data_import_add_list', {importId: import.importId}) }}" method="get" class="mb-3" data-testid="import-add-list-search" role="search">
-            {% if filters.makes is defined %}<input type="hidden" name="makes" value="{{ filters.makes }}">{% endif %}
-            <div class="d-flex gap-2">
-                <input type="search" name="q" value="{{ filters.q|default('') }}" maxlength="100" class="form-control" style="min-height: 44px;"
-                       placeholder="{{ 'data_import.add_list.search.label'|trans }}" aria-label="{{ 'data_import.add_list.search.label'|trans }}" autocomplete="off" data-testid="import-add-list-q">
-                <button type="submit" class="btn btn-outline-primary flex-shrink-0" style="min-height: 44px;" data-testid="import-add-list-go">{{ 'data_import.add_list.search.go'|trans }}</button>
-            </div>
-            {% if sheets|length > 1 %}
-                <label class="fs-sm text-muted mt-2 mb-1" for="import-add-list-sheet">{{ 'data_import.add_list.sheet.label'|trans }}</label>
-                <select name="sheet" id="import-add-list-sheet" class="form-select" style="min-height: 44px;" data-testid="import-add-list-sheet">
-                    <option value="">{{ 'data_import.add_list.sheet.all'|trans }}</option>
-                    {% for sheet in sheets %}
-                        <option value="{{ sheet.sheetId }}"{% if filters.sheet|default('') == sheet.sheetId %} selected{% endif %}>{% if sheet.title != '' %}{{ sheet.title }}{% else %}{{ 'data_import.sheets.untitled'|trans }}{% endif %} ({{ sheet.ready|format_number }})</option>
-                    {% endfor %}
-                </select>
-            {% elseif filters.sheet is defined %}
-                <input type="hidden" name="sheet" value="{{ filters.sheet }}">
-            {% endif %}
-            {% if filters.q is defined or filters.sheet is defined %}
-                <a href="{{ path('data_import_add_list', {importId: import.importId}|merge(filters.makes is defined ? {makes: filters.makes} : {})) }}" class="d-inline-flex align-items-center fs-sm mt-1" style="min-height: 44px;" data-testid="import-add-list-clear">{{ 'data_import.add_list.search.clear'|trans }}</a>
-            {% endif %}
-        </form>
+            ],
+            sheets: sheets|map(sheet => {id: sheet.sheetId, title: sheet.title, rows: sheet.ready}),
+            title: 'data_import.add_list.title'|trans,
+            test_id: 'import-add-list',
+        }, with_context = false) }}
 
         {% if rows is empty and coming_back is not null %}
             <div class="d-flex flex-column gap-2">{{ _self.coming(coming_back) }}</div>
+        {% elseif rows is empty and filters is not empty %}
+            {{ include('data_import/_list_nothing_found.html.twig', {route: 'data_import_add_list', import_id: import.importId, filters: filters, test_id: 'import-add-list-none'}, with_context = false) }}
         {% elseif rows is empty %}
-            <p class="text-muted" data-testid="import-add-list-none">{{ (filters.q is defined ? 'data_import.add_list.no_hit' : 'data_import.add_list.empty')|trans }}</p>
+            <p class="text-muted" data-testid="import-add-list-none">{{ 'data_import.add_list.empty'|trans }}</p>
         {% else %}
             {# A search that narrowed the list to the rows of one puzzle: one tap for all of them #}
             {% if one_puzzle is not null %}

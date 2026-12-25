@@ -47,11 +47,11 @@ final class ListFilterTwigExtension extends AbstractExtension
     }
 
     /**
-     * One of them chosen
+     * One of them chosen. Where the filters are the page's address, `removeUrl` is the address without it
      */
-    public static function choice(string $key, string $icon, string $words, string $value): FilterPill
+    public static function choice(string $key, string $icon, string $words, string $value, null|string $removeUrl = null): FilterPill
     {
-        return FilterPill::chosen($key, $icon, $words, isName: true, value: $value);
+        return FilterPill::chosen($key, $icon, $words, isName: true, value: $value, removeUrl: $removeUrl);
     }
 
     /**

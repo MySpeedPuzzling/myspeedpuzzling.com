@@ -15448,7 +15448,6 @@ data_import:
             undo_ticked_plain: "Undo the ticked"
             undo_ticked_hint: "You see what is removed before anything is undone."
             none_ticked: "Tick at least one row first."
-            no_such: "No row of that kind."
             confirm:
                 title: "{1}Undo this row?|[0,Inf[Undo these %number% rows?"
                 button: "{1}Undo this row|[0,Inf[Undo these %number% rows"
@@ -16466,11 +16465,8 @@ data_import:
             wish: "Wish list"
         search:
             label: "Search a puzzle"
-            go: "Go"
-            clear: "Show everything again"
         sheet:
             label: "Sheet"
-            all: "All sheets"
             rows: "{1}1 row|[0,Inf[%number% rows"
             leave_out: "Don't import any"
             confirm: "{1}Don't import the 1 row of “%title%”? You can change this in step 2.|[0,Inf[Don't import the %number% rows of “%title%”? You can change this in step 2."
@@ -16491,7 +16487,6 @@ data_import:
             will_add: "{0}Nothing will be added|{1}1 will be added|[2,Inf[%number% will be added"
             done: "Done - back to the check"
         empty: "Nothing is ready to add yet."
-        no_hit: "No row with that puzzle."
         reading_again: "Your rows are being read - a moment. They are not counted here until they are read."
         reading_again_file: "Your file is being read again - a moment. Its rows are not counted here until it is read."
         taking_longer: "This is taking longer."

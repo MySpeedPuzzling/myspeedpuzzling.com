@@ -123,7 +123,7 @@ an icon that has one.
 | `year` | the year in review (Puzzled) |
 | `xp` | the XP history page - XP itself has no icon, only the letters |
 | `world` | the world championship (WJPC) |
-| `data` | My data |
+| `data` | My data; a sheet of a file (the import's lists) |
 | `import` | import |
 | `export` | export |
 | `pplus` | partner finder |

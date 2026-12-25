@@ -383,7 +383,8 @@ final class ImportFlowScreensTest extends WebTestCase
 
         $screen = $crawler->filter('[data-import-flow-screen]');
         self::assertCount(1, $screen, $url . ': the screen');
-        $buttons = $screen->filter('.btn-primary');
+        // "Show" of the filters is there only while their sheet is open
+        $buttons = $screen->filter('.btn-primary:not(.filter-sheet-show)');
         self::assertCount($primaries, $buttons, $url . ': exactly ' . $primaries . ' primary button(s), found: ' . implode(' | ', $buttons->each(static fn (Crawler $button): string => self::spaced($button->text()))));
         self::assertCount(0, $header->filter('.btn-primary'), $url . ': no primary button in the header');
 

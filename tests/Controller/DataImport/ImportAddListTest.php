@@ -159,7 +159,7 @@ final class ImportAddListTest extends WebTestCase
         self::assertSame('MEADOW', $found->filter('[data-testid="import-add-list-q"]')->attr('value'));
         // The catalogue's name is searched like everywhere else: without its accents and marks
         self::assertSame([$owned], self::rowIds($this->browser->request('GET', $path . '?q=' . rawurlencode('örchard'))));
-        self::assertSame("No row with that puzzle.", self::spaced($this->browser->request('GET', $path . '?q=nothing-like-this')->filter('[data-testid="import-add-list-none"]')->text()));
+        self::assertStringContainsString('Nothing found for “nothing-like-this”', self::spaced($this->browser->request('GET', $path . '?q=nothing-like-this')->filter('[data-testid="import-add-list-none"]')->text()));
         // Whatever else the address says is not listened to
         self::assertSame($adds, [...self::rowIds($this->browser->request('GET', $path . '?makes=everything&sheet=not-a-sheet')), ...self::rowIds($second)]);
 
@@ -335,7 +335,8 @@ final class ImportAddListTest extends WebTestCase
         self::assertSame([$standing], self::rowIds($crawler));
         $list = $crawler->filter('[data-testid="import-add-list"]');
         self::assertSame(['1', '7'], [$list->attr('data-total'), $list->attr('data-rows-taken')]);
-        self::assertSame('1', $crawler->filter('[data-testid="import-add-list-tab"][data-makes="all"]')->attr('data-count'));
+        // "All" alone is no choice
+        self::assertCount(0, $crawler->filter('[data-testid="import-add-list-tab"]'));
         $repeated = $crawler->filter('[data-testid="import-repeats"]');
         self::assertSame('3', $repeated->attr('data-rows'));
         self::assertSame($repeats, $repeated->filter('[data-testid="import-on-profile-row"]')->each(static fn (Crawler $row): string => (string) $row->attr('data-row-id')));

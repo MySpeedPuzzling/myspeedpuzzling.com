@@ -1,0 +1,72 @@
+{#
+    Above a list of an import's rows ("What will be added", "What this import added"): the search first, then what a row makes, then
+    the file's sheets (docs/design-system/filters.md). The address is the list - the player's own search text is the only thing of a
+    file it holds -, so every pill and × is a link and the sheets are a GET form that a tap sends.
+
+    Variables: route, import_id, filters (what the address holds besides the page), tabs (list<{makes: null|string, label, count}>),
+    sheets (list<{id, title, rows}>), title (of the list), test_id
+#}
+{% set address = {importId: import_id} %}
+{% set tabs = tabs|filter(tab => tab.makes is null or tab.count > 0 or filters.makes|default(null) == tab.makes) %}
+{% set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
+<div class="filter-place mb-3" data-controller="filter-sheet">
+    <form method="get" action="{{ path(route, address) }}" role="search"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-search">
+        {% for name, value in filters|filter((value, name) => name != 'q') %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {{ include('filters/_search.html.twig', {
+            id: test_id ~ '-q',
+            attributes: {name: 'q', maxlength: '100', 'data-testid': test_id ~ '-q'},
+            value: filters.q|default(''),
+            placeholder: 'data_import.add_list.search.label'|trans,
+        }, with_context = false) }}
+    </form>
+
+    {# "All" alone is no choice #}
+    {% if tabs|length > 1 %}
+        <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ title }}" data-testid="{{ test_id }}-tabs">
+            {% for tab in tabs %}
+                <a class="filter-pill" href="{{ path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})) }}" rel="nofollow"
+                   {%- if filters.makes|default(null) == tab.makes %} aria-current="true"{% endif %}{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}">
+                    <span>{{ tab.label }}</span> <span class="filter-pill-n">{{ tab.count|plain_number }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {# A chosen sheet that has no row left here keeps its pill: its × is the way back #}
+    {% if sheets|length > 1 or filters.sheet is defined %}
+        {% set choices = {} %}
+        {% set counts = {} %}
+        {% for sheet in sheets %}
+            {% set choices = choices + {(sheet.id): sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans} %}
+            {% set counts = counts + {(sheet.id): sheet.rows} %}
+        {% endfor %}
+        {% set all_sheets = path(route, address|merge(filters|filter((value, name) => name != 'sheet'))) %}
+        {% set label = 'data_import.add_list.sheet.label'|trans %}
+        <div class="filter-row">
+            {{ include('filters/_bar.html.twig', {
+                pills: [filters.sheet is defined
+                    ? list_filter_choice('sheet', 'data', choices[filters.sheet]|default(label), filters.sheet, all_sheets)
+                    : list_filter_opens('sheet', 'data', 'data_import.add_list.sheet.label')],
+                sheet: test_id ~ '-filters',
+                ids: test_id,
+                only_pills: true,
+            }, with_context = false) }}
+        </div>
+        {% set field %}{{ include('filters/_choices.html.twig', {
+            id_prefix: test_id ~ '-sheet',
+            field_name: 'sheet',
+            current: filters.sheet|default(''),
+            choices: choices,
+            counts: counts,
+        }, with_context = false) }}{% endset %}
+        {{ include('filters/_sheet.html.twig', {
+            id: test_id ~ '-filters',
+            parts: include('filters/_part.html.twig', {key: 'sheet', icon: 'data', label: label, field: field, ids: test_id}, with_context = false),
+            show: 'records.show'|trans,
+            is_filtered: filters.sheet is defined,
+            clear_url: all_sheets,
+            clear_words: 'puzzle_search.filters.clear_all'|trans,
+            form: {action: path(route, address), hidden: filters|filter((value, name) => name != 'sheet'), at_once: true},
+        }, with_context = false) }}
+    {% endif %}
+</div>

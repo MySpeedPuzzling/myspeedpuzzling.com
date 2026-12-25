@@ -15205,7 +15205,6 @@ data_import:
             undo_ticked_plain: "Deshacer las marcadas"
             undo_ticked_hint: "Verás lo que se quita antes de deshacer nada."
             none_ticked: "Marca primero al menos una fila."
-            no_such: "No hay filas de ese tipo."
             confirm:
                 title: "{1}¿Deshacer esta fila?|[0,Inf[¿Deshacer estas %number% filas?"
                 button: "{1}Deshacer esta fila|[0,Inf[Deshacer estas %number% filas"
@@ -16223,11 +16222,8 @@ data_import:
             wish: "Lista de deseos"
         search:
             label: "Buscar un puzzle"
-            go: "Ir"
-            clear: "Mostrar todo otra vez"
         sheet:
             label: "Hoja"
-            all: "Todas las hojas"
             rows: "{1}1 fila|[0,Inf[%number% filas"
             leave_out: "No importar ninguna"
             confirm: "{1}¿No importar la fila de «%title%»? Puedes cambiarlo en el paso 2.|[0,Inf[¿No importar las %number% filas de «%title%»? Puedes cambiarlo en el paso 2."
@@ -16248,7 +16244,6 @@ data_import:
             will_add: "{0}No se añadirá nada|{1}Se añadirá 1|[2,Inf[Se añadirán %number%"
             done: "Hecho - volver a la revisión"
         empty: "Todavía no hay nada listo para añadir."
-        no_hit: "Ninguna fila con ese puzzle."
         reading_again: "Tus filas se están leyendo: un momento. No se cuentan aquí hasta que estén leídas."
         reading_again_file: "Se está leyendo de nuevo tu archivo - un momento. Sus filas no cuentan aquí hasta que esté leído."
         taking_longer: "Está tardando más."

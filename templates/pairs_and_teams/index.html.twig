@@ -22,7 +22,7 @@
 </a>
 
 {# Many results at once (docs/features/my-data.md "Many at once: who solved them"): a link, no statement on this page #}
-<p class="fs-sm mb-3"><a href="{{ path('my_data', {type: 'solo'}) }}" data-testid="who-solved-entry"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'pairs_and_teams.who_solved_entry'|trans }}</a></p>
+<p class="fs-sm text-muted mb-3"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'pairs_and_teams.who_solved_question'|trans }} <a class="link-button link-button--quiet" href="{{ path('my_data', {type: 'solo'}) }}" data-testid="who-solved-entry">{{ 'pairs_and_teams.who_solved_entry'|trans }}</a></p>
 
 {%- set tabs = [
     {label: 'pairs_and_teams.tab_pairs'|trans, url: path('pairs_and_teams'), active: show == 'pairs', count: pairs_count},

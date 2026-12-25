@@ -224,7 +224,7 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
   colour under the mouse, no coloured head (`SmallTableGuardTest`).
 - `small-table-numbers`: everything after the first column on the right, digits of one width.
 - `small-table-folds`: more columns than a phone has room for. In a narrow card the first two stay, the others follow under
-  them as "Middle 50% 2h 36min – 4h 14min", the name from the cell's `data-label` (empty: that cell is left out there). It
+  them as "Half of all solves 2h 36min – 4h 14min", the name from the cell's `data-label` (empty: that cell is left out there). It
   stays one table, so a screen reader hears every cell once: `role` on the table, its row groups, rows, heads and cells, because
   the folded ones give up their table boxes. Four short columns still fit a 320 px phone without it.
 - `small-table-tight` for many short lines, `small-table-lit` on the row the page is about.

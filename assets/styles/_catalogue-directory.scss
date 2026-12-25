@@ -44,6 +44,18 @@
     overflow-wrap: anywhere;
 }
 
+// Hundreds of names on one page: dark, a line under the one pointed at - the small count after it needs no brackets
+.directory-name {
+    margin-right: .25rem;
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover {
+        color: $gray-900;
+        text-decoration: underline;
+    }
+}
+
 // The letters (A, B, … "0–9 & other"): three rows on a phone - there one row swiped sideways, like the chips below
 .directory-letters {
     @include media-breakpoint-down(md) {

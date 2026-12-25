@@ -8890,7 +8890,8 @@ copuzzler_picker:
         nobody: "Add who you puzzled with, or switch to Solo."
 
 pairs_and_teams:
-    who_solved_entry: "Saved some of your solves as solo, but somebody was with you? Change many at once."
+    who_solved_question: "Saved some of your solves as solo, but somebody was with you?"
+    who_solved_entry: "Change many at once."
     title: "Pairs & teams"
     intro: "Everybody you puzzled with, as the pairs and teams you formed. A pair or team is the exact group of people - the same people are always the same team."
     tab_pairs: "Pairs"
@@ -14548,6 +14549,7 @@ partner_finder:
         speed_similar: "Similar to you"
         speed_faster: "Faster"
         speed_slower: "Slower"
+        goal: "Goal: %goal%"
         status_going: "Going"
         status_registered: "Registered"
         status_not_registered: "Not registered yet"

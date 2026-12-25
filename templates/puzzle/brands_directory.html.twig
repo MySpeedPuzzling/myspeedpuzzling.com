@@ -108,8 +108,8 @@
                         <li class="col brand-directory-entry" data-brand-entry data-directory-search-target="entry" data-search="{{ brand.brandName|search_fold }}"{{ matching[brand.slug] is defined ? '' : ' hidden' }}>
                             {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'sm'}) }}
                             <span class="brand-directory-entry-text">
-                                <a href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
-                                <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': brand.puzzlesCount, '%formatted_count%': brand.puzzlesCount|plain_number}) }})</small>
+                                <a class="directory-name" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
+                                <small class="text-muted text-nowrap">{{ 'brand_directory.puzzles_count'|trans({'%count%': brand.puzzlesCount, '%formatted_count%': brand.puzzlesCount|plain_number}) }}</small>
                             </span>
                         </li>
                     {% endfor %}

@@ -65,7 +65,7 @@
                     <tr role="row">
                         <th role="columnheader" scope="col">Pieces</th>
                         <th role="columnheader" scope="col">Median time</th>
-                        <th role="columnheader" scope="col">Typical range (middle 50%)</th>
+                        <th role="columnheader" scope="col">Typical range (half of all solves)</th>
                         <th role="columnheader" scope="col">90% finish within</th>
                         <th role="columnheader" scope="col">Recorded solves</th>
                     </tr>
@@ -81,7 +81,7 @@
                                 {% endif %}
                             </th>
                             <td role="cell">{{ distribution.medianSeconds|compactTime }}</td>
-                            <td role="cell" data-label="Middle 50%">{{ distribution.p25Seconds|compactTime }} – {{ distribution.p75Seconds|compactTime }}</td>
+                            <td role="cell" data-label="Half of all solves">{{ distribution.p25Seconds|compactTime }} – {{ distribution.p75Seconds|compactTime }}</td>
                             <td role="cell" data-label="90% within">{{ distribution.p90Seconds|compactTime }}</td>
                             <td role="cell" data-label="Solves">{{ distribution.solvesCount|plain_number }}</td>
                         </tr>

@@ -8465,7 +8465,8 @@ favorite_puzzlers:
     "nobody": "Přidej ty, kdo skládali s tebou, nebo přepni na Solo."
 
 "pairs_and_teams":
-  "who_solved_entry": "Máš něco uložené jako sólo, ale někdo skládal s tebou? Změň toho víc najednou."
+  "who_solved_question": "Máš něco uložené jako sólo, ale někdo skládal s tebou?"
+  "who_solved_entry": "Změň toho víc najednou."
   "title": "Dvojice a týmy"
   "intro": "Všichni, se kterými skládáš, jako dvojice a týmy, které spolu tvoříte. Dvojice nebo tým je přesná skupina lidí - stejní lidé jsou vždy stejný tým."
   "tab_pairs": "Dvojice"
@@ -14304,6 +14305,7 @@ partner_finder:
         speed_similar: "Podobné tempo jako ty"
         speed_faster: "Rychlejší"
         speed_slower: "Pomalejší"
+        goal: "Cíl: %goal%"
         status_going: "Jde na to"
         status_registered: "Má registraci"
         status_not_registered: "Zatím bez registrace"

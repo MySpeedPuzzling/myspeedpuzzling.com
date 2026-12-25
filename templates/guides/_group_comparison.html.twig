@@ -8,7 +8,7 @@
             <tr role="row">
                 <th role="columnheader" scope="col">{{ pieces|plain_number }} pieces</th>
                 <th role="columnheader" scope="col">Median time</th>
-                <th role="columnheader" scope="col">Typical range (middle 50%)</th>
+                <th role="columnheader" scope="col">Typical range (half of all solves)</th>
                 <th role="columnheader" scope="col">vs. solo</th>
                 <th role="columnheader" scope="col">Recorded solves</th>
             </tr>
@@ -17,7 +17,7 @@
             <tr role="row">
                 <th role="rowheader" scope="row">Solo</th>
                 <td role="cell">{{ solo.medianSeconds|compactTime }}</td>
-                <td role="cell" data-label="Middle 50%">{{ solo.p25Seconds|compactTime }} – {{ solo.p75Seconds|compactTime }}</td>
+                <td role="cell" data-label="Half of all solves">{{ solo.p25Seconds|compactTime }} – {{ solo.p75Seconds|compactTime }}</td>
                 <td role="cell" data-label="">–</td>
                 <td role="cell" data-label="Solves">{{ solo.solvesCount|plain_number }}</td>
             </tr>
@@ -25,7 +25,7 @@
                 <tr role="row">
                     <th role="rowheader" scope="row">Pair (2 people)</th>
                     <td role="cell">{{ duo.medianSeconds|compactTime }}</td>
-                    <td role="cell" data-label="Middle 50%">{{ duo.p25Seconds|compactTime }} – {{ duo.p75Seconds|compactTime }}</td>
+                    <td role="cell" data-label="Half of all solves">{{ duo.p25Seconds|compactTime }} – {{ duo.p75Seconds|compactTime }}</td>
                     <td role="cell" data-label="vs. solo">{{ guide.speed_up(duo, solo) }} as fast</td>
                     <td role="cell" data-label="Solves">{{ duo.solvesCount|plain_number }}</td>
                 </tr>
@@ -34,7 +34,7 @@
                 <tr role="row">
                     <th role="rowheader" scope="row">Team (3 or more)</th>
                     <td role="cell">{{ team.medianSeconds|compactTime }}</td>
-                    <td role="cell" data-label="Middle 50%">{{ team.p25Seconds|compactTime }} – {{ team.p75Seconds|compactTime }}</td>
+                    <td role="cell" data-label="Half of all solves">{{ team.p25Seconds|compactTime }} – {{ team.p75Seconds|compactTime }}</td>
                     <td role="cell" data-label="vs. solo">{{ guide.speed_up(team, solo) }} as fast</td>
                     <td role="cell" data-label="Solves">{{ team.solvesCount|plain_number }}</td>
                 </tr>

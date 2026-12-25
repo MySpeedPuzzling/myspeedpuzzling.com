@@ -8457,7 +8457,8 @@ favorite_puzzlers:
     "nobody": "Ajoutez les personnes avec qui vous avez fait le puzzle, ou passez en Solo."
 
 "pairs_and_teams":
-  "who_solved_entry": "Des résultats enregistrés en solo alors que quelqu'un était avec vous ? Changez-les tous à la fois."
+  "who_solved_question": "Des résultats enregistrés en solo alors que quelqu'un était avec vous ?"
+  "who_solved_entry": "Changez-les tous à la fois."
   "title": "Duos et équipes"
   "intro": "Toutes les personnes avec qui vous avez fait des puzzles, sous forme des duos et équipes que vous avez formés. Un duo ou une équipe, c'est le groupe exact de personnes - les mêmes personnes forment toujours la même équipe."
   "tab_pairs": "Duos"
@@ -14300,6 +14301,7 @@ partner_finder:
         speed_similar: "Proche de vous"
         speed_faster: "Plus rapide"
         speed_slower: "Plus lent"
+        goal: "Objectif : %goal%"
         status_going: "Y va"
         status_registered: "Inscrit"
         status_not_registered: "Pas encore inscrit"

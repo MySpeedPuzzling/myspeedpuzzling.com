@@ -4469,6 +4469,7 @@ competition_referees:
     "photo_example_perfect": "Parfait"
     "photo_example_wrong": "Incorrect"
     "photo_help_1": "Utilisez l'image de la boîte du puzzle, pas le puzzle terminé."
+    "photo_help_1_new": "L'image de la boîte est l'idéal. Une photo du puzzle terminé convient aussi."
     "photo_help_2": "Assurez un bon éclairage et une bonne mise au point."
     "photo_help_3": "Recadrez pour montrer uniquement l'image du puzzle, pas la boîte entière."
     "photo_help_4": "Pour les multipacks, choisissez uniquement l'image d'un puzzle."

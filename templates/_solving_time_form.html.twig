@@ -476,7 +476,7 @@
                                     <div class="form-text help-text" id="{{ solving_time_form.puzzlePhoto.vars.id }}_help">{{ 'forms.puzzle_photo_help'|trans }} <span class="result-form-either">{{ 'forms.puzzle_photo_either'|trans }}</span></div>
                                 {% endif %}
 
-                                {{ include('puzzle/_photo_help.html.twig', with_context = false) }}
+                                {{ include('puzzle/_photo_help.html.twig', {adding: true}, with_context = false) }}
                             </div>
                         </div>
                         {# Opened by "What is it?" on the EAN and brand code labels - here, not next to the scanner modal: that one

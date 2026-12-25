@@ -6,7 +6,6 @@
     --rpe-ground: #f3f5f9;
     --rpe-muted: #5f6b80;
     --rpe-ink: #2b3445;
-    --rpe-coral-text: #c9373a;
 
     background: #fff;
     color: var(--rpe-ink);
@@ -132,7 +131,7 @@
 
     &.is-centred-x::before,
     &.is-centred-y::after {
-        background: var(--cz-primary, #fe696a);
+        background: $primary;
         content: "";
         pointer-events: none;
         position: absolute;
@@ -151,7 +150,7 @@
 }
 
 .rpe-wait {
-    color: #fe696a;
+    color: $primary;
     display: none;
     left: calc(50% - 1rem);
     position: absolute;
@@ -235,7 +234,7 @@
 
     &__corner {
         background: #fff;
-        border: 3px solid #fe696a;
+        border: 3px solid $primary;
         border-radius: 50%;
         bottom: -15px;
         box-shadow: 0 3px 10px rgba(20, 26, 40, .35);
@@ -298,7 +297,7 @@
         padding: .375rem .25rem;
 
         &[aria-selected="true"] {
-            border-color: #fe696a;
+            border-color: $primary;
             color: var(--rpe-ink);
         }
     }
@@ -405,8 +404,8 @@
     }
 
     .rpe-thumb__add {
-        background: #ffecec;
-        color: var(--rpe-coral-text);
+        background: $primary-tint;
+        color: $primary-ink;
         display: grid;
         font-size: 1.5rem;
         place-items: center;
@@ -424,7 +423,7 @@
 
         canvas,
         img {
-            box-shadow: 0 0 0 3px #fe696a;
+            box-shadow: 0 0 0 3px $primary;
         }
     }
 }
@@ -473,8 +472,8 @@
     }
 
     &[aria-pressed="true"] &__mark {
-        background: var(--rpe-coral-text);
-        border-color: var(--rpe-coral-text);
+        background: $primary-ink;
+        border-color: $primary-ink;
 
         &::after {
             content: "";
@@ -534,7 +533,7 @@
     width: 2rem;
 
     &[aria-pressed="true"] {
-        box-shadow: 0 0 0 2px #fff, 0 0 0 5px #fe696a;
+        box-shadow: 0 0 0 2px #fff, 0 0 0 5px $primary;
     }
 }
 
@@ -591,7 +590,7 @@
     }
 
     &[aria-pressed="true"] {
-        box-shadow: 0 0 0 2px #fff, 0 0 0 4px #fe696a;
+        box-shadow: 0 0 0 2px #fff, 0 0 0 4px $primary;
     }
 }
 
@@ -623,17 +622,13 @@
     }
 
     &[aria-pressed="true"] {
-        background: #ffecec;
-        border-color: #ffc4c4;
+        background: $primary-tint;
+        border-color: mix($primary, $white, 50%); // as the filter pills
     }
 
+    // "Whole photo" and the photo's filters: no tick says that they are on
     &--tool[aria-pressed="true"] {
-        background: var(--rpe-ink);
-        border-color: var(--rpe-ink);
-
-        .rpe & {
-            color: #fff;
-        }
+        @include filter-pill-on-alone;
     }
 
     &--locked {
@@ -663,8 +658,8 @@
         width: 16px;
 
         [aria-pressed="true"] > & {
-            background: #d63f41;
-            border-color: #d63f41;
+            background: $primary-ink;
+            border-color: $primary-ink;
 
             &::after {
                 border: solid #fff;
@@ -690,7 +685,7 @@
     padding: .625rem .75rem;
 
     a {
-        color: var(--rpe-coral-text);
+        color: $primary-ink;
         font-weight: 500;
     }
 }
@@ -736,7 +731,7 @@
     }
 
     i {
-        color: var(--rpe-coral-text);
+        color: $primary-ink;
         font-size: 1rem;
     }
 
@@ -913,14 +908,14 @@
     }
 
     &__area {
-        fill: rgba(254, 105, 106, .16);
+        fill: rgba($primary, .16);
         stroke: #fff;
         stroke-width: 2.5;
     }
 
     &__dot {
         cursor: grab;
-        fill: #fe696a;
+        fill: $primary;
         stroke: #fff;
         stroke-width: 3.5;
     }

@@ -43,8 +43,8 @@ Each step is one PR with before / after pictures at 390 and 1280 px.
 - [x] 5. Every typed value that equals a shared colour uses its name in the site's styles (the compiled CSS did not change).
       Left: the live screens, templates and scripts.
 
-Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the picture editor, printed
-sheets.
+Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the pictures people make and
+save (`assets/result_picture/`; the panel around them has the shared coral since 2026-12-25), printed sheets.
 
 ## Before you delete a class
 

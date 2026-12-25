@@ -41,7 +41,7 @@
     {{ include('event_manage/_round_head.html.twig', {competition: competition, round_id: round.id.toString, current: 'puzzles'}, with_context: false) }}
 
     {% if arranged is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-puzzle', title: 'event_manage.puzzles.empty_title'|trans, text: 'event_manage.puzzles.empty'|trans} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'puzzle', title: 'event_manage.puzzles.empty_title'|trans, text: 'event_manage.puzzles.empty'|trans} %}
             {% block actions %}<a href="{{ add_url }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_puzzle'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}
@@ -68,7 +68,7 @@
         <div class="mng-card mng-card--list">
             {% if same or automatic %}
                 <div class="mng-card-head mng-secret-head">
-                    <i class="bi {{ arranged[0].hidden or automatic ? 'bi-eye-slash' : 'bi-eye' }}" aria-hidden="true"></i>
+                    {{ include('_icon_named.html.twig', {name: arranged[0].hidden or automatic ? 'hidden' : 'bi-eye'}, with_context = false) }}
                     <p>
                         {% if same %}{{ 'event_manage.puzzles.all'|trans }} {{ sentences[arranged[0].roundPuzzleId] }}.{% endif %}
                         {% if automatic %}
@@ -99,7 +99,7 @@
                         <div class="mng-setting-name">{{ 'event_manage.round_form.solved'|trans }}</div>
                         <div class="mng-setting-value">{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: puzzles|length}, with_context: false)|trim }}</div>
                     </div>
-                    <div class="mng-row-aside mng-row-aside--edit"><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}#round-format" class="mng-quiet" title="{{ 'organizer.edit'|trans }}"><i class="bi bi-pencil mng-edit-icon" aria-hidden="true"></i><span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ 'event_manage.round_form.solved'|trans }}</span></a></div>
+                    <div class="mng-row-aside mng-row-aside--edit"><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}#round-format" class="mng-quiet" title="{{ 'organizer.edit'|trans }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ 'event_manage.round_form.solved'|trans }}</span></a></div>
                 </li>
                 {% if toolkit_manage %}
                     {{ include('event_manage/_round_unboxed.html.twig') }}

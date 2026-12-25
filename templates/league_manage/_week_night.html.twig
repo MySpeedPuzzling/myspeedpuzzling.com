@@ -93,7 +93,8 @@
                                data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}" data-datepicker-morning="{{ 'start_time_hint.morning'|trans }}"
                                {%- if field_error == 'time' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-time-error"{% endif %}
                                data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
-                        {% if field_error == 'time' %}{{ include('form/_error.html.twig', {words: error, id: night.anchor ~ '-time-error', attributes: {'data-league-week-round-error': ''}}, with_context: false) }}{% endif %}
+                        {# The date picker says an unreadable time in a line of its own: this one is it #}
+                        {% if field_error == 'time' %}{{ include('form/_error.html.twig', {words: error, id: night.anchor ~ '-time-error', attributes: {'data-league-week-round-error': '', 'data-datepicker-unreadable-line': ''}}, with_context: false) }}{% endif %}
                         {{ start_time_hint.help(zone_label, 'form-text', true) }}
                         {{ start_time_hint.alert(shown.time, zone_label) }}
                     </div>

@@ -1325,6 +1325,10 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 // What only the chosen option asks for
 .mng-option-more {
     padding: 0 .875rem .875rem 2.625rem;
+
+    > .field:last-child {
+        margin-bottom: 0;
+    }
 }
 
 // In a panel that is a box already: lines instead of cards in it, the radio says what is chosen

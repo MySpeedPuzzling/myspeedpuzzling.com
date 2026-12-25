@@ -22,6 +22,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
 - [ ] Quiet buttons nobody has seen in a browser yet: Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
+- [ ] The open tab on Back in both apps (`kept_tab_controller.js`): "Personal info" of a player's profile and "Borrowed" of the lent and borrowed list, open a link, Back - the same tab at once, without a blink; the list also after a puzzle was returned meanwhile
 - [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
 - [x] The same with a piece count of Records and the filter of a player's achievements (2026-12-25, Android emulator): two choices, one Back leaves the page
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back

@@ -1,11 +1,10 @@
 {# A day, with our calendar. `field`, `label` (translation key, default the field's), `required` (marks the label), `target` (a past-day target),
-   `own` (true where the form has our fields, form/fields.html.twig: its name with the star, our calendar) #}
+   `own` (true where the form has our fields, form/fields.html.twig: its name with the star) #}
 <div{% if own|default(false) %} class="field"{% endif %}>
     {{ form_label(field, label|default(null) is not null ? label|trans : null, {label_attr: {class: own|default(false) ? '' : 'form-label' ~ (required|default(false) ? ' required')}}) }}
     <div class="input-group">
         {{ form_widget(field, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': options|default('{"altInput": true, "dateFormat": "d.m.Y"}')}|merge(target|default(null) is not null ? {'data-past-day-target': target} : {})}) }}
-        {% if own|default(false) %}{{ own_icon('cal', 'line', 'wz-day-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}{% else %}<i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;" aria-hidden="true"></i>{% endif %}
-
+        {{ own_icon('cal', 'line', 'wz-day-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
     </div>
     {{ form_errors(field) }}
     {% if help|default %}<div class="form-text">{{ help }}</div>{% endif %}

@@ -38,16 +38,17 @@ enum PageSectionType: string
         ));
     }
 
+    /** A name of `_icon_named.html.twig`: one of our own icons, or a glyph while its meaning has no drawing */
     public function icon(): string
     {
         return match ($this) {
             self::RichText => 'bi-card-text',
             self::Faq => 'bi-question-circle',
-            self::Gallery => 'bi-images',
+            self::Gallery => 'gallery',
             self::Venue => 'bi-geo-alt',
             self::Sponsors => 'bi-award',
             self::Links => 'bi-link-45deg',
-            self::Contact => 'bi-envelope',
+            self::Contact => 'mail',
         };
     }
 }

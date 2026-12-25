@@ -30,7 +30,7 @@
             {% for row in checklist.rows %}
                 {% set state = row.done is same as(true) ? 'done' : (row.done is same as(false) ? 'todo' : 'tip') %}
                 <li class="mng-row mng-ready mng-ready--{{ state }}" data-get-ready-row="{{ row.key }}" data-get-ready-state="{{ state }}">
-                    <span class="mng-ready-icon" aria-hidden="true"><i class="bi {{ {done: 'bi-check-lg', todo: 'bi-circle', tip: 'bi-lightbulb'}[state] }}"></i></span>
+                    <span class="mng-ready-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: {done: 'bi-check-lg', todo: 'bi-circle', tip: 'tip'}[state]}, with_context: false) }}</span>
                     <span class="visually-hidden">{{ ('event_wizard.get_ready.state_' ~ state)|trans }}</span>
                     <div class="mng-row-main">
                         <div class="mng-row-title">{{ row.labelKey|trans(row.labelParameters) }}</div>

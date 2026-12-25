@@ -26,7 +26,7 @@
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
     {% if not is_publicly_visible %}
-        {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: 'event_manage.registration_form.not_yet'|trans, text: (is_draft|default(false) ? 'drafts.hint.registration' : 'competition_registration.settings.not_public')|trans, attr: 'data-registration-not-public'}, with_context: false) }}
+        {{ include('organizer/_notice.html.twig', {icon: 'hidden', title: 'event_manage.registration_form.not_yet'|trans, text: (is_draft|default(false) ? 'drafts.hint.registration' : 'competition_registration.settings.not_public')|trans, attr: 'data-registration-not-public'}, with_context: false) }}
     {% endif %}
 
     {{ form_start(form, {attr: {class: 'mng-form mng-switched' ~ (refused ? ' is-open'), novalidate: 'novalidate', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}

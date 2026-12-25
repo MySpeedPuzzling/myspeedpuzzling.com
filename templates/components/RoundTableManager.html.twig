@@ -93,7 +93,7 @@
                                                             data-live-spot-id-param="{{ spot.id }}"
                                                             data-live-player-name-param="{{ this.searchQuery }}"
                                                         >
-                                                            <i class="bi bi-pencil me-1"></i>{{ 'competition.tables.use_as_name'|trans({ '%name%': this.searchQuery }) }}
+                                                            {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'competition.tables.use_as_name'|trans({ '%name%': this.searchQuery }) }}
                                                         </button>
                                                     {% endif %}
                                                 </div>

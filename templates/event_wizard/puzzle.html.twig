@@ -32,7 +32,7 @@
             {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
             {% embed 'form/_section.html.twig' with {title: 'event_wizard.puzzle.who_competes'|trans, title_id: 'event-wizard-who'} %}
                 {% block fields %}
-                    {{ include('event_wizard/_choices.html.twig', {field: form.category, labelledby: 'event-wizard-who', icons: {solo: 'bi-person', duo: 'bi-people', team: 'bi-people-fill'}, class: 'wz-choices--short'}, with_context = false) }}
+                    {{ include('event_wizard/_choices.html.twig', {field: form.category, labelledby: 'event-wizard-who', icons: {solo: 'one', duo: 'pair', team: 'team'}, class: 'wz-choices--short'}, with_context = false) }}
                     <div class="wz-part" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ form.category.vars.data.value|default('') == 'team' ? '' : ' hidden' }}>{{ form_row(form.teamSize) }}</div>
                     <div class="wz-part mng-field-narrow" id="event-wizard-round-name" data-event-wizard-round-name>{{ form_row(form.roundName) }}</div>
                 {% endblock %}

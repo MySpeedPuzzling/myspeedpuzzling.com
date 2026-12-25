@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\HttpFoundation\Response;
@@ -488,6 +489,62 @@ final class DraftCanaryTest extends WebTestCase
             }
         } finally {
             self::clearPopularCache();
+        }
+    }
+
+    /**
+     * An event's tag is named after it: while the event is a draft, waits for approval or was rejected, its puzzle's page
+     * and list row do not name it - for a guest, a player and the event's own organiser alike - and the Competition filter
+     * finds nothing by it (GetTags::sqlMayBeNamed())
+     */
+    public function testTheTagOfAnEventThatIsNotPublicIsNamedNowhere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $tagId = Uuid::uuid7()->toString();
+        $puzzleId = PuzzleFixture::PUZZLE_1000_04;
+        $now = TestClock::SQL_NOW;
+        $database->executeStatement("INSERT INTO tag (id, name) VALUES (:id, 'Canary Meadow Cup')", ['id' => $tagId]);
+        $database->executeStatement('UPDATE competition SET tag_id = :tag WHERE id = :id', ['tag' => $tagId, 'id' => CompetitionFixture::COMPETITION_UNAPPROVED]);
+        $database->executeStatement('INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tag, :puzzle)', ['tag' => $tagId, 'puzzle' => $puzzleId]);
+        $page = '/en/puzzle/' . $puzzleId;
+        $list = '/en/puzzle-search-items?offset=0&search=' . rawurlencode('Puzzle 9');
+        $filter = '/en/puzzle-search-items?offset=0&tag=' . $tagId;
+        $row = static function (string $url) use ($browser, $puzzleId): string {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            /** @var array{html: string} $answer */
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            $found = (new Crawler($answer['html']))->filter('#puzzle-list-item-' . $puzzleId);
+
+            return $found->count() > 0 ? $found->outerHtml() : '';
+        };
+
+        // The canary: once the event is public, all three know it
+        $database->executeStatement("UPDATE competition SET approved_at = {$now} WHERE id = :id", ['id' => CompetitionFixture::COMPETITION_UNAPPROVED]);
+        self::assertStringContainsString('Unapproved Puzzle Event', $this->surface($browser, $page, null), 'No canary: the puzzle page does not name the public event.');
+        self::assertStringContainsString('Canary Meadow Cup', $row($list), 'No canary: the list row does not name the public event\'s tag.');
+        self::assertNotSame('', $row($filter), 'No canary: the filter does not find the public event\'s puzzle.');
+
+        $states = [
+            'a draft' => 'is_draft = true',
+            'waiting for approval' => 'approved_at = NULL, is_draft = false',
+            'rejected' => "approved_at = {$now}, rejected_at = {$now}",
+        ];
+
+        foreach ($states as $state => $set) {
+            $database->executeStatement("UPDATE competition SET {$set} WHERE id = :id", ['id' => CompetitionFixture::COMPETITION_UNAPPROVED]);
+
+            // PLAYER_REGULAR organises this event
+            foreach ([null, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+                $viewer === null ? $browser->getCookieJar()->clear() : TestingLogin::asPlayer($browser, $viewer);
+
+                self::assertDoesNotMatchRegularExpression('/Canary Meadow Cup|Unapproved Puzzle Event/', $this->surface($browser, $page, 'main'), "The puzzle page names an event that is {$state}.");
+                $listRow = $row($list);
+                self::assertNotSame('', $listRow);
+                self::assertStringNotContainsString('Canary Meadow Cup', $listRow, "A list row names an event that is {$state}.");
+                self::assertSame('', $row($filter), "The filter finds the puzzle of an event that is {$state}.");
+            }
         }
     }
 

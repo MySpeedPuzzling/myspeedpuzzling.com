@@ -458,9 +458,8 @@
             {# "Used at": guests (and crawlers) get the lines in "About this puzzle", signed-in players here
                (docs/features/events-page/high-frequency-series.md P24) #}
             {% set used_at_lines = show_seo_sections ? [] : puzzle_summary.usedAt %}
-            {# A tag with no publicly visible event behind it: its name alone, for everybody and only here - "About this
-               puzzle" leaves an event waiting for approval out. Never "every tag without a line": a line is also missing
-               because the event still keeps the puzzle secret (GetPuzzleSummary) #}
+            {# A tag with no event behind it: its name alone, for everybody and only here. A tag of an event that is not public,
+               or that still keeps this puzzle secret, never gets here (GetTags) #}
             {% set used_at_names = tags|filter(tag => tag.competition is null)|map(tag => tag.name) %}
             {% set has_used_at = used_at_lines is not empty or used_at_names is not empty %}
             {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page

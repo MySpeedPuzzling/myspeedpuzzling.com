@@ -628,7 +628,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
     }
 
     /**
-     * A tag's event is a "Used at" line; a tag without a publicly visible event is its name alone in the Details - never a
+     * A tag's event is a "Used at" line; a tag without any event is its name alone in the Details - never a
      * ?tag= filter URL
      */
     public function testATagIsItsEventsLineOrItsNameAlone(): void

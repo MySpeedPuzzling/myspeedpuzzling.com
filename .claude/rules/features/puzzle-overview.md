@@ -50,7 +50,7 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   window says so in one line and offers the next.
 - **Secret puzzles never appear** (unapproved, `hide_until` / `hide_image_until` ahead, any hidden round row):
   `PopularPuzzleVisibility::sqlVisible()` in every statement + the read-time guard on every server render (one statement
-  over the cached puzzle ids, one over the events and the cached tags - `GetTags::sqlNotOnlyOfDrafts()`). Not re-rendered
+  over the cached puzzle ids, one over the events and the cached tags - `GetTags::sqlMayBeNamed()`). Not re-rendered
   = what that viewer already saw: strips kept across a switch, the apps' kept copy, a guest page in a shared cache
   (60 s). Every new surface of this view goes into `PopularPuzzlesSecretTest`
   (it renders `/en/puzzle` anonymous and signed in, every window, every "Show more" page).

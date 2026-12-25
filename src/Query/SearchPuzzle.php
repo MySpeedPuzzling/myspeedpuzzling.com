@@ -336,7 +336,8 @@ SQL;
      * The tag filter as a semi-join on puzzle.id, added only when a tag is chosen: it never adds rows, so the page
      * needs no DISTINCT ON and the count is a plain COUNT(*). A LEFT JOIN on tag_puzzle used to be there for every
      * search, and the DISTINCT it forced sorted every match by id before the real ORDER BY (a one-letter header
-     * search: 40 → 18 ms). tag_puzzle_pkey (tag_id, puzzle_id) answers it.
+     * search: 40 → 18 ms). tag_puzzle_pkey (tag_id, puzzle_id) answers it. An event that is not public, or that still
+     * keeps a puzzle secret, finds nothing by its tag (GetTags::sqlMayBeNamedOnPuzzle()).
      *
      * @return array{string, array<string, string>}
      */
@@ -351,7 +352,12 @@ SQL;
             return ['AND false', []];
         }
 
-        return ['AND puzzle.id IN (SELECT tp.puzzle_id FROM tag_puzzle tp WHERE tp.tag_id = :tag)', ['tag' => $tag]];
+        $mayBeNamed = GetTags::sqlMayBeNamedOnPuzzle('tag', 'tp.puzzle_id');
+
+        return [
+            "AND puzzle.id IN (SELECT tp.puzzle_id FROM tag_puzzle tp INNER JOIN tag ON tag.id = tp.tag_id WHERE tp.tag_id = :tag AND {$mayBeNamed})",
+            ['tag' => $tag],
+        ];
     }
 
     /**

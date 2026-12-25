@@ -21,8 +21,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  * the competitions (or whole series) whose tag the puzzle carries and that no round line names - a series tag counts
  * as named when a round line is of one of its editions. Secret puzzles: a round that still keeps the puzzle hidden
  * (RoundPuzzleReveal, until GetEditionRounds reveals it too) is left out, as is a puzzle under a platform-wide embargo
- * (hide_until) - in rounds and tags alike; listed by a tag, the puzzle still obeys every round of that event. Otherwise
- * this list would leak what the event page keeps secret. Drafts, pending and rejected events never appear.
+ * (hide_until) - in rounds and tags alike; listed by a tag, the puzzle still obeys every round of that event
+ * (of a series: of its editions). Otherwise this list would leak what the event page keeps secret. Drafts, pending and rejected events never appear.
  */
 readonly final class GetPuzzleSummary
 {
@@ -44,6 +44,7 @@ readonly final class GetPuzzleSummary
         $visibleCompetition = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $visibleSeries = IsSeriesPubliclyVisible::SQL_CONDITION;
         $roundPuzzleHidden = RoundPuzzleReveal::sqlHidden('crp', 'cr');
+        $seriesKeepsSecret = GetTags::sqlKeepsPuzzleSecret('cs.tag_id', 'tp_puzzle.id');
         $roundsLimit = PuzzleSummary::USED_AT_ROUNDS_LIMIT;
 
         $query = <<<SQL
@@ -105,9 +106,13 @@ used_tag AS (
         true,
         NULL
     FROM competition_series cs
+    INNER JOIN puzzle tp_puzzle ON tp_puzzle.id = :puzzleId
     WHERE cs.tag_id IN (SELECT tp.tag_id FROM tag_puzzle tp WHERE tp.puzzle_id = :puzzleId)
         AND {$visibleSeries}
         AND cs.id NOT IN (SELECT used_round.series_id FROM used_round WHERE used_round.series_id IS NOT NULL)
+        -- The same for a series: none of its editions still keeps it secret
+        AND (tp_puzzle.hide_until IS NULL OR tp_puzzle.hide_until <= :now::timestamp)
+        AND NOT {$seriesKeepsSecret}
 )
 SELECT
     COALESCE(ps.solved_times_solo_count, 0) AS solo_count,

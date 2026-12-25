@@ -469,7 +469,7 @@ cannot open.
   is hidden as a draft (P18).
 - Nothing tells a draft's name or URL to anyone outside its team: the shared round stopwatch page answers 404, a scanned
   name tag and "Leave" lead to the events page instead of the draft's page, the follow flash names only a public
-  target (or one the player follows), and a competition tag that belongs to drafts only is left out of every tag list
+  target (or one the player follows), and a competition tag whose events are all not public is left out of every tag list
   (a tag is named after its event).
 - The organisers' tools work on drafts as on any event: rounds, puzzles, participants sheet, seating, results desk,
   page sections (their content shows once the page is public). Their "not public yet" lines say "This is a draft - …"
@@ -694,7 +694,8 @@ summary for a reviewer.
 
 - Extra guards beyond the planned pages: the shared round stopwatch page (404), the live results name-tag scan and
   "Leave" (both lead to the events page instead of a draft's URL).
-- A competition tag that belongs to drafts only is left out of every tag reader (`GetTags`).
+- A competition tag that belongs to events that are not public only (a draft, waiting for approval, rejected) is left out
+  of every tag reader (`GetTags::sqlMayBeNamed()`).
 - The follow flash names only a publicly visible target or one the player follows ("You no longer follow it."
   otherwise).
 

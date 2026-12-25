@@ -43,6 +43,7 @@ under `.claude/rules/features/` and in its doc.
 
 Write-side rules that the same features depend on:
 
+- A competition's tag carries its name: every reader of `tag` / `tag_puzzle` goes through `GetTags::sqlMayBeNamed()` (never an event that is not public) or, with a puzzle, `sqlMayBeNamedOnPuzzle()` (nor one that still keeps the puzzle secret) - `DraftCanaryTest`, `SecretPuzzleQueriesTest`.
 - A solving time is deleted only through `PuzzleSolvingTimeRepository::delete($time, $via)` (grave + tombstones), and its caller queues `CompensateXpForDeletedSolve` + `RecalculateBadgesForPlayer` for the members read before the delete - `SolvingTimeDeletionCoverageTest`.
 - Every participant / entry / team write takes `CompetitionParticipantsLock` - `SerializedByLockMessagesTest`.
 - A new foreign key to `puzzle` needs a line in `PuzzleMergeForeignKeyCoverageTest` (what a merge does with it).

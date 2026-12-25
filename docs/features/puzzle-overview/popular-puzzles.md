@@ -39,8 +39,8 @@ Search, filters and their results behave exactly as today. Only the starting vie
   thin-window fallback; the cached ids are re-checked on every render with the same guard as the popular lists. A
   search or a filter keeps the site-wide search rule (`hide_until` only) - out of scope.
 - **Tags are re-checked at read time**: a row's "Used at N competitions" (`title` names the tags) comes from the cached
-  payloads, so the guard re-checks every cached tag with the rule it was loaded by (`GetTags::sqlNotOnlyOfDrafts()` - a
-  tag of drafts only is not named) - popular lists and All time's first page.
+  payloads, so the guard re-checks every cached tag with the rule it was loaded by (`GetTags::sqlMayBeNamed()` - a
+  tag of an event that is not public is not named) - popular lists and All time's first page.
 - **The starting view's count is cached apart** (`puzzle_starting_count_v1`, the same rule): week and month never
   compute All time's list.
 - **"Show more" never repeats a row**: the guard leaving a puzzle out shifts the next pages, so the client skips a

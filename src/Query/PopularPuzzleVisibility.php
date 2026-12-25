@@ -138,8 +138,9 @@ readonly final class PopularPuzzleVisibility
     /**
      * The read-time guard over cached events and tags: the keys (PopularEvent::key(), self::tagKey()) of those that may
      * be named now - IsCompetitionPubliclyVisible for an event, IsSeriesPubliclyVisible for a series, and for a row's
-     * "Used at N competitions" tags the rule they were loaded by (GetTags::sqlNotOnlyOfDrafts(): a tag of drafts only
-     * names a draft). One statement; none for no events and no tags.
+     * "Used at N competitions" tags the rule they were loaded by (GetTags::sqlMayBeNamed(): a tag of an event
+     * that is not public names it; a puzzle an event still keeps secret is not in the view at all, sqlVisible()). One
+     * statement; none for no events and no tags.
      *
      * @param array<PopularEvent> $events
      * @param array<string> $tagIds
@@ -172,7 +173,7 @@ readonly final class PopularPuzzleVisibility
         $seriesVisible = IsSeriesPubliclyVisible::SQL_CONDITION;
         $competition = PopularEventKind::Competition->value;
         $series = PopularEventKind::Series->value;
-        $tagShown = GetTags::sqlNotOnlyOfDrafts('tag');
+        $tagShown = GetTags::sqlMayBeNamed('tag');
         $tagPrefix = self::TAG_KEY_PREFIX;
 
         // An empty list binds as IN (NULL) - matches nothing

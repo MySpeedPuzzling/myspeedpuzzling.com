@@ -14,10 +14,12 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The puzzle page links a tag badge to the competition the tag belongs to (not to a ?tag= filter URL).
+ * The tags a puzzle, a list row and the Competition filter may name: with the public competition each belongs to, never
+ * one of an event that is not public or that still keeps the puzzle secret.
  */
 final class GetTagsTest extends KernelTestCase
 {
@@ -47,22 +49,65 @@ final class GetTagsTest extends KernelTestCase
         self::assertSame('event_detail', $competition->routeName());
         self::assertSame(['slug' => 'wjpc-2024'], $competition->routeParameters());
 
-        // No competition behind the tag: a plain badge
+        // No competition behind the tag: its name alone
         self::assertNull($tags['Online Competition']->competition);
     }
 
-    public function testTagOfAnUnapprovedCompetitionCarriesNoCompetition(): void
+    /**
+     * A competition's tag carries its name - an event waiting for approval or rejected is named by it nowhere
+     */
+    public function testTagOfACompetitionThatIsNotPublicIsLeftOutEverywhere(): void
     {
+        $tagId = $this->newTag('Maple Hall Tag');
         $this->database->executeStatement(
             'UPDATE competition SET tag_id = :tagId WHERE id = :competitionId',
-            ['tagId' => TagFixture::TAG_ONLINE, 'competitionId' => CompetitionFixture::COMPETITION_UNAPPROVED],
+            ['tagId' => $tagId, 'competitionId' => CompetitionFixture::COMPETITION_UNAPPROVED],
         );
-        $this->tagPuzzle(TagFixture::TAG_ONLINE, PuzzleFixture::PUZZLE_1000_04);
+        $this->tagPuzzle($tagId, PuzzleFixture::PUZZLE_1000_04);
 
-        $tags = $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04);
+        $this->assertTagNowhere('Maple Hall Tag');
 
-        self::assertCount(1, $tags);
-        self::assertNull($tags[0]->competition);
+        $this->database->executeStatement('UPDATE competition SET approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_UNAPPROVED]);
+        self::assertSame(['Maple Hall Tag'], $this->names($this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04)));
+        self::assertContains('Maple Hall Tag', $this->names($this->query->all()));
+        self::assertSame(['Maple Hall Tag'], $this->names($this->query->allGroupedPerPuzzle([PuzzleFixture::PUZZLE_1000_04])[PuzzleFixture::PUZZLE_1000_04] ?? []));
+
+        $this->database->executeStatement('UPDATE competition SET rejected_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_UNAPPROVED]);
+        $this->assertTagNowhere('Maple Hall Tag');
+    }
+
+    /**
+     * An edition keeps the puzzle secret: neither its own tag nor its series' is named on the puzzle until the reveal -
+     * both stay in the filter, and on their other puzzles
+     */
+    public function testTheTagsOfAnEditionThatKeepsThePuzzleSecretAreLeftOutUntilTheReveal(): void
+    {
+        $editionTag = $this->newTag('Harvest Evening Tag');
+        $seriesTag = $this->newTag('Harvest Series Tag');
+        $this->database->executeStatement('UPDATE competition SET tag_id = :tag WHERE id = :id', ['tag' => $editionTag, 'id' => CompetitionSeriesFixture::EDITION_EJJ_69]);
+        $this->database->executeStatement('UPDATE competition_series SET tag_id = :tag WHERE id = :id', ['tag' => $seriesTag, 'id' => CompetitionSeriesFixture::SERIES_EJJ]);
+
+        foreach ([PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::PUZZLE_1000_05] as $puzzleId) {
+            $this->tagPuzzle($editionTag, $puzzleId);
+            $this->tagPuzzle($seriesTag, $puzzleId);
+        }
+
+        $roundPuzzleId = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts, hide_mode, reveal_mode) VALUES (:id, :roundId, :puzzleId, true, 'image_only', 'manual')",
+            ['id' => $roundPuzzleId, 'roundId' => CompetitionSeriesFixture::ROUND_EJJ_69, 'puzzleId' => PuzzleFixture::PUZZLE_1000_04],
+        );
+        $both = ['Harvest Evening Tag', 'Harvest Series Tag'];
+
+        self::assertSame([], $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04));
+        $grouped = $this->query->allGroupedPerPuzzle([PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::PUZZLE_1000_05]);
+        self::assertArrayNotHasKey(PuzzleFixture::PUZZLE_1000_04, $grouped);
+        self::assertSame($both, $this->names($grouped[PuzzleFixture::PUZZLE_1000_05] ?? []));
+        self::assertSame($both, $this->names($this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_05)));
+        self::assertSame($both, array_values(array_intersect($this->names($this->query->all()), $both)));
+
+        $this->database->executeStatement('UPDATE competition_round_puzzle SET hide_until_round_starts = false WHERE id = :id', ['id' => $roundPuzzleId]);
+        self::assertSame($both, $this->names($this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04)));
     }
 
     public function testTagOfAnEditionLinksTheEditionPage(): void

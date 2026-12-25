@@ -37,8 +37,7 @@ $lpp-tints: (
 }
 
 .lpp-card-title,
-.lpp-status-title,
-.lpp-dialog-title {
+.lpp-status-title {
     margin: 0;
     color: $lpp-ink;
     font-size: 1.0625rem;
@@ -694,39 +693,11 @@ button.lpp-chip {
     }
 }
 
-// ---- The picker: a dialog, on phones a sheet from the bottom ----
-.lpp-dialog {
-    width: min(26rem, calc(100vw - 2rem));
-    max-height: min(40rem, 85vh);
-    padding: 1.25rem;
-    overflow-y: auto;
-    border: 0;
-    border-radius: 1rem;
-    box-shadow: 0 12px 40px rgba(43, 52, 69, .25);
-    color: $lpp-ink;
-
-    &::backdrop {
-        background: rgba($gray-900, .45);
-    }
-
-    p {
-        margin: .375rem 0 .75rem;
-    }
-
-    @include media-breakpoint-down(sm) {
-        width: 100vw;
-        max-width: 100vw;
-        margin: auto 0 0;
-        padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
-        border-radius: 1rem 1rem 0 0;
-    }
-}
-
-.lpp-picker-head {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    justify-content: space-between;
+// ---- The picker, in the site's window (_window.scss) ----
+.lpp-picker-week {
+    margin: 0 0 .75rem;
+    color: $lpp-muted;
+    font-size: .875rem;
 }
 
 .lpp-option {

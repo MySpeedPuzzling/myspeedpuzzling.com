@@ -91,31 +91,35 @@
     {% endif %}
 
     {# One picker per set; the controller says whose place it is, marks what the team has on other nights and how many
-       copies are taken that night #}
+       copies are taken that night. The site's window (_window.scss `dialog.modal`), a tap on a puzzle saves #}
     {% for set_key, set in plan.sets %}
-        <dialog class="lpp-dialog lpp-picker" data-league-puzzle-plan-target="picker" data-set="{{ set_key }}" aria-labelledby="lpp-picker-{{ loop.index }}">
-            <form method="post" action="{{ path('league_puzzle_plan_place', {leagueId: league_id}) }}">
-                <input type="hidden" name="_token" value="{{ token }}">
-                <input type="hidden" name="team" value="">
-                <input type="hidden" name="night" value="">
-                <div class="lpp-picker-head">
-                    <h3 class="lpp-dialog-title" id="lpp-picker-{{ loop.index }}" data-role="title"></h3>
-                    <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="league-puzzle-plan#close"></button>
-                </div>
-                <p class="lpp-status-note" data-role="week"></p>
-                {% for puzzle in set.puzzles %}
-                    <button type="submit" name="puzzle" value="{{ puzzle.key }}" class="lpp-option" data-letter="{{ puzzle.letter }}" data-copies="{{ puzzle.copies }}">
-                        <span class="lpp-letter lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span>
-                        {{ include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 40}, with_context = false) }}
-                        <span class="lpp-puzzle-text">
-                            <span class="lpp-puzzle-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span>
-                            <span class="lpp-option-note" data-role="note"></span>
-                        </span>
-                        <span class="lpp-count" data-role="count"></span>
-                    </button>
-                {% endfor %}
-                <button type="submit" name="puzzle" value="" class="lpp-option lpp-option--none" data-role="empty">{{ 'league_manage.puzzle_plan.picker.none'|trans }}</button>
-            </form>
+        <dialog class="modal lpp-picker" data-league-puzzle-plan-target="picker" data-set="{{ set_key }}" aria-labelledby="lpp-picker-{{ loop.index }}">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <form class="modal-content" method="post" action="{{ path('league_puzzle_plan_place', {leagueId: league_id}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="team" value="">
+                    <input type="hidden" name="night" value="">
+                    <div class="modal-header">
+                        <h3 class="modal-title" id="lpp-picker-{{ loop.index }}" data-role="title"></h3>
+                        <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="league-puzzle-plan#close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="lpp-picker-week" data-role="week"></p>
+                        {% for puzzle in set.puzzles %}
+                            <button type="submit" name="puzzle" value="{{ puzzle.key }}" class="lpp-option" data-letter="{{ puzzle.letter }}" data-copies="{{ puzzle.copies }}">
+                                <span class="lpp-letter lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span>
+                                {{ include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 40}, with_context = false) }}
+                                <span class="lpp-puzzle-text">
+                                    <span class="lpp-puzzle-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span>
+                                    <span class="lpp-option-note" data-role="note"></span>
+                                </span>
+                                <span class="lpp-count" data-role="count"></span>
+                            </button>
+                        {% endfor %}
+                        <button type="submit" name="puzzle" value="" class="lpp-option lpp-option--none" data-role="empty">{{ 'league_manage.puzzle_plan.picker.none'|trans }}</button>
+                    </div>
+                </form>
+            </div>{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}
         </dialog>
     {% endfor %}
 </section>

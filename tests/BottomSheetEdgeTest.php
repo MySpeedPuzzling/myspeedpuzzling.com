@@ -22,7 +22,6 @@ final class BottomSheetEdgeTest extends TestCase
 
     /** Not under the menu, or in the browser's top layer where the shared edge cannot say anything */
     private const array WITHOUT = [
-        '_league-puzzle-plan.scss' => 'a <dialog>',
         '_native-app.scss' => 'the frame of _window.scss with the keyboard up',
         '_result-picture.scss' => 'the picture editor covers the menu (NativePathConfiguration)',
         '_xp-recap.scss' => 'a dark card that floats over the page, which is not dimmed',
@@ -88,7 +87,7 @@ final class BottomSheetEdgeTest extends TestCase
         );
 
         // A <dialog> lies above the page's own edge, so it has one inside
-        foreach (['copy_photos/_section', 'my_fields/_add_form_area', 'online_stage/_leave_dialog'] as $dialog) {
+        foreach (['copy_photos/_section', 'league_manage/puzzle_plan/_grid', 'my_fields/_add_form_area', 'online_stage/_leave_dialog'] as $dialog) {
             self::assertMatchesRegularExpression(
                 '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
                 (string) file_get_contents(self::ROOT . "/templates/{$dialog}.html.twig"),

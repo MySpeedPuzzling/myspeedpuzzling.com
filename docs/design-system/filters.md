@@ -109,6 +109,25 @@ The count of the list and its sort (`_sort.html.twig`) share the line under the 
 members) or stand under a line (`line_above`). The sort's button shows the order's name
 and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
 
+## The search goes to the top on a phone
+
+Jan's pick of 2026-12-25 (`assets/search_to_top.js`, called by `search_to_top_controller.js`). Until it was tried on
+real phones only an admin's page has it (`docs/features/feature_flags.md`). A tap into the search moves the page once,
+at once, so that the field stands 8 px under what is fixed at the top: the head, a compact bar, sticky tabs. The first results are in
+sight above the keyboard.
+
+- Only up to 767 px with a finger. The page stays when the field is less than 64 px from its place, when the page's content ends in
+  the upper half of the screen, and for a field in a window, a sheet or a box that scrolls by itself.
+- Nothing moves while somebody types or when the keyboard goes: a block at the page's end (`data-search-room`) keeps the page long
+  enough, and `overflow-anchor` is off as long as it is there (Chrome moved the page after a row of the old list). It shrinks to what is
+  needed with the first scroll after the field was left, not before: the answer to the last letter can still come. Never in the copy
+  kept for Back.
+- The script sets the focus itself, on the tap's `mousedown` and with `preventScroll`. With the browser's own focus an iPhone puts the
+  page back half a second later and moves the field to the middle. The cursor stands behind what is typed; the next tap moves it.
+- The focus by another way (the ×, a key, a script) moves nothing.
+
+Test: `SearchToTopScriptTest`. The site's own search has a screen of its own and is not part of this.
+
 ## Back brings them again, a fresh visit starts empty
 
 A filter is in the address (`url:` on the Live property, a short name in `UrlMapping`), so Back shows the list as it was left. It

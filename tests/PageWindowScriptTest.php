@@ -26,6 +26,7 @@ final class PageWindowScriptTest extends TestCase
         $result = ['window' => 'Result', 'pressed' => [], 'ownEntry' => true, 'turboListens' => false];
         $gone = ['window' => null, 'pressed' => [], 'ownEntry' => false, 'turboListens' => true];
         $failed = ['window' => 'failed'] + $gone;
+        $leaving = ['window' => null, 'pressed' => ['link'], 'ownEntry' => true, 'turboListens' => false];
         $open = static fn (string $what): array => ['window' => $what, 'pressed' => [], 'busy' => []];
 
         self::assertSame([
@@ -46,7 +47,10 @@ final class PageWindowScriptTest extends TestCase
             'closingThenFailedClosed' => $gone,
             'closingThenWindow' => ['open' => $result, 'after' => $result, 'later' => $result],
             'back' => $gone,
-            'failedWhileClosing' => $failed,
+            // Whenever the failure comes, it is said, and the closed window leaves no entry behind
+            'failedWhileClosing' => ['before' => $leaving, 'after' => $failed, 'closed' => $gone],
+            'failedBeforePopstate' => ['before' => $leaving, 'after' => $failed, 'closed' => $gone],
+            'failedAfterPopstate' => ['before' => ['window' => null, 'pressed' => ['link']] + $gone, 'after' => $failed, 'closed' => $gone],
             // Its content came after the shapes: Back closes it all the same
             'slowResult' => $result,
             'slowResultBack' => $gone,

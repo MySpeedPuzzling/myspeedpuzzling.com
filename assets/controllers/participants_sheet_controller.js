@@ -13,6 +13,7 @@ import { openReplaceDialog } from '../replace_results_dialog.js';
 import { windowHtml } from '../window_html.js';
 import { SheetLive } from '../participants_sheet/sheet_live.js';
 import { SheetGrid, escapeHtml } from '../participants_sheet/sheet_grid.js';
+import { iconHtml } from '../participants_sheet/sheet_icon.js';
 import { PreviewDialog } from '../participants_sheet/preview_dialog.js';
 import { SheetToasts } from '../participants_sheet/sheet_toasts.js';
 import createPeopleView from '../participants_sheet/views/people_view.js';
@@ -1296,7 +1297,7 @@ export default class extends Controller {
         const states = {
             saved: { icon: 'bi-check2-circle', text: core.t('status_saved') },
             saving: { icon: 'bi-arrow-repeat', text: core.t('status_saving') },
-            waiting: { icon: 'bi-hourglass-split', text: core.tc('status_waiting', status.waiting) },
+            waiting: { icon: 'wait', text: core.tc('status_waiting', status.waiting) },
             offline: { icon: 'bi-wifi-off', text: core.tc('status_offline', status.waiting) },
             // Problems while offline: both are said ("1 needs you · offline")
             attention: { icon: 'bi-exclamation-triangle', text: core.tc(status.offline ? 'status_attention_offline' : 'status_attention', status.attention) },
@@ -1315,7 +1316,7 @@ export default class extends Controller {
             }
 
             this.statusButton.className = `sheet-status sheet-status-${status.state}`;
-            this.statusButton.innerHTML = `<i class="bi ${shown.icon}" aria-hidden="true"></i> <span>${escapeHtml(shown.text)}</span>`;
+            this.statusButton.innerHTML = `${iconHtml(shown.icon)} <span>${escapeHtml(shown.text)}</span>`;
             this.statusButton.title = core.t(`status_hint_${status.state}`);
         }
 

@@ -29,6 +29,7 @@
 
 import { edgeHtml } from '../../window_html.js';
 import { escapeHtml } from '../sheet_grid.js';
+import { iconHtml } from '../sheet_icon.js';
 import {
     approveRequest,
     buildAction,
@@ -520,7 +521,7 @@ export class PersonEditor {
             return '';
         }
 
-        const icon = { saving: 'bi-arrow-repeat', waiting: 'bi-cloud-slash', conflict: 'bi-people', refused: 'bi-exclamation-octagon', warning: 'bi-exclamation-triangle', info: 'bi-info-circle' }[mark.state] ?? 'bi-dot';
+        const icon = { saving: 'bi-arrow-repeat', waiting: 'bi-cloud-slash', conflict: 'bi-people', refused: 'bi-exclamation-octagon', warning: 'bi-exclamation-triangle', info: 'info' }[mark.state] ?? 'bi-dot';
         let buttons = '';
 
         if (mark.problemId && mark.state === 'conflict') {
@@ -531,7 +532,7 @@ export class PersonEditor {
         }
 
         return `<div class="sheet-person-mark sheet-person-mark-${escapeHtml(mark.state)}" role="${mark.state === 'saving' ? 'status' : 'alert'}">
-                <span><i class="bi ${icon}" aria-hidden="true"></i> <strong>${escapeHtml(marker.text)}</strong>${mark.message ? ` - ${escapeHtml(mark.message)}` : ''}</span>
+                <span>${iconHtml(icon)} <strong>${escapeHtml(marker.text)}</strong>${mark.message ? ` - ${escapeHtml(mark.message)}` : ''}</span>
                 ${buttons ? `<span class="sheet-person-mark-actions">${buttons}</span>` : ''}
             </div>`;
     }

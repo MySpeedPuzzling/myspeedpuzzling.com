@@ -20,10 +20,11 @@
 
 import { windowEndHtml, windowHtml } from '../window_html.js';
 import { escapeHtml } from './sheet_grid.js';
+import { iconHtml } from './sheet_icon.js';
 
 const STATUS_ICONS = {
     new: 'bi-plus-circle',
-    change: 'bi-pencil',
+    change: 'edit',
     same: 'bi-check2',
     warning: 'bi-exclamation-triangle',
     error: 'bi-x-octagon',
@@ -192,7 +193,7 @@ export class PreviewDialog {
         }
 
         return `<li class="sheet-preview-line sheet-preview-${status}">
-            <span class="sheet-preview-status"><i class="bi ${STATUS_ICONS[status]}" aria-hidden="true"></i> ${escapeHtml(statusText)}</span>
+            <span class="sheet-preview-status">${iconHtml(STATUS_ICONS[status])} ${escapeHtml(statusText)}</span>
             <span class="sheet-preview-text">${escapeHtml(line.text)}${line.note ? `<span class="d-block small text-body-secondary">${escapeHtml(line.note)}</span>` : ''}</span>
             ${controls ? `<span class="sheet-preview-controls">${controls}</span>` : ''}
         </li>`;

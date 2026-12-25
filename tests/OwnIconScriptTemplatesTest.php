@@ -67,4 +67,26 @@ final class OwnIconScriptTemplatesTest extends TestCase
 
         self::assertGreaterThan(0, $pages);
     }
+
+    /**
+     * The participants sheet builds its whole page in scripts: sheet_icon.js clones each icon from the list the page prints.
+     */
+    public function testTheParticipantsSheetPrintsEveryIconItsScriptsAskFor(): void
+    {
+        $root = dirname(__DIR__);
+        self::assertSame(1, preg_match("~for icon in \\[([^\\]]+)\\] %}<template data-sheet-icon=~", (string) file_get_contents($root . '/templates/participants_sheet/page.html.twig'), $list));
+        preg_match_all("~'([a-z]+)'~", $list[1], $printed);
+
+        $asked = [];
+
+        foreach (new Finder()->files()->in([$root . '/assets/participants_sheet', $root . '/assets/controllers'])->path('~^(?!.*_controller\.js)|^participants_sheet_controller\.js~')->name('*.js') as $script) {
+            // iconHtml('edit'), icon: 'edit', a line of an icon map (info: 'info'), a link's [url, text key, icon]
+            preg_match_all("~(?:iconHtml\\(|\\bicon: |\\b(?:info|queue|change): |'link_[a-z_]+', )'([a-z]+)'~", $script->getContents(), $names);
+            $asked = [...$asked, ...$names[1]];
+        }
+
+        $asked = array_values(array_unique($asked));
+        sort($asked);
+        self::assertSame($printed[1], $asked);
+    }
 }

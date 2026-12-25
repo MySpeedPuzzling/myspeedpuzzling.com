@@ -64,6 +64,14 @@ export default class extends Controller {
     };
 
     connect() {
+        // Undo put a card back (taken_off.js): it finds its place again under the filter and the sort of the moment
+        this.onPutBack = () => {
+            this.apply();
+            this.arrange();
+            this.layRows();
+        };
+        this.element.addEventListener('msp:put-back', this.onPutBack);
+
         // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
 
@@ -594,6 +602,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.element.removeEventListener('msp:put-back', this.onPutBack);
         this.ready = false;
         window.clearTimeout(this.typing);
         this.cancelReconcile();

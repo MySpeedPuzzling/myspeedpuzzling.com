@@ -306,6 +306,46 @@ final class CollectionFilterScriptTest extends TestCase
     }
 
     /**
+     * assets/taken_off.js (docs/features/undo.md): the card that left at one tap comes back as it was, where it belongs
+     * under the filter and the sort of the moment, and nothing else on the list moves.
+     */
+    public function testACardTakenOffComesBackWhereItBelongs(): void
+    {
+        ['undo' => $facts] = $this->scenarios(['undo']);
+
+        $all = ['p1', 'p2', 'p3', 'p4', 'p5'];
+        // The focus never falls to the top of the page: on the next card's menu, then on the card that is back
+        self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
+        self::assertTrue($facts['answer']);
+        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false], $facts['back']);
+
+        // Twice, or never taken off: nothing
+        self::assertSame([true, $all], $facts['again']);
+        self::assertFalse($facts['unknown']);
+
+        self::assertSame(['p1', 'p2', 'p4', 'p5'], $facts['firstOfTwo']);
+        self::assertSame($all, $facts['bothOfTwo']);
+
+        self::assertSame(['p2', 'p4', 'p3', 'p1', 'p5'], $facts['sorted']);
+        self::assertSame($facts['sorted'], $facts['sortedBack']);
+        self::assertSame(['p3', 'p1', 'p5', 'p2', 'p4'], $facts['otherSort']);
+        self::assertSame($facts['otherSort'], $facts['otherSortInTheDom']);
+        self::assertSame(['p2', 'p3', 'p5'], $facts['hiddenNow']);
+        self::assertSame($all, $facts['shownAgain']);
+
+        self::assertSame(['inside' => ['nothing'], 'focus' => 'container'], $facts['empty']);
+        self::assertSame(['inside' => ['list'], 'seen' => ['p1'], 'count' => '1', 'focus' => 'p1'], $facts['filled']);
+
+        self::assertSame(['p1', 'happy days', 'p3', 'p5'], $facts['box']);
+        self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['boxApart']);
+        self::assertSame([$facts['box'], ['p1', 'happy days', 'p2', 'p3', 'p4', 'p5']], $facts['boxAgain']);
+
+        // "Show 50 more" was tapped once: it stays so
+        self::assertSame(['without' => [100, 'n101'], 'back' => [100, 'n100', 'n70']], $facts['steps']);
+        self::assertFalse($facts['otherPage'], 'Nothing is kept for another page.');
+    }
+
+    /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>
      */

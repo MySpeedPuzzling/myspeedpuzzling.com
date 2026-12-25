@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Tests\ExifPhotos;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -274,6 +275,7 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
         $line = $crawler->filter('[data-testid="event-photos-held-line"]');
         self::assertCount(1, $line);
         self::assertStringContainsString('1 photo waits until the puzzles of', $line->text());
+        self::assertCount(1, OwnIconFinder::find($line->filter('.mng-notice-icon'), 'wait'));
         self::assertSame('/en/manage-round-puzzles/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $line->filter('[data-testid="event-photos-held-reveal"]')->attr('href'));
 
         EventPhotoSeeding::reveal($connection, $roundPuzzle);

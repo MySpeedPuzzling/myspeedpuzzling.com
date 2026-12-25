@@ -5883,13 +5883,14 @@ competition:
     "select_name": "— Sélectionnez votre nom —"
     "connect_confirm": "Connecter et rejoindre"
     "not_on_list": "Vous ne trouvez pas votre nom dans la liste ?"
-    "join_as": "Rejoindre en tant que %name% %country%"
+    "join_as": "Rejoindre en tant que %name%"
+    "name_and_country": "%name% (%country%)"
     "no_list_description": "Rejoignez cet événement pour voir comment vous vous comparez aux autres participants."
     "you_are_going": "Vous y allez !"
     "you_were_on_the_list": "Vous étiez sur la liste."
     "i_was_there": "J'y étais"
     "i_was_there_title": "J'y étais : %competitionName%"
-    "add_me_as": "M'ajouter en tant que %name% %country%"
+    "add_me_as": "M'ajouter en tant que %name%"
     "change": "Changer"
     "leave": "Quitter"
     "im_going": "J'y vais !"
@@ -6207,8 +6208,8 @@ competition_registration:
   confirm:
     reserved: "En vous inscrivant, vous réservez votre place immédiatement."
     full: "L'événement est complet - vous serez en liste d'attente (n° %position%). Si l'organisateur vous accorde une place, nous vous enverrons un e-mail."
-    register_as: "S'inscrire en tant que %name% %country%"
-    join_waitlist_as: "Rejoindre la liste d'attente en tant que %name% %country%"
+    register_as: "S'inscrire en tant que %name%"
+    join_waitlist_as: "Rejoindre la liste d'attente en tant que %name%"
   manage:
     mark_paid: "Marquer payé"
   check_in:

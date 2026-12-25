@@ -15,7 +15,7 @@
         {% endif %}
         {% if add.needsExactDay > 0 %}
             <li class="py-2" data-testid="not-ready-exact-day" data-rows="{{ add.needsExactDay }}">
-                <i class="bi bi-calendar-x me-2" aria-hidden="true"></i>{{ 'data_import.add.not_ready.needs_exact_day'|trans({'%number%': add.needsExactDay|format_number}) }}
+                {{ own_icon('cal', 'line', 'bi me-2') }}{{ 'data_import.add.not_ready.needs_exact_day'|trans({'%number%': add.needsExactDay|format_number}) }}
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.no_date'|trans, fold: true, testid: 'import-explain-no-date'}, with_context = false) }}
             </li>
         {% endif %}
@@ -47,7 +47,7 @@
         {% endif %}
         {% if add.overDailyLimit > 0 %}
             <li class="py-2 text-muted" data-testid="not-ready-daily-limit" data-rows="{{ add.overDailyLimit }}">
-                <i class="bi bi-calendar-day me-2" aria-hidden="true"></i>{{ 'data_import.add.not_ready.over_daily_limit'|trans({'%number%': add.overDailyLimit|format_number, '%limit%': (daily_limit|default(2000))|format_number}) }}
+                {{ own_icon('wait', 'line', 'bi me-2') }}{{ 'data_import.add.not_ready.over_daily_limit'|trans({'%number%': add.overDailyLimit|format_number, '%limit%': (daily_limit|default(2000))|format_number}) }}
             </li>
         {% endif %}
     </ul>

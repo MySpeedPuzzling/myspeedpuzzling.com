@@ -14,9 +14,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 readonly final class CountryChoices
 {
     /**
-     * The picker finds a country by its English name too (`data-alias` of choiceAttr()): "Germany" on a Czech page
+     * The picker finds a country by its English name too (`data-alias` of choiceAttr()): "Germany" on a Czech page.
+     * The code is a field of its own: Tom Select's scoring puts "ca" = Canada first only when it is the whole field
      */
-    public const array TOM_SELECT_OPTIONS = ['searchField' => ['text', 'alias']];
+    public const array TOM_SELECT_OPTIONS = ['searchField' => ['text', 'alias', 'code']];
 
     private const array MOST_COMMON = ['cz', 'sk', 'pl', 'de', 'at', 'no', 'fi', 'us', 'ca', 'fr', 'nz', 'es', 'nl', 'pt', 'gb'];
 
@@ -51,6 +52,7 @@ readonly final class CountryChoices
         return [
             'data-icon' => 'fi fi-' . $countryCode,
             'data-alias' => CountryCode::fromCode($countryCode)->value ?? '',
+            'data-code' => $countryCode,
         ];
     }
 }

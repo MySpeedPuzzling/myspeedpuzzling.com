@@ -31,7 +31,8 @@ export default class extends Controller {
             allowEmptyOption: true,
             openOnFocus: false,
             maxOptions: null,
-            searchField: ['text', 'alias'],
+            // `flag` is the country's code: "ca" finds Canada first
+            searchField: ['text', 'alias', 'flag'],
             render: {
                 option: (data, escape) => this.render(data, escape),
                 item: (data, escape) => this.render(data, escape),

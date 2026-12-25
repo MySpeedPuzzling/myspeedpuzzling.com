@@ -12,16 +12,16 @@
 #}
 {% if held_count > 0 %}
     <div class="mng">
-    {% embed 'organizer/_notice.html.twig' with {icon: 'bi-hourglass-split', attr: 'role="status" data-testid="event-photos-held-line"', title: (held_kind == 'community' ? 'event_photos.community.held_line' : 'event_photos.official.held_line')|trans({'%count%': held_count, '%rounds%': holding_rounds|map(round => round.name)|join(', ')})} %}
+    {% embed 'organizer/_notice.html.twig' with {icon: 'wait', attr: 'role="status" data-testid="event-photos-held-line"', title: (held_kind == 'community' ? 'event_photos.community.held_line' : 'event_photos.official.held_line')|trans({'%count%': held_count, '%rounds%': holding_rounds|map(round => round.name)|join(', ')})} %}
         {% block body %}
             {% if holding_rounds is not empty %}
-                <ul class="mng-plain-list mt-2">
+                <ul class="list-unstyled mt-2 mb-0">
                     {% for round in holding_rounds %}
                         <li>
                             {% if round.unboxed %}
-                                <a href="{{ path('results_desk', {roundId: round.id}) }}" data-testid="event-photos-held-publish">{{ 'event_photos.official.held_publish'|trans({'%round%': round.name}) }}</a>
+                                <a href="{{ path('results_desk', {roundId: round.id}) }}" class="link-button link-button--quiet" data-testid="event-photos-held-publish">{{ 'event_photos.official.held_publish'|trans({'%round%': round.name}) }}</a>
                             {% else %}
-                                <a href="{{ path('manage_round_puzzles', {roundId: round.id}) }}" data-testid="event-photos-held-reveal">{{ 'event_photos.official.held_reveal'|trans({'%round%': round.name}) }}</a>
+                                <a href="{{ path('manage_round_puzzles', {roundId: round.id}) }}" class="link-button link-button--quiet" data-testid="event-photos-held-reveal">{{ 'event_photos.official.held_reveal'|trans({'%round%': round.name}) }}</a>
                             {% endif %}
                         </li>
                     {% endfor %}

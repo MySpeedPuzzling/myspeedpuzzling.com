@@ -123,7 +123,7 @@
 
             {% if add.overDailyLimit > 0 %}
                 <p class="fs-sm mt-2 mb-1" data-testid="import-add-daily-limit">
-                    <i class="bi bi-calendar-day me-1" aria-hidden="true"></i>{{ 'data_import.add.daily_limit'|trans({'%limit%': daily_limit|format_number, '%today%': add.resultsLeftToday|format_number, '%later%': add.overDailyLimit|format_number}) }}
+                    {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.add.daily_limit'|trans({'%limit%': daily_limit|format_number, '%today%': add.resultsLeftToday|format_number, '%later%': add.overDailyLimit|format_number}) }}
                 </p>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|format_number}), testid: 'import-explain-daily-limit'}, with_context = false) }}
             {% endif %}
@@ -249,7 +249,7 @@
                     </p>
                     <p class="fs-sm text-muted mb-0">{{ 'data_import.people.card.hint'|trans }}</p>
                     <a href="{{ path('data_import_people', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-add-people-link">
-                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'data_import.people.card.open'|trans }}
+                        {{ own_icon('team', 'line', 'bi me-1') }}{{ 'data_import.people.card.open'|trans }}
                     </a>
                 </div>
             {% endif %}

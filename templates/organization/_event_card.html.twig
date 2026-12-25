@@ -5,7 +5,7 @@
     its drafts and the ones waiting for approval, tagged.
     Variables: card (OrganizationEventCard)
 #}
-<li class="ev-org-card ev-org-card-event{{ card.isOnline ? ' ev-org-card-online' }}{{ card.isDraft or card.isPending ? ' ev-org-card-pending' }}" data-org-event="{{ card.competitionId }}">
+<li class="ev-org-card" data-org-event="{{ card.competitionId }}">
     <div class="ev-org-card-main">
         {% if card.url %}
             <a class="ev-org-card-name" href="{{ card.url }}">{{ card.name }}</a>

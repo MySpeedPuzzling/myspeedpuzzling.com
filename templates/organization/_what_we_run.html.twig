@@ -13,7 +13,7 @@
             </ul>
         {% endif %}
         {% if page.eventCards is not empty %}
-            <h3 class="ev-org-subhead" id="org-events-title">{{ 'organization_page.one_time_events'|trans }}</h3>
+            {{ include('_part_head.html.twig', {title: 'organization_page.one_time_events'|trans, level: 3, id: 'org-events-title', class: page.seriesCards is not empty ? 'mt-3' : ''}, with_context = false) }}
             <ul class="ev-org-cards" aria-labelledby="org-events-title" data-org-event-cards>
                 {% for card in page.eventCards %}{{ include('organization/_event_card.html.twig', {card: card}) }}{% endfor %}
             </ul>

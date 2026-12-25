@@ -5812,13 +5812,14 @@ qr_code:
     "select_name": "— Wähle deinen Namen —"
     "connect_confirm": "Verknüpfen & Beitreten"
     "not_on_list": "Findest du deinen Namen nicht auf der Liste?"
-    "join_as": "Beitreten als %name% %country%"
+    "join_as": "Beitreten als %name%"
+    "name_and_country": "%name% (%country%)"
     "no_list_description": "Mach bei dieser Veranstaltung mit, um zu sehen, wie du im Vergleich zu anderen Teilnehmern abschneidest."
     "you_are_going": "Du bist dabei!"
     "you_were_on_the_list": "Du standest auf der Liste."
     "i_was_there": "Ich war dabei"
     "i_was_there_title": "Ich war dabei: %competitionName%"
-    "add_me_as": "Mich als %name% %country% eintragen"
+    "add_me_as": "Mich als %name% eintragen"
     "change": "Ändern"
     "leave": "Verlassen"
     "im_going": "Ich bin dabei!"
@@ -6136,8 +6137,8 @@ competition_registration:
   confirm:
     reserved: "Mit der Anmeldung ist dein Platz sofort reserviert."
     full: "Die Veranstaltung ist voll – du kommst auf die Warteliste (#%position%). Wenn der Veranstalter dir einen Platz gibt, schicken wir dir eine E-Mail."
-    register_as: "Als %name% %country% registrieren"
-    join_waitlist_as: "Als %name% %country% auf die Warteliste"
+    register_as: "Als %name% registrieren"
+    join_waitlist_as: "Als %name% auf die Warteliste"
   manage:
     mark_paid: "Als bezahlt markieren"
   check_in:

@@ -17,6 +17,8 @@ readonly final class PiecesHubBrand
         public int $solvesCount,
         public int $puzzlesCount,
         public int $brandPuzzlesCount,
+        /** Path of the brand's logo in the object storage (`|thumbnail`), null for most brands */
+        public null|string $logo = null,
     ) {
     }
 

@@ -197,6 +197,7 @@
                     {{ include('_place_links.html.twig', {items: other_brands|map(other => {
                         label: other.brandName,
                         url: path('brand_' ~ direction ~ '_puzzles', {slug: other.slug}),
+                        brand: other,
                     })}, with_context = false) }}
                 {% endif %}
             {% endif %}

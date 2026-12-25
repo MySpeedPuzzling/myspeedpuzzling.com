@@ -192,6 +192,7 @@
                 label: brand.name,
                 url: brand.slug is not null ? path('brand_puzzles', {slug: brand.slug}) : null,
                 count: brand.puzzlesCount,
+                brand: {brandName: brand.name, logo: brand.logo},
             })}, with_context = false) }}
         {% endif %}
     {% endif %}

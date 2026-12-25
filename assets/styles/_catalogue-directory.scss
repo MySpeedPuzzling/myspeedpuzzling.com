@@ -1,18 +1,25 @@
 // The A–Z directories (templates/puzzle/brands_directory.html.twig, templates/artist/directory.html.twig): brand logos
-// in fixed squares and the realtime search box (directory_search_controller.js, templates/_directory_search.html.twig)
+// in small circles and the realtime search box (directory_search_controller.js, templates/_directory_search.html.twig)
 
-// A logo (or the brand's initial) in a fixed square, so the names line up whether a brand has a logo or not
+// A logo (or the brand's initial) in a small circle, so the names line up whether a brand has a logo or not. The box of
+// the picture fits into the circle with its corners: a wide logo gets smaller, it is never cut
 .brand-directory-logo {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid $edge;
+    border-radius: 50%;
     background: $white;
     font-size: .75rem;
-    object-fit: contain;
+
+    > img {
+        width: 20px;
+        height: 17px;
+        object-fit: contain;
+    }
 }
 
 .brand-directory-logo-empty {

@@ -50,7 +50,7 @@
 
         {{ include('_part_head.html.twig', {title: 'puzzle_overview.browse.by_brand'|trans}, with_context = false) }}
         {{ include('_place_links.html.twig', {
-            items: popular_brands|map(brand => {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.puzzlesCount}),
+            items: popular_brands|map(brand => {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.puzzlesCount, brand: brand}),
             more: {url: path('puzzle_brands'), label: 'homepage.database.all_brands'|trans({'%count%': catalogue.brands|plain_number})},
         }, with_context = false) }}
 

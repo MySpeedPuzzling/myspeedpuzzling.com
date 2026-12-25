@@ -95,8 +95,8 @@
             <h2 class="part-title mb-2">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>
             {# The brand's own page for this size when it is indexable, its hub otherwise - the number is the opened page's #}
             {{ include('_place_links.html.twig', {items: stats.topBrands|map(brand => brand.hasIndexableBrandPiecesPage
-                ? {label: brand.brandName, url: path('brand_pieces_puzzles', {slug: brand.slug, pieces: stats.piecesCount}), count: brand.puzzlesCount}
-                : {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.brandPuzzlesCount}
+                ? {label: brand.brandName, url: path('brand_pieces_puzzles', {slug: brand.slug, pieces: stats.piecesCount}), count: brand.puzzlesCount, brand: brand}
+                : {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug}), count: brand.brandPuzzlesCount, brand: brand}
             )}, with_context = false) }}
         {% endif %}
     {% endif %}

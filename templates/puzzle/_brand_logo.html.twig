@@ -1,8 +1,10 @@
-{# A brand's logo in a fixed square, or its initial on a grey square for the many brands without one, so names line up -
+{# A brand's logo in a small white circle, or its initial on a grey one for the many brands without a logo, so names line up -
    the brands A–Z and the places to go on to (_place_links.html.twig).
-   Expects: brand (BrandDirectoryEntry) #}
-{% if brand.logo %}
-    <img class="brand-directory-logo" src="{{ brand.logo|thumbnail('puzzle_small') }}" width="24" height="24" alt="" loading="lazy" decoding="async" data-brand-logo>
-{% else %}
-    <span class="brand-directory-logo brand-directory-logo-empty" aria-hidden="true" data-brand-logo>{{ brand.brandName|slice(0, 1)|upper }}</span>
-{% endif %}
+   Expects: brand (anything with brandName and logo, e.g. BrandDirectoryEntry) #}
+<span class="brand-directory-logo{{ brand.logo ? '' : ' brand-directory-logo-empty' }}" aria-hidden="true" data-brand-logo>
+    {%- if brand.logo -%}
+        <img src="{{ brand.logo|thumbnail('puzzle_small') }}" width="20" height="17" alt="" loading="lazy" decoding="async">
+    {%- else -%}
+        {{ brand.brandName|slice(0, 1)|upper }}
+    {%- endif -%}
+</span>

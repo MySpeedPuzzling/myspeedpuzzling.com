@@ -70,6 +70,7 @@ WITH top_brands AS (
         manufacturer.id AS brand_id,
         manufacturer.name AS brand_name,
         manufacturer.slug AS brand_slug,
+        manufacturer.logo AS brand_logo,
         COUNT(*) AS solves_count
     FROM puzzle_solving_time pst
     INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
@@ -79,13 +80,14 @@ WITH top_brands AS (
         AND pst.suspicious = false
         AND manufacturer.approved = true
         AND manufacturer.slug IS NOT NULL
-    GROUP BY manufacturer.id, manufacturer.name, manufacturer.slug
+    GROUP BY manufacturer.id, manufacturer.name, manufacturer.slug, manufacturer.logo
     ORDER BY COUNT(*) DESC
     LIMIT 8
 )
 SELECT
     top_brands.brand_name,
     top_brands.brand_slug,
+    top_brands.brand_logo,
     top_brands.solves_count,
     (
         SELECT COUNT(*)
@@ -104,7 +106,7 @@ FROM top_brands
 ORDER BY top_brands.solves_count DESC, top_brands.brand_name
 SQL;
 
-        /** @var list<array{brand_name: string, brand_slug: string, solves_count: int, puzzles_count: int, brand_puzzles_count: int}> $brandRows */
+        /** @var list<array{brand_name: string, brand_slug: string, brand_logo: null|string, solves_count: int, puzzles_count: int, brand_puzzles_count: int}> $brandRows */
         $brandRows = $this->database
             ->executeQuery($topBrandsQuery, [
                 'minPieces' => $piecesClass->minPieces,
@@ -120,6 +122,7 @@ SQL;
                 solvesCount: $row['solves_count'],
                 puzzlesCount: $row['puzzles_count'],
                 brandPuzzlesCount: $row['brand_puzzles_count'],
+                logo: $row['brand_logo'],
             );
         }, $brandRows);
 

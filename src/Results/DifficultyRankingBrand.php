@@ -14,6 +14,8 @@ readonly final class DifficultyRankingBrand
         public string $brandName,
         public string $slug,
         public int $ratedPuzzlesCount,
+        /** Path of the brand's logo in the object storage (`|thumbnail`), null for most brands */
+        public null|string $logo = null,
     ) {
     }
 }

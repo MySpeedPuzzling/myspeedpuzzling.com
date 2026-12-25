@@ -165,14 +165,14 @@ SQL, [
     /**
      * The brands that published the artist's puzzles, most puzzles first.
      *
-     * @return list<array{name: string, slug: null|string, puzzlesCount: int}>
+     * @return list<array{name: string, slug: null|string, logo: null|string, puzzlesCount: int}>
      */
     public function brands(string $artistId, int $limit = 12): array
     {
         $hidden = PuzzleArtists::sqlHidden('puzzle');
 
         $rows = $this->database->executeQuery(<<<SQL
-SELECT manufacturer.name, manufacturer.slug, COUNT(*) AS puzzles_count
+SELECT manufacturer.name, manufacturer.slug, manufacturer.logo, COUNT(*) AS puzzles_count
 FROM puzzle_artist
 INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
@@ -194,6 +194,7 @@ SQL, [
                 'name' => $row['name'],
                 // An unapproved brand has no page of its own yet (brand_puzzles is for approved brands)
                 'slug' => is_string($row['slug']) ? $row['slug'] : null,
+                'logo' => is_string($row['logo']) ? $row['logo'] : null,
                 'puzzlesCount' => $row['puzzles_count'],
             ];
         }, $rows);

@@ -51,7 +51,7 @@ readonly final class CatalogueStatsProvider
 
     public function piecesHub(int $piecesCount): PiecesHubStats
     {
-        return $this->cache->get('pieces_hub_stats_v2_' . $piecesCount, function (ItemInterface $item) use ($piecesCount): PiecesHubStats {
+        return $this->cache->get('pieces_hub_stats_v3_' . $piecesCount, function (ItemInterface $item) use ($piecesCount): PiecesHubStats {
             $item->expiresAfter(self::CACHE_TTL);
 
             return $this->getPiecesHub->stats($piecesCount);

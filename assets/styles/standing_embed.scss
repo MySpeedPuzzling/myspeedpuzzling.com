@@ -32,7 +32,9 @@ $lb-silver: #e2e5ea;
 $lb-line-colour: #dee2e6;
 $lb-guest-ink: #6c727f;
 $lb-secondary: #5b616d;
-$lb-name-ink: #111;
+$lb-ink: #111;
+$lb-relax-ground: #f7f1e8;
+$lb-relax-ink: #7a5a2e;
 @import 'leaderboard';
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
@@ -54,6 +56,7 @@ $lg-stripe: #fafbfc;
 $lg-hover: #f1f4f8;
 $lg-pill: #eef0f4;
 $lg-pill-ink: #4b5160;
+$lg-ink: #222;
 $lg-muted: #5b616d;
 @import 'league';
 @import 'league-ranking';

@@ -36,7 +36,7 @@ $player-tab-active: $primary-ink; // 5.2:1 on white
     font-size: 1.25rem;
     font-weight: 500;
     line-height: 1.25;
-    color: #111;
+    color: $gray-900;
 
     // Small phones: a long name would take many lines next to the avatar
     @media (max-width: 379.98px) {
@@ -93,7 +93,7 @@ $player-tab-active: $primary-ink; // 5.2:1 on white
 
 a.player-chip:hover,
 button.player-chip:hover {
-    color: #111;
+    color: $gray-900;
 }
 
 // The tier's own colour: its icon, and a tint of it behind the name
@@ -347,7 +347,7 @@ button.player-chip:hover {
     align-items: center;
     gap: .5rem;
     min-width: 0;
-    color: #111;
+    color: $gray-900;
     overflow-wrap: anywhere;
     text-decoration: none;
 

@@ -525,10 +525,11 @@
         {%~ if this.relaxRows|length > 0 %}
             {%~ set relax_visible = 10 %}
             <section class="lb-relax mb-5" id="relax-solves" data-testid="relax-section" data-controller="show-rest">
-                <h2 class="lb-relax-heading">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'relax_solvers.heading'|trans({'%count%': this.relaxSolvesCount}) }}</h2>
-                <p class="lb-relax-note">{{ 'relax_solvers.note'|trans }}</p>
+                {#- The cup stays: with the title it says that these are no times -#}
+                {%~ set relax_title %}{{ own_icon('relax') }}{{ 'relax_solvers.heading'|trans({'%count%': this.relaxSolvesCount}) }}{% endset %}
+                {{~ include('_part_head.html.twig', {title: relax_title, note: 'relax_solvers.note'|trans}, with_context = false) }}
                 {%~ set relax_icon %}{{ own_icon('relax', 'line', 'bi') }}{% endset %}
-                <div class="times-list times-list-plain">
+                <div class="times-list times-list-days">
                     <table class="times-table" role="table" aria-label="{{ 'relax_solvers.heading'|trans({'%count%': this.relaxSolvesCount}) }}" style="--times-digits: 2">
                         {%~ for relax_rows_chunk in [this.relaxRows|slice(0, relax_visible, true), this.relaxRows|slice(relax_visible, null, true)] %}
                             {%~ if relax_rows_chunk|length > 0 %}

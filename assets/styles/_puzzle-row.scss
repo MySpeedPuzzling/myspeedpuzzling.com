@@ -341,6 +341,11 @@ $puzzle-rows-compact-narrow: 312px;
         line-height: 1;
     }
 
+    // A puzzle's place, not a player's rating: a lost one stays quiet
+    .lb-move-down {
+        color: $text-soft;
+    }
+
     // Place 100, the last of the chart: with "Nuevo" beside it the pill would touch the disc
     &.puzzle-row-place-long {
         gap: .125rem;

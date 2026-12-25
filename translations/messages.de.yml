@@ -4614,6 +4614,7 @@ badges:
   "price_not_disclosed": "Preis nicht angegeben"
   "reserved": "RESERVIERT"
   "reserved_label": "Reserviert"
+  "reserved_for_you": "Für dich reserviert"
   "swap_too": "Auch Tausch"
   "new_seller": "Neuer Verkäufer"
   offers_count: "{1}1 Angebot|[0,Inf[%formatted_count% Angebote"

@@ -1,24 +1,5 @@
 // Marketplace at events: the marketplace event filter, labels and banner. See docs/features/marketplace/11-events.md
 
-// A badge whose event name ellipsizes while the rest ("Bringing to", the date) stays readable.
-// pre keeps the spaces between the flex items (the text around the name)
-.mpe-badge {
-  display: inline-flex;
-  align-items: baseline;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: pre;
-  font-size: .7rem;
-  font-weight: $font-weight-medium;
-}
-
-.mpe-badge-event {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 // The chosen event above the results
 .mpe-context {
   @include white-card;

@@ -1,6 +1,6 @@
 {#
     What an offer costs, on the right of the puzzle's name. A price stands alone - it says "for sale" by itself; swap only
-    and free keep their badge in its place. With "Reserved" above it when the offer is taken.
+    and free keep their badge in its place. With a grey "Reserved" above it when the offer is taken by somebody else.
 
     Variables:
     - listing_type (string): sell, swap, both, free
@@ -15,7 +15,7 @@
 {% set currency = currency == 'custom' ? null : currency %}
 {% set known_currency = custom_currency is null and currency in ['USD', 'EUR', 'GBP', 'CZK', 'PLN'] %}
 <span class="offer-price">
-    {%- if reserved|default(false) %}<span class="offer-reserved" data-testid="listing-reserved">{{ 'marketplace.reserved_label'|trans }}</span>{% endif -%}
+    {%- if reserved|default(false) %}<span class="offer-reserved" data-testid="listing-reserved">{{ own_icon('saved') }}{{ 'marketplace.reserved_label'|trans }}</span>{% endif -%}
     {%- if listing_type == 'swap' -%}
         {{ include('_label.html.twig', {kind: 'swap', label: swap_label, attributes: {'data-testid': 'listing-type'}}, with_context = false) }}
     {%- elseif listing_type == 'free' -%}

@@ -63,20 +63,11 @@ $times-picture: 52px;
     }
 }
 
-// Inside a tinted section of its own
-.times-list-plain {
-    margin-inline: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-
-    // No times: the day stands where the time would, there is nobody to be behind
+// No times: the day stands where the time would, there is nobody to be behind
+.times-list-days {
     .times-table {
         --times-behind-fastest: 0px;
         --times-behind-above: 0px;
-
-        @media (min-width: 576px) { --times-side: .25rem; }
     }
 
     .times-row > .times-time a {
@@ -1565,18 +1556,28 @@ $times-picture: 52px;
     }
 }
 
-// --- "Solved in relax mode" (.lb-relax): the rows behind "Show 7 more", and its words 10 px from the edges of a phone. Not in
+// --- "Solved in relax mode" (.lb-relax): the rows behind "Show 7 more", no ground of its own. Not in
 // _leaderboard.scss: the embeds on other sites are made of that file too
 .lb-relax:not(.is-expanded) .times-folded,
 .lb-relax.is-expanded .show-rest {
     display: none;
 }
 
-@media (max-width: 575.98px) {
-    .lb-relax-heading,
-    .lb-relax-note {
-        margin-inline: $list-edge-room;
-    }
+.lb-relax {
+    margin-inline: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+.lb-relax .part-title .own-icon {
+    margin-right: .45rem;
+    font-size: 22px;
+    line-height: 1;
+}
+
+// The link to it stands in the row of filters: white with their edge
+.lb-relax-link {
+    border: 1px solid $edge;
 }
 
 // --- A board of players (MSP Rating, Level, Achievement Points, Karma): the same row with a place, a name and a number
@@ -1604,11 +1605,6 @@ $times-picture: 52px;
     .lb-avatar {
         align-self: center;
         margin: 0 2px 0 0;
-    }
-
-    // A lost place, a rating going down: grey, never red
-    .lb-move-down {
-        color: $text-soft;
     }
 }
 

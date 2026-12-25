@@ -4685,6 +4685,7 @@ competition_referees:
   "price_not_disclosed": "Prix non défini"
   "reserved": "RÉSERVÉ"
   "reserved_label": "Réservé"
+  "reserved_for_you": "Réservé pour vous"
   "swap_too": "Échange possible"
   "new_seller": "Nouveau vendeur"
   offers_count: "[0,1]%formatted_count% offre|]1,Inf[%formatted_count% offres"

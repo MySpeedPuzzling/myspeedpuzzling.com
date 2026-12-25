@@ -4,9 +4,6 @@
 // The wall of covers and "Today in the community" are the shared showcase pieces (_community-showcase.scss,
 // modifier `--web`); this file lays out the page around them.
 
-$home-ink: #111; // the title over the quiet covers, like the apps' guest Home (Jan 2026-12-07)
-$home-subline: #1f2430;
-
 // Hero: the wall on the right (top on a phone), the message on white
 // --------------------------------------------------
 
@@ -33,7 +30,7 @@ $home-subline: #1f2430;
     line-height: 1.06;
     letter-spacing: -.025em;
     text-wrap: balance;
-    color: $home-ink;
+    color: $gray-900;
 }
 
 .home-hero-subline {
@@ -41,7 +38,7 @@ $home-subline: #1f2430;
     margin: 1.125rem 0 0;
     font-size: 1.1875rem;
     line-height: 1.55;
-    color: $home-subline;
+    color: $gray-800; // a hair lighter than the title, like the apps' guest Home
 }
 
 .home-hero-actions {

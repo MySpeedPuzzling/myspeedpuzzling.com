@@ -70,15 +70,15 @@ Both are single-action POST controllers that dispatch the command and return a T
 
 Reserved items show:
 - The puzzle's picture grey and pale; the heart and the difficulty on it keep their colour
-- "Reserved" above the price
+- "Reserved" with our `saved` icon above the price, both in quiet grey (Jan, 2026-12-25)
 - For the seller, when it is kept for somebody named: that person's name under the facts, a link to write to them
-- For the buyer it is kept for, with an event to pick it up at: the dark badge "Reserved for you · event · date" instead
+- For the buyer it is kept for: the picture in colour, nothing above the price and a coral label "Reserved for you" beside the picture (`marketplace/_reserved_for_you.html.twig`); with an event to pick it up at "Reserved for you · event · date" over the card's whole width. Coral is what is about you (`docs/design-system/labels.md`)
 - Item is still visible and clickable; everybody can still write to the seller, only the buyer it is kept for can tick it
 
 ### Seller's Own List
 
 On the seller's sell/swap list, reserved items show:
-- The picture grey and pale, "Reserved" above the price, the named person under the facts (the card is the marketplace's without the seller: `sell-swap/_item_card.html.twig`)
+- The picture grey and pale, a grey "Reserved" above the price, the named person under the facts (the card is the marketplace's without the seller: `sell-swap/_item_card.html.twig`); the buyer it is kept for sees the coral label here too
 - "Remove reservation" button in the dropdown menu
 - "Mark as sold" button still available
 

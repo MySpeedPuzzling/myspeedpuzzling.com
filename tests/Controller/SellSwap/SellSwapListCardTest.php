@@ -69,6 +69,22 @@ final class SellSwapListCardTest extends WebTestCase
         $this->assertNone($sale, 'listing-own-menu');
     }
 
+    public function testReservedForTheVisitorIsAboutThem(): void
+    {
+        $browser = self::createClient();
+
+        foreach ([PlayerFixture::PLAYER_ADMIN => true, PlayerFixture::PLAYER_REGULAR => false] as $visitor => $isForThem) {
+            TestingLogin::asPlayer($browser, $visitor);
+            // Reserved for the admin
+            $card = $this->card($browser->request('GET', self::LIST), PuzzleFixture::PUZZLE_500_03);
+
+            $said = $card->filter('[data-testid^="listing-reserved"]');
+            self::assertSame([$isForThem ? 'Reserved for you' : 'Reserved'], $said->each(static fn (Crawler $element): string => $element->text()));
+            self::assertCount($isForThem ? 1 : 0, $said->filter('.label-pill--you'));
+            self::assertCount($isForThem ? 0 : 1, $card->filter('.grayscale'));
+        }
+    }
+
     public function testReservingAndTakingItBackPutTheCardInPlace(): void
     {
         $browser = self::createClient();

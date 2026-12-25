@@ -86,7 +86,7 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
   rule** (`visibleAt` = now: a puzzle secret now ranks for nobody there either), top 100. Stored as
   `PopularRankingPayload::$previousRanks` (only the ranking's own puzzles), turned into `PopularMove` per row
   (`PopularPuzzle::$rank` = the place shown after the read-time guard). Ladder look (`puzzle/_popular_move.html.twig`
-  reusing `.lb-move-up|down|new`): ▲ N green, ▼ N quiet grey, "New" violet (not in the previous top 100), nothing for the
+  reusing `.lb-move-up|down|new`): ▲ N green, ▼ N quiet grey (a player's lost rating is red, a puzzle's place is not a rating), "New" violet (not in the previous top 100), nothing for the
   same place; a sentence for screen readers (`popular_puzzles.move.week|month.*`). **All time: no movement** (no
   earlier list is kept; the most-solved order barely moves in a week).
   Since 2026-12-23 it stands behind the place in the pill on the picture (`puzzle/_row_picture` `move`). The pill must end

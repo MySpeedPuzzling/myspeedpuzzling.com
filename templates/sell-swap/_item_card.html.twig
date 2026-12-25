@@ -4,6 +4,8 @@
     often the puzzle was completed, the photos themselves and whether the offer is on the marketplace too.
     The actions share the line of "Completed 5x", so a card is no taller than it has to be.
 #}
+{% set reserved_for_viewer = item.reserved and logged_user.profile is not null and item.reservedForPlayerId is not null and item.reservedForPlayerId == logged_user.profile.playerId %}
+{% set price_reserved = item.reserved and not reserved_for_viewer %}
 <div class="card offer-card offer-card--list{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
@@ -24,7 +26,7 @@
                 image: item.image,
                 ratio: item.imageRatio,
                 name: item.puzzleName,
-                reserved: item.reserved,
+                reserved: price_reserved,
             }, with_context = false) }}
 
             <div class="offer-about">
@@ -36,14 +38,14 @@
                         custom_currency: settings.customCurrency ?? null,
                         swap_label: 'sell_swap_list.listing_type.swap'|trans,
                         free_label: 'sell_swap_list.listing_type.free'|trans,
-                        reserved: item.reserved,
+                        reserved: price_reserved,
                     }, with_context = false) -}}
                 {% endset %}
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
-                <div class="offer-top{{ item.reserved ? ' offer-top--reserved' }}">
-                    {% if item.reserved %}{{ offer_price }}{% endif %}
+                <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
+                    {% if price_reserved %}{{ offer_price }}{% endif %}
                     <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
-                    {% if not item.reserved %}{{ offer_price }}{% endif %}
+                    {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
                 <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
@@ -53,6 +55,7 @@
                     photo_count: item.photoPaths|length,
                     on_marketplace: item.publishedOnMarketplace,
                 }, with_context = false) }}
+                {% if reserved_for_viewer %}{{ include('marketplace/_reserved_for_you.html.twig', with_context = false) }}{% endif %}
             </div>
         </a>
 

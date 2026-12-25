@@ -4604,6 +4604,7 @@ badges:
   "price_not_disclosed": "価格未定"
   "reserved": "予約済み"
   "reserved_label": "予約済み"
+  "reserved_for_you": "あなたに予約済み"
   "swap_too": "交換も可"
   "new_seller": "新しい販売者"
   offers_count: "%formatted_count%件のオファー"

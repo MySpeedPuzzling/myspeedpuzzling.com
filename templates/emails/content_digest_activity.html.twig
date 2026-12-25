@@ -276,7 +276,7 @@
                 {% if activity.rating.placesGained > 0 %}
                     · <span style="color: #1b6e46;">{{ 'activity_digest.rating_up'|trans({'%count%': activity.rating.placesGained}) }}</span>
                 {% else %}
-                    · {{ 'activity_digest.rating_down'|trans({'%count%': -activity.rating.placesGained}) }}
+                    · <span style="color: #a8393b;">{{ 'activity_digest.rating_down'|trans({'%count%': -activity.rating.placesGained}) }}</span>
                 {% endif %}
             </p>
         {% endif %}

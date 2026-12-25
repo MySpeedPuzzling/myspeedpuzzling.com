@@ -166,7 +166,7 @@
 
 .btn-check:checked + .collection-icon-choice,
 .btn-check:checked + .collection-color-choice {
-    border-color: var(--#{$prefix}heading-color, #1b1f2a);
+    border-color: var(--#{$prefix}heading-color, #{$gray-900});
 }
 
 .btn-check:checked + .collection-color-choice > i {

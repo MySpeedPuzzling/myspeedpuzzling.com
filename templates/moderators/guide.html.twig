@@ -195,7 +195,7 @@
                             <tr><td><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a></td><td>Puzzles without an EAN or with a poor picture; you also see “Wrong picture” - <a href="#improvement">more</a>.</td></tr>
                         </tbody>
                     </table>
-                    {% embed '_notice.html.twig' with {kind: 'waiting', title: 'TODO, sorry :-)'} only %}
+                    {% embed '_notice.html.twig' with {kind: 'problem', title: 'TODO, sorry :-)'} only %}
                         {% block body %}<p>Screenshots of each queue are coming here, so you know what every screen looks like before you open it.</p>{% endblock %}
                     {% endembed %}
                 </section>
@@ -204,8 +204,8 @@
                     {{ include('_part_head.html.twig', {title: 'Day to day'}, with_context = false) }}
                     <p>Any order works, and any amount of time helps - even ten minutes now and then.</p>
                     <p id="working-together"><strong>Working at the same time as others.</strong> When another moderator has an item open, you see it: <em><i class="bi bi-eye" aria-hidden="true"></i> Anna has this open right now</em> on the item, and their name in an <i class="bi bi-eye" aria-hidden="true"></i> badge in the queue. Pick another item - they are probably deciding it. If two of you decide the same item anyway, only the first decision counts: yours is not saved, and the page tells you who decided it and when.</p>
-                    {% embed '_notice.html.twig' with {kind: 'waiting', title: 'TODO, sorry :-)'} only %}
-                        {% block body %}<p>How our experienced moderators work day to day is still being written down: which queue first, how to check a box quickly (where to search, what to compare), and the cases that come up most often. Until then, start with <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> and <a href="{{ path('admin_puzzle_change_requests') }}">change requests</a> - they are the quickest to learn.</p>{% endblock %}
+                    {% embed '_notice.html.twig' with {kind: 'problem', title: 'TODO, sorry :-)'} only %}
+                        {% block body %}<p>How our experienced moderators work day to day is still being written down: which queue first, how to check a box quickly (where to search, what to compare), and the cases that come up most often. Until then, start with <a class="status-line-link" href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> and <a class="status-line-link" href="{{ path('admin_puzzle_change_requests') }}">change requests</a> - they are the quickest to learn.</p>{% endblock %}
                     {% endembed %}
                 </section>
 

@@ -41,6 +41,12 @@ that would otherwise be forgotten. Newest section on top.
   they get the shared look, in March at the earliest. Then `.mng-pill` in `_organizer.scss` / `_results-desk.scss` and the `tone` of
   `organizer/_header.html.twig` go
 
+## The organisers' own parts (`templates/organizer/`, 2026-12-25)
+- [ ] Notice, empty place, tabs and progress of the organisers stay until March. Then their templates call the shared parts inside,
+  so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
+- [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
+  online events, which share parts with them
+
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
 

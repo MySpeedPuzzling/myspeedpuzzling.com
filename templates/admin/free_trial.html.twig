@@ -19,7 +19,7 @@
 {% macro count_cells(counts) %}
     <td class="text-end fw-medium">{{ counts.started|plain_number }}</td>
     <td class="text-end d-none d-sm-table-cell">{{ counts.inTrial|plain_number }}</td>
-    <td class="text-end text-success">{{ counts.subscribed|plain_number }}</td>
+    <td class="text-end">{{ counts.subscribed|plain_number }}</td>
     <td class="text-end d-none d-sm-table-cell">{{ counts.endedWithoutPaying|plain_number }}</td>
     <td class="text-end text-nowrap fw-medium pe-3">{{ _self.rate(counts) }}</td>
 {% endmacro %}
@@ -101,7 +101,7 @@
             <p class="text-muted px-3">No trial has been started yet.</p>
         {% else %}
             <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0" data-testid="free-trial-months">
+                <table class="small-table small-table-tight" data-testid="free-trial-months">
                     {{ _self.count_head('Month') }}
                     <tbody>
                         {% for month, counts in statistics.byMonth %}
@@ -125,7 +125,7 @@
             </p>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0" data-testid="free-trial-platforms">
+            <table class="small-table small-table-tight" data-testid="free-trial-platforms">
                 {{ _self.count_head('Started on') }}
                 <tbody>
                     {% for platform, counts in statistics.byPlatform %}
@@ -170,7 +170,7 @@
             <p class="text-muted px-3">No pop-up has been shown yet.</p>
         {% else %}
             <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0" data-testid="announcement-modals">
+                <table class="small-table small-table-tight" data-testid="announcement-modals">
                     <thead>
                         <tr class="fs-sm text-muted">
                             <th class="fw-normal ps-3">Pop-up</th>

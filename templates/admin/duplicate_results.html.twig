@@ -170,7 +170,7 @@
 
         <p class="small d-md-none mb-1"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table for every status.</p>
         <div class="table-responsive mb-4">
-            <table class="table table-sm align-middle fs-sm dr-matrix dr-sticky-first" data-testid="duplicate-cases-matrix">
+            <table class="small-table small-table-tight mb-3 fs-sm dr-matrix dr-sticky-first" data-testid="duplicate-cases-matrix">
                 <caption class="visually-hidden">Cases by tier and kind, per status</caption>
                 {# The columns are the tabs of the case list: a tab of one status is one column, the others a group #}
                 {% set matrix_statuses = [] %}
@@ -251,7 +251,7 @@
                         <span><span class="dr-swatch dr-swatch-light"></span>Saved later</span>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle fs-sm dr-bars" data-testid="duplicate-trend">
+                        <table class="small-table small-table-tight mb-3 fs-sm dr-bars" data-testid="duplicate-trend">
                             <thead>
                                 <tr>
                                     <th scope="col">Month</th>
@@ -266,7 +266,7 @@
                                     <tr>
                                         <th scope="row" class="fw-normal text-nowrap">
                                             {{ (month.month ~ '-01')|date('M Y') }}
-                                            {% if is_current %}<span class="text-body small">(so far)</span>{% endif %}
+                                            {% if is_current %}<span class="small-table-words text-body small">(so far)</span>{% endif %}
                                         </th>
                                         <td class="text-end">{{ helpers.count(month.twins) }}</td>
                                         <td class="text-end">{{ helpers.count(month.saved_within_two_minutes) }}</td>
@@ -297,7 +297,7 @@
                 {% set gap_total = gap_classes|reduce((carry, twins) => carry + twins, 0) %}
                 {% set gap_max = max(gap_classes) %}
                 <div class="table-responsive mb-4">
-                    <table class="table table-sm align-middle fs-sm dr-bars" data-testid="duplicate-gap-classes">
+                    <table class="small-table small-table-tight mb-3 fs-sm dr-bars" data-testid="duplicate-gap-classes">
                         <thead>
                             <tr>
                                 <th scope="col">Saved again after</th>
@@ -330,7 +330,7 @@
                     undo rate.
                 </p>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle fs-sm dr-bars" data-testid="duplicate-precision">
+                    <table class="small-table small-table-tight mb-3 fs-sm dr-bars" data-testid="duplicate-precision">
                         <thead>
                             <tr>
                                 <th scope="col">Tier</th>

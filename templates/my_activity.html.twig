@@ -220,7 +220,7 @@
                                 <img src="{{ result.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="56" height="56" loading="lazy" class="rounded-2">
                             </a>
                             <div class="flex-grow-1 min-w-0">
-                                <a class="fw-semibold d-block text-truncate" href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}">{{ result.puzzleName }}</a>
+                                <a class="link-dark fw-semibold d-block text-truncate" href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}">{{ result.puzzleName }}</a>
                                 <span class="facts-line fs-sm text-body-secondary"><span>{{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }}</span><span><span class="facts-dot">·</span>{{ result.brandName }}</span></span>
                                 {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
                                 <span class="result-pills mt-1">
@@ -255,7 +255,7 @@
                 <ul class="list-unstyled mb-0">
                     {% for favorite in activity.favoritesActivity %}
                         <li>
-                            <a class="d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}"{{ player_card(favorite.playerId, hidden: false) }}>
+                            <a class="link-dark d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}"{{ player_card(favorite.playerId, hidden: false) }}>
                                 <span>{{ favorite.name }}</span>
                                 <span class="text-body-secondary">{{ 'my_activity.favorite_solves'|trans({'%count%': favorite.solves}) }}</span>
                             </a>
@@ -268,7 +268,7 @@
         {% if activity.mostSolved is not null %}
             <section id="community" class="mb-4">
                 <h2 class="part-title mb-2">{{ 'my_activity.community_title'|trans }}</h2>
-                <a class="d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
+                <a class="link-dark d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
                     {{ 'my_activity.most_solved'|trans({'%puzzle%': activity.mostSolved.name, '%count%': activity.mostSolved.solvers}) }}
                 </a>
             </section>

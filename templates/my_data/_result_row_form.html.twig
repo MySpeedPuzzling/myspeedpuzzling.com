@@ -53,7 +53,7 @@
             <div class="my-2">{{ include('_notice.html.twig', {kind: 'waiting', inside: true, title: 'my_data.cell.needs_verification'|trans, testid: 'my-data-row-needs-verification'}, with_context = false) }}</div>
         {% endif %}
         <p class="mb-0">
-            <a href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" data-turbo-frame="_top">{{ 'my_data.row.view_result'|trans }}</a>
+            <a href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" class="link-button link-button--quiet" data-turbo-frame="_top">{{ 'my_data.row.view_result'|trans }}</a>
         </p>
     </div>
 

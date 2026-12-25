@@ -31,11 +31,11 @@
     {% for settled in settled_by_others %}
         <div class="card card-body mb-2 py-2 fs-sm" data-testid="review-results-settled">
             <span>
-                <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="fw-medium">{{ settled.puzzleName }}</a>
+                <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="link-dark fw-medium">{{ settled.puzzleName }}</a>
                 {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}
                 {% if settled.solvedDay is not null %}· {{ settled.solvedDay|format_date('medium') }}{% endif %}<br>
                 <span class="text-muted">{{ 'review_results.settled.row'|trans({'%date%': settled.settledAt|format_date('medium')}) }}</span>
-                <a href="{{ path('puzzle_result_detail', {timeId: settled.keptTimeId}) }}" class="text-muted ms-1">{{ 'review_results.settled.kept'|trans }}</a>
+                <a href="{{ path('puzzle_result_detail', {timeId: settled.keptTimeId}) }}" class="link-button link-button--quiet ms-1">{{ 'review_results.settled.kept'|trans }}</a>
             </span>
         </div>
     {% endfor %}
@@ -51,11 +51,11 @@
         <div class="card card-body mb-2 py-2" data-testid="review-results-removal">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 fs-sm">
                 <span>
-                    <a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}" class="fw-medium">{{ removal.puzzleName }}</a>
+                    <a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}" class="link-dark fw-medium">{{ removal.puzzleName }}</a>
                     {% if removal.secondsToSolve is not null %}· {{ removal.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_date(removal.solvedAt, removal.datePrecision) }}<br>
                     <span class="text-muted">{{ 'review_results.removed.row'|trans({'%saved%': removal.savedAt|format_datetime('medium', 'medium'), '%removed%': removal.removedAt|format_date('medium')}) }}</span>
-                    <a href="{{ path('added_time_recap', {timeId: removal.keptTimeId}) }}" class="text-muted ms-1">{{ 'review_results.removed.kept'|trans }}</a>
+                    <a href="{{ path('added_time_recap', {timeId: removal.keptTimeId}) }}" class="link-button link-button--quiet ms-1">{{ 'review_results.removed.kept'|trans }}</a>
                 </span>
                 <form method="post" action="{{ path('review_results_undo_removal', {removalId: removal.removalId}) }}">
                     <input type="hidden" name="_token" value="{{ csrf }}">

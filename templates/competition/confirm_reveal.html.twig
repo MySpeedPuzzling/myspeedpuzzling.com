@@ -32,10 +32,7 @@
                 </ul>
             </div>
             {{ include('form/_choice.html.twig', {id: 'confirm-reveal', name: 'confirm_reveal', words: 'competition.reveal.confirm.checkbox'|trans, required: true}, with_context: false) }}
-            <div class="mng-form-end mt-0">
-                <button type="submit" class="btn btn-delete">{{ submit|trans }}</button>
-                <a href="{{ cancel_url }}" class="mng-quiet">{{ 'competition.reveal.confirm.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: submit|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: cancel_url, words: 'competition.reveal.confirm.cancel'|trans}, class: 'mt-0'}, with_context: false) }}
         </form>
     </div>
 {% endblock %}

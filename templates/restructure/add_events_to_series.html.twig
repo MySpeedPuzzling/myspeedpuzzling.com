@@ -46,10 +46,7 @@
                     </ul>
                 </div>
                 {{ include('restructure/_facts.html.twig', {facts: ['restructure.move_event.fact_stays', 'restructure.move_event.fact_series', 'restructure.move_event.fact_format', 'restructure.move_edition.fact_address']}, with_context: false) }}
-                <div class="mng-form-end">
-                    <button type="submit" class="btn btn-primary" data-checked-count-target="label">{{ 'restructure.add_events.submit'|trans({'%count%': selected|length}) }}</button>
-                    <a href="{{ series_home }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'restructure.add_events.submit'|trans({'%count%': selected|length}), main_attributes: {'data-checked-count-target': 'label'}, cancel: {href: series_home, words: 'organizer.cancel'|trans}}, with_context: false) }}
             </form>
         {% endif %}
     </div>

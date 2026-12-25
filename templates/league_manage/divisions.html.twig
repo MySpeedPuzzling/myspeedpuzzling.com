@@ -189,10 +189,10 @@
                                 <ul class="mng-list">
                                     {% for division in event.divisions %}
                                         <li class="mng-row mng-row--line" data-league-event-division="{{ division.id }}">
-                                            <label class="d-flex flex-wrap align-items-center gap-2 w-100">
+                                            <label class="mng-division-match">
                                                 <span class="mng-row-title">{{ division.name }}{% if division.shortName %} <span class="text-muted small">({{ division.shortName }})</span>{% endif %}</span>
                                                 <span aria-hidden="true">→</span>
-                                                <select class="form-select w-auto mw-100" name="eventDivisions[{{ division.id }}]">
+                                                <select class="form-select" name="eventDivisions[{{ division.id }}]">
                                                     <option value="">{{ 'league_manage.divisions.moving.no_division'|trans }}</option>
                                                     {% for id, name in saved.divisions %}<option value="{{ id }}"{{ division.leagueDivisionId == id ? ' selected' }}>{{ name }}</option>{% endfor %}
                                                 </select>

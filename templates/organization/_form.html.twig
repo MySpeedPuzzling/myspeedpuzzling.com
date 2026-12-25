@@ -69,11 +69,13 @@
     {% endif %}
 
     {% if is_new %}
-        <div class="mng-form-end mng-form-aside">
-            <button type="submit" class="btn btn-primary">{{ submit_label|trans }}</button>
-            {{ form_widget(form.saveDraft, {attr: {class: 'btn btn-outline-secondary'}}) }}
-            <a href="{{ safe_return_url(app.request.query.get('return'), path('organized_events')) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
-        </div>
+        {{ include('form/_end.html.twig', {
+            main: submit_label|trans,
+            second: {words: form.saveDraft.vars.label|trans, attributes: {id: form.saveDraft.vars.id, name: form.saveDraft.vars.full_name}},
+            cancel: {href: safe_return_url(app.request.query.get('return'), path('organized_events')), words: 'organizer.cancel'|trans},
+            class: 'mng-form-aside',
+        }, with_context: false) }}
+        {% do form.saveDraft.setRendered %}
     {% else %}
         {{ include('organizer/_save_bar.html.twig', {label: submit_label|trans}, with_context: false) }}
     {% endif %}

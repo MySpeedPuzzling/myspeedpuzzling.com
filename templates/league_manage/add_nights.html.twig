@@ -89,10 +89,8 @@
                         {% endfor %}
                     </ul>
                 </div>
-                <div class="mng-form-end">
-                    <button type="submit" class="btn btn-primary" data-league-add-nights-save>{{ 'league_manage.add_nights.save'|trans }}</button>
-                    <p>{{ 'league_manage.add_nights.automatic_help'|league_trans }}</p>
-                </div>
+                {{ include('form/_help.html.twig', {words: 'league_manage.add_nights.automatic_help'|league_trans, class: 'mt-3'}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'league_manage.add_nights.save'|trans, main_attributes: {'data-league-add-nights-save': ''}}, with_context: false) }}
             </form>
         {% endif %}
 

@@ -55,10 +55,8 @@
                     {{ form_row(form.home, {label: 'league_ranking.form.any_home', help: 'league_ranking.form.any_home_help'}) }}
                     {{ form_row(form.description) }}
                 </div>
-                <div class="mng-form-end">
-                    <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>
-                    <p data-league-new-season>{{ 'league_manage.new.rules_later'|trans }}</p>
-                </div>
+                {{ include('form/_help.html.twig', {words: 'league_manage.new.rules_later'|trans, class: 'mt-3', attributes: {'data-league-new-season': ''}}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'league_manage.new.save'|trans, main_attributes: {'data-league-new-save': ''}}, with_context: false) }}
             {{ form_end(form) }}
         {% endif %}
     </div>

@@ -30,7 +30,7 @@
 {% block league_content %}
 <div data-league-settings>
     {# A row opens one or two fields that have their answer already: no marks #}
-    {% for field in [form.name, form.slug, form.description, form.home ?? null, form.rules.penaltySecondsPerPiece, form.rules.penaliseFinishedMissing, form.rules.order]|filter(field => field is not null) %}{% form_theme field 'form/fields.html.twig' %}{% endfor %}
+    {% for field in [form.name, form.slug, form.description, form.home ?? null, form.rules]|filter(field => field is not null) %}{% form_theme field 'form/fields.html.twig' %}{% endfor %}
     {% set rule_warnings = [] %}
     {% for family in resolved.unknownFamilies %}
         {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').UnknownRule, family: family, param: null}]) %}

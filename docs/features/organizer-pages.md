@@ -81,7 +81,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-tick`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
 | `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
-| `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
+| `form/_end.html.twig` | the end of a page's one form, as on every page (`docs/design-system/forms.md`); a line about what comes next stands above it as `form/_help`. `mng-form-end` is left on the season of online evenings alone |
 | `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |
 | `mng-option--only` | an option that is the only one of its kind: its fields without a card and a radio |
 | `mng-together` | the choices of a card in sentences, told new while they are changed (`league_manage/settings.html.twig`) |

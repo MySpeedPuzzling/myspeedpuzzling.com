@@ -240,8 +240,7 @@
         {% endif %}
     </section>
 
-    <div class="mng-form-end">
-        {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mb-0" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
-        <button type="submit" form="league-roster-confirm" class="btn btn-outline-primary"{{ can_confirm ? ' data-organizer-waits-for="league-roster-choices"' : ' disabled' }}>{{ confirm_label }}</button>
-    </div>
+    {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mt-3 mb-0 text-md-end" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
+    {# The same as the button at the top of the page, once more under the long list #}
+    {{ include('form/_end.html.twig', {second: {words: confirm_label, attributes: {form: 'league-roster-confirm'}|merge(can_confirm ? {'data-organizer-waits-for': 'league-roster-choices'} : {disabled: true})}}, with_context: false) }}
 {% endblock %}

@@ -71,10 +71,7 @@
                 </ul>
             </div>
 
-            <div class="mng-form-end">
-                <button type="submit" class="btn btn-primary">{{ 'event_duplicate.form.submit'|trans }}</button>
-                <a href="{{ safe_return_url(app.request.query.get('return'), event_home) }}" class="mng-quiet">{{ 'event_duplicate.form.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'event_duplicate.form.submit'|trans, cancel: {href: safe_return_url(app.request.query.get('return'), event_home), words: 'event_duplicate.form.cancel'|trans}}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

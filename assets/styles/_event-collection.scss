@@ -108,8 +108,8 @@
 
 .ec-menu {
     flex: none;
-    // Its middle on the middle of the name's first line
-    margin: -.84375rem -.5rem 0 0;
+    // Its middle (22px of the button) on the middle of the name's first line
+    margin: calc(.5625rem - 22px) -.5rem 0 0;
 }
 
 .ec-menu-button {

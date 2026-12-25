@@ -26,7 +26,7 @@
             {% for tab in tabs %}
                 <a class="filter-pill" href="{{ path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})) }}" rel="nofollow"
                    {%- if filters.makes|default(null) == tab.makes %} aria-current="true"{% endif %}{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}">
-                    <span>{{ tab.label }}</span> <span class="filter-pill-n">{{ tab.count|format_number }}</span>
+                    <span>{{ tab.label }}</span> <span class="filter-pill-n">{{ tab.count|plain_number }}</span>
                 </a>
             {% endfor %}
         </div>
@@ -45,10 +45,11 @@
         <div class="filter-row">
             {{ include('filters/_bar.html.twig', {
                 pills: [filters.sheet is defined
-                    ? list_filter_choice('sheet', 'import', choices[filters.sheet]|default(label), filters.sheet, all_sheets)
-                    : list_filter_opens('sheet', 'import', 'data_import.add_list.sheet.label')],
+                    ? list_filter_choice('sheet', 'data', choices[filters.sheet]|default(label), filters.sheet, all_sheets)
+                    : list_filter_opens('sheet', 'data', 'data_import.add_list.sheet.label')],
                 sheet: test_id ~ '-filters',
                 ids: test_id,
+                only_pills: true,
             }, with_context = false) }}
         </div>
         {% set field %}{{ include('filters/_choices.html.twig', {
@@ -60,7 +61,7 @@
         }, with_context = false) }}{% endset %}
         {{ include('filters/_sheet.html.twig', {
             id: test_id ~ '-filters',
-            parts: include('filters/_part.html.twig', {key: 'sheet', icon: 'import', label: label, field: field, ids: test_id}, with_context = false),
+            parts: include('filters/_part.html.twig', {key: 'sheet', icon: 'data', label: label, field: field, ids: test_id}, with_context = false),
             show: 'records.show'|trans,
             is_filtered: filters.sheet is defined,
             clear_url: all_sheets,

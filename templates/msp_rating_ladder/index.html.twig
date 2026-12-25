@@ -9,22 +9,21 @@
     {{ include('_leaderboards_nav.html.twig') }}
 
 
-    {# A title and three chips: what is ranked, over which window, and when it moves next (docs/features/leaderboards.md
+    {# A title and three facts: what is ranked, over which window, and when it moves next (docs/features/leaderboards.md
        "MSP Rating") - the explanation is one tap away (methodology). No season line: how seasons relate to the rating
        is still open (same doc, "Deferred") #}
     <div class="msp-head">
-        {{ include('_page_head.html.twig', {title: 'ladder.board.msp_rating'|trans, state: 'puzzle_intelligence.elo.beta_badge'|trans, class: 'mb-0'}, with_context = false) }}
-        <div class="msp-head-chips">
-            <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>
-            <span class="msp-head-chip">{{ own_icon('cal', 'line', 'bi') }} {{ 'msp_rating.window_chip'|trans }}</span>
-            <span class="msp-head-chip msp-head-chip-quiet" data-controller="next-quarter-countdown" title="{{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}">
-                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                {{ 'msp_rating.next_update'|trans }} <span data-next-quarter-countdown-target="display">--:--</span>
-            </span>
-        </div>
+        {% set pieces %}{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}{% endset %}
+        {% set next_update %}<span data-controller="next-quarter-countdown" title="{{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}">{{ 'msp_rating.next_update'|trans }} <span data-next-quarter-countdown-target="display">--:--</span></span>{% endset %}
+        {{ include('_page_head.html.twig', {
+            title: 'ladder.board.msp_rating'|trans,
+            state: 'puzzle_intelligence.elo.beta_badge'|trans,
+            facts: [pieces, 'msp_rating.window_chip'|trans, next_update],
+            class: 'mb-0',
+        }, with_context = false) }}
         <p class="text-muted mb-0 fs-sm">
             {{ 'puzzle_intelligence.elo.subtitle_portfolio'|trans }}
-            <a href="{{ path('methodology') }}#msp-rating" class="ms-1 text-nowrap">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
+            <a href="{{ path('methodology') }}#msp-rating" class="text-nowrap">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
         </p>
 
         {% if ranking_opted_out %}

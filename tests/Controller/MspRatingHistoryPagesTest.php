@@ -48,7 +48,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         // This week: the climber and the new entry
         self::assertCount(2, $crawler->filter('.msp-this-week-tile'));
         // The rating is all-time (the last 24 months) - no season line on it any more
-        self::assertStringContainsString('Last 24 months', $crawler->filter('.msp-head-chips')->text());
+        self::assertStringContainsString('Last 24 months', $crawler->filter('.msp-head .page-head-facts')->text());
         self::assertCount(0, $crawler->filter('.msp-season'));
     }
 

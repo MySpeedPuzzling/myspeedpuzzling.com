@@ -115,21 +115,14 @@
 .players-directory-card-chips {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .3125rem;
 }
 
-.players-directory-card-chip {
-    padding: .0625rem .5rem;
-    border-radius: 99px;
-    background: $gray-200;
-    color: $gray-700;
+// The opposite of what the labels beside it say: plain words, never the strongest thing on a card
+.players-directory-card-quiet {
+    color: $text-soft;
     font-size: .75rem;
-
-    &.is-quiet {
-        background: none;
-        box-shadow: $line-inside;
-        color: $gray-600;
-    }
 }
 
 .players-directory-note {

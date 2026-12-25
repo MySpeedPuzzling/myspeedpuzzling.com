@@ -542,18 +542,6 @@ $est-mint-text: $success-ink;
     }
 }
 
-.lu-fastest {
-    display: inline-block;
-    margin-left: .25rem;
-    padding: 0 .375rem;
-    border-radius: 999px;
-    background: $success-tint;
-    color: $success-ink;
-    font-size: .6875rem;
-    font-weight: 600;
-    vertical-align: 1px;
-}
-
 // Android: a Material 3 single-choice radio
 .lu-radio {
     flex: none;

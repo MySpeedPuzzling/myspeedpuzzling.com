@@ -42,7 +42,7 @@ final class SearchTest extends WebTestCase
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $row->attr('href'));
         self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_STRIPE, $row->attr('data-player-card'));
         self::assertSame('Sarah', $row->filter('.players-person-name .search-highlight')->text());
-        self::assertSame('#PLAYER4', $row->filter('.players-person-chip')->text());
+        self::assertSame('#PLAYER4', $row->filter('.players-person-note')->text());
         self::assertMatchesRegularExpression('/^\d+ puzzles?$/', trim($row->filter('.players-person-value')->text()));
         self::assertSame('1 puzzler found', trim($crawler->filter('.players-search-status')->text()));
     }

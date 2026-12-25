@@ -282,7 +282,7 @@ final class ProgressionPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'MSP Rating');
-        self::assertSelectorTextContains('.msp-head-chips', '500');
+        self::assertSelectorTextContains('.msp-head .page-head-facts', '500');
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('head-to-head', $content);
         self::assertStringContainsString('harder puzzles count more', $content);

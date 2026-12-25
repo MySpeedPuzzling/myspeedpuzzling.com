@@ -55,22 +55,8 @@
     flex-wrap: wrap;
     gap: .5rem;
     margin-top: 1.25rem;
-}
-
-.guide-meta-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .4375rem;
-    padding: .3125rem .875rem;
-    font-size: .8125rem;
     color: $gray-700;
-    background: rgba($white, .72);
-    border: 1px solid rgba($primary, .18);
-    border-radius: 50rem;
-
-    i {
-        color: $primary;
-    }
+    font-size: .8125rem;
 }
 
 // Index (hub) hero variant: centered, with the cards row overlapping below

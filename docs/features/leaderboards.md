@@ -17,8 +17,8 @@ Until that is decided nothing on these pages talks about seasons.
 
 ## MSP Rating page
 
-- Header: the title, Beta, and chips for "500 pieces", "Last 24 months" and "Next update mm:ss" (the 15-minute
-  countdown). One line explains it, with a link to the methodology.
+- Header (`_page_head.html.twig`): the title, Beta, and its line of facts: "500 pieces", "Last 24 months" and
+  "Next update mm:ss" (the 15-minute countdown). One more line explains it, with a link to the methodology.
 - The "Season 0 · Season 1 starts on …" line is gone, and so are its marker on the rating charts, the constants in
   `MspRatingTimeline` and the texts `msp_rating.season.*` / `msp_rating.chart.season_marker`.
 - "Get your MSP Rating" (the qualification bars) is a `<details>` that folds to one line showing the counts

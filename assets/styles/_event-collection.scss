@@ -118,23 +118,11 @@ a.ec-card-name:hover {
     }
 }
 
-.ec-sale {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    margin-top: .375rem;
-    padding: .1875rem .625rem;
-    border-radius: 1rem;
-    background: $ev-coral-soft;
-    color: $ev-coral-ink;
-    font-size: .8125rem;
-    font-weight: 500;
-    text-decoration: none;
-
-    &:hover {
-        color: $ev-coral-ink;
-        text-decoration: underline;
-    }
+// "For sale here", a label that leads to the offer: far enough from the name above it for the 44px both are tapped in
+.ec-offer {
+    display: flex;
+    width: fit-content;
+    margin-block: .875rem .25rem;
 }
 
 .ec-menu {

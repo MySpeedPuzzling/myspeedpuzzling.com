@@ -54,6 +54,15 @@ body.conversation-page {
     }
 }
 
+// Who the player talks to: the page's heading, in the size of the text
+.conversation-name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-base;
+    color: $gray-900;
+}
+
 .conversation-back-label {
     max-width: 12rem;
 }

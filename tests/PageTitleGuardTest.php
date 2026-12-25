@@ -40,6 +40,7 @@ final class PageTitleGuardTest extends TestCase
         'puzzled/' => 'the year as a story, whole screens',
         // Heads that are a component of their own
         'puzzle_detail.html.twig' => 'the puzzle page\'s own head',
+        'messaging/conversation_detail.html.twig' => 'the person in the bar of a chat, between Back and ⋯',
         '_one_thing.html.twig' => 'one thing on the page: its own component',
         'organizer/_header.html.twig' => 'the organiser pages\' head, the same size variables',
         'event_wizard/_page.html.twig' => 'the organiser pages\' head, the same size variables',

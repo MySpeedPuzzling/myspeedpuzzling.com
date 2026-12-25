@@ -19,7 +19,7 @@
             </div>
         {% elseif rating_info.canRate %}
             <a href="{{ path('rate_transaction', {soldSwappedItemId: rating_info.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.id})}) }}"
-               class="btn btn-outline-warning btn-sm mt-2"
+               class="btn btn-outline-primary btn-sm mt-2"
                data-turbo="true"
                data-turbo-frame="modal-frame">
                 <i class="bi bi-star me-1"></i> {{ 'messaging.rate_transaction'|trans }}

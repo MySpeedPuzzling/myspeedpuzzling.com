@@ -86,7 +86,8 @@ $event-offers-success: $success-ink;
 }
 
 .event-offers-picker-puzzle--reserved .puzzle-row-picture {
-    filter: grayscale(1);
+    filter: grayscale(100%);
+    opacity: 0.6;
 }
 
 // Phone: the badges go under the name, desktop: a column on the right
@@ -96,10 +97,12 @@ $event-offers-success: $success-ink;
     grid-column: 2;
     gap: .25rem;
     align-items: center;
+    padding-left: calc(48px + .625rem); // the row's picture and its gap
 
     @include media-breakpoint-up(sm) {
         flex-direction: column;
         grid-column: auto;
+        padding-left: 0;
         align-items: flex-end;
     }
 }

@@ -112,7 +112,7 @@ final class ParticipantImportFlowTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame('ignore', $this->selected($crawler, 'map[0]'));
-        self::assertStringContainsString('Choose the column with the participants', $crawler->filter('.alert-danger')->text());
+        self::assertStringContainsString('Choose the column with the participants', $crawler->filter('#participant-import-mapping-errors')->text());
         self::assertCount(0, $crawler->filter('#participant-import-plan'));
     }
 
@@ -336,6 +336,13 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertSame(1, preg_match('/\((\d+)\)/', $label, $match));
         // The twelve, Jane and the self-joined Michael
         self::assertSame('14', $match[1]);
+        // The red button says it too
+        self::assertSame('Import and remove 14 people', self::squash($crawler->filter('#participant-import-confirm-button.btn-delete')->text()));
+
+        // A column not wanted stays not wanted through the refusal below
+        $form = $crawler->filter('#participant-import-form')->form();
+        $form['map[1]'] = 'ignore';
+        $crawler = $this->browser->submit($form);
 
         foreach (['13', '14'] as $typed) {
             $form = $this->confirmForm($crawler);
@@ -350,6 +357,8 @@ final class ParticipantImportFlowTest extends WebTestCase
                 self::assertSame(1, $this->participantsCalled('Leaving Example 1'), 'Nothing written');
                 $crawler = $this->browser->followRedirect();
                 self::assertStringContainsString('The number you typed is not the number of people', $crawler->filter('[data-flash="danger"]')->text());
+                self::assertSame('ignore', $this->selected($crawler, 'map[1]'));
+                self::assertNotNull($crawler->filter('#participant-import-mode-sync')->attr('checked'));
 
                 continue;
             }
@@ -419,8 +428,17 @@ final class ParticipantImportFlowTest extends WebTestCase
         $crawler = $this->browser->request('GET', $this->previewUrl($token));
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('Registrations', $crawler->filter('.nav-pills .nav-link.active')->text());
+        self::assertStringContainsString('Registrations', $crawler->filter('#participant-import-sheet option[selected]')->text());
         self::assertSame('first_name', $this->selected($crawler, 'map[0]'));
+
+        // Another sheet: its own columns are read, the choices of the first one are not laid over them
+        $form = $crawler->filter('#participant-import-form')->form();
+        $form['sheet'] = '0';
+        $crawler = $this->browser->submit($form);
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('Info', $crawler->filter('#participant-import-sheet option[selected]')->text());
+        self::assertCount(2, $crawler->filter('#participant-import-columns tbody tr'));
+        self::assertNull($crawler->filter('select[name="map[0]"] option[value="first_name"]')->attr('selected'));
 
         // No sheet with a name column: the longest one
         $spreadsheet = new Spreadsheet();
@@ -431,7 +449,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         $long->fromArray([['Who', 'Where'], ['Alex Example', 'cz'], ['Bea Sample', 'de'], ['Cid Sample', 'at']]);
 
         $crawler = $this->browser->request('GET', $this->previewUrl($this->stashXlsx($spreadsheet)));
-        self::assertStringContainsString('Long', $crawler->filter('.nav-pills .nav-link.active')->text());
+        self::assertStringContainsString('Long', $crawler->filter('#participant-import-sheet option[selected]')->text());
     }
 
     public function testATeamTheImportGivesReadsAsAChange(): void
@@ -507,7 +525,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         // "VIP" names no round: the plan says so and cannot be confirmed
         $vip = 'tickets[' . ColumnMapping::ticketKey('VIP') . ']';
         self::assertCount(1, $crawler->filter('select[name="' . $vip . '"].is-invalid'));
-        self::assertStringContainsString('Choose a round for the ticket type “VIP”', $crawler->filter('#participant-import-plan .alert-danger')->text());
+        self::assertStringContainsString('Choose a round for the ticket type “VIP”', $crawler->filter('#participant-import-errors')->text());
         self::assertNotNull($crawler->filter('#participant-import-confirm button[type="submit"]')->attr('disabled'));
 
         // One block per team row: the team and its round once, its people below
@@ -521,12 +539,15 @@ final class ParticipantImportFlowTest extends WebTestCase
         $crawler = $this->browser->submit($form);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('#participant-import-plan .alert-danger'));
+        self::assertCount(0, $crawler->filter('#participant-import-errors'));
         self::assertStringContainsString('the ticket type “VIP” is not imported', $crawler->filter('#participant-import-warnings')->text());
 
         $values = $this->confirmForm($crawler)->getPhpValues();
         self::assertIsArray($values['tickets']);
         self::assertSame(ColumnMapping::TICKET_SKIP, $values['tickets'][ColumnMapping::ticketKey('VIP')]);
+
+        $crawler = $this->refusedAsStale($crawler);
+        self::assertSame(ColumnMapping::TICKET_SKIP, $this->selected($crawler, $vip), 'A refusal keeps the choice');
 
         $this->browser->submit($this->confirmForm($crawler));
         $this->assertResponseRedirects(self::PARTICIPANTS_URL);
@@ -561,7 +582,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         // "Final Round 1" differs from "Final Round" only by its number: preselected. "Semifinal": the organiser chooses
         self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $this->selected($crawler, $finalRound));
         self::assertCount(1, $crawler->filter('select[name="' . $semifinal . '"].is-invalid'));
-        self::assertStringContainsString('Choose which round "Semifinal" (row 2) means', $crawler->filter('#participant-import-plan .alert-danger')->text());
+        self::assertStringContainsString('Choose which round "Semifinal" (row 2) means', $crawler->filter('#participant-import-errors')->text());
         self::assertNotNull($crawler->filter('#participant-import-confirm button[type="submit"]')->attr('disabled'));
 
         // Confirming anyway - or with a round of another event slipped in - writes nothing
@@ -582,11 +603,15 @@ final class ParticipantImportFlowTest extends WebTestCase
         $crawler = $this->browser->submit($form);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('#participant-import-plan .alert-danger'));
-        self::assertSame('Add 2 · Final Round 2', self::squash($crawler->filter('#participant-import-confirm button[type="submit"]')->text()));
+        self::assertCount(0, $crawler->filter('#participant-import-errors'));
+        self::assertSame('Add 2 · 1 round', self::squash($crawler->filter('#participant-import-confirm button[type="submit"]')->text()));
+        self::assertSame('Into rounds: Final Round: 2 people', self::squash($crawler->filter('#participant-import-rounds')->text()));
         $confirmValues = $this->confirmForm($crawler)->getPhpValues();
         self::assertIsArray($confirmValues['roundNames']);
         self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $confirmValues['roundNames'][RoundNameChoices::keyOf('Semifinal')]);
+
+        $crawler = $this->refusedAsStale($crawler);
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $this->selected($crawler, $semifinal), 'A refusal keeps the choice');
 
         $this->browser->submit($this->confirmForm($crawler));
         $this->assertResponseRedirects(self::PARTICIPANTS_URL);
@@ -597,6 +622,80 @@ final class ParticipantImportFlowTest extends WebTestCase
             ['round' => CompetitionRoundFixture::ROUND_WJPC_FINAL, 'avery' => 'Avery Example', 'blake' => 'Blake Sample'],
         );
         self::assertSame(['Avery Example', 'Blake Sample'], $entries);
+    }
+
+    /**
+     * The confirm button stands for the rows shown with it: never another sheet's, whatever is chosen above it.
+     */
+    public function testConfirmImportsOnlyTheSheetThatWasShown(): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->setTitle('Registrations');
+        $spreadsheet->getActiveSheet()->fromArray([['Name', 'Country'], ['Avery Example', 'ca'], ['Blake Example', 'ca']]);
+        $waiting = $spreadsheet->createSheet();
+        $waiting->setTitle('Waiting list');
+        // The same columns, so the choices fit both sheets
+        $waiting->fromArray([['Name', 'Country'], ['Casey Example', 'de']]);
+
+        $token = $this->stashXlsx($spreadsheet);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $form = $this->confirmForm($this->browser->request('GET', $this->previewUrl($token) . '?sheet=0'));
+        $this->browser->request('GET', $this->previewUrl($token) . '?sheet=1');
+
+        // The other sheet's number with the plan of the first one: refused, nobody is imported
+        $this->browser->request('POST', $form->getUri(), ['sheet' => '1'] + $form->getPhpValues());
+        $this->assertResponseStatusCodeSame(303);
+        self::assertStringContainsString('Something changed on the site since the preview', $this->browser->followRedirect()->filter('[data-flash="warning"]')->text());
+        self::assertSame(0, $this->participantsCalled('Avery Example'));
+        self::assertSame(0, $this->participantsCalled('Casey Example'));
+
+        // The button as it was shown: the first sheet, although the second one was looked at later
+        $this->browser->submit($form);
+        $this->assertResponseRedirects(self::PARTICIPANTS_URL);
+        self::assertSame(1, $this->participantsCalled('Avery Example'));
+        self::assertSame(1, $this->participantsCalled('Blake Example'));
+        self::assertSame(0, $this->participantsCalled('Casey Example'));
+    }
+
+    /**
+     * Two organisers look at two files, the second one confirms a plan made before the first import.
+     */
+    public function testAFullSyncPlannedBeforeAnotherImportRemovesNobody(): void
+    {
+        $first = $this->stash(self::COMPETITION, "Name,Country\nAvery Example,ca\n");
+        $second = $this->stash(self::COMPETITION, "Name,Country\nJohn Regular,cz\n");
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $firstForm = $this->confirmForm($this->browser->request('GET', $this->previewUrl($first)));
+        $secondForm = $this->confirmForm($this->browser->request('GET', $this->previewUrl($second) . '?mode=sync'));
+        self::assertSame('sync', $secondForm->getPhpValues()['mode']);
+        self::assertArrayNotHasKey('confirm_removal', $secondForm->getPhpValues());
+
+        $this->browser->submit($firstForm);
+        $this->assertResponseRedirects(self::PARTICIPANTS_URL);
+
+        $this->browser->request('POST', $secondForm->getUri(), ['confirm_removal' => '1', 'removed_count' => '2'] + $secondForm->getPhpValues());
+        $this->assertResponseStatusCodeSame(303);
+        $crawler = $this->browser->followRedirect();
+        self::assertStringContainsString('Something changed on the site since the preview', $crawler->filter('[data-flash="warning"]')->text());
+        self::assertSame(1, $this->participantsCalled('Avery Example'));
+        self::assertSame(1, $this->participantsCalled('Jane Unconnected'));
+
+        // The new plan is shown, with the first import in it
+        self::assertStringContainsString('Avery Example', $crawler->filter('#participant-import-removals')->text());
+    }
+
+    /**
+     * Confirms what is no longer what the organiser saw: refused, back on the preview.
+     */
+    private function refusedAsStale(Crawler $crawler): Crawler
+    {
+        $form = $this->confirmForm($crawler);
+        $this->browser->request('POST', $form->getUri(), ['fingerprint' => 'stale'] + $form->getPhpValues());
+        $this->assertResponseStatusCodeSame(303);
+        $crawler = $this->browser->followRedirect();
+        self::assertStringContainsString('Something changed on the site since the preview', $crawler->filter('[data-flash="warning"]')->text());
+
+        return $crawler;
     }
 
     private static function squash(string $text): string

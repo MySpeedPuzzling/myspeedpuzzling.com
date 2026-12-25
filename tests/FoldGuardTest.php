@@ -19,10 +19,9 @@ final class FoldGuardTest extends TestCase
         |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
         |online_moderation|online_rounds|online_venue|organization|organizer|participants_sheet|restructure
         |seating|unofficial_results)/
-        |competition/_participant_import_plan\.html\.twig$
         |events/_(manage_items|organized_group|organized_menu)\.html\.twig$
         |(edit_competition|edit_competition_series|manage_competition_series|manage_page_sections|manage_round_stopwatch
-        |participant_names_settings|registrations_by_round)\.html\.twig$
+        |registrations_by_round)\.html\.twig$
     )#x';
 
     private const string MENU = 'a menu or a panel behind its own button';

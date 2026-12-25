@@ -16,12 +16,11 @@
 
 {% block event_content %}
     <div class="import-page">
-        <h2 class="mng-section-title">{{ page_title }}</h2>
+        <h2 class="part-title">{{ page_title }}</h2>
 
         {% if preview is null %}
-            <div class="alert alert-info mt-3">
-                <p class="mb-2">{{ (prefix ~ 'already_imported')|trans }}</p>
-                <a href="{{ participants_url }}" class="btn btn-primary">{{ (prefix ~ 'back_to_participants')|trans }}</a>
+            <div class="mt-3">
+                {{ include('_notice.html.twig', {kind: 'info', text: (prefix ~ 'already_imported')|trans, button: {url: participants_url, label: (prefix ~ 'back_to_participants')|trans, primary: true}}, with_context = false) }}
             </div>
         {% else %}
             {% set csrf = csrf_token(csrf_token_id) %}
@@ -51,28 +50,26 @@
                             {{ include('league_roster/_files.html.twig', {roster: preview.roster, captain_only: preview.roster.captainOnlyTeams}) }}
                         </div>
                     {% endif %}
-
-                    {% if preview.sheets|length > 1 %}
-                        <div class="import-file-part">
-                            <div class="small fw-semibold mb-1">{{ (prefix ~ 'sheet')|trans }}</div>
-                            <nav class="nav nav-pills flex-wrap gap-1" aria-label="{{ (prefix ~ 'sheet')|trans }}">
-                                {% for sheet_info in preview.sheets %}
-                                    {# A sheet link drops the mapping - it belongs to the current sheet's columns #}
-                                    <a href="{{ path('participant_import_preview', {competitionId: competition.id, token: stashed.token}|merge(preview.sheetQuery(sheet_info.index))) }}"
-                                       class="nav-link {{ sheet_info.index == preview.sheetIndex ? 'active' : 'border' }}"
-                                       {% if sheet_info.index == preview.sheetIndex %}aria-current="page"{% endif %}>
-                                        {{ sheet_info.name is empty ? (prefix ~ 'sheet_unnamed')|trans({'%number%': sheet_info.index + 1}) : sheet_info.name }}
-                                        {% if sheet_info.hidden %}<span class="fst-italic">{{ (prefix ~ 'sheet_hidden')|trans }}</span>{% endif %}
-                                        <span class="opacity-75">· {{ (prefix ~ 'sheet_rows')|trans({'%count%': sheet_info.rows}) }}</span>
-                                    </a>
-                                {% endfor %}
-                            </nav>
-                        </div>
-                    {% endif %}
                 </div>
 
-                <form method="get" action="{{ preview_url }}" id="participant-import-form">
-                    <input type="hidden" name="sheet" value="{{ preview.sheetIndex }}">
+                {# autocomplete off: after a reload Firefox would show the sheet chosen last above the rows of another one #}
+                <form method="get" action="{{ preview_url }}" id="participant-import-form" autocomplete="off">
+                    {% if preview.sheets|length > 1 %}
+                        {# The columns chosen below belong to one sheet: `headers` lets go of them when the other sheet has different ones #}
+                        <div class="import-choice">
+                            <label for="participant-import-sheet" class="form-label">{{ (prefix ~ 'sheet')|trans }}</label>
+                            <select id="participant-import-sheet" name="sheet" class="form-select" onchange="this.form.requestSubmit()">
+                                {% for sheet_info in preview.sheets %}
+                                    <option value="{{ sheet_info.index }}" {{ sheet_info.index == preview.sheetIndex ? 'selected' }}>
+                                        {{- sheet_info.name is empty ? (prefix ~ 'sheet_unnamed')|trans({'%number%': sheet_info.index + 1}) : sheet_info.name }}
+                                        {%- if sheet_info.hidden %} {{ (prefix ~ 'sheet_hidden')|trans }}{% endif %} · {{ (prefix ~ 'sheet_rows')|trans({'%count%': sheet_info.rows}) -}}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% else %}
+                        <input type="hidden" name="sheet" value="{{ preview.sheetIndex }}">
+                    {% endif %}
                     {% if preview.sheet is not null %}
                         <input type="hidden" name="headers" value="{{ preview.headersKey }}">
                     {% endif %}
@@ -112,40 +109,47 @@
                     {% endif %}
 
                     {% if preview.sheet is null %}
-                        <div class="alert alert-danger" id="participant-import-file-error">
-                            {{ preview.fileError is not null ? preview.fileError|trans : 'competition.participants.import.file.unreadable'|trans }}
-                            {% if preview.isCsv %}<span class="d-block mt-1">{{ (prefix ~ 'try_other_options')|trans }}</span>{% endif %}
+                        <div class="mb-3" id="participant-import-file-error">
+                            {{ include('_notice.html.twig', {
+                                kind: 'problem',
+                                title: preview.fileError is not null ? preview.fileError|trans : 'competition.participants.import.file.unreadable'|trans,
+                                text: preview.isCsv ? (prefix ~ 'try_other_options')|trans : null,
+                            }, with_context = false) }}
                         </div>
                         <input type="hidden" name="mode" value="{{ preview.mode.value }}">
                     {% else %}
                         {# Columns #}
                         <section class="mng-card import-part">
-                        <h3 class="mng-card-title">{{ (prefix ~ 'columns_title')|trans }}</h3>
+                        <h3 class="part-title">{{ (prefix ~ 'columns_title')|trans }}</h3>
                         <p class="mng-card-sub mb-2">{{ (prefix ~ 'columns_intro')|trans }}</p>
 
                         {% if preview.mappingErrors is not empty %}
-                            <div class="alert alert-danger py-2" role="alert">
-                                <ul class="mb-0 ps-3">
-                                    {% for error in preview.mappingErrors %}
-                                        <li>{{ error|trans }}</li>
-                                    {% endfor %}
-                                </ul>
+                            <div class="mb-3" role="alert" id="participant-import-mapping-errors">
+                                {% embed '_notice.html.twig' with {kind: 'problem', inside: true, errors: preview.mappingErrors} only %}
+                                    {% block body %}
+                                        <ul class="mb-0 ps-3">
+                                            {% for error in errors %}
+                                                <li>{{ error|trans }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endblock %}
+                                {% endembed %}
                             </div>
                         {% endif %}
 
                         {# An event with divisions reads a "Division" column as the entries' division, never as rounds (A14) #}
                         {% set divisions_header = preview.divisionsHeaderNotice %}
                         {% if divisions_header is not null %}
-                            <div class="alert alert-info py-2 small" role="status" id="participant-import-division-notice">
-                                {{ 'entry_divisions.import.header_read_as_division'|trans({'%column%': divisions_header}) }}
+                            <div class="mb-3" role="status" id="participant-import-division-notice">
+                                {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'entry_divisions.import.header_read_as_division'|trans({'%column%': divisions_header})}, with_context = false) }}
                             </div>
                         {% endif %}
 
                         {% set duplicate_columns = preview.duplicateColumns %}
                         {% set file_round_team_options = preview.fileRoundTeamOptions %}
-                        {# position-relative: the visually hidden labels stay inside the scroller (no page overflow on a phone) #}
-                        <div class="table-responsive position-relative mb-3">
-                            <table class="table align-middle mb-0 import-table import-table--stacked" id="participant-import-columns">
+                        {# position-relative: the visually hidden labels stay inside it (no page overflow on a phone) #}
+                        <div class="position-relative">
+                            <table class="small-table small-table-words import-table--stacked" id="participant-import-columns">
                                 <thead>
                                     <tr>
                                         <th scope="col">{{ (prefix ~ 'column')|trans }}</th>
@@ -210,10 +214,10 @@
                         {% set ticket_types = preview.ticketTypes %}
                         {% if ticket_types is not empty %}
                             <section class="mng-card import-part">
-                            <h3 class="mng-card-title">{{ 'team_tickets.preview.tickets_title'|trans }}</h3>
+                            <h3 class="part-title">{{ 'team_tickets.preview.tickets_title'|trans }}</h3>
                             <p class="mng-card-sub mb-2">{{ 'team_tickets.preview.tickets_intro'|trans }}</p>
-                            <div class="table-responsive position-relative mb-3">
-                                <table class="table align-middle mb-0 import-table import-table--stacked" id="participant-import-tickets">
+                            <div class="position-relative">
+                                <table class="small-table small-table-words import-table--stacked" id="participant-import-tickets">
                                     <thead>
                                         <tr>
                                             <th scope="col">{{ 'team_tickets.preview.ticket_type'|trans }}</th>
@@ -278,10 +282,10 @@
                         {% set unknown_rounds = plan is not null ? plan.unknownRounds : [] %}
                         {% if unknown_rounds is not empty %}
                             <section class="mng-card import-part" id="participant-import-round-names">
-                            <h3 class="mng-card-title">{{ (prefix ~ 'round_names_title')|trans }}</h3>
+                            <h3 class="part-title">{{ (prefix ~ 'round_names_title')|trans }}</h3>
                             <p class="mng-card-sub mb-2">{{ (prefix ~ 'round_names_intro')|trans }}</p>
-                            <div class="table-responsive position-relative mb-3">
-                                <table class="table align-middle mb-0 import-table import-table--stacked">
+                            <div class="position-relative">
+                                <table class="small-table small-table-words import-table--stacked">
                                     <thead>
                                         <tr>
                                             <th scope="col">{{ (prefix ~ 'round_names_name')|trans }}</th>
@@ -318,7 +322,7 @@
 
                         {# Mode #}
                         <section class="mng-card import-part">
-                        <h3 class="mng-card-title">{{ (prefix ~ 'mode_title')|trans }}</h3>
+                        <h3 class="part-title mb-2">{{ (prefix ~ 'mode_title')|trans }}</h3>
                         {% set sync_blockers = plan is not null ? plan.syncBlockers : [] %}
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
@@ -350,8 +354,8 @@
                                             </span>
                                         {% endif %}
                                         {% if sync_blockers is not empty %}
-                                            <span class="d-block small text-danger mt-1">{{ (prefix ~ 'mode_sync_blocked')|trans }}</span>
-                                            <span class="d-block small text-danger">
+                                            <span class="d-block small text-danger-emphasis mt-1">{{ (prefix ~ 'mode_sync_blocked')|trans }}</span>
+                                            <span class="d-block small text-danger-emphasis">
                                                 {% for blocker in sync_blockers %}
                                                     <span class="d-block">– {{ blocker|trans }}</span>
                                                 {% endfor %}

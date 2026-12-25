@@ -51,7 +51,7 @@
             <div class="participant-names-shortened">
                 <h3 class="form-label">{{ 'participant_names.preview.title'|trans }}</h3>
                 {% if preview.sample %}<p class="form-text mt-0">{{ 'participant_names.preview.sample'|trans }}</p>{% endif %}
-                <table class="mng-pairs" data-participant-names-preview>
+                <table class="small-table small-table-words" data-participant-names-preview>
                     <thead>
                         <tr>
                             <th scope="col">{{ 'participant_names.preview.in_your_list'|trans }}</th>
@@ -78,10 +78,11 @@
         {{ include('organizer/_save_bar.html.twig', {label: 'participant_names.save'|trans}, with_context: false) }}
     {{ form_end(form) }}
 
-    <details class="mng-card mng-card--fold mng-more">
-        <summary>{{ 'participant_names.where.title'|trans }}</summary>
-        <ul class="mng-plain-list mt-2">
-            {% for key in ['public', 'organisers', 'team_names'] %}<li>{{ ('participant_names.where.' ~ key)|trans }}</li>{% endfor %}
-        </ul>
-    </details>
+    {% embed '_fold.html.twig' with {fold: {title: 'participant_names.where.title'|trans, card: true}} only %}
+        {% block body %}
+            <ul class="mng-plain-list">
+                {% for key in ['public', 'organisers', 'team_names'] %}<li>{{ ('participant_names.where.' ~ key)|trans }}</li>{% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
 {% endblock %}

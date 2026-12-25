@@ -66,7 +66,7 @@
     white-space: nowrap;
 }
 
-// A label that leads somewhere (`url`): the arrow says so. 44px high to hit, above a card's stretched link
+// A label that leads somewhere (`url`): the arrow says so. 44px high to hit (48 in the Android app: _native-app.scss), above a card's stretched link
 .label-link {
     position: relative;
     z-index: 1;

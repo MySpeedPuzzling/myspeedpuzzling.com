@@ -45,6 +45,12 @@ html.native-app {
         box-shadow: 0 -2px 0 0 rgba($gray-900, $window-dim);
     }
 
+    // A label that leads somewhere (_labels.scss) is as high to hit as everything on Android. Here, not beside the label:
+    // the standings embed takes that file and is never in an app
+    &.platform-android .label-link::after {
+        height: 48px;
+    }
+
     // No grey flash on every tap: buttons and links get an :active state instead
     -webkit-tap-highlight-color: transparent;
 

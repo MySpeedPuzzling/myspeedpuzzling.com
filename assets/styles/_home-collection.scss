@@ -675,6 +675,21 @@
     }
 }
 
+// Links under a wishlist card, one under the other (wishlist/_availability_chips.html.twig): no tap lands on the wrong one
+.wishlist-availability.is-apart {
+    gap: 1.75rem;
+
+    html.platform-android & {
+        gap: 2rem;
+    }
+}
+
+// "I've got it" beside its label: the label's hit area ends where this link begins
+.wishlist-availability .label-link ~ a {
+    position: relative;
+    z-index: 2;
+}
+
 // The window of one "Previously owned" puzzle
 .previously-owned-sheet {
     .previously-owned-details {
@@ -687,7 +702,7 @@
 
         dt {
             font-weight: 500;
-            color: $gray-600;
+            color: $text-soft;
         }
 
         dd {

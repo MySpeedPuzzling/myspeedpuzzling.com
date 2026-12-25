@@ -455,6 +455,12 @@ final class CompetitorPageControllerTest extends WebTestCase
         self::assertSame(['mode' => 'pick', 'toSolve' => 1], self::at($round, 'puzzleFormat'));
         self::assertStringNotContainsString('Puzzle 18', (string) $browser->getResponse()->getContent());
         self::assertStringNotContainsString($secretId, (string) $browser->getResponse()->getContent());
+
+        // One puzzle in the round: nothing to pick, no line that says so
+        $database->executeStatement('DELETE FROM competition_round_puzzle WHERE id = :id', ['id' => $secretId]);
+        $groupB = $this->round($browser->request('GET', '/en/competitor/' . self::CUP . '/p/' . F::PARTICIPANT_IVAN), F::ROUND_GROUP_B);
+        self::assertCount(0, $groupB->filter('[data-competitor-pick]'));
+        self::assertCount(1, $groupB->filter('.competitor-round-puzzle'));
     }
 
     public function testTheStateJson(): void

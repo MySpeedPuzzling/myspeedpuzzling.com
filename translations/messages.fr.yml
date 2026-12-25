@@ -10793,7 +10793,6 @@ participants_sheet_people:
   "title": "Résultats"
   "puzzle_page": "Page du puzzle"
   "latest": "Derniers résultats"
-  "all_results": "Tous les résultats"
   "final_standings": "Classement final"
   "final_standings_named": "Classement final : %standing%"
 "events_archive":
@@ -18096,7 +18095,6 @@ bracket:
     all_results: "Tous les résultats"
     legend:
         qualified: "Qualifié pour la phase suivante."
-        published_only: "Chaque manche ne montre ses qualifiés qu'une fois ses résultats publiés par l'organisateur."
     meta:
         title: "Tableau - %event%"
         description: "Le tableau de %event% : les manches phase par phase et qui s'est qualifié dans chacune."

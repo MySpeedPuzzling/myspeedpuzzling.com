@@ -7,7 +7,7 @@
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('my_profile'), fallbackTitle: 'menu.my_profile'|trans} %}
 
 {{ include('_page_head.html.twig', {title: 'review_results.page.title'|trans}, with_context = false) }}
-<p class="page-intro">{{ 'review_results.page.intro'|trans }}</p>
+<p class="page-intro mw-100">{{ 'review_results.page.intro'|trans }}</p>
 
 {% if suspicious_times is empty and answered_suspicious_times is empty and duplicates is empty and auto_removals is empty and conflicts is empty and late_first_tries is empty %}
     {{ include('_notice.html.twig', {kind: 'done', text: 'review_results.page.empty'|trans, testid: 'review-results-empty'}, with_context = false) }}
@@ -35,7 +35,7 @@
                 {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}
                 {% if settled.solvedDay is not null %}· {{ settled.solvedDay|format_date('medium') }}{% endif %}<br>
                 <span class="text-muted">{{ 'review_results.settled.row'|trans({'%date%': settled.settledAt|format_date('medium')}) }}</span>
-                <a href="{{ path('puzzle_result_detail', {timeId: settled.keptTimeId}) }}" class="link-button link-button--quiet ms-1">{{ 'review_results.settled.kept'|trans }}</a>
+                <a href="{{ path('puzzle_result_detail', {timeId: settled.keptTimeId}) }}" class="link-button link-button--quiet d-inline-block">{{ 'review_results.settled.kept'|trans }}</a>
             </span>
         </div>
     {% endfor %}
@@ -55,7 +55,7 @@
                     {% if removal.secondsToSolve is not null %}· {{ removal.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_date(removal.solvedAt, removal.datePrecision) }}<br>
                     <span class="text-muted">{{ 'review_results.removed.row'|trans({'%saved%': removal.savedAt|format_datetime('medium', 'medium'), '%removed%': removal.removedAt|format_date('medium')}) }}</span>
-                    <a href="{{ path('added_time_recap', {timeId: removal.keptTimeId}) }}" class="link-button link-button--quiet ms-1">{{ 'review_results.removed.kept'|trans }}</a>
+                    <a href="{{ path('added_time_recap', {timeId: removal.keptTimeId}) }}" class="link-button link-button--quiet d-inline-block">{{ 'review_results.removed.kept'|trans }}</a>
                 </span>
                 <form method="post" action="{{ path('review_results_undo_removal', {removalId: removal.removalId}) }}">
                     <input type="hidden" name="_token" value="{{ csrf }}">

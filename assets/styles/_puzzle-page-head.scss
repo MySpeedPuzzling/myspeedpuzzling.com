@@ -211,6 +211,15 @@ $puzzle-head-gap: .75rem;
     gap: .375rem .5rem;
     margin-top: .375rem;
 
+    // A label to tap is higher than it looks: far enough from the links above it and the switches below it
+    &:has(> .label-link) {
+        margin-block: .875rem .125rem;
+
+        html.platform-android & {
+            margin-block: 1rem .25rem;
+        }
+    }
+
     &:not(:has(.badge, .label-pill)) {
         display: none;
     }

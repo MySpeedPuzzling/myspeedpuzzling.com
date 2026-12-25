@@ -1,0 +1,16 @@
+{#-
+    A link to the whole list or to the page that has more: words and ›. At the right of a part's name (class `is-in-head`)
+    or under a list that shows only its first rows. "Show all" that opens the rows here is _show_more.html.twig.
+
+        {{ include('_show_all.html.twig', {url: …}, with_context = false) }}
+
+      url
+      words   default "Show all"
+      of      what of, only for screen readers ("in September")
+      class   where it stands - never a colour or a size
+      attr    {name: value} of the link
+-#}
+<a class="show-all-link{{ class|default ? ' ' ~ class }}" href="{{ url }}"{% for name, value in attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
+    {{- words|default('page_head.show_all'|trans) -}}
+    {%- if of|default %}<span class="visually-hidden"> - {{ of }}</span>{% endif -%}
+    <i class="bi bi-chevron-right" aria-hidden="true"></i></a>

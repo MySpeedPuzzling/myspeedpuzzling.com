@@ -10709,7 +10709,6 @@ participants_sheet_people:
   "title": "Resultados"
   "puzzle_page": "Página del puzzle"
   "latest": "Últimos resultados"
-  "all_results": "Todos los resultados"
   "final_standings": "Clasificación final"
   "final_standings_named": "Clasificación final: %standing%"
 "events_archive":
@@ -18103,7 +18102,6 @@ bracket:
     all_results: "Todos los resultados"
     legend:
         qualified: "Clasificado para la siguiente fase."
-        published_only: "Cada ronda muestra a sus clasificados solo cuando el organizador ha publicado sus resultados."
     meta:
         title: "Cuadro - %event%"
         description: "El cuadro de %event%: las rondas fase a fase y quién se clasificó en cada una."

@@ -170,9 +170,10 @@
 
         {% if upcoming_events > 0 %}
             <p class="community-facts-events">
-                <a href="{{ path('events', {timePeriod: 'upcoming', country: scope.queryValue}) }}">
-                    {{- 'players.facts.upcoming_events'|trans({'%count%': upcoming_events, '%number%': upcoming_events|plain_number}) }} <span aria-hidden="true">→</span>
-                </a>
+                {{ include('_show_all.html.twig', {
+                    url: path('events', {timePeriod: 'upcoming', country: scope.queryValue}),
+                    words: 'players.facts.upcoming_events'|trans({'%count%': upcoming_events, '%number%': upcoming_events|plain_number}),
+                }, with_context = false) }}
             </p>
         {% endif %}
     {% endif %}

@@ -1,0 +1,14 @@
+{#-
+    A long value to take along (a token, a client's secret), all of it to be seen, with "Copy" beside it - under it on a
+    phone. copy_link_controller.js; where copying is refused, a field with the value selected appears. A link has
+    _referral_link.html.twig.
+
+      value, label (what it is, for screen readers)
+-#}
+<div class="copy-value" data-controller="copy-link" data-copy-link-url-value="{{ value }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}">
+    <code class="copy-value-text user-select-all">{{ value }}</code>
+    <button type="button" class="btn btn-outline-secondary" data-copy-link-target="button" data-action="copy-link#copy">
+        <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'online_join.copy'|trans }}</span><span class="visually-hidden">: {{ label }}</span>
+    </button>
+    <input class="form-control field-readonly" type="text" value="{{ value }}" aria-label="{{ label }}" readonly hidden data-copy-link-target="field">
+</div>

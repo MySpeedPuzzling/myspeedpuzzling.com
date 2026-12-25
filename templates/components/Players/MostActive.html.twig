@@ -71,11 +71,13 @@
                     {% endfor %}
                 </ol>
 
-                <a class="community-see-all"
-                   href="{{ scopeFixed and country is not null
+                {{ include('_show_all.html.twig', {
+                    url: scopeFixed and country is not null
                         ? path('players_per_country', {countryCode: country.name}|merge(see_all_parameters)) ~ '#players-directory'
-                        : path('players_directory', (country is null ? {} : {scope: country.name})|merge(see_all_parameters)) }}"
-                >{{ 'page_head.show_all'|trans }}<span class="visually-hidden"> - {{ window }}</span> <span aria-hidden="true">→</span></a>
+                        : path('players_directory', (country is null ? {} : {scope: country.name})|merge(see_all_parameters)),
+                    of: window,
+                    class: 'community-see-all',
+                }, with_context = false) }}
             {% endif %}
         </div>
     {% endfor %}

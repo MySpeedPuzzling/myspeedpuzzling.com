@@ -1319,7 +1319,6 @@ event_results:
     title: "Results"
     puzzle_page: "Puzzle page"
     latest: "Latest results"
-    all_results: "All results"
     final_standings: "Final standings"
     final_standings_named: "Final standings: %standing%"
 
@@ -18349,7 +18348,6 @@ bracket:
     all_results: "All results"
     legend:
         qualified: "Qualified for the next stage."
-        published_only: "Each round shows its qualified only once the organiser has published its results."
     meta:
         title: "Bracket - %event%"
         description: "The bracket of %event%: the rounds stage by stage and who qualified from each one."

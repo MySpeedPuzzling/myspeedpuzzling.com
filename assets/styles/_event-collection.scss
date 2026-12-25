@@ -14,12 +14,6 @@
     font-weight: 400;
 }
 
-.ec-all {
-    padding: .625rem 0;
-    font-size: $font-size-sm;
-    white-space: nowrap;
-}
-
 .ec-grid {
     display: grid;
     gap: .625rem;
@@ -110,10 +104,6 @@
     display: flex;
     width: fit-content;
     margin-block: .875rem .25rem;
-
-    html.platform-android &::after {
-        height: 48px;
-    }
 }
 
 .ec-menu {

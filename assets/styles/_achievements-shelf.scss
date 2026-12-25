@@ -101,9 +101,8 @@ $shelf-press: scale(.97);
 // --- Closest next steps ----------------------------------------------------------------------------------------------
 
 .achievements-next {
+    @include grey-tile;
     padding: .75rem .625rem;
-    border-radius: .75rem;
-    background: $shelf-tint;
 }
 
 .achievements-next-title {

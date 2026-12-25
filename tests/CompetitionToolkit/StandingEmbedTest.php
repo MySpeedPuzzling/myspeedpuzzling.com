@@ -205,6 +205,8 @@ final class StandingEmbedTest extends WebTestCase
             'league' => [
                 'lg-line' => '#dee2e6',
                 'lg-soft' => '#f6f7f9',
+                'lg-facts-border' => '1px solid $lg-line',
+                'lg-facts-radius' => '8px',
                 'lg-coral' => '#c9393f',
                 'lg-coral-ink' => '#c9393f',
                 'lg-coral-soft' => '#fff0f0',

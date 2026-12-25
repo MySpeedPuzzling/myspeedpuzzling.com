@@ -1015,12 +1015,10 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 }
 
 .mng-edit-panel {
+    @include grey-tile;
     margin-top: .25rem;
     margin-right: -2.5rem;
     padding: 1rem;
-    border-radius: .75rem;
-    background: $mng-sunken;
-    box-shadow: inset 0 0 0 1px $mng-line;
 
     @include media-breakpoint-up(md) {
         margin-right: -5.75rem;
@@ -2798,13 +2796,22 @@ html:has(.has-bar) {
 
 // What several settings mean together
 .mng-together {
+    @include grey-tile;
     padding: .875rem 1rem;
-    border-bottom: 1px solid $mng-line;
-    border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
-    background: $mng-sunken;
 
     @include media-breakpoint-up(md) {
         padding: 1rem 1.25rem;
+    }
+
+    // At the top of a card: its words stay in line with the rows below
+    &:not(.mng-together--inset) {
+        margin: .375rem .375rem 0;
+        padding: .5rem .625rem;
+
+        @include media-breakpoint-up(md) {
+            margin: .5rem .5rem 0;
+            padding: .5rem .75rem;
+        }
     }
 
     strong {
@@ -4071,16 +4078,11 @@ html:has(.has-bar) {
     padding-bottom: 0;
 }
 
-// Inside a card, not over its whole width
+// Inside a card, not over its whole width: .mng-together--inset
 .mng-together a {
     color: $mng-ink;
     text-decoration: underline;
     text-underline-offset: 3px;
-}
-
-.mng-together--inset {
-    border: 1px solid $mng-line;
-    border-radius: .625rem;
 }
 
 [data-date-move-rounds-target='option'] {
@@ -4198,13 +4200,11 @@ html:has(.has-bar) {
 
 // One of several things in a form's card (a question, a sponsor)
 .mng-subcard {
+    @include grey-tile;
     display: grid;
     gap: .75rem;
     margin-bottom: .75rem;
     padding: 1rem;
-    border: 1px solid $mng-line;
-    border-radius: .625rem;
-    background: $gray-100;
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
 
@@ -4275,9 +4275,12 @@ html:has(.has-bar) {
 
 // The leaf of something without a day
 .mng-day--none {
+    @include grey-tile;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    height: 2.75rem;
+    border: 0;
     color: $mng-muted;
     font-size: 1.25rem;
 }
@@ -4809,9 +4812,12 @@ html:has(.has-bar) {
 }
 
 .tables-table {
+    @include grey-tile;
     min-width: 0;
-    border: 1px solid $mng-line;
-    border-radius: .5rem;
+
+    .tables-icon:hover {
+        background: $white;
+    }
 }
 
 .tables-table-head {

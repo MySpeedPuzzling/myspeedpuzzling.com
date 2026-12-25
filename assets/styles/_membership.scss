@@ -322,12 +322,11 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 }
 
 .membership-highlight {
+  @include grey-tile;
   display: grid;
   gap: .75rem;
   align-content: start;
   padding: 1.125rem;
-  border-radius: 1rem;
-  background: $gray-200;
 
   h3 { font-size: 1.125rem; margin: 0; }
   p { margin: 0; }
@@ -521,12 +520,11 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 }
 
 .membership-shortcut {
+  @include grey-tile;
   display: grid;
   gap: .375rem;
   align-content: start;
   padding: .875rem;
-  border-radius: .75rem;
-  background: $gray-200;
   color: $headings-color;
   text-decoration: none;
 
@@ -540,9 +538,8 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 
 // free forever
 .membership-free {
+  @include grey-tile;
   padding: 1.25rem;
-  border-radius: 1rem;
-  background: $gray-200;
 
   h2 { font-size: 1.25rem; }
 

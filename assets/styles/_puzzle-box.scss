@@ -232,14 +232,13 @@
 }
 
 .puzzle-box-whole {
+  @include grey-tile;
   display: flex;
   align-items: center;
   gap: .625rem;
   min-height: 2.75rem;
   margin-top: .625rem;
   padding: .5rem .75rem;
-  border-radius: .625rem;
-  background: $gray-100;
   color: $gray-800;
   font-size: $font-size-sm;
   text-decoration: none;
@@ -627,12 +626,11 @@
 }
 
 .same-box-known {
+  @include grey-tile;
   display: flex;
   gap: .75rem;
   margin-bottom: 1rem;
   padding: .75rem;
-  border-radius: .75rem;
-  background: $gray-100;
   color: $gray-800;
 }
 

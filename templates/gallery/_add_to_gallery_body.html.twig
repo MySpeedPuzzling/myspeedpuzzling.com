@@ -12,7 +12,7 @@
     <p class="fs-sm text-muted">{{ 'gallery.add_to.lead'|trans({'%count%': result_ids|length}) }}</p>
 
     {% if galleries is not empty %}
-        <ul class="list-group list-group-flush mb-3" data-testid="gallery-add-list">
+        <ul class="{{ in_modal ? '' : 'card ' }}list-group list-group-flush mb-3" data-testid="gallery-add-list">
             {% for gallery in galleries %}
                 {% set all_in = gallery.containsAsked >= result_ids|length %}
                 <li class="list-group-item p-0">

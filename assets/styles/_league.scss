@@ -8,6 +8,9 @@ $lg-ink: #222;
 $lg-muted: $text-soft !default;
 $lg-line: $gray-300 !default;
 $lg-soft: $gray-200 !default;
+// The grey tile; the embed keeps its line (standing_embed.scss)
+$lg-facts-border: 0 !default;
+$lg-facts-radius: 10px !default;
 // The site's one coral (fillings, lines) and its darker one for words. The embed sets its own (standing_embed.scss)
 $lg-coral: $primary !default;
 $lg-coral-ink: $primary-ink !default;
@@ -90,8 +93,8 @@ $lg-tabs-max: 13;
     flex: 0 1 18rem;
     margin: 0;
     padding: .75rem 1rem;
-    border: 1px solid $lg-line;
-    border-radius: 8px;
+    border: $lg-facts-border;
+    border-radius: $lg-facts-radius;
     background: $lg-soft;
     font-size: .875rem;
 

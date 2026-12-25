@@ -24,7 +24,7 @@
         {% elseif choices is empty %}
             {{ include('_notice.html.twig', {kind: 'info', text: 'organization_collection.attach.no_organization'|trans, testid: 'organization-collection-no-team'}, with_context = false) }}
         {% else %}
-            <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}" class="card shadow-sm card-body">
+            <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}" class="card card-body">
                 <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                 <input type="hidden" name="action" value="attach">
 

@@ -225,10 +225,9 @@
 }
 
 .auth-next-step {
+    @include grey-tile;
     margin: 1.5rem 0;
     padding: 1rem;
-    border-radius: $border-radius-lg;
-    background-color: $gray-100;
 }
 
 // "Open Gmail" is a desktop shortcut: on phones it opens the webmail in a

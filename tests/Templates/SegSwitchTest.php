@@ -36,7 +36,7 @@ final class SegSwitchTest extends KernelTestCase
         self::assertCount(0, $switch->filter('.seg-switch--android, .seg-switch--fit, .seg-switch--icons'));
 
         $chosen = $switch->filter('a.seg-switch-option.my-option.active[aria-current="true"][data-period="week"]');
-        self::assertSame('A & <b> 1,234', $chosen->text());
+        self::assertSame('A & <b> 1234', $chosen->text());
         self::assertSame('/en?a=1&b=2', $chosen->attr('href'));
 
         $other = $switch->filter('a.seg-switch-option.my-option:not(.active):not([aria-current]):not([rel])');

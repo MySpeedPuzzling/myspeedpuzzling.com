@@ -1,7 +1,7 @@
 {#- One puzzle every viewer may see (VisibleRoundPuzzle), in the shared compact row: its picture unless still under wraps, then
     without a link and without its id. Expects: puzzle -#}
 {%- set pieces %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset -%}
-<div class="competitor-puzzle" data-competitor-puzzle="{{ puzzle.imageHidden ? '' : puzzle.puzzleId }}">
+<div class="competitor-puzzle puzzle-rows-compact-whole" data-competitor-puzzle="{{ puzzle.imageHidden ? '' : puzzle.puzzleId }}">
     {{- include('puzzle/_row_compact.html.twig', {
         puzzle_id: puzzle.imageHidden ? null : puzzle.puzzleId,
         secret: puzzle.imageHidden,

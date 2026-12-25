@@ -46,7 +46,7 @@
             </p>
         </div>
         {% if round.puzzles is not empty %}
-            <ul class="puzzle-rows-compact ev-round-puzzles">
+            <ul class="puzzle-rows-compact puzzle-rows-compact-whole ev-round-puzzles">
                 {% for puzzle in round.puzzles %}{{ include('event_parts/_round_puzzle.html.twig', {puzzle: puzzle, results_url: item.resultsUrl}) }}{% endfor %}
             </ul>
         {% elseif not item.isPast %}

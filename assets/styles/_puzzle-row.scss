@@ -250,6 +250,11 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// One or a few puzzles people came to read about (a round's): the whole name
+.puzzle-rows-compact-whole .puzzle-row.puzzle-row-compact .puzzle-row-name {
+    -webkit-line-clamp: none;
+}
+
 // The one puzzle a card is about ("Check your results"): its name is the card's title, never cut. The row's own room at the top
 // hangs out like the one at its sides
 .puzzle-rows-compact-alone {

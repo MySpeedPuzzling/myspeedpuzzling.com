@@ -67,6 +67,13 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame($rows($roundPage), $rows($inline));
         // ... and the round results page itself has no puzzle card left out
         self::assertCount(1, $roundPage->filter('.card.card-body'));
+
+        // A picture kept secret again: the card names the puzzle, neither a link nor its id leads to it
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_1000_01]);
+        $card = $this->get($browser, $eventUrl)->filter('[data-event-results-inline] .ev-results-puzzle');
+        self::assertCount(1, $card);
+        self::assertSame('', $card->attr('data-round-puzzle'));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1000_01, $card->outerHtml());
     }
 
     public function testASecretRoundPuzzleShowsNoResultsAndNoLinksBeforeItsReveal(): void

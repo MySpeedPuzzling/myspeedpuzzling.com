@@ -50,12 +50,8 @@ $pf-goal-ink: #8a5a00;
     align-items: center;
     gap: .375rem;
     margin: .5rem 0 0;
-    padding: .125rem .625rem;
-    border-radius: 2rem;
-    background: mix($success, $white, 12%);
-    color: mix($success, $black, 70%);
-    font-size: .8125rem;
-    font-weight: 500;
+    color: $gray-700;
+    font-size: .875rem;
 }
 
 .pf-list-me {

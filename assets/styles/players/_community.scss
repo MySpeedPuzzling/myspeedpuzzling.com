@@ -377,17 +377,14 @@ $community-card-radius: .75rem;
 }
 
 .community-facts-small {
+    @include grey-tile;
     margin: .75rem 0 0;
     padding: .75rem .875rem;
-    border: 1px solid #cbe9d8;
-    border-radius: .625rem;
-    background: #eef8f2;
-    color: #1d4d36;
     font-size: .875rem;
 
     strong {
         font-weight: 500;
-        color: #173d2b;
+        color: $gray-900;
     }
 }
 

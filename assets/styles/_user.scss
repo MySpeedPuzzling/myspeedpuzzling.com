@@ -110,6 +110,20 @@ $soft-teal: #5bc0de;
     }
 }
 
+// What the site itself says in a conversation (reserved, sold): grey and in the middle, like the day
+.chat-system {
+    display: inline-flex;
+    gap: .375rem;
+    align-items: center;
+    max-width: 100%;
+    padding: .25rem .75rem;
+    border-radius: 1rem;
+    background-color: $gray-200;
+    color: $gray-700;
+    font-size: .8125rem;
+    text-align: center;
+}
+
 // Addresses in messages are links (ChatLinksTwigExtension)
 .chat-bubble a {
     color: inherit;
@@ -364,7 +378,6 @@ $skill-legend: #1a1a2e;
         border: 1px solid $gray-300;
         border-radius: 6px;
         background: $white;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.06);
         display: flex;
         flex-direction: column;
         align-items: flex-start;

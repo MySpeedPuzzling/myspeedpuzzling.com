@@ -1,0 +1,82 @@
+// What the player lent and sold (lend-borrow/history, sell-swap/history): rows with a sentence below 992 px in the rows of
+// _puzzle-row.scss, a table of _small-table.scss from there
+
+// The names of the people keep their words whole; a long word in a puzzle's name breaks and gives them the room
+.history-table {
+    > tbody > tr > * {
+        vertical-align: middle;
+    }
+
+    > * > tr > :first-child {
+        min-width: 14rem;
+        overflow-wrap: anywhere;
+    }
+
+    .player-line__name {
+        overflow-wrap: break-word;
+    }
+}
+
+.history-puzzle {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+.history-small {
+    display: block;
+    color: $text-soft;
+    font-size: .8125rem;
+    font-weight: $font-weight-normal;
+}
+
+.history-when {
+    white-space: nowrap;
+}
+
+.history-rows {
+    // The day stands where a result has its time, but quietly
+    .puzzle-row-body > .history-day {
+        grid-row: 1;
+        grid-column: 2;
+        padding-left: .75rem;
+        color: $text-soft;
+        font-size: .8125rem;
+        line-height: 1.25rem;
+        white-space: nowrap;
+    }
+
+    .history-what {
+        color: $gray-700;
+        font-size: .875rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+}
+
+.history-who {
+    color: $gray-900;
+}
+
+.history-rows .history-who {
+    font-weight: $font-weight-medium;
+}
+
+.history-rows a.history-who {
+    // Finger-high without moving the lines
+    padding-block: .5rem;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}

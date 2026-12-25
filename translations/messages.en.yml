@@ -4693,6 +4693,7 @@ sell_swap_list:
         buyer: "Buyer"
         date: "Date"
         unknown_buyer: "Unknown"
+        price_is: "Price: %price%"
 
 puzzler_offers:
     badge: "{1}%count% offer|[0,Inf[%count% offers"
@@ -4791,6 +4792,16 @@ lend_borrow:
         type_initial_lend: "Lent"
         type_pass: "Passed"
         type_return: "Returned"
+        owner_is: "Owner: %name%"
+        you: "You"
+        sentence:
+            borrowed: "Borrowed from %from%"
+            lent: "Lent to %to%"
+            passed: "%from% passed it on to %to%"
+            passed_by_you: "You passed it on to %to%"
+            passed_to_you: "%from% passed it on to you"
+            returned: "Returned by %from%"
+            returned_by_you: "You returned it to %to%"
 
 status:
     solved: "Solved"

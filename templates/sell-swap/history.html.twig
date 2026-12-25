@@ -1,5 +1,10 @@
 {% extends 'base.html.twig' %}
 
+{#
+    What the player sold, swapped and gave away, newest first. The page is the owner's alone (SoldSwappedHistoryController): what
+    the puzzles kept is in My data. Rows below 992 px, a calm table from there, like the lending history.
+#}
+
 {% block title %}{{ 'sell_swap_list.history.title'|trans }}{% endblock %}
 
 {% block content %}
@@ -7,7 +12,6 @@
 
     {{ include('_back_button.html.twig', {url: path('sell_swap_list_detail', {playerId: player.playerId}), title: 'sell_swap_list.title'|trans}, with_context = false) }}
 
-    {# The page is the owner's alone (SoldSwappedHistoryController): what the puzzles kept is in My data #}
     {{ include('_page_head.html.twig', {
         title: 'sell_swap_list.history.title'|trans,
         buttons: [{label: 'previously_owned.history_link'|trans, icon: 'bi-box-arrow-right', url: path('my_data_previously_owned'), attr: {'data-testid': 'history-previously-owned'}}],
@@ -16,73 +20,57 @@
     {% if items is empty %}
         {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.sold_history'|trans}, with_context = false) }}
     {% else %}
-        <div class="card table-bleed">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
+        <div class="small-table-card d-none d-lg-block" data-testid="history-table">
+            <table class="small-table small-table-words history-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'sell_swap_list.history.puzzle'|trans }}</th>
+                        <th scope="col">{{ 'sell_swap_list.history.type'|trans }}</th>
+                        <th scope="col">{{ 'sell_swap_list.history.price'|trans }}</th>
+                        <th scope="col">{{ 'sell_swap_list.history.buyer'|trans }}</th>
+                        <th scope="col">{{ 'sell_swap_list.history.date'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
                         <tr>
-                            <th>{{ 'sell_swap_list.history.puzzle'|trans }}</th>
-                            <th>{{ 'sell_swap_list.history.type'|trans }}</th>
-                            <th>{{ 'sell_swap_list.history.price'|trans }}</th>
-                            <th>{{ 'sell_swap_list.history.buyer'|trans }}</th>
-                            <th>{{ 'sell_swap_list.history.date'|trans }}</th>
+                            <th scope="row">
+                                {{ include('_history_puzzle.html.twig', {item: item, position: loop.index}, with_context = false) }}
+                            </th>
+                            <td>{{ (item.how is not null ? 'previously_owned.how.' ~ item.how.value : 'messaging.actions.sold_swapped')|trans }}</td>
+                            <td>
+                                {%- if item.price is not null and item.price > 0 -%}
+                                    {{ item.price }}
+                                {%- elseif item.listingType.value == 'free' -%}
+                                    <span class="text-muted">–</span>
+                                {%- else -%}
+                                    <span class="text-muted">{{ 'marketplace.price_not_disclosed'|trans }}</span>
+                                {%- endif -%}
+                            </td>
+                            <td>
+                                {%- if item.buyer is not null -%}
+                                    {{ include('_history_person.html.twig', {person: item.buyer, viewer_id: player.playerId}, with_context = false) }}
+                                {%- else -%}
+                                    <span class="text-muted">{{ 'sell_swap_list.history.unknown_buyer'|trans }}</span>
+                                {%- endif -%}
+                            </td>
+                            <td>{{ include('_history_when.html.twig', {at: item.soldAt}, with_context = false) }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in items %}
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        {% if item.image %}
-                                            {{ lazy_puzzle_image(
-                                                item.image,
-                                                'puzzle_small',
-                                                item.puzzleName,
-                                                loop.index,
-                                                40,
-                                                'rounded me-2',
-                                                null,
-                                                item.imageRatio
-                                            ) }}
-                                        {% endif %}
-                                        <div>
-                                            <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">
-                                                {{ item.puzzleName }}
-                                            </a>
-                                            <br>
-                                            <small class="text-muted">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    {{ include('_label.html.twig', {kind: item.listingType.value}, with_context = false) }}
-                                </td>
-                                <td>
-                                    {% if item.price and item.price > 0 %}
-                                        {{ item.price }}
-                                    {% else %}
-                                        <small class="text-muted"><i class="bi bi-exclamation-circle me-1"></i>{{ 'marketplace.price_not_disclosed'|trans }}</small>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if item.buyerPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.buyerPlayerId}) }}"{{ player_card(item.buyerPlayerId, hidden: item.buyerPlayerIsPrivate) }}>
-                                            {{ player_display_name(item.buyerPlayerName, item.buyerPlayerCode) }}
-                                        </a>
-                                    {% elseif item.buyerName %}
-                                        {{ item.buyerName }}
-                                    {% else %}
-                                        <span class="text-muted">{{ 'sell_swap_list.history.unknown_buyer'|trans }}</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {{ item.soldAt|format_datetime('short', 'short') }}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
+
+        <ul class="result-rows result-rows-small history-rows list-unstyled d-lg-none mb-0" data-testid="history-rows">
+            {% for item in items %}
+                {% set what -%}
+                    {{ (item.how is not null ? 'previously_owned.how.' ~ item.how.value : 'messaging.actions.sold_swapped')|trans }}
+                    {%- if item.buyer is not null %} {{ ('previously_owned.counterparty.' ~ (item.how.value ?? 'sold'))|trans({
+                        '%name%': include('_history_person.html.twig', {person: item.buyer, viewer_id: player.playerId, inline: true}, with_context = false),
+                    })|raw }}{% endif -%}
+                {%- endset %}
+                {{ include('_history_row.html.twig', {item: item, at: item.soldAt, what: what, facts: item.price is not null and item.price > 0 ? ['sell_swap_list.history.price_is'|trans({'%price%': item.price})] : [], position: loop.index}, with_context = false) }}
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endblock %}

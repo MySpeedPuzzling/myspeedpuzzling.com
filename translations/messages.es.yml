@@ -4029,6 +4029,7 @@ badges:
     "buyer": "Comprador"
     "date": "Fecha"
     "unknown_buyer": "Desconocido"
+    "price_is": "Precio: %price%"
   "listing_unavailable": "Esta oferta ya no está disponible — puede que ya haya sido vendida, intercambiada o eliminada."
   "mark_reserved":
     "button": "Marcar como reservado"
@@ -4145,6 +4146,16 @@ badges:
     "type_initial_lend": "Prestado"
     "type_pass": "Pasado"
     "type_return": "Devuelto"
+    "owner_is": "Propietario: %name%"
+    "you": "Tú"
+    "sentence":
+      "borrowed": "Tomado prestado de %from%"
+      "lent": "Prestado a %to%"
+      "passed": "%from% lo pasó a %to%"
+      "passed_by_you": "Lo pasaste a %to%"
+      "passed_to_you": "%from% te lo pasó"
+      "returned": "Devuelto por %from%"
+      "returned_by_you": "Lo devolviste a %to%"
 "status":
   "borrowed": "Prestado"
   "collection": "En colección"

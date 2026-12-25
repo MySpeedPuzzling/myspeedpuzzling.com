@@ -1,0 +1,18 @@
+{#
+    The other side of a loan or a sale in the player's own history (lend-borrow/history, sell-swap/history): in the table on a
+    computer the shared person line, in the sentence of a row on a phone the name alone. Both sides know each other: a private
+    player is named and linked as ever, without a face, a flag or a player card. Without an account: only the name.
+
+      person     HistoryPerson
+      viewer_id  the player whose history it is: "You" in the table
+      inline     true in a sentence
+
+    Always `with_context = false`.
+#}
+{%- if person.playerId is null -%}
+    <span class="history-who">{{ person.name }}</span>
+{%- elseif inline ?? false -%}
+    <a class="history-who" href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: person.isPrivate) }}>{{ person.name }}</a>
+{%- else -%}
+    {{- include('_player_line.html.twig', {player: person, name: person.is(viewer_id) ? 'lend_borrow.history.you'|trans : person.name, class: 'player-line--cell'}, with_context = false) -}}
+{%- endif -%}

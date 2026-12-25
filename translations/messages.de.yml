@@ -4028,6 +4028,7 @@ badges:
     "buyer": "Käufer"
     "date": "Datum"
     "unknown_buyer": "Unbekannt"
+    "price_is": "Preis: %price%"
   "listing_unavailable": "Dieses Angebot ist nicht mehr verfügbar – möglicherweise wurde es bereits verkauft, getauscht oder entfernt."
   "mark_reserved":
     "button": "Als reserviert markieren"
@@ -4144,6 +4145,16 @@ badges:
     "type_initial_lend": "Verliehen"
     "type_pass": "Weitergegeben"
     "type_return": "Zurückgegeben"
+    "owner_is": "Besitzer: %name%"
+    "you": "Du"
+    "sentence":
+      "borrowed": "Ausgeliehen von %from%"
+      "lent": "Verliehen an %to%"
+      "passed": "%from% gab es weiter an %to%"
+      "passed_by_you": "Von dir weitergegeben an %to%"
+      "passed_to_you": "%from% gab es an dich weiter"
+      "returned": "Zurück von %from%"
+      "returned_by_you": "Zurück an %to%"
 "solved_puzzles":
   "name": "Gelöste Puzzles"
   "meta":

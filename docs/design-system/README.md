@@ -231,6 +231,9 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
 - A table that ranks: the number it is ranked by is the strongest one, `small-table-ranked-by` on each of its cells (the wins in
   Compare's league table). The column's name stays as quiet as the others.
 - Nothing scrolls sideways. On a phone the card runs from edge to edge.
+- **What happened** (what a player lent and sold) is no comparison: below 992 px rows that say it as a sentence ("Lent to Noah",
+  the day at the right), from there the small table, people in the shared person line (`_history_row`, `_history_person`,
+  `_history_puzzle`, `_history_when`; `assets/styles/_history.scss`).
 - A sample of a spreadsheet (import guide, results import) slides sideways inside its card: it shows how the file looks.
 - The other exception is My data on a computer: one's own data in many columns slides sideways inside its card. The row of column
   names stays at the top; the first column slides away with the others.

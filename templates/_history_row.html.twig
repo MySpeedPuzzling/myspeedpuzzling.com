@@ -1,0 +1,33 @@
+{#
+    One line of a history below 992 px (lend-borrow/history, sell-swap/history): the puzzle's picture and name, the day at the end
+    of the name's line, what happened as a sentence. Goes into a ul.result-rows-small.history-rows.
+
+      item      puzzleId, puzzleName, piecesCount, manufacturerName, image, imageRatio
+      at        DateTimeImmutable
+      what      markup: the sentence, with the names of the people as links
+      facts     list of words after the pieces
+      position  int
+#}
+<li>
+    <div class="puzzle-row puzzle-row-small">
+        {% if item.puzzleId is not null %}
+            {{ include('puzzle/_row_picture.html.twig', {puzzle_id: item.puzzleId, name: item.puzzleName, brand: item.manufacturerName, image: item.image, ratio: item.imageRatio, statuses: null, with_difficulty: false, small: true, position: position, href: path('puzzle_detail', {puzzleId: item.puzzleId})}, with_context = false) }}
+        {% endif %}
+        <div class="puzzle-row-body">
+            {% if item.puzzleId is not null %}
+                <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" title="{{ item.puzzleName }}">{{ item.puzzleName }}</a>
+            {% else %}
+                <span class="puzzle-row-name text-muted">{{ 'lend_borrow.history.puzzle_deleted'|trans }}</span>
+            {% endif %}
+            <time class="history-day" datetime="{{ at|date('c') }}">{{ result_date(at, null, 'compact') }}</time>
+            <div class="history-what">{{ what }}</div>
+            {% set facts = facts|filter(fact => fact is not empty) %}
+            {% if item.piecesCount is not null or facts is not empty %}
+                <div class="puzzle-row-meta facts-line facts-line--auto">
+                    {% if item.piecesCount is not null %}<span>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</span>{% endif %}
+                    {% for fact in facts %}<span>{{ fact }}</span>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</li>

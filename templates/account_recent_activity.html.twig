@@ -8,9 +8,9 @@
     {{- type == 'login_failure' ? include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: words}, with_context = false) : words -}}
 {% endmacro %}
 
-{# An IPv6 address is long: it breaks after a ":" if it can #}
+{# An IPv4 address stays on one line. An IPv6 address is long: it breaks after a ":" if it can #}
 {% macro address(address) %}
-    {{- ('<code class="fs-sm text-break text-reset">' ~ (address|e|replace({':': ':<wbr>'})) ~ '</code>')|raw -}}
+    {{- ('<code class="fs-sm ' ~ (':' in address ? 'text-break' : 'text-nowrap') ~ ' text-reset">' ~ (address|e|replace({':': ':<wbr>'})) ~ '</code>')|raw -}}
 {% endmacro %}
 
 {% block content %}
@@ -57,7 +57,8 @@
                                         <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
                                     </td>
                                     <td>{{ _self.address(event.ipAddress ?? '—') }}</td>
-                                    <td class="text-nowrap">{{ event.deviceLabel ?? '—' }}</td>
+                                    {# "Firefox on Windows" stays whole, a device we do not know is up to 80 characters and wraps #}
+                                    <td class="{{ (event.deviceLabel ?? '')|length > 25 ? 'text-break' : 'text-nowrap' }}">{{ event.deviceLabel ?? '—' }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

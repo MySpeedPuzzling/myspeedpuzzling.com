@@ -18023,7 +18023,7 @@ advancement_step:
     form:
         intro: "Las mismas opciones que «Hacer avanzar a los clasificados» en la mesa de resultados, guardadas para el evento. Sigues marcando a los clasificados y haciéndolos avanzar tú: el paso solo rellena de antemano."
         name: "Nombre"
-        name_help: "Opcional, por ejemplo «Grupos → Semifinales». Sin nombre, el paso se nombra por sus rondas."
+        name_help: "Por ejemplo «Grupos → Semifinales». Sin nombre, el paso se nombra por sus rondas."
         sources: "Desde la(s) ronda(s)"
         targets: "A la(s) ronda(s)"
         rounds_help: "Todas las rondas de una categoría (individual, parejas o equipos). Una ronda solo puede alimentarse desde un paso."

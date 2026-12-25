@@ -31,10 +31,7 @@
                     {% endfor %}
                 </ul>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="confirm_official_results" value="1" id="confirm-official-results" required>
-                <label class="form-check-label" for="confirm-official-results">{{ 'official_results.delete_round.checkbox'|trans }}</label>
-            </div>
+            {{ include('form/_choice.html.twig', {id: 'confirm-official-results', name: 'confirm_official_results', words: 'official_results.delete_round.checkbox'|trans, required: true}, with_context: false) }}
             <div class="mng-form-end mt-0">
                 <button type="submit" class="btn btn-delete">{{ 'official_results.delete_round.submit'|trans }}</button>
                 <a href="{{ cancel_url }}" class="mng-quiet">{{ 'official_results.delete_round.cancel'|trans }}</a>

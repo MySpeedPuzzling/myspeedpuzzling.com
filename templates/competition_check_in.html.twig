@@ -24,8 +24,8 @@
     {% else %}
     {% if round %}
         {# People choose their rounds: here = here for this round #}
-        <form method="get" action="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="mb-3" data-controller="auto-submit" data-check-in-round="{{ round.id }}">
-            <label class="form-label" for="check-in-round">{{ 'round_registration.manage.round'|trans }}</label>
+        <form method="get" action="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="field" data-controller="auto-submit" data-check-in-round="{{ round.id }}">
+            {{ include('form/_label.html.twig', {words: 'round_registration.manage.round'|trans, for: 'check-in-round'}, with_context: false) }}
             <select class="form-select" name="round" id="check-in-round" data-action="auto-submit#submit">
                 {% for candidate in rounds %}<option value="{{ candidate.id }}"{{ candidate.id == round.id ? ' selected' }}>{{ [candidate.dayKnown ? candidate.localStart|events_date('MMMEd') : week_of(candidate.startsAt, candidate.timezone, 'MMMd'), candidate.place, candidate.name]|filter(part => part)|join(' · ') }}</option>{% endfor %}
             </select>

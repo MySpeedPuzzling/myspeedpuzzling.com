@@ -84,13 +84,15 @@
                                     {{ include('organizer/_edit_summary.html.twig', {of: name}, with_context: false) }}
                                     <div class="mng-edit-panel">
                                         <div class="mng-fields">
-                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.name'|trans }}</span>
-                                                <input type="text" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
-                                            </label>
-                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.short_name'|trans }}</span>
-                                                <input type="text" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" aria-describedby="division-short-help-{{ n }}">
-                                                <span class="form-text d-block" id="division-short-help-{{ n }}">{{ 'competition_toolkit.divisions.short_name_help'|trans }}</span>
-                                            </label>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.name'|trans, for: 'division-' ~ n ~ '-name'}, with_context: false) }}
+                                                <input type="text" id="division-{{ n }}-name" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
+                                            </div>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                <input type="text" id="division-{{ n }}-shortName" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" aria-describedby="division-short-help-{{ n }}">
+                                                {{ include('form/_help.html.twig', {words: 'competition_toolkit.divisions.short_name_help'|trans, id: 'division-short-help-' ~ n}, with_context: false) }}
+                                            </div>
                                         </div>
                                         <div class="mng-edit-actions">
                                             <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
@@ -120,18 +122,20 @@
                                 <div class="mng-edit-panel">
                                     {% for row in new %}
                                         <div class="mng-fields" data-division-new>
-                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.name'|trans }}</span>
-                                                <input type="text" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ 'competition_toolkit.divisions.name_placeholder'|trans }}" data-division-new-name>
-                                            </label>
-                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.short_name'|trans }}</span>
-                                                <input type="text" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" placeholder="{{ 'competition_toolkit.divisions.short_name_placeholder'|trans }}">
-                                            </label>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.name'|trans, for: 'division-' ~ n ~ '-name'}, with_context: false) }}
+                                                <input type="text" id="division-{{ n }}-name" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ 'competition_toolkit.divisions.name_placeholder'|trans }}" data-division-new-name>
+                                            </div>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: 'competition_toolkit.divisions.short_name'|trans, for: 'division-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                <input type="text" id="division-{{ n }}-shortName" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" placeholder="{{ 'competition_toolkit.divisions.short_name_placeholder'|trans }}" aria-describedby="division-new-help">
+                                            </div>
                                             <input type="hidden" name="divisions[{{ n }}][id]" value="">
                                             <input type="hidden" name="divisions[{{ n }}][position]" value="{{ listed|length + loop.index }}">
                                         </div>
                                         {% set n = n + 1 %}
                                     {% endfor %}
-                                    <p class="form-text mt-0">{{ 'competition_toolkit.divisions.short_name_help'|trans }} {{ 'competition_toolkit.divisions.at_most'|trans({'%max%': max_divisions}) }}</p>
+                                    {{ include('form/_help.html.twig', {words: 'competition_toolkit.divisions.short_name_help'|trans ~ ' ' ~ 'competition_toolkit.divisions.at_most'|trans({'%max%': max_divisions}), id: 'division-new-help'}, with_context: false) }}
                                     <div class="mng-edit-actions">
                                         <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
                                         {% if listed is not empty %}<button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>{% endif %}

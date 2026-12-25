@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\FormData\AdvancementStepFormData;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\AdvancementQualifyScope;
 use SpeedPuzzling\Web\Value\AdvancementStepSettings;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -48,12 +49,14 @@ final class AdvancementStepFormType extends AbstractType
             'multiple' => true,
             'expanded' => true,
             'label' => 'advancement_step.form.sources',
+            'field_mark' => FieldMark::Needed,
         ]);
 
         $builder->add('targetRoundIds', ChoiceType::class, $roundChoices + [
             'multiple' => true,
             'expanded' => true,
             'label' => 'advancement_step.form.targets',
+            'field_mark' => FieldMark::Needed,
         ]);
 
         $builder->add('qualifyCount', IntegerType::class, [
@@ -67,6 +70,7 @@ final class AdvancementStepFormType extends AbstractType
             'class' => AdvancementQualifyScope::class,
             'expanded' => true,
             'label' => 'advancement_step.form.qualify_scope',
+            'field_mark' => FieldMark::None,
             'choice_label' => static fn (AdvancementQualifyScope $scope): string => 'advancement_step.scope.' . $scope->value,
         ]);
 
@@ -81,6 +85,7 @@ final class AdvancementStepFormType extends AbstractType
             'class' => AdvanceDistribution::class,
             'expanded' => true,
             'label' => 'advancement_step.form.distribution',
+            'field_mark' => FieldMark::None,
             'choice_label' => static fn (AdvanceDistribution $distribution): string => 'results_desk.advance.distribution.' . $distribution->value,
         ]);
 
@@ -94,6 +99,7 @@ final class AdvancementStepFormType extends AbstractType
             $map->add($roundId, ChoiceType::class, $roundChoices + [
                 'required' => false,
                 'label' => $roundLabels[$roundId],
+                'field_mark' => FieldMark::None,
                 'translation_domain' => false,
                 // Translated by the caller (AdvancementStepForms) - the row's label is a round name, never translated
                 'placeholder' => $options['map_placeholder'],

@@ -32,7 +32,7 @@
             </div>
         {% endif %}
 
-        <div class="rr-choice-on">
+        <div class="rr-choice-on mng-form-card">
             {% if form.divisionQuestion is defined %}
                 {{ form_row(form.divisionQuestion) }}
             {% endif %}
@@ -40,13 +40,13 @@
             {% if ahead is empty %}
                 <p class="form-text mb-0">{{ 'round_registration.settings.no_rounds'|trans }}</p>
             {% else %}
-                <div data-controller="round-places">
-                    <p class="form-label mb-1">{{ 'round_registration.settings.places'|trans }}</p>
-                    <p class="form-text mt-0">{{ 'round_registration.settings.places_help'|trans }} {{ 'round_registration.settings.left_out_help'|trans }}</p>
+                <fieldset class="field" data-controller="round-places" aria-describedby="round-places-help">
+                    {{ include('form/_label.html.twig', {words: 'round_registration.settings.places'|trans, tag: 'legend'}, with_context: false) }}
+                    {{ include('form/_help.html.twig', {words: 'round_registration.settings.places_help'|trans ~ ' ' ~ 'round_registration.settings.left_out_help'|trans, id: 'round-places-help', class: 'mt-0'}, with_context: false) }}
                     {% if ahead|length > 2 %}
-                        <div class="rr-same mb-2" hidden data-round-places-target="same">
-                            <div>
-                                <label class="form-label" for="rr-same-places">{{ 'round_registration.settings.same'|trans }}</label>
+                        <div class="rr-same" hidden data-round-places-target="same">
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'round_registration.settings.same'|trans, for: 'rr-same-places'}, with_context: false) }}
                                 <input type="number" min="1" inputmode="numeric" class="form-control" id="rr-same-places" data-round-places-target="number" data-action="input->round-places#ready keydown.enter->round-places#fill:prevent">
                             </div>
                             <button type="button" class="btn btn-outline-secondary" data-round-places-target="fill" data-action="round-places#fill">{{ 'round_registration.settings.same_button'|trans({'%count%': ahead|length}) }}</button>
@@ -71,21 +71,19 @@
                                 <span class="rr-name">{{ round.name }}</span>
                                 <span class="rr-facts">{{ [round.place, 'round_registration.settings.taken'|trans({'%count%': round.taken}), round.waiting > 0 ? 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) : null]|filter(fact => fact)|join(' · ') }}</span>
                             </span>
-                            <span class="rr-setting-offered form-check">
-                                <input type="checkbox" class="form-check-input" name="round_offered[]" value="{{ round.id }}" id="round-offered-{{ round.id }}"{{ typed.offered ? ' checked' }}>
-                                <label class="form-check-label" for="round-offered-{{ round.id }}">{{ 'round_registration.settings.offered'|trans }}<span class="visually-hidden">: {{ round.name }}</span></label>
-                            </span>
-                            <span class="rr-setting-places">
-                                <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-round-places-target="place">
+                            {% set offered_words %}{{ 'round_registration.settings.offered'|trans }}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
+                            {{ include('form/_choice.html.twig', {id: 'round-offered-' ~ round.id, name: 'round_offered[]', value: round.id, checked: typed.offered, words: offered_words, class: 'rr-setting-offered'}, with_context: false) }}
+                            <div class="rr-setting-places">
+                                <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-round-places-target="place"{% if places_error == round.id %} aria-invalid="true" aria-describedby="round-places-error"{% endif %}>
                                 <span aria-hidden="true">{{ 'round_registration.settings.places_unit'|trans }}</span>
-                                {% if places_error == round.id %}<span class="invalid-feedback">{{ 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')}, 'validators') }}</span>{% endif %}
-                            </span>
+                            </div>
+                            {% if places_error == round.id %}{{ include('form/_error.html.twig', {words: 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')}, 'validators'), id: 'round-places-error'}, with_context: false) }}{% endif %}
                         </div>
                         {% endfor %}
                     {% endblock %}{% endembed %}
                     {% endfor %}
                     </div>
-                </div>
+                </fieldset>
             {% endif %}
         </div>
     </div>

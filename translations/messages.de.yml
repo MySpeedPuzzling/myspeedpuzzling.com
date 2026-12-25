@@ -18020,7 +18020,7 @@ advancement_step:
     form:
         intro: "Dieselben Optionen wie „Qualifizierte weiterleiten“ im Ergebnisbüro, für die Veranstaltung gespeichert. Du markierst die Qualifizierten weiterhin selbst und leitest sie selbst weiter – der Schritt füllt nur vor."
         name: "Name"
-        name_help: "Optional, zum Beispiel „Gruppen → Halbfinale“. Ohne Namen wird der Schritt nach seinen Runden benannt."
+        name_help: "Zum Beispiel „Gruppen → Halbfinale“. Ohne Namen wird der Schritt nach seinen Runden benannt."
         sources: "Aus Runde(n)"
         targets: "In Runde(n)"
         rounds_help: "Alle Runden einer Kategorie (Solo, Paare oder Teams). Eine Runde kann nur von einem Schritt gespeist werden."

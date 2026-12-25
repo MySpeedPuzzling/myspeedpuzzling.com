@@ -18016,7 +18016,7 @@ advancement_step:
     form:
         intro: "Les mêmes choix que « Faire avancer les qualifiés » au bureau des résultats, enregistrés pour l'événement. Vous marquez toujours vous-même les qualifiés et les faites avancer - l'étape ne fait que préremplir."
         name: "Nom"
-        name_help: "Facultatif, par exemple « Groupes → Demi-finales ». Sans nom, l'étape est nommée d'après ses manches."
+        name_help: "Par exemple « Groupes → Demi-finales ». Sans nom, l'étape est nommée d'après ses manches."
         sources: "Depuis la ou les manches"
         targets: "Vers la ou les manches"
         rounds_help: "Toutes les manches d'une même catégorie (solo, duos ou équipes). Une manche ne peut être alimentée que par une seule étape."

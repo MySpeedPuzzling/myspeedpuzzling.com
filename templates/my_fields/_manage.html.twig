@@ -112,7 +112,8 @@
         <h2 class="part-title mb-2">{{ 'my_fields.add_own.title'|trans }}</h2>
 
         {% form_theme form 'form/fields.html.twig' %}
-        {{ form_start(form, {action: path('my_fields')}) }}
+        {# The panel's script keeps what is typed here until it is added (my_fields_panel_controller.js) #}
+        {{ form_start(form, {action: path('my_fields'), attr: {'data-own-fields-add': ''}}) }}
             {{ form_errors(form) }}
             {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             {{ form_row(form.name) }}

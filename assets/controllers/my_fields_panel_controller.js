@@ -1,5 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
+// "Make your own field" (my_fields/_manage.html.twig) - "Edit field" has inputs of the same names and is never meant
+const ADD_FORM = 'form[data-own-fields-add]';
+
 /**
  * The player's own fields in the add-result form: "Add your own field" / "Manage my fields" open the manage page's
  * body in a dialog over the form (docs/features/custom-fields.md "Making and managing fields from the add form").
@@ -12,6 +15,8 @@ import { Controller } from '@hotwired/stimulus';
  *   modal takes the focus back from anything outside it), else to the end of the page.
  * - Closing the dialog after something was changed in it fetches the "My fields" block again and puts back what was
  *   typed into the old one; closing it after only looking changes nothing.
+ * - What was typed into "Make your own field" and not added yet stands there again whenever the panel shows that form -
+ *   after Done or ×, after another change in the dialog - as long as the page lives. Nobody is asked about it.
  * - Anything that fails leaves the form as it was. Without <dialog> the link opens the manage page in a new tab,
  *   as it did before this existed.
  */
@@ -36,6 +41,7 @@ export default class extends Controller {
 
         this.changed = false;
         this.refreshes = 0;
+        this.draft = null;
 
         this.onClose = () => {
             // Only looked: the block stays exactly as it is
@@ -54,8 +60,27 @@ export default class extends Controller {
                 this.dialog.close();
             }
         };
-        this.onSubmitEnd = () => {
+        this.onSubmitEnd = (event) => {
             this.changed = true;
+
+            // Added: the next one starts empty. A refused one comes back filled in, and stays the draft
+            if (event.target.matches(ADD_FORM) && event.detail.success) {
+                this.draft = null;
+            }
+        };
+        this.onInput = (event) => {
+            const form = event.target.closest(ADD_FORM);
+
+            if (form) {
+                this.draft = readDraft(form);
+            }
+        };
+        this.onBeforeRender = (event) => {
+            const form = this.draft && event.detail.newFrame.querySelector(ADD_FORM);
+
+            if (form) {
+                writeDraft(form, this.draft);
+            }
         };
         this.onFrameMissing = (event) => {
             // Signed out meanwhile, or an error page: never Turbo's "Content missing", never a visit away
@@ -67,6 +92,8 @@ export default class extends Controller {
         this.dialog.addEventListener('close', this.onClose);
         this.dialog.addEventListener('mousedown', this.onMouseDown);
         this.dialog.addEventListener('click', this.onClick);
+        this.frame.addEventListener('input', this.onInput);
+        this.frame.addEventListener('turbo:before-frame-render', this.onBeforeRender);
         this.frame.addEventListener('turbo:submit-end', this.onSubmitEnd);
         this.frame.addEventListener('turbo:frame-missing', this.onFrameMissing);
         this.frame.addEventListener('turbo:fetch-request-error', this.onFetchError);
@@ -85,6 +112,8 @@ export default class extends Controller {
         this.dialog.removeEventListener('close', this.onClose);
         this.dialog.removeEventListener('mousedown', this.onMouseDown);
         this.dialog.removeEventListener('click', this.onClick);
+        this.frame.removeEventListener('input', this.onInput);
+        this.frame.removeEventListener('turbo:before-frame-render', this.onBeforeRender);
         this.frame.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         this.frame.removeEventListener('turbo:frame-missing', this.onFrameMissing);
         this.frame.removeEventListener('turbo:fetch-request-error', this.onFetchError);
@@ -169,6 +198,29 @@ export default class extends Controller {
             // The form keeps the block it had
         }
     }
+}
+
+function draftInputs(form) {
+    return Array.from(form.elements).filter((input) => input.name && input.matches('input:not([type="hidden"]), select, textarea'));
+}
+
+/** The new field as far as it is filled in, by input name; a box is checked or not. */
+function readDraft(form) {
+    return new Map(draftInputs(form).map((input) => [input.name, input.type === 'checkbox' ? input.checked : input.value]));
+}
+
+function writeDraft(form, draft) {
+    draftInputs(form).forEach((input) => {
+        if (!draft.has(input.name)) {
+            return;
+        }
+
+        if (input.type === 'checkbox') {
+            input.checked = draft.get(input.name);
+        } else {
+            input.value = draft.get(input.name);
+        }
+    });
 }
 
 /**

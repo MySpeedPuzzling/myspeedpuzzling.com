@@ -905,7 +905,7 @@ export default class extends Controller {
         if (this.lastMultiAdd !== null) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'link-button link-button--quiet ms-2';
+            undo.className = 'link-button link-button--quiet';
             undo.dataset.action = 'copuzzler-picker#undoMultiAdd';
             undo.textContent = this.textsValue.undo;
             parts.push(undo);
@@ -1033,7 +1033,7 @@ export default class extends Controller {
         if (this.hideNotice.undo) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'link-button link-button--quiet ms-2';
+            undo.className = 'link-button link-button--quiet';
             undo.dataset.action = 'copuzzler-picker#undoHide';
             undo.dataset.hideUndo = '';
             undo.textContent = this.textsValue.undo;

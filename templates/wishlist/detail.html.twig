@@ -59,8 +59,8 @@
         }, with_context = false) }}
     {% endif %}
 
-    {# Which line-up the predictions are for (docs/features/pair-team-predictions/README.md D4) #}
-    {% set estimates_for %}{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: own_path}) }}{% endset %}
+    {# Which line-up the predictions are for (docs/features/pair-team-predictions/README.md D4) - an empty list has none #}
+    {% set estimates_for %}{% if items is not empty %}{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: own_path}) }}{% endif %}{% endset %}
     {% if estimates_for|trim is not empty %}
         <div class="d-flex justify-content-end mb-2">{{ estimates_for }}</div>
     {% endif %}

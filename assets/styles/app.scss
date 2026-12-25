@@ -1295,6 +1295,30 @@ canvas {
     }
 }
 
+// "Used at": one event under the other, on a phone each a finger high
+.puzzle-used-at > li {
+    margin-bottom: .25rem;
+
+    @media (max-width: 575.98px) {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-bottom: 0;
+
+        // A name without a link, or the link itself: the same air around one line and two
+        &:not(:has(> a)),
+        > a {
+            padding-block: .625rem;
+        }
+
+        > a {
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+        }
+    }
+}
+
 .puzzle-summary-facts {
     display: grid;
     gap: .75rem;

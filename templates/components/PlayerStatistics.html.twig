@@ -52,6 +52,15 @@
 {% set filter_note = pills_on|map(pill => pill.isName ? pill.label : pill.label|trans(pill.parameters))|join(', ') %}
 
 <div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
+    {# The switch follows the types the period has before any filter, so a filter matching nothing keeps it in place #}
+    {% set counts = report.scopeCounts %}
+    {% set present = report.typesInPeriod %}
+    {% set nothing = totals.solves == 0 and totals.pieces == 0 %}
+    {# The period has puzzles, only the filters or the chosen kind leave none of them #}
+    {% set left_out = nothing and present is not empty and (pills_on is not empty or report.scope.value != 'all') %}
+
+    {# Not one result ever: no period to choose, nothing to filter - only the empty place below #}
+    {% if not this.nothingSolvedEver %}
     {# The picker's "Custom dates" opens the filters' sheet, so it stands in the same place as they do #}
     <div class="filter-place pstats-place" data-controller="filter-sheet">
     {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
@@ -167,12 +176,6 @@
     {% endif %}
 
     {# --- Which results and the filters (docs/design-system/filters.md) --------------------------------------------- #}
-    {# The switch follows the types the period has before any filter, so a filter matching nothing keeps it in place #}
-    {% set counts = report.scopeCounts %}
-    {% set present = report.typesInPeriod %}
-    {% set nothing = totals.solves == 0 and totals.pieces == 0 %}
-    {# The period has puzzles, only the filters or the chosen kind leave none of them #}
-    {% set left_out = nothing and present is not empty and (pills_on is not empty or report.scope.value != 'all') %}
     {% if present|length > 1 or report.scope.value != 'all' %}
         {{ include('_seg_switch.html.twig', {
             label: 'statistics.page.scope'|trans,
@@ -200,6 +203,7 @@
         {{ include('player_statistics/_filters.html.twig', {report: report, pills: pills, own_counts: this.ownCounts, from: this.from, to: this.to, today: this.now|date('Y-m-d')}, with_context = false) }}
     {% endif %}
     </div>
+    {% endif %}
 
     {% if nothing %}
         {# --- Nothing in this period: because of the filters or the kind, nothing solved then, nothing solved ever ------ #}
@@ -208,11 +212,9 @@
                 {{ include('_nothing_found.html.twig', {
                     rows: 'results',
                     filters: pills_on|length ?: 1,
-                    clear: {attributes: pills_on is not empty
-                        ? {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}
-                        : {'data-action': 'live#action', 'data-live-action-param': 'selectScope', 'data-live-scope-param': 'all'}},
+                    clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFiltersAndKind'}},
                 }, with_context = false) }}
-            {% elseif this.firstResultDate is null %}
+            {% elseif this.nothingSolvedEver %}
                 {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}
             {% else %}
                 {{ include('_nothing_here.html.twig', {

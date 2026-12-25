@@ -23,16 +23,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   @include list-edge-to-edge('> * > .offer-card', $gap: true);
 }
 
-// Stands next to .card, which brings the look. No overflow: hidden - the checkbox and the seller's menu reach over the edge
+// Stands next to .card, which brings the look. No overflow: hidden - the seller's menu reaches over the edge
 .offer-card {
   padding: .75rem;
   border: 0;
   color: $offer-text;
   font-size: .8125rem;
 
-  // On the card's corner; on a phone on the picture's, below
+  // Whole on the picture, 6 px in from its corner (_collection-selection.scss); a phone has other paddings, below
   > .collection-select-check {
-    left: -14px;
+    top: calc(.75rem - 4px);
+    left: calc(.75rem + var(--picture-in) - 4px);
   }
 }
 
@@ -316,6 +317,10 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 .offer-card--list {
   padding-block: .5rem;
 
+  > .collection-select-check {
+    top: calc(.5rem - 4px);
+  }
+
   // Nothing to separate: what the seller says follows right below
   .offer-head {
     display: grid;
@@ -367,8 +372,8 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     display: none;
   }
 
-  // The narrowest cards - a small phone, three in a row on a small computer: the name takes a line of its own
-  @media (max-width: 389.98px), (min-width: 992px) and (max-width: 1199.98px) {
+  // A phone, and three cards in a row on a small computer: the name takes a line of its own
+  @media (max-width: 575.98px), (min-width: 992px) and (max-width: 1199.98px) {
     flex-wrap: wrap;
 
     > .offer-reserved-for {

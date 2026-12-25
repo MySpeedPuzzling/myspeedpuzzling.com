@@ -57,6 +57,8 @@ final class PlayersScopeControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('false', $crawler->filter('[data-controller="players-scope-guess"]')->attr('data-players-scope-guess-skip-value'));
         self::assertCount(1, $crawler->filter('a[hidden][data-players-scope-guess-target="chip"]'));
+        // No country has puzzlers yet: the script reads an object, "[]" would stop it
+        self::assertSame('{}', $crawler->filter('[data-controller="players-scope-guess"]')->attr('data-players-scope-guess-countries-value'));
     }
 
     public function testBelowAPushedCountryAnotherCountryReplacesItAndWorldGoesBack(): void

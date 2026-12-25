@@ -99,7 +99,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf }}">
                                 {{ include('form/_label.html.twig', {words: 'suspicious_time.review.correct_message'|trans, for: 'verification-message-' ~ item.caseId, mark: 'optional'}, with_context: false) }}
                                 <textarea class="form-control mb-2" id="verification-message-{{ item.caseId }}" name="message" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Message\\ReplySuspiciousTimeIsCorrect::MAX_TEXT_LENGTH') }}"></textarea>
-                                <button type="submit" class="btn btn-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
+                                <button type="submit" class="btn btn-outline-primary">{{ 'suspicious_time.review.correct_send'|trans }}</button>
                             </form>
                         </details>
                     {% endif %}

@@ -308,6 +308,7 @@
         .lr-find-input { flex: 1 1 auto; min-width: 0; height: 3.5rem; font-size: 1.375rem; }
         .lr-find-input::placeholder { font-size: 1rem; }
         .lr-find .btn { flex: 0 0 auto; min-width: 3.5rem; height: 3.5rem; font-size: 1.25rem; }
+        .lr-find .btn-icon { width: 3.5rem; }
         .lr-find .lr-keyboard { min-width: 3rem; padding: 0 .5rem; font-size: .875rem; font-weight: 600; }
         .lr-list { display: flex; flex-direction: column; gap: .5rem; margin-top: .625rem; }
         .lr-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: var(--lr-row); padding: .5rem .75rem; border: 1px solid #dae1e7; border-radius: .75rem; background: var(--cz-body-bg, #fff); box-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 .25rem .75rem -.25rem rgba(43, 52, 69, .12); text-align: left; color: inherit; }
@@ -523,7 +524,7 @@
                        spellcheck="false">
                 <button type="button" class="btn btn-outline-secondary lr-keyboard" data-live-results-target="keyboardToggle" data-action="live-results#toggleKeyboard" hidden
                         aria-label="{{ 'live_results.find.keyboard'|trans }}" title="{{ 'live_results.find.keyboard'|trans }}">{{ 'live_results.find.keyboard_letters'|trans }}</button>
-                <button type="button" class="btn btn-outline-primary" data-action="live-results#openScanner" data-live-results-target="scanButton"
+                <button type="button" class="btn btn-icon btn-outline-primary" data-action="live-results#openScanner" data-live-results-target="scanButton"
                         aria-label="{{ 'live_results.scan.button'|trans }}" title="{{ 'live_results.scan.button'|trans }}">
                     <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
                 </button>

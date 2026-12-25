@@ -45,7 +45,7 @@
         {% elseif platform == 'web' %}
             <div class="dropdown community-scope-dropdown"
                  data-controller="players-scope-guess"
-                 data-players-scope-guess-countries-value="{{ country_names|json_encode }}"
+                 data-players-scope-guess-countries-value="{{ country_names is empty ? '{}' : country_names|json_encode }}"
                  data-players-scope-guess-skip-value="{{ home_country is not null ? 'true' : 'false' }}"
                  data-players-scope-guess-current-value="{{ scope.key }}"
                  data-players-scope-guess-url-value="{{ path('players') }}"

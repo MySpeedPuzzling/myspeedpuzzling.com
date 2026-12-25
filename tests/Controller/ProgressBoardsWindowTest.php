@@ -291,6 +291,12 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/karma?kind=moderation');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#board-row-' . self::VIEWER));
+
+        // Nobody on it: a time gives no karma, so the way on is how karma works
+        $database->executeStatement('UPDATE player SET karma = 0');
+        $way = $browser->request('GET', '/en/ladder/karma')->filter('a.nothing-here-button');
+        self::assertSame(['How karma works'], $way->extract(['_text']));
+        self::assertStringStartsWith('/en/how-karma-works?return=', (string) $way->attr('href'));
     }
 
     public function testTheLevelBoardThisMonthRanksTheXpEarnedSinceTheFirst(): void
@@ -397,11 +403,16 @@ final class ProgressBoardsWindowTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/ladder/karma');
 
-        $link = $crawler->filter('a[href^="/en/how-karma-works"]');
-        self::assertCount(1, $link);
-        self::assertSame('nofollow', $link->attr('rel'));
-        self::assertStringContainsString('return=', (string) $link->attr('href'));
-        self::assertStringContainsString('return_title=', (string) $link->attr('href'));
+        // Beside the board's name, and in the place of its rows while nobody has any karma
+        $links = $crawler->filter('a[href^="/en/how-karma-works"]');
+        self::assertCount(2, $links);
+
+        self::assertSame(['nofollow', 'nofollow'], $links->extract(['rel']));
+
+        foreach ([$links->first(), $links->last()] as $link) {
+            self::assertStringContainsString('return=', (string) $link->attr('href'));
+            self::assertStringContainsString('return_title=', (string) $link->attr('href'));
+        }
     }
 
     public function testTheTabsCarryTheFiltersEachBoardAccepts(): void

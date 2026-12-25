@@ -11,9 +11,9 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_back_button.html.twig', {url: path('my_data_puzzle_row', {itemId: item_id}), title: section.puzzleName}, with_context = false) }}
-
 <div class="mx-auto" style="max-width: 720px;">
+    {{ include('_back_button.html.twig', {url: path('my_data_puzzle_row', {itemId: item_id}), title: section.puzzleName}, with_context = false) }}
+
     <h1 class="page-title mb-3">{{ section.puzzleName }}</h1>
 
     <div class="card card-body">

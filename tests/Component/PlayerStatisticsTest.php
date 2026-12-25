@@ -225,7 +225,7 @@ final class PlayerStatisticsTest extends WebTestCase
         $component->set('brands', ['No such brand']);
         $html = $component->render()->toString();
 
-        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'clearFilters'], $this->emptyPlace($component));
+        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'clearFiltersAndKind'], $this->emptyPlace($component));
         self::assertSame($chipsBefore, substr_count($html, 'data-testid="scope-'));
         self::assertCount(0, $component->render()->crawler()->filter('[data-testid="statistics-filters"] [data-live-action-param="clearFilters"]'), 'never two in view');
     }
@@ -239,8 +239,9 @@ final class PlayerStatisticsTest extends WebTestCase
         // One puzzle solved alone in March, none in a team: the kind leaves nothing, "Clear all" takes the kind back
         $component = $this->statistics($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $component->call('selectMonth', ['year' => 2015, 'month' => 3])->call('selectScope', ['scope' => 'team']);
-        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'selectScope'], $this->emptyPlace($component));
-        $component->call('selectScope', ['scope' => 'all']);
+        self::assertSame(['No puzzle fits this filter', 'Clear all' => 'clearFiltersAndKind'], $this->emptyPlace($component));
+        // A filter on top of the kind: one tap takes both
+        $component->set('brands', ['No such brand'])->call('clearFiltersAndKind');
         self::assertSame(1, $this->solvesTile($component->render()->toString()));
 
         // Nothing at all in April: no filter is to blame for it

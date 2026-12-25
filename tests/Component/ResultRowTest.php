@@ -71,6 +71,24 @@ final class ResultRowTest extends WebTestCase
         }
     }
 
+    public function testAColumnNobodyFillsIsLeftOut(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
+        $columns = static fn (Crawler $results): array => $results->filter('thead th[scope="col"]')->each(static fn (Crawler $name): string => $name->text());
+        $cells = static fn (Crawler $results): array => array_values(array_unique($results->filter('tr.result-row')->each(static fn (Crawler $row): int => $row->filter('td')->count())));
+
+        // Somebody else's: nothing for a visitor to change
+        $theirs = $this->results($browser);
+        self::assertSame(['Picture', 'Puzzle', 'Details', 'Place', 'PPM', 'Date', 'Time'], $columns($theirs));
+        self::assertSame([7], $cells($theirs));
+
+        // Only relaxed solves: neither a place nor a pace
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = NULL WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $relaxed = $this->results($browser);
+        self::assertSame(['Picture', 'Puzzle', 'Details', 'Date', 'Time'], $columns($relaxed));
+        self::assertSame([5], $cells($relaxed));
+    }
+
     public function testAVisitorsRowHasNeitherMenuNorAPhotoNotShownToOthers(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);

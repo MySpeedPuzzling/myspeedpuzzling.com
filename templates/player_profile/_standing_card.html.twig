@@ -1,0 +1,13 @@
+{#
+    One card of a player's standing on their profile: the skill tier, the MSP Rating, or why there is none. The part's name
+    as everywhere (_part_head.html.twig), numbers inside with _numbers.html.twig (`bare`), a bar with _progress.html.twig.
+    Two of them stand side by side in a .profile-standing-cards (_progression-profile.scss).
+    Inputs: title, body (markup), help (optional: the address of "How it works")
+#}
+{% set help_link %}{% if help|default(null) %}<a href="{{ help }}" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>{% endif %}{% endset %}
+<div class="card">
+    <div class="card-body">
+        {{ include('_part_head.html.twig', {title: title, aside: help_link}, with_context = false) }}
+        {{ body }}
+    </div>
+</div>

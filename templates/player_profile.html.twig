@@ -100,76 +100,31 @@
         {# Skill tier and MSP Rating in detail - below the fold: the header's chips say the essentials, and the owner's
            qualification bars must not stack up with the getting-started card at the top #}
         <div class="profile-standing mb-4">
-            {# Ranking opted-out player viewing own profile #}
-            {% if player.rankingOptedOut and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <div class="card flex-grow-1">
-                        <div class="card-body py-2 px-3 d-flex flex-column">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
-                                <small class="fw-medium">{{ 'puzzle_intelligence.skill.title'|trans }}</small>
-                            </div>
-                            <small class="text-muted">
-                                {{ 'puzzle_intelligence.skill.ranking_opted_out'|trans }}
-                                <a href="{{ path('settings_features') }}#feature-ranking">{{ 'statistics.change_in_settings'|trans }}</a>
-                            </small>
-                        </div>
-                    </div>
-                    <div class="card flex-shrink-0 flex-grow-0">
-                        <div class="card-body py-2 px-3 d-flex flex-column">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
-                                <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
-                            </div>
-                            <small class="text-muted">
-                                {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
-                                <a href="{{ path('settings_features') }}#feature-ranking">{{ 'statistics.change_in_settings'|trans }}</a>
-                            </small>
-                        </div>
-                    </div>
+            {# Out of the rankings, by choice or because the profile is private: the owner reads why, nobody else sees a card for
+               the first #}
+            {% if is_own_profile and (player.rankingOptedOut or player.isPrivate) %}
+                <div class="profile-standing-cards">
+                    {% for title, why in player.rankingOptedOut
+                        ? {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.ranking_opted_out', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.ranking_opted_out'}
+                        : {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.private_profile_explanation', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.private_profile_explanation'} %}
+                        {% set body = include('_status_line.html.twig', {
+                            icon: 'hidden',
+                            text: why|trans,
+                            link: player.rankingOptedOut ? {url: path('settings_features') ~ '#feature-ranking', label: 'statistics.change_in_settings'|trans} : null,
+                            class: 'mb-0',
+                        }, with_context = false) %}
+                        <div>{{ include('player_profile/_standing_card.html.twig', {title: title|trans, body: body}, with_context = false) }}</div>
+                    {% endfor %}
                 </div>
-
-            {# Ranking opted-out player viewed by others — hide entirely #}
-            {% elseif player.rankingOptedOut %}
-
-            {# Private player viewing own profile — explain why no rankings #}
-            {% elseif player.isPrivate and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <div class="card flex-grow-1">
-                        <div class="card-body py-2 px-3 d-flex flex-column">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
-                                <small class="fw-medium">{{ 'puzzle_intelligence.skill.title'|trans }}</small>
-                            </div>
-                            <small class="text-muted">{{ 'puzzle_intelligence.skill.private_profile_explanation'|trans }}</small>
-                        </div>
-                    </div>
-                    <div class="card flex-shrink-0 flex-grow-0">
-                        <div class="card-body py-2 px-3 d-flex flex-column">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="d-inline-flex lh-1 text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
-                                <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
-                            </div>
-                            <small class="text-muted">{{ 'puzzle_intelligence.elo.private_profile_explanation'|trans }}</small>
-                        </div>
-                    </div>
-                </div>
-
-            {# Normal member view #}
-            {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <twig:PlayerSkillProfile playerId="{{ player.playerId }}" />
+            {% elseif not player.rankingOptedOut %}
+                <div class="profile-standing-cards">
+                    {# The skill tier for members; for everybody else the header's chip is the one lock on the page #}
+                    {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
+                        <twig:PlayerSkillProfile playerId="{{ player.playerId }}" />
+                    {% endif %}
                     <twig:PlayerRatingProfile
                         playerId="{{ player.playerId }}"
-                        :isOwnProfile="is_own_profile"
-                    />
-                </div>
-            {# Everybody else: the rating card only - the header's skill-tier chip is the one lock on the page #}
-            {% else %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <twig:PlayerRatingProfile
-                        playerId="{{ player.playerId }}"
-                        :isOwnProfile="false"
+                        :isOwnProfile="is_own_profile and logged_user.profile.activeMembership"
                     />
                 </div>
             {% endif %}

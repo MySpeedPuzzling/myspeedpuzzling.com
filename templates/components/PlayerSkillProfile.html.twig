@@ -1,58 +1,38 @@
 {% from 'puzzle_intelligence/_macros.html.twig' import percentile_bar, skill_badge %}
 
-<div {{ attributes.defaults({class: 'flex-grow-1'}) }}>
+{% set help = path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) ~ '#skill-tier' %}
+<div {{ attributes }}>
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
         {% if skills is not empty %}
             {% for skill in skills %}
                 {% set t_name = skill.skillTier.name|lower %}
-                {% set top_percentile = (100 - skill.skillPercentile)|number_format(1) %}
-
-                <div class="card h-100 {{ not loop.first ? 'mt-2' : '' }}">
-                    <div class="card-body py-2 px-3 d-flex flex-column">
-                        {# Header: badge left, pieces + help right #}
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            {{ skill_badge(t_name, 'fs-6') }}
-                            <div class="d-flex align-items-center gap-2">
-                                <strong>{{ 'pieces_count'|trans({ '%count%': skill.piecesCount })|raw }}</strong>
-                                <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#skill-tier" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
-                            </div>
-                        </div>
-
-                        {# Percentile + bar #}
-                        <div class="mt-auto">
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="fw-bold text-skill-{{ t_name }}">
-                                {{ 'puzzle_intelligence.skill.percentile_label'|trans({'%percentile%': top_percentile}) }}
-                            </span>
-                            <small class="text-muted">
-                                {{ 'puzzle_intelligence.skill.faster_than_label'|trans({'%percentile%': skill.skillPercentile|number_format(1)}) }}
-                            </small>
-                        </div>
-                        {{ percentile_bar(skill.skillPercentile, t_name) }}
-
-                        {# Next tier — single compact line #}
-                        {% set next_tier = skill.skillTier.nextTier %}
-                        {% if next_tier is not null %}
-                            {% set next_name = next_tier.name|lower %}
-                            {% set gap = ((next_tier.minimumPercentile - skill.skillPercentile)|round(1))|abs %}
-                            <div class="mt-1">
-                                <small class="text-muted d-flex align-items-center gap-1">
-                                    {{ 'puzzle_intelligence.skill.next_tier'|trans }}
-                                    <svg class="rank-icon" width="14" height="14" style="color: var(--rank-{{ next_name }})"><use href="/rank-icons-sprite.svg#rank-{{ next_name }}"/></svg>
-                                    {{ ('puzzle_intelligence.skill.tiers.' ~ next_name)|trans }}
-                                </small>
-                            </div>
-                        {% else %}
-                            <div class="mt-1">
-                                <small class="text-skill-legend d-flex align-items-center gap-1">
-                                    <svg class="rank-icon" width="14" height="14" style="color: var(--rank-legend)"><use href="/rank-icons-sprite.svg#rank-legend"/></svg>
-                                    {{ 'puzzle_intelligence.skill.highest_tier_reached'|trans }}
-                                </small>
-                            </div>
-                        {% endif %}
-                        </div>
+                {% set next_tier = skill.skillTier.nextTier %}
+                {% set title %}{{ 'pieces_count'|trans({'%count%': skill.piecesCount})|raw }}{% endset %}
+                {% set body %}
+                    <div class="standing-tier">
+                        {{ include('_numbers.html.twig', {items: [{
+                            label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percentile%': skill.skillPercentile|number_format(1)}),
+                            value: 'puzzle_intelligence.skill.percentile_label'|trans({'%percentile%': (100 - skill.skillPercentile)|number_format(1)}),
+                        }], big: true, bare: true}, with_context = false) }}
+                        {{ skill_badge(t_name, 'fs-6') }}
                     </div>
-                </div>
+                    {{ percentile_bar(skill.skillPercentile, t_name) }}
+
+                    {% if next_tier is not null %}
+                        {% set next_name = next_tier.name|lower %}
+                        <small class="standing-next">
+                            {{ 'puzzle_intelligence.skill.next_tier'|trans }}
+                            <svg class="rank-icon" width="14" height="14" style="color: var(--rank-{{ next_name }})"><use href="/rank-icons-sprite.svg#rank-{{ next_name }}"/></svg>
+                            {{ ('puzzle_intelligence.skill.tiers.' ~ next_name)|trans }}
+                        </small>
+                    {% else %}
+                        <small class="standing-next text-skill-legend">
+                            <svg class="rank-icon" width="14" height="14" style="color: var(--rank-legend)"><use href="/rank-icons-sprite.svg#rank-legend"/></svg>
+                            {{ 'puzzle_intelligence.skill.highest_tier_reached'|trans }}
+                        </small>
+                    {% endif %}
+                {% endset %}
+                {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body}, with_context = false) }}
             {% endfor %}
 
             {# Improvement chart - commented out, not ready yet
@@ -66,31 +46,24 @@
                 </div>
             {% endif %}
             #}
-        {% else %}
-            {# No skill tiers yet — show progress #}
-            {% if progress is not empty %}
-                <div class="card h-100">
-                    <div class="card-body py-2 px-3">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-semibold">{{ 'puzzle_intelligence.skill.progress_title'|trans }}</span>
-                            <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#skill-tier" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
-                        </div>
-                        {% for pc, data in progress %}
-                            <div class="{{ not loop.last ? 'mb-2 pb-2 border-bottom' : '' }}">
-                                <div class="fw-medium mb-1">{{ 'pieces_count'|trans({ '%count%': pc })|raw }}</div>
+        {% elseif progress is not empty %}
+            {# No skill tier yet: how far they are #}
+            {% set body %}
+                {% for pc, data in progress %}
+                    <div class="{{ not loop.last ? 'mb-2 pb-2 border-bottom' : '' }}">
+                        <div class="fw-medium mb-1">{{ 'pieces_count'|trans({ '%count%': pc })|raw }}</div>
 
-                                {{ include('_progress.html.twig', {
-                                    name: 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': minSolversPerPuzzle}),
-                                    number: data.qualifying_puzzles ~ ' / ' ~ minQualifyingPuzzles,
-                                    percent: data.qualifying_puzzles / minQualifyingPuzzles * 100,
-                                    you: logged_user.profile.playerId == playerId,
-                                    class: 'fs-sm',
-                                }, with_context = false) }}
-                            </div>
-                        {% endfor %}
+                        {{ include('_progress.html.twig', {
+                            name: 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': minSolversPerPuzzle}),
+                            number: data.qualifying_puzzles ~ ' / ' ~ minQualifyingPuzzles,
+                            percent: data.qualifying_puzzles / minQualifyingPuzzles * 100,
+                            you: logged_user.profile.playerId == playerId,
+                            class: 'fs-sm',
+                        }, with_context = false) }}
                     </div>
-                </div>
-            {% endif %}
+                {% endfor %}
+            {% endset %}
+            {{ include('player_profile/_standing_card.html.twig', {title: 'puzzle_intelligence.skill.progress_title'|trans, help: help, body: body}, with_context = false) }}
         {% endif %}
     {% endif %}
 </div>

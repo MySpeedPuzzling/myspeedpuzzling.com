@@ -227,7 +227,7 @@ final class ComparisonAddSheetTest extends WebTestCase
 
         $texts = json_decode((string) $sheet->attr('data-comparison-add-texts-value'), true);
         self::assertIsArray($texts);
-        self::assertSame(['message' => 'Your favorites (%count%)', 'locale' => 'en'], $texts['favoritesHeading']);
+        self::assertSame(['message' => 'Your favorites', 'locale' => 'en'], $texts['favoritesHeading']);
         self::assertSame('People you puzzle with', $texts['coPuzzlersHeading']);
 
         // Lazy: nothing of the lists is read by the page itself

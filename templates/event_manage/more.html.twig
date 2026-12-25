@@ -22,11 +22,11 @@
         {title: 'event_manage.more.page', lines: [
             {icon: 'bi-layout-text-window-reverse', label: 'page_sections.manage_button', unset: setup.pageSections == 0, value: setup.pageSections > 0 ? 'event_manage.more.sections'|trans({'%count%': setup.pageSections}) ~ (setup.hiddenPageSections > 0 ? ' · ' ~ 'event_manage.more.sections_hidden'|trans({'%count%': setup.hiddenPageSections}) : '') : 'event_manage.more.sections_none'|trans, url: path('manage_competition_page', back)},
             {icon: 'bi-basket', label: head.isOnline ? 'event_collection.settings.title_online' : 'event_collection.title', unset: setup.collectionAdders is null and not setup.seriesHasCollection, value: (setup.collectionAdders ? 'event_collection.more.' ~ setup.collectionAdders.value : (setup.seriesHasCollection ? 'event_collection.more.series' : 'event_collection.more.off'))|trans, url: path('manage_event_collection', back), attr: 'data-event-collection-link'},
-            {icon: 'bi-images', label: 'event_photos.menu.photos', unset: setup.officialPhotos == 0, value: setup.officialPhotos > 0 ? 'event_manage.more.photos'|trans({'%count%': setup.officialPhotos}) : 'event_manage.more.photos_none'|trans, url: path('event_photos_by_id', back|merge({view: 'official'}))},
+            {icon: 'gallery', label: 'event_photos.menu.photos', unset: setup.officialPhotos == 0, value: setup.officialPhotos > 0 ? 'event_manage.more.photos'|trans({'%count%': setup.officialPhotos}) : 'event_manage.more.photos_none'|trans, url: path('event_photos_by_id', back|merge({view: 'official'}))},
         ]},
     ] %}
     {% set tools = [] %}
-    {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-broadcast', label: 'online_rounds.links.title', value: 'event_manage.more.online'|trans, url: path('online_links', back)}]) %}{% endif %}
+    {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'time', label: 'online_rounds.links.title', value: 'event_manage.more.online'|trans, url: path('online_links', back)}]) %}{% endif %}
     {# Only where the organisation has an online venue (docs/features/online-competitions/venue.md §3) #}
     {% if setup.hasOnlineVenue and head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-person-check', label: 'online_venue.attendance.title', value: 'online_venue.attendance.what'|trans, url: path('online_venue_attendance', id), attr: 'data-venue-attendance-link'}]) %}{% endif %}
     {# Giveaways of an online event (venue-parts.md §6) #}

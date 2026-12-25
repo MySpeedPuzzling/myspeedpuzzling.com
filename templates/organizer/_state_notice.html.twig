@@ -17,7 +17,7 @@
         {% endblock %}
     {% endembed %}
 {% elseif head.ownDraft %}
-    {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: ('organizer.state.draft_' ~ kind)|trans, text: ('organizer.state.draft_text_' ~ kind)|trans, attr: 'data-state-draft'}, with_context: false) }}
+    {{ include('organizer/_notice.html.twig', {icon: 'hidden', title: ('organizer.state.draft_' ~ kind)|trans, text: ('organizer.state.draft_text_' ~ kind)|trans, attr: 'data-state-draft'}, with_context: false) }}
 {% elseif not head.isApproved %}
-    {{ include('organizer/_notice.html.twig', {icon: 'bi-clock', title: 'event_manage.waiting.title'|trans, text: 'event_manage.waiting.text'|trans, attr: 'data-state-pending'}, with_context: false) }}
+    {{ include('organizer/_notice.html.twig', {icon: 'wait', title: 'event_manage.waiting.title'|trans, text: 'event_manage.waiting.text'|trans, attr: 'data-state-pending'}, with_context: false) }}
 {% endif %}

@@ -17,7 +17,7 @@
     {{ include('organizer/_state_notice.html.twig', {head: head, kind: 'series', details_url: path('edit_competition_series', {seriesId: series.id})}, with_context: false) }}
 
     {% if upcoming_editions is empty and past_editions is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-plus', title: 'series_manage.empty_title'|trans, text: 'series_manage.empty'|trans} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: 'series_manage.empty_title'|trans, text: 'series_manage.empty'|trans} %}
             {% block actions %}<a href="{{ next_dates }}" class="btn {{ rejected ? 'btn-outline-primary' : 'btn-primary' }}" data-next-dates-link>{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}
@@ -43,9 +43,9 @@
     <div class="mng-card mng-card--list">
         <ul class="mng-list">
             {# An online series: our timer for the rounds of all coming dates at once #}
-            {% if head.isOnline and not rejected %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-stopwatch', label: 'online_rounds.season.title', value: 'online_rounds.season.row'|trans, unset: true, url: path('series_online_timing', {seriesId: series.id}), attr: 'data-series-online-timing-link'}, with_context: false) }}{% endif %}
+            {% if head.isOnline and not rejected %}{{ include('event_manage/_link_row.html.twig', {icon: 'time', label: 'online_rounds.season.title', value: 'online_rounds.season.row'|trans, unset: true, url: path('series_online_timing', {seriesId: series.id}), attr: 'data-series-online-timing-link'}, with_context: false) }}{% endif %}
             {# Leagues of this series (docs/features/leagues/README.md - plan v2 ORG) #}
-            {{ include('event_manage/_link_row.html.twig', {icon: 'bi-trophy', label: 'league_manage.menu.leagues', value: 'series_manage.leagues'|trans, unset: true, url: path('league_list', {series: series.id}), attr: 'data-series-leagues-link'}, with_context: false) }}
+            {{ include('event_manage/_link_row.html.twig', {icon: 'event', label: 'league_manage.menu.leagues', value: 'series_manage.leagues'|trans, unset: true, url: path('league_list', {series: series.id}), attr: 'data-series-leagues-link'}, with_context: false) }}
             {% if has_events_to_add %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-folder-symlink', label: 'restructure.add_events.title', value: 'series_manage.add_existing'|trans, unset: true, url: path('add_events_to_series', {seriesId: series.id}), attr: 'data-add-existing-events-link'}, with_context: false) }}{% endif %}
             {# A series used as an organiser's bucket becomes an organization (docs/features/organizations/README.md) #}
             {% if series.organization is null %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-diagram-3', label: 'organizer_tools.menu.to_organization', value: 'series_manage.to_organization'|trans, unset: true, url: path('create_organization_from_series', {seriesId: series.id}|merge(here)), attr: 'data-to-organization-link'}, with_context: false) }}{% endif %}

@@ -55,7 +55,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
                         <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
                         <button type="submit" class="{{ head.published ? 'mng-menu-item' : (publish_next|default(false) ? 'btn btn-primary' : 'btn btn-outline-secondary') }}" data-league-publish-button>
-                            {%- if head.published %}<i class="bi bi-eye-slash" aria-hidden="true"></i>{% endif -%}
+                            {%- if head.published %}{{ own_icon('hidden', 'line', 'bi') }}{% endif -%}
                             {{ (head.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
                         </button>
                     </form>
@@ -65,7 +65,7 @@
                     {% block items %}
                         {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
                         {% if not head.published and on_home_team %}<li><a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="mng-menu-item" data-league-wizard-continue><i class="bi bi-list-check" aria-hidden="true"></i>{{ 'league_wizard.entry.continue_title'|trans }}</a></li>{% endif %}
-                        <li><a href="{{ path('league_settings', {leagueId: league_id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'league_manage.head.rename'|trans }}</a></li>
+                        <li><a href="{{ path('league_settings', {leagueId: league_id}) }}" class="mng-menu-item">{{ own_icon('edit', 'line', 'bi') }}{{ 'league_manage.head.rename'|trans }}</a></li>
                         <li><a href="{{ path('league_settings', {leagueId: league_id}) }}#managed-by" class="mng-menu-item" data-league-managers-link><i class="bi bi-people" aria-hidden="true"></i>{{ 'league_manage.managers.title'|trans }}</a></li>
                         {% if head.published %}<li>{{ publish_form }}</li>{% endif %}
                     {% endblock %}

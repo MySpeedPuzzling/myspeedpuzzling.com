@@ -1,9 +1,9 @@
 {#
-    Nothing here yet: what will be here and the button that starts it. `icon`, `title`, `text`, `attr`; embed it to fill
-    `actions`.
+    Nothing here yet: what will be here and the button that starts it. `icon` (a name of _icon_named.html.twig), `title`,
+    `text`, `attr`; embed it to fill `actions`.
 #}
 <div class="mng-card mng-empty"{% if attr|default %} {{ attr|raw }}{% endif %}>
-    <span class="mng-empty-icon" aria-hidden="true"><i class="bi {{ icon }}"></i></span>
+    <span class="mng-empty-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
     <h2 class="mng-empty-title">{{ title }}</h2>
     {% if text|default %}<p class="mng-empty-text">{{ text }}</p>{% endif %}
     <div class="mng-empty-actions">{% block actions %}{% endblock %}</div>

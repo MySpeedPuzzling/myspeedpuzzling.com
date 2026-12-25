@@ -28,7 +28,7 @@
             {% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}
             <li>{{ 'event_manage.puzzles.pieces'|trans({'%count%': puzzle.piecesCount}) }}</li>
         </ul>
-        {% if not same %}<p class="mng-puzzle-status"><i class="bi {{ status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'bi-eye-slash' }}" aria-hidden="true"></i><span>{{ short }}</span></p>{% endif %}
+        {% if not same %}<p class="mng-puzzle-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'hidden'}, with_context = false) }}<span>{{ short }}</span></p>{% endif %}
     </div>
     {% set reveal_now %}
         {# Another round holding it longer: "Reveal now" lets it out on this round only #}
@@ -44,7 +44,7 @@
     <details class="mng-edit" data-organizer-edit-form-panel{{ refused is not null ? ' open' }}>
         {{ include('organizer/_edit_summary.html.twig', {of: puzzle.puzzleName}, with_context: false) }}
         <div class="mng-edit-panel">
-            <p class="mng-panel-status"><i class="bi {{ status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'bi-eye-slash' }}" aria-hidden="true"></i><span data-reveal-status>{{ sentence }}</span></p>
+            <p class="mng-panel-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'hidden'}, with_context = false) }}<span data-reveal-status>{{ sentence }}</span></p>
             {% if puzzle.hideUntilRoundStarts and puzzle.hidden and (puzzle.revealMode.value != 'automatic') %}
                 <p class="mng-row-sub mb-0">
                     {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}
@@ -80,7 +80,7 @@
                 <form method="post" action="{{ path('keep_round_puzzle_hidden_everywhere', {roundPuzzleId: puzzle.roundPuzzleId}) }}" class="mt-2">
                     <input type="hidden" name="_token" value="{{ csrf_token('keep_round_puzzle_hidden_' ~ puzzle.roundPuzzleId) }}">
                     <button type="submit" class="btn btn-outline-secondary">
-                        <i class="bi bi-eye-slash me-1"></i>{{ puzzle.revealsAt is not null
+                        {{ own_icon('hidden', 'line', 'bi me-1') }}{{ puzzle.revealsAt is not null
                             ? 'competition.reveal.keep_everywhere'|trans({'%time%': organizer_moment(puzzle.revealsAt, timezone, timezone_assumed)})
                             : 'competition.reveal.keep_everywhere_manual'|trans }}
                     </button>

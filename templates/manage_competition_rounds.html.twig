@@ -14,7 +14,7 @@
     {% set back = {return: path('manage_competition_rounds', {competitionId: competition.id}), return_title: 'competition.rounds'|trans} %}
     {% set add_url = path('add_competition_round', {competitionId: competition.id}|merge(back)) %}
     {% if rounds is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-stopwatch', title: 'event_manage.rounds.empty_title'|trans, text: 'event_manage.rounds.empty'|trans} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-list-ol', title: 'event_manage.rounds.empty_title'|trans, text: 'event_manage.rounds.empty'|trans} %}
             {% block actions %}<a href="{{ add_url }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}

@@ -1,5 +1,18 @@
 // Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md
 
+// A white card where it stands on the page (the form of a time); in a card or a window it has no box of its own
+.copuzzler-card {
+  margin-top: .5rem;
+
+  :is(.card, .modal) & {
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 .copuzzler-summary {
   display: flex;
   align-items: center;
@@ -185,6 +198,11 @@
     right: 0;
     transform: none;
   }
+}
+
+// "Show all (14)" stands in the row of the options, as high as they are: its hit area never lies on their names
+.copuzzler-more {
+  min-height: 44px;
 }
 
 .copuzzler-hide-notice {

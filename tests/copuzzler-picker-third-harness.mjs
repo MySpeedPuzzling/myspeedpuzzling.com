@@ -70,10 +70,10 @@ const TEXTS = {
     thirdReplace: 'Replace %name%',
 };
 
-async function mount() {
+async function mount(defaultMode = 'solo') {
     document.body.innerHTML = '';
     await wait(5);
-    document.body.innerHTML = `<form><div data-controller="copuzzler-picker" data-copuzzler-picker-suggestions-url-value="/people" data-copuzzler-picker-search-url-value="/search" data-copuzzler-picker-texts-value="${attribute(TEXTS)}">
+    document.body.innerHTML = `<form><div data-controller="copuzzler-picker" data-copuzzler-picker-suggestions-url-value="/people" data-copuzzler-picker-search-url-value="/search" data-copuzzler-picker-default-mode-value="${defaultMode}" data-copuzzler-picker-texts-value="${attribute(TEXTS)}">
         ${['solo', 'pair', 'team'].map((mode) => `<button type="button" data-mode="${mode}" data-copuzzler-picker-target="modeButton" data-action="copuzzler-picker#switchMode"></button>`).join('')}
         ${target('notice')}
         <div data-copuzzler-picker-target="card">
@@ -237,6 +237,20 @@ const scenarios = {
         teams = [];
 
         return { offered: [...document.querySelectorAll('.copuzzler-option--team')].map((button) => button.dataset.teamId) };
+    },
+    // "Done" folds the card up; without solo (Pairs & teams, "Who solved it?" of My data) it stays open and has none
+    async done() {
+        const offersDone = () => !$('[data-copuzzler-picker-target="body"]').hidden && !$('[data-copuzzler-picker-target="doneButton"]').hidden;
+        await mount();
+        press('[data-mode="pair"]');
+        await pick(TOM);
+        press('#change');
+        const withSolo = offersDone();
+        await mount('pair');
+        await pick(TOM);
+        await until(() => sent().length === 1);
+
+        return { withSolo, open: !$('[data-copuzzler-picker-target="body"]').hidden, withoutSolo: offersDone() };
     },
     async several() {
         const search = await pairWithTomThenTyped('Aunt Zoe, Uncle Bob');

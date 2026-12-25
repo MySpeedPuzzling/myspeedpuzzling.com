@@ -31,13 +31,11 @@ final class OldButtonGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> file => [how many, why it still looks like this] */
     private const array LEFT = [
-        'assets/controllers/copuzzler_picker_controller.js' => [3, self::FORM],
         'assets/controllers/time_form_autocomplete_controller.js' => [6, self::FORM],
         'assets/participants_sheet/sheet_grid.js' => [1, self::SHEET],
         'assets/participants_sheet/sheet_toasts.js' => [1, self::SHEET],
         'assets/participants_sheet/views/people_view.js' => [2, self::SHEET . '; ' . self::PAYMENT],
         'assets/participants_sheet/views/person_editor.js' => [1, self::PAYMENT],
-        'templates/_copuzzler_picker.html.twig' => [2, self::FORM],
         'templates/_solving_time_form.html.twig' => [4, self::FORM],
         'templates/competition_picker/_series_preview.html.twig' => [2, self::FORM],
         'templates/moderators/_button.html.twig' => [1, 'a drawing of "Reject" on the review pages, which looks like this until their buttons are decided'],

@@ -252,10 +252,10 @@ $home-subline: #1f2430;
     }
 }
 
-.home-database-popular {
+.home-database-text > .home-database-popular {
     margin: 1.375rem 0 .5rem;
     font-size: .875rem;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 .home-database-brands {
@@ -267,10 +267,7 @@ $home-subline: #1f2430;
     > li {
         display: flex;
         align-items: flex-start;
-
-        &:last-child {
-            margin-bottom: 0;
-        }
+        margin: 0;
     }
 
     .home-database-all {

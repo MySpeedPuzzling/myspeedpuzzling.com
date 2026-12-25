@@ -786,7 +786,8 @@ export default class extends Controller {
         this.renderTeams();
         this.renderPeople();
         this.renderName();
-        this.doneButtonTarget.hidden = this.selection.length === 0;
+        // "Done" folds the card up: not there where it never folds
+        this.doneButtonTarget.hidden = this.selection.length === 0 || this.neverCollapse;
     }
 
     /** The only writer of the hidden inputs. */
@@ -903,7 +904,7 @@ export default class extends Controller {
         if (this.lastMultiAdd !== null) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'btn btn-link btn-sm p-0 ms-2 align-baseline';
+            undo.className = 'link-button ms-2';
             undo.dataset.action = 'copuzzler-picker#undoMultiAdd';
             undo.textContent = this.textsValue.undo;
             parts.push(undo);
@@ -1031,7 +1032,7 @@ export default class extends Controller {
         if (this.hideNotice.undo) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'btn btn-link btn-sm p-0 ms-2 align-baseline';
+            undo.className = 'link-button ms-2';
             undo.dataset.action = 'copuzzler-picker#undoHide';
             undo.dataset.hideUndo = '';
             undo.textContent = this.textsValue.undo;
@@ -1211,7 +1212,7 @@ export default class extends Controller {
     toggleElement(action, text) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'btn btn-link btn-sm p-0 align-self-center';
+        button.className = 'link-button small copuzzler-more';
         button.dataset.action = `copuzzler-picker#${action}`;
         button.textContent = text;
 

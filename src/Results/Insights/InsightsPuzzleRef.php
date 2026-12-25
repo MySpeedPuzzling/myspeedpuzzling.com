@@ -17,11 +17,12 @@ readonly final class InsightsPuzzleRef
         public null|string $image,
         public null|string $brandName,
         public int $piecesCount,
+        public null|float $imageRatio = null,
     ) {
     }
 
     /**
-     * @param array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string, ...} $row
+     * @param array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string, ...} $row
      */
     public static function fromRow(array $row): null|self
     {
@@ -35,6 +36,7 @@ readonly final class InsightsPuzzleRef
             image: $row['puzzle_image'],
             brandName: $row['brand_name'],
             piecesCount: (int) $row['pieces_count'],
+            imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
         );
     }
 
@@ -52,6 +54,7 @@ readonly final class InsightsPuzzleRef
         return "{$puzzle}.id AS puzzle_id,
             {$puzzle}.name AS puzzle_name,
             {$puzzle}.image AS puzzle_image,
+            {$puzzle}.image_ratio,
             {$brand}.name AS brand_name,
             {$puzzle}.pieces_count,
             " . self::sqlSecret($puzzle) . ' AS puzzle_secret';

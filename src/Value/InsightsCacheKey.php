@@ -16,8 +16,9 @@ readonly final class InsightsCacheKey
      * 2: the residual takes your own repeat gain out, the improvement curve's "on an average puzzle" line (2026-12-12).
      * 3: the pairs frame carries "How you do together" (InsightsPairsFrame), GroupSynergy without the effect (2026-12-12).
      * 4: LineUpSynergy knows when they last puzzled together and whether the viewer archived them (2026-12-22).
+     * 5: InsightsPuzzleRef knows the shape of the puzzle's picture (2026-12-25).
      */
-    public const int FORMAT = 4;
+    public const int FORMAT = 5;
 
     public function __construct(
         public string $playerId,

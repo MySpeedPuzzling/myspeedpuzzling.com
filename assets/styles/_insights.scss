@@ -333,10 +333,11 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
+// Rows without a puzzle (people, piece counts) keep the edges and the lines of .puzzle-rows-compact
 .ins-list {
     display: grid;
     gap: 2px;
-    margin: 0;
+    margin: 0 -.375rem;
     padding: 0;
     list-style: none;
 }
@@ -345,7 +346,7 @@ $ins-primary-ink: $primary-ink;
     &__link {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
+        align-items: baseline;
         gap: .625rem;
         padding: .375rem;
         border-radius: 6px;
@@ -362,6 +363,10 @@ $ins-primary-ink: $primary-ink;
         padding: .375rem;
         font-size: .8125rem;
         color: $ins-muted;
+    }
+
+    @at-root p#{&}--empty {
+        padding-inline: 0;
     }
 
     &__main {

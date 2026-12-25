@@ -60,7 +60,7 @@ SQL;
             $parameters['piecesCount'] = $piecesCount;
         }
 
-        /** @var list<array{pace_pieces_count: int|string, valid_from: string, baseline_seconds: int|string, qualifying_count: int|string, step: null|float|string, time_id: string, seconds_to_solve: null|int|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
+        /** @var list<array{pace_pieces_count: int|string, valid_from: string, baseline_seconds: int|string, qualifying_count: int|string, step: null|float|string, time_id: string, seconds_to_solve: null|int|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, $parameters);
 
         return array_map(static fn (array $row): PaceHistoryRow => new PaceHistoryRow(

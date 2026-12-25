@@ -97,7 +97,7 @@ WHERE owner.id = :playerId
 ORDER BY s.puzzle_id
 SQL;
 
-        /** @var list<array{player_private: null|bool|int|string, player_opted_out: null|bool|int|string, solved_puzzle_id: null|string, first_attempt_seconds: null|int|string, first_attempt_at: null|string, best_seconds: null|int|string, latest_at: null|string, attempts: null|int|string, on_shelf: null|bool|int|string, qualifies: null|bool|int|string, solver_count: null|int|string, difficulty_weight: null|float|string, fa_seconds: null|int|string, fa_solved_at: null|string, fa_percentile: null|float|string, fa_weight: null|float|string, fa_points: null|float|string, fa_in_top: null|bool|int|string, bt_seconds: null|int|string, bt_solved_at: null|string, bt_percentile: null|float|string, bt_weight: null|float|string, bt_points: null|float|string, bt_in_top: null|bool|int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, brand_name: null|string, pieces_count: null|int|string, puzzle_secret: null|bool|int|string}> $rows */
+        /** @var list<array{player_private: null|bool|int|string, player_opted_out: null|bool|int|string, solved_puzzle_id: null|string, first_attempt_seconds: null|int|string, first_attempt_at: null|string, best_seconds: null|int|string, latest_at: null|string, attempts: null|int|string, on_shelf: null|bool|int|string, qualifies: null|bool|int|string, solver_count: null|int|string, difficulty_weight: null|float|string, fa_seconds: null|int|string, fa_solved_at: null|string, fa_percentile: null|float|string, fa_weight: null|float|string, fa_points: null|float|string, fa_in_top: null|bool|int|string, bt_seconds: null|int|string, bt_solved_at: null|string, bt_percentile: null|float|string, bt_weight: null|float|string, bt_points: null|float|string, bt_in_top: null|bool|int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: null|int|string, puzzle_secret: null|bool|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'piecesCount' => $piecesCount,
@@ -122,6 +122,7 @@ SQL;
                     'puzzle_id' => $row['puzzle_id'],
                     'puzzle_name' => $row['puzzle_name'],
                     'puzzle_image' => $row['puzzle_image'],
+                    'image_ratio' => $row['image_ratio'],
                     'brand_name' => $row['brand_name'],
                     'pieces_count' => $row['pieces_count'],
                     'puzzle_secret' => $row['puzzle_secret'],

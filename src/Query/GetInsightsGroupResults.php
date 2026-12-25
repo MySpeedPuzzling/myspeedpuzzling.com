@@ -86,7 +86,7 @@ WHERE pst.puzzling_type IN ('duo', 'team')
 ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
 SQL;
 
-        /** @var list<array{time_id: string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, solved_at: string, tracked_at: string, solved_ts: float|int|string, tracked_ts: float|int|string, team_id: string, team_name: null|string, size: int|string, members: string, difficulty_score: null|float|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
+        /** @var list<array{time_id: string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, solved_at: string, tracked_at: string, solved_ts: float|int|string, tracked_ts: float|int|string, team_id: string, team_name: null|string, size: int|string, members: string, difficulty_score: null|float|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),

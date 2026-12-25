@@ -201,8 +201,9 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   `GetPersonalEstimates` since 6c). The controller resolves them for the picks with `ResolvePersonalEstimates`
   (members only, null for a guest); the line is a button above the row's link, never inside it.
 - **Every list of puzzles is the shared compact row** (`insights/_result_row.html.twig` hands over to
-  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). `.ins-row` is left for
-  rows without a puzzle (people, piece counts, an empty list).
+  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first where a list shows them
+  (Close calls and Re-solve from 576 px only); the rating moves and the jumps of the improvement curve do not show them, both
+  cards are about one size already. `.ins-row` is left for rows without a puzzle (people, piece counts, an empty list).
 - `InsightsFrameRequest::context()` applies the page's rules: signed in (404 otherwise), the
   signed-in player's own id only (the URL carries no player), membership with trials counted
   (`PlayerProfile::$activeMembership`), `time_predictions_opted_out`, the time zone for the criteria, and the page's

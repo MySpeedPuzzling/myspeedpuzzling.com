@@ -24,7 +24,8 @@
                 {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling')}) }}
             </div>
 
-            {{ include('_solving_time_form.html.twig') }}
+            {# The way out goes where Back at the top goes. The apps have their own Back #}
+            {{ include('_solving_time_form.html.twig', {cancel: is_web() ? {href: return_url, attributes: {'data-turbo': 'false'}} : null}) }}
         </div>
 
         {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}

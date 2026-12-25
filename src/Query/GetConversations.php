@@ -13,6 +13,14 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetConversations
 {
+    /**
+     * The last message on one line, at most 240 characters: longer than the widest row of the list, which cuts it with
+     * its own "…". A text cut here ends with the same sign, so no message ever just stops.
+     */
+    private const string PREVIEW = <<<'SQL'
+regexp_replace(btrim(regexp_replace(cm.content, '\s+', ' ', 'g')), '^(.{239}).{2,}$', '\1…')
+SQL;
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
@@ -24,6 +32,7 @@ readonly final class GetConversations
      */
     public function forPlayer(string $playerId, null|ConversationStatus $status = null): array
     {
+        $preview = self::PREVIEW;
         $params = ['playerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')];
 
         if ($status !== null) {
@@ -51,7 +60,7 @@ SELECT
     CASE WHEN c.initiator_id = :playerId THEN rp.country ELSE ip.country END AS other_player_country,
     -- Last message preview
     (
-        SELECT LEFT(cm.content, 80)
+        SELECT {$preview}
         FROM chat_message cm
         WHERE cm.conversation_id = c.id
         ORDER BY cm.sent_at DESC
@@ -261,6 +270,7 @@ SQL;
      */
     public function ignoredForPlayer(string $playerId): array
     {
+        $preview = self::PREVIEW;
         $query = <<<SQL
 SELECT
     c.id AS conversation_id,
@@ -274,7 +284,7 @@ SELECT
     ip.avatar AS other_player_avatar,
     ip.country AS other_player_country,
     (
-        SELECT LEFT(cm.content, 80)
+        SELECT {$preview}
         FROM chat_message cm
         WHERE cm.conversation_id = c.id
         ORDER BY cm.sent_at DESC

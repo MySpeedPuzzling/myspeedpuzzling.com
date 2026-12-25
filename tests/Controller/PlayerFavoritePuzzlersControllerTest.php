@@ -34,7 +34,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         self::assertSelectorTextContains('#fp-followers-title', 'Who has you in favorites');
 
         // Ordered by name: "Admin User" before "John Doe"
-        self::assertSame(['Admin User', 'John Doe'], $crawler->filter('section[aria-labelledby="fp-favorites-title"] .fp-name')->each(
+        self::assertSame(['Admin User', 'John Doe'], $crawler->filter('section[aria-labelledby="fp-favorites-title"] .player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
 
@@ -86,7 +86,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $followers = $crawler->filter('section[aria-labelledby="fp-followers-title"]');
-        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES_NAME, '+ 1 private puzzler'], $followers->filter('.fp-name')->each(
+        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES_NAME, '+ 1 private puzzler'], $followers->filter('.player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
         self::assertSame('2', $followers->filter('.fp-count')->text());
@@ -112,7 +112,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-favorites/' . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertResponseIsSuccessful();
 
-        self::assertSame(['1 private puzzler'], $crawler->filter('section[aria-labelledby="fp-followers-title"] .fp-name')->each(
+        self::assertSame(['1 private puzzler'], $crawler->filter('section[aria-labelledby="fp-followers-title"] .player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
         self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
@@ -127,10 +127,16 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-favorites/' . PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertResponseIsSuccessful();
 
-        self::assertSame(['Jane Smith'], $crawler->filter('section[aria-labelledby="fp-followers-title"] .fp-name')->each(
+        self::assertSame(['Jane Smith'], $crawler->filter('section[aria-labelledby="fp-followers-title"] .player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+
+        // A star before the name once the owner follows her too
+        $star = 'section[aria-labelledby="fp-followers-title"] .player-line__name .visually-hidden';
+        self::assertCount(0, $crawler->filter($star));
+        $this->follow(PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_PRIVATE);
+        self::assertCount(1, $browser->request('GET', '/en/player-favorites/' . PlayerFixture::PLAYER_WITH_FAVORITES)->filter($star));
     }
 
     public function testABlockedPrivateFollowerIsNotEvenCounted(): void
@@ -143,7 +149,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-favorites/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
 
-        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES_NAME], $crawler->filter('section[aria-labelledby="fp-followers-title"] .fp-name')->each(
+        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES_NAME], $crawler->filter('section[aria-labelledby="fp-followers-title"] .player-line__name')->each(
             static fn ($node): string => trim($node->text()),
         ));
         self::assertStringNotContainsString('private puzzler', (string) $browser->getResponse()->getContent());
@@ -158,8 +164,8 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $this->ownPage($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $favorites = $crawler->filter('section[aria-labelledby="fp-favorites-title"]');
-        self::assertSame('Hidden Puzzler', trim($favorites->filter('.fp-name')->text()));
-        self::assertSame('#PLAYER2', trim($favorites->filter('.fp-code')->text()));
+        self::assertSame('Hidden Puzzler', trim($favorites->filter('.player-line__name')->text()));
+        self::assertSame('#PLAYER2', trim($favorites->filter('.player-line__code')->text()));
         // Still a way to their profile - that is where they are removed from favorites
         self::assertCount(1, $favorites->filter('a[href="/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '"]'));
         self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());

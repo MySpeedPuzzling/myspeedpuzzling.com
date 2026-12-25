@@ -541,6 +541,11 @@
         }
     }
 
+    // The avatar starts where the row's select under it does
+    .player-line {
+        padding-inline: 0;
+    }
+
     // A long name on a favourite chip is cut, never pushes the row wider than the screen
     .collection-sharing-name {
         max-width: 14rem;

@@ -3,21 +3,15 @@ import TomSelect from 'tom-select';
 
 export default class extends Controller {
     connect() {
+        // The empty option ("any") stays in the field. Tom Select puts back the options it was built from when the page
+        // is left, and the apps show that copy on Back: without an empty option the browser takes the first brand there,
+        // and Live sends it as the player's choice
         const emptyOption = this.element.querySelector('option[value=""]');
-        const placeholder = emptyOption ? emptyOption.textContent.trim() : '';
-        // Capture before removing the empty option: without an explicit
-        // selection the browser would fall back to the first remaining option.
-        const hadEmptyValue = !this.element.value;
-        if (emptyOption) emptyOption.remove();
 
         this.tomSelect = new TomSelect(this.element, {
-            placeholder: placeholder,
+            placeholder: emptyOption ? emptyOption.textContent.trim() : '',
             plugins: { clear_button: { title: '' } },
         });
-
-        if (hadEmptyValue) {
-            this.tomSelect.clear(true);
-        }
 
         this.tomSelect.on('change', () => {
             this.tomSelect.blur();

@@ -19,28 +19,9 @@ $soft-teal: #5bc0de;
     color: $white !important;
 }
 
-// Lent puzzle styling in collections - emphasize "not home" state
-.puzzle-lent {
-    // Grayscale the puzzle image
-    img {
-        filter: grayscale(80%);
-        opacity: 0.7;
-    }
-
-    // Mute text content
-    // (never the picture's link: the discs on it stay clear)
-    a:not(.dropdown-item):not(.btn):not(.puzzle-row-picture),
-    small,
-    .text-muted,
-    .puzzle-row-meta,
-    .puzzle-row-facts {
-        opacity: 0.6;
-    }
-
-    // Keep dropdown button and menu fully visible
-    .dropdown {
-        opacity: 1;
-    }
+// A lent puzzle in a collection: its picture fades (with its box, _puzzle-row.scss), never a word
+.puzzle-lent .puzzle-row-cover img {
+    filter: grayscale(80%);
 }
 
 // Chat bubble tails

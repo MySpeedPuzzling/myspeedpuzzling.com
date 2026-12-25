@@ -8,6 +8,8 @@
 {% set said = row.said %}
 {% set title = row.puzzleName ?? said.text('name') %}
 {% set pieces = row.puzzleId is not null ? row.piecesCount : said.pieces %}
+{% set count = null %}
+{% if pieces is not null %}{% set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset %}{% endif %}
 {% set time %}<span class="import-add-row-time">{{ said.time }}</span>{% endset %}
 {%- set facts = [] -%}
 {%- if said.time is not null %}{% set facts = facts|merge([time]) %}{% endif -%}
@@ -41,7 +43,7 @@
         brand: row.brandName,
         picture_56: true,
         meta: [
-            pieces is not null ? 'data_import.columns.row.pieces'|trans({'%number%': pieces|plain_number}),
+            count,
             row.puzzleId is not null ? row.brandName : said.text('brand'),
         ],
         facts: facts,

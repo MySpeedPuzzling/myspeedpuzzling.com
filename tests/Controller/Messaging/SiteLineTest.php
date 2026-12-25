@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\SystemMessageType;
@@ -80,7 +81,7 @@ final class SiteLineTest extends WebTestCase
         $browser = self::createClient();
         $buyer = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_WITH_FAVORITES);
         self::getContainer()->get(Connection::class)->executeStatement(
-            "UPDATE puzzle SET hide_image_until = NOW() + INTERVAL '3 days' WHERE id = :id",
+            "UPDATE puzzle SET hide_image_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id",
             ['id' => PuzzleFixture::PUZZLE_500_01],
         );
         $this->reserveFor($buyer);
@@ -97,7 +98,7 @@ final class SiteLineTest extends WebTestCase
         // Who bought it adds it while only the picture is a secret; with the whole puzzle hidden that would answer 404
         foreach (['hide_image_until' => ['Add to Collection', 'Rate transaction'], 'hide_until' => ['Rate transaction']] as $secret => $buttons) {
             self::getContainer()->get(Connection::class)->executeStatement(
-                "UPDATE puzzle SET {$secret} = NOW() + INTERVAL '3 days' WHERE id = :id",
+                "UPDATE puzzle SET {$secret} = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id",
                 ['id' => PuzzleFixture::PUZZLE_500_01],
             );
             $sold = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE_COMPLETED);

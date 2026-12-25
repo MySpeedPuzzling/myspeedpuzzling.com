@@ -466,10 +466,9 @@
 // ---- footer card ----------------------------------------------------------------------------------------------------
 
 .ev-foot {
+    @include grey-tile;
     margin-top: 1.75rem;
     padding: 1rem;
-    border-radius: 12px;
-    background: $ev-sunken;
     font-size: .875rem;
 }
 

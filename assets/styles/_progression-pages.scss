@@ -81,10 +81,9 @@ $progression-muted: $text-soft;
 }
 
 .progression-hub-which {
+    @include grey-tile;
     margin-top: 1.5rem;
     padding: .875rem 1rem;
-    border-radius: .75rem;
-    background: $gray-100;
     font-size: .875rem;
     color: $gray-700;
 }

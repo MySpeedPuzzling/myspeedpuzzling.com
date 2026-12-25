@@ -126,10 +126,9 @@
 }
 
 .players-directory-note {
+    @include grey-tile;
     margin: 0;
     padding: 1rem;
-    border-radius: .75rem;
-    background: $gray-100;
     color: $gray-700;
     font-size: .875rem;
     text-align: center;

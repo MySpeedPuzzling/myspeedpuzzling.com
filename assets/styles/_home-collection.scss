@@ -562,24 +562,21 @@
 // target is at least 44 px.
 // ---------------------------------------------------------------------------------------------------------------------
 
-// The sold dialog: what the sale does at home
+// The sold dialog: what the sale does at home. A switch or a field stands free as in every form, a message on the grey tile
 .sold-at-home {
     display: flex;
     gap: 0.75rem;
     align-items: flex-start;
-    padding: 0.75rem;
-    border: 1px solid var(--#{$prefix}border-color-translucent);
-    border-radius: 0.5rem;
+
+    &:has(> .bi) {
+        @include grey-tile;
+        padding: 0.75rem;
+    }
 
     > .bi {
         font-size: 1.25rem;
         line-height: 1.25;
         color: $gray-600;
-    }
-
-    // A switch has its own space above and below, the whole line is one tap
-    &:has(> .field-choice) {
-        padding-block: 0.125rem;
     }
 
     > .field-choice {

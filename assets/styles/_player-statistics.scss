@@ -619,12 +619,11 @@ $pstats-soft: $primary-tint;
 }
 
 .pstats-record {
+    @include grey-tile;
     display: flex;
     flex-direction: column;
     min-width: 0;
     padding: .625rem .75rem;
-    border-radius: .375rem;
-    background: $pstats-track;
 }
 
 .pstats-record__label {

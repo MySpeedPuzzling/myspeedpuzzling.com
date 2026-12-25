@@ -65,8 +65,9 @@ registrations by round), the weeks of a league. A round without a free place say
 It finds the filled part by its own attribute, given in `fill`, and sets `style.width` (the stopwatch's goal, the closest next
 steps that fill when they are seen).
 
-The level bar on the page after a result (`.recap-bar`, `_xp-recap.scss`) has the same look but its own element: it runs from
-where the level was to where it is, and marks what this result added.
+The level bar on the page after a result is this bar too (`class: 'recap-bar'`): it runs from where the level was to where it
+is, and marks what this result added. Both places stand as `--from` and `--to` (0 to 1) on the row around it (`_xp-recap.scss`,
+`_result-page.scss`).
 
 ## Not this part
 

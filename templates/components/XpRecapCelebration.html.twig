@@ -30,9 +30,9 @@
         {% if mode == 'pending' %}
             <div class="recap-row recap-row-pending" aria-busy="true">
                 {{ include('added_time_recap/_level_icon.html.twig') }}
-                <span class="recap-row-body">
+                <span class="recap-row-body" style="--from: 0; --to: {{ profile.progressToNext ?? 1 }};">
                     <span class="recap-row-title"><span>{{ 'recap_progress.level.title'|trans({'%level%': profile.level}) }}</span></span>
-                    <span class="recap-bar" aria-hidden="true"><span class="recap-bar-fill" style="--from: 0; --to: {{ profile.progressToNext ?? 1 }};"></span></span>
+                    {{ include('_progress.html.twig', {percent: (profile.progressToNext ?? 1) * 100, you: true, class: 'recap-bar'}, with_context = false) }}
                     <span class="recap-row-sub">{{ 'xp.receipt.counting'|trans }}</span>
                 </span>
             </div>

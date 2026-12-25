@@ -139,29 +139,9 @@
   white-space: nowrap;
 }
 
-// The one progress bar's look (_progress.scss), about you: this one runs from where the level was to where it is
-.recap-bar {
-  display: block;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: $progress-track;
-}
-
-.recap-bar-fill {
-  --from: 0;
-  --to: 0;
-
-  display: block;
-  width: calc(var(--to) * 100%);
-  min-width: 2px;
-  height: 100%;
-  border-radius: 99px;
-  background: $primary;
-}
-
+// The shared progress bar (_progress.scss) runs from where the level was to where it is: --from and --to stand on the row
 .recap-level.is-celebrating {
-  .recap-bar-fill {
+  .recap-bar .progress-line__fill {
     animation: recap-bar-fill .9s ease-out .15s both;
   }
 
@@ -414,7 +394,7 @@
 
 
 @media (prefers-reduced-motion: reduce) {
-  .recap-level.is-celebrating .recap-bar-fill,
+  .recap-level.is-celebrating .recap-bar .progress-line__fill,
   .recap-level.is-leveled .recap-levelup-pill,
   .recap-level.is-leveled .recap-icon-level,
   .recap-sheet-body {

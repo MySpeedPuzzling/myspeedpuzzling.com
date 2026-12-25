@@ -222,7 +222,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   Skipped: rating / XP boards (rows are players). Guards `ListSocialQueryBudgetTest`, `PuzzleDetailQueryBudgetTest`,
   `ProfileSocialTest`, `HomeFeedGroupSocialTest`, `PuzzleTimesSocialTest`, the canaries.
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
-  modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
+  modal sheet / the apps' native sheet, desktop web a popover of 8 + "Show all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
 - **Applauded by** (2026-12-12, doc "Applauded by"): the result detail's line beside or under the applause of the opened attempt, "Applauded by
   you, Anna and 2 others" = the list's first rows (≤ 2 named, "you" takes a slot; `ApplaudedBy`, two LATERALs in

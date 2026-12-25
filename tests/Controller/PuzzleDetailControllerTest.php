@@ -1171,7 +1171,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         );
 
         $allLink = $related->filter('p a');
-        self::assertSame('View all Trefl puzzles', $allLink->text());
+        self::assertSame('Show all Trefl puzzles', $allLink->text());
         self::assertSame('/en/puzzle/brand/trefl', $allLink->attr('href'));
     }
 

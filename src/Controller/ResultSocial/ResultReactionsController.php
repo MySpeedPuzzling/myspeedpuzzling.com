@@ -19,14 +19,14 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * "You" first, then the people the viewer follows, then newest; players the viewer blocks left out, private players
  * only as the closing line "and 3 private puzzlers" - no name, code, avatar, link or id. One route, four bodies: the
  * inline Turbo Frame under the result detail's attempt, the site modal (`modal-frame`, a sheet on phones), the desktop
- * popover (`?popover=1` + `Turbo-Frame: rx-popover`, 8 rows + "See all") and a page - the apps' native sheet
+ * popover (`?popover=1` + `Turbo-Frame: rx-popover`, 8 rows + "Show all") and a page - the apps' native sheet
  * (NativePathConfiguration::REACTIONS_SHEET_ROUTES). One statement: the rows with the header's count.
  */
 final class ResultReactionsController extends AbstractController
 {
     public const string FRAME_PREFIX = 'rx-who-';
 
-    // The desktop popover's rows before "See all" (reactions_who_controller.js)
+    // The desktop popover's rows before "Show all" (reactions_who_controller.js)
     public const int POPOVER_ROWS = 8;
 
     public function __construct(

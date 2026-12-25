@@ -1445,7 +1445,6 @@ competition_referees:
     "small":
       "title": "Eine kleine Community."
       "active": "{0}Jedes hier eingetragene Puzzle bringt dieses Land auf die Karte.|{1}1 Puzzler hat in den letzten 30 Tagen ein Puzzle gelöst.|]1,Inf[%count% Puzzler haben in den letzten 30 Tagen ein Puzzle gelöst."
-    "full_list": "Ganze Liste ansehen"
     "followed":
       "title": "Am meisten gefolgt"
       "hint": "★ = in Favoriten"
@@ -1633,7 +1632,6 @@ competition_referees:
     "kind_label": "Gezählte Ergebnisse"
     "all": "Alle"
     "solo": "Solo"
-    "full_list": "Alle ansehen"
     "chip":
       "personal_best": "Neue Bestzeit bei %pieces% Teilen"
       "puzzles_milestone": "%puzzles% Puzzles erreicht"
@@ -2231,7 +2229,7 @@ badges:
         new_label: "kürzlich hinzugefügt"
         title: "{1}1 neuer Erfolg|[0,Inf[%count% neue Erfolge"
         held: "{0}Du hast noch keinen davon - sieh dir an, was jeder verlangt.|{1}Einen davon hast du schon, aus deinen bisherigen Ergebnissen.|[0,Inf[%count% davon hast du schon, aus deinen bisherigen Ergebnissen."
-        see_all: "Alle Erfolge ansehen"
+        see_all: "Alle Erfolge anzeigen"
         members_only: "Mitglieder sammeln Erfolge und sehen, welche sie schon haben."
     reveals:
         meta_title: "Deck deine Erfolge auf"
@@ -4540,7 +4538,6 @@ badges:
   "thank_you": "Danke für deine Bewertung!"
   "title": "Bewertungen"
   "title_for_player": "Bewertungen für %name%"
-  "view_all": "Alle anzeigen"
 "marketplace":
   "on_your_wishlist": "Auf deiner Wunschliste"
   "no_wishlist_results": "Gerade bietet niemand Puzzles von deiner Wunschliste an"
@@ -14426,7 +14423,7 @@ partner_finder:
             no_results: "Keine kommende Veranstaltung mit Paar- oder Teamrunden passt."
             help: "{1}Eine kommende Präsenzveranstaltung mit Paar- oder Teamrunden. Gib den Namen einer Serie ein, um ihre Termine zu finden.|[0,Inf[%count% kommende Präsenzveranstaltungen mit Paar- oder Teamrunden. Gib den Namen einer Serie ein, um ihre Termine zu finden."
             empty: "Gerade hat keine kommende Veranstaltung eine Partnersuche - sie öffnet sich für jede Präsenzveranstaltung mit Paar- oder Teamrunden."
-            all_events: "Alle Veranstaltungen ansehen"
+            all_events: "Alle Veranstaltungen anzeigen"
         # in the picker's options, next to the date and the place
         looking: "{1}1 sucht|[0,Inf[%count% suchen"
         popular:
@@ -22670,7 +22667,7 @@ reactions:
     who_count: "1 Puzzler|%count% Puzzler"
     who_you: "Du"
     who_followed: "Du folgst"
-    who_see_all: "Alle %count% ansehen"
+    who_see_all: "Alle %count% anzeigen"
     who_more: "Mehr anzeigen"
     who_empty: "Hier gibt es niemanden zu zeigen."
     private_more: "und 1 privater Puzzler|und %count% private Puzzler"
@@ -24456,7 +24453,6 @@ event_collection:
     title: "Puzzles, die mitgebracht werden"
     title_online: "Puzzles"
     native_title: "Puzzles"
-    see_all: "Alle ansehen"
     open: "Liste öffnen"
     pick: "Wähl eins für uns aus"
     picking_from: "Auswahl aus den Puzzles bei"

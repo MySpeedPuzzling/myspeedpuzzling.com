@@ -69,7 +69,7 @@
                    href="{{ scopeFixed and country is not null
                         ? path('players_per_country', {countryCode: country.name}|merge(see_all_parameters)) ~ '#players-directory'
                         : path('players_directory', (country is null ? {} : {scope: country.name})|merge(see_all_parameters)) }}"
-                >{{ 'players.most_active.full_list'|trans }}<span class="visually-hidden"> - {{ window }}</span> <span aria-hidden="true">→</span></a>
+                >{{ 'page_head.show_all'|trans }}<span class="visually-hidden"> - {{ window }}</span> <span aria-hidden="true">→</span></a>
             {% endif %}
         </div>
     {% endfor %}

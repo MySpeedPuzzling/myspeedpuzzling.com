@@ -56,7 +56,7 @@
 
                     {% if list.people|length > visible_rows %}
                         {{ include('_show_rest.html.twig', {count: list.people|length - visible_rows, button: {'data-action': 'players-spotlight-more#reveal'}}, with_context = false) }}
-                        <a class="community-see-all" href="{{ path('players_directory', {scope: scope.queryValue, sort: list.key}) }}">{{ 'players.spotlight.full_list'|trans }} <span aria-hidden="true">→</span></a>
+                        <a class="community-see-all" href="{{ path('players_directory', {scope: scope.queryValue, sort: list.key}) }}">{{ 'page_head.show_all'|trans }} <span aria-hidden="true">→</span></a>
                     {% endif %}
                 {% endif %}
 

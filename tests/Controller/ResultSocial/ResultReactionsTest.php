@@ -240,7 +240,7 @@ final class ResultReactionsTest extends WebTestCase
         self::assertStringContainsString('3 puzzlers', $popover);
         self::assertStringNotContainsString('<html', $popover);
 
-        // The window (a phone's browser, "See all"): as high as its list, only the list scrolls
+        // The window (a phone's browser, "Show all"): as high as its list, only the list scrolls
         $window = $this->browser->request('GET', '/en/result/' . self::TIME . '/applause', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertCount(1, $window->filter('turbo-frame#modal-frame > [data-modal-scrollable]:not([data-modal-sheet]) .modal-body .rx-who'));
     }

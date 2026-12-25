@@ -1893,7 +1893,7 @@ puzzle_detail:
         pieces: "%pieces% pieces"
     related:
         title: "More %brand% puzzles"
-        view_all: "View all %brand% puzzles"
+        view_all: "Show all %brand% puzzles"
         title_pieces: "More %brand% %pieces%-piece puzzles"
 
 puzzlers:
@@ -1950,7 +1950,6 @@ players:
         small:
             title: "A small community."
             active: "{0}Every puzzle logged here puts this country on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
-        full_list: "See the full list"
         followed:
             title: "Most followed"
             hint: "★ = in favorites"
@@ -2145,7 +2144,6 @@ players:
       kind_label: "Results counted"
       all: "All"
       solo: "Solo"
-      full_list: "See all"
       chip:
         personal_best: "New best on %pieces% pieces"
         puzzles_milestone: "Reached %puzzles% puzzles"
@@ -2790,7 +2788,7 @@ badges:
         new_label: "added recently"
         title: "{1}1 new achievement|[0,Inf[%count% new achievements"
         held: "{0}You hold none of them yet - see what each one takes.|{1}You already hold 1 of them, from your past results.|[0,Inf[You already hold %count% of them, from your past results."
-        see_all: "See all achievements"
+        see_all: "Show all achievements"
         members_only: "Members collect achievements and find out which ones they already hold."
     reveals:
         meta_title: "Reveal your achievements"
@@ -5176,7 +5174,6 @@ rating:
     role:
         seller: "Seller"
         buyer: "Buyer"
-    view_all: "View all"
 
 marketplace:
     on_your_wishlist: "On your wishlist"
@@ -14669,7 +14666,7 @@ partner_finder:
             no_results: "No coming event with pair or team rounds matches."
             help: "{1}One coming in-person event with pair or team rounds. Type a series name to find its dates.|[0,Inf[%count% coming in-person events with pair or team rounds. Type a series name to find its dates."
             empty: "No coming event has a partner finder right now - one opens for every in-person event with pair or team rounds."
-            all_events: "See all events"
+            all_events: "Show all events"
         # in the picker's options, next to the date and the place
         looking: "{1}1 looking|[0,Inf[%count% looking"
         popular:
@@ -22925,7 +22922,7 @@ reactions:
     who_count: "1 puzzler|%count% puzzlers"
     who_you: "You"
     who_followed: "You follow them"
-    who_see_all: "See all %count%"
+    who_see_all: "Show all %count%"
     who_more: "Show more"
     who_empty: "Nobody to show here."
     private_more: "and 1 private puzzler|and %count% private puzzlers"
@@ -24716,7 +24713,6 @@ event_collection:
     title: "Puzzles people bring"
     title_online: "Puzzles"
     native_title: "Puzzles"
-    see_all: "See all"
     open: "Open the list"
     pick: "Pick one for us"
     picking_from: "Picking from the puzzles at"

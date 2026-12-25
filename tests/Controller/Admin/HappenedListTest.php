@@ -25,7 +25,7 @@ final class HappenedListTest extends KernelTestCase
     ];
 
     private const array ROWS = [
-        ['at' => '25.12.2026', 'who' => 'Emma', 'file' => '<b>my.csv', 'added' => 0, 'reason' => null, 'open' => 'Open it'],
+        ['at' => '25.12.2026', 'who' => 'Emma', 'file' => ['<b>my.csv', 'sheet 2', ''], 'added' => 0, 'reason' => null, 'open' => 'Open it'],
     ];
 
     #[DataProvider('provideWidths')]
@@ -38,12 +38,16 @@ final class HappenedListTest extends KernelTestCase
         self::assertSame('Emma', $row->filter('.happened-what')->text());
         self::assertSame('25.12.2026', $row->filter('.happened-when')->text());
         // 0 is a value, no reason is none
-        self::assertSame(['File <b>my.csv · Added 0'], $row->filter('div.happened-more')->each(static fn (Crawler $line): string => $line->text()));
+        // The line draws the dots between its facts itself: none is left at the start or the end of a line
+        self::assertSame([['File <b>my.csv', 'sheet 2', 'Added 0']], $row->filter('div.happened-more.facts-line--auto')->each(
+            static fn (Crawler $line): array => $line->children()->each(static fn (Crawler $fact): string => $fact->text()),
+        ));
+        self::assertStringNotContainsString('·', $list->text());
         self::assertStringEndsWith('Open it', $row->text());
 
         $table = $list->filter('.d-none.d-' . $from . '-block > table.small-table');
         self::assertSame(['Started', 'Player', 'File', 'Added', 'Reason', ''], $table->filter('th')->each(static fn (Crawler $cell): string => $cell->text()));
-        self::assertSame(['25.12.2026', 'Emma', '<b>my.csv', '0', '-', 'Open it'], $table->filter('td')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertSame(['25.12.2026', 'Emma', '<b>my.csv sheet 2', '0', '-', 'Open it'], $table->filter('td')->each(static fn (Crawler $cell): string => $cell->text()));
     }
 
     /** @return iterable<string, array{string}> */

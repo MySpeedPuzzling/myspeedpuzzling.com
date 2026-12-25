@@ -90,9 +90,9 @@
                     <li class="d-flex align-items-center gap-2" data-testid="artist-maintainer-row">
                         <div class="flex-grow-1 min-w-0">
                             <div class="happened-head"><span class="happened-what"><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></span></div>
-                            <div class="happened-more">
+                            <div class="happened-more facts-line facts-line--auto">
                                 <a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a>
-                                · Since {{ row.since|date('Y-m-d') }}
+                                <span>Since {{ row.since|date('Y-m-d') }}</span>
                             </div>
                         </div>
                         <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
@@ -121,9 +121,9 @@
                             </span>
                             <span class="happened-when">{{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }}</span>
                         </div>
-                        <div class="happened-more">
+                        <div class="happened-more facts-line facts-line--auto">
                             <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
-                            · by {{ claim.decidedByName ?? '-' }}
+                            <span>by {{ claim.decidedByName ?? '-' }}</span>
                         </div>
                         {% if claim.decisionNote is not null %}<div class="happened-more">“{{ claim.decisionNote }}”</div>{% endif %}
                     </li>

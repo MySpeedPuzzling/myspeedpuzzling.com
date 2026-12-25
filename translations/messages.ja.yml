@@ -5790,7 +5790,7 @@ qr_code:
   "join":
     "title": "%competitionName%に参加"
     "picker_description": "参加者リストから名前を選択して、MySpeedPuzzlingプロフィールを接続してください。"
-    "select_name": "— 名前を選択 —"
+    "select_name": "名前を選択"
     "connect_confirm": "接続して参加"
     "not_on_list": "リストに名前が見つかりませんか？"
     "join_as": "%name%として参加"
@@ -8248,7 +8248,6 @@ difficulty_ranking:
     methodology_link: "難易度の測り方"
     breadcrumb_pieces: "%pieces%ピースパズル"
     solo_solves: "ソロ記録%count%件"
-    difficulty_locked: "難易度 – メンバー限定"
     members_scope: "評価済み%total%個のうち上位%count%個（各パズルの難易度つき）"
     members_scope_all: "評価済みの全%total%個（各パズルの難易度つき）"
     all_pieces: "%pieces%ピースパズルをすべて見る"
@@ -19208,7 +19207,8 @@ artists:
         empty: "まだアーティストはいません。パズルにアーティスト名が登録されると、ここに表示されます。"
         letters: "頭文字で探す"
         all_link: "すべてのアーティスト A–Z"
-        for_artists_link: "パズルのアーティストの方へ - アーティストページについて"
+        for_artists_question: "パズルのアーティストの方へ"
+        for_artists_link: "アーティストページについて"
     detail:
         on_msp: "MySpeedPuzzling では："
         edit_page: "ページを編集"
@@ -19229,7 +19229,8 @@ artists:
         all_puzzles: "%name% の絵のパズル"
         pieces_label: "ピース数で絞り込む"
         no_puzzles: "このアーティストが登録されたパズルはまだありません"
-        about_pages: "あなたのページですか？アーティストページについて"
+        about_question: "あなたのページですか？"
+        about_pages: "アーティストページについて"
     for_artists:
         meta:
             title: "パズルのアーティストの方へ – MySpeedPuzzling のあなたのページ"

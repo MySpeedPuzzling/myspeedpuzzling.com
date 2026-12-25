@@ -38,7 +38,7 @@ final class JoinCompetitionControllerTest extends WebTestCase
 
         // Connected ('John Regular'), private ('Secret Player'), self-joined ('Michael Johnson')
         // and soft-deleted ('Deleted Person') participants are not up for grabs
-        self::assertSame(['— Select your name —', 'Jane Unconnected'], $offeredNames);
+        self::assertSame(['Select your name', 'Jane Unconnected'], $offeredNames);
     }
 
     public function testPlayerWhoseNameIsOnTheListIsConnectedWithoutPicking(): void

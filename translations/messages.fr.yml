@@ -5871,7 +5871,7 @@ competition:
   "join":
     "title": "Rejoindre %competitionName%"
     "picker_description": "Sélectionnez votre nom dans la liste des participants pour connecter votre profil MySpeedPuzzling."
-    "select_name": "— Sélectionnez votre nom —"
+    "select_name": "Votre nom"
     "connect_confirm": "Connecter et rejoindre"
     "not_on_list": "Vous ne trouvez pas votre nom dans la liste ?"
     "join_as": "Rejoindre en tant que %name%"
@@ -8330,7 +8330,6 @@ difficulty_ranking:
     methodology_link: "Comment nous mesurons la difficulté"
     breadcrumb_pieces: "Puzzles %pieces% pièces"
     solo_solves: "%count% assemblage en solo|%count% assemblages en solo"
-    difficulty_locked: "Difficulté – réservée aux membres"
     members_scope: "Top %count% sur %total% puzzles évalués, chacun avec sa difficulté."
     members_scope_all: "Les %total% puzzles évalués, chacun avec sa difficulté."
     all_pieces: "Tous les puzzles de %pieces% pièces"
@@ -19212,7 +19211,8 @@ artists:
         empty: "Aucun artiste pour l'instant – un artiste apparaît ici dès qu'un puzzle le mentionne."
         letters: "Artistes par initiale"
         all_link: "Tous les artistes de puzzles A–Z"
-        for_artists_link: "Vous êtes artiste de puzzles ? À propos des pages d'artiste"
+        for_artists_question: "Vous êtes artiste de puzzles ?"
+        for_artists_link: "À propos des pages d'artiste"
     detail:
         on_msp: "Sur MySpeedPuzzling :"
         edit_page: "Modifier la page"
@@ -19233,7 +19233,8 @@ artists:
         all_puzzles: "Puzzles avec des images de %name%"
         pieces_label: "Filtrer par nombre de pièces"
         no_puzzles: "Aucun puzzle de notre base ne mentionne encore cet artiste"
-        about_pages: "C'est votre page ? À propos des pages d'artiste"
+        about_question: "C'est votre page ?"
+        about_pages: "À propos des pages d'artiste"
     for_artists:
         meta:
             title: "Pour les artistes de puzzles – votre page sur MySpeedPuzzling"

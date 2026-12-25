@@ -471,6 +471,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * "Most solved: {puzzle} (12 puzzlers)" of "Your week": a translation printed raw around the puzzle's link
+     */
+    public function testTheMostSolvedPuzzleOfYourWeek(): void
+    {
+        $browser = self::createClient();
+        $puzzleId = self::seedPopularPuzzle('Puzzle ' . self::PAYLOAD);
+        self::seedPopularResults($puzzleId, self::seedPopularPlayers(30), trackedAgo: '-0 seconds', finishedAgo: '-0 seconds');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/my/activity');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the most solved puzzle');
+
+        // Only the name is the link
+        $sentence = $crawler->filter('#community p');
+        self::assertSame('Most solved: Puzzle ' . self::PAYLOAD . ' (30 puzzlers)', $sentence->text());
+        self::assertSame('Puzzle ' . self::PAYLOAD, $sentence->filter('a[href="/en/puzzle/' . $puzzleId . '"]')->text());
+    }
+
+    /**
      * "Bringing to {event} · {days}" on the marketplace's cards: a translation printed raw around the event's name
      */
     public function testEventOnTheMarketplaceCards(): void

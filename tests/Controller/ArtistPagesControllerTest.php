@@ -39,6 +39,7 @@ final class ArtistPagesControllerTest extends WebTestCase
         );
         // Ondřej Paletka has no puzzle
         self::assertStringNotContainsString(ArtistFixture::ARTIST_ONDREJ_NAME, (string) $browser->getResponse()->getContent());
+        self::assertSame(['About artist pages'], $crawler->filter('main a[href="/en/for-artists"]')->each(static fn ($link): string => $link->text()), 'not the whole sentence');
         $this->assertJsonLdIsValid($crawler);
     }
 
@@ -99,6 +100,7 @@ final class ArtistPagesControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_4000));
         // No photo yet: the initial
         self::assertSame('C', $crawler->filter('[data-artist-initial]')->text());
+        self::assertSame(['About artist pages'], $crawler->filter('main a[href="/en/for-artists"]')->each(static fn ($link): string => $link->text()), 'not the whole sentence');
         $this->assertJsonLdIsValid($crawler);
     }
 

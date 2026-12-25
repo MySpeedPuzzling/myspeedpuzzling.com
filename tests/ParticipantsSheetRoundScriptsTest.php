@@ -28,7 +28,7 @@ final class ParticipantsSheetRoundScriptsTest extends TestCase
      */
     public static function suites(): iterable
     {
-        foreach (['results', 'paste', 'common', 'views', 'puzzles', 'divisions', 'copy_people'] as $suite) {
+        foreach (['results', 'paste', 'common', 'views', 'puzzles', 'divisions', 'copy_people', 'lists'] as $suite) {
             yield $suite => [$suite];
         }
     }

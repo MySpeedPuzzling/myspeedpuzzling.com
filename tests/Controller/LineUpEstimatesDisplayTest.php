@@ -871,9 +871,9 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringNotContainsString('&amp;', $solving->filter('button')->text());
         self::assertSame('Night & Co', trim($solving->filter('.action-list [aria-current] .lu-row__name')->text()));
         self::assertCount(1, $solving->filter('.action-list [aria-current] .lu-avatar'));
-        self::assertSame(
+        self::assertCount(
             $solving->filter('.action-list a')->count(),
-            $solving->filter('.action-list a[href*="solving="][href*="seed=6c6c6c6c"]')->count(),
+            $solving->filter('.action-list a[href*="solving="][href*="seed=6c6c6c6c"]'),
         );
 
         $page = $browser->request('GET', $picker . '&solving=solo');

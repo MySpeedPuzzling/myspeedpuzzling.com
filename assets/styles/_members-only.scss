@@ -151,8 +151,7 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

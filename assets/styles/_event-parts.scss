@@ -108,8 +108,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     &:focus-visible::after {
-        outline: 3px solid $ev-sky-ink;
-        outline-offset: -3px;
+        @include focus-ring($inside: true);
         border-radius: 8px;
     }
 }
@@ -174,17 +173,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 
 .ev-page,
 .ev-detail {
-    // As weak as a class, so a row's stretched link draws its one ring around the row
-    :where(a, button):focus-visible {
-        outline: 3px solid $ev-sky-ink;
-        outline-offset: 2px;
-
-        // A button stays round
-        &:where(:not(.btn)) {
-            border-radius: 6px;
-        }
-    }
-
     // Inline flags only - a flag that is a player's avatar stays round (.lb-avatar-img), e.g. the faces on the cards
     .fi:not(.lb-avatar-flag) {
         border-radius: 2px;
@@ -693,8 +681,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     &:focus-visible {
-        outline: 2px solid $ev-coral-ink;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

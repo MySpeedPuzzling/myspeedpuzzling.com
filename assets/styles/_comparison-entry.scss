@@ -94,8 +94,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     }
 
     &:focus-visible {
-        outline: 2px solid $comparison-launcher-count-bg;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     @include media-breakpoint-up(sm) {
@@ -131,8 +130,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     }
 
     &:focus-visible {
-        outline: 2px solid $comparison-launcher-count-bg;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

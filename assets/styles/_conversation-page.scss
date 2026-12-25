@@ -119,8 +119,7 @@ body.conversation-page {
     font-size: 1.125rem;
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
         box-shadow: $shadow-disc;
     }
 

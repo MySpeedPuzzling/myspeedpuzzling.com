@@ -111,6 +111,7 @@
 // ---- Steps (templates/_steps.html.twig) ----
 $step-hit: 44px;
 $step-mark: 34px;
+$step-ring: 2px solid $focus-ring-color !default;
 $step-inset: ($step-hit - $step-mark) * .5;
 
 // The first circle stands where the text under it starts
@@ -165,7 +166,7 @@ $step-inset: ($step-hit - $step-mark) * .5;
         outline: 0;
 
         .step-row__mark {
-            outline: 3px solid rgba($primary, .5);
+            outline: $step-ring;
             outline-offset: 2px;
         }
     }

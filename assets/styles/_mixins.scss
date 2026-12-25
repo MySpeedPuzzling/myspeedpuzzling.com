@@ -169,3 +169,19 @@ $list-edge-gap: .5rem;
 @mixin picture-light-shadow {
   box-shadow: 0 2px 10px rgba($gray-900, .2);
 }
+
+// Where the keyboard is (DESIGN.md "The Focus Rule"): one ring for everything that is pressed, only in :focus-visible. Inside
+// where it would be cut off or lie over a neighbour. A real outline, so it stays in the high contrast colours of Windows
+
+$focus-ring-color: var(--focus-ring, $gray-900) !default;
+
+@mixin focus-ring($inside: false) {
+  outline: 2px solid $focus-ring-color;
+  outline-offset: if($inside, -2px, 2px);
+}
+
+// A button that can stand on coral, on dark or on a photo: a white line between it and the ring, seen there by itself
+@mixin focus-ring-white {
+  @include focus-ring;
+  box-shadow: 0 0 0 2px $white;
+}

@@ -17,9 +17,10 @@
     border-radius: 50%;
 
     &:focus-visible {
-        position: relative; // the ring stands over the white of the body right under it, which is positioned too
+        // The ring stands over the white of the body right under it, which is positioned too
+        position: relative;
         z-index: 1;
-        box-shadow: inset 0 0 0 2px $primary;
+        @include focus-ring($inside: true);
     }
 }
 

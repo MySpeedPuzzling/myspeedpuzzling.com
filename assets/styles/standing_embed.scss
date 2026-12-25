@@ -8,6 +8,8 @@
 // Shown on other sites: it keeps the grey it has
 $text-muted: $gray-600;
 $blockquote-footer-color: $gray-600;
+// An organiser's website keeps the look it was embedded with
+$focus-ring-color: $primary;
 @import 'mixins';
 @import 'utilities';
 
@@ -42,6 +44,7 @@ $lb-relax-ink: #7a5a2e;
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
 @import 'fold';
+$step-ring: 3px solid rgba($primary, .5);
 @import 'progress';
 @import 'facts-line';
 // An embedded league keeps its darker coral
@@ -63,6 +66,7 @@ $lg-pill: #eef0f4;
 $lg-pill-ink: #4b5160;
 $lg-ink: #222;
 $lg-muted: #5b616d;
+$focus-ring-color: $lg-coral-ink;
 @import 'league';
 @import 'league-ranking';
 // An embedded league's folds keep their size and room

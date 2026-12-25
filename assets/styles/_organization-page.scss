@@ -55,6 +55,11 @@
         color: $ev-coral-ink;
         text-decoration-color: currentColor;
     }
+
+    // The line cuts off what stands out of it
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
 }
 
 // ---- organization page: header -------------------------------------------------------------------------------------------

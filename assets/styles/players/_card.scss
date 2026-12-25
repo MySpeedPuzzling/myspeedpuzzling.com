@@ -45,7 +45,7 @@
     }
 
     &:focus-visible {
-        box-shadow: $shadow-window, 0 0 0 2px rgba($primary, .6);
+        @include focus-ring;
     }
 
     // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×

@@ -400,6 +400,11 @@ $times-picture: 52px;
     z-index: 2;
 }
 
+// Its line cuts off what stands out of it
+.times-puzzle-name:focus-visible {
+    @include focus-ring($inside: true);
+}
+
 .times-date {
     @include times-whole-only(0px);
     flex: 0 10000000000 auto;
@@ -1110,9 +1115,8 @@ $times-picture: 52px;
             scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + var(--times-tabs) + 4rem);
         }
 
-        &:focus {
-            outline: 2px solid $primary-ink;
-            outline-offset: -2px;
+        &:focus-visible {
+            @include focus-ring($inside: true);
         }
     }
 

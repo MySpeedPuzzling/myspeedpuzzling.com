@@ -66,6 +66,10 @@ $dr-meter-track: #cde2fb;
       border-color: $gray-500;
       background-color: $gray-100;
     }
+
+    &:focus-visible {
+      @include focus-ring($inside: true);
+    }
   }
 }
 

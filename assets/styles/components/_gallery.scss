@@ -176,3 +176,12 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
   border-radius: 4px;
   padding: .5rem 0;
 }
+
+// The keyboard's ring on the dark ground; the menu is white
+.msp-photo-viewer {
+  --focus-ring: #{$white};
+}
+
+.msp-photo-viewer-menu {
+  --focus-ring: #{$gray-900};
+}

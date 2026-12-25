@@ -70,6 +70,10 @@
             color: $primary;
         }
 
+        &:focus-visible {
+            @include focus-ring($inside: true);
+        }
+
         i {
             width: 1rem;
             color: $gray-500;

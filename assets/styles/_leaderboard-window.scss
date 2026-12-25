@@ -73,9 +73,8 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
 }
 
 // The first row a reveal added gets the focus (leaderboard_window_controller.js)
-.lb-table tr[tabindex="-1"]:focus {
-    outline: 2px solid $xp-indigo;
-    outline-offset: -2px;
+.lb-table tr[tabindex="-1"]:focus-visible {
+    @include focus-ring($inside: true);
 }
 
 @media (prefers-reduced-motion: no-preference) {

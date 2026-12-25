@@ -208,8 +208,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-box-puzzle,
 .multiscan-box-number {
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 
@@ -310,8 +309,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     }
 
     .btn-check:focus-visible + .multiscan-sheet-option {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

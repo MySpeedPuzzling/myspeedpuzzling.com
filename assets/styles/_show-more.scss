@@ -64,8 +64,7 @@
 }
 
 [data-show-more-first='keys']:focus {
-    outline: 2px solid $primary;
-    outline-offset: -2px;
+    @include focus-ring($inside: true);
 }
 
 // A long list with all its rows in the page (assets/rows_in_steps.js): 50 show, the others wait. Until the script has looked
@@ -102,8 +101,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

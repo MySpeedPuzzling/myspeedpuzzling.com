@@ -66,8 +66,7 @@ $gift-coral-ink: $primary-ink;
   }
 
   &:has(input:focus-visible) {
-    outline: 3px solid rgba($primary, .5);
-    outline-offset: 2px;
+    @include focus-ring;
   }
 
   &__body { display: grid; gap: .125rem; }

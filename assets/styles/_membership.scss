@@ -166,8 +166,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   }
 
   &:has(input:focus-visible) {
-    outline: 3px solid rgba($primary, .5);
-    outline-offset: 2px;
+    @include focus-ring;
   }
 }
 

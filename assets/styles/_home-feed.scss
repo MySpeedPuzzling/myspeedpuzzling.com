@@ -255,8 +255,8 @@ $hf-chips-fade: 28px;
     overscroll-behavior-x: contain;
     touch-action: pan-x pan-y;
     scrollbar-width: none;
-    padding: 8px 2px;
-    margin: -8px -2px;
+    padding: 8px 4px;
+    margin: -8px -4px;
 
     &::-webkit-scrollbar {
         display: none;
@@ -574,8 +574,7 @@ $hf-chips-fade: 28px;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     p {
@@ -968,6 +967,10 @@ $hf-chips-fade: 28px;
         background: $gray-100;
         color: $gray-900;
     }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
 }
 
 // --- Group cards ------------------------------------------------------------------------------------------------------
@@ -1083,8 +1086,7 @@ $hf-chips-fade: 28px;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
         border-radius: .25rem;
     }
 
@@ -2304,8 +2306,7 @@ $hf-moment-beside: 576px;
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 
     .hf-stack {

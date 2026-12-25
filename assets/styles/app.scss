@@ -1396,6 +1396,11 @@ canvas {
     align-items: center;
     cursor: pointer;
     padding: 18px 14px;
+
+    &:focus-visible {
+        border-radius: .5rem;
+        @include focus-ring($inside: true);
+    }
 }
 
 .toggler-bar {

@@ -552,7 +552,7 @@
   }
 
   input:focus-visible + .same-box-picture {
-    outline: 2px solid $gray-800;
+    @include focus-ring;
     outline-offset: 5px;
   }
 

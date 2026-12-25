@@ -95,8 +95,7 @@ a.place-link {
 
     &:focus-visible {
         border-radius: 4px;
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 

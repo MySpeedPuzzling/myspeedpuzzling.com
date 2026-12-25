@@ -76,8 +76,7 @@ $lg-tabs-max: 13;
 }
 
 .lg-about-toggle:focus-visible ~ .lg-about-more {
-    outline: 2px solid $lg-coral-ink;
-    outline-offset: 2px;
+    @include focus-ring;
 }
 
 .lg-about-more-close,
@@ -246,8 +245,7 @@ $lg-tabs-max: 13;
     }
 
     &:focus-visible {
-        outline: 2px solid $lg-coral-ink;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 
@@ -316,8 +314,7 @@ $lg-tabs-max: 13;
     }
 
     &:focus-visible {
-        outline: 2px solid $lg-coral-ink;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 
     &[aria-current] {
@@ -498,8 +495,7 @@ $lg-tabs-max: 13;
     }
 
     .lg-tab-input:nth-of-type(#{$i}):focus-visible ~ .lg-tabs .lg-tab:nth-of-type(#{$i}) {
-        outline: 2px solid $lg-coral-ink;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 
@@ -684,8 +680,7 @@ abbr.lg-usual {
     scroll-margin-top: calc(var(--lg-top) + .5rem);
 
     &:focus-visible {
-        outline: 2px solid $lg-coral-ink;
-        outline-offset: 2px;
+        @include focus-ring;
     }
 }
 
@@ -1055,8 +1050,7 @@ summary.lg-row-line {
     }
 
     &:focus-visible {
-        outline: 2px solid $lg-coral-ink;
-        outline-offset: -2px;
+        @include focus-ring($inside: true);
     }
 }
 

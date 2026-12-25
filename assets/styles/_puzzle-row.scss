@@ -21,6 +21,11 @@
     }
 }
 
+// A row that is one link goes from edge to edge of its list
+a.puzzle-row:focus-visible {
+    @include focus-ring($inside: true);
+}
+
 // One width whatever the picture's shape - the names start on one line; the discs sit on the corners of this box. Tall
 // enough for two discs above each other beside a panorama
 .puzzle-row-picture {
@@ -561,8 +566,7 @@ $puzzle-rows-compact-narrow: 312px;
     }
 
     &:focus-visible {
-        outline: 0;
-        box-shadow: inset 0 0 0 .2rem rgba($primary, .25);
+        @include focus-ring($inside: true);
     }
 
     &.puzzle-row-menu-button-android {

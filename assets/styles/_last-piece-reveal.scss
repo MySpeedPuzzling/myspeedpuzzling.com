@@ -91,7 +91,7 @@ $lpr-navy: $gray-900;
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 3px rgba($primary, .45);
+    @include focus-ring;
   }
 }
 
@@ -558,8 +558,7 @@ $xpl-indigo: #4e54c8;
 
   // The page puts the focus here by itself, so Enter goes on: a line around it says so, the darker coral is for the mouse
   &:focus-visible {
-    outline: 2px solid $primary;
-    outline-offset: 2px;
+    @include focus-ring;
 
     &:not(:hover, :active) {
       background-color: $primary;

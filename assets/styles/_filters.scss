@@ -74,6 +74,7 @@
     }
 
     > .own-icon {
+        flex: none; // beside words on two lines too
         font-size: 18px;
         line-height: 1;
     }

@@ -20,7 +20,7 @@
     </span>
 {%- else -%}
     {%- set face -%}{{ include('_player_avatar.html.twig', {player_id: player_id, name: name, avatar: avatar, country_code: country ? country.name : null, size: 'ntf'}) }}{%- endset -%}
-    {%- if linked|default(true) and player_id is not null -%}
+    {%- if (linked ?? true) and player_id is not null -%}
         {#- The name in the text is the link for the keyboard and screen readers -#}
         <a href="{{ path('player_profile', {playerId: player_id}) }}"{{ player_card(player_id, hidden: hidden) }} tabindex="-1" aria-hidden="true">{{ face }}</a>
     {%- else -%}

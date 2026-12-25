@@ -23,7 +23,7 @@
                 <span class="visually-hidden">{{ 'home_feed.context.following'|trans }}: </span>
             {%- endif -%}
         {%- endset -%}
-        {%- if member.playerId is not null and link|default(true) -%}
+        {%- if member.playerId is not null and (link ?? true) -%}
             <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}"{{ player_card(member.playerId, hidden: member.isPrivate) }}>{{ star }}{{ name }}</a>
         {%- else -%}
             <span class="hf-name">{{ star }}{{ name }}</span>

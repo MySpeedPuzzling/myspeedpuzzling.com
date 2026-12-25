@@ -2,7 +2,7 @@
     missing. Expects: prefix (unique id prefix), names (list, optional), seconds, pieces_placed, missing_pieces
     (optional), names_allowed (int), with_names (bool) -#}
 {%- set names = names|default([]) -%}
-{%- if with_names|default(true) -%}
+{%- if with_names ?? true -%}
 <div class="mb-2">
     <label class="form-label small mb-1" for="{{ prefix }}-name-0">{{ (names_allowed > 1 ? 'unofficial_results.form.names' : 'unofficial_results.form.name')|trans }}</label>
     {%- for i in 0..(names_allowed - 1) %}

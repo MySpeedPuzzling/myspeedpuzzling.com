@@ -31,7 +31,7 @@
             page_context: page_context,
             puzzle_statuses: puzzle_statuses,
             logged_user: logged_user,
-            isOwnProfile: isOwnProfile|default(true),
+            isOwnProfile: isOwnProfile ?? true,
             collection: collection|default(null),
             settings: settings|default(null),
             source_collection_id: source_collection_id|default(null),

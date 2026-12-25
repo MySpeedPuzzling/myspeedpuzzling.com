@@ -235,6 +235,11 @@ final class HomeFeedActionsTest extends WebTestCase
         $browser->request('GET', '/en/hub/feed?chip=all');
         self::assertStringNotContainsString('Sarah Williams', (string) $browser->getResponse()->getContent(), 'A hidden player still in the feed');
 
+        // "Customize feed" names them without a link: a tap on the name must not leave the window
+        $row = $browser->request('GET', '/en/hub/feed/settings')->filter('.hf-hidden-list .hf-settings-row');
+        self::assertStringContainsString('Sarah Williams', $row->filter('span.hf-name')->text());
+        self::assertCount(0, $row->filter('a'));
+
         $this->post($browser, '/en/hub/feed/show', ['position' => '0', 'back' => 'settings']);
         self::assertSame([], json_decode($this->settings()['hidden_player_ids'], true));
     }

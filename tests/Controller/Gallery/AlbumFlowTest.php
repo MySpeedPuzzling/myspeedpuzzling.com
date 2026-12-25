@@ -60,10 +60,10 @@ final class AlbumFlowTest extends WebTestCase
         self::assertCount(1, $manage->filter('[data-testid="my-gallery-add-photos"]'));
         self::assertStringContainsString('Only you see this gallery.', $manage->filter('[data-testid="my-gallery-sharing"]')->text());
 
-        // The picker: every finish with a photo, the private one marked "Only you"
+        // The picker: every finish with a photo, the private one marked "Only me"
         $pick = $this->page($browser, '/en/my-galleries/' . $galleryId . '/add-photos');
         self::assertCount(3, $pick->filter('[data-testid="gallery-select-tile"]'));
-        self::assertStringContainsString('Only you', $pick->filter('[data-testid="gallery-select-tile"]')->eq(0)->text(), 'TIME_08, newest first, is John\'s alone');
+        self::assertStringContainsString('Only me', $pick->filter('[data-testid="gallery-select-tile"]')->eq(0)->text(), 'TIME_08, newest first, is John\'s alone');
         $form = $pick->filter('[data-testid="gallery-select-form"]');
         $browser->request('POST', (string) $form->attr('action'), [
             '_token' => $form->filter('input[name="_token"]')->attr('value'),

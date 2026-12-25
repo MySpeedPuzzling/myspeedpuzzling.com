@@ -8051,7 +8051,6 @@ puzzle_picker:
         solved:
             count_toggle: "Anzahl der Lösungen eingrenzen"
             label: "Meine Historie"
-            any: "Egal"
             never: "Noch nie gelegt"
             before: "Schon gelegt"
             between: "Gelegt zwischen"
@@ -8088,7 +8087,6 @@ puzzle_picker:
             placeholder: "Beliebige Marke"
         community:
             label: "Community-Ergebnisse"
-            any: "Egal"
             few: "Wenige Ergebnisse (bis %count%) – Pionier sein"
             rated: "Bewertet (%count%+ Legungen)"
             popular: "Beliebt (%count%+ Legungen)"
@@ -8103,7 +8101,6 @@ puzzle_picker:
             difficulty_note: "Nur Puzzles mit genügend Daten haben eine Schwierigkeitsstufe – dieser Filter verkleinert die Auswahl stark."
             gap:
                 label: "Im Vergleich zu meiner Vorhersage"
-                any: "Egal"
                 slower: "Ich bin langsamer als vorhergesagt"
                 faster: "Ich bin schneller als vorhergesagt"
                 by_at_least: "um mindestens"
@@ -21929,7 +21926,7 @@ gallery:
         no_photo: "Kein Foto mehr"
         needs_verification: "Muss überprüft werden"
         hidden_puzzle: "Verborgen, bis das Puzzle enthüllt wird"
-        only_you: "Nur du"
+        only_you: "Nur ich"
         teammate_decides: "Das entscheidet, wer das Ergebnis eingetragen hat"
         private_teammate: "Jemand aus diesem Ergebnis hat ein privates Profil"
     select:

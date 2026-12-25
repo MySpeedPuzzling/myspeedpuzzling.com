@@ -20,7 +20,6 @@
     {value: 6, name: 'veryhard', icon: 'diff-very-hard'},
 ] %}
 {% set community_options = [
-    {value: '', key: 'any'},
     {value: 'few', key: 'few', count: constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCommunity::FEW_MAX_SOLVES')},
     {value: 'rated', key: 'rated', count: constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCommunity::RATED_MIN_SOLVES')},
     {value: 'popular', key: 'popular', count: constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCommunity::POPULAR_MIN_SOLVES')},
@@ -80,7 +79,7 @@
             field_name: 'solved',
             any: false,
             current: criteria.solved.value,
-            choices: ['any', 'never', 'before']|reduce((choices, option) => choices + {(option): ('puzzle_picker.filters.solved.' ~ option)|trans}, {}),
+            choices: ['any', 'never', 'before']|reduce((choices, option) => choices + {(option): (option == 'any' ? 'filters.any' : 'puzzle_picker.filters.solved.' ~ option)|trans}, {}),
         }, with_context = false) }}
         {% set count_range %}
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -210,7 +209,6 @@
     {{ include('filters/_choices.html.twig', {
         id_prefix: 'picker-community',
         field_name: 'community',
-        any: false,
         current: criteria.community.value ?? '',
         choices: community_options|reduce((choices, option) => choices + {(option.value): ('puzzle_picker.filters.community.' ~ option.key)|trans({'%count%': option.count|default(0)})}, {}),
     }, with_context = false) }}
@@ -246,10 +244,9 @@
             {{ include('filters/_choices.html.twig', {
                 id_prefix: 'picker-gap',
                 field_name: 'gap',
-                any: false,
                 opens_field: true,
                 current: criteria.gap.value ?? '',
-                choices: {'': 'any', slower: 'slower', faster: 'faster'}|map(option => ('puzzle_picker.filters.insights.gap.' ~ option)|trans),
+                choices: {slower: 'slower', faster: 'faster'}|map(option => ('puzzle_picker.filters.insights.gap.' ~ option)|trans),
             }, with_context = false) }}
             <div class="ms-1 mt-2" data-filter-toggle-target="panel">
                 <div class="d-flex align-items-center gap-2">

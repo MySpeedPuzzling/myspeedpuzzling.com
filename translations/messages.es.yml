@@ -8052,7 +8052,6 @@ puzzle_picker:
         solved:
             count_toggle: "Limitar el número de veces armado"
             label: "Mi historial"
-            any: "Cualquiera"
             never: "Nunca armado"
             before: "Ya armado"
             between: "Armado entre"
@@ -8089,7 +8088,6 @@ puzzle_picker:
             placeholder: "Cualquier marca"
         community:
             label: "Resultados de la comunidad"
-            any: "Cualquiera"
             few: "Pocos resultados (hasta %count%) – sé pionero"
             rated: "Con valoración (%count%+ armados)"
             popular: "Popular (%count%+ armados)"
@@ -8104,7 +8102,6 @@ puzzle_picker:
             difficulty_note: "Solo los puzzles con datos suficientes tienen nivel de dificultad – este filtro reduce mucho la selección."
             gap:
                 label: "Comparado con mi predicción"
-                any: "Cualquiera"
                 slower: "Soy más lento de lo previsto"
                 faster: "Soy más rápido de lo previsto"
                 by_at_least: "al menos"
@@ -21932,7 +21929,7 @@ gallery:
         no_photo: "Ya sin foto"
         needs_verification: "Pendiente de verificación"
         hidden_puzzle: "Oculto hasta que se revele el puzzle"
-        only_you: "Solo tú"
+        only_you: "Solo yo"
         teammate_decides: "Decide quien añadió este resultado"
         private_teammate: "Alguien de este resultado tiene el perfil privado"
     select:

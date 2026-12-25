@@ -2226,7 +2226,7 @@ hub:
 
 statistics:
     change_in_settings: "Change in settings"
-    all_brands: "All Brands"
+    all_brands: "All brands"
     timed_count: "%count% timed"
     relax_count: "%count% relax"
     page:
@@ -8556,7 +8556,6 @@ puzzle_picker:
         solved:
             count_toggle: "Limit the number of solves"
             label: "My history"
-            any: "Any"
             never: "Never solved"
             before: "Solved before"
             between: "Solved between"
@@ -8593,7 +8592,6 @@ puzzle_picker:
             placeholder: "Any brand"
         community:
             label: "Community results"
-            any: "Any"
             few: "Few results (up to %count%) – be a pioneer"
             rated: "Rated (%count%+ solves)"
             popular: "Popular (%count%+ solves)"
@@ -8608,7 +8606,6 @@ puzzle_picker:
             difficulty_note: "Only puzzles with enough data have a difficulty tier – this filter shrinks the pool a lot."
             gap:
                 label: "Compared to my prediction"
-                any: "Any"
                 slower: "I'm slower than predicted"
                 faster: "I'm faster than predicted"
                 by_at_least: "by at least"
@@ -22182,7 +22179,7 @@ gallery:
         no_photo: "No photo any more"
         needs_verification: "Needs verification"
         hidden_puzzle: "Hidden until the puzzle is revealed"
-        only_you: "Only you"
+        only_you: "Only me"
         teammate_decides: "The player who added this result decides"
         private_teammate: "A player of this result keeps their profile private"
     select:

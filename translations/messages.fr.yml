@@ -3837,7 +3837,7 @@ competition_referees:
     "color": "Couleur"
     "who_sees": "Qui peut la voir ?"
     "visibility":
-      "private": "Seulement moi"
+      "private": "Moi seulement"
       "shared": "Seulement les personnes que je choisis"
       "public": "Tout le monde"
     "people": "Qui peut la voir"
@@ -8123,7 +8123,6 @@ puzzle_picker:
         solved:
             count_toggle: "Limiter le nombre de fois fait"
             label: "Mon historique"
-            any: "Peu importe"
             never: "Jamais fait"
             before: "Déjà fait"
             between: "Fait entre"
@@ -8160,7 +8159,6 @@ puzzle_picker:
             placeholder: "Toutes les marques"
         community:
             label: "Résultats de la communauté"
-            any: "Peu importe"
             few: "Peu de résultats (jusqu'à %count%) – soyez pionnier"
             rated: "Coté (%count%+ réalisations)"
             popular: "Populaire (%count%+ réalisations)"
@@ -8175,7 +8173,6 @@ puzzle_picker:
             difficulty_note: "Seuls les puzzles avec assez de données ont un niveau de difficulté – ce filtre réduit beaucoup la sélection."
             gap:
                 label: "Par rapport à ma prédiction"
-                any: "Peu importe"
                 slower: "Je suis plus lent que prévu"
                 faster: "Je suis plus rapide que prévu"
                 by_at_least: "d'au moins"
@@ -11126,7 +11123,7 @@ organizer_tools:
         move_round: "Déplacer vers un autre événement"
     form:
         organization: "Organisation"
-        organization_help: "Qui l'organise. Vous pouvez choisir les organisations dont vous faites partie de l'équipe."
+        organization_help: "Qui l'organise. Vous pouvez choisir les organisations où vous faites partie de l'équipe."
         organization_none: "Aucune"
         organization_draft: "%name% (brouillon)"
         organization_pending: "%name% (en attente d'approbation)"
@@ -18196,7 +18193,7 @@ event_wizard:
         more_details_none: "description, site web, logo, co-organisateurs"
         more_details_set: "rempli : %fields%"
         belongs: "Qui l'organise"
-        belongs_help: "Vous pouvez choisir les organisations dont vous faites partie de l'équipe."
+        belongs_help: "Vous pouvez choisir les organisations où vous faites partie de l'équipe."
         past_day: "Ce jour est passé. L'événement a-t-il déjà eu lieu ?"
     puzzle:
         title: "Puzzle et format"
@@ -18587,7 +18584,7 @@ event_wizard_backfill:
         new_series_name: "Nom de la série"
         organization_new: "Une nouvelle organisation…"
         new_organization_name: "Nom de l'organisation"
-        organization_help: "Seules les organisations dont vous faites partie de l'équipe peuvent être choisies - un administrateur vérifie toute nouvelle organisation."
+        organization_help: "Seules les organisations où vous faites partie de l'équipe peuvent être choisies - un administrateur vérifie toute nouvelle organisation."
         approval_note: "Un administrateur vérifie chaque nouvel événement avant qu'il apparaisse dans nos listes (généralement sous un jour). Vos résultats sont liés dès son approbation."
     matches:
         title: "S'agit-il de l'un de ceux-ci ?"
@@ -21925,7 +21922,7 @@ gallery:
         no_photo: "Plus de photo"
         needs_verification: "En attente de vérification"
         hidden_puzzle: "Masqué jusqu'à la révélation du puzzle"
-        only_you: "Vous seul"
+        only_you: "Moi seulement"
         teammate_decides: "C'est à la personne qui a ajouté ce résultat de décider"
         private_teammate: "Une personne de ce résultat a un profil privé"
     select:
@@ -25091,7 +25088,7 @@ organization_collection:
             confirm_librarians: "{1}Sa personne responsable ne s'en occupe plus.|[0,Inf[Ses %count% responsables ne s'en occupent plus."
     attach:
         title: "Appartient à une organisation"
-        lead: "Confiez %collection% à une organisation dont vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
+        lead: "Confiez %collection% à une organisation où vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
         no_organization: "Vous n'êtes encore dans l'équipe d'aucune organisation."
         which: "Quelle organisation ?"
         loans_moving: "{1}Un puzzle que vous avez prêté devient un prêt de l'organisation.|[0,Inf[%count% puzzles que vous avez prêtés deviennent des prêts de l'organisation."

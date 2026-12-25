@@ -544,6 +544,7 @@ final class MyDataControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/my-data?q=zzzz&type=solo&sort=time');
         self::assertCount(0, $crawler->filter('.filter-row .filter-clear'));
         $found = $crawler->filter('[data-testid="nothing-found"]');
+        self::assertStringStartsWith('No results · ', trim($crawler->filter('[data-testid="my-data-summary"]')->text()));
         self::assertStringContainsString('zzzz', $found->text());
         self::assertSame(
             ['/en/my-data?q=zzzz&sort=time', '/en/my-data?sort=time&type=solo'],

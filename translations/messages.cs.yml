@@ -8131,7 +8131,6 @@ puzzle_picker:
         solved:
             count_toggle: "Omezit počet složení"
             label: "Moje historie"
-            any: "Bez omezení"
             never: "Ještě neskládané"
             before: "Už poskládané"
             between: "Poskládáno"
@@ -8168,7 +8167,6 @@ puzzle_picker:
             placeholder: "Jakákoli značka"
         community:
             label: "Výsledky komunity"
-            any: "Bez omezení"
             few: "Málo výsledků (do %count%) – buď mezi prvními"
             rated: "Hodnocené (%count%+ složení)"
             popular: "Oblíbené (%count%+ složení)"
@@ -8183,7 +8181,6 @@ puzzle_picker:
             difficulty_note: "Obtížnost mají jen puzzle s dostatkem dat – tento filtr výběr hodně zúží."
             gap:
                 label: "V porovnání s mojí predikcí"
-                any: "Bez omezení"
                 slower: "Jsem pomalejší, než se čekalo"
                 faster: "Jsem rychlejší, než se čekalo"
                 by_at_least: "alespoň o"
@@ -21928,7 +21925,7 @@ gallery:
         no_photo: "Už bez fotky"
         needs_verification: "Čeká na ověření"
         hidden_puzzle: "Skryto do odhalení puzzle"
-        only_you: "Jen ty"
+        only_you: "Jen já"
         teammate_decides: "Rozhoduje hráč, který výsledek přidal"
         private_teammate: "Hráč z tohoto výsledku má soukromý profil"
     select:

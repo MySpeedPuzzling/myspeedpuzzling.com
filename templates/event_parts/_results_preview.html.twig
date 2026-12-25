@@ -17,7 +17,7 @@
     {%- set heading = heading|default('h2') %}
     <div class="ev-results-preview-head">
         <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
-        {{ include('_show_all.html.twig', {url: preview.url, class: 'is-in-head', attr: {'data-results-preview-all': ''}}, with_context = false) }}
+        {{ include('_show_all.html.twig', {url: preview.url, of: 'event_results.latest'|trans, class: 'is-in-head', attr: {'data-results-preview-all': ''}}, with_context = false) }}
     </div>
     <p class="ev-results-preview-of">
         {%- if with_event_name|default(false) and preview.eventName -%}

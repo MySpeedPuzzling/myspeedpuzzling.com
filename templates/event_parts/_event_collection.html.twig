@@ -10,7 +10,7 @@
     <div class="ec-section-head">
         <h2 class="ev-detail-section-title" id="event-collection-title">{{ (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}</h2>
         {% if puzzles.total > puzzles.puzzles|length %}
-            {{ include('_show_all.html.twig', {url: path('event_collection', {collectionId: collection.collectionId}), class: 'is-in-head', attr: {rel: 'nofollow'}}, with_context = false) }}
+            {{ include('_show_all.html.twig', {url: path('event_collection', {collectionId: collection.collectionId}), of: (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans, class: 'is-in-head', attr: {rel: 'nofollow'}}, with_context = false) }}
         {% elseif puzzles.total > 0 and collection.viewerId is not null %}
             {{ include('_show_all.html.twig', {url: path('event_collection', {collectionId: collection.collectionId}), words: 'event_collection.open'|trans, class: 'is-in-head', attr: {rel: 'nofollow'}}, with_context = false) }}
         {% endif %}

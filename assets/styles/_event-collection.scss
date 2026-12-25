@@ -97,13 +97,17 @@
     }
 }
 
-// "For sale here", a label that leads to the offer: far enough from the name above it for the 44px both are tapped in
+// "For sale here", a label that leads to the offer: far enough from the name above it for the 44px (48 on Android) both are tapped in
 .ec-offer {
     position: relative;
     z-index: 2;
     display: flex;
     width: fit-content;
-    margin-block: .875rem .25rem;
+    margin-block: .9375rem .25rem;
+
+    html.platform-android & {
+        margin-top: 1.0625rem;
+    }
 }
 
 .ec-menu {

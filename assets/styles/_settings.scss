@@ -551,7 +551,7 @@ form.ns-row-action {
 
 .copy-value-text {
     @include grey-tile;
-    flex: 1 1 18rem;
+    flex: 1 1 auto; // "Copy" stands beside a value that stays on one line there, else under it
     padding: .75rem;
     color: $body-color;
     font-size: .875rem;

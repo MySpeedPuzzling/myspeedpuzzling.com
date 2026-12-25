@@ -684,6 +684,15 @@
     }
 }
 
+// Where the viewer's ask stands, under the wish list button of a favorite's puzzle (borrow_requests/_ask_owner_action.html.twig)
+.ask-owner:has(> .label-link) {
+    margin-top: .125rem;
+
+    html.platform-android & {
+        margin-top: .25rem;
+    }
+}
+
 // "I've got it" beside its label: the label's hit area ends where this link begins
 .wishlist-availability .label-link ~ a {
     position: relative;
@@ -694,14 +703,14 @@
 .previously-owned-sheet {
     .previously-owned-details {
         display: grid;
-        // A date never breaks: the words before it wrap instead
-        grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
+        // The values keep 40 % of a narrow screen: the names before them wrap instead
+        grid-template-columns: minmax(0, auto) minmax(40%, 1fr);
         column-gap: 1rem;
         row-gap: 0.25rem;
         font-size: 0.875rem;
 
         dt {
-            font-weight: 500;
+            font-weight: 400;
             color: $text-soft;
         }
 

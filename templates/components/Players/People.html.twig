@@ -56,7 +56,7 @@
 
                     {% if list.people|length > visible_rows %}
                         {{ include('_show_rest.html.twig', {count: list.people|length - visible_rows, button: {'data-action': 'players-spotlight-more#reveal'}}, with_context = false) }}
-                        {{ include('_show_all.html.twig', {url: path('players_directory', {scope: scope.queryValue, sort: list.key}), class: 'community-see-all'}, with_context = false) }}
+                        {{ include('_show_all.html.twig', {url: path('players_directory', {scope: scope.queryValue, sort: list.key}), of: (list.key == 'followed' ? 'players.spotlight.followed.title' : 'players.spotlight.new_faces.title')|trans, class: 'community-see-all'}, with_context = false) }}
                     {% endif %}
                 {% endif %}
 

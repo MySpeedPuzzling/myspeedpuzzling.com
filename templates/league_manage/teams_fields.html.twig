@@ -3,28 +3,33 @@
     tickets}), divisions (list<{id, name}>), sides (list<{id, name}>), from_event (divisions from the event: the division is
     where the team plays now - moving-divisions.md Part 1; optional).
 #}
+{{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
 <div class="mng-fields">
-    <label class="mng-field--wide"><span class="form-label d-block">{{ 'league_link.team.name'|trans }}</span>
+    <div class="field mng-field--wide">
+        {{ include('form/_label.html.twig', {words: 'league_link.team.name'|trans, for: 'league-team-name', mark: 'needed'}, with_context: false) }}
         <input type="text" class="form-control" id="league-team-name" name="name" value="{{ team.name }}" maxlength="255" required>
-    </label>
+    </div>
     {% if divisions is not empty %}
-        <label><span class="form-label d-block">{{ (from_event|default(false) ? 'league_manage.teams.plays_in_now' : 'league_manage.weeks.division')|trans }}</span>
-            {% if from_event|default(false) %}<span class="form-text d-block" data-league-plays-in-now>{{ ('league_manage.teams.plays_in_now_help_' ~ (division_tables|default('played_here') == 'played_here' ? 'played_here' : 'now'))|trans }}</span>{% endif %}
-            <select class="form-select" id="league-team-division" name="divisionId">
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: (from_event|default(false) ? 'league_manage.teams.plays_in_now' : 'league_manage.weeks.division')|trans, for: 'league-team-division'}, with_context: false) }}
+            <select class="form-select" id="league-team-division" name="divisionId"{% if from_event|default(false) %} aria-describedby="league-team-division-help"{% endif %}>
                 {% for division in divisions %}<option value="{{ division.id }}"{{ team.divisionId == division.id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
             </select>
-        </label>
+            {% if from_event|default(false) %}{{ include('form/_help.html.twig', {words: ('league_manage.teams.plays_in_now_help_' ~ (division_tables|default('played_here') == 'played_here' ? 'played_here' : 'now'))|trans, id: 'league-team-division-help', attributes: {'data-league-plays-in-now': ''}}, with_context: false) }}{% endif %}
+        </div>
     {% endif %}
     {% if sides is not empty %}
-        <label><span class="form-label d-block">{{ 'league_link.team.side'|trans }}</span>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'league_link.team.side'|trans, for: 'league-team-side', mark: 'optional'}, with_context: false) }}
             <select class="form-select" id="league-team-side" name="groupId">
                 <option value="">{{ 'league_link.team.no_side'|trans }}</option>
                 {% for side in sides %}<option value="{{ side.id }}"{{ team.groupId == side.id ? ' selected' }}>{{ side.name }}</option>{% endfor %}
             </select>
-        </label>
+        </div>
     {% endif %}
-    <label class="mng-field--wide"><span class="form-label d-block">{{ 'league_link.team.tickets'|trans }}</span>
-        <textarea class="form-control" id="league-team-tickets" name="tickets" rows="2">{{ team.tickets }}</textarea>
-        <span class="form-text d-block">{{ 'league_link.team.tickets_help'|trans }}</span>
-    </label>
+    <div class="field mng-field--wide">
+        {{ include('form/_label.html.twig', {words: 'league_link.team.tickets'|trans, for: 'league-team-tickets', mark: 'optional'}, with_context: false) }}
+        <textarea class="form-control" id="league-team-tickets" name="tickets" aria-describedby="league-team-tickets-help" rows="2">{{ team.tickets }}</textarea>
+        {{ include('form/_help.html.twig', {words: 'league_link.team.tickets_help'|trans, id: 'league-team-tickets-help'}, with_context: false) }}
+    </div>
 </div>

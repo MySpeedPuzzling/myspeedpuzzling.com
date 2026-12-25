@@ -59,9 +59,9 @@
         <div class="mng-card mb-3">
             <form method="post" action="{{ path('ranking_person_name', {leagueId: league_id, personId: person_id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                <label class="form-label" for="ranking-person-name">{{ 'league_ranking.person.shown_name'|trans }}</label>
-                <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-name" name="name" value="{{ person.shownName }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueRankingPerson::NAME_MAX_LENGTH') }}" placeholder="{{ person.name }}"><button type="submit" class="btn btn-outline-secondary">{{ 'organizer.save'|trans }}</button></div>
-                <p class="form-text mb-0">{{ 'league_ranking.person.shown_name_help'|trans }}</p>
+                {{ include('form/_label.html.twig', {words: 'league_ranking.person.shown_name'|trans, for: 'ranking-person-name'}, with_context: false) }}
+                <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-name" name="name" aria-describedby="ranking-person-name-help" value="{{ person.shownName }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueRankingPerson::NAME_MAX_LENGTH') }}" placeholder="{{ person.name }}"><button type="submit" class="btn btn-outline-secondary">{{ 'organizer.save'|trans }}</button></div>
+                {{ include('form/_help.html.twig', {words: 'league_ranking.person.shown_name_help'|trans, id: 'ranking-person-name-help'}, with_context: false) }}
             </form>
         </div>
         <div class="mng-card">
@@ -70,9 +70,9 @@
             {% else %}
                 <form method="post" action="{{ path('ranking_person_connect', {leagueId: league_id, personId: person_id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                    <label class="form-label" for="ranking-person-code">{{ 'league_ranking.person.code'|trans }}</label>
-                    <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" required><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.connect'|trans }}</button></div>
-                    <p class="form-text mb-0">{{ 'league_ranking.person.code_help'|trans }}</p>
+                    {{ include('form/_label.html.twig', {words: 'league_ranking.person.code'|trans, for: 'ranking-person-code'}, with_context: false) }}
+                    <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-code" name="code" aria-describedby="ranking-person-code-help" maxlength="20" autocomplete="off" autocapitalize="characters" required><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.connect'|trans }}</button></div>
+                    {{ include('form/_help.html.twig', {words: 'league_ranking.person.code_help'|trans, id: 'ranking-person-code-help'}, with_context: false) }}
                 </form>
             {% endif %}
         </div>

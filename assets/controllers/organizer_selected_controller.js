@@ -13,7 +13,7 @@ export default class extends Controller {
     }
 
     count() {
-        const ticked = this.element.querySelectorAll('.mng-row-check:checked').length;
+        const ticked = this.element.querySelectorAll('.mng-row-tick > :checked').length;
 
         this.countTarget.textContent = ticked > 0 ? ticked : '';
     }

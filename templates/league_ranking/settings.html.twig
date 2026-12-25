@@ -21,7 +21,7 @@
                     <span><span class="mng-option-title">{{ choice.vars.label|trans }}</span><span class="mng-option-text">{{ choice.vars.attr['data-rule-help']|trans }}</span></span>
                 </label>
                 {% if params.children is not empty %}
-                    <div class="mng-option-more" data-ranking-params>{% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2'}}) }}{% endfor %}</div>
+                    <div class="mng-option-more" data-ranking-params>{% for field in params %}{{ form_row(field, {field_mark: 'none'}) }}{% endfor %}</div>
                 {% endif %}
             </div>
         {% endfor %}
@@ -32,6 +32,7 @@
 {% endmacro %}
 
 {% block ranking_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {% import _self as parts %}
     <style>.mng-option:not(:has(> .mng-option-label > input:checked)) > [data-ranking-params] { display: none; }</style>
     {% if refused %}
@@ -78,18 +79,18 @@
             {% set counted = form.vars.value.eventCounts is not null and form.vars.value.eventCounts.value == 'every_round' ? 'league_ranking.in_results.' : 'league_ranking.' %}
             {{ include('organizer/_section_head.html.twig', {title: (counted ~ 'form.count')|trans}, with_context: false) }}
             <div class="mng-card">
-                <fieldset class="mb-3" data-ranking-event-counts>
-                    <legend class="form-label">{{ 'league_ranking.form.event_counts'|trans }}</legend>
+                <fieldset class="field" data-ranking-event-counts>
+                    {{ include('form/_label.html.twig', {words: 'league_ranking.form.event_counts'|trans, tag: 'legend'}, with_context: false) }}
                     <div class="mng-options mng-options--short">
                         {% for choice in form.eventCounts %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('league_ranking.form.event_counts_help.' ~ choice.vars.value)|trans}, with_context: false) }}{% endfor %}
                     </div>
                     {{ form_errors(form.eventCounts) }}
                     {% do form.eventCounts.setRendered %}
                 </fieldset>
-                {{ form_row(form.best, {row_attr: {class: 'mb-3'}}) }}
-                {{ form_row(form.needed, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.best, {field_mark: 'none'}) }}
+                {{ form_row(form.needed, {field_mark: 'none'}) }}
                 <fieldset>
-                    <legend class="form-label">{{ 'league_ranking.form.together'|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: 'league_ranking.form.together'|trans, tag: 'legend'}, with_context: false) }}
                     <div class="mng-options mng-options--short">
                         {% for choice in form.together %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: (choice.vars.value == 'average' ? counted ~ 'form.together_choice.average' : choice.vars.label)|trans}, with_context: false) }}{% endfor %}
                     </div>
@@ -105,10 +106,7 @@
                 {{ form_errors(form.rounds) }}
                 {% for choice in form.rounds %}
                     {% set round = rounds[choice.vars.value] %}
-                    <div class="form-check mb-2">
-                        <input type="checkbox" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>
-                        <label class="form-check-label" for="{{ choice.vars.id }}">{{ round.eventName }} · {{ round.roundName }}<span class="rk-sub d-block">{{ round.day|format_date('medium', timezone: 'UTC') }}</span></label>
-                    </div>
+                    {{ include('form/_choice.html.twig', {id: choice.vars.id, name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, words: round.eventName ~ ' · ' ~ round.roundName, help: round.day|format_date('medium', timezone: 'UTC')}, with_context: false) }}
                 {% else %}
                     <p class="mb-0">{{ 'league_ranking.form.no_rounds'|trans }}</p>
                 {% endfor %}
@@ -126,11 +124,12 @@
 
         <section class="mng-section">
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.settings.basics'|trans}, with_context: false) }}
-            <div class="mng-card">
-                {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
-                {{ form_row(form.slug, {row_attr: {class: 'mb-3'}}) }}
-                {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
-                {{ form_row(form.home, {row_attr: {class: 'mb-0'}}) }}
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+            <div class="mng-card mng-form-card">
+                {{ form_row(form.name) }}
+                {{ form_row(form.slug, {field_mark: 'none'}) }}
+                {{ form_row(form.description) }}
+                {{ form_row(form.home) }}
             </div>
         </section>
 

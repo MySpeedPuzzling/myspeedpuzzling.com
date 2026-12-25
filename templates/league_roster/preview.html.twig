@@ -13,13 +13,14 @@
 {% set active = 'teams' %}
 
 {% macro select(name, label, items, selected, empty_label, disabled = false, missing = false) %}
-    <label class="mng-field">
-        <span class="form-label">{{ label }}</span>
-        <select name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
+    {% set id = 'roster-' ~ name|url_encode %}
+    <div class="field">
+        {{ include('form/_label.html.twig', {words: label, for: id}, with_context: false) }}
+        <select id="{{ id }}" name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
             <option value="">{{ empty_label }}</option>
             {% for item in items %}<option value="{{ item.id }}"{{ item.id == selected ? ' selected' }}>{{ item.name }}</option>{% endfor %}
         </select>
-    </label>
+    </div>
 {% endmacro %}
 
 {% block league_content %}
@@ -91,10 +92,7 @@
                                         <li>{{ row.team.externalId }}: {% if row.knownName is not null and row.knownName != row.team.name %}<s>{{ row.knownName }}</s> → {% endif %}{{ row.team.name }}</li>
                                     {% endfor %}
                                 </ul>
-                                <label class="mng-check">
-                                    <input type="checkbox" class="form-check-input" name="orders[{{ order|lower|trim }}]" value="confirmed">
-                                    <span>{{ 'league_roster.preview.order_right'|trans }}</span>
-                                </label>
+                                {{ include('form/_choice.html.twig', {id: 'roster-order-' ~ loop.index, name: 'orders[' ~ order|lower|trim ~ ']', value: 'confirmed', words: 'league_roster.preview.order_right'|trans}, with_context: false) }}
                             </div>
                         </li>
                     {% endfor %}
@@ -144,9 +142,25 @@
                         {% set venue_name = league.venueName(row.eventId, row.place) %}
                         {% set side_name = league.sideName(row.sideId) %}
                         <li class="mng-row mng-row--editable" data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}" data-organizer-edit-form-item>
-                            <input type="checkbox" class="form-check-input mng-row-check" data-organizer-edit-form-ignore name="selected[]" value="{{ key }}" aria-label="{{ 'league_roster.preview.select'|trans }}: {{ row.team.name }}">
-                            <div class="mng-row-main">
-                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ row.team.name }}</span> {{ include('_label.html.twig', {kind: row.status in ['needs_choice', 'refused'] ? 'you' : null, icon: {new: 'bi-plus-lg', removed: 'bi-dash-lg', refused: 'bi-x-lg'}[row.status] ?? null, label: ('league_roster.status.' ~ row.status)|trans}, with_context = false) }}</div>
+                            {# Its status and facts stand in the line too; "Edit" and its panel beside it #}
+                            {% embed 'form/_choice.html.twig' with {
+                                id: 'roster-team-' ~ loop.index,
+                                name: 'selected[]',
+                                value: key,
+                                input_attributes: {'data-organizer-edit-form-ignore': '', 'aria-label': 'league_roster.preview.select'|trans ~ ': ' ~ row.team.name},
+                                class: 'mng-row-tick',
+                                row: row,
+                                plan: plan,
+                                not_editable: not_editable,
+                                one_event: one_event,
+                                has_divisions: has_divisions,
+                                division_name: division_name,
+                                venue_name: venue_name,
+                                side_name: side_name,
+                                season_word: season_word,
+                            } only %}
+                                {% block words %}<span data-organizer-edit-form-title>{{ row.team.name }}</span> {{ include('_label.html.twig', {kind: row.status in ['needs_choice', 'refused'] ? 'you' : null, icon: {new: 'bi-plus-lg', removed: 'bi-dash-lg', refused: 'bi-x-lg'}[row.status] ?? null, label: ('league_roster.status.' ~ row.status)|trans}, with_context = false) }}{% endblock %}
+                                {% block more %}
                                 <ul class="mng-facts mng-facts--small">
                                     <li>{{ row.team.captain }}{% if row.team.partner is not empty %}, {{ row.team.partner }}{% else %} ({{ 'league_roster.preview.partner_later'|trans }}){% endif %}</li>
                                     <li>{{ 'league_roster.preview.ticket'|trans }} {{ row.team.externalId }}</li>
@@ -168,7 +182,8 @@
                                     {% for message in plan.messagesOf(row) %}<p class="mng-row-sub" data-roster-team-message>{{ message|trans }}</p>{% endfor %}
                                 {% endif %}
                                 {% if row.knownName is not null and row.knownName != row.team.name and row.status == 'known' %}<p class="mng-row-sub">{{ 'league_roster.preview.renamed'|trans({'%name%': row.knownName}) }}</p>{% endif %}
-                            </div>
+                                {% endblock %}
+                            {% endembed %}
                             <details class="mng-edit" data-organizer-edit-form-panel>
                                 {{ include('organizer/_edit_summary.html.twig', {of: row.team.name}, with_context: false) }}
                                 <div class="mng-edit-panel">

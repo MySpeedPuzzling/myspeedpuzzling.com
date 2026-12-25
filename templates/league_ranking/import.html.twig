@@ -39,9 +39,10 @@
 
         <section class="mng-section">
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.title'|trans, help: 'league_ranking.import.intro'|trans}, with_context: false) }}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {attr: {class: 'mng-card', 'data-turbo': 'false'}|merge(form.vars.submitted and not form.vars.valid ? {'data-organizer-refused': ''} : {})}) }}
                 {{ form_errors(form) }}
-                {{ form_row(form.file, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.file) }}
                 <button type="submit" class="btn btn-primary">{{ 'league_ranking.import.read'|trans }}</button>
                 <p class="form-text mb-0">{{ 'league_ranking.import.nothing_yet'|trans }}</p>
             {{ form_end(form) }}

@@ -1,6 +1,6 @@
 {#
     One entry's "Where does it count?" (LeagueTeamsEntryLinkController → LinkLeagueEntry) behind the "Decide" of its row.
-    Variables: league_id, entry_ref, label (who), teams (the live LeagueViewTeams), team_divisions (whose teams it may count
+    Variables: league_id, entry_ref, entry_id (what the ids of its fields start with - one entry can have two rows), label (who), teams (the live LeagueViewTeams), team_divisions (whose teams it may count
     for), selected (team id to preselect - a name suggestion or the team the entry counts for now; never applied without
     Save), substitute (bool), weeks (list of {id, label} - only for an entry of a make-up night: the earlier weeks it may
     make up for; empty = no week to choose), week_selected (null|id).
@@ -12,26 +12,25 @@
             <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
             <input type="hidden" name="entry" value="{{ entry_ref }}">
             <div class="mng-fields">
-                <label><span class="form-label d-block">{{ 'league_link.entry.counts_for'|trans }}</span>
-                    <select class="form-select" name="entrantId" required>
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'league_link.entry.counts_for'|trans, for: entry_id ~ '-entrantId'}, with_context: false) }}
+                    <select class="form-select" id="{{ entry_id }}-entrantId" name="entrantId" required>
                         <option value="">{{ 'league_link.entry.choose'|trans }}</option>
                         {% for team in teams|filter(t => team_divisions is empty or null in team_divisions or t.divisionId in team_divisions) %}<option value="{{ team.id }}"{{ team.id == selected ? ' selected' }}>{{ team.name }}</option>{% endfor %}
                         <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') }}">{{ 'league_link.entry.not_in_league'|trans }}</option>
                     </select>
-                </label>
+                </div>
                 {% if weeks is not empty %}
                     {# A make-up night: the week it makes up for (a regular night always counts for its own week) #}
-                    <label><span class="form-label d-block">{{ 'league_link.entry.which_week'|league_trans }}</span>
-                        <select class="form-select" name="weekId" data-league-entry-week>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_link.entry.which_week'|league_trans, for: entry_id ~ '-weekId'}, with_context: false) }}
+                        <select class="form-select" id="{{ entry_id }}-weekId" name="weekId" data-league-entry-week>
                             <option value="">{{ 'league_link.entry.own_week'|league_trans }}</option>
                             {% for week in weeks %}<option value="{{ week.id }}"{{ week.id == week_selected ? ' selected' }}>{{ week.label }}</option>{% endfor %}
                         </select>
-                    </label>
+                    </div>
                 {% endif %}
-                <label class="mng-check mng-field--wide">
-                    <input type="checkbox" class="form-check-input" name="substitute" value="1"{{ substitute ? ' checked' }}>
-                    <span>{{ 'league_link.entry.substitute_label'|trans }}<small>{{ 'league_link.entry.substitute_help'|trans }}</small></span>
-                </label>
+                {{ include('form/_choice.html.twig', {id: entry_id ~ '-substitute', name: 'substitute', checked: substitute, words: 'league_link.entry.substitute_label'|trans, help: 'league_link.entry.substitute_help'|trans, class: 'mng-field--wide'}, with_context: false) }}
             </div>
             <div class="mng-edit-actions">
                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>

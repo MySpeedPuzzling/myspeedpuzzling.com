@@ -50,12 +50,13 @@
                     data-mng-confirm="{{ 'league_link.merge.question'|trans({'%name%': entrant.name}) }}" data-mng-confirm-text="{{ 'league_link.merge.confirm'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('league-team-merge-' ~ league_id) }}">
                     <input type="hidden" name="fromEntrantId" value="{{ entrant_id }}">
-                    <label class="d-block"><span class="form-label d-block">{{ 'league_link.merge.into'|trans }}</span>
-                        <select class="form-select" name="intoEntrantId" required>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_link.merge.into'|trans, for: 'league-team-into'}, with_context: false) }}
+                        <select class="form-select" id="league-team-into" name="intoEntrantId" required>
                             <option value="">{{ 'league_link.entry.choose'|trans }}</option>
                             {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
                         </select>
-                    </label>
+                    </div>
                     <div class="mng-edit-actions"><button type="submit" class="btn btn-outline-secondary">{{ 'league_link.merge.save'|trans }}</button></div>
                 </form>
             </section>

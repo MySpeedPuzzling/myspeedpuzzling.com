@@ -72,7 +72,7 @@
                                 </div>
                                 {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': item.label})} %}
                                     {% block items %}
-                                        <li><a href="{{ path('edit_competition_advancement_step', {competitionId: competition.id, stepId: item.step.id}) }}" class="mng-menu-item" data-advancement-step-edit-link><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'advancement_step.list.edit'|trans }}</a></li>
+                                        <li><a href="{{ path('edit_competition_advancement_step', {competitionId: competition.id, stepId: item.step.id}) }}" class="mng-menu-item" data-advancement-step-edit-link>{{ own_icon('edit', 'line', 'bi') }}{{ 'advancement_step.list.edit'|trans }}</a></li>
                                         <li>
                                             <form method="post" action="{{ path('delete_competition_advancement_step', {competitionId: competition.id, stepId: item.step.id}) }}"
                                                   data-mng-confirm="{{ 'advancement_step.list.delete_question'|trans({'%name%': item.label}) }}" data-mng-confirm-text="{{ 'advancement_step.list.delete_text'|trans }}" data-mng-confirm-yes="{{ 'advancement_step.list.delete'|trans }}" data-mng-confirm-danger>

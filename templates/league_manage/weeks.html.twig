@@ -115,7 +115,7 @@
                 {% endif %}
         {% endset %}
         {% if weeks is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: can_add_nights ? 'league_manage.weeks.empty'|league_trans : nights_need_event, attr: can_add_nights ? '' : 'data-league-nights-need-event'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: 'league_manage.weeks.empty_title'|league_trans, text: can_add_nights ? 'league_manage.weeks.empty'|league_trans : nights_need_event, attr: can_add_nights ? '' : 'data-league-nights-need-event'} %}
                 {% block actions %}{{ new_week }}{{ several }}{% endblock %}
             {% endembed %}
         {% endif %}

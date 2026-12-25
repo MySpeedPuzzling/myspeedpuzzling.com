@@ -26,7 +26,7 @@
         {% endembed %}
 
         {% if leagues is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: 'league_manage.list.empty'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-list-empty'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'event', title: 'league_manage.list.empty'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-list-empty'} %}
                 {% block actions %}{{ new_link }}{% endblock %}
             {% endembed %}
         {% else %}

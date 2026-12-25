@@ -29,7 +29,7 @@ final class ManageLeagueWaitingNightTest extends WebTestCase
         $page = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
         self::assertResponseIsSuccessful();
 
-        self::assertCount(1, $page->filter('[data-league-warnings] [data-league-warning="waiting_for_night"] .bi-hourglass-split'));
+        self::assertCount(1, $page->filter('[data-league-warnings] [data-league-warning="waiting_for_night"] .mng-row-icon .own-icon'));
         $empty = $page->filter(sprintf('[data-league-warnings] [data-league-published-empty="%s"]', $round));
         self::assertCount(1, $empty);
         self::assertStringContainsString('Switch off', $empty->text());

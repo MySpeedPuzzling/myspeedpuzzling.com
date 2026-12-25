@@ -20,12 +20,12 @@
         {% block panel %}
             <ul class="mng-links" data-participant-link-counters>
                 {% if link_summary.requests > 0 %}
-                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=asks" data-counter="requests"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ 'participant_linking.hub.waiting'|trans({'%count%': link_summary.requests}) }}</a></li>
+                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=asks" data-counter="requests">{{ own_icon('wait', 'line', 'bi') }}{{ 'participant_linking.hub.waiting'|trans({'%count%': link_summary.requests}) }}</a></li>
                 {% endif %}
                 <li><a href="{{ sheet_url }}?tab=people&amp;filter=not_linked" data-counter="linked"><i class="bi bi-person-check" aria-hidden="true"></i>{{ link_summary.people == 0 ? 'competition_toolkit.tools.open_people'|trans : 'participant_linking.hub.linked_of'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}) }}</a></li>
                 {# Link suggestions (§7.5, package L5): the people GetParticipantLinkSuggestions has a candidate for #}
                 {% if link_summary.suggestions > 0 %}
-                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=suggestions" data-counter="suggestions"><i class="bi bi-lightbulb" aria-hidden="true"></i>{{ 'participant_link_suggestions.hub.count'|trans({'%count%': link_summary.suggestions}) }}</a></li>
+                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=suggestions" data-counter="suggestions">{{ own_icon('tip', 'line', 'bi') }}{{ 'participant_link_suggestions.hub.count'|trans({'%count%': link_summary.suggestions}) }}</a></li>
                 {% endif %}
                 {% if link_summary.linkedByThemselves > 0 %}
                     <li><a href="{{ sheet_url }}?tab=people&amp;filter=linked_themselves" data-counter="by-themselves"><i class="bi bi-person-raised-hand" aria-hidden="true"></i>{{ 'participant_linking.hub.by_themselves'|trans({'%count%': link_summary.linkedByThemselves}) }}</a></li>
@@ -56,7 +56,7 @@
                     <div class="mt-2" data-claim-invitations>
                         {% if link_summary.invitable > 0 %}
                             <details class="mng-add">
-                                <summary class="btn btn-outline-secondary" data-claim-action="invite"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ 'participant_claim_invitation.hub.send'|trans({'%count%': link_summary.invitable}) }}</summary>
+                                <summary class="btn btn-outline-secondary" data-claim-action="invite">{{ own_icon('mail', 'line', 'bi me-1') }}{{ 'participant_claim_invitation.hub.send'|trans({'%count%': link_summary.invitable}) }}</summary>
                                 <div class="mng-tool-ask">
                                     <p class="mb-1 fw-semibold">{{ 'participant_claim_invitation.sheet.emails'|trans({'%count%': link_summary.invitable}) }}</p>
                                     <p class="mb-1">{{ 'participant_claim_invitation.sheet.same_for_everybody'|trans }}</p>

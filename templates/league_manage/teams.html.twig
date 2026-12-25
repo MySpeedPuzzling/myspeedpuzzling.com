@@ -106,7 +106,7 @@
                     {% for item in page.needsLook %}
                         {% set names = item.names|join(' & ') %}
                         <li class="mng-row{{ item.entryRef ? ' mng-row--editable' }}" data-league-issue="{{ item.warning ? item.warning.kind.value : 'make_up' }}"{% if item.entryRef %} data-league-issue-entry="{{ item.entryRef }}"{% endif %}>
-                            <span class="mng-row-icon{{ item.warning ? '' : ' mng-row-icon--info' }}" aria-hidden="true"><i class="bi {{ item.warning ? 'bi-exclamation-lg' : 'bi-calendar-plus' }}"></i></span>
+                            <span class="mng-row-icon{{ item.warning ? '' : ' mng-row-icon--info' }}" aria-hidden="true">{{ include('_icon_named.html.twig', {name: item.warning ? 'bi-exclamation-lg' : 'cal'}, with_context = false) }}</span>
                             <div class="mng-row-main">
                                 {% if item.warning %}
                                     <p class="mng-row-text">{{ include('league_manage/_warning_text.html.twig', {warning: item.warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}</p>
@@ -222,7 +222,7 @@
                 {% if live_teams|length > 8 or without_division > 0 %}
                     <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
                     <div class="mng-toolbar mng-toolbar--filter">
-                        <label class="mng-search"><i class="bi bi-search" aria-hidden="true"></i>
+                        <label class="mng-search">{{ own_icon('search', 'line', 'bi') }}
                             <input type="search" class="form-control" placeholder="{{ 'league_link.teams.search'|trans }}" aria-label="{{ 'league_link.teams.search'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
                         </label>
                         {% if chips|length > 1 %}

@@ -21,7 +21,7 @@
         {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: error, attr: 'data-league-add-nights-error'}, with_context: false) }}{% endif %}
 
         {% if rounds is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-check', title: 'league_manage.add_nights.none_title'|trans, text: 'league_manage.add_nights.none'|trans, attr: 'data-league-add-nights-empty'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: 'league_manage.add_nights.none_title'|trans, text: 'league_manage.add_nights.none'|trans, attr: 'data-league-add-nights-empty'} %}
                 {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}

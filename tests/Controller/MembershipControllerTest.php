@@ -264,7 +264,8 @@ final class MembershipControllerTest extends WebTestCase
     }
 
     /**
-     * One coral button in the offer: the free trial's while it is offered, else "Continue to payment"
+     * One coral button in the offer: the free trial's while it is offered, else "Continue to payment". The bar at the bottom of
+     * a phone leads to it with a white one
      */
     public function testOnlyTheMainStepOfTheOfferIsCoral(): void
     {
@@ -274,6 +275,8 @@ final class MembershipControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/membership');
         self::assertSame(['Start my free trial'], $coral($crawler));
+        self::assertCount(1, $crawler->filter('.membership-sticky .btn-outline-primary'));
+        self::assertCount(0, $crawler->filter('.membership-sticky .btn-primary'));
         $button = $crawler->filter('#membership-offer a[data-membership-plan-target="button"]');
         self::assertStringContainsString('btn-outline-primary', (string) $button->attr('class'));
         self::assertSame('Continue to payment €6.00 / month', $button->text());
@@ -288,6 +291,8 @@ final class MembershipControllerTest extends WebTestCase
         ]);
         $crawler = $browser->request('GET', '/en/membership');
         self::assertSame(['Continue to payment €6.00 / month'], $coral($crawler));
+        self::assertCount(1, $crawler->filter('.membership-sticky .btn-outline-primary'));
+        self::assertCount(0, $crawler->filter('.membership-sticky .btn-primary'));
     }
 
     public function testAMemberGetsLinksToTheirFeaturesInTheList(): void

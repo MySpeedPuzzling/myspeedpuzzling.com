@@ -4,7 +4,7 @@
 
     Variables: puzzle (InsightsPuzzle), meta (string), number (string), number_note (null|string),
                situations (list<InsightsSituation>, optional), day_ordinal (int, optional: which result of
-               its day - the "n-th puzzle that day" chip), position (int)
+               its day - "n-th puzzle that day"), position (int)
 #}
 <li class="ins-row">
     <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
@@ -14,7 +14,7 @@
             {{ include('puzzle/_name.html.twig', {name: puzzle.name, alternative_names: puzzle.alternativeNames, class: 'ins-row__local text-truncate'}) }}
             <span class="ins-row__meta">{{ meta }}</span>
             {% if situations|default([]) is not empty %}
-                <span class="ins-why">
+                <span class="ins-row__why facts-line facts-line--auto">
                     {% for situation in situations|slice(0, 4) %}
                         <span>{{ ('insights.why.' ~ situation.value)|trans({'%count%': day_ordinal|default(2)}) }}</span>
                     {% endfor %}

@@ -77,17 +77,6 @@
     padding: .375rem;
 }
 
-.ins-chip--small {
-    display: inline-block;
-    margin-left: .25rem;
-    padding: 0 .375rem;
-    border-radius: 999px;
-    background: $ins-surface-2;
-    color: $ins-ink-2;
-    font-size: .6875rem;
-    vertical-align: 1px;
-}
-
 a.ins-srow {
     text-decoration: none;
 
@@ -391,25 +380,22 @@ a.ins-srow {
     }
 }
 
-.ins-compare.form-check {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    min-height: 44px;
-    margin: .75rem 0 0;
-    padding: 0;
+// The row of the Settings (settings/_rows.html.twig) inside a card: no line above it, no room at its sides
+.ins-compare {
+    margin-top: .75rem;
 
-    small {
-        display: block;
-        font-size: .8125rem;
-        color: $ins-muted;
+    > .ns-row.ns-row-switch {
+        min-height: 44px;
+        padding: 0;
+        border-top: 0;
+
+        &::before {
+            display: none;
+        }
     }
 
-    .form-check-input {
-        flex: none;
-        float: none;
-        margin: 0;
+    .ns-row-help {
+        color: $ins-muted;
     }
 }
 

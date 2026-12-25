@@ -14,11 +14,11 @@
                         <span class="ins-nudge__text">{{ ('insights.nudges.' ~ code ~ '.text' ~ (code == 'more_results' ? '_' ~ nudge.target))|trans({'%count%': (nudge.count ?? 0), '%target%': (nudge.target ?? 0)}) }}</span>
                     </span>
                     {% if code == 'more_results' %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ path('puzzle_add') }}">{{ 'insights.nudges.action.add'|trans }}</a>
+                        <a class="btn btn-outline-primary btn-sm btn-hit" href="{{ path('puzzle_add') }}">{{ 'insights.nudges.action.add'|trans }}</a>
                     {% elseif code == 'mark_first_tries' %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ path('my_profile') }}">{{ 'insights.nudges.action.results'|trans }}</a>
+                        <a class="btn btn-outline-primary btn-sm btn-hit" href="{{ path('my_profile') }}">{{ 'insights.nudges.action.results'|trans }}</a>
                     {% elseif code in ['set_timezone', 'predictions_off'] %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ code == 'set_timezone' ? path('edit_profile') ~ '#timezone' : path('settings_features') ~ '#feature-time-predictions' }}">{{ 'insights.nudges.action.settings'|trans }}</a>
+                        <a class="btn btn-outline-primary btn-sm btn-hit" href="{{ code == 'set_timezone' ? path('edit_profile') ~ '#timezone' : path('settings_features') ~ '#feature-time-predictions' }}">{{ 'insights.nudges.action.settings'|trans }}</a>
                     {% endif %}
                 </li>
             {% endfor %}

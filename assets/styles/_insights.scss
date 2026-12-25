@@ -55,7 +55,7 @@ $ins-primary-ink: $primary-ink;
     display: inline-flex;
     align-items: center;
     gap: .375rem;
-    min-height: 36px;
+    min-height: 44px;
     padding: .25rem .875rem;
     border: 1px solid $ins-line;
     border-radius: 999px;
@@ -65,6 +65,22 @@ $ins-primary-ink: $primary-ink;
     font-size: .875rem;
     white-space: nowrap;
     text-decoration: none;
+
+    :where(html.platform-android) & {
+        min-height: 48px;
+    }
+
+    // Several lines of them: smaller to look at, 44px to hit - with the gap between the lines nothing overlaps
+    @include media-breakpoint-up(md) {
+        position: relative;
+        min-height: 36px;
+
+        &::before {
+            position: absolute;
+            inset: -5px 0;
+            content: '';
+        }
+    }
 
     &:hover {
         border-color: $primary;
@@ -293,6 +309,12 @@ $ins-primary-ink: $primary-ink;
     font-size: .8125rem;
     font-weight: 600;
     color: $ins-ink-2;
+
+    &__count {
+        color: $ins-muted;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 .ins-dot {
@@ -383,6 +405,13 @@ $ins-primary-ink: $primary-ink;
         text-overflow: ellipsis;
     }
 
+    // The words of "why" (.facts-line) are the same small text
+    &__why {
+        row-gap: 0;
+        font-size: .75rem;
+        color: $ins-muted;
+    }
+
     &__num {
         font-size: .875rem;
         font-weight: 600;
@@ -395,21 +424,6 @@ $ins-primary-ink: $primary-ink;
             font-weight: 400;
             color: $ins-muted;
         }
-    }
-}
-
-.ins-why {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-
-    span {
-        padding: 0 5px;
-        border-radius: 4px;
-        background: $ins-surface-2;
-        color: $ins-ink-2;
-        font-size: .6875rem;
     }
 }
 

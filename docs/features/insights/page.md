@@ -50,7 +50,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 3 | Puzzler profile (7 axes) | `profileCard` | yes (radar + bars) | yes |
 | 4 | Form | `form` | yes - the criteria limit free players to 3 / 6 months | any period |
 | 5 | Strengths and weak spots | `skillMap` | takeaway with the top strength + weak spot by name; lock: "N clear findings" | every row with its range; tap = drill-down (`toggleDrill`, the row's `drillDown` + one `GetInsightsPuzzles::byIds()` for puzzles the first response did not hydrate) |
-| 6 | Expected vs. actual | `expectedVsActual`, `predictionAccuracy` | lock: "N puzzles went better than expected" | scatter, better / slower lists with "why" chips, "your margin", the hit rate of the likely window and of the 80 % range (calibrated predictions, model ≥ 3, from 10 each; a hit is judged against the window as shown - 3c's `PredictionWindow::rounded()`, so it agrees with the recap) |
+| 6 | Expected vs. actual | `expectedVsActual`, `predictionAccuracy` | lock: "N puzzles went better than expected" | scatter, better / slower lists that say why (words with dots between them), "your margin", the hit rate of the likely window and of the 80 % range (calibrated predictions, model ≥ 3, from 10 each; a hit is judged against the window as shown - 3c's `PredictionWindow::rounded()`, so it agrees with the recap) |
 | 7 | You against the median solver | `histogram` | the histogram + takeaway; lock: "N outliers found" | + the outliers both ways |
 | 8 | Close calls | `closeCalls` | yes (places only, nobody named) | yes |
 | 9-10 | Rating opportunities + forecast | lazy frame `insights_rating` (`RatingOpportunities` + `RatingForecast` from one `RatingModel`) | one lock each: "N moves found, worth up to +X points" / "N entries leave your rating within 2 months" | moves (most points / per hour), portfolio strips, pending puzzles, the path onto the ladder (near the ladder only), forecast chart + milestones |
@@ -62,7 +62,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 15 | Improvement curve + rating over time | lazy frame `insights_improvement` (`ImprovementCurve` + `RatingOverTime`) | lock: "N big jumps in your pace over M first tries" | pace curve (+ typical newcomer at 500), biggest jumps, plateau, other piece counts, MSP rating day by day |
 | 16 | Make your insights sharper | `nudges` (`NudgesBuilder`) | yes | yes |
 
-**Accessibility:** the findings are a labelled region; a locked question chip says "members only" to screen readers;
+**Accessibility:** the findings are a labelled region; a locked question chip and a locked finding say "members only" to screen readers;
 the weekday and histogram charts carry a visually hidden table with every bar's numbers (the weekday pace only for
 members). List rows show the name in the viewer's language under the main title (`puzzle/_name.html.twig`).
 

@@ -23,7 +23,7 @@
     'standing-what': ['name', 'category', 'mode', 'numberedAcrossStages', 'divisionId', 'roundIds'],
     'standing-how': ['orderRule', 'countBest', 'dropTiming'],
     'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule'],
-}) ?? 'standing-refused' : '' %}
+}) : null %}
 
 {% block event_content %}
     {% form_theme form 'form/fields.html.twig' %}
@@ -39,9 +39,7 @@
     <div data-competition-standing-form>
         {{ form_start(form, {attr: {class: 'mng-form', novalidate: 'novalidate', 'data-standing-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
             {{ include('organizer/_section_head.html.twig', {title: page_title, help: standing is defined ? '' : 'competition_toolkit.standings_page.form_help'|trans}, with_context: false) }}
-            {% if refused %}
-                <div id="standing-refused">{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}</div>
-            {% endif %}
+            {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}
 
             {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             <section class="mng-card mng-form-card" id="standing-what" aria-label="{{ 'competition_toolkit.standings_page.what'|trans }}">

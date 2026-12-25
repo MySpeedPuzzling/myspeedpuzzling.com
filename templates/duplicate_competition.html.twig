@@ -11,11 +11,12 @@
     {% form_theme form 'form/fields.html.twig' %}
     {%- set back_query = app.request.query.has('return') ? {return: app.request.query.getString('return'), return_title: app.request.query.getString('return_title')} : {} -%}
     <div class="mng-narrow">
+        {{ include('event_manage/_refused.html.twig', {refused: form.vars.submitted and not form.vars.valid, landing: 'duplicate-form'}, with_context: false) }}
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'event_duplicate.help'|trans}, with_context: false) }}
 
         {{ form_start(form, {action: path('duplicate_competition', {competitionId: source.id.toString}|merge(back_query)), attr: {'data-duplicate-form': ''}}) }}
             <input type="hidden" name="_token" value="{{ csrf_token('competition_duplicate') }}">
-            <div class="mng-card mng-form-card">
+            <div class="mng-card mng-form-card" id="duplicate-form">
                 {{ form_errors(form) }}
                 <div class="field">
                     {{ form_label(form.dateFrom) }}

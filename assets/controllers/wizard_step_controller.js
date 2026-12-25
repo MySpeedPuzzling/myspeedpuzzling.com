@@ -1,8 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { showFirstWrongField } from '../first_wrong_field.js';
 import { LeaveGuard } from '../organizer_leave_guard.js';
-
-const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-step-problem]';
 
 /**
  * A step of a wizard (templates/event_wizard/_page.html.twig), on its <form>:
@@ -73,32 +72,9 @@ export default class extends Controller {
     }
 
     showProblem() {
-        const problem = [...this.element.querySelectorAll(PROBLEM)]
-            // A picked date keeps its own input hidden, what is seen has no name
-            .find(element => !element.closest('[hidden], [type="hidden"], template, .d-none') && (element.matches('.is-invalid') || element.textContent.trim() !== ''));
-
-        if (!problem) {
-            return;
+        if (showFirstWrongField(this.element)) {
+            // The focus alone is no answer changed
+            this.before = null;
         }
-
-        for (let fold = problem.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) {
-            fold.open = true;
-        }
-
-        const place = problem.closest('.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q') ?? problem;
-        place.scrollIntoView({ block: place.getBoundingClientRect().height < window.innerHeight / 2 ? 'center' : 'start', behavior: 'instant' });
-
-        const field = problem.matches('input, select, textarea') ? problem : place.querySelector('input:not([type="hidden"]), select, textarea');
-
-        if (field?.matches('.date-picker')) {
-            // A focused picker opens its calendar over the words that say what is missing
-            place.tabIndex = -1;
-            place.focus({ preventScroll: true });
-        } else {
-            (field?.tomselect?.control_input ?? field)?.focus({ preventScroll: true });
-        }
-
-        // The focus alone is no answer changed
-        this.before = null;
     }
 }

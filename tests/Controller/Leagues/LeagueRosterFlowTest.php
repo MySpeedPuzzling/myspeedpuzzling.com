@@ -168,7 +168,7 @@ final class LeagueRosterFlowTest extends WebTestCase
         $this->upload([new UploadedFile($notes, 'notes.csv', 'text/csv', null, true)]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-roster-errors]', 'notes.csv');
+        self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-roster-errors][data-organizer-refused]', 'notes.csv');
     }
 
     public function testOnlyTheLeaguesOrganiserGetsThePage(): void

@@ -34,6 +34,7 @@ final class GenerateTableLayoutControllerTest extends WebTestCase
         ]));
 
         $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('[data-controller~="organizer-landing"] form[data-organizer-refused]');
         $this->assertSelectorTextSame('.field:has(> #generate_table_layout_form_numberOfRows) .invalid-feedback', 'Enter a number.');
         $this->assertSelectorTextSame('.field:has(> #generate_table_layout_form_spotsPerTable) .invalid-feedback', 'Enter a number from 1 to 10.');
     }

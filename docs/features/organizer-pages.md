@@ -208,7 +208,13 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
   (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
-- `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top.
+- `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top
+  ("This is not saved yet" + "Show me"), on every form of an organiser but those with a single row of fields (the table
+  plan's three numbers, the file of a league's players or of a ranking's results): those only carry
+  `data-organizer-refused` on the `<form>`. Where that marker is, `organizer-landing` goes on to the first wrong field, which
+  takes the focus (`assets/first_wrong_field.js`, the wizards use it too): the notice stays on the screen with it where both
+  fit, a date gives the focus to its place and a picker's list stays closed, so nothing covers the message. The league pages
+  with a list in one form (weeks, puzzles, divisions) land at the panel instead ("Behaviour" above).
 - `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
   another, `mng-fields` = side by side); `_address_fold.html.twig` = its last card, the page's address and the short name (`_fold.html.twig` as a card, `mng-form-fold`; what is set
   now stands in the line while it is closed); a fold with fields opens by itself when one of them was refused, also when the page lands

@@ -187,6 +187,7 @@ final class ManageLeaguePagesTest extends WebTestCase
         $this->browser->submit($form);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', 'This is not saved yet');
         self::assertSelectorTextContains('[data-league-new]', 'Choose where the league belongs.');
         self::assertSelectorTextContains('[data-league-new]', 'Give the league a name.');
         self::assertSelectorTextContains('[data-league-new]', 'Choose who plays.');

@@ -142,7 +142,7 @@ final class DatePickerScriptTest extends TestCase
             // A round's start time on a day the form already knows
             ['lang' => 'en', 'visitor' => 'en-US', 'options' => ['noCalendar' => true, 'enableTime' => true, 'time_24hr' => true, 'dateFormat' => 'H:i'], 'value' => '18:45'],
             // The comparison's custom range: its own shown-input classes, inside the modal
-            ['lang' => 'de', 'visitor' => 'de-DE', 'options' => ['dateFormat' => 'Y-m-d', 'altInput' => true, 'altInputClass' => 'form-control form-control-sm', 'maxDate' => 'today', 'static' => true], 'value' => '2026-10-05'],
+            ['lang' => 'de', 'visitor' => 'de-DE', 'options' => ['dateFormat' => 'Y-m-d', 'altInput' => true, 'altInputClass' => 'form-control form-control-sm', 'maxDate' => 'today', 'static' => true], 'value' => '2026-10-05', 'refused' => true],
             // The profile's results filter (Live model on the input itself): no second input, shown as typed
             ['lang' => 'en', 'visitor' => 'en-US', 'options' => ['dateFormat' => 'd.m.Y', 'maxDate' => 'today'], 'value' => '05.10.2026'],
         ]], $zone)['pickers'];
@@ -184,7 +184,10 @@ final class DatePickerScriptTest extends TestCase
 
         self::assertSame('2026-10-05', $comparison['value']);
         self::assertMatchesRegularExpression('/^Mo\.,? 5\. Okt\. 2026$/', (string) $comparison['shown']);
-        self::assertSame('form-control form-control-sm', $comparison['shownClass']);
+        // It came back wrong: the red edge is on the input that is seen, whatever class that one was given
+        self::assertSame('form-control form-control-sm is-invalid', $comparison['shownClass']);
+        self::assertSame('true', $comparison['shownInvalid']);
+        self::assertNull($american['shownInvalid']);
         self::assertSame(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], $comparison['weekdays']);
 
         self::assertSame('05.10.2026', $profileFilter['value']);
@@ -414,7 +417,7 @@ final class DatePickerScriptTest extends TestCase
      *     regions: list<int>,
      *     mismatches: list<string>,
      *     shown: list<string>,
-     *     pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>,
+     *     pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownInvalid: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>,
      * }
      */
     private function runInNode(array $input, string $zone = 'UTC'): array
@@ -427,7 +430,7 @@ final class DatePickerScriptTest extends TestCase
         $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{firstDays: list<int>, regions: list<int>, mismatches: list<string>, shown: list<string>, pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>} $results */
+        /** @var array{firstDays: list<int>, regions: list<int>, mismatches: list<string>, shown: list<string>, pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownInvalid: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

@@ -22,9 +22,10 @@
         {% elseif not has_choices %}
             {{ include('organizer/_notice.html.twig', {title: 'restructure.nowhere'|trans, text: 'restructure.move_round.no_choices'|trans}, with_context: false) }}
         {% else %}
+            {{ include('event_manage/_refused.html.twig', {refused: form.vars.submitted and not form.vars.valid, landing: 'move-where'}, with_context: false) }}
             {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
             {{ form_start(form) }}
-                <div class="mng-card mng-form-card">
+                <div class="mng-card mng-form-card" id="move-where">
                     {{ form_errors(form) }}
                     {{ form_row(form.competitionId) }}
                 </div>

@@ -114,7 +114,8 @@ export function isTouchFirst(win = globalThis) {
  * it has none) and described like the original (help, errors). A label wrapped around the field labels the shown
  * input by itself. With `retarget` (the device's own input) the label's `for` moves to it, so tapping the label opens
  * the picker. "Go to the first one" of a refused form (form/_end.html.twig) leads to it as well: nothing can go to a
- * hidden input. Nothing changes for an input without a label or without a second input.
+ * hidden input. A field that came back wrong has its red edge on the input that is seen. Nothing changes for an input
+ * without a second input.
  */
 export function labelShownInput(original, shownInput, { retarget = false } = {}) {
     if (!original || !shownInput || !original.id) {
@@ -148,6 +149,11 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
 
             link.setAttribute('href', `#${shownInput.id}`);
         }
+    }
+
+    if (original.classList.contains('is-invalid')) {
+        shownInput.classList.add('is-invalid');
+        shownInput.setAttribute('aria-invalid', 'true');
     }
 
     const describedBy = original.getAttribute('aria-describedby');

@@ -1787,7 +1787,8 @@ html:has(.has-bar) {
 
 // What a save has just changed, or a link jumped to (organizer_landing_controller.js): a soft background that fades -
 // nothing moves, so it is the same with reduced motion; a frame, let alone a red one, reads as an error
-.mng [id] {
+.mng [id],
+[data-organizer-refused] {
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 

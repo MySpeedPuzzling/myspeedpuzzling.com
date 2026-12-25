@@ -87,12 +87,13 @@ const L10N = { cs: 'Czech', de: 'German', es: 'Spanish', fr: 'French', ja: 'Japa
 
 // One .date-picker input as the page renders it (value = what the server put in, e.g. on a 422 re-render), its
 // picker built like datepicker_controller.js does, then optionally a click on a day of the open month
-function picker({ lang, visitor, options, value, click }) {
+function picker({ lang, visitor, options, value, click, refused = false }) {
     const dom = setupDom(lang);
     const flatpickr = require('flatpickr');
     const l10n = L10N[lang] ? require(`flatpickr/dist/l10n/${lang}.js`)[L10N[lang]] : {};
     const element = dom.window.document.querySelector('input');
     element.value = value;
+    element.classList.toggle('is-invalid', refused);
 
     const instance = flatpickr(element, pickerOptions(options, { pageLang: lang, visitorLocale: visitor, l10n, defaultFormat: flatpickr.formatDate }));
     labelShownInput(element, instance.altInput);
@@ -105,6 +106,7 @@ function picker({ lang, visitor, options, value, click }) {
         shownClass: instance.altInput ? instance.altInput.className : null,
         // The visible input's accessible name (its aria-labelledby's text) and description
         shownName: labelledBy ? dom.window.document.getElementById(labelledBy)?.textContent ?? null : null,
+        shownInvalid: instance.altInput ? instance.altInput.getAttribute('aria-invalid') : null,
         shownDescribedBy: instance.altInput ? instance.altInput.getAttribute('aria-describedby') : null,
         // Where "Go there" of a refused form leads: never to the hidden original
         goesToShown: dom.window.document.querySelector(dom.window.document.querySelector('.form-end-wrong a').getAttribute('href')) === (instance.altInput ?? element),

@@ -35,7 +35,7 @@
     {% import _self as parts %}
     <style>.mng-option:not(:has(> .mng-option-label > input:checked)) > [data-ranking-params] { display: none; }</style>
     {% if refused %}
-        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}) }}
+        {{ include('event_manage/_refused.html.twig', {refused: true, landing: 'ranking-rules', text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}
         {% do form.setRendered %}
     {% endif %}
 
@@ -59,7 +59,7 @@
         </section>
     {% endif %}
 
-    {{ form_start(form, {attr: {'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': refused or preview ? 'true' : 'false', 'data-ranking-settings': ''}}) }}
+    {{ form_start(form, {attr: {'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': refused or preview ? 'true' : 'false', 'data-ranking-settings': '', id: 'ranking-rules'}}) }}
         {# Enter in a field saves #}
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ 'organizer.save'|trans }}</button>
 

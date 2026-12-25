@@ -1,6 +1,11 @@
-{# A refused save of a long form says so on top, with the way to the first field it is about: `refused`, `landing` (its card's id) #}
+{#
+    A refused save of an organiser's form says so on top, with the way to the first wrong field, which has the focus already
+    (organizer_landing_controller.js; the page's frame has it): `refused`, `landing` (the id of the card with that field, for a
+    page without JavaScript), `text` (what is wrong with the form as a whole - else the usual words).
+    Every form of an organiser has it but the ones with a single row of fields (docs/features/organizer-pages.md "An event").
+#}
 {% if refused %}
-    {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: 'event_manage.details.refused'|trans} %}
+    {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: text|default('event_manage.details.refused'|trans), attr: 'data-organizer-refused'} %}
         {% block actions %}{% if landing %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
     {% endembed %}
 {% endif %}

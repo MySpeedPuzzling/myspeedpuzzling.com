@@ -503,6 +503,7 @@ final class RankingPagesTest extends WebTestCase
         $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '0']);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Choose a number from 1 to 120.', $this->text());
+        self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', 'This is not saved yet');
 
         $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '24', $name . '[eventCounts]' => 'every_round']);
         self::assertResponseStatusCodeSame(303, $this->text());

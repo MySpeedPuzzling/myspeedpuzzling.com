@@ -17,17 +17,14 @@
 ] %}
 {% set page_title = step is defined ? (step.name ?? 'advancement_step.list.edit_title'|trans) : 'advancement_step.list.add'|trans %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
-{% set landing = refused ? 'step-refused' : '' %}
 
 {% block event_content %}
     <div class="mng-narrow" data-advancement-step-form>
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'advancement_step.form.intro'|trans}, with_context: false) }}
         {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
-            {% if refused %}
-                <div id="step-refused">{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}</div>
-            {% endif %}
+            {{ include('event_manage/_refused.html.twig', {refused: refused, landing: 'step-form', text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}
 
-            <section class="mng-card mng-form-card" aria-label="{{ page_title }}">
+            <section class="mng-card mng-form-card" id="step-form" aria-label="{{ page_title }}">
                 {#- From which rounds -#}
                 <fieldset class="mng-step-part">
                     <legend class="form-label"><span class="mng-step-no" aria-hidden="true">1</span>{{ form_label(form.sourceRoundIds)|striptags }}</legend>

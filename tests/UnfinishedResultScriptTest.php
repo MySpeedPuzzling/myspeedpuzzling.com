@@ -63,6 +63,20 @@ final class UnfinishedResultScriptTest extends TestCase
         self::assertTrue($ofRound['limitEnabled']);
     }
 
+    public function testThePiecesLeftAreSaidWithTheFormOfTheirNumber(): void
+    {
+        self::assertSame([
+            'typed 499' => '· 1 piece left',
+            'typed 498' => '· 2 pieces left',
+            'typed 495' => '· 5 pieces left',
+            'typed 479' => '· 21 pieces left',
+            'typed ' => '',
+            'typed 500' => '',
+            'typed 501' => '',
+            'typed x' => '',
+        ], $this->scenarios(['piecesLeft'])['piecesLeft']);
+    }
+
     public function testAKnownLimitNeverShowsTheLimitFieldAndKeepsItsRules(): void
     {
         ['knownLimit' => $known] = $this->scenarios(['knownLimit']);

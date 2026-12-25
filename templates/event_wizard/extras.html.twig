@@ -225,7 +225,7 @@
                 {% if form.tableNames is defined %}
                     {%- set table_attr -%}
                         data-controller="wizard-table-names" data-action="input->wizard-table-names#update change->wizard-table-names#update" data-wizard-table-names-texts-value="{{ {
-                            summary: 'event_wizard.extras.table_names_preview'|trans,
+                            summary: browser_translation('event_wizard.extras.table_names_preview'),
                             problem: 'event_wizard.extras.table_names_preview_problem'|trans,
                             categories: {
                                 solo: 'event_wizard.round_name.solo'|trans,

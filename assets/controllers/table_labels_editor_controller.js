@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { officialResultsRequest } from '../official_results_api.js';
 import { ask } from '../question.js';
 import { generate, labelChanges, parseList, validate } from '../table_labels_editor.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 /**
  * "Table names" on the seating page (docs/features/competitions-management/table-labels-and-plates.md): a hall plan
@@ -34,7 +35,8 @@ export default class extends Controller {
     }
 
     t(key, parameters = {}) {
-        let text = this.textsValue[key] ?? key;
+        const message = this.textsValue[key] ?? key;
+        let text = typeof message === 'object' ? chooseTranslation(message.message, Number(parameters['%count%']), message.locale) : message;
 
         for (const [name, value] of Object.entries(parameters)) {
             text = text.replaceAll(name, String(value));

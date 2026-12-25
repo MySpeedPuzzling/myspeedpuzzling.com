@@ -1063,7 +1063,7 @@ export class RoundResultsCells {
     previewTexts() {
         return {
             finished: this.t('result_preview_finished'),
-            didNotFinish: this.t('result_preview_unfinished'),
+            didNotFinish: (placed) => this.texts.tc('result_preview_unfinished', placed, { placed }),
             didNotStart: this.t('result_preview_dns'),
             noResult: this.t('result_preview_none'),
             invalid: this.t('result_invalid'),

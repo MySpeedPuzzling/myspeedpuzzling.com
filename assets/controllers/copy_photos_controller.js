@@ -4,6 +4,7 @@ import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 /**
  * Photos of the player's own copy (templates/copy_photos/_section.html.twig,
@@ -612,7 +613,9 @@ export default class extends Controller {
         }
 
         if (taken.length < images.length) {
-            line = format(this.textsValue.too_many, { count: left });
+            // Its own key: the script of a tab opened before a deploy reads `too_many` as a plain text and would throw
+            const forms = this.textsValue.too_many_forms;
+            line = chooseTranslation(forms?.message, left, forms?.locale) ?? '';
         }
 
         const config = this.config();

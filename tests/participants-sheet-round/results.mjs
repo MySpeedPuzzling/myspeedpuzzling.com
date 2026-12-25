@@ -33,7 +33,7 @@ import { resultsAction } from '../../assets/participants_sheet/sheet_changes.js'
 
 const PREVIEW = {
     finished: 'Finished in %time%',
-    didNotFinish: "Didn't finish: %placed% pieces placed",
+    didNotFinish: (placed) => `Didn't finish: ${placed} ${placed === 1 ? 'piece' : 'pieces'} placed`,
     didNotStart: 'Did not start',
     noResult: 'No result',
     invalid: 'invalid',
@@ -107,6 +107,7 @@ export default function (test) {
         assert.equal(resultText(null, 500, SHOWN), '');
         assert.equal(resultPreview(parseResultInput('1:23:45'), PREVIEW), 'Finished in 1:23:45');
         assert.equal(resultPreview(parseResultInput('479p', { piecesCount: 500 }), PREVIEW), "Didn't finish: 479 pieces placed");
+        assert.equal(resultPreview(parseResultInput('1p', { piecesCount: 500 }), PREVIEW), "Didn't finish: 1 piece placed");
         assert.equal(resultPreview(parseResultInput('DNS'), PREVIEW), 'Did not start');
         assert.equal(resultPreview(parseResultInput(''), PREVIEW), 'No result');
         assert.equal(resultPreview(parseResultInput('600p', { piecesCount: 500 }), PREVIEW), 'pieces 1 to 499');

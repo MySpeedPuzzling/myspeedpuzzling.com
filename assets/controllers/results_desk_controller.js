@@ -1719,7 +1719,7 @@ export default class extends Controller {
             // One puzzle not finished and nothing else placed: its own line says it all ("43 missing → 957 placed of
             // 1000"); "… in total" only where several puzzles add up
             const totalSaid = typed.counted.length === 1 && typed.countedPlaced === outcome.result.piecesPlaced;
-            preview = [totalSaid ? '' : this.t('puzzles_preview_pieces', { placed: outcome.result.piecesPlaced }), ...typed.counted, this.leagueLine(typed.missing)].filter(Boolean).join(' · ');
+            preview = [totalSaid ? '' : this.tc('puzzles_preview_pieces', outcome.result.piecesPlaced, { placed: outcome.result.piecesPlaced }), ...typed.counted, this.leagueLine(typed.missing)].filter(Boolean).join(' · ');
         }
 
         // A solve-all block's challenge times (real events W4): each puzzle's own time, split minus the previous one

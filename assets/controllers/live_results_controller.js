@@ -3754,7 +3754,7 @@ export default class extends Controller {
         if (pick !== null) {
             this.renderPickRows(format, pick);
             html = pick.result !== null
-                ? `<strong>${escapeHtml(this.t('missingTotal', { '%placed%': pick.result.piecesPlaced }))}</strong>`
+                ? `<strong>${escapeHtml(this.plural('missingTotal', pick.result.piecesPlaced))}</strong>`
                 : (pick.firstEmpty !== null ? `<span class="text-muted small">${escapeHtml(this.t('missingTypeAll'))}</span>` : `<span class="text-danger">${escapeHtml(this.t('piecesInvalid'))}</span>`);
         } else {
             const text = this.piecesInputTarget.value.trim();

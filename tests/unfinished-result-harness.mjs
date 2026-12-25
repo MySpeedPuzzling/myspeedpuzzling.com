@@ -69,7 +69,7 @@ const KNOWN_LIMIT = { round: { name: 'Qualification Round', minutesLimit: 60, ca
 const texts = {
     round: '%round% · %minutes% min limit',
     nudge: '%time% is over the %minutes% min limit of %round%.',
-    pieces_left: '%count% pieces left',
+    pieces_left_forms: { message: '{1}1 piece left|[0,Inf[%count% pieces left', locale: 'en' },
     time: 'Time',
     time_total: 'Total time, if you finished it afterwards',
     limit_for_everyone: '%round% has no time limit on MySpeedPuzzling yet - this sets it for everyone in the round.',
@@ -219,6 +219,23 @@ const scenarios = {
         const on = state();
 
         return { picked, withinLimit, overLimit, on };
+    },
+    // Of 500 pieces: what is left beside the field as it is typed - nothing for an empty field, all of them or more
+    async piecesLeft() {
+        await mount();
+        world.answer = KNOWN_LIMIT;
+        set('competition', '018d0004-0000-0000-0000-000000000001');
+        await hinted();
+        toggleSwitch();
+        const said = {};
+
+        for (const typed of ['499', '498', '495', '479', '', '500', '501', 'x']) {
+            set('piecesPlaced', typed);
+            await settle();
+            said[`typed ${typed}`] = document.querySelector('[data-unfinished-result-target="piecesLeft"]').textContent;
+        }
+
+        return said;
     },
     // The hint cannot be fetched (offline, an error page): no round - the form works as without the controller
     async offline() {

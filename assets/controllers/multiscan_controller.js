@@ -7,6 +7,10 @@ import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { chooseTranslation } from '../translation_choice.js';
+
+/** The notice's number arrives as text; the message is a browser_translation(). */
+const counted = (message, count) => chooseTranslation(message.message, Number(count), message.locale);
 
 /**
  * Bridge between the continuous barcode scanner and the MultiscanTray Live
@@ -34,10 +38,10 @@ export default class extends Controller {
         duplicateMessage: String,
         invalidMessage: String,
         fullMessage: String,
-        recheckedMessage: String,
+        recheckedMessage: Object,
         forbiddenMessage: String,
         connectionLostMessage: String,
-        restoredMessage: String,
+        restoredMessage: Object,
         suggestedMessage: String,
         createFailedMessage: String,
         photoUnreadableMessage: { type: String, default: 'This photo could not be read from your device. Please pick it again.' },
@@ -359,10 +363,10 @@ export default class extends Controller {
                 say(this.fullMessageValue, 'error');
                 break;
             case 'rechecked':
-                say(this.recheckedMessageValue.replace('%count%', name), 'success');
+                say(counted(this.recheckedMessageValue, name), 'success');
                 break;
             case 'restored':
-                say(this.restoredMessageValue.replace('%count%', name), 'success');
+                say(counted(this.restoredMessageValue, name), 'success');
                 break;
             default:
                 break;

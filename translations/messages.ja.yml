@@ -17138,7 +17138,7 @@ competition_toolkit:
             row_invalid: "このパズルでは不可能です（%max%ピース）。"
             finished: "完成 ✓ - 違う場合はタップ"
             not_finished: "未完成 - 完成ならタップ"
-            total: "合計%placed%ピースをはめました"
+            total: "合計%count%ピースをはめました"
             type_all: "未完成のパズルごとに数を入力してください。"
             desk_row_invalid: "パズル%position%：欠けたピース数を0〜%max%で入力してください。"
     round_page:

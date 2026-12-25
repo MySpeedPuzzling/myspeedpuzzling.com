@@ -168,7 +168,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
-const texts = { uploading: 'Uploading… %percent% %', uploading_many: 'Uploading %count%… %percent% %', added: 'Photo added.', failed: 'Upload failed', not_saved: 'Not saved', unreadable: 'Unreadable', not_image: 'Only photos', too_many: 'Only %count% more fit', retry: 'Try again', dismiss: 'Remove', photo_of: '%number% of %count%', retrying: 'Retrying', waiting: 'Waiting' };
+const texts = { uploading: 'Uploading… %percent% %', uploading_many: 'Uploading %count%… %percent% %', added: 'Photo added.', failed: 'Upload failed', not_saved: 'Not saved', unreadable: 'Unreadable', not_image: 'Only photos', too_many_forms: { message: '{1}Only 1 more fits|[0,Inf[Only %count% more fit', locale: 'en' }, retry: 'Try again', dismiss: 'Remove', photo_of: '%number% of %count%', retrying: 'Retrying', waiting: 'Waiting' };
 
 /** The part every change replaces - as templates/copy_photos/_photos.html.twig renders it */
 const section = (item, count, { expireAt = Date.now() + 900_000, error = null, url = 'u' } = {}) => {
@@ -242,6 +242,22 @@ const reset = () => {
 };
 
 const scenarios = {
+    // Room for 1, 2 and 5 more, and one photo too many each time
+    async placesLeft() {
+        const said = [];
+
+        for (const left of [1, 2, 5]) {
+            reset();
+            const element = mount(`left${left}`, 6 - left);
+            await settle();
+            pick(`left${left}`, Array.from({ length: left + 1 }, (_, index) => `${index}.jpg`));
+            await settle();
+            said.push(element.querySelector('[data-copy-photos-note]')?.textContent ?? null);
+        }
+
+        return said;
+    },
+
     // Four photos there, five picked (one is no photo): two fit - two tiles, "Add photo" gone, the rest said
     async many() {
         reset();

@@ -9517,7 +9517,6 @@ entry_divisions:
     sheet:
         column: "División"
         none: "Sin división"
-        current: "actual"
         change: "Cambiar"
         set: "División cambiada a %division%."
         all_set: "Todas las inscripciones tienen división"

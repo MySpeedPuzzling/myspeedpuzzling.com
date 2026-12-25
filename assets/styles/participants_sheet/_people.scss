@@ -479,7 +479,7 @@ $people-panel-width: 24rem;
             }
         }
 
-        &.action-list-danger {
+        &.action-list-danger:not(.disabled) {
             color: $primary-ink;
 
             .action-list-icon {
@@ -502,6 +502,87 @@ $people-panel-width: 24rem;
         margin: .3rem .9rem;
         border-top: 1px solid $gray-300;
         opacity: 1;
+    }
+}
+
+// The lists of the round tabs (RoundDialog) are a <dialog>: beside the cell or button, on a phone from the bottom with their
+// name and × on top, as every list there
+dialog.sheet-cell-menu {
+    top: var(--beside-top);
+    right: auto;
+    bottom: auto;
+    left: var(--beside-left);
+    max-height: 75vh;
+    margin: 0;
+    overflow: hidden auto;
+    border: 0;
+    color: $gray-900;
+
+    &::backdrop {
+        background: transparent;
+    }
+
+    li {
+        margin: 0;
+    }
+
+    .dropdown-item[aria-current] {
+        font-weight: $font-weight-medium;
+
+        .action-list-icon {
+            color: $primary;
+        }
+    }
+
+    @media (min-width: 576px) {
+        .action-list-head {
+            display: none;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        inset: auto 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - 3.5rem);
+        padding: 0 0 calc(1rem + env(safe-area-inset-bottom));
+        overscroll-behavior: contain;
+        border-radius: $window-radius-phone $window-radius-phone 0 0;
+        box-shadow: $shadow-sheet;
+        animation: action-list-up .25s cubic-bezier(.2, .8, .3, 1);
+
+        &::backdrop {
+            background: rgba($gray-900, $window-dim);
+        }
+
+        .dropdown-item {
+            min-height: 48px;
+            padding: .25rem 1rem;
+            font-size: 1rem;
+        }
+
+        .dropdown-divider {
+            margin: .35rem 1rem;
+        }
+
+        // The strip behind the iPhone app's glass menu (_window.scss)
+        > .bottom-edge {
+            display: block;
+            background: $modal-content-bg;
+        }
+
+        html.native-app & {
+            border-radius: $window-radius-app $window-radius-app 0 0;
+
+            &::backdrop {
+                background: rgba($black, .5);
+            }
+        }
+
+        html.platform-android & .dropdown-item {
+            gap: 1rem;
+            min-height: 52px;
+        }
     }
 }
 
@@ -535,6 +616,12 @@ $people-panel-width: 24rem;
         height: 100dvh;
         border-left: 0;
         box-shadow: none;
+
+        // The strip behind the iPhone app's glass menu (_window.scss)
+        > .bottom-edge {
+            display: block;
+            background: $modal-content-bg;
+        }
 
         &::backdrop {
             background-color: rgba($black, .4);
@@ -573,6 +660,10 @@ $people-panel-width: 24rem;
 }
 
 .sheet-person-title {
+    &:focus {
+        outline: 0; // opening the panel starts here: a place to start reading, not a control
+    }
+
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
@@ -581,6 +672,54 @@ $people-panel-width: 24rem;
     font-weight: $font-weight-semibold;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+// A phone: the head of every window there, the whole name and its × (Android: × first), what goes to the next person under it
+.sheet-person.is-modal {
+    .sheet-person-head {
+        display: grid;
+        grid-template-areas: 'title title close' 'position position nav';
+        grid-template-columns: auto 1fr auto;
+        gap: .5rem .75rem;
+        padding: 1.25rem 1rem .5rem;
+
+        html.platform-android & {
+            grid-template-areas: 'close title title' 'position position nav';
+        }
+
+        .btn-close {
+            @include window-close;
+
+            grid-area: close;
+
+            html.platform-android & {
+                @include window-close-android;
+
+                margin-right: 0;
+                margin-left: -1rem;
+            }
+        }
+    }
+
+    .sheet-person-title {
+        grid-area: title;
+        font-size: 1.25rem;
+        font-weight: $font-weight-medium;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .sheet-person-position {
+        grid-area: position;
+    }
+
+    .sheet-person-nav {
+        grid-area: nav;
+    }
+
+    .sheet-person-body {
+        padding: .75rem 1rem;
+    }
 }
 
 .sheet-person-position {

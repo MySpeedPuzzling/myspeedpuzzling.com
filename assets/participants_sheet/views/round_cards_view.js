@@ -334,6 +334,7 @@ export class RoundCardsView {
         const seen = shownDivision(this.model, this.roundId, row);
         const choice = await this.openDialog({
             title: this.t('col_division'),
+            anchor,
             items: divisionItems(this.model, this.roundId, this.texts, { current: seen }),
             returnFocus: () => this.focusKey(`division:${row}`),
         });
@@ -466,7 +467,7 @@ export class RoundCardsView {
 
     openDialog(options) {
         this.dialog?.close();
-        this.dialog = new RoundDialog({ host: this.context.root, sheet: true, closeLabel: this.t('dialog_close'), ...options }).open();
+        this.dialog = new RoundDialog({ host: this.context.root, closeLabel: this.t('dialog_close'), ...options }).open();
 
         return this.dialog.result;
     }
@@ -496,6 +497,7 @@ export class RoundCardsView {
         const choice = await this.openDialog({
             title: person.name,
             description: this.tk('chip_description'),
+            anchor,
             items: [
                 { value: 'pair', label: this.tk('chip_pair_with'), icon: 'bi-people' },
                 { value: 'add', label: this.t('chip_add_to'), icon: 'bi-box-arrow-in-right', disabled: !hasTeams, reason: hasTeams ? '' : this.tk('chip_add_to_none') },
@@ -631,9 +633,10 @@ export class RoundCardsView {
         const holder = this.model.membersOf(teamId).find((person) => this.model.holdsDataInRound(person.id, this.roundId)) ?? null;
         const choice = await this.openDialog({
             title: label,
+            anchor,
             items: [
                 { value: 'rename', label: this.tk('menu_rename'), icon: 'bi-pencil' },
-                { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
+                { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), danger: true, disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
                 { value: 'out', label: this.tk('menu_take_out'), icon: 'bi-box-arrow-right', danger: true, disabled: official || holder !== null, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : (holder ? this.reasonText({ reason: 'has_result_in_round', change: { participant: holder.id, round: this.roundId } }) : '') },
             ],
             returnFocus: () => this.focusKey(`menu:${teamId}`, 'new'),
@@ -646,7 +649,7 @@ export class RoundCardsView {
             const seen = this.model.team(teamId)?.name ?? null;
             const answer = await this.openDialog({
                 title: this.tk('menu_rename'),
-                form: { label: this.tk('col_name'), value: seen ?? '', placeholder: this.core.t('team_no_name'), submitLabel: this.t('save') },
+                form: { label: this.tk('col_name'), value: seen ?? '', placeholder: this.core.t('team_no_name'), submitLabel: this.t('save'), cancelLabel: this.core.t('preview_cancel') },
                 returnFocus: () => this.focusKey(`menu:${teamId}`),
             });
 

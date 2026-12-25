@@ -14,6 +14,8 @@ import { withMissing } from '../../official_results_finished_missing.js';
 import { FIELD as LINE_UP, LINE_UPS, lineUpKey, lineUpOf, playedResult } from '../../official_results_line_up.js';
 import { replacedEntries } from '../../official_results_replace.js';
 import { replaceSummary } from '../../replace_results_dialog.js';
+import { markTapped } from '../../tapped.js';
+import { edgeHtml, windowEndHtml, windowHtml } from '../../window_html.js';
 import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTableLookup, roundTableText } from '../sheet_model.js';
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
@@ -686,10 +688,11 @@ export function pageStorage() {
 let dialogCounter = 0;
 
 /**
- * A small modal `<dialog>` for the round views - a **menu** (buttons, a disabled one says why) or a **picker** (a
- * search field + a list of options, combobox keys: arrows, Enter, Esc). Desktop: a panel next to the element it was
- * opened from; phone (`sheet: true`): a bottom sheet, the picker full screen. Resolves to the chosen item or null; the
- * focus goes back to `returnFocus` (default: where it was).
+ * A small modal `<dialog>` for the round views - a **list** (buttons, a disabled one says why; DESIGN.md "The List
+ * Rule") or a small window (window_html.js): a **picker** (a search field + a list of options, combobox keys: arrows,
+ * Enter, Esc), one text field, something to read. From 576 px it stands next to `anchor`, a window without one in the
+ * middle; on a phone a list and a short window come from the bottom, a picker is as high as the screen. Resolves to the
+ * chosen item or null; the focus goes back to `returnFocus` (default: where it was).
  *
  *   const choice = await new RoundDialog({host, title, items: [{value, label, detail?, disabled?, reason?, danger?}]}).open();
  *   const picked = await new RoundDialog({host, title, picker: {placeholder, options: (query) => [...], hint?}}).open();
@@ -700,17 +703,17 @@ export class RoundDialog {
      * @param {HTMLElement} options.host
      * @param {string} options.title
      * @param {string} [options.description]
-     * @param {Array<object>} [options.items]       menu items
+     * @param {Array<object>} [options.items]       a list's lines; `chosen` (true or false on every one): one of many,
+     *        the chosen one has a tick; the first `danger` stands after a divider
      * @param {{label: string, placeholder?: string, options: function(string): Array<object>, empty?: string,
      *          none?: string, pick?: string, extra?: {label: string, placeholder?: string}, submit?: {label: string}}} [options.picker]
      *        `submit` = a button resolving {submit: true, query, extra} (e.g. "Create with this name only"); `pick` =
      *        the hint when Enter found no highlighted option ("Pick one with ↓ and Enter")
-     * @param {{label: string, value?: string, placeholder?: string, submitLabel: string}} [options.form] one text
-     *        field (rename) - resolves {value}
+     * @param {{label: string, value?: string, placeholder?: string, submitLabel: string, cancelLabel: string}} [options.form]
+     *        one text field (rename) - resolves {value}
      * @param {string} [options.content]          read-only markup instead (escaped by the caller - the Puzzles cell's
      *        record, v2 C5); a link in it closes the dialog when followed - resolves null
-     * @param {HTMLElement|null} [options.anchor]   desktop: shown next to it
-     * @param {boolean} [options.sheet]             phone: bottom sheet / full screen
+     * @param {HTMLElement|null} [options.anchor]   shown next to it from 576 px
      * @param {string} options.closeLabel
      * @param {function(): void} [options.returnFocus]
      */
@@ -726,35 +729,13 @@ export class RoundDialog {
     }
 
     open() {
-        const { title, description, items, picker, form, content, sheet, closeLabel } = this.options;
+        const { picker, form, content, anchor } = this.options;
         this.returnTo = document.activeElement;
         const dialog = document.createElement('dialog');
-        dialog.className = `sheet-round-dialog${sheet ? ' is-sheet' : ''}${picker ? ' is-picker' : ''}`;
+        this.isList = !picker && !form && typeof content !== 'string';
+        dialog.className = `sheet-round-dialog ${this.isList ? 'sheet-cell-menu' : 'modal'}${picker ? ' is-picker' : ''}${anchor ? ' is-beside' : ''}`;
         dialog.setAttribute('aria-labelledby', `${this.id}-title`);
-
-        const formBody = form
-            ? `<form class="sheet-round-dialog-form" novalidate>
-                <label class="form-label small mb-1" for="${this.id}-field">${escapeHtml(form.label)}</label>
-                <input type="text" class="form-control mb-2" id="${this.id}-field" autocomplete="off" value="${escapeHtml(form.value ?? '')}" placeholder="${escapeHtml(form.placeholder ?? '')}">
-                <button type="submit" class="btn btn-primary w-100">${escapeHtml(form.submitLabel)}</button>
-            </form>`
-            : '';
-        const body = typeof content === 'string' ? content : form ? formBody : picker
-            ? `${picker.extra ? `<label class="form-label small mb-1" for="${this.id}-extra">${escapeHtml(picker.extra.label)}</label>
-                <input type="text" class="form-control sheet-round-dialog-extra mb-2" id="${this.id}-extra" autocomplete="off" placeholder="${escapeHtml(picker.extra.placeholder ?? '')}">` : ''}
-                <label class="form-label small mb-1" for="${this.id}-input">${escapeHtml(picker.label)}</label>
-                <input type="text" class="form-control sheet-round-dialog-input" id="${this.id}-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${this.id}-list" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(picker.placeholder ?? '')}">
-                <ul class="sheet-round-dialog-options list-unstyled" role="listbox" id="${this.id}-list" aria-label="${escapeHtml(picker.label)}"></ul>
-                <p class="sheet-round-dialog-hint small text-body-secondary mb-0" aria-live="polite"></p>
-                ${picker.submit ? `<button type="button" class="btn btn-outline-primary w-100 mt-2" data-dialog-submit>${escapeHtml(picker.submit.label)}</button>` : ''}`
-            : `<ul class="sheet-round-dialog-menu list-unstyled mb-0">${(items ?? []).map((item, index) => `<li><button type="button" class="sheet-round-dialog-item${item.danger ? ' is-danger' : ''}" data-index="${index}"${item.disabled ? ' aria-disabled="true"' : ''}${item.reason ? ` aria-describedby="${this.id}-reason-${index}"` : ''}>${item.icon ? `<i class="bi ${escapeHtml(item.icon)}" aria-hidden="true"></i> ` : ''}<span>${escapeHtml(item.label)}</span>${item.detail ? `<small class="d-block text-body-secondary">${escapeHtml(item.detail)}</small>` : ''}${item.reason ? `<small class="d-block sheet-round-dialog-reason" id="${this.id}-reason-${index}">${escapeHtml(item.reason)}</small>` : ''}</button></li>`).join('')}</ul>`;
-
-        dialog.innerHTML = `<div class="sheet-round-dialog-head">
-                <h2 class="h6 mb-0" id="${this.id}-title">${escapeHtml(title)}</h2>
-                <button type="button" class="btn-close" data-dialog-close aria-label="${escapeHtml(closeLabel)}"></button>
-            </div>
-            ${description ? `<p class="sheet-round-dialog-description small mb-2">${escapeHtml(description)}</p>` : ''}
-            <div class="sheet-round-dialog-body">${body}</div>`;
+        dialog.innerHTML = this.isList ? this.listHtml() : this.windowHtml();
         this.dialog = dialog;
         this.options.host.append(dialog);
 
@@ -762,6 +743,8 @@ export class RoundDialog {
             event.preventDefault();
             this.finish(null);
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+        dialog.addEventListener('close', () => this.finish(null));
         dialog.addEventListener('click', (event) => this.onClick(event));
         dialog.addEventListener('keydown', (event) => this.onMenuKey(event));
 
@@ -789,6 +772,8 @@ export class RoundDialog {
             });
         }
 
+        // A list's first line is marked only for the keyboard
+        markTapped(dialog);
         dialog.showModal();
         this.position();
 
@@ -799,30 +784,77 @@ export class RoundDialog {
             this.renderOptions();
             (this.extra ?? this.input).focus();
         } else if (typeof content === 'string') {
-            (dialog.querySelector('.sheet-round-dialog-body a[href]') ?? dialog.querySelector('[data-dialog-close]'))?.focus();
+            (dialog.querySelector('.modal-body a[href]') ?? dialog.querySelector('[data-dialog-close]'))?.focus();
         } else {
-            (dialog.querySelector('.sheet-round-dialog-item:not([aria-disabled="true"])') ?? dialog.querySelector('[data-dialog-close]'))?.focus();
+            (dialog.querySelector('.sheet-round-dialog-item:not([aria-disabled="true"])') ?? dialog.querySelector('.sheet-round-dialog-item'))?.focus();
         }
 
         return this;
     }
 
-    /** Desktop: next to the element it was opened from, inside the viewport. */
+    /** The shared list; its name and × stand on it on a phone only (_people.scss). */
+    listHtml() {
+        const { title, description, items, closeLabel } = this.options;
+        const firstDanger = items.findIndex((item) => item.danger);
+        const lines = items.map((item, index) => {
+            const reason = item.reason ? `<small class="sheet-round-dialog-reason" id="${this.id}-reason-${index}">${escapeHtml(item.reason)}</small>` : '';
+            const icon = item.chosen === undefined ? (item.icon ?? null) : (item.chosen ? 'bi-check-lg' : '');
+
+            return `${index > 0 && index === firstDanger ? '<li role="none"><hr class="dropdown-divider"></li>' : ''}<li><button type="button" class="dropdown-item sheet-round-dialog-item${item.danger ? ' action-list-danger' : ''}${item.disabled ? ' disabled' : ''}" data-index="${index}"${item.chosen ? ' aria-current="true"' : ''}${item.disabled ? ' aria-disabled="true"' : ''}${item.reason ? ` aria-describedby="${this.id}-reason-${index}"` : ''}>${listLineHtml(icon, item.label, item.detail, reason)}</button></li>`;
+        });
+
+        return `<div class="action-list-head">
+                <div class="action-list-name"><h2 class="m-0" id="${this.id}-title"><b>${escapeHtml(title)}</b></h2>${description ? `<small>${escapeHtml(description)}</small>` : ''}</div>
+                <button type="button" class="btn-close" data-dialog-close aria-label="${escapeHtml(closeLabel)}"></button>
+            </div>
+            <ul class="list-unstyled mb-0">${lines.join('')}</ul>${edgeHtml()}`;
+    }
+
+    windowHtml() {
+        const { title, description, picker, form, content, closeLabel } = this.options;
+        const field = (id, label, input) => `<div class="field"><label class="field-label" for="${this.id}-${id}">${escapeHtml(label)}</label>${input}</div>`;
+        let body = content;
+        let end = '';
+
+        if (form) {
+            body = field('field', form.label, `<input type="text" class="form-control" id="${this.id}-field" autocomplete="off" value="${escapeHtml(form.value ?? '')}" placeholder="${escapeHtml(form.placeholder ?? '')}">`);
+            end = windowEndHtml({ main: { words: form.submitLabel, attributes: 'type="submit"' }, cancel: { words: form.cancelLabel, attributes: 'data-dialog-close' } });
+        } else if (picker) {
+            body = `${picker.extra ? field('extra', picker.extra.label, `<input type="text" class="form-control sheet-round-dialog-extra" id="${this.id}-extra" autocomplete="off" placeholder="${escapeHtml(picker.extra.placeholder ?? '')}">`) : ''}
+                ${field('input', picker.label, `<input type="text" class="form-control sheet-round-dialog-input" id="${this.id}-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${this.id}-list" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(picker.placeholder ?? '')}">`)}
+                <ul class="sheet-round-dialog-options list-unstyled" role="listbox" id="${this.id}-list" aria-label="${escapeHtml(picker.label)}"></ul>
+                <p class="sheet-round-dialog-hint small text-body-secondary mb-0" aria-live="polite"></p>`;
+            end = picker.submit ? `<div class="form-end"><button type="button" class="btn btn-outline-primary form-end-main" data-dialog-submit>${escapeHtml(picker.submit.label)}</button></div>` : '';
+        }
+
+        return windowHtml({
+            titleId: `${this.id}-title`,
+            title,
+            closeLabel,
+            closeAttributes: 'data-dialog-close',
+            body: `${description ? `<p class="small mb-2">${escapeHtml(description)}</p>` : ''}${body}`,
+            end,
+            form: Boolean(form),
+            long: Boolean(picker),
+        });
+    }
+
+    /** From 576 px: next to the element it was opened from, inside the viewport. The styles take it from there on a phone. */
     position() {
         const anchor = this.options.anchor;
 
-        if (this.options.sheet || !anchor || typeof anchor.getBoundingClientRect !== 'function') {
+        if (!anchor || typeof anchor.getBoundingClientRect !== 'function') {
             return;
         }
 
+        const box = this.isList ? this.dialog : this.dialog.querySelector('.modal-dialog');
         const rect = anchor.getBoundingClientRect();
-        const width = this.dialog.offsetWidth;
-        const height = this.dialog.offsetHeight;
+        const { offsetWidth: width, offsetHeight: height } = box;
         const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
         const below = rect.bottom + 4;
         const top = below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 4) : below;
-        this.dialog.classList.add('is-anchored');
-        Object.assign(this.dialog.style, { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` });
+        this.dialog.style.setProperty('--beside-left', `${Math.round(left)}px`);
+        this.dialog.style.setProperty('--beside-top', `${Math.round(top)}px`);
     }
 
     renderOptions() {

@@ -9609,7 +9609,6 @@ entry_divisions:
     sheet:
         column: "Divize"
         none: "Bez divize"
-        current: "nyní"
         change: "Změnit"
         set: "Divize nastavena na %division%."
         all_set: "Každý záznam má divizi"

@@ -27,6 +27,7 @@
  *   the focus leaves it.
  */
 
+import { edgeHtml } from '../../window_html.js';
 import { escapeHtml } from '../sheet_grid.js';
 import {
     approveRequest,
@@ -117,6 +118,7 @@ export class PersonEditor {
         if (!this.dialog.open) {
             this.returnTo = document.activeElement;
             this.dialog.classList.toggle('is-modal', this.phone);
+            this.placeClose();
 
             if (this.phone) {
                 this.dialog.showModal();
@@ -188,7 +190,7 @@ export class PersonEditor {
                     <button type="button" class="btn btn-outline-secondary" data-person-next><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
                 </span>
             </div>
-            <div class="sheet-person-body" data-person-body></div>`;
+            <div class="sheet-person-body" data-person-body></div>${edgeHtml()}`;
         this.host.append(dialog);
         this.dialog = dialog;
         this.body = dialog.querySelector('[data-person-body]');
@@ -202,6 +204,12 @@ export class PersonEditor {
         this.listen(dialog, 'cancel', (event) => {
             event.preventDefault();
             this.close();
+        });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js); a typed value was saved by its own change
+        this.listen(dialog, 'close', () => {
+            if (!dialog.open && this.personId !== null) {
+                this.closed();
+            }
         });
         this.listen(window, 'resize', () => {
             if (this.dialog?.open && !this.phone) {
@@ -234,6 +242,18 @@ export class PersonEditor {
         });
     }
 
+    /** Beside the table and in the Android app × stands before the name, on every other phone after it. */
+    placeClose() {
+        const title = this.dialog.querySelector(`#${this.id}-title`);
+        const close = this.dialog.querySelector('[data-person-close]');
+
+        if (this.phone && !document.documentElement.classList.contains('platform-android')) {
+            title.after(close);
+        } else {
+            title.before(close);
+        }
+    }
+
     /** The desktop panel sits below the sheet's bar, at the right edge. */
     placePanel() {
         const bar = document.querySelector('.participants-sheet-bar');
@@ -253,8 +273,13 @@ export class PersonEditor {
             this.saveText(focused.dataset.field, focused.value);
         }
 
-        const personId = this.personId;
         this.dialog.close();
+        this.closed();
+    }
+
+    /** What follows once the panel is closed, by whomever. */
+    closed() {
+        const personId = this.personId;
         this.host.classList.remove('has-person-panel');
         this.closeResults();
         this.personId = null;

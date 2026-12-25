@@ -363,12 +363,12 @@ export default function (test) {
         await tick();
         menuItem(root, 'menu_rename_pair').click();
         await tick();
-        const field = root.querySelector('.sheet-round-dialog-form input');
+        const field = root.querySelector('.sheet-round-dialog form input');
         assert.equal(field.value, 'Corners');
         // Another organiser renames it while the sheet is open
         model.applyLocal('g-other', [{ op: 'renameTeam', team: 't-corners', from: 'Corners', to: 'Corner Kids' }]);
         field.value = 'Pinecones';
-        root.querySelector('.sheet-round-dialog-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+        root.querySelector('.sheet-round-dialog form').dispatchEvent(new window.Event('submit', { cancelable: true }));
         await tick();
         assert.deepEqual(log.acted.at(-1).groups[0].changes, [{ op: 'renameTeam', team: 't-corners', from: 'Corners', to: 'Pinecones' }]);
         view.destroy();

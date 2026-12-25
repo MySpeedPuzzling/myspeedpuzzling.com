@@ -9514,7 +9514,6 @@ entry_divisions:
     sheet:
         column: "Wertungsklasse"
         none: "Keine Wertungsklasse"
-        current: "aktuell"
         change: "Ändern"
         set: "Wertungsklasse auf %division% gesetzt."
         all_set: "Jeder Eintrag hat eine Wertungsklasse"

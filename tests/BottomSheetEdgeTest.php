@@ -28,7 +28,7 @@ final class BottomSheetEdgeTest extends TestCase
         '_compete-stage.scss' => 'the menu is there, but the prompt is not dimmed and a small box of its own: WebKit takes its colour by itself (iOS 26.1 and 27.2, 2026-12-24)',
         'compete.scss' => 'the menu is there, but its sheet has the colour of the page, and the strip stays in it (iOS 26.1 and 27.2, 2026-12-24)',
         'online_rounds.scss' => 'the stage\'s bar with Leave: dark, part of the page, which is not dimmed',
-        'participants_sheet/_round.scss' => 'a <dialog>',
+        'participants_sheet/_people.scss' => 'a <dialog> with the strip in itself',
     ];
 
     /** Black over the whole screen: a photo at its full size */

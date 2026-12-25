@@ -239,6 +239,7 @@
 dialog.modal {
     max-width: none;
     max-height: none;
+    margin: 0; // the browser centres a <dialog>: above the iPhone's keyboard, where it is lower than the page, it stood too low
     padding: 0;
     border: 0;
     // Never fully transparent: WebKit on iOS 26 gives the strip behind the clock and the app's top bar the colour of the fixed

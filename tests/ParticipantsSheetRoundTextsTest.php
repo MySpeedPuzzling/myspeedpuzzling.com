@@ -151,7 +151,7 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         $texts = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
         $divisionKeys = array_values(array_filter(array_keys($withDivisions), static fn (string $key): bool => $key === 'col_division' || str_starts_with($key, 'division_')));
-        self::assertCount(11, $divisionKeys);
+        self::assertCount(10, $divisionKeys);
         self::assertSame(array_keys($texts), array_values(array_diff(array_keys($withDivisions), $divisionKeys)));
     }
 

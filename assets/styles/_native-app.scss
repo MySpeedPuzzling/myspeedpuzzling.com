@@ -698,12 +698,23 @@ html.native-app.native-keyboard-up {
         // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
         // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
         // viewport, and WebKit paints nothing fixed there
-        body:has(.modal.show .modal-dialog:not([class*='modal-fullscreen'], .modal-question), .multiscan-sheet:not(.d-none))::after {
+        body:has(.modal:is(.show, [open]) .modal-dialog:not([class*='modal-fullscreen'], .modal-question), .multiscan-sheet:not(.d-none))::after {
             position: absolute;
             top: var(--native-viewport-page-bottom, 100%);
             right: 0;
             left: 0;
             z-index: $zindex-modal;
+            height: calc(100vh - var(--native-viewport-height, 100vh));
+            background: $modal-content-bg;
+            content: "";
+        }
+
+        // A <dialog> and its dimming lie above the page's white, as far as the layout viewport reaches: the same white in it
+        dialog.modal[open]::after {
+            position: fixed;
+            top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%));
+            right: 0;
+            left: 0;
             height: calc(100vh - var(--native-viewport-height, 100vh));
             background: $modal-content-bg;
             content: "";

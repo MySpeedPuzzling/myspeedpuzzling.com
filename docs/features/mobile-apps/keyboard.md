@@ -343,6 +343,11 @@ its list is measured too tall and ends under the keyboard (list 59-541, 345-362 
 on the puzzle field often brought no keyboard in the simulator (3 of 4 walks on main, 1 of 4 with this change) - not
 known whether a finger sees it too.
 
+**2026-12-25, the same window in a `<dialog class="modal">`** (My fields, the participants sheet's pickers): the browser
+centres a `<dialog>` that is lower than the page, so the shortened window stood half behind the keyboard (165 px too low,
+iPhone 17 Pro, iOS 26.1). `dialog.modal` has `margin: 0` now. The white behind the accessory bar is there twice for a dialog: in
+the dialog, because it lies above the page, and on the page for the part iOS has panned below the layout viewport.
+
 ## 2026-12-19: the multiscan tray's bar above the keyboard (iOS)
 
 Reported by a player with a screenshot (iPhone app, 2026-12-18): scanner → "Borrowed from…" → the "from" picker. The tray's

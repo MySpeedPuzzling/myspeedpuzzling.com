@@ -1304,6 +1304,12 @@ canvas {
         align-items: center;
         min-height: 44px;
         margin-bottom: 0;
+
+        > a {
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+        }
     }
 }
 

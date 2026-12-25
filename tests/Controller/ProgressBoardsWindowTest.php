@@ -291,6 +291,12 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/karma?kind=moderation');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#board-row-' . self::VIEWER));
+
+        // Nobody on it: a time gives no karma, so the way on is how karma works
+        $database->executeStatement('UPDATE player SET karma = 0');
+        $way = $browser->request('GET', '/en/ladder/karma')->filter('a.nothing-here-button');
+        self::assertSame(['How karma works'], $way->extract(['_text']));
+        self::assertSame(['/en/how-karma-works'], $way->extract(['href']));
     }
 
     public function testTheLevelBoardThisMonthRanksTheXpEarnedSinceTheFirst(): void

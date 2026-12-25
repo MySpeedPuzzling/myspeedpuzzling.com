@@ -3,7 +3,7 @@
 [`DESIGN.md`](../../DESIGN.md) says **what** a page looks like. This page says **why**, and what was turned down. Read it
 before you design something new or change something that is there: the reason tells you whether your case is the same one.
 
-- [How we decide](#how-we-decide): fifteen principles, each with what shows it and where it stops
+- [How we decide](#how-we-decide): fourteen principles, each with what shows it and where it stops
 - [Where Jan chose something else than we suggested](#where-jan-chose-something-else-than-we-suggested)
 - [A new component](#a-new-component): the questions to answer before drawing
 - [Find a decision](#find-a-decision): every decision by the question it answers
@@ -51,8 +51,8 @@ What is chosen, what is mine, what is special: visible without searching, and ne
 
 - **Shown by:** the chosen half of a switch has a coral edge, because a white plate on grey was too faint; the "1st try" and
   Unboxed signs stand in the add form as they do on a result; grey words became darker.
-- **Stops where** Jan knows the cost and keeps the known colour: white words on coral and on the palest tier colours. Do not
-  add a third exception without asking him.
+- **Stops where** Jan kept a colour after seeing the darker one: white words on coral, and on the palest tier colours (reason
+  not recorded). A third exception needs his yes.
 
 ### 4. One part for one job, arranged for each screen
 
@@ -69,8 +69,8 @@ computer.
 
 People know our pages by heart. New is only right where it is better, not where it is only tidier.
 
-- **Shown by:** the times chart and the prediction card kept their look; the feed goes on by itself; the Master tier kept its
-  star; the green "Nothing new since your last visit" stayed green.
+- **Shown by:** the times chart and the prediction card kept their look; the feed goes on by itself; the green "Nothing new
+  since your last visit" stayed green.
 - **Stops where** the known thing is in the way: the coral head of the list of times was the loudest thing on the page and
   went.
 
@@ -81,8 +81,8 @@ White words stand on coral, never dark ones. (Jan: he does not like many differe
 
 - **Shown by:** labels lost about ten colours; the tea-coloured ground of the relax list turned white; no tints taken from
   puzzle pictures.
-- **Stops where** a colour says better or worse, or a level people know: the change against last year, a lost rating place in
-  red, the levels of difficulty.
+- **Stops where** a colour says better or worse, or a level people know: the change against last year, the levels of
+  difficulty. (A lost rating place is red too, reason not recorded.)
 
 ### 7. Light depth, never flat and never a glow under words
 
@@ -106,11 +106,11 @@ Lists run from edge to edge, a fact that repeats goes, a long name must not make
 
 If people must read the icon without a word, it means one thing on the whole site. We draw it ourselves, in one line.
 
-- **Shown by:** the gem only means membership; the lock only means members; the flame only means a streak, so "solved
-  122×" got a piece with a tick.
-- **Stops where** the word always stands beside it, or people know the sign: the thumb is "helpful" and "good at", the star
-  is a favourite player and a part of the Master sign, a private player kept hat and glasses. Do not replace a known sign
-  only to keep this rule clean.
+- **Shown by:** the gem only means membership; the lock only means members; the flame only means a streak, so "solved 122×"
+  got a piece with a tick.
+- **Stops where** the word always stands beside it: the thumb is "helpful" and "good at". Jan also kept two signs we wanted
+  to change for this rule, the star in the Master sign and a private player's hat and glasses (reason not recorded): ask
+  before you replace a sign people know.
 
 ### 10. The look follows the kind of choice
 
@@ -153,15 +153,14 @@ One coral button, for what most people came to do. The same time, switch or diff
 - **Stops where** the moment changes what matters: while achievements wait, "Reveal them" is the coral one and Share turns
   quiet. The membership page's bar repeats the button on purpose, in white.
 
-### 15. Tidy, but not at the cost of the friendly bit
+### A pattern we see, not confirmed
 
-When a calm version would be colder than what people have, the friendly one has the better chance.
+Not a principle yet. Where a calm version was colder than another one, Jan often picked the friendlier or fuller one.
 
-- **Shown by:** the covered achievements kept their pink box; a private player kept hat and glasses; an empty list shows a
+- **Seen in:** the covered achievements kept their pink box; a private player kept hat and glasses; an empty list shows a
   faint drawing of what will be there; the site's line in a chat shows the puzzle.
-- **Stops where** a joke meets a sad moment: the running mascot left the pages that say one thing, because one of them
-  deletes an account.
-- **Careful:** this one is our own reading of several picks. Jan's reason for the last three is not recorded.
+- **Not in** a page that says one thing: the running mascot left it, because one of these pages deletes an account.
+- Jan's reason for the last three of the first line is not recorded. Until he says it, do not use this as a reason.
 
 ## Where Jan chose something else than we suggested
 
@@ -173,6 +172,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 | Marketplace offer (`offer`) | a row with the seller | a card with the seller below | he liked it better; more than that is not recorded |
 | Filter icons (`fico`) | ready-made ones and a few of ours | all our own, in two colours | on and off must be seen (3) |
 | Behind the fastest / the one above (`gapi`) | another pair of icons | the crown and today's arrow | a known sign and a new one may stand together (5) |
+| New achievements to reveal (`rvl`) | the white button in the box, Share coral | "Reveal them" coral, Share white | the main action follows the moment (14) |
 | Numbers at a glance (`glance`) | one card without green and red | the same look, with green and red back | useful facts stay (2) |
 | Form fields (`fld`) | the fields as drawn first | a star, the switch on the left, a line between parts | what a form needs is said beside the field (3) |
 | Organisers' option cards | plain lines | the cards stay | not everything gets better when it gets flatter (7) |

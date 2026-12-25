@@ -1,7 +1,8 @@
 # Why: icons, colours and words
 
 Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
-there. What each icon means now is only in [icons.md](../icons.md).
+there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#components). What each icon means now is only in
+[icons.md](../icons.md).
 
 ## Icons
 
@@ -53,7 +54,7 @@ something:
 ### The Master sign keeps its star (`star2`, 25 December, live)
 
 - **Why this one:** reason not recorded. We had suggested three arrows, because a red star beside a name also means
-  "favourite". The sign of a level is known: don't redraw one to keep the icon rule clean (5, 9).
+  "favourite". Ask before you redraw the sign of another level.
 
 ### The edge of a flag (`sms`, 26 December, being built)
 
@@ -76,8 +77,9 @@ something:
 - **Why this one:** on coral Jan had seen the alternatives and chose white; dark words on coral are out. On the pale tier
   colours: reason not recorded; we had suggested dark words on the three palest.
 - **Turned down:** darker tier colours: the greens look alike and yellow turns brown.
-- **So:** coral and the tier colours never carry something only by their words' colour. These two are the only exceptions to
-  readable contrast ([PRODUCT.md](../../../PRODUCT.md)).
+- **So:** coral and the tier colours never carry something only by their words' colour. Coral is the one written exception to
+  readable contrast ([PRODUCT.md](../../../PRODUCT.md)); the tier colours act like a second one that is not written there
+  yet.
 
 ### No coral shadows (`sms`, 26 December, being built)
 

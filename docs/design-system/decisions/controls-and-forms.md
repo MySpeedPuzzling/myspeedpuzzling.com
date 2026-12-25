@@ -1,7 +1,7 @@
 # Why: buttons, choices, filters, forms and windows
 
 Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
-there.
+there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#components).
 
 ## Buttons and what they do
 
@@ -118,7 +118,7 @@ there.
 
 - **What:** all of them stay in sight, up to twelve.
 - **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
-  long way. **Do not** shorten a row of filters only because it is long (2).
+  long way. Until the reason is known, ask before you shorten another row of filters.
 
 ### The search moves up while you type (`srch`, 25 December, on trial)
 
@@ -132,8 +132,9 @@ there.
 
 - **What:** white boxes, words above, a red star or "optional", the switch on the left of its words. [forms.md](../forms.md)
 - **The problem:** edges so light that they were hardly seen, and pale small words.
-- **Why this one:** Jan's three changes: say what is needed, the switch where the eye starts, a thin line between the parts
-  where a phone has no cards. Ours for the rest: an empty and a filled field look different, and nothing is cut.
+- **Why this one:** Jan's three changes: say what is needed as before, the switch on the left (reason not recorded), a thin
+  line between the parts where a phone has no cards. Ours for the rest: an empty and a filled field look different, and
+  nothing is cut.
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
@@ -197,6 +198,19 @@ there.
   on a phone. **Cost:** one more line on every page with buttons.
 - **Turned down:** round buttons beside the name (you must guess what they are); one ⋯ (calm, but many would never find what
   is in it).
+
+### Lists from edge to edge on a phone (23 December, live)
+
+- **What:** "The Edge to Edge Rule". **Why this one:** Jan: a phone is narrow, and the room at both sides was lost in every
+  list.
+- **Use something else when:** it is a form, a single card or a notice: they keep the gap. Cards with lines inside stand
+  apart by a grey gap.
+
+### Long names (23 December, live)
+
+- **What:** names wrap; in a dense list of times they may end in "…" on one line. "The Full Name Rule".
+- **Why this one:** ours for whole names: half a name helps nobody. Jan for the one line in lists of times, where a tap has
+  the whole name.
 
 ### Folds (`fold`, `dfold`, 23 December, live)
 

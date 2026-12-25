@@ -1,7 +1,7 @@
 # Why: messages, empty places, loading and what is locked
 
 Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
-there.
+there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#components).
 
 ## What the site tells you
 

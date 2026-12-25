@@ -1,7 +1,7 @@
 # Why: puzzles, results, offers and events
 
 Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
-there.
+there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#components).
 
 ## Home feed
 

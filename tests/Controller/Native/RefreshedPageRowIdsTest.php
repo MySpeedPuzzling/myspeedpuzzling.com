@@ -148,6 +148,7 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         }
         foreach ($rows->filter('.conversation-unread') as $unread) {
             self::assertGreaterThan(0, new Crawler($unread)->filter('[data-unread]')->count(), 'an unread row the tap can mark read');
+            self::assertCount(1, new Crawler($unread)->filter('.conversation-row-head > .conversation-row-when > [data-unread-badge]'), 'the unread mark stands at the end of the name\'s line');
         }
         $ids = $rows->each(static fn (Crawler $row): string => (string) $row->attr('id'));
         self::assertSame($ids, array_values(array_unique($ids)), 'messages: row ids used twice');

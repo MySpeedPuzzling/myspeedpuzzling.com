@@ -268,29 +268,31 @@
             </section>
         {% endif %}
 
-        {# What next #}
-        <section id="next" class="mb-4">
-            <h2 class="part-title mb-2">{{ 'my_activity.next_title'|trans }}</h2>
-            {% for candidate in activity.nextAchievements %}
-                {% set candidate_numbers %}{{ include('_achievement_progress_numbers.html.twig', {progress: candidate.progress}, with_context = false) }}{% endset %}
-                <a class="d-flex align-items-center gap-3 py-2 border-bottom text-decoration-none text-reset my-activity-link" href="{{ path('achievement_detail', {type: candidate.type.value}) }}">
-                    {{ badge_art(candidate.type, candidate.progress.nextTier, 40) }}
-                    <span class="flex-grow-1">
-                        {{ include('_progress.html.twig', {
-                            name: candidate.type.translationKey()|trans ~ ' · ' ~ candidate.progress.nextTier.translationKey()|trans,
-                            number: candidate_numbers,
-                            percent: candidate.progress.percent,
-                            you: true,
-                        }, with_context = false) }}
-                    </span>
-                </a>
-            {% endfor %}
-            {# An empty period has it above. The solid one, unless the page already has one: "Become a member" #}
-            {% if activity.results is not empty %}
-                {% set has_main_button = activity.achievementsEarned is not empty and not activity.isMember and sells_membership() %}
-                <a class="btn {{ has_main_button ? 'btn-outline-primary' : 'btn-primary' }} mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
-            {% endif %}
-        </section>
+        {# What next. An empty period without an achievement close by has nothing to say here #}
+        {% if activity.nextAchievements is not empty or activity.results is not empty %}
+            <section id="next" class="mb-4">
+                <h2 class="part-title mb-2">{{ 'my_activity.next_title'|trans }}</h2>
+                {% for candidate in activity.nextAchievements %}
+                    {% set candidate_numbers %}{{ include('_achievement_progress_numbers.html.twig', {progress: candidate.progress}, with_context = false) }}{% endset %}
+                    <a class="d-flex align-items-center gap-3 py-2 border-bottom text-decoration-none text-reset my-activity-link" href="{{ path('achievement_detail', {type: candidate.type.value}) }}">
+                        {{ badge_art(candidate.type, candidate.progress.nextTier, 40) }}
+                        <span class="flex-grow-1">
+                            {{ include('_progress.html.twig', {
+                                name: candidate.type.translationKey()|trans ~ ' · ' ~ candidate.progress.nextTier.translationKey()|trans,
+                                number: candidate_numbers,
+                                percent: candidate.progress.percent,
+                                you: true,
+                            }, with_context = false) }}
+                        </span>
+                    </a>
+                {% endfor %}
+                {# An empty period has it above. The solid one, unless the page already has one: "Become a member" #}
+                {% if activity.results is not empty %}
+                    {% set has_main_button = activity.achievementsEarned is not empty and not activity.isMember and sells_membership() %}
+                    <a class="btn {{ has_main_button ? 'btn-outline-primary' : 'btn-primary' }} mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
+                {% endif %}
+            </section>
+        {% endif %}
 
         {% if activity.hadActivity() and not profile.isPrivateProfile %}
             <div class="mb-4">

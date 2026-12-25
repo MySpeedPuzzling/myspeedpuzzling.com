@@ -1,20 +1,39 @@
-<div id="conversation-{{ conversation.conversationId }}" class="list-group-item list-group-item-action d-flex align-items-center py-3 position-relative {{ conversation.unreadCount > 0 ? 'conversation-unread' : '' }}">
+{# One line of the messages list (_conversation-page.scss "The list"): the name with the time and the unread number at its
+   end, under them what it is about and the last message over the whole width; the label or the rating on the right, on a
+   phone below #}
+{%- set is_open = conversation.status.value not in ['pending', 'ignored'] -%}
+{%- set conv_rating = (conversation_ratings ?? {})[conversation.conversationId] ?? null -%}
+{%- set has_rating = conv_rating is not null and (conv_rating.myRatingStars is not null or conv_rating.canRate) -%}
+<div id="conversation-{{ conversation.conversationId }}" class="list-group-item list-group-item-action conversation-row {{ conversation.unreadCount > 0 ? 'conversation-unread' : '' }}">
     <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="stretched-link"{% if is_native_app() and conversation.status.value == 'accepted' %} data-action="conversation-list#readOnTap"{% endif %}></a>
 
-    <div class="me-2 me-sm-3 flex-shrink-0">
+    <div class="conversation-row-face">
         {{ include('messaging/_avatar.html.twig', {avatar: conversation.otherPlayerAvatar, size: 48}) }}
     </div>
 
-    <div class="flex-grow-1 min-width-0">
-        <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-bold {{ conversation.unreadCount > 0 ? 'text-dark' : '' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-dark"{% endif %}>
-                {{ conversation.otherPlayerName }}
-                {% if conversation.otherPlayerCountry %}
-                    <span class="fi fi-{{ conversation.otherPlayerCountry }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>
-                {% endif %}
-            </span>
+    <div class="conversation-row-head">
+        <div class="conversation-row-name fw-bold {{ conversation.unreadCount > 0 ? 'text-dark' : '' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-dark"{% endif %}>
+            {{ conversation.otherPlayerName }}
+            {%- if conversation.otherPlayerCountry -%}
+                <span class="text-nowrap">&nbsp;<span class="fi fi-{{ conversation.otherPlayerCountry }} shadow-custom ms-1" style="font-size: 0.75rem;"></span></span>
+            {%- endif %}
         </div>
 
+        {% if conversation.lastMessageAt %}
+            <div class="conversation-row-when">
+                <small class="text-muted" style="font-size: 0.75rem;">{{ conversation.lastMessageAt|ago }}</small>
+                {% if is_open and conversation.unreadCount > 0 and is_native_app() %}
+                    {# The apps: a dot - the top bar's badge counts conversations, not messages (R4-22) #}
+                    <span class="badge bg-primary rounded-pill p-1 d-inline-block" style="width: .625rem; height: .625rem;"{% if conversation.status.value == 'accepted' %} data-unread-badge{% endif %}><span class="visually-hidden">{{ 'native_app.messages.unread'|trans }}</span></span>
+                {% elseif is_open and conversation.unreadCount > 0 %}
+                    {% set unread %}{{ conversation.unreadCount }}<span class="visually-hidden"> {{ 'native_app.messages.unread'|trans }}</span>{% endset %}
+                    {{ include('_label.html.twig', {kind: 'unread', label: unread}, with_context = false) }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="conversation-row-text">
         {% if conversation.puzzleName %}
             <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                 <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
@@ -37,29 +56,19 @@
         {% endif %}
     </div>
 
-    {% if conversation.lastMessageAt %}
-        <div class="text-end ms-2 flex-shrink-0">
-            <small class="text-muted d-block" style="font-size: 0.75rem;">{{ conversation.lastMessageAt|ago }}</small>
-
-            {% if conversation.status.value in ['pending', 'ignored'] %}
+    {% if conversation.lastMessageAt and (not is_open or has_rating) %}
+        <div class="conversation-row-end">
+            {% if not is_open %}
                 {{ include('_label.html.twig', {kind: 'waiting', label: 'messaging.pending_status'|trans, attributes: {'data-testid': 'conversation-pending'}}, with_context = false) }}
-            {% elseif conversation.unreadCount > 0 and is_native_app() %}
-                {# The apps: a dot - the top bar's badge counts conversations, not messages (R4-22) #}
-                <span class="badge bg-primary rounded-pill p-1 d-inline-block" style="width: .625rem; height: .625rem;"{% if conversation.status.value == 'accepted' %} data-unread-badge{% endif %}><span class="visually-hidden">{{ 'native_app.messages.unread'|trans }}</span></span>
-            {% elseif conversation.unreadCount > 0 %}
-                {% set unread %}{{ conversation.unreadCount }}<span class="visually-hidden"> {{ 'native_app.messages.unread'|trans }}</span>{% endset %}
-                {{ include('_label.html.twig', {kind: 'unread', label: unread}, with_context = false) }}
             {% endif %}
-
-            {% if conversation_ratings is defined and conversation.conversationId in conversation_ratings|keys %}
-                {% set conv_rating = conversation_ratings[conversation.conversationId] %}
+            {% if has_rating %}
                 {% if conv_rating.myRatingStars is not null %}
-                    <span class="d-block mt-1" style="font-size: 0.7rem;">
+                    <span class="d-block" style="font-size: 0.7rem;">
                         {% for i in 1..conv_rating.myRatingStars %}<i class="bi bi-star-fill text-warning"></i>{% endfor %}
                     </span>
-                {% elseif conv_rating.canRate %}
+                {% else %}
                     <a href="{{ path('rate_transaction', {soldSwappedItemId: conv_rating.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.conversationId})}) }}"
-                       class="btn btn-outline-primary btn-sm btn-hit mt-1" style="z-index: 1;"
+                       class="btn btn-outline-primary btn-sm btn-hit" style="z-index: 1;"
                        data-turbo="true"
                        data-turbo-frame="modal-frame">
                         <i class="bi bi-star me-1"></i>{{ 'messaging.rate_pending'|trans }}
@@ -68,5 +77,4 @@
             {% endif %}
         </div>
     {% endif %}
-
 </div>

@@ -82,6 +82,24 @@ final class MyActivityControllerTest extends WebTestCase
         }
     }
 
+    /** "What next" says something or is not there: a week without results has its button above, a player without a membership no achievements */
+    public function testAnEmptyWeekHasNoHeadingWithNothingUnderIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $empty = $browser->request('GET', '/en/my/activity/2020-W10');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $empty->filter('[data-testid="my-activity-result"]'));
+        self::assertCount(0, $empty->filter('#next'));
+
+        $this->insertSolve($browser, PlayerFixture::PLAYER_REGULAR, $this->momentInCurrentWeek());
+        $week = $browser->request('GET', '/en/my/activity');
+
+        self::assertCount(1, $week->filter('#next h2'));
+        self::assertCount(1, $week->filter('#next a.btn'));
+    }
+
     public function testAnotherPlayerOnlyEverSeesTheirOwnActivity(): void
     {
         $browser = self::createClient();

@@ -18,7 +18,7 @@
         {label: 'league_manage.new.title'|trans},
     ]}) }}
 
-    <div class="mng mng-narrow pb-4" data-league-new>
+    <div class="mng mng-narrow pb-4" data-league-new data-controller="organizer-landing">
         {{ include('organizer/_header.html.twig', {title: 'league_manage.new.title'|trans}, with_context: false) }}
 
         {% if not has_homes %}
@@ -26,6 +26,7 @@
                 {% block actions %}<a href="{{ path('add_organization') }}" class="btn btn-primary">{{ 'league_manage.new.add_organization'|trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}
+            {{ include('event_manage/_refused.html.twig', {refused: form.vars.submitted and not form.vars.valid, landing: 'new-league'}, with_context: false) }}
             <p class="mng-section-help mb-3">{{ 'league_manage.new.intro'|trans }}{% if competition %} <span data-league-new-for-event>{{ 'league_manage.new.for_event'|trans({'%event%': competition.name}) }}</span>{% endif %}</p>
             {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {attr: {'data-league-new-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
@@ -45,7 +46,7 @@
                     </fieldset>
                 {% endif %}
                 {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
-                <div class="mng-card mng-form-card">
+                <div class="mng-card mng-form-card" id="new-league">
                     {{ form_row(form.name, {label: 'league_ranking.form.any_name'}) }}
                     <fieldset data-league-new-season>
                         {{ include('form/_label.html.twig', {words: 'league_manage.form.category'|trans, tag: 'legend', mark: 'needed'}, with_context: false) }}

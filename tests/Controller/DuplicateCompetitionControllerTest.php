@@ -262,6 +262,8 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('form[data-duplicate-form]');
+        // The notice on top; organizer_landing_controller.js goes on to the first wrong field
+        self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', $this->trans('organizer.not_saved'));
         self::assertSelectorTextContains('form[data-duplicate-form]', $this->trans('event_duplicate.form.date_required'));
         self::assertSame($before, $this->copies());
     }

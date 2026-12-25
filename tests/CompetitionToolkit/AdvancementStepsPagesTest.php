@@ -178,6 +178,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
         $this->browser->submit($crawler->filter('[data-advancement-step-form] form')->form());
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', 'This is not saved yet');
         self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round the qualified come from.');
         self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round they go into.');
         self::assertStringNotContainsString('advancement_step.refused', (string) $this->browser->getResponse()->getContent());

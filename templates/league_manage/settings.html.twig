@@ -44,9 +44,7 @@
     {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings, param_labels: param_labels}) }}
 
     {% if refused %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')} %}
-            {% block actions %}{% if landing %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
-        {% endembed %}
+        {{ include('event_manage/_refused.html.twig', {refused: true, landing: landing, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}
         {% do form.setRendered %}
     {% endif %}
 

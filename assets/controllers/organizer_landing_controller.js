@@ -1,13 +1,17 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { showFirstWrongField } from '../first_wrong_field.js';
 import { say } from '../floating_message.js';
 
 const FOLDED = 'details:not([open])';
+const REFUSED = '[data-organizer-refused]';
 
 /**
  * Where an organiser page takes its reader (docs/features/organizer-pages.md "After a save"): `target` is the id of what a
  * save has just changed, or of the panel a refused save came back with. It is scrolled to, opened, lit up for a moment and
  * takes the focus; the saved message, then above the screen, floats once.
+ * A refused form ([data-organizer-refused], mostly the notice above it: event_manage/_refused.html.twig) goes on to its first
+ * wrong field, which takes the focus; without a marked field to the target, else to the notice itself.
  * Without a target the "#id" of the address is one: a link from another page to a row that may stand in a fold.
  * `show` (a link to "#id") does the same on a click. The element is told ("organizer-landing:shown"), so a chip of
  * organizer_filter_controller.js can choose itself.
@@ -16,11 +20,14 @@ export default class extends Controller {
     static values = { target: String };
 
     connect() {
-        if (this.targetValue === '' && !this.element.hasAttribute('data-organizer-landed')) {
+        const landed = this.element.hasAttribute('data-organizer-landed');
+        this.refused = landed ? null : this.element.querySelector(REFUSED);
+
+        if (this.targetValue === '' && !landed) {
             this.targetValue = window.location.hash.slice(1);
         }
 
-        if (this.targetValue === '') {
+        if (this.targetValue === '' && !this.refused) {
             return;
         }
 
@@ -44,7 +51,11 @@ export default class extends Controller {
     }
 
     land() {
-        const element = document.getElementById(this.targetValue);
+        if (this.refused && showFirstWrongField(this.element, { shut: true, notice: this.refused.matches('form') ? null : this.refused })) {
+            return;
+        }
+
+        const element = document.getElementById(this.targetValue) ?? this.refused;
 
         if (!element) {
             return;
@@ -65,8 +76,14 @@ export default class extends Controller {
         const element = document.getElementById(event.currentTarget.hash.slice(1));
 
         if (element) {
+            const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
             event.preventDefault();
-            this.reveal(element, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+
+            if (event.currentTarget.closest(REFUSED) && showFirstWrongField(this.element, { shut: true, behavior })) {
+                return;
+            }
+
+            this.reveal(element, behavior);
             // A date asked for ("Set the day") opens its calendar at once - on a phone the device's own picker
             element.querySelector('.date-picker')?._flatpickr?.open();
         }

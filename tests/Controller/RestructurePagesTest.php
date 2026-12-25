@@ -132,6 +132,7 @@ final class RestructurePagesTest extends WebTestCase
         $crawler = $browser->submit($form);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('[data-controller~="organizer-landing"] [data-organizer-refused]'));
         self::assertStringContainsString($this->trans('restructure.move_edition.slug_taken'), $crawler->filter('.ev-restructure form')->text());
         // A free address in that series is suggested, with the address it would live at
         self::assertSame('virtual-contest-1-2', $crawler->filter('details[open] input[name="move_edition_form[slug]"]')->attr('value'));
@@ -222,6 +223,7 @@ final class RestructurePagesTest extends WebTestCase
         $form->setValues(['move_round_form[competitionId]' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN]);
         $crawler = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('[data-controller~="organizer-landing"] [data-organizer-refused]'));
         self::assertStringContainsString('Spring Open Final', $crawler->filter('.ev-restructure form')->text());
 
         $form = $crawler->selectButton($this->trans('restructure.move_round.submit'))->form();

@@ -14,9 +14,10 @@
         {% if not has_choices %}
             {{ include('organizer/_notice.html.twig', {title: 'restructure.nowhere'|trans, text: (texts ~ 'no_choices')|trans}, with_context: false) }}
         {% else %}
+            {{ include('event_manage/_refused.html.twig', {refused: form.vars.submitted and not form.vars.valid, landing: 'move-where'}, with_context: false) }}
             {{ include('organizer/_section_head.html.twig', {title: page_title, help: (texts ~ 'intro')|trans({'%edition%': edition.name, '%series%': series.name ?? ''})}, with_context: false) }}
             {{ form_start(form) }}
-                <div class="mng-card mng-form-card">
+                <div class="mng-card mng-form-card" id="move-where">
                     {{ form_errors(form) }}
                     {{ form_row(form.seriesId) }}
                     {% set needs_address = suggested_slug or form.slug.vars.errors|length > 0 or form.slug.vars.value %}

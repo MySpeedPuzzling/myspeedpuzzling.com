@@ -91,6 +91,16 @@
     color: inherit;
     text-decoration: underline;
   }
+
+  // Above a group (its name, the sentence, then ticks or cards) it keeps the distance it has under a field
+  :is(.field-label, .form-label) + &:not(:last-child) {
+    margin-bottom: .5rem;
+  }
+}
+
+// What a wrong date stands in takes the focus instead of it (first_wrong_field.js): the date has the red edge
+[data-wrong-place]:focus {
+  outline: 0;
 }
 
 .form-text {

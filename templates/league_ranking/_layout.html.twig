@@ -22,7 +22,7 @@
     {% set head = league_head(league_id) %}
     {% set to_do = ranking_to_do(league_id) %}
     {% set home_hidden = head.published and not head.home.publiclyVisible %}
-    <div class="mng pb-4" data-ranking-manage data-controller="organizer-confirm">
+    <div class="mng pb-4" data-ranking-manage data-controller="organizer-confirm organizer-landing">
         {% embed 'organizer/_header.html.twig' with {
             title: league.name,
             pill: {

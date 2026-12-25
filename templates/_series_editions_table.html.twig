@@ -15,7 +15,7 @@
             {% if day %}
                 {{ include('organizer/_day.html.twig', {day: day, week: edition.startsAt and not edition.firstDayKnown, today: edition.firstDayKnown and day|date('Y-m-d', false) == now()|date('Y-m-d', edition.timezone), year: day|date('Y', false) != now()|date('Y', edition.timezone)}, with_context: false) }}
             {% else %}
-                <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+                {{ include('organizer/_day.html.twig', {day: null}, with_context: false) }}
             {% endif %}
             <div class="mng-row-main" data-series-edition-rounds>
                 <div class="mng-row-title"><a href="{{ home }}" class="mng-row-link">{{ edition.name }}</a>{% if edition.isDraft %} {{ include('_label.html.twig', {kind: 'draft', label: 'events_organizer.badge.draft'|trans, attributes: {'data-edition-draft': ''}}, with_context = false) }}{% endif %}</div>

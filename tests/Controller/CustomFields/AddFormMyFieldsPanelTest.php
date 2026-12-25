@@ -53,6 +53,7 @@ final class AddFormMyFieldsPanelTest extends WebTestCase
         self::assertCount(1, $dialog->filter('turbo-frame#my-fields-panel'));
         self::assertNull($dialog->filter('turbo-frame')->attr('src'), 'Nothing is loaded until it is opened');
         self::assertCount(2, $dialog->filter('button[type="button"][data-own-fields-close]'), 'The cross and Done');
+        self::assertCount(0, $dialog->filter('.modal-footer .btn-primary'), 'Done is white: "Add field" is the main button of this window');
 
         // Without JavaScript the line is a link to the manage page in a new tab
         $invite = $area->filter('[data-testid="own-fields-invite"] a');

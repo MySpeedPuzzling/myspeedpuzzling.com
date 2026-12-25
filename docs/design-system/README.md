@@ -31,7 +31,7 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 | Gray 200 | `#f3f5f9` | `$gray-200` / `$secondary` | Secondary backgrounds, section fills |
 | Gray 300 | `#e3e9ef` | `$gray-300` / `$border-color` | Borders, dividers |
 | Gray 400 | `#dae1e7` | `$gray-400` | Disabled borders |
-| Gray 500 | `#aeb4be` | `$gray-500` | Placeholder text |
+| Gray 500 | `#aeb4be` | `$gray-500` | Decoration only, too pale for words. Grey words, also the ones inside an empty field: `$text-soft` |
 | Gray 600 | `#7d879c` | `$gray-600` | Secondary text, captions |
 | Gray 700 | `#4b566b` | `$gray-700` / `$body-color` | Body text |
 | Gray 800 | `#373f50` | `$gray-800` / `$dark` / `$headings-color` | Headings, emphasis text |

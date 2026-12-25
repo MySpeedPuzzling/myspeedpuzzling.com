@@ -14611,6 +14611,7 @@ listing_request:
         plus_shipping: "+ envío"
         offer_in_exchange: "Ofrecer a cambio puzzles de mi lista de venta/intercambio"
         offer_hint: "Hasta %count% puzzles. No se reserva nada en tu lista: el vendedor solo ve lo que ofreces."
+        offer_full: "Puedes ofrecer hasta %count% puzzles."
         note_label: "Nota para %name%"
         note_placeholder: "Por ejemplo, una pregunta sobre el envío"
         truncated: "Puedes pedir hasta %count% puzzles a la vez: aquí solo están los primeros %count%."

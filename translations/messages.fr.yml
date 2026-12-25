@@ -14606,6 +14606,7 @@ listing_request:
         plus_shipping: "+ livraison"
         offer_in_exchange: "Proposer en échange des puzzles de ma liste vente/échange"
         offer_hint: "Jusqu’à %count% puzzles. Rien n’est réservé sur votre liste : le vendeur voit seulement ce que vous proposez."
+        offer_full: "Vous pouvez proposer jusqu’à %count% puzzles."
         note_label: "Note pour %name%"
         note_placeholder: "Par exemple une question sur la livraison"
         truncated: "Vous pouvez demander jusqu’à %count% puzzles à la fois : seuls les %count% premiers sont ici."

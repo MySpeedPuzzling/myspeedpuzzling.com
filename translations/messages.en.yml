@@ -14854,6 +14854,7 @@ listing_request:
         plus_shipping: "+ shipping"
         offer_in_exchange: "Offer puzzles from my sell/swap list in exchange"
         offer_hint: "Up to %count% puzzles. Nothing is reserved on your list - the seller only sees what you offer."
+        offer_full: "You can offer up to %count% puzzles."
         note_label: "Note to %name%"
         note_placeholder: "For example a question about shipping"
         truncated: "You can ask for up to %count% puzzles at once - only the first %count% are on this sheet."

@@ -99,8 +99,7 @@
                                   placeholder="e.g. Both boxes have the same EAN but different pictures"></textarea>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Pass to the team</button>
+                        {{ include('form/_end.html.twig', {main: 'Pass to the team', cancel: {words: 'Cancel', attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
                     </div>
                 </form>
             </div>

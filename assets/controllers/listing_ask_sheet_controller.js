@@ -10,7 +10,7 @@ import { chooseTranslation } from '../translation_choice.js';
  * is off at none. Nothing here submits.
  */
 export default class extends Controller {
-    static targets = ['group', 'row', 'total', 'offers', 'submit'];
+    static targets = ['group', 'row', 'total', 'offers', 'full', 'submit'];
 
     static values = {
         sendText: Object,
@@ -30,8 +30,16 @@ export default class extends Controller {
         const ticked = group?.querySelectorAll('input[name^="offers["]:checked') ?? [];
 
         // At most 10 offered puzzles per seller (AskForListings::MAX_OFFERS_PER_SELLER)
-        if (ticked.length > 10) {
+        const tooMany = ticked.length > 10;
+        if (tooMany) {
             event.currentTarget.checked = false;
+        }
+
+        // Said under the list until the next tick that counts
+        const full = this.fullTargets.find((words) => group?.contains(words));
+        if (full) {
+            full.hidden = !tooMany;
+            if (tooMany) full.scrollIntoView({ block: 'nearest' });
         }
     }
 

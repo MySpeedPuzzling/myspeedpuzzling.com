@@ -184,11 +184,13 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
-    sli.price AS listing_price
+    sli.price AS listing_price,
+    COALESCE(seller.sell_swap_list_settings->>'custom_currency', NULLIF(seller.sell_swap_list_settings->>'currency', 'custom')) AS listing_currency
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
 LEFT JOIN puzzle p ON c.puzzle_id = p.id
 LEFT JOIN sell_swap_list_item sli ON c.sell_swap_list_item_id = sli.id
+LEFT JOIN player seller ON sli.player_id = seller.id
 WHERE c.recipient_id = :playerId
     AND c.status = :status
     AND NOT EXISTS (
@@ -226,6 +228,7 @@ SQL;
              *     puzzle_image_hidden: bool,
              *     listing_type: null|string,
              *     listing_price: null|string,
+             *     listing_currency: null|string,
              * } $row
              */
 
@@ -248,6 +251,7 @@ SQL;
                 puzzleImageHidden: $row['puzzle_image_hidden'],
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
+                listingCurrency: $row['listing_currency'],
             );
         }, $data);
     }
@@ -296,11 +300,13 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
-    sli.price AS listing_price
+    sli.price AS listing_price,
+    COALESCE(seller.sell_swap_list_settings->>'custom_currency', NULLIF(seller.sell_swap_list_settings->>'currency', 'custom')) AS listing_currency
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
 LEFT JOIN puzzle p ON c.puzzle_id = p.id
 LEFT JOIN sell_swap_list_item sli ON c.sell_swap_list_item_id = sli.id
+LEFT JOIN player seller ON sli.player_id = seller.id
 WHERE c.recipient_id = :playerId
     AND c.status = :status
     AND NOT EXISTS (
@@ -341,6 +347,7 @@ SQL;
              *     puzzle_image_hidden: bool,
              *     listing_type: null|string,
              *     listing_price: null|string,
+             *     listing_currency: null|string,
              * } $row
              */
 
@@ -363,6 +370,7 @@ SQL;
                 puzzleImageHidden: $row['puzzle_image_hidden'],
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
+                listingCurrency: $row['listing_currency'],
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),
                 lastMessageSystemType: $row['last_message_system_type'],
             );

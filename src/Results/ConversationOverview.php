@@ -29,6 +29,8 @@ readonly final class ConversationOverview
         public bool $puzzleImageHidden = false,
         public null|string $listingType = null,
         public null|float $listingPrice = null,
+        /** The seller's, only the requests load it (they show the price) */
+        public null|string $listingCurrency = null,
         public bool $lastMessageSentByMe = false,
         public null|string $lastMessageSystemType = null,
     ) {

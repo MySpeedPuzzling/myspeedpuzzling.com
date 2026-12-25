@@ -51,6 +51,7 @@ final class ConversationSecretPuzzleTest extends WebTestCase
         self::assertStringContainsString($name, $page->filter($place)->text());
         self::assertStringNotContainsString(self::PICTURE, (string) $browser->getResponse()->getContent());
         self::assertCount(0, $page->filter($place . ' a[href*="' . PuzzleFixture::PUZZLE_500_01 . '"]'));
+        self::assertCount(1, $page->filter($place . ' .puzzle-row-secret'));
     }
 
     /**
@@ -130,6 +131,30 @@ final class ConversationSecretPuzzleTest extends WebTestCase
             self::assertSame($secret ? 0 : 1, substr_count((string) $browser->getResponse()->getContent(), self::PICTURE));
             self::assertCount(1, $page->filter('#main-content input[name="stars"]')->first());
         }
+    }
+
+    #[DataProvider('provideEditing')]
+    public function testEditingTheListingNamesThePuzzleWithoutItsPicture(null|string $frame): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach ([false, true] as $secret) {
+            $this->picture($database, $secret);
+            $browser->request('GET', '/en/edit-sell-swap-item/' . SellSwapListItemFixture::SELLSWAP_01, server: $frame !== null ? ['HTTP_TURBO_FRAME' => $frame] : []);
+            self::assertResponseIsSuccessful();
+            self::assertSame(!$secret, str_contains((string) $browser->getResponse()->getContent(), self::PICTURE));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{null|string}>
+     */
+    public static function provideEditing(): iterable
+    {
+        yield 'page' => [null];
+        yield 'window' => ['modal-frame'];
     }
 
     private function picture(Connection $database, bool $secret): void

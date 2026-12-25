@@ -11,7 +11,6 @@
                         <div class="min-width-0">
                             {% if conversation.puzzleName %}
                                 {{ 'messaging.interested_in_puzzle'|trans({'%name%': conversation.otherPlayerName}) }}
-                                <span class="fw-bold">{{ conversation.puzzleName }}</span>
                             {% else %}
                                 {{ 'messaging.wants_to_message'|trans({'%name%': conversation.otherPlayerName}) }}
                             {% endif %}
@@ -24,11 +23,12 @@
                     {% if conversation.puzzleName %}
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: conversation.puzzleId,
+                            secret: conversation.puzzleImageHidden,
                             name: conversation.puzzleName,
                             image: conversation.puzzleImage,
                             ratio: conversation.puzzleImageRatio,
                             listing_type: conversation.listingType,
-                            price: conversation.listingPrice ?: null,
+                            price: conversation.listingPrice ? (conversation.listingPrice ~ ' ' ~ (conversation.listingCurrency ?? ''))|trim : null,
                         }, with_context = false) }}
                     {% endif %}
 

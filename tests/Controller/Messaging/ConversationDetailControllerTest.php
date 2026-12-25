@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -112,31 +111,6 @@ final class ConversationDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
 
         $this->assertResponseIsSuccessful();
-    }
-
-    public function testAPuzzleKeptSecretIsNamedWithoutItsPictureOrALink(): void
-    {
-        $browser = self::createClient();
-        $browser->disableReboot();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $url = '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE;
-
-        $card = $browser->request('GET', $url)->filter('.conversation-puzzle');
-        $name = $card->filter('a.puzzle-row-name')->text();
-        $puzzleId = basename((string) $card->filter('a.puzzle-row-name')->attr('href'));
-        self::assertCount(1, $card->filter('img'));
-
-        self::getContainer()->get(Connection::class)->executeStatement("UPDATE puzzle SET image = 'secret-box.jpg', hide_image_until = '2099-01-01' WHERE id = :id", ['id' => $puzzleId]);
-        // The kept kernel would answer with the puzzle it has loaded already
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $page = $browser->request('GET', $url);
-        $card = $page->filter('.conversation-puzzle');
-
-        self::assertSame($name, $card->filter('.puzzle-row-name')->text());
-        self::assertCount(1, $card->filter('.puzzle-row-secret'));
-        self::assertCount(0, $card->filter('a, img'));
-        self::assertStringNotContainsString($puzzleId, $card->outerHtml());
-        self::assertStringNotContainsString('secret-box', $page->outerHtml());
     }
 
     public function testNonParticipantGets403(): void

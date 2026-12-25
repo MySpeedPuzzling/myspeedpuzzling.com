@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -53,6 +54,23 @@ final class ConversationsListControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('cs', $crawler->filter('html')->attr('lang'));
         self::assertGreaterThan(0, $crawler->filter('a[href^="/cs/messages/"]')->count());
+    }
+
+    public function testARequestAsksForTheSamePriceAsItsConversationAndNamesThePuzzleOnce(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $id = ConversationFixture::CONVERSATION_MARKETPLACE;
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $price = $browser->request('GET', '/en/messages/' . $id)->filter('.conversation-puzzle-offer strong')->text();
+        self::assertMatchesRegularExpression('/^\d+ \S+$/', $price);
+
+        foreach (['pending' => ['requests', '#request-'], 'ignored' => ['ignored', '#ignored-']] as $status => [$tab, $place]) {
+            $database->executeStatement('UPDATE conversation SET status = :status WHERE id = :id', ['status' => $status, 'id' => $id]);
+            $card = $browser->request('GET', '/en/messages?tab=' . $tab)->filter($place . $id);
+            self::assertSame($price, $card->filter('.conversation-puzzle-offer strong')->text(), $status);
+            self::assertSame(1, substr_count($card->text(), $card->filter('.puzzle-row-name')->text()), $status);
+        }
     }
 
     public function testAPartnerWithoutANameIsListedByTheirCode(): void

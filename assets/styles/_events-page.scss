@@ -628,103 +628,34 @@
     color: $ev-coral-ink;
 }
 
-// ---- country sheet: a bottom sheet on phones, a centred dialog from 992 px ------------------------------------------
+// ---- "All countries": a window like the others (_window.scss) ---------------------------------------------------------
 
-html.ev-sheet-open {
-    overflow: hidden;
-}
+// Before the page's script runs the "All countries" link opens it through :target
+.ev-sheet:target:not(.is-scripted) {
+    display: block;
+    background: rgba($gray-900, $window-dim);
+    opacity: 1;
 
-.ev-sheet {
-    position: fixed;
-    inset: 0;
-    z-index: $zindex-modal + 5;
-    display: none;
-    align-items: flex-end;
-    background: rgba(20, 24, 33, .45);
-
-    // Without JavaScript the "All countries" link opens it through :target
-    &.is-open,
-    &:target {
-        display: flex;
-    }
-
-    @include media-breakpoint-up(lg) {
-        align-items: center;
-        justify-content: center;
+    .modal-dialog {
+        transform: none;
     }
 }
 
-@include media-breakpoint-down(lg) {
-    @include sheet-behind-the-menu('.ev-sheet:is(.is-open, :target)');
-}
-
-.ev-sheet-panel {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-height: 85vh;
-    max-height: 85dvh;
-    padding-bottom: env(safe-area-inset-bottom);
-    border-radius: 18px 18px 0 0;
-    background: $white;
-    box-shadow: $shadow-sheet;
-
-    &:focus {
-        outline: none;
-    }
-
-    @include media-breakpoint-up(lg) {
-        width: 440px;
-        max-height: 80vh;
-        border-radius: 16px;
-    }
-}
-
-.ev-sheet-head {
-    display: grid;
-    gap: .5rem;
-    padding: .625rem 1rem .75rem;
-    border-bottom: 1px solid $ev-line;
-}
-
-.ev-sheet-grab {
-    justify-self: center;
-    width: 40px;
-    height: 4px;
-    border-radius: 4px;
-    background: $ev-line;
-
-    @include media-breakpoint-up(lg) {
-        display: none;
-    }
-}
-
-.ev-sheet-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.ev-sheet-title {
-    margin: 0;
-    color: $ev-ink;
-    font-size: 1.0625rem;
-    font-weight: 500;
-}
-
-.ev-sheet-done {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 .25rem;
-    color: $ev-coral-ink;
-    font-weight: 500;
+// Stays while the countries scroll under it
+.ev-sheet-search {
+    flex: none;
+    margin: 1rem var(--#{$prefix}modal-padding) .75rem;
 }
 
 .ev-sheet-list {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: .25rem 1rem 1rem;
+    padding-top: .25rem;
+}
+
+// On phones the window keeps its height while a search makes the list short (in the iPhone app, where it is no tall sheet)
+@include media-breakpoint-down(sm) {
+    .ev-sheet .modal-content {
+        height: 100%;
+    }
 }
 
 .ev-sheet-region {
@@ -754,19 +685,23 @@ html.ev-sheet-open {
     }
 }
 
+// A long name goes on in a second line, never cut; only when that is not enough do the counts wrap too
 .ev-sheet-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    flex: 1 1 0;
+    min-width: min-content;
 }
 
 .ev-sheet-counts {
-    flex: none;
     margin-left: auto;
     color: $ev-muted;
     font-size: .75rem;
-    white-space: nowrap;
+    text-align: right;
+
+    // "14 past" stays together
+    b,
+    span {
+        white-space: nowrap;
+    }
 
     b {
         color: $ev-go;

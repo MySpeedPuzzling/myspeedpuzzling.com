@@ -196,6 +196,27 @@ const scenarios = {
 
     // A window closed by the answer to its form, and the page under it refreshed at once ("Your copy" saved): the grey behind
     // the window still fades, and Bootstrap's last callback must find a whole instance
+    async modalOpeningWhenThePageGoes() {
+        const errors = [];
+        const onError = (event) => { errors.push(event.message); event.preventDefault(); };
+        window.addEventListener('error', onError);
+        const first = await visit(`<style>.fade { transition-duration: 5s; }</style>
+            <div class="modal fade" id="window"><div class="modal-dialog"><div class="modal-content"></div></div></div>`);
+        const element = first.querySelector('#window');
+        const modal = new Modal(element, { focus: false });
+        modal.show();
+        const grey = document.querySelector('.modal-backdrop');
+        const notShownYet = grey !== null && !element.classList.contains('show');
+
+        await visit('<main>Another page</main>');
+        grey.dispatchEvent(new Event('transitionend', { bubbles: true }));
+        await settle();
+        const onTheNextPage = document.body.querySelector('.modal') !== null;
+        runTimers();
+        window.removeEventListener('error', onError);
+
+        return { notShownYet, onTheNextPage, afterWait: Modal.getInstance(element) !== null, errors };
+    },
     async modalClosingWhenThePageGoes() {
         const errors = [];
         const onError = (event) => { errors.push(event.message); event.preventDefault(); };

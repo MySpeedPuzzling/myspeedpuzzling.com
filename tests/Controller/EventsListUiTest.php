@@ -374,7 +374,10 @@ final class EventsListUiTest extends WebTestCase
 
         $sheet = $crawler->filter('#ev-sheet');
         self::assertCount(1, $sheet);
-        self::assertSame('dialog', $sheet->filter('.ev-sheet-panel')->attr('role'));
+        // A tap on a country chooses it at once: the shared window with its ×, nothing to confirm below the list
+        self::assertSame($sheet->filter('.modal-title')->attr('id'), $sheet->attr('aria-labelledby'));
+        self::assertCount(1, $sheet->filter('.modal-header .btn-close[data-bs-dismiss="modal"]'));
+        self::assertCount(0, $sheet->filter('.modal-footer'));
         self::assertGreaterThan(0, $sheet->filter('[data-ev-sheet-group] .ev-sheet-region')->count());
 
         // Localised and English name, folded: "deutschland germany"

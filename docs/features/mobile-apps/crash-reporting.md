@@ -142,8 +142,7 @@ and are never reported (the shared WebView may still hold the previous document)
 touchstart / touchmove / touchmove prevented / touchcancel / touchend / scroll of an element under the finger (while a touch is down or up to 1 s after it; never the document, never a script's scroll while nobody touches) / `held` = touches that
 started in a fixed layer, on a canvas or under `touch-action` without vertical panning); at 3 dead drags within
 30 s the page is asked once (`FACTS_SCRIPT`). Reported only when the page has room to scroll (taller than the window by
-100 px and not at its end), nothing is open over it (modal, offcanvas, dialog, viewer, search, the Events page's
-country sheet `html.ev-sheet-open` - every deliberate root lock of ours), no element scrolled since the counter started
+100 px and not at its end), nothing is open over it (modal, offcanvas, dialog, viewer, search - every deliberate root lock of ours), no element scrolled since the counter started
 (an inner scroller is not the page) and no drag started on something that keeps it by design (`held`: a sheet, a
 chart, a drag handle). A new deliberate page lock goes into `FACTS_SCRIPT`'s list. One warning `Page does not scroll` per screen, at most
 one per app run (a lock on the tab's document would send one per page), at most 3 checks per page that could not be judged (an inner scroller moved, `held`) - a check that found the page at its end, short or with something open over it does not count, and every new page of the screen starts the count afresh (round two below). Fingerprint

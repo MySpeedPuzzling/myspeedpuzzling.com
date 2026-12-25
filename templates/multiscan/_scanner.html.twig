@@ -12,7 +12,7 @@
     {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'multiscan-viewfinder', flash: true}) }}
 
     {# Camera off (not started, denied, stopped): a slim bar so the card never collapses to nothing #}
-    <div class="multiscan-scanner-idle align-items-center gap-2 px-3 text-muted small" data-action="click->barcode-scanner#toggle" role="button">
+    <div class="multiscan-scanner-idle align-items-center gap-2 ps-3 text-muted small" data-action="click->barcode-scanner#toggle" role="button">
         <i class="bi-camera-video-off"></i>
         <span>{{ 'multiscan.scanner.idle'|trans }}</span>
     </div>

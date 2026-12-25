@@ -230,7 +230,8 @@ The full table with organizations, drafts and the organization page is in
   count then name. The home
   chip is the one chip that may show 0: tapping it gives the honest empty state with the last past event and
   "+ Add event", plus the callout "Nothing planned in Czechia yet. Know about an event? Add it to the calendar."
-- The **country sheet** (bottom sheet on phones, centred dialog on desktop) lists every country with at least one
+- The **country sheet** (the shared window: a tall sheet on phones, so it keeps its height while you search, full screen
+  in the Android app, centred on a computer; a tap chooses at once, so it has only its × and no "Done") lists every country with at least one
   in-person event or edition, grouped by region, each with "2 upcoming · 1 date TBA · 14 past", and a search field.
 - The guest guess uses `assets/country_guess.js` (as the Players page) and is offered only for a country in the sheet.
 

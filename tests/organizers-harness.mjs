@@ -19,8 +19,15 @@ const { JSDOM } = require('jsdom');
 // The package's "main" is its UMD build - the controllers import named exports, like the bundler gives them
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 
+// The country window is not part of these walks
+const bootstrapStub = 'data:text/javascript,export const Modal = { getInstance: () => null };';
+
 registerHooks({
     resolve(specifier, context, nextResolve) {
+        if (specifier === 'bootstrap') {
+            return { url: bootstrapStub, format: 'module', shortCircuit: true };
+        }
+
         if (specifier === '@hotwired/stimulus') {
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }

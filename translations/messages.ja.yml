@@ -10478,7 +10478,6 @@ participants_sheet_people:
     "guessed": "お使いのブラウザーから推測しました"
   "sheet":
     "title": "国"
-    "done": "完了"
     "search_label": "国を検索"
     "search_placeholder": "国を検索"
     "upcoming": "今後%count%件"

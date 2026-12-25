@@ -10,8 +10,13 @@
         </div>
         <div class="modal-body" data-testid="catalogue-gone">
             <p class="fw-semibold text-break mb-1">{{ puzzle.name }}</p>
-            <p>{{ 'unlisted_puzzles.catalogue.gone'|trans }}</p>
-            <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top" data-testid="catalogue-gone-link">{{ 'unlisted_puzzles.catalogue.gone_link'|trans }}</a>
+            <p class="mb-0">{{ 'unlisted_puzzles.catalogue.gone'|trans }}</p>
+            {{ include('form/_end.html.twig', {
+                main: 'unlisted_puzzles.catalogue.gone_link'|trans,
+                main_href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}),
+                main_attributes: {'data-turbo-frame': '_top', 'data-testid': 'catalogue-gone-link'},
+                cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}},
+            }, with_context = false) }}
         </div>
     </div>
 </turbo-frame>

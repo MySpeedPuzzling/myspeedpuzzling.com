@@ -60,6 +60,12 @@ export function disposeBootstrapInstance(instance, setTimer = (callback, ms) => 
     };
 
     if (isTransitioning(instance, instance._element)) {
+        if (typeof instance._showElement === 'function') {
+            // A Modal left while the grey behind it still fades in: its next step would show it - and because its page is
+            // gone, Bootstrap would append it to the next page's <body>, open and with nobody to close it
+            instance._showElement = () => {};
+        }
+
         setTimer(dispose, TRANSITION_SETTLED_MS);
 
         return;

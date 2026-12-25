@@ -10582,7 +10582,6 @@ participants_sheet_people:
     "guessed": "Odhadnuto podle tvého prohlížeče"
   "sheet":
     "title": "Země"
-    "done": "Hotovo"
     "search_label": "Hledat země"
     "search_placeholder": "Hledat země"
     "upcoming": "%count% nadcházející|%count% nadcházející|%count% nadcházejících"

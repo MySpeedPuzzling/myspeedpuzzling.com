@@ -10487,7 +10487,6 @@ participants_sheet_people:
     "guessed": "Anhand deines Browsers geschätzt"
   "sheet":
     "title": "Länder"
-    "done": "Fertig"
     "search_label": "Länder suchen"
     "search_placeholder": "Länder suchen"
     "upcoming": "%count% kommend|%count% kommend"

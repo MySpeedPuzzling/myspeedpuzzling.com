@@ -38,6 +38,16 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertFalse($facts['afterWait']);
     }
 
+    public function testAWindowJustOpeningWhenItsPageGoesStaysOffTheNextPage(): void
+    {
+        $facts = $this->scenario('modalOpeningWhenThePageGoes');
+
+        self::assertTrue($facts['notShownYet'], 'the scenario must reach the moment while only the grey fades in');
+        self::assertFalse($facts['onTheNextPage'], 'Bootstrap appended the window to the next page');
+        self::assertFalse($facts['afterWait']);
+        self::assertSame([], $facts['errors']);
+    }
+
     public function testAWindowStillClosingWhenItsPageGoesThrowsNothing(): void
     {
         $facts = $this->scenario('modalClosingWhenThePageGoes');

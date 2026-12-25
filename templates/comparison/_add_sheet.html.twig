@@ -41,12 +41,16 @@
         {% endfor %}
     {% endif %}
 
-    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
+    {# The frame of the stopwatch's "Which puzzle?", also a search over a list: a tall sheet in a phone's browser, the iPhone
+       app's own sheet (it stands on the keyboard), Material's full-screen dialog with × first in the Android app #}
+    {% set close %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>{% endset %}
+    <div class="modal-dialog {{ is_android() ? 'modal-fullscreen' : 'modal-dialog-scrollable' ~ (is_ios() ? '' : ' modal-sheet-sm-down') }}">
         <div class="modal-content">
             <div class="modal-header">
+                {{ is_android() ? close }}
                 <h2 class="modal-title h5" id="comparison-add-title">{{ ('comparison.add.title_' ~ kind)|trans }}</h2>
                 <span class="cmp-sheet__count">{{ 'comparison.line_up.count'|trans({'%count%': this.lineUpCount, '%cap%': this.cap}) }}</span>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                {{ is_android() ? '' : close }}
             </div>
 
             <div class="modal-body">

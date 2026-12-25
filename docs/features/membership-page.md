@@ -98,6 +98,8 @@ shape, words under it that say what members get, one way on. One template draws 
   only, never "private".
 - Locks that say the player's own real count in plain text (the Insights page, the lines on the statistics page, "N wait for you") stay as they
   are, and so do forms and actions, which have nothing to show.
+- Lending, borrowing, passing on and offering a puzzle say it in place of their form: `_needed.html.twig`, one for the four pages
+  (`cancel_url`) and the three windows.
 
 `MembersOnlyCanaryTest` pins it: the shape is empty of text and the same for everybody, every include passes literals only, no other
 template blurs a lock by hand, and members' values do not reach the pages of others.

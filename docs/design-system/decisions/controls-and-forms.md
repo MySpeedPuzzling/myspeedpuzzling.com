@@ -13,6 +13,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### Registration on an event page (`regb`, 26 December, being built)
+
+- **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a
+  tick. The waitlist is white with its hourglass, and the card says in words that the event is full.
+- **Why this one:** ours. They are the same step, so people find it from the top and at the card: an exception to one coral
+  button (14). The waitlist is no sure place, so its button is quieter.
+- **Turned down:** coral only in the card: always the one that really does it, but at the top nothing calls you to register.
+  As before: two coral ones and an orange one, and the top one stayed coral even when you were registered.
+
 ### A button that deletes (`del`, 23 December, live)
 
 - **What:** white with red words.
@@ -81,6 +90,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and built them.
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
+
+### Your series in the event wizard (`wser`, 26 December, live)
+
+- **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.
+- **Turned down:** a list with lines: the names are easier to read down the page, but on a computer it is taller.
+
+### A league's divisions (`ldiv`, 26 December, being built)
+
+- **What:** two to four short names are the switch; more become one button that says where you are and opens the list, with
+  arrows to the next one.
+- **The problem:** all names stood at the top, line after line, and the table started far below.
+- **Why this one:** ours: the table starts at once and any name fits. **Lost:** the other divisions are one tap away.
+- **Turned down:** one line that slides (with many divisions most names are off the screen); all divisions under each other
+  (your table may stand far down); small buttons in lines (every name in sight, but with many still half a phone).
+- **Use something else when:** the table stands on a club's own website: there the names stay in sight.
 
 ### What is chosen (`chos`, `epil`, 25 and 26 December, being built; in the picture editor live)
 
@@ -152,6 +176,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
   phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
 - **Use something else when:** the form is in a window: there the buttons do stay in view.
+
+### The event wizard's bar (`wbar`, 26 December, live)
+
+- **What:** Back and Continue stay at the bottom of the screen in "Add an event". It is the exception to "no bar that stays"
+  on a page.
+- **Why this one:** ours: you tap a kind of event and go on at once, without scrolling past the others. **Cost:** it covers a
+  strip of the page until you reach its end.
+- **Turned down:** the two buttons at the end, as when you add a time: nothing is covered, but on a phone nothing tells you
+  that Continue is further down.
 
 ### Cancel when you edit a time (`sms`, 26 December, being built)
 

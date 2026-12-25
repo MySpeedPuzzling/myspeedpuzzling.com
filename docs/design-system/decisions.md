@@ -151,7 +151,8 @@ One coral button, for what most people came to do. The same time, switch or diff
 - **Shown by:** one Solo / Pair / Team switch moves the prediction and the times; your best time stands once; a second button
   is white.
 - **Stops where** the moment changes what matters: while achievements wait, "Reveal them" is the coral one and Share turns
-  quiet. The membership page's bar repeats the button on purpose, in white.
+  quiet. The membership page's bar repeats the button on purpose, in white. An event's registration has two coral buttons, at
+  the top and in the card, because both are the same step.
 
 ### A pattern we see, not confirmed
 
@@ -231,10 +232,10 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | results and times | list of times, the two gaps, one result, one player's results, numbers, records, rating chart, rating down, time ran out, Compare | [Results and times](decisions/puzzles-and-results.md#results-and-times) |
 | a player | the card after a tap, own profile, achievements to reveal | [Players](decisions/puzzles-and-results.md#players) |
 | the marketplace, lending, events, Insights | an offer, reserved, currency, histories and tables, an event, rounds, the questions on Insights | [Marketplace, lending and events](decisions/puzzles-and-results.md#marketplace-lending-and-events) |
-| a button or an action | round buttons, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
-| a choice | switch, marks or boxes, option cards, the chosen line, tabs | [One of several](decisions/controls-and-forms.md#one-of-several) |
+| a button or an action | round buttons, registration, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
+| a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs | [One of several](decisions/controls-and-forms.md#one-of-several) |
 | filters and search | pills, the sheet, how many in sight, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
-| a form | fields, star or "optional", the end, Cancel, the add form, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
+| a form | fields, star or "optional", the end, the event wizard's bar, Cancel, the add form, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
 | a window, a title, a fold, the keyboard ring | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
 | something the site says | messages, notices, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |
@@ -248,9 +249,9 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 These keep today's look. They are no example for anything new.
 
 - the menu, the Me page, the bar at the bottom and the bar at the top
-- the order of the puzzle page below its top (`pord`); Compare's table (`cmpt`) and which try it compares (`cmpn`)
+- the order of the puzzle page below its top (`pord`, `pordq`); Compare's table (`cmpt`) and which try it compares (`cmpn`)
 - the word for adding what you solved, and one word for the people you follow (`wrd`)
 - the stopwatch's Start and Stop colours (`swc`), and whether Reset asks first (`rst`)
-- registration on an event page (`regb`), "Choose your rounds" (`chrb`), the next date of a series (`nxt`)
-- a league's divisions (`ldiv`), the event wizard's bar (`wbar`) and its series (`wser`)
+- "Choose your rounds" (`chrb`), the next date of a series (`nxt`)
+
 - the icon of a recorded video (`vrec`); a results window where every time still waits for verification (`resv`)

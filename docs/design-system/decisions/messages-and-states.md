@@ -15,6 +15,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Use something else when:** it must be read (money, the account): a notice on the page. Where the thing itself is on the
   screen: a line beside it.
 
+### A message and what opens after it (26 December, being built)
+
+- **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands
+  still.
+- **The problem:** the message lay over an open menu, and on a phone over the buttons of a window.
+- **Why this one:** ours: what somebody just opened is what they want now, and the Undo is not lost.
+- **Turned down:** the message moves aside: a phone has no room for it, and an Undo that moves is missed by the finger.
+
 ### Notices on a page (`note`, `dnote`, 23 December, live)
 
 - **What:** a white card with a coloured icon, light grey inside a form; only one above the content. "The One Notice Rule".

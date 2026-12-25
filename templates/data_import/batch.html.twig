@@ -55,7 +55,7 @@
             {% elseif batch.unlisted > 0 %}
                 {# Only rows kept just for the player: that is what this "Add" did - never "nothing new" #}
                 <p class="fs-5 mb-0" data-testid="import-batch-only-kept" data-rows="{{ batch.unlisted }}">
-                    <i class="bi bi-bookmark text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.only_kept'|trans({'%count%': batch.unlisted, '%number%': batch.unlisted|plain_number}) }}
+                    {{ own_icon('unlisted', 'line', 'bi text-success me-2') }}{{ 'data_import.after.done.only_kept'|trans({'%count%': batch.unlisted, '%number%': batch.unlisted|plain_number}) }}
                 </p>
                 <p class="mt-2 mb-0"><a href="{{ path('unlisted_puzzles') }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-batch-unlisted-link">{{ 'unlisted_puzzles.link'|trans }}</a></p>
             {% else %}
@@ -64,7 +64,7 @@
             {% if batch.unlisted > 0 and batch.results + batch.collectionItems + batch.wishListItems > 0 %}
                 {# Rows kept with the player's unlisted puzzles (docs/features/data-import/unlisted-puzzles.md) #}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-batch-unlisted" data-rows="{{ batch.unlisted }}">
-                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.batch.kept'|trans({'%number%': batch.unlisted|plain_number}) }}
+                    {{ own_icon('unlisted', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.batch.kept'|trans({'%number%': batch.unlisted|plain_number}) }}
                     <a href="{{ path('unlisted_puzzles') }}" class="d-inline-block py-1" data-testid="import-batch-unlisted-link">{{ 'unlisted_puzzles.link'|trans }}</a>
                 </p>
             {% endif %}

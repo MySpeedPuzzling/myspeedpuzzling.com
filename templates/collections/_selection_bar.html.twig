@@ -17,12 +17,12 @@
 ] : [] %}
 {# On a Wishlist collection, like on the wishlist: first, and free #}
 {% set ask_action = can_ask|default(false) ? [
-    {label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'bi bi-box-arrow-in-down', url: path('borrow_ask_sheet')},
+    {label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'borrowed', url: path('borrow_ask_sheet')},
 ] : [] %}
 {% set member_actions = not can_select ? [] : [
     {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},
     {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'})},
-]|merge(collection.countsAsOwned ? [{label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('collection_selected_lend', {collectionId: route_collection_id})}] : [])|merge([
+]|merge(collection.countsAsOwned ? [{label: 'collection_selection.lend'|trans, icon: 'lent', url: path('collection_selected_lend', {collectionId: route_collection_id})}] : [])|merge([
     {label: 'mark_solved.action'|trans, icon: 'solved', url: path('collection_selected_mark_solved', {collectionId: route_collection_id}), menu: true},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
 ])|merge(print_labels)|merge([

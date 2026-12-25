@@ -90,7 +90,7 @@
                             {% elseif gallery.linkWorks() %}
                                 {{ include('_label.html.twig', {icon: 'bi-link-45deg', label: 'photo_wall.shared_state'|trans, class: 'mt-1'}, with_context = false) }}
                             {% elseif gallery.visibility.value == 'chosen' %}
-                                {{ include('_label.html.twig', {icon: 'bi-people', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
+                                {{ include('_label.html.twig', {icon: 'shared', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
                             {% elseif gallery.visibility.value == 'profile' %}
                                 {{ include('_label.html.twig', {icon: 'bi-person-badge', label: 'gallery.visibility.profile'|trans, class: 'mt-1'}, with_context = false) }}
                             {% else %}

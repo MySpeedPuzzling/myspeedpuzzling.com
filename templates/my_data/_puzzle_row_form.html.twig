@@ -45,7 +45,7 @@
             {%- endif -%}
         </li>
         {% if copy.lentOut %}
-            <li data-testid="your-copy-lent"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ copy.lentTo is not null ? 'lend_borrow.lent_to'|trans({'%name%': copy.lentTo}) : 'my_data.cell.lent'|trans }}</li>
+            <li data-testid="your-copy-lent">{{ own_icon('lent', 'line', 'bi me-1') }}{{ copy.lentTo is not null ? 'lend_borrow.lent_to'|trans({'%name%': copy.lentTo}) : 'my_data.cell.lent'|trans }}</li>
         {% endif %}
         {% if collections is empty %}
             <li><span class="text-muted">{{ 'my_data.column.collection'|trans }}:</span> {{ copy.collectionName ?? 'my_data.main_collection'|trans }}</li>
@@ -80,7 +80,7 @@
             {# The comment is public with the collection - the player's own notes have their place below (D1) #}
             {% set notes_name = private_notes ? ('your_copy.private_notes'|trans|e) : ('<a href="' ~ (path('my_fields')|e('html_attr')) ~ '" data-turbo-frame="_top">' ~ ('your_copy.private_notes'|trans|e) ~ '</a>') %}
             <p class="form-text mb-0 your-copy-hint{{ copy.isSeenByEverybody ? ' is-public' }}" id="your-copy-comment-hint" data-testid="your-copy-comment-hint">
-                {%- if copy.isSeenByEverybody %}<i class="bi bi-eye me-1" aria-hidden="true"></i>{% endif -%}
+                {%- if copy.isSeenByEverybody %}{{ own_icon('public', 'line', 'bi me-1') }}{% endif -%}
                 {{ (copy.isSeenByEverybody ? 'your_copy.comment_hint.public' : 'your_copy.comment_hint.not_public')|trans({'%private_notes%': notes_name})|raw }}
             </p>
         </div>

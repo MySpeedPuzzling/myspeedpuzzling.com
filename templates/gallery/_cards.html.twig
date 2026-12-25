@@ -24,7 +24,7 @@
                     {% endif %}
                     <span class="d-block fs-sm text-muted">{{ 'gallery.page.photos'|trans({'%count%': gallery.photos}) }}</span>
                     {% if owner_view|default(false) and gallery.visibility.value == 'chosen' %}
-                        {{ include('_label.html.twig', {icon: 'bi-people', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
+                        {{ include('_label.html.twig', {icon: 'shared', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
                     {% endif %}
                 </span>
             </a>

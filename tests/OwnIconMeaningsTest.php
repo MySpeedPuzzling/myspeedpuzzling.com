@@ -53,7 +53,7 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/admin/suspicious_times/_case_status.html.twig' => 1,
         'templates/admin/suspicious_times/_decision_log.html.twig' => 2,
         'templates/admin/suspicious_times/_puzzle_card.html.twig' => 1,
-        'templates/base.html.twig' => 10,
+        'templates/base.html.twig' => 8,
         'templates/compete/_screens_round.html.twig' => 1,
         'templates/competition_toolkit/_card_participant_links.html.twig' => 1,
         'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
@@ -61,16 +61,10 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/components/GlobalSearch.html.twig' => 2,
         'templates/event_manage/more.html.twig' => 1,
         'templates/event_parts/_link_my_results.html.twig' => 1,
-        'templates/feature_request/detail.html.twig' => 1,
         'templates/league/_tables.html.twig' => 1,
         'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
         'templates/league_wizard/teams.html.twig' => 1,
-        'templates/membership/_subscription_discount.html.twig' => 1,
-        'templates/membership/_subscription_plans.html.twig' => 1,
-        'templates/membership/native_store.html.twig' => 1,
         'templates/messaging/_unread_badge.html.twig' => 1,
-        'templates/moderators/guide.html.twig' => 10,
-        'templates/my_data/_result_row_form.html.twig' => 1,
         'templates/native/_menu_items.html.twig' => 2,
         'templates/native/more.html.twig' => 1,
         'templates/native/you.html.twig' => 1,
@@ -123,7 +117,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-(?:eye-slash|box(?:-seam)?)(?![-\w])|\'(?:eye-slash|box-seam)\'~',
             'words' => '~unboxed~i',
             'allowed' => [
-                'templates/methodology/index.html.twig' => 'how much a puzzle needs its box, a trait of the puzzle',
             ],
             'instead' => "own_icon('unboxed')",
             'old' => '<i class="bi bi-eye-slash"></i> {{ \'unboxed\'|trans }}',
@@ -157,9 +150,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/notifications/_event.html.twig' => self::RATING,
                 'templates/my_fields/_inputs.html.twig' => self::RATING,
                 'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-                'templates/collections/_make_default_button.html.twig' => 'the default list, not a favourite: the glyph stays',
-                'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
-                'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
             ],
             'instead' => "own_icon('fav')",
             'old' => '<i class="ci-star-filled text-warning me-1"></i>',
@@ -169,10 +159,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\b(?:bi|ci)-lightning~',
             'words' => null,
             'allowed' => [
-                'templates/home_feed/cards/beat.html.twig' => 'how much faster somebody else was: no icon of the set says it, choices to be drawn',
-                'templates/guides/_guide_base.html.twig' => 'a guide about getting faster: choices to be drawn',
-                'templates/methodology/index.html.twig' => 'a large picture for the MSP Rating: choices to be drawn',
-                'templates/puzzle-tracker-app.html.twig' => 'a large picture for people who like speed: choices to be drawn',
             ],
             'instead' => "own_icon('best'), nothing beside XP",
             'old' => '<i class="bi bi-lightning-charge-fill"></i> 120 XP',
@@ -190,8 +176,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-bullseye\b~',
             'words' => null,
             'allowed' => [
-                'templates/puzzle_intelligence/_macros.html.twig' => 'how predictable a puzzle is: choices to be drawn',
-                'templates/methodology/index.html.twig' => 'how predictable a puzzle is: choices to be drawn',
                 'templates/online_rounds/control.html.twig' => self::ORGANISER,
                 'templates/online_rounds/review.html.twig' => self::ORGANISER,
             ],
@@ -218,8 +202,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/base.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-                'templates/components/Players/MostActive.html.twig' => 'a milestone of a player: choices to be drawn',
-                'templates/methodology/index.html.twig' => 'the skill of a player: choices to be drawn',
                 'src/Value/XpLaunchRevealHighlight.php' => 'the top tier of an achievement: choices to be drawn',
             ],
             'instead' => "own_icon('event')",
@@ -293,8 +275,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/edit-time.html.twig' => self::ADD_FORM,
                 'templates/edit-time_modal.html.twig' => self::ADD_FORM,
                 'templates/puzzle_add.html.twig' => self::ADD_FORM,
-                'templates/home_feed/_group_meta.html.twig' => 'the fastest time of a group: choices to be drawn',
-                'templates/home_feed/cards/puzzle_group.html.twig' => 'the fastest time of a group: choices to be drawn',
                 'templates/_admin_menu_items.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/compete/' => self::ORGANISER,
@@ -402,11 +382,11 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-bookmark-check"></i> {{ \'sell_swap_list.mark_reserved.button\'|trans }}',
         ];
 
-        yield 'The box is your copy' => [
+        yield 'The box is your copy, a box of several puzzles has its own icon' => [
             'glyph' => '~\bbi-box-seam\b~',
-            'words' => '~your_copy|owned|my_box~i',
+            'words' => null,
             'allowed' => [],
-            'instead' => "own_icon('box')",
+            'instead' => "own_icon('box') or own_icon('several')",
             'old' => '<i class="bi bi-box-seam"></i> {{ \'your_copy.title\'|trans }}',
         ];
 
@@ -591,6 +571,67 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-plus-lg me-1"></i>',
         ];
 
+        yield 'Lending and borrowing are a box with an arrow away or in - the plain arrows open a page or sign somebody out' => [
+            'glyph' => '~\bbi-(?:box-arrow-(?:right|up-right|in-down|in-down-left|in-left)|arrow-(?:up-right|down-left))(?![\w-])~',
+            'words' => '~\blend(?!_borrow\.return)|\bborrow|\blent\b~i',
+            'allowed' => [
+                'templates/lend-borrow/_dropdown_action.html.twig' => 'giving a puzzle back: the arrow stays',
+                'templates/organization_collection/_return_button.html.twig' => 'giving a puzzle back: the arrow stays',
+                'src/Value/MultiscanAction.php' => 'giving a puzzle back: the arrow stays',
+            ],
+            'instead' => "own_icon('lent') or own_icon('borrowed')",
+            'old' => '<i class="bi bi-box-arrow-right"></i> {{ \'lend_borrow.lend.button\'|trans }}',
+        ];
+
+        yield 'Vouchers and the free trial are a card with a bow - the gift is a referral' => [
+            'glyph' => '~\bbi-(?:gift(?:-fill)?|ticket-perforated)(?![\w-])~',
+            'words' => null,
+            'allowed' => [
+                'templates/admin/' => 'administration',
+                'templates/for-organizers.html.twig' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/participants_sheet/' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/online_giveaways/' => self::LATER,
+                'templates/online_rounds/' => self::LATER,
+                'templates/online_venue/' => self::LATER,
+            ],
+            'instead' => "own_icon('voucher')",
+            'old' => '<i class="bi bi-gift me-1"></i> {{ \'gift_voucher.buy_button\'|trans }}',
+        ];
+
+        yield 'An organisation is a house with columns - not two people' => [
+            'glyph' => '~\bbi-(?:building|people)(?![\w-])~',
+            'words' => '~organi[sz]ation(?:\.name|Name|_collection|_name)~',
+            'allowed' => ['templates/event_wizard/' => self::ORGANISER],
+            'instead' => "own_icon('organization')",
+            'old' => '<i class="bi bi-building"></i> {{ organization.name }}',
+        ];
+
+        yield 'Shared with chosen people is the eye with a person, visible to everybody the open eye' => [
+            'glyph' => '~\bbi-(?:people|eye)(?![\w-])~',
+            'words' => '~visibility|isPublic|isSeenByEverybody|collection_sharing\.|gallery_sharing\.~',
+            'allowed' => ['templates/base.html.twig' => self::MENU],
+            'instead' => "own_icon('shared') or own_icon('public')",
+            'old' => '<i class="bi bi-people"></i> {{ \'collection_sharing.shared_with_you\'|trans }}',
+        ];
+
+        yield 'Not solved yet is the empty ring, no hourglass (waiting)' => [
+            'glyph' => '~\bbi-(?:hourglass|clock)(?![\w-])~',
+            'words' => '~not_solved|unsolved~i',
+            'allowed' => [],
+            'instead' => "own_icon('unsolved')",
+            'old' => '<i class="bi bi-hourglass"></i> {{ \'puzzle_picker.card.not_solved_yet\'|trans }}',
+        ];
+
+        yield 'Signing in is the arrow into a door, not a person' => [
+            'glyph' => '~\bbi-(?:person|box-arrow-in-right)(?![\w-])|\bci-sign-in\b~',
+            'words' => '~sign_in~',
+            'allowed' => ['templates/compete/' => self::LATER],
+            'instead' => "own_icon('signin')",
+            'old' => '<i class="bi bi-person"></i> {{ \'menu.sign_in\'|trans }}',
+        ];
+
         yield 'Developers have the icon of our own set' => [
             'glyph' => '~\bbi-code-slash\b~',
             'words' => null,
@@ -608,9 +649,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/event_manage/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
-                'templates/components/MultiscanTray.html.twig' => 'a note of one\'s own: choices to be drawn',
-                'templates/data_import/_not_ready.html.twig' => 'rows that wait for an answer: choices to be drawn',
-                'templates/fair-use-policy.html.twig' => 'telling us about a project: choices to be drawn',
             ],
             'instead' => "own_icon('chat') or own_icon('comment')",
             'old' => '<i class="bi bi-chat-dots me-2"></i>{{ \'messaging.title\'|trans }}',
@@ -643,7 +681,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\b(?:bi|ci)-[\w-]*heart~',
             'words' => null,
             'allowed' => [
-                'templates/_puzzle_library_item.html.twig' => 'the box with a heart on "It arrived" waits for a decision',
                 'templates/_account_menu_items.html.twig' => self::MENU,
                 'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/native/more.html.twig' => self::MENU,

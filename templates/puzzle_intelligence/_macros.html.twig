@@ -50,10 +50,10 @@
    the end, a grey bar within the range that is usual for this trait, one sentence that explains it #}
 {% macro puzzle_trait(trait, value) %}
     {% set scale = {
-        memorability: {icon: 'bi-arrow-repeat', words: 'memorability', high: 1.4, medium: 1.15, from: 0.8, to: 1.8},
-        skill_sensitivity: {icon: 'bi-speedometer2', words: 'sensitivity', high: 1.8, medium: 1.3, from: 1, to: 1.8},
-        predictability: {icon: 'bi-bullseye', words: 'predictability', high: 0.83, medium: 0.67, from: 0.3, to: 1},
-        box_dependence: {icon: 'bi-box', words: 'box_dep', high: 1.4, medium: 1.15, from: 0.8, to: 2},
+        memorability: {icon: 'memorability', words: 'memorability', high: 1.4, medium: 1.15, from: 0.8, to: 1.8},
+        skill_sensitivity: {icon: 'skillgap', words: 'sensitivity', high: 1.8, medium: 1.3, from: 1, to: 1.8},
+        predictability: {icon: 'predictable', words: 'predictability', high: 0.83, medium: 0.67, from: 0.3, to: 1},
+        box_dependence: {icon: 'boxhelp', words: 'box_dep', high: 1.4, medium: 1.15, from: 0.8, to: 2},
         improvement_ceiling: {icon: 'bi-graph-up-arrow', words: 'ceiling', high: 2, medium: 1.3, from: 1, to: 3},
     }[trait] %}
     {% set level = value >= scale.high ? 'high' : (value >= scale.medium ? 'medium' : 'low') %}

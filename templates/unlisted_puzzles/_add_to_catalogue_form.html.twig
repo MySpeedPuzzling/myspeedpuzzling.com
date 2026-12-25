@@ -50,7 +50,7 @@
 
 {% if likely is not empty %}
     <div class="grey-tile p-2 mb-3" data-testid="catalogue-likely">
-        <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.likely'|trans }}</p>
+        <p class="fw-medium mb-2">{{ own_icon('puzzle', 'line', 'bi text-primary me-1') }}{{ 'unlisted_puzzles.catalogue.likely'|trans }}</p>
         {% for catalogue in likely %}
             {# Out of the modal: the answer is the unlisted puzzle's page #}
             {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}), csrf: csrf, request_id: pair_request_id, catalogue: catalogue, file_pieces: puzzle.piecesCount, testid: 'catalogue-likely-puzzle', line: not loop.first}, with_context = false) }}

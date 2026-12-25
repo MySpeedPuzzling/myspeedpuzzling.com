@@ -62,7 +62,7 @@
     {% endif %}
 
     {% if not editable %}
-        <p class="text-muted fs-sm" data-testid="my-data-row-read-only"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_data.edit.read_only'|trans }}</p>
+        <p class="text-muted fs-sm" data-testid="my-data-row-read-only">{{ own_icon('noedit', 'line', 'bi me-1') }}{{ 'my_data.edit.read_only'|trans }}</p>
         <dl class="row fs-sm mb-3">
             <dt class="col-5 col-sm-4 fw-normal text-muted">{{ 'my_data.column.time'|trans }}</dt>
             <dd class="col-7 col-sm-8">{% if timed %}{{ time.time|puzzlingTime }}{% else %}{{ 'my_data.cell.no_time'|trans }}{% endif %}</dd>

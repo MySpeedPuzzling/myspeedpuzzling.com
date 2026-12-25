@@ -35,7 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * The backlog badges of the key menu must say what each queue's own page says - one statement for all of them.
+ * The backlog badges of the shield menu must say what each queue's own page says - one statement for all of them.
  */
 final class GetAdminQueueCountsTest extends WebTestCase
 {

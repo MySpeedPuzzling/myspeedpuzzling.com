@@ -25,12 +25,12 @@
                 {% if type_name %}<span data-testid="library-collection-type">{{ type_name }}</span>{{ isOwnProfile or is_shared ? ' · ' }}{% endif %}
                 {% if isOwnProfile and is_shared %}
                     {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
-                    <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with"><i class="bi bi-people" aria-hidden="true"></i> {{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
+                    <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with">{{ own_icon('shared', 'line', 'bi') }} {{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
                 {% elseif isOwnProfile %}
-                    {% if collection.isPublic %}<i class="bi bi-eye" aria-hidden="true"></i>{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %} {{ ((collection.belongsToOrganization ? 'organization_collection.visibility.' : 'collections.visibility.') ~ (collection.isPublic ? 'public' : 'private'))|trans }}
+                    {% if collection.isPublic %}{{ own_icon('public', 'line', 'bi') }}{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %} {{ ((collection.belongsToOrganization ? 'organization_collection.visibility.' : 'collections.visibility.') ~ (collection.isPublic ? 'public' : 'private'))|trans }}
                 {% elseif is_shared %}
                     {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
-                    <span class="text-primary" data-testid="library-shared-with-you"><i class="bi bi-people" aria-hidden="true"></i> {{ 'collection_sharing.shared_with_you'|trans }}</span>
+                    <span class="text-primary" data-testid="library-shared-with-you">{{ own_icon('shared', 'line', 'bi') }} {{ 'collection_sharing.shared_with_you'|trans }}</span>
                 {% endif %}
                 {% if collection.belongsToOrganization %} · <span data-testid="library-collection-type">{{ collection.organizationName }}</span>{% endif %}
                 {% if is_default %}{{ include('_label.html.twig', {label: 'collections.default.badge'|trans, attributes: {'data-testid': 'default-collection-badge'}}, with_context = false) }}{% endif %}
@@ -53,7 +53,7 @@
                 {% if is_shared %}
                     <li>
                         <a class="dropdown-item" href="{{ path('collection_sharing', {collectionId: id}) }}">
-                            {{ include('action_list/_line.html.twig', {icon: 'bi-people', label: 'collections.form.who_sees'|trans}, with_context = false) }}
+                            {{ include('action_list/_line.html.twig', {icon: 'shared', label: 'collections.form.who_sees'|trans}, with_context = false) }}
                         </a>
                     </li>
                 {% endif %}

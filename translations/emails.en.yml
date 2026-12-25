@@ -146,10 +146,10 @@ moderator_role_granted:
             <li><a href="%changeRequestsUrl%">Puzzle change requests</a> - corrections of names, brands, piece counts, codes and photos</li>
             <li><a href="%mergeRequestsUrl%">Puzzle merge requests</a> - reports that two entries are the same puzzle</li>
         </ul>
-        <p>You will find both under the key icon in the top bar once you are signed in.</p>
+        <p>You will find both under the shield icon in the top bar once you are signed in.</p>
         <p><strong>A word of care about merges:</strong> approving a merge deletes the duplicate entries and moves everybody's times and collections onto the one that stays. It cannot be undone, so when in doubt - different piece count, different artwork, a different edition - rather leave it or reject it. One puzzle may hold several EAN codes; that is fine.</p>
         <p>If anything is unclear, write to us through the Feedback link at the top of the website.</p>
-    guide: "<p>The <a href=\"%guideUrl%\">moderator guide</a> is always there for you to come back to - you find it in the key menu too.</p>"
+    guide: "<p>The <a href=\"%guideUrl%\">moderator guide</a> is always there for you to come back to - you find it in the shield menu too.</p>"
 
 moderator_invitation:
     subject: "You are invited to become a MySpeedPuzzling community moderator"

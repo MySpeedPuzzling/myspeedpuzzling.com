@@ -64,7 +64,7 @@
                         <form method="post" action="{{ path(photo.hidden ? 'event_photo_unhide' : 'event_photo_hide', {photoId: photo.id}) }}" data-turbo-action="replace">
                             <input type="hidden" name="_token" value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}">
                             <input type="hidden" name="return" value="{{ back }}">
-                            <button type="submit" class="dropdown-item" data-testid="event-photos-upload-{{ photo.hidden ? 'show' : 'hide' }}">{{ include('action_list/_line.html.twig', {icon: photo.hidden ? 'bi-eye' : 'hidden', label: (photo.hidden ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans}, with_context = false) }}</button>
+                            <button type="submit" class="dropdown-item" data-testid="event-photos-upload-{{ photo.hidden ? 'show' : 'hide' }}">{{ include('action_list/_line.html.twig', {icon: photo.hidden ? 'public' : 'hidden', label: (photo.hidden ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans}, with_context = false) }}</button>
                         </form>
                     </li>
                 {%- endif -%}

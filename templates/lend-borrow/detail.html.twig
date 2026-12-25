@@ -37,9 +37,9 @@
         chosen: {class: ['active'], 'aria-selected': 'true'},
         other: {'aria-selected': 'false'},
         options: [
-            {label: 'lend_borrow.tab.lent'|trans, glyph: 'bi-box-arrow-up-right', count: lentPuzzles|length, count_id: 'lent-tab-count', selected: true,
+            {label: 'lend_borrow.tab.lent'|trans, icon: 'lent', count: lentPuzzles|length, count_id: 'lent-tab-count', selected: true,
                 attributes: {id: 'lent-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#lent-pane', 'aria-controls': 'lent-pane'}},
-            {label: 'lend_borrow.tab.borrowed'|trans, glyph: 'bi-box-arrow-in-down-left', count: borrowedPuzzles|length, count_id: 'borrowed-tab-count', selected: false,
+            {label: 'lend_borrow.tab.borrowed'|trans, icon: 'borrowed', count: borrowedPuzzles|length, count_id: 'borrowed-tab-count', selected: false,
                 attributes: {id: 'borrowed-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#borrowed-pane', 'aria-controls': 'borrowed-pane'}},
         ],
     }, with_context = false) }}

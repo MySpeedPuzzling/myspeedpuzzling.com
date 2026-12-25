@@ -26,10 +26,10 @@
     approved: {title: 'Approved', verb: 'Approved by', icon: 'bi-patch-check', color: 'text-success'},
     brand_approved: {title: 'Brand approved', verb: 'Approved by', icon: 'bi-tag', color: 'text-success'},
     brand_merged: {title: 'Brand merged', verb: 'Merged by', icon: 'bi-tags', color: 'text-muted'},
-    box_confirmed: {title: 'One box with several puzzles', verb: 'Confirmed by', icon: 'bi-box-seam', color: 'text-success'},
-    box_edited: {title: 'Box changed', verb: 'Changed by', icon: 'bi-box-seam', color: 'text-accent'},
-    box_split: {title: 'Box split into two', verb: 'Split by', icon: 'bi-box-seam', color: 'text-accent'},
-    box_deleted: {title: 'Box undone', verb: 'Undone by', icon: 'bi-box-seam', color: 'text-danger'},
+    box_confirmed: {title: 'One box with several puzzles', verb: 'Confirmed by', icon: 'several', color: 'text-success'},
+    box_edited: {title: 'Box changed', verb: 'Changed by', icon: 'several', color: 'text-accent'},
+    box_split: {title: 'Box split into two', verb: 'Split by', icon: 'several', color: 'text-accent'},
+    box_deleted: {title: 'Box undone', verb: 'Undone by', icon: 'several', color: 'text-danger'},
     boxes_separate: {title: 'Separate boxes with the same barcode', verb: 'Answered by', icon: 'bi-boxes', color: 'text-success'},
 } %}
 {% set brand_choices = {
@@ -93,7 +93,7 @@
                 <article class="border rounded-3 p-3 mb-3 shadow-sm">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                         <h3 class="h6 mb-0">
-                            <i class="bi {{ kind.icon }} {{ kind.color }} me-1" aria-hidden="true"></i>
+                            {{ include('_icon_named.html.twig', {name: kind.icon, class: kind.color ~ ' me-1'}, with_context = false) }}
                             {{ kind.title }}
                             {% if entry.viaInternalApi %}
                                 <span class="badge bg-secondary text-dark ms-1">internal API</span>

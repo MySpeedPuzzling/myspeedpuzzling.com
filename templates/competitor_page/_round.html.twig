@@ -36,7 +36,7 @@
         (the controller hides it once the round runs); it never says who is linked -#}
     {% if round.signInToPropose and phase in [null, 'idle', 'scheduled'] %}
         <p class="competitor-round-signin small" data-competitor-signin-hint>
-            <a href="{{ path('login', {return: app.request.requestUri}) }}" class="fw-medium"><i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'competitor_page.proposal.sign_in'|trans }}</a>
+            <a href="{{ path('login', {return: app.request.requestUri}) }}" class="fw-medium">{{ own_icon('signin', 'line', 'bi me-1') }}{{ 'competitor_page.proposal.sign_in'|trans }}</a>
             <span class="d-block text-muted">{{ 'competitor_page.proposal.sign_in_help'|trans }}</span>
         </p>
     {% endif %}

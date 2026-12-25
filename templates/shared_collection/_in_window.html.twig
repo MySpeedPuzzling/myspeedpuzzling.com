@@ -5,7 +5,7 @@
 #}
 {% if collections is not empty %}
     <section class="{{ (divided ?? true) ? 'border-top mt-3 pt-3' }}" aria-labelledby="add-to-shared-title" data-testid="add-to-shared-collections">
-        <h6 class="mb-1" id="add-to-shared-title"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.with_you.title'|trans }}</h6>
+        <h6 class="mb-1" id="add-to-shared-title">{{ own_icon('shared', 'line', 'bi me-2') }}{{ 'collection_sharing.with_you.title'|trans }}</h6>
         <ul class="list-unstyled mb-0">
             {% for collection in collections %}
                 <li class="ec-row px-0">

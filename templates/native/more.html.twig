@@ -181,7 +181,7 @@
         {# A slim sheet's player signs out on the "You" page #}
         {% if profile is not null and not slim %}
             <a class="native-menu-logout" href="{{ path('logout') }}" data-testid="native-more-sign-out">
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'my_profile.logout'|trans }}
+                {{ own_icon('out', 'line', 'bi') }}{{ 'my_profile.logout'|trans }}
             </a>
         {% endif %}
 

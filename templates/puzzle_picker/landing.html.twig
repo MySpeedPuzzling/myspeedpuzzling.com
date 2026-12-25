@@ -29,7 +29,7 @@
                     <p class="lead text-muted mb-4">{{ 'puzzle_picker.landing.lead'|trans }}</p>
                     <div class="d-flex flex-wrap gap-2 gap-md-3 mb-3">
                         <a href="{{ login_url }}" rel="nofollow" class="btn btn-primary px-3 py-2 px-md-4">
-                            <i class="bi bi-person me-1"></i>{{ 'puzzle_picker.landing.sign_in'|trans }}
+                            {{ own_icon('signin', 'line', 'bi me-1') }}{{ 'puzzle_picker.landing.sign_in'|trans }}
                         </a>
                         <a href="{{ register_url }}" rel="nofollow" class="btn btn-outline-primary px-3 py-2 px-md-4">
                             {{ 'puzzle_picker.landing.register'|trans }}
@@ -100,7 +100,7 @@
                             {icon: 'solved', key: 'solved'},
                             {icon: 'pieces', key: 'pieces'},
                             {icon: 'brand', key: 'brand'},
-                            {icon: 'bi-box-arrow-right', key: 'lent'},
+                            {icon: 'lent', key: 'lent'},
                             {icon: 'time', key: 'times'},
                         ] %}
                             <li class="col-md-6 d-flex align-items-start">

@@ -2076,7 +2076,7 @@ export default class extends Controller {
 
         const group = element('div', 'shared-box');
         const head = element('div', 'shared-box__head');
-        head.append(icon('box-seam'), element('span', 'shared-box__title', box.name), element('span', 'shared-box__count', box.count));
+        head.append(ownIcon('several'), element('span', 'shared-box__title', box.name), element('span', 'shared-box__count', box.count));
         const tiles = element('div', box.pictures ? 'shared-box__pictures' : 'puzzle-box-puzzles puzzle-box-numbers');
 
         here.forEach((tile) => {

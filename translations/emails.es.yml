@@ -146,10 +146,10 @@ moderator_role_granted:
             <li><a href="%changeRequestsUrl%">Solicitudes de cambio de puzzles</a> - correcciones de nombres, marcas, número de piezas, códigos y fotos</li>
             <li><a href="%mergeRequestsUrl%">Solicitudes de fusión de puzzles</a> - reportes de que dos entradas son el mismo puzzle</li>
         </ul>
-        <p>Encontrarás ambas bajo el icono de la llave en la barra superior una vez que hayas iniciado sesión.</p>
+        <p>Encontrarás ambas bajo el icono del escudo en la barra superior una vez que hayas iniciado sesión.</p>
         <p><strong>Un aviso de cuidado sobre las fusiones:</strong> aprobar una fusión elimina las entradas duplicadas y traslada los tiempos y colecciones de todos a la que permanece. No se puede deshacer, así que en caso de duda - distinto número de piezas, distinta ilustración, una edición diferente - es mejor dejarla o rechazarla. Un puzzle puede tener varios códigos EAN; eso está bien.</p>
         <p>Si algo no está claro, escríbenos a través del enlace «Enviar comentarios» en la parte superior del sitio web.</p>
-    guide: "<p>Puedes volver a la <a href=\"%guideUrl%\">guía para moderadores</a> cuando quieras; también está en el menú de la llave.</p>"
+    guide: "<p>Puedes volver a la <a href=\"%guideUrl%\">guía para moderadores</a> cuando quieras; también está en el menú del escudo.</p>"
 
 moderator_invitation:
     subject: "Te invitamos a ser moderador de la comunidad de MySpeedPuzzling"

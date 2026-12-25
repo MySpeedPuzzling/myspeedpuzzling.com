@@ -64,7 +64,7 @@
     <div class="fs-sm">
         {% if is_authenticated %}
             {% if suggestion.mySolveCountAny == 0 %}
-                <div class="text-muted"><i class="bi bi-hourglass me-1"></i>{{ 'puzzle_picker.card.not_solved_yet'|trans }}</div>
+                <div class="text-muted">{{ own_icon('unsolved', 'line', 'bi me-1') }}{{ 'puzzle_picker.card.not_solved_yet'|trans }}</div>
             {% else %}
                 <div>
                     <span class="text-muted">{{ 'puzzle_picker.card.you'|trans }}</span>
@@ -105,7 +105,7 @@
                 }, with_context = false) }}
             {% endif %}
         {% else %}
-            <div class="text-muted"><i class="bi bi-person me-1"></i>{{ 'puzzle_picker.card.sign_in_for_times'|trans }}</div>
+            <div class="text-muted">{{ own_icon('signin', 'line', 'bi me-1') }}{{ 'puzzle_picker.card.sign_in_for_times'|trans }}</div>
         {% endif %}
 
         <div>
@@ -172,7 +172,7 @@
             </a>
         {% else %}
             <a class="btn {{ position == 1 ? 'btn-primary' : 'btn-outline-primary' }} btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">
-                <i class="bi bi-person me-1"></i>{{ 'puzzle_picker.card.sign_in_to_solve'|trans }}
+                {{ own_icon('signin', 'line', 'bi me-1') }}{{ 'puzzle_picker.card.sign_in_to_solve'|trans }}
             </a>
         {% endif %}
         <a class="ms-auto fs-sm" href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId, return: app.request.requestUri, return_title: 'puzzle_picker.title'|trans}) }}">

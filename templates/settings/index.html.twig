@@ -56,7 +56,7 @@
                 {{ rows.open(path('settings_privacy'), 'settings.privacy.title'|trans, {icon: 'bi-shield-lock', help: ('settings.hub.' ~ (player.isPrivate ? 'private' : 'public') ~ '_messages_' ~ (player.allowDirectMessages ? 'on' : 'off'))|trans, testid: 'settings-open-privacy'}) }}
                 {{ rows.open(path('settings_features'), 'settings.features.title'|trans, {icon: 'bi-toggles', help: features_off > 0 ? 'settings.hub.features_off'|trans({'%count%': features_off}) : 'settings.hub.features_on'|trans, testid: 'settings-open-features'}) }}
                 {{ rows.open(path('push_notification_settings'), 'settings.notifications.title'|trans, {icon: 'bell', help: 'settings.hub.notifications'|trans, testid: 'settings-open-notifications'}) }}
-                {{ rows.open(path('settings_security'), 'settings.security.title'|trans, {icon: 'bi-key', help: account_email, testid: 'settings-open-security'}) }}
+                {{ rows.open(path('settings_security'), 'settings.security.title'|trans, {icon: 'security', help: account_email, testid: 'settings-open-security'}) }}
             </div>
         </section>
 

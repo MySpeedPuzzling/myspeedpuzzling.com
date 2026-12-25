@@ -33,10 +33,10 @@
     {% endif %}
 
     {% if is_chosen %}
-        {{ include('_status_line.html.twig', {icon: 'team', text: 'gallery_sharing.intro'|trans, testid: 'gallery-sharing-status'}, with_context = false) }}
+        {{ include('_status_line.html.twig', {icon: 'shared', text: 'gallery_sharing.intro'|trans, testid: 'gallery-sharing-status'}, with_context = false) }}
     {% else %}
         {% embed '_status_line.html.twig' with {
-            icon: gallery.visibility.value == 'only_me' ? 'hidden' : 'bi-eye',
+            icon: gallery.visibility.value == 'only_me' ? 'hidden' : 'public',
             text: 'gallery_sharing.status.other'|trans({'%visibility%': ('gallery.visibility.' ~ gallery.visibility.value)|trans}),
             testid: 'gallery-sharing-status',
             gallery_id: gallery.galleryId,

@@ -4,7 +4,7 @@
 {% if organizations is not empty %}
     <li><span class="dropdown-header">{{ (organizations|length == 1 ? 'events_page.my_organization' : 'events_page.my_organizations')|trans }}</span></li>
     {% for organization in organizations %}
-        <li><a class="dropdown-item" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-events-my-organization>{{ include('action_list/_line.html.twig', {icon: 'bi-building', label: organization.name}, with_context = false) }}</a></li>
+        <li><a class="dropdown-item" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-events-my-organization>{{ include('action_list/_line.html.twig', {icon: 'organization', label: organization.name}, with_context = false) }}</a></li>
     {% endfor %}
     <li><hr class="dropdown-divider"></li>
 {% endif %}

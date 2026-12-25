@@ -5,6 +5,6 @@
 #}
 {% if show %}
     <p class="fs-sm mt-2 mb-0" data-testid="import-unlisted-link">
-        <a href="{{ path('unlisted_puzzles') }}" class="d-inline-flex align-items-center" style="min-height: 44px;"><i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.import_link'|trans }}</a>
+        <a href="{{ path('unlisted_puzzles') }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ own_icon('unlisted', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.import_link'|trans }}</a>
     </p>
 {% endif %}

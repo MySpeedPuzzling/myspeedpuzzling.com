@@ -7,7 +7,7 @@
 {#
     The moderator guide (docs/features/community-moderators.md, ModeratorGuideController). English only, like the
     review pages it explains. Invited players read it and agree to the pledge at the end; moderators and admins come
-    back to it from the key menu. Anchors are linked from the e-mails, the key menu and the review pages (#help, #tools,
+    back to it from the shield menu. Anchors are linked from the e-mails, the shield menu and the review pages (#help, #tools,
     #accept and every situation id) - do not rename them.
     Bump ModeratorGuide::VERSION when what we ask of moderators changes (not for wording).
 
@@ -70,7 +70,7 @@
                 {% if invited %}
                     <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>accept the invitation</a>.</p>
                 {% else %}
-                    <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the <i class="ci-key" aria-hidden="true"></i> key menu.</p>
+                    <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the {{ own_icon('shield', 'line', 'bi') }} shield menu.</p>
                 {% endif %}
                 <div class="mg-motto" style="max-width: 760px;">
                     <span class="mg-motto-icon"><i class="bi bi-stars" aria-hidden="true"></i></span>
@@ -90,13 +90,13 @@
                 <p class="mg-toc-group">The basics</p>
                 <a href="#why">{{ own_icon('team', 'line', 'bi') }}Why we need you</a>
                 <a href="#what-we-ask"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>What we ask of you</a>
-                <a href="#tools"><i class="ci-key" aria-hidden="true"></i>Your tools</a>
+                <a href="#tools">{{ own_icon('shield', 'line', 'bi') }}Your tools</a>
                 <a href="#day-to-day">{{ own_icon('cal', 'line', 'bi') }}Day to day</a>
                 <p class="mg-toc-group">The queues</p>
                 <a href="#change-requests">{{ own_icon('edit', 'line', 'bi') }}Change requests</a>
                 <a href="#pictures">{{ own_icon('photo', 'line', 'bi') }}Picture review</a>
                 <a href="#merge-requests"><i class="bi bi-intersect" aria-hidden="true"></i>Merge requests</a>
-                <a href="#boxes"><i class="bi bi-box-seam" aria-hidden="true"></i>Boxes</a>
+                <a href="#boxes">{{ own_icon('several', 'line', 'bi') }}Boxes</a>
                 <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
                 <a href="#direct-edits">{{ own_icon('period', 'line', 'bi') }}Edit and history</a>
                 <a href="#artists">{{ own_icon('artist', 'line', 'bi') }}Artists</a>
@@ -179,7 +179,7 @@
 
                 <section id="tools" class="mg-section">
                     {{ include('_part_head.html.twig', {title: 'Your tools'}, with_context = false) }}
-                    <p>As a moderator you have a <strong><i class="ci-key" aria-hidden="true"></i> key icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
+                    <p>As a moderator you have a <strong>{{ own_icon('shield', 'line', 'bi') }} shield icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
                     <table class="small-table small-table-tight small-table-words fs-sm mb-3">
                         <thead><tr><th>Where</th><th>What you do there</th></tr></thead>
                         <tbody>
@@ -211,7 +211,7 @@
 
                 {# ---------- Change requests ---------- #}
                 <section id="change-requests" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Change requests', note: where}, with_context = false) }}
                     <p>A player pressed “Suggest a change” on a puzzle. The review shows the <strong>whole puzzle</strong> as a form. What they proposed is marked <span class="badge bg-warning text-dark">Proposed</span>, what you change is marked <span class="badge bg-info text-dark">Your edit</span>. Each field has <em>Use proposed</em> and <em>Keep current</em>. Above the buttons, <em>“Approving saves:”</em> lists exactly what will change.</p>
                     <dl class="mg-actions">
@@ -291,7 +291,7 @@
                 </section>
 
                 <section id="pictures" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Change requests → <a href="{{ path('admin_puzzle_change_request_pictures') }}">Review pictures side by side</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Change requests → <a href="{{ path('admin_puzzle_change_request_pictures') }}">Review pictures side by side</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Picture review', note: where}, with_context = false) }}
                     <p>Proposed pictures as cards: <em>Now</em> on the left, <em>Proposed</em> on the right. Quick and good for a start.</p>
                     <dl class="mg-actions">
@@ -309,7 +309,7 @@
 
                 {# ---------- Merges ---------- #}
                 <section id="merge-requests" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Merge requests - duplicates', note: where}, with_context = false) }}
                     <p>Somebody reported that two or more entries are the same puzzle. You see them side by side and choose which one <em>Keeps its address</em>, and which name, brand, pieces and picture stay. EANs, brand codes, names and artists of all of them are kept together.</p>
                     <dl class="mg-actions">
@@ -368,7 +368,7 @@
 
                 {# ---------- Boxes ---------- #}
                 <section id="boxes" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_boxes') }}">Boxes</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_puzzle_boxes') }}">Boxes</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Boxes with several puzzles', note: where}, with_context = false) }}
                     <p>Some boxes hold more than one puzzle, all with the barcode of the box. We find most of them from the names and the photos, players suggest others. You see the pictures side by side, with the name and the order prepared. A picture that does not belong there is one tap away from being left out.</p>
                     <dl class="mg-actions">
@@ -386,7 +386,7 @@
 
                 {# ---------- Approvals ---------- #}
                 <section id="approvals" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'New puzzles and brands', note: where}, with_context = false) }}
                     <p>A puzzle a player added is visible only to them until it is approved. It almost always carries their solving time, so <strong>there is no reject</strong>. Two steps:</p>
                     <ol>
@@ -461,7 +461,7 @@
 
                 {# ---------- Artists ---------- #}
                 <section id="artists" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_artists') }}">Artists</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_artists') }}">Artists</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Artists', note: where}, with_context = false) }}
                     <p>Each puzzle can name up to five artists, and each artist has a public page. New artist names are public right away, so this page keeps them tidy. Players change a puzzle's artists through “Suggest a change” - those you review as <a href="#s-artists-proposed">change requests</a>.</p>
                     <div class="fold-list mb-4">
@@ -512,7 +512,7 @@
 
                 {# ---------- Time verification ---------- #}
                 <section id="time-verification" class="mg-section">
-                    {% set where %}<i class="ci-key me-1" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_time_verification') }}">Time verification</a>{% endset %}
+                    {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_time_verification') }}">Time verification</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Time verification', note: where}, with_context = false) }}
                     <p>Times far off what the player's own times predict - usually a typo (minutes in the hours box, a pair saved as solo, another edition of the puzzle). Each card shows the time, what we expected, the reasons, and the player's numbers. Most are honest mistakes: the goal is correct leaderboards, not catching anybody.</p>
                     <dl class="mg-actions">
@@ -604,7 +604,7 @@
                     <ol>
                         <li>Say what makes it unclear (optional, but it saves us a lot of time): <em>“Both boxes have the same EAN but different pictures.”</em></li>
                         <li>The item stays in its queue, marked <span class="badge bg-dark">With the team</span> and moved to the end. From now on only an admin decides it. The player is told nothing - for them it is simply still waiting.</li>
-                        <li><a href="{{ path('admin_escalations') }}">Passed to the team</a> (key menu) shows what is waiting and, under <em>Answered</em>, what the team decided. Reading those answers is the best way to learn the hard cases.</li>
+                        <li><a href="{{ path('admin_escalations') }}">Passed to the team</a> (shield menu) shows what is waiting and, under <em>Answered</em>, what the team decided. Reading those answers is the best way to learn the hard cases.</li>
                     </ol>
                     <div class="fold-list mb-4">
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-not-sure'].title, id: 's-not-sure'}} %}

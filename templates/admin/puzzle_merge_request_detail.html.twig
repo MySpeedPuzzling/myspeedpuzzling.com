@@ -469,7 +469,7 @@
 
                             {% if shared_box|default(null) is null %}
                                 <button type="submit" class="btn btn-outline-secondary" form="link-one-box" data-role="same-box">
-                                    <i class="bi bi-box-seam me-1" aria-hidden="true"></i> Same box, different puzzles
+                                    {{ own_icon('several', 'line', 'bi me-1') }} Same box, different puzzles
                                 </button>
                             {% endif %}
 

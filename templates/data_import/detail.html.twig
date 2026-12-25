@@ -162,7 +162,7 @@
             {% endif %}
             {% if add.unlisted > 0 and import_flow.stage == 'steps' %}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-ready-unlisted" data-rows="{{ add.unlisted }}">
-                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.add.ready'|trans({'%number%': add.unlisted|plain_number}) }}
+                    {{ own_icon('unlisted', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.add.ready'|trans({'%number%': add.unlisted|plain_number}) }}
                 </p>
             {% endif %}
             {{ include('unlisted_puzzles/_import_link.html.twig', {show: add.keptNow > 0}, with_context = false) }}

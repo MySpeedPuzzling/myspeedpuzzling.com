@@ -87,7 +87,7 @@
                                                 <span class="activity-calendar-pill activity-calendar-pill--unfinished" title="{{ 'unfinished_result.day_count'|trans({'%count%': day.unfinishedCount}) }}" data-testid="calendar-unfinished-pill"><i class="bi bi-hourglass-bottom" aria-hidden="true"></i>{% if day.unfinishedCount > 1 %} {{ day.unfinishedCount }}{% endif %}</span>
                                             {% endif %}
                                             {% if day.firstAttemptCount > 0 %}
-                                                <span class="activity-calendar-pill activity-calendar-pill--first-attempt" title="{{ 'activity_calendar.first_attempt_marker'|trans }}">★{% if day.firstAttemptCount > 1 %} {{ day.firstAttemptCount }}{% endif %}</span>
+                                                <span class="activity-calendar-pill activity-calendar-pill--first-attempt" title="{{ 'activity_calendar.first_attempt_marker'|trans }}">{{ own_icon('firstsmall', 'line', 'bi') }}{% if day.firstAttemptCount > 1 %} {{ day.firstAttemptCount }}{% endif %}</span>
                                             {% endif %}
                                         </span>
                                     {% endif %}
@@ -100,7 +100,7 @@
                         <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.solo }};"></span>{{ 'activity_calendar.legend_solo'|trans }} <strong class="text-body">{{ this.monthTotalSolo }}</strong></span>
                         <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.duo }};"></span>{{ 'activity_calendar.legend_duo'|trans }} <strong class="text-body">{{ this.monthTotalDuo }}</strong></span>
                         <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.team }};"></span>{{ 'activity_calendar.legend_team'|trans }} <strong class="text-body">{{ this.monthTotalTeam }}</strong></span>
-                        <span><span class="activity-calendar-first-attempt me-1">★</span>{{ 'activity_calendar.legend_first_attempt'|trans }} <strong class="text-body">{{ this.monthTotalFirstAttempt }}</strong></span>
+                        <span>{{ own_icon('first', 'line', 'bi activity-calendar-first-attempt me-1') }}{{ 'activity_calendar.legend_first_attempt'|trans }} <strong class="text-body">{{ this.monthTotalFirstAttempt }}</strong></span>
                     </div>
 
                     {% if not this.hasActivityThisMonth %}

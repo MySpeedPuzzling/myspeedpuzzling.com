@@ -11,7 +11,7 @@
                 <span class="library-mark" style="--collection-color: {{ collection.look.color.hex }}" aria-hidden="true"><i class="{{ collection.look.icon.cssClass }}"></i></span>
                 <span class="library-text">
                     <a class="library-name stretched-link" title="{{ collection.collectionName }}" href="{{ path('collection_detail', {collectionId: collection.collectionId}) }}">{{ collection.collectionName }}</a>
-                    <span class="library-meta library-owner"><i class="bi bi-people" aria-hidden="true"></i><span class="text-truncate">{{ collection.organizationName }}</span></span>
+                    <span class="library-meta library-owner">{{ own_icon('organization', 'line', 'bi') }}<span class="text-truncate">{{ collection.organizationName }}</span></span>
                 </span>
                 <span class="library-count" title="{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}"><span aria-hidden="true">{{ collection.itemCount }}</span><span class="visually-hidden">{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}</span></span>
             </li>

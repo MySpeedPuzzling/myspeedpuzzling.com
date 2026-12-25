@@ -75,6 +75,12 @@
         width: 1.5em;
         height: 1.5em;
     }
+
+    // The door fills its grid, the plus only the middle of it
+    &.navbar-tool-door > svg {
+        width: 1.2em;
+        height: 1.2em;
+    }
 }
 
 // First in a line that cuts what does not fit: a little smaller, so its left edge is whole and it stands clear of the word

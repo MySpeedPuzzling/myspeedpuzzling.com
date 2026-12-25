@@ -36,11 +36,11 @@
 
     {# Where the collection stands right now: the list counts only while it is "Only people I choose" #}
     {{ include('_status_line.html.twig', is_shared ? {
-        icon: 'team',
+        icon: 'shared',
         text: 'collection_sharing.intro'|trans,
         testid: 'collection-sharing-status',
     } : {
-        icon: visibility.value == 'public' ? 'bi-eye' : 'hidden',
+        icon: visibility.value == 'public' ? 'public' : 'hidden',
         text: (visibility.value == 'public' ? 'collection_sharing.status.public' : 'collection_sharing.status.private')|trans,
         link: {url: edit_url, label: 'collection_sharing.change_visibility'|trans},
         testid: 'collection-sharing-status',

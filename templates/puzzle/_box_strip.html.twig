@@ -7,7 +7,7 @@
 {% set number = box.showsPictures and box.count > 1 ? box.numberOf(puzzle_id) : null %}
 <nav class="puzzle-box" aria-label="{{ box.name }}: {{ 'puzzle_box.title'|trans({'%count%': box.count}) }}">
     <a class="puzzle-box-head" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
-        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        {{ own_icon('several', 'line', 'bi') }}
         <span class="puzzle-box-name">{{ box.name }}</span>
         <span class="puzzle-box-count">
             {%- if number is not null -%}

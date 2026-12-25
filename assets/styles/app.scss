@@ -1725,10 +1725,10 @@ header.sticky-top {
     }
 }
 
-// The trial label beside "Membership" or a moderator's key before it would push the language menu out of a 390 px phone
+// The trial label beside "Membership" or a moderator's shield before it would push the language menu out of a 390 px phone
 // (de, fr, ja)
 @media (max-width: 480px) {
-    .topbar:has(.topbar-link .label-pill, .ci-key) .topbar-feedback-label {
+    .topbar:has(.topbar-link .label-pill, .topbar-moderation) .topbar-feedback-label {
         @include visually-hidden;
     }
 }

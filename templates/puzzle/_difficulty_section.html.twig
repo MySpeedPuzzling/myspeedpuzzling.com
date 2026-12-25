@@ -55,8 +55,8 @@
                 <ul class="list-unstyled d-flex flex-wrap gap-2 fs-sm text-muted mb-3">
                     <li class="me-2">{{ own_icon('difficulty', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.difficulty.title'|trans }}</li>
                     <li class="me-2">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.title'|trans }}</li>
-                    <li class="me-2"><i class="bi bi-arrow-repeat me-1"></i>{{ 'puzzle_intelligence.personality.memorability'|trans }}</li>
-                    <li class="me-2"><i class="bi bi-speedometer2 me-1"></i>{{ 'puzzle_intelligence.personality.skill_sensitivity'|trans }}</li>
+                    <li class="me-2">{{ own_icon('memorability', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.personality.memorability'|trans }}</li>
+                    <li class="me-2">{{ own_icon('skillgap', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.personality.skill_sensitivity'|trans }}</li>
                 </ul>
                 {{ include('members_only/_glass.html.twig', {feature: 'puzzle_insights', size: 'low', bare: true, testid: 'puzzle-insights-locked'}, with_context = false) }}
             {% endif %}

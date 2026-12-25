@@ -19,7 +19,7 @@
 
     <div class="mng mng-narrow pb-4" data-league-new-without-home>
         {{ include('organizer/_header.html.twig', {title: 'league_manage.new.title'|trans}, with_context: false) }}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'league_manage.new.event_without_home_title'|trans, text: 'league_manage.new.event_without_home'|trans({'%event%': competition.name})} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'organization', title: 'league_manage.new.event_without_home_title'|trans, text: 'league_manage.new.event_without_home'|trans({'%event%': competition.name})} %}
             {% block actions %}
                 <a href="{{ path('edit_competition', {competitionId: competition.id.toString, return: app.request.requestUri, return_title: 'league_manage.new.title'|trans}) }}" class="btn btn-primary" data-league-new-edit-event>{{ 'league_manage.new.event_choose_organization'|trans }}</a>
                 <a href="{{ path('add_organization') }}" class="btn btn-outline-secondary" data-league-new-add-organization>{{ 'league_manage.new.add_organization'|trans }}</a>

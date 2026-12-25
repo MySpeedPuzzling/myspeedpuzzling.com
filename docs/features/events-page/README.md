@@ -5,7 +5,7 @@ The proposal with the working prototype (real data, guest/player/admin, phone/de
 https://claude.ai/artifact/KfoHM99HN7LQGd3D6iQ4aD. The build contract is [implementation-plan.md](implementation-plan.md).
 
 The series, edition and one-time event pages reuse this page's parts (date leaf, agenda row, tags, when label, archive
-line, follow star, ⋯ menu, place - moved to `templates/event_parts/` and `assets/styles/_event-parts.scss`): see
+line, follow bell, ⋯ menu, place - moved to `templates/event_parts/` and `assets/styles/_event-parts.scss`): see
 [detail-pages.md](detail-pages.md). A change to a shared part changes those pages too - and the organization page,
 which is built from the same parts.
 
@@ -41,7 +41,7 @@ countries and online; 15 ongoing online events; 1 in-person event without a date
 | Topic | Decision |
 |---|---|
 | Default scope | **Everywhere, for everyone, always.** No remembered or personal default. Your country is the first chip (from the profile); guests get a country guessed in the browser, offered as a chip and never applied. |
-| Favourites | **Yes, in phase 1, series included.** Signed-in players star a one-time event or a whole series. "Your events" lists events you are going to, followed events and the next edition of every followed series, by date, each marked Going or Following. |
+| Favourites | **Yes, in phase 1, series included.** Signed-in players follow a one-time event or a whole series. "Your events" lists events you are going to, followed events and the next edition of every followed series, by date, each marked Going or Following. |
 | Calendar on mobile | **Keep it and make it better**: a List \| Calendar switch, a compact month grid with the month's rows below it. |
 | Organiser tools | **In phase 1.** One "Manage events" entry point in the page header for anyone who created or maintains something, one ⋯ menu on each row they can manage, the approval status always visible. Admins see unapproved items in the list with Approve and Reject. |
 | A map | **Not now** (recommendation). 21 upcoming dates, 11 online: a map shows a few dots and needs a map library and tiles. Reconsider at 40+ upcoming in-person events. |
@@ -114,8 +114,8 @@ whole, without its dot (mixin `ev-flow`).
   registration state · Results (past) · Runs until … "41 going" is not a tag, it follows the when.
 - **When**: the label "Live now" (with the pulsing dot, long-running ones too), first among the tags; else in words, "Tomorrow", "This weekend" (a Fri–Sun of the current Monday-first week, so never next week's), "In 16 days"
   (up to 30 days; coral when ≤ 14).
-- **☆** follows the event (an edition's star follows its series). Guests get "Sign in to follow events and series."
-  under the row. No star on past rows, nor on rows waiting for approval (admins only).
+- **The bell** follows the event (an edition's bell follows its series). Guests get "Sign in to follow events and series."
+  under the row. No bell on past rows, nor on rows waiting for approval (admins only).
 - **⋯** only on rows the viewer can manage (and on every row for admins).
 
 **A past event** (`_archive_line.html.twig`) is the same, only quieter: the date in words in the tile's column, a thin name that
@@ -299,7 +299,7 @@ A new table `followed_competition`: player, **exactly one** of competition (a on
 (`organization_id`, added with organizations), `created_at`; unique per player and target; rows cascade with the
 player, the competition, the series and the organization. Messages `FollowCompetition` / `UnfollowCompetition`
 (target = a one-time event, a series or an organization - `FollowTarget`, `organization:<uuid>` in the forms). An
-edition is never followed on its own - its star follows the series. Only publicly visible targets can be followed
+edition is never followed on its own - its bell follows the series. Only publicly visible targets can be followed
 (drafts never); unfollowing always works. Converting an event into a series (`ConvertCompetitionToSeriesHandler`)
 moves its followers to the new series; turning a series into an organization moves them to the organization when it
 is public at once, else keeps them and adds an organization follow per follower
@@ -311,8 +311,8 @@ each of its series and each of its one-time events that is not over - marked Fol
 winning, deduplicated against what is followed directly (a series followed both ways is one row). No statement is
 added - the viewer statement carries the organization follows.
 
-The star is a stateless-CSRF POST form (like the comparison buttons): with JavaScript it is sent with `fetch` and
-flips in place (every star of the same target on the page); without, it redirects back. Guests get the sign-in note.
+The bell (`own_icon('bell')`; a star is a favourite player) is a stateless-CSRF POST form (like the comparison buttons): with JavaScript it is sent with `fetch` and
+flips in place (every bell of the same target on the page); without, it redirects back. Guests get the sign-in note.
 
 ## "Manage events" (`organized_events`, `/{_locale}/you-organize`)
 

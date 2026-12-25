@@ -3,5 +3,5 @@
     <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-link') }}">
     <input type="hidden" name="return" value="{{ return_url }}">
     {% for id in puzzle_ids %}<input type="hidden" name="puzzles[]" value="{{ id }}">{% endfor %}
-    <button type="submit" class="btn {{ button_class|default('btn-sm btn-outline-secondary') }}"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>Same box, different puzzles</button>
+    <button type="submit" class="btn {{ button_class|default('btn-sm btn-outline-secondary') }}">{{ own_icon('several', 'line', 'bi me-1') }}Same box, different puzzles</button>
 </form>

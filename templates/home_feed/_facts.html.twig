@@ -33,16 +33,16 @@
         {%- set parts = parts|merge([{icon: 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|plain_number}), win: true}]) -%}
     {%- endif -%}
 {%- elseif facts.ownBestPrevious is not null and row.seconds is not null and not said_own -%}
-    {%- set parts = parts|merge([{icon: 'bi-arrow-repeat', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'best', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.nthResult is not null and headline != 'nth' -%}
-    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.nth_result'|trans({'%n%': facts.nthResult|plain_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'medal', text: 'home_feed.fact.nth_result'|trans({'%n%': facts.nthResult|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.piecesMilestone is not null and headline != 'pieces' -%}
-    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.pieces_milestone'|trans({'%n%': facts.piecesMilestone|plain_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'medal', text: 'home_feed.fact.pieces_milestone'|trans({'%n%': facts.piecesMilestone|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.firstOfPieces is not null and headline != 'first_of' -%}
-    {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|plain_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'medal', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
     {%- set parts = parts|merge([{icon: 'brand', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|plain_number, '%brand%': row.brandName}), win: false}]) -%}

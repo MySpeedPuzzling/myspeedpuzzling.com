@@ -29,7 +29,7 @@
         {{ include('unlisted_puzzles/_summary.html.twig', {summary: summary}, with_context = false) }}
         {% if summary.suggested > 0 %}
             <p class="fs-sm d-flex gap-2" data-testid="unlisted-suggested-line" data-suggested="{{ summary.suggested }}">
-                <i class="bi bi-bookmark-check text-primary flex-shrink-0" aria-hidden="true"></i>
+                {{ own_icon('puzzle', 'line', 'bi text-primary flex-shrink-0') }}
                 <span>{{ 'unlisted_puzzles.summary.suggested'|trans({'%number%': summary.suggested|plain_number}) }}</span>
             </p>
         {% endif %}

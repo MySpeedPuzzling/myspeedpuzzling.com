@@ -34,7 +34,7 @@
                 </svg>
                 <button type="button" class="gift-announcement__close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 
-                <span class="gift-announcement__icon" aria-hidden="true"><i class="bi bi-gift"></i></span>
+                <span class="gift-announcement__icon" aria-hidden="true">{{ own_icon('voucher', 'line', 'bi') }}</span>
                 <h5 class="modal-title gift-announcement__title" id="announcement-modal-title">{{ 'gift_voucher.promo.title'|trans }}</h5>
                 <p class="gift-announcement__line mb-0">{{ 'gift_voucher.promo.line'|trans }}</p>
             </div>
@@ -47,7 +47,7 @@
                 </ul>
 
                 <div class="d-flex flex-column align-items-center gap-2">
-                    <a href="{{ path('gift_membership') }}" class="btn btn-primary" data-testid="gift-announcement-buy"><i class="bi bi-gift me-2" aria-hidden="true"></i>{{ 'gift_voucher.promo.button'|trans }}</a>
+                    <a href="{{ path('gift_membership') }}" class="btn btn-primary" data-testid="gift-announcement-buy">{{ own_icon('voucher', 'line', 'bi me-2') }}{{ 'gift_voucher.promo.button'|trans }}</a>
                     <button type="button" class="btn btn-quiet btn-sm" data-bs-dismiss="modal">{{ 'gift_voucher.promo.later'|trans }}</button>
                 </div>
             </div>

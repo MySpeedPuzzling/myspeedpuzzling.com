@@ -24,7 +24,7 @@
 -#}
 {%- set url = url|default(null) -%}
 {%- set kind = kind|default('fact') -%}
-{%- set icon = icon|default({done: 'bi-check-lg', closed: 'bi-x-lg', lent: 'bi-arrow-up-right', borrowed: 'bi-arrow-down-left'}[kind]|default(null)) -%}
+{%- set icon = icon|default({done: 'bi-check-lg', closed: 'bi-x-lg'}[kind]|default(null)) -%}
 {%- set words = {
     new: 'new_badge',
     live: 'events_page.when.live',
@@ -72,10 +72,12 @@
             condition: 'condition',
             reserved: 'saved',
             solved: 'solved',
-            unsolved: 'puzzle',
+            unsolved: 'unsolved',
             collection: 'list',
             wishlist: 'wish',
-            ordered: 'ship',
+            ordered: 'ordered',
+            lent: 'lent',
+            borrowed: 'borrowed',
             offer: 'offer',
             owned: 'box',
             waiting: 'wait',

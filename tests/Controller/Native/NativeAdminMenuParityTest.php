@@ -16,7 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * The apps carry the web header's key menu (moderators and admins - Jan 2026-12-06: "admins don't see every menu item
+ * The apps carry the web header's shield menu (moderators and admins - Jan 2026-12-06: "admins don't see every menu item
  * the website shows them"): the same items from the same list (_admin_menu_items.html.twig), drawn in the ☰ sheet as
  * "Moderation" (the queues and the guide) and, for admins, "Admin" (every admin tool), each queue with the web's count
  * badge. This fails when a route is in the web's menu but not in the app's for the same person, or the other way round.
@@ -140,7 +140,7 @@ final class NativeAdminMenuParityTest extends WebTestCase
     }
 
     /**
-     * The routes of the web header's key menu, in its order
+     * The routes of the web header's shield menu, in its order
      *
      * @return list<string>
      */
@@ -152,10 +152,10 @@ final class NativeAdminMenuParityTest extends WebTestCase
         return $this->routes($this->keyMenu($web)->filter('a.dropdown-item'));
     }
 
-    /** The web header's key menu (the topbar's other dropdowns - language… - are not it) */
+    /** The web header's shield menu (the topbar's other dropdowns - language… - are not it) */
     private function keyMenu(Crawler $page): Crawler
     {
-        $key = $page->filter('.topbar .dropdown-toggle > i.ci-key');
+        $key = $page->filter('.topbar .dropdown-toggle > i.topbar-moderation');
 
         if ($key->count() === 0) {
             return $key;
@@ -183,7 +183,7 @@ final class NativeAdminMenuParityTest extends WebTestCase
             $sortedWeb,
             $sortedApp,
             sprintf(
-                'The web\'s key menu and the app\'s menu differ - both render _admin_menu_items.html.twig. Only on the web: [%s], only in the app: [%s]',
+                'The web\'s shield menu and the app\'s menu differ - both render _admin_menu_items.html.twig. Only on the web: [%s], only in the app: [%s]',
                 implode(', ', array_diff($web, $app)),
                 implode(', ', array_diff($app, $web)),
             ),
@@ -199,7 +199,7 @@ final class NativeAdminMenuParityTest extends WebTestCase
         $webBadges = $this->badges($this->keyMenu($web));
 
         self::assertNotEmpty($webBadges);
-        self::assertSame($webBadges, $sheetBadges, 'The app\'s tiles show other queue counts than the web\'s key menu');
+        self::assertSame($webBadges, $sheetBadges, 'The app\'s tiles show other queue counts than the web\'s shield menu');
     }
 
     /** @return array<string, array{string, bool}> test id => [count, waiting (warning colour)] */

@@ -1054,7 +1054,7 @@ loading_place:
   "table_section_library": "Bibliothèque de puzzles (collections:read)"
   "table_section_events": "Événements (compétitions et séries)"
   "table_section_competition_management": "Compétitions que vous organisez (competitions:write)"
-  "summary_pat": "<i class=\"bi bi-key me-1 text-primary\"></i><strong>PAT</strong> — vos données uniquement. Aucun scope nécessaire, accès complet à tous les endpoints <code>/me</code>."
+  "summary_pat": "<strong>PAT</strong> — vos données uniquement. Aucun scope nécessaire, accès complet à tous les endpoints <code>/me</code>."
   "summary_auth_code": "<i class=\"bi bi-person-badge me-1 text-primary\"></i><strong>Auth Code</strong> — tous les endpoints. L'accès dépend des scopes accordés. Scopes d'écriture disponibles."
   "summary_client_cred": "<i class=\"bi bi-hdd-network me-1 text-primary\"></i><strong>Client Credentials</strong> — accès en lecture seule à tout joueur public. Pas d'endpoints <code>/me</code>."
   "fup_title": "Politique d'utilisation raisonnable"

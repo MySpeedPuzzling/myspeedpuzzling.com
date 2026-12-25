@@ -18,7 +18,7 @@
         {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
 <li>
 {{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
-{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}{{ i.new|default(false) ? include('_account_menu_new_badge.html.twig') }}
+{{ pad }}        {{ include('_icon_named.html.twig', {name: i.icon, class: 'me-1'}, with_context = false) }} {{ i.label }}{{ i.new|default(false) ? include('_account_menu_new_badge.html.twig') }}
 {{ i.spacer|default(false) ? pad ~ '       ' ~ '
 ' }}{{ pad }}    </a>
 {{ pad }}</li>
@@ -40,10 +40,10 @@
 
 {# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and a label of up to two lines #}
 {% macro tile(href, icon, label, attributes = {}, new = false) -%}
-    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}{% if new %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}</span></a></li>
+    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}<span>{{ label }}{% if new %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}</span></a></li>
 {%- endmacro %}
 
 {# …and a chip: a page to read rather than a place to use #}
 {% macro chip(href, icon, label, attributes = {}) -%}
-    <li><a class="native-menu-chip" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a></li>
+    <li><a class="native-menu-chip" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}<span>{{ label }}</span></a></li>
 {%- endmacro %}

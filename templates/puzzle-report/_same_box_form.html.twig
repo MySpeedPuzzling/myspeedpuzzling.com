@@ -2,7 +2,7 @@
 {% set moderator = is_granted('PUZZLE_MODERATION_ACCESS') %}
 {% for box in boxes %}
     <div class="same-box-known">
-        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        {{ own_icon('several', 'line', 'bi') }}
         <div class="min-w-0">
             <strong class="d-block text-break">{{ box.name }}</strong>
             <span class="small text-muted">{{ 'puzzle_box.title'|trans({'%count%': box.count}) }}</span>

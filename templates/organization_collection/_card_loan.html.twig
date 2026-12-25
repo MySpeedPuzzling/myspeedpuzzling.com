@@ -21,7 +21,7 @@
             <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-secondary btn-hit" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.pass_on_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-pass-on">{{ 'organization_collection.lend.pass_on'|trans }}</a>
         {% elseif lends %}
             <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.button_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-lend" data-organization-loan-target="focus">
-                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.button'|trans }}
+                {{ own_icon('lent', 'line', 'bi me-1') }}{{ 'organization_collection.lend.button'|trans }}
             </a>
         {% elseif lent_out %}
             {{ include('_label.html.twig', {kind: 'lent', label: 'organization_collection.ask.lent_out'|trans, attributes: {'data-testid': 'organization-collection-lent-out'}}, with_context = false) }}

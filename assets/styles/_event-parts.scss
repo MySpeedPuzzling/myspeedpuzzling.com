@@ -23,7 +23,7 @@ $ev-sky-soft: $info-tint;
 $ev-amber-ink: $warning-ink;
 $ev-amber-soft: $warning-tint;
 $ev-go: $success-ink;
-$ev-star: #a86a00;
+$ev-star: $warning-ink;
 $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px));
 
 // Coral words on these pages (links, page sections, participants) are $ev-coral-ink: 5.2:1 on white, where the theme's
@@ -685,11 +685,12 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-.ev-star-icon path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linejoin: round;
+// The bell of our own set; it is filled in the button's own colour while the reader follows
+.ev-star-icon {
+    display: inline-flex;
+    font-size: 22px;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 .ev-star[aria-pressed="true"] {
@@ -697,7 +698,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         color: $ev-star;
     }
 
-    .ev-star-icon path {
+    .ev-star-icon .own-icon__tone {
         fill: currentColor;
     }
 }
@@ -734,12 +735,11 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
-// The labelled star of the detail pages' headers, one of the site's white buttons: "Follow series" / "Following"
+// The labelled bell of the detail pages' headers, one of the site's white buttons: "Follow series" / "Following"
 .ev-star-labelled {
     .ev-star-icon {
-        width: 18px;
-        height: 18px;
         margin-right: .375rem;
+        font-size: 18px;
     }
 
     &[aria-pressed="true"] .ev-star-icon {

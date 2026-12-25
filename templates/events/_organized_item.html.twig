@@ -13,7 +13,7 @@
     {% if day %}
         {{ include('organizer/_day.html.twig', {day: day, today: badge.value == 'live', year: day|date('Y', false) != today|date('Y')}, with_context: false) }}
     {% else %}
-        <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+        {{ include('organizer/_day.html.twig', {day: null}, with_context: false) }}
     {% endif %}
     <div class="mng-row-main">
         <div class="mng-row-title">

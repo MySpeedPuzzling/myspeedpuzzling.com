@@ -1,5 +1,7 @@
-{# The day a row is about - the events page's leaf with a quiet strip: `day` (its local day), `today` (coral), `year` (say the year: the day is in another one), `week` (the day is not known yet: `day` is its week's first day and the box is the week as a range, "WED–TUE / 7–13 / OCT" as the events page's leaf writes a span - dashed, the number muted, never a made-up day, RoundDay) #}
-{% if week|default(false) %}
+{# The day a row is about - the events page's leaf with a quiet strip: `day` (its local day; null = it has no date yet: the empty leaf), `today` (coral), `year` (say the year: the day is in another one), `week` (the day is not known yet: `day` is its week's first day and the box is the week as a range, "WED–TUE / 7–13 / OCT" as the events page's leaf writes a span - dashed, the number muted, never a made-up day, RoundDay) #}
+{% if day is null %}
+<span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+{% elseif week|default(false) %}
     {% set last = day|date_modify('+6 days') %}
     {% set name = day|events_date('E') ~ '–' ~ last|events_date('E') %}
     {% set month = day|events_date('MMM') ~ (last|date('m', false) != day|date('m', false) ? '–' ~ last|events_date('MMM')) %}

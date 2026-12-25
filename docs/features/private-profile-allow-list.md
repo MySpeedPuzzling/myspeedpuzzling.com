@@ -111,7 +111,7 @@ different mechanisms, spread over ~45 files:
 | Mechanism | Where | Count |
 |---|---|---|
 | **Drop the row** in SQL (`is_private = false`, sometimes `OR id = :me`) | rankings, MSP ladder, fastest players/pairs/groups, most active, stopwatch milestones, sitemap, affiliate supporters, WJPF sync, intelligence recalculation (deletes `player_elo`) | ~12 queries |
-| **Select `is_private`, mask in Twig** (`secret_puzzler_name` + incognito icon; DTO still carries the real name) | recent activity, puzzle times, ladder table, solvings list, notifications, round results, competition participants, most-active, profile + header | 8 DTOs, ~15 template conditions, each written by hand |
+| **Select `is_private`, mask in Twig** (`secret_puzzler_name` + hat and glasses; DTO still carries the real name) | recent activity, puzzle times, ladder table, solvings list, notifications, round results, competition participants, most-active, profile + header | 8 DTOs, ~15 template conditions, each written by hand |
 | **Check in PHP** | `PuzzlesSorter::filterOutPrivateProfiles()` (puzzle detail: drops solo private rows, keeps a group if any member is public or the viewer took part), 4 profile sub-controllers (redirect to profile), `NotifyWhenPuzzleSolved` (private notifies nobody), API V0/V1 providers, `PuzzleLibraryVisibility` | ~12 classes |
 
 The masked profile page still shows `Hidden Puzzler #CODE` and the country flag.

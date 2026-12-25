@@ -48,7 +48,7 @@
                     {# Private profiles hidden from the viewer: counted, never identified (GetFavoritePlayers::followersOf) #}
                     {% if followers.privateCount > 0 %}
                         <li class="fp-item"><span class="player-line">
-                            {{- include('_player_avatar.html.twig', {player_id: null, name: '', hidden: true}) -}}
+                            {{- include('_player_avatar.html.twig', {player_id: null, name: '', hidden: true, large_face: true}) -}}
                             <span class="player-line__text">
                                 <span class="player-line__name player-line__name--hidden">{{ (followers.players is empty ? 'favorite_puzzlers.followers.private_only' : 'favorite_puzzlers.followers.private_more')|trans({'%count%': followers.privateCount}) }}</span>
                                 <span class="player-line__code">{{ 'favorite_puzzlers.followers.private_hint'|trans }}</span>

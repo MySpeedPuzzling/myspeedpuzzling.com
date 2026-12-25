@@ -31,6 +31,7 @@
         country_code: country ? country.name : null,
         country_name: country ? country.localizedName(app.request.locale) : null,
         hidden: hidden,
+        large_face: true,
     }, with_context = false) -}}
     <span class="player-line__text">
         <span class="player-line__name{{ hidden ? ' player-line__name--hidden' }}"{% if hidden and (hidden_testid ?? '') != '' %} data-testid="{{ hidden_testid }}"{% endif %}>

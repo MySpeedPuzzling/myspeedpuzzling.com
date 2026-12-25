@@ -227,10 +227,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Later, Jan:** long event names and comments made every card of a row tall, so each has one line; on a phone the cards run
   edge to edge with a grey gap.
 
-### "Manage my offers" beside the title (`mphd`, 26 December, being built)
+### "Manage my offers" beside the title (`mphd`, 26 December, live)
 
-- **Why this one:** ours. A line of its own pushed the first offer down. On a very small phone the estimates keep their own
-  line.
+- **What:** on a phone it stands in the title's own line (`beside` of `_page_head.html.twig`), "Estimates for" beside the number
+  of offers (`setting` of `filters/_row_end.html.twig`).
+- **Why this one:** ours. A line of its own pushed the first offer down. Where "Estimates for" does not fit whole (a very small
+  phone, a long name, "Clear all") it has its own line under the count.
 
 ### Reserved (`smc`, 25 December, live)
 

@@ -400,6 +400,64 @@
     }
 }
 
+// A setting of the list ("Estimates for: You") stands beside the count; no room for it whole - a very small phone, a long name,
+// "Clear all" - and it has a line of its own. The order stays in the first line
+.filter-row-end:has(> .filter-row-words) {
+    align-items: flex-start;
+}
+
+.filter-row-words {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .35rem .75rem;
+    min-width: 0;
+
+    > .filter-count,
+    > .filter-clear {
+        line-height: 36px;
+    }
+
+    > .filter-pills {
+        min-width: 0;
+    }
+
+    @include media-breakpoint-up(lg) {
+        flex: 0 1 auto;
+
+        // A long name of a team goes on inside its pill and leaves the filters their room
+        > .filter-pills {
+            max-width: 17rem;
+        }
+    }
+}
+
+// The filters beside it need the room more there, so the setting stands under the count and the order, at the page's edge
+@include media-breakpoint-only(lg) {
+    .filter-row-end:has(> .filter-row-words) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: .6rem;
+        max-width: 16rem;
+
+        > .dropdown {
+            margin-left: 0;
+        }
+    }
+
+    .filter-row-words {
+        display: contents;
+
+        > .filter-pills {
+            flex: 1 0 100%;
+            max-width: none;
+            justify-content: flex-end;
+            order: 1;
+        }
+    }
+}
+
 .filter-count {
     color: $text-soft;
     font-size: .8125rem;

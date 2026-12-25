@@ -3,23 +3,24 @@
     Competition toolkit T6: the time with the pieces missing next to it (not placed at the time's up, or missing from a
     finished puzzle) - the penalty they cost is in the row's total. A solve-all block (real events W4) adds its challenge
     times (each puzzle's own time, by label) on a line of their own - pick rounds of K ≥ 2 with splits only. Count the
-    best N: a score that is not among the best N is struck through (`dropped`). -#}
+    best N: a score that is not among the best N is struck through (`dropped`). calm (optional): on our own page a dash means
+    one thing, no result; a round not published yet has nothing to see. The dot is left out at the start of a line. -#}
 {%- if score.dropped -%}<s class="text-muted" data-standing-dropped>{%- endif -%}
 {%- if score.status.value == 'finished' -%}
     {{ score.timeSeconds|puzzlingTime }}
-    {%- if score.missingPieces > 0 %} <span class="text-muted" data-standing-missing="{{ score.missingPieces }}">· {{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif -%}
+    {%- if score.missingPieces > 0 %} <span class="text-muted" data-standing-missing="{{ score.missingPieces }}">{% if calm|default(false) %}<span class="standing-dot">· </span>{% else %}· {% endif %}{{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif -%}
 {%- elseif score.status.value == 'unfinished' -%}
     <span title="{{ 'competition_standing.status.unfinished_help'|trans({'%pieces%': score.result.piecesPlaced}) }}">{{ score.timeSeconds|puzzlingTime }}*</span>
-    {%- if score.missingPieces > 0 %} <span class="text-muted" data-standing-missing="{{ score.missingPieces }}">· {{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif -%}
+    {%- if score.missingPieces > 0 %} <span class="text-muted" data-standing-missing="{{ score.missingPieces }}">{% if calm|default(false) %}<span class="standing-dot">· </span>{% else %}· {% endif %}{{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif -%}
 {%- elseif score.status.value == 'no_show' -%}
     {#- as_zero_pieces (World Series): the time limit, the penalty for all pieces is in the total -#}
     <span class="text-danger" data-standing-no-show>{{ 'competition_toolkit.standings.no_show'|trans }}</span> {{ score.timeSeconds|puzzlingTime }}
 {%- elseif score.status.value == 'not_counted' -%}
-    <span title="{{ 'public_standing.not_published_round'|trans }}">–</span>
+    {% if calm|default(false) %}<span class="visually-hidden">{{ 'public_standing.not_published_round'|trans }}</span>{% else %}<span title="{{ 'public_standing.not_published_round'|trans }}">–</span>{% endif %}
 {%- elseif score.status.value == 'unfinished_without_limit' -%}
     <span class="text-danger">{{ 'competition_standing.status.unfinished_without_limit'|trans }}</span>
 {%- else -%}
-    <span class="text-danger">–</span>
+    <span class="{{ calm|default(false) ? 'text-muted' : 'text-danger' }}">–</span>
 {%- endif -%}
 {%- if score.dropped -%}</s>{%- endif -%}
 {%- if score.rank is not null and not hide_rank|default(false) %} <span class="text-muted">({{ score.rank }}.)</span>{% endif -%}

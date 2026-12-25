@@ -6,10 +6,11 @@
     brackets). Shared by the public page and its table
     fragment (the organiser's own: competition_toolkit/_stages_preview.html.twig).
 
-    Variables: table (StandingTable), items (list<PublicStandingRow>), round_route + route_params (the round pages).
+    Variables: table (StandingTable), items (list<PublicStandingRow>), round_route + route_params (the round pages),
+    calm (as in _public_table.html.twig).
 #}
 {% set numbered = table.standing.numberedAcrossStages %}
-<table class="table custom-table lb-table standing-table mb-0" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
+<table class="{{ calm|default(false) ? 'small-table lb-table standing-table' : 'table custom-table lb-table standing-table mb-0' }}" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
     <thead>
     <tr>
         <th scope="col" class="lb-rank-head"><abbr title="{{ 'public_standing.rank'|trans }}">#</abbr></th>
@@ -26,7 +27,7 @@
         {% if section != current_section %}
             {% set current_section = section %}
             {% set current_round = null %}
-            <tr class="table-light" data-standing-stage="{{ row.stage }}"{% if row.qualifiedForStage %} data-standing-stage-qualified{% endif %}>
+            <tr class="{{ calm|default(false) ? 'standing-stage' : 'table-light' }}" data-standing-stage="{{ row.stage }}"{% if row.qualifiedForStage %} data-standing-stage-qualified{% endif %}>
                 <th scope="colgroup" colspan="3" class="fw-semibold">
                     {%- if row.qualifiedForStage -%}
                         <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'public_standing.stage.qualified_for'|trans({'%stage%': row.stageName}) }}
@@ -51,7 +52,7 @@
             </tr>
         {% endif %}
         {% set place = numbered ? row.rank : row.stageRank %}
-        <tr class="{{ item.isViewers ? 'table-active-player' }}" data-standing-row data-standing-rank="{{ row.rank }}" data-standing-stage-rank="{{ row.stageRank }}">
+        <tr class="{{ item.isViewers ? (calm|default(false) ? 'small-table-lit' : 'table-active-player') }}" data-standing-row data-standing-rank="{{ row.rank }}" data-standing-stage-rank="{{ row.stageRank }}">
             <td class="rank">
                 {%- if place is not null -%}
                     <span class="lb-rank{{ place <= 3 and row.stage == table.stagesTotal ? ' lb-rank-podium lb-rank-podium-' ~ place }}">{{ place }}</span>
@@ -61,13 +62,13 @@
             </td>
             <td class="lb-solver">
                 {% for entrant in item.entrants %}
-                    {{ include('_leaderboard_player.html.twig', {player: entrant, small: item.isTeam, show_tier: false}) }}
+                    {{ include('_leaderboard_player.html.twig', {player: entrant, small: item.isTeam, show_tier: false, says_you: calm|default(false)}) }}
                 {% endfor %}
                 {% if item.isTeam and item.teamName is not null %}
                     <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ item.teamName }}</span></div>
                 {% endif %}
             </td>
-            <td class="text-end text-nowrap" data-standing-score="{{ (row.perRound|first).status.value }}">
+            <td class="text-end text-nowrap{{ calm|default(false) ? ' small-table-ranked-by' }}" data-standing-score="{{ (row.perRound|first).status.value }}">
                 <span class="lb-time-value small">{{ include('standing/_score.html.twig', {score: row.perRound|first, hide_rank: not numbered and not row.qualifiedForStage}) }}</span>
             </td>
         </tr>

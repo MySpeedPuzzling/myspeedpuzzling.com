@@ -68,6 +68,9 @@ final class StandingEmbedTest extends WebTestCase
         self::assertSelectorTextContains('[data-standing-title]', 'Overall solo');
         self::assertSame(['1', '2', '2', '4'], self::ranks($crawler));
         self::assertStringContainsString('Ben Steady', $content);
+        // On other sites the table keeps its look
+        self::assertSelectorExists('.custom-table-wrapper > .custom-table');
+        self::assertSelectorNotExists('.small-table');
         self::assertSame('http://localhost/en/events/results-cup/standings/overall-solo', $crawler->filter('[data-standing-embed-brand]')->attr('href'));
         self::assertSelectorTextContains('[data-standing-embed-brand]', 'Results by MySpeedPuzzling');
         self::assertSame('/embed/standing/' . $standingId, $crawler->filter('#standing-embed')->attr('data-url'));

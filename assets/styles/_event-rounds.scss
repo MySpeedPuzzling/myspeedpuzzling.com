@@ -377,6 +377,106 @@ a.ev-round-puzzle-name {
     }
 }
 
+// ---- the public page of a standing: the small table with a person's or a team's line in it (templates/standing/) --------
+// Not in standing_embed.scss: on other sites the table keeps its look
+
+.small-table.standing-table {
+    --small-table-line: .5rem;
+
+    thead th {
+        padding-block: .5rem;
+        font-size: .75rem;
+        font-weight: $font-weight-normal;
+    }
+
+    td.rank,
+    .lb-rank-head {
+        padding-left: var(--small-table-side);
+    }
+
+    td.lb-time {
+        padding-right: var(--small-table-side);
+        padding-left: 1rem;
+    }
+
+    // No stripes of the leaderboards, and your own row keeps its ground on an even line too
+    > tbody > tr:not(.standing-stage) > * {
+        background: none;
+    }
+
+    > tbody > tr.small-table-lit:not(.standing-stage) > * {
+        background: rgba($primary, .08);
+    }
+
+    .lb-rank:not(.lb-rank-podium),
+    .lb-time-value {
+        color: $gray-900;
+    }
+
+    // The time is the strong part of a result, not the pieces missing or the place in that round behind it
+    .small-table-ranked-by .lb-time-value {
+        font-weight: inherit;
+
+        .text-muted {
+            font-weight: $font-weight-normal;
+        }
+    }
+
+    // Brackets are not set as wide as a digit
+    .standing-round-line,
+    .lb-time-value .text-muted {
+        font-variant-numeric: normal;
+    }
+
+    .standing-round-line {
+        font-size: .75rem;
+    }
+
+    // A phone keeps the name readable: what is missing goes under the time
+    @media (max-width: 575.98px) {
+        td.lb-time {
+            padding-left: .5rem;
+        }
+
+        // Under the total nothing stands: the rounds take that room too
+        .standing-round-line {
+            margin-right: -4.5rem;
+        }
+
+        td.small-table-ranked-by > .lb-time-value:has([data-standing-missing]) {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            column-gap: .25rem;
+
+            [data-standing-missing] {
+                order: 1;
+                flex-basis: 100%;
+                font-size: .75rem;
+                line-height: 1.3;
+            }
+
+            .standing-dot {
+                display: none;
+            }
+        }
+    }
+
+    .standing-stage > th {
+        background: $gray-100;
+        font-size: .875rem;
+        font-weight: 600;
+    }
+}
+
+// The names of rounds: in the head, between the parallel rounds of a stage and in the line under the table
+.small-table.standing-table th a,
+.standing-legend a {
+    color: $gray-900;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
 // ---- results on the event page: one round inline, the top 3 of the latest round, "Final standings" ---------------------
 
 .ev-results-round {

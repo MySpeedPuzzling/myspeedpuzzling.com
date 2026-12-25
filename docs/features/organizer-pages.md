@@ -60,7 +60,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |
 | `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
-| `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
+| `small-table mng-table--season` or `mng-table--standing` in `mng-table-scroll` | the site's small table with numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them. `mng-table` without `small-table` is left on the accuracy page of an online round |
 | `mng-row--open` with `mng-row-link` and `mng-row-open` | a row that opens what it names and has a ⋯ menu: the whole row is the target, its "Manage" button stands only from 992 px (`mng-row-work--open` = nothing but that button there) |
 | `_fold.html.twig` with `mng-card-fold` (its line as far in as the card's rows), `mng-card-fold--list` (rows to the edges) | what is over: the last line of a list, or a card of its own (`card: true`), opened on demand; a row of a list that opens (a week of a season, a team), with its labels in the block `state`. `mng-fold-card` is left on the results overview and an online season |
 | `mng-switch-line` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
@@ -136,7 +136,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   listens to it.
 - `data-organizer-edit-form-order-value` names a new order in the bar once ("New order of the weeks") - one move shifts the
   neighbours too.
-- **`organizer-filter`** on a list of more than eight: a search field (target `input`, action `filter`) and chips (target `chip`,
+- **`organizer-filter`** on a list of more than eight: the shared search field (`filters/_search.html.twig`, target `input`, action `filter`) and the shared pills (`filter-pills`, target `chip`,
   action `choose`, `data-organizer-filter-tag`) over its items (target `item`, `data-organizer-filter-text` and `-tags`); `league_manage/teams.html.twig` uses it.
   A chip with an `id` can be linked to from another page ("…/teams#no-division") and, with `organizer-landing:shown->organizer-filter#choose`, from a link of the page.
 - **`organizer-switch`**: one of several panels at a time (the table of a division); without JavaScript all stand below

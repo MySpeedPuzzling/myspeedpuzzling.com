@@ -17953,6 +17953,7 @@ public_standing:
         unfinished: "* 未完成：ラウンドの制限時間＋ペナルティ。"
         incomplete: "いずれかのラウンドに結果がない人は、順位なしで他の全員の後に表示されます。"
         not_published: "– = そのラウンドの結果はまだ公開されていません。"
+        no_result: "– = そのラウンドの結果なし。"
         stages: "到達したステージ順（最も先が最初）。(n.) = そのラウンドでの順位。"
         dropped: "取り消し線 = 集計外：各プレイヤーまたはチームのベストのラウンドだけを合計します。"
     organiser:
@@ -20756,7 +20757,7 @@ league_public:
         behind: "1位まで%value%差"
 league_link:
     teams:
-        title: "チーム（%count%）"
+        title: "チーム"
         none: "まだチームがありません。"
         help: "リーグに参加するチームです。その週のどの夜の結果も対象になります。"
         empty: "1チームずつ追加するか、チケット販売ツールのチケット一覧をアップロードしてください。"
@@ -21496,7 +21497,7 @@ league_wizard:
         home_new_managed_under: "%name% の主催者も管理できます。"
         home_kind_series: "定期開催イベント"
         home_kind_organization: "団体"
-        home_rest: "そのほかのページ（%count%）"
+        home_rest: "そのほかのページ"
         home_find: "名前で探す"
         home_not_found: "その名前のページはありません。"
         logo: "ロゴ"

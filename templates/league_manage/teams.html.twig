@@ -217,17 +217,16 @@
         {% if page.onePerson is not empty %}{% set chips = chips|merge([{tag: 'one-person', label: 'league_link.teams.chip_one_person'|trans, count: page.onePerson|length}]) %}{% endif %}
         {% if to_link is not empty %}{% set chips = chips|merge([{tag: 'partner', label: 'league_link.team.partner_not_linked'|trans, count: live_teams|filter(t => t.id in to_link)|length}]) %}{% endif %}
         <section class="mng-section" data-league-team-list data-controller="organizer-filter">
-            {{ include('organizer/_section_head.html.twig', {title: 'league_link.teams.title'|trans({'%count%': live_teams|length})}, with_context: false) }}
+            {% set title_and_count %}{{ 'league_link.teams.title'|trans }} <span class="part-count">{{ live_teams|length }}</span>{% endset %}
+            {{ include('organizer/_section_head.html.twig', {title: title_and_count}, with_context: false) }}
             <div class="mng-card mng-card--list">
                 {% if live_teams|length > 8 or without_division > 0 %}
                     <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
                     <div class="mng-toolbar mng-toolbar--filter">
-                        <label class="mng-search">{{ own_icon('search', 'line', 'bi') }}
-                            <input type="search" class="form-control" placeholder="{{ 'league_link.teams.search'|trans }}" aria-label="{{ 'league_link.teams.search'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
-                        </label>
+                        {{ include('filters/_search.html.twig', {id: 'league-teams-search', value: null, placeholder: 'league_link.teams.search'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}
                         {% if chips|length > 1 %}
-                            <div class="mng-chips" role="group">
-                                {% for chip in chips %}<button type="button" class="mng-chip"{% if chip.id is defined %} id="{{ chip.id }}"{% endif %} aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose{% if chip.id is defined %} organizer-landing:shown->organizer-filter#choose{% endif %}">{{ chip.label }} <span class="mng-chip-count">{{ chip.count }}</span></button>{% endfor %}
+                            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group">
+                                {% for chip in chips %}<button type="button" class="filter-pill"{% if chip.id is defined %} id="{{ chip.id }}"{% endif %} aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose{% if chip.id is defined %} organizer-landing:shown->organizer-filter#choose{% endif %}">{{ chip.label }} <span class="filter-pill-n">{{ chip.count }}</span></button>{% endfor %}
                             </div>
                         {% endif %}
                     </div>

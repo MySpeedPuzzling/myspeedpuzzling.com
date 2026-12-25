@@ -148,6 +148,11 @@ final class PublicStandingsTest extends WebTestCase
         self::assertSelectorNotExists('[data-standing-incomplete]');
         self::assertCount(4 * 3, $crawler->filter('[data-standing-score="not_counted"]'));
         self::assertCount(4 * 3, $crawler->filter('[data-standing-score="finished"]'));
+        // A round not published yet shows nothing, a screen reader hears why; on a phone its rounds are left out
+        self::assertSame('Results of this round are not published yet', $crawler->filter('[data-standing-score="not_counted"] .visually-hidden')->first()->text());
+        self::assertStringNotContainsString('R4', $crawler->filter('[data-standing-round-line]')->first()->text());
+        self::assertStringNotContainsString('R4', $crawler->filter('[data-standing-legend]')->text());
+        self::assertSelectorNotExists('[data-standing-legend-no-result]');
         // Indexed once something counts; nothing about the organiser's tools or ids
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         $content = (string) $this->browser->getResponse()->getContent();
@@ -163,6 +168,9 @@ final class PublicStandingsTest extends WebTestCase
         // Dora did not start round 4: she is listed last, without a rank
         self::assertSame([['1', 'Bob', '01:00:00'], ['2', 'Alice', '01:06:40'], ['3', 'Cyril', '01:13:20'], ['', 'Dora', '00:40:00']], self::pageRows($crawler));
         self::assertSelectorTextContains('[data-standing-incomplete]', '3 of 4 rounds');
+        // A dash means one thing: no result in that round, and the line under the table says it
+        self::assertStringContainsString('R4 –', $crawler->filter('[data-standing-round-line]')->last()->text());
+        self::assertSelectorTextContains('[data-standing-legend-no-result]', '– = no result in that round.');
     }
 
     /**

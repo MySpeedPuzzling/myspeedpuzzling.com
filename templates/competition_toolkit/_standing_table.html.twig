@@ -1,7 +1,7 @@
 {#
     A computed standing (StandingTable) for the organiser: one column per round, provisional while a round is not
     published or does not count yet. From 992 px a table, below it a person a row with the total beside the name and the
-    rounds under it (`mng-table`). Variables: table, shown (how many rows until "Show all" is pressed; none = all).
+    rounds under it (`mng-table--standing`). Variables: table, shown (how many rows until "Show all" is pressed; none = all).
 #}
 <div data-standing-preview="{{ table.standing.id }}">
     <p class="mng-table-note mng-standing-state">
@@ -30,7 +30,7 @@
     {% else %}
         {% set shown = shown|default(null) %}
         <div class="mng-table-scroll mng-standing-scroll" tabindex="0" role="region" aria-label="{{ table.standing.name }}">
-            <table class="mng-table mng-table--standing{{ table.rounds|length > 4 ? ' is-wide' }}" data-standing-table>
+            <table class="small-table mng-table--standing{{ table.rounds|length > 4 ? ' is-wide' }}" data-standing-table>
                 <thead>
                     <tr>
                         <th scope="col" class="is-rank"><span class="visually-hidden">{{ 'public_standing.rank'|trans }}</span><span aria-hidden="true">#</span></th>

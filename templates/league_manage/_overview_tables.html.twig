@@ -21,19 +21,19 @@
 {% set switched = overview_tables|length > 1 %}
 {% set part_name = league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|league_trans : null %}
 <section class="mng-section" data-controller="organizer-switch league-table">
-    <noscript><style>.mng-table tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
+    <noscript><style>.mng-table--season tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
     {% if league.part %}
         {# A league shown in parts (side-tables.md): one at a time, as on its page #}
-        <nav class="mng-chips mb-2" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
-            {% for part in league.parts %}<a class="mng-chip" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans }}</a>{% endfor %}
+        <nav class="filter-pills{{ is_android() ? ' filter-pills--android' }} mb-3" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
+            {% for part in league.parts %}<a class="filter-pill" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans }}</a>{% endfor %}
         </nav>
     {% endif %}
     {% if switched %}
         {# Without JavaScript every table stands here under its name #}
         <noscript><style>.mng-switch { display: none !important; } [data-organizer-switch-target=panel] { display: block !important; }</style></noscript>
-        <div class="mng-chips mng-switch{{ league.part ? ' mng-chips--second' }}" role="group" aria-label="{{ 'league_manage.tabs.divisions'|trans }}">
-            {% for entry in overview_tables %}<button type="button" class="mng-chip" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-switch-target="button" data-action="organizer-switch#show"{% if entry.overall %} data-league-overview-overall{% endif %}>{{ entry.overall ? overall_name : division_names[entry.table.divisionId] ?? '' }}</button>{% endfor %}
+        <div class="filter-pills{{ is_android() ? ' filter-pills--android' }} mng-switch" role="group" aria-label="{{ 'league_manage.tabs.divisions'|trans }}">
+            {% for entry in overview_tables %}<button type="button" class="filter-pill" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-switch-target="button" data-action="organizer-switch#show"{% if entry.overall %} data-league-overview-overall{% endif %}>{{ entry.overall ? overall_name : division_names[entry.table.divisionId] ?? '' }}</button>{% endfor %}
         </div>
     {% endif %}
     {% for entry in overview_tables %}
@@ -61,7 +61,7 @@
                 {# The slot for the who-played marks right of the digits only where the table has some - else the weeks need the room #}
                 {% set with_marks = played_rows|filter(r => r.cells|filter(c => c.withSubstitute or c.oneMissing) is not empty) is not empty %}
                 <div class="mng-table-scroll" data-league-table-target="grid">
-                    <table class="mng-table mng-table--season{{ with_marks ? ' mng-table--marks' }}">
+                    <table class="small-table mng-table--season{{ with_marks ? ' mng-table--marks' }}">
                         <thead>
                             <tr>
                                 <th scope="col">#</th>
@@ -148,13 +148,18 @@
             {% for side_table in league.result.groupTables|filter(t => not entry.overall and t.divisionId == table.divisionId) %}
                 <div class="mng-table-part" data-league-side-table>
                     <h4 class="mng-row-title">{{ 'league_manage.overview.sides'|trans }}</h4>
-                    {% for side_row in side_table.rows %}
-                        <div class="mng-side-row">
-                            <span>{{ side_row.rank ?? '' }}</span>
-                            <span>{{ side_names[side_row.groupId] ?? '' }}<span class="mng-table-small">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</span></span>
-                            <strong>{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}) }}</strong>
-                        </div>
-                    {% endfor %}
+                    <table class="small-table small-table-tight mng-table--sides">
+                        <thead><tr><th scope="col">#</th><th scope="col">{{ 'league_manage.weeks.side'|trans }}</th><th scope="col">{{ 'league_manage.overview.total'|trans }}</th></tr></thead>
+                        <tbody>
+                            {% for side_row in side_table.rows %}
+                                <tr>
+                                    <td>{{ side_row.rank ?? '' }}</td>
+                                    <th scope="row">{{ side_names[side_row.groupId] ?? '' }}<span class="mng-table-small">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</span></th>
+                                    <td class="small-table-ranked-by">{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             {% endfor %}
 

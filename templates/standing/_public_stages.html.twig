@@ -3,7 +3,8 @@
     standing/_public_table.html.twig, also in the `public_standing_table` fragment. A stage is classified once all its
     rounds' results are published; "Provisional" until every stage is.
 
-    Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params.
+    Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params, calm
+    (as in _public_table.html.twig).
 #}
     {% set stages = table.table %}
     <p class="small mb-1" data-standing-state>
@@ -23,12 +24,12 @@
     {% elseif table.rows is empty %}
         <p class="text-muted" data-standing-empty>{{ (stages.stagesClassified == 0 ? 'public_standing.nothing_published' : 'public_standing.no_results')|trans }}</p>
     {% else %}
-        <div class="custom-table-wrapper lb-wrapper mb-2">
-            {{ include('standing/_stages_table.html.twig', {table: stages, items: table.rows}) }}
+        <div class="{{ calm|default(false) ? 'small-table-card' : 'custom-table-wrapper lb-wrapper' }} mb-2">
+            {{ include('standing/_stages_table.html.twig', {table: stages, items: table.rows, calm: calm|default(false)}) }}
         </div>
 
-        <ul class="small text-muted list-unstyled mb-4" data-standing-legend>
+        {% set without_result = table.rows|filter(item => item.row.perRound|filter(score => score.status.value in ['no_result', 'did_not_start', 'not_in_round']) is not empty) is not empty %}<ul class="small text-muted list-unstyled mb-4{{ calm|default(false) ? ' standing-legend' }}" data-standing-legend>
             <li>{{ 'public_standing.legend.stages'|trans }}</li>
-            {% if table.provisional %}<li>{{ 'public_standing.stage.legend_qualified'|trans }}</li>{% endif %}
+            {% if table.provisional %}<li>{{ 'public_standing.stage.legend_qualified'|trans }}</li>{% endif %}{% if calm|default(false) and without_result %}<li data-standing-legend-no-result>{{ 'public_standing.legend.no_result'|trans }}</li>{% endif %}
         </ul>
     {% endif %}

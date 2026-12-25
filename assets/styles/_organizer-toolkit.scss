@@ -390,6 +390,7 @@
 .mng-standing-place {
     color: $mng-muted;
     font-size: .8125rem;
+    font-variant-numeric: normal;
 }
 
 .mng-table--standing {
@@ -405,7 +406,6 @@
 
     .is-rank {
         width: 1%;
-        text-align: right;
         white-space: nowrap;
     }
 
@@ -537,7 +537,7 @@
         }
 
         .is-rank {
-            left: .75rem;
+            left: 1rem;
             width: 1.5rem;
         }
 

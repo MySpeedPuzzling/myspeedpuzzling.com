@@ -20,6 +20,9 @@ often mean "they" and "their": read the sentence, never search and replace. Not 
 sentence that begins with a verb as well ("Réessayez", never "Réessaie"). `FrenchVousTest` finds tu / toi / ton / ta / tes / te / t'.
 The one exception: predictions say "tu" to one player (`recap_prediction`, `insights.estimate`, `added_time_recap`,
 `puzzle_intelligence.prediction`; Jan 2026-12-14, `RecapTextsTest`).
+**Spanish is one for Spain and Latin America**: one person is "tú" (hosts of an online competition "usted"), several are
+"ustedes", never "vosotros" ("pueden", "armaron", an imperative "Esperen"). Best without a person ("El tiempo juntos",
+"Solo tú y tu equipo pueden verlo"), because "su" can also mean his, her and their. `SpanishUstedesTest` finds the forms.
 
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 

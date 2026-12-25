@@ -12279,7 +12279,7 @@ online_rounds:
             text: "Nachricht"
         preset:
             restart: "Neustart in 2 Minuten"
-            wait: "Bitte warten Sie - wir prüfen etwas"
+            wait: "Einen Moment bitte - wir prüfen etwas"
             go_on: "Weiter in 1 Minute"
         flash:
             sent: "An alle in der Runde gesendet."
@@ -12560,7 +12560,7 @@ online_rounds:
             print: "Drucken"
             count: "{0}Keine Karten|{1}1 Karte|]1,Inf[%count% Karten"
             hint: "Schneiden Sie die Karten auseinander und geben Sie jedem Teilnehmer seine eigene: Er scannt den Code mit dem Handy, mit dem er teilnimmt. Eine Karte ist so persönlich wie ein Passwort."
-            scan: "Scannen Sie den Code mit dem Handy, mit dem Sie teilnehmen."
+            scan: "Scanne den Code mit dem Handy, mit dem du teilnimmst."
             empty: "Noch keine persönlichen Links."
         flash:
             regenerated: "%name% hat einen neuen persönlichen Link. Der alte funktioniert nicht mehr."
@@ -13154,7 +13154,7 @@ online_rounds:
             not_connected: "Das Studio ist noch nicht verbunden – versuchen Sie es gleich noch einmal."
     watch:
         title: "Live ansehen"
-        meta_description: "Sehen Sie %round% von %event% live: das Studio mit dem Moderator und den Teilnehmern, die fertig sind, und die Uhr der Runde."
+        meta_description: "Sieh dir %round% von %event% live an: das Studio mit dem Moderator und den Teilnehmern, die fertig sind, und die Uhr der Runde."
         not_public: "Diese Veranstaltung ist noch nicht öffentlich – nur ihre Veranstalter können diese Seite öffnen."
         no_script: "Das Live-Video braucht JavaScript."
         live: "Live"
@@ -13168,12 +13168,12 @@ online_rounds:
         curtain:
             connecting: "Verbindung zum Studio wird hergestellt…"
             not_live: "Noch nicht live"
-            not_live_text: "Das Studio öffnet zum Start der Runde. Lassen Sie diese Seite offen – das Video startet von selbst."
+            not_live_text: "Das Studio öffnet zum Start der Runde. Lass diese Seite offen – das Video startet von selbst."
             quiet: "Gerade ist niemand auf Sendung"
-            quiet_text: "Das Studio kommt von selbst zurück – lassen Sie diese Seite offen."
+            quiet_text: "Das Studio kommt von selbst zurück – lass diese Seite offen."
             off_air: "Das Studio ist nicht mehr auf Sendung"
             off_air_text: "Die Runde ist beendet. Ihre Ergebnisse erscheinen auf der Veranstaltungsseite."
-            full: "Das Studio ist voll – versuchen Sie es in einer Minute erneut"
+            full: "Das Studio ist voll – versuch es in einer Minute erneut"
             full_text: "Gerade sehen so viele Personen zu, wie das Studio aufnehmen kann."
             unavailable: "Gerade kein Live-Video"
             unavailable_text: "Das Live-Video dieser Runde ist ausgeschaltet. Diese Seite versucht es von selbst erneut."
@@ -13195,7 +13195,7 @@ online_rounds:
             left: "Noch %time%"
         unavailable:
             title: "Kein Live-Video für diese Runde"
-            text: "Für diese Runde gibt es kein Live-Video. Auf der Veranstaltungsseite finden Sie den Zeitplan und später die Ergebnisse."
+            text: "Für diese Runde gibt es kein Live-Video. Auf der Veranstaltungsseite findest du den Zeitplan und später die Ergebnisse."
             back: "Zurück zur Veranstaltung"
 
 email_unverified:

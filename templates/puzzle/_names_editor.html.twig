@@ -7,7 +7,8 @@
     Required: names - the PuzzleNamesType child of the form (e.g. form.names)
     Optional: max_names - how many other names "+ Add another name" allows (default PuzzleNames::FORM_MAX_NAMES; a puzzle that
               has more after a merge keeps them, the button is just hidden and the cap is said instead),
-              mark - the main title's name with this mark (form/_label.html.twig), in a form that uses form/fields.html.twig
+              mark - the names as in the rest of a form that uses form/fields.html.twig (form/_label.html.twig), the
+              main title's with this mark
 #}
 {% import _self as names_editor %}
 
@@ -86,7 +87,11 @@
         </div>
 
         <div class="names-editor__main-language" data-names-editor-target="mainLanguage" {% if not main_language_set %}hidden{% endif %}>
-            <label class="form-label small mb-0" for="{{ names.nameLanguage.vars.id }}">{{ 'puzzle_names.main_title_language'|trans }}</label>
+            {% if mark is defined %}
+                {{ include('form/_label.html.twig', {words: 'puzzle_names.main_title_language'|trans, for: names.nameLanguage.vars.id, class: 'mb-0'}, with_context: false) }}
+            {% else %}
+                <label class="form-label small mb-0" for="{{ names.nameLanguage.vars.id }}">{{ 'puzzle_names.main_title_language'|trans }}</label>
+            {% endif %}
             {{ form_widget(names.nameLanguage, {attr: {
                 class: 'names-editor__main-language-select',
                 'data-names-editor-target': 'mainLanguageSelect',
@@ -98,7 +103,11 @@
 
     <div class="names-editor__others">
         {# Only once there is another name - a puzzle with the main title only shows just "+ Add another name" #}
-        <div class="form-label fw-semibold mb-2" data-names-editor-target="othersLabel" {% if names.alternativeNames|length == 0 %}hidden{% endif %}>{{ 'puzzle_names.other_names'|trans }}</div>
+        {% if mark is defined %}
+            {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_names.other_names'|trans, attributes: {'data-names-editor-target': 'othersLabel', hidden: names.alternativeNames|length == 0}}, with_context: false) }}
+        {% else %}
+            <div class="form-label fw-semibold mb-2" data-names-editor-target="othersLabel" {% if names.alternativeNames|length == 0 %}hidden{% endif %}>{{ 'puzzle_names.other_names'|trans }}</div>
+        {% endif %}
         {{ form_errors(names.alternativeNames) }}
 
         <div class="names-editor__rows" data-names-editor-target="rows">

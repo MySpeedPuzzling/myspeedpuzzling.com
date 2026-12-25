@@ -47,11 +47,13 @@
                 </ul>
             {% endif %}
             {% if librarians|length < librarians_limit %}
+                {% form_theme librarians_form 'form/fields.html.twig' %}
                 {{ form_start(librarians_form, {action: path('collection_librarians_add', {collectionId: collection.id})}) }}
                     <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                         {{ form_row(librarians_form.players, {label: 'organization_collection.librarians.add_label', help: 'organization_collection.librarians.add_help', attr: {placeholder: 'organization_collection.librarians.add_placeholder'|trans}}) }}
                     </div>
-                    <button type="submit" class="btn btn-outline-primary" data-testid="organization-collection-librarians-add">{{ 'organization_collection.librarians.add'|trans }}</button>
+                    {# White: three small forms on this page, none of them is what the page is for #}
+                    {{ include('form/_end.html.twig', {second: {words: 'organization_collection.librarians.add'|trans, attributes: {'data-testid': 'organization-collection-librarians-add'}}}, with_context: false) }}
                 {{ form_end(librarians_form) }}
             {% endif %}
         </section>
@@ -67,16 +69,16 @@
                       data-turbo-confirm="{{ 'organization_collection.manage.hand_over.confirm'|trans({'%collection%': collection.name, '%organization%': organization.name, '%name%': holder_name}) }}{% if librarians is not empty %} {{ 'organization_collection.manage.hand_over.confirm_librarians'|trans({'%count%': librarians|length}) }}{% endif %}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.manage.hand_over.button'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                     <input type="hidden" name="action" value="hand_over">
-                    <label class="form-label" for="new-holder">{{ 'organization_collection.manage.hand_over.label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'organization_collection.manage.hand_over.label'|trans, for: 'new-holder'}, with_context: false) }}
                     <div class="d-flex flex-wrap gap-2">
-                        <select class="form-select w-auto flex-grow-1" name="newHolderId" id="new-holder" required>
+                        <select class="form-select w-auto flex-grow-1" name="newHolderId" id="new-holder" aria-describedby="new-holder_help" required>
                             {% for id, name in team %}
                                 <option value="{{ id }}">{{ name }}</option>
                             {% endfor %}
                         </select>
                         <button type="submit" class="btn btn-outline-primary" data-testid="organization-collection-hand-over">{{ 'organization_collection.manage.hand_over.button'|trans }}</button>
                     </div>
-                    <small class="form-text text-muted">{{ 'organization_collection.manage.hand_over.help'|trans }}</small>
+                    {{ include('form/_help.html.twig', {words: 'organization_collection.manage.hand_over.help'|trans, id: 'new-holder_help'}, with_context: false) }}
                 </form>
             {% else %}
                 <p class="small text-muted mb-0">{{ 'organization_collection.manage.hand_over.nobody'|trans }}</p>

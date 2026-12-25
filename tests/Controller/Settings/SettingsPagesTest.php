@@ -225,11 +225,11 @@ final class SettingsPagesTest extends WebTestCase
         $browser->request('POST', '/en/create-personal-access-token', ['token_name' => 'From elsewhere']);
         self::assertResponseRedirects('/en/settings/developers');
         $crawler = $browser->followRedirect();
-        self::assertSelectorNotExists('.settings-token-value');
+        self::assertSelectorNotExists('[data-testid="new-token"]');
 
         $browser->submit($crawler->filter('[data-testid="settings-create-token"]')->form(), ['token_name' => 'My sheet']);
         self::assertResponseRedirects('/en/settings/developers');
         $browser->followRedirect();
-        self::assertSelectorTextContains('.settings-token-value', 'msp_pat_');
+        self::assertSelectorTextContains('[data-testid="new-token"]', 'msp_pat_');
     }
 }

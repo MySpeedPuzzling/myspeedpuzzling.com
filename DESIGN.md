@@ -363,7 +363,8 @@ is tall enough for a finger, in `ink` with a `text` icon.
 - *One of many* (the order of a list, the country): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
 - *Whose times* ("Estimates for", "Who's solving?"): one row for both lists (`insights/line_up/_choice_row.html.twig`): faces, the name, how
-  often together, a thin line between rows, the coral tick at the end (Android a radio in front).
+  often together, a thin line between rows, the coral tick at the end (Android a radio in front). Rows at least 52px; beside its
+  button up to 380px wide and 25rem high, then it scrolls.
 - *Several can be on* (the columns of a table): the same tick before each one, the words stay normal. The same action for several
   rounds: words only, never a mix.
 - Until March 2027 the lists of the organiser pages (`.mng-menu-list`) have this look but open beside the button on a phone too (`docs/TODO.md`). The events page's ⋯ comes from the bottom.

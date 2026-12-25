@@ -889,6 +889,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
     {
         $browser = $this->browser(self::MEMBER);
         $private = $this->seedPlayer('Canary Lineup Private', private: true);
+        $this->connection()->executeStatement("UPDATE player SET avatar = 'avatars/canary-lineup-private.jpg' WHERE id = :id", ['id' => $private]);
         $team = $this->seedTeam([self::MEMBER, $private]);
 
         foreach (range(1, 3) as $day) {
@@ -912,16 +913,25 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringNotContainsString('Canary Lineup Private', $content, "{$name}: a private partner's name for a stranger");
             self::assertStringNotContainsString($private, $content, "{$name}: a private partner's id");
+            self::assertStringNotContainsString('canary-lineup-private', $content, "{$name}: a private partner's picture");
         }
+
+        // The Picker's list has the pair, with the code and a letter only
+        $row = $browser->request('GET', $pages['picker'][0])->filter('[data-testid="picker-solving"] .action-list a[href*="' . $team . '"]');
+        self::assertCount(1, $row, 'No canary: the pair is not in the Picker\'s list.');
+        self::assertCount(1, $row->filter('.lu-avatar--masked'));
+        self::assertStringContainsString('with #', $row->filter('.lu-row__name')->text());
 
         // The friend - on her allow list
         $this->seedAllowList($private, self::MEMBER);
 
-        foreach (['puzzle page', 'chooser', 'estimates for', 'wishlist (setting)'] as $name) {
+        foreach (['puzzle page', 'chooser', 'estimates for', 'wishlist (setting)', 'picker'] as $name) {
             [$url, $server] = $pages[$name];
             $browser->request('GET', $url, server: $server);
             self::assertStringContainsString('Canary Lineup Private', (string) $browser->getResponse()->getContent(), "{$name}: the friend sees the name");
         }
+
+        self::assertStringContainsString('canary-lineup-private', (string) $browser->getResponse()->getContent(), 'No canary: the friend sees no picture in the Picker\'s list.');
     }
 
     public function testAPlayerBlockedEitherWayIsNeverALineUp(): void
@@ -949,6 +959,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
                 '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1' => ['HTTP_TURBO_FRAME' => 'line-up-chooser'],
                 '/en/estimates-for' => ['HTTP_TURBO_FRAME' => 'estimates-for'],
                 '/en/wish-list/' . self::MEMBER => [],
+                '/en/what-to-solve-next?seed=6c6c6c6c&pieces=500' => [],
                 ] as $url => $server
             ) {
                 $browser->request('GET', $url, server: $server);
@@ -967,6 +978,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         }
 
         // The pair with Anna stays
+        $picker = $browser->request('GET', '/en/what-to-solve-next?seed=6c6c6c6c&pieces=500');
+        self::assertCount(1, $picker->filter('[data-testid="picker-solving"] .action-list a[href*="' . $pair . '"]'));
         $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
         self::assertStringContainsString($pair, $frame->filter('[data-testid="line-up-row"]')->eq(0)->attr('href') ?? '');
     }

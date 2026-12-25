@@ -4037,11 +4037,12 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] Display editor: leave without saving (`display_editor_controller.js`).
 - [ ] Live results entry (`live_results_controller.js`, three places).
 - [ ] Control room: the test start, the puzzle at the start (`online_control_controller.js`). Results desk: take an entry out, leave (`results_desk_controller.js`).
+- [ ] The host's stage: remove a slide (`online_stage_controller.js`). The studio: remove somebody (`online_studio_controller.js`).
 - [ ] "Replace a saved result?" (`replace_results_dialog.js`) in the order of the other windows: "Enter into … instead", "Replace", "Go back" last, on a phone as plain text. Not before: the hosts know where the buttons are.
 - [ ] Solid red buttons (`btn-danger`) in the control room (end the round), the host's video console, the live results entry, "Leave" in the question before one leaves an online page (`assets/online/leave_question.js`) and "Sign in" on the results desk: white with red words where something is lost (`.btn-delete`), else the main button.
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
-- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`) or an event's photos while they upload (`event_photos_upload_controller.js`): all together, `turbo:before-visit` needs its answer at once.
 
 ## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
 

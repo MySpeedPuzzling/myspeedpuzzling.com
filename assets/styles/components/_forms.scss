@@ -343,10 +343,13 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-add {
   flex-direction: column;
   gap: 2px;
+  // Long words ("Foto hinzufügen") take two lines before they touch the edge
+  padding: 0 .375rem;
   border: 1.5px dashed $input-border-color;
   background: $input-bg;
-  color: $primary-ink;
-  font-size: .6875rem;
+  // Dark words and a coral icon, as on the white buttons
+  color: $field-ink;
+  font-size: $font-size-xs;
   line-height: 1.1;
 
   // One size and one fixed box for a glyph and an icon of our own, so "Take photo" (bi-camera) and "Add photo" (plus)
@@ -356,6 +359,7 @@ input[type="search"]::-webkit-search-results-decoration {
   .bi {
     display: block;
     height: 1em;
+    color: $primary;
     font-size: 1.25rem;
     line-height: 1;
 

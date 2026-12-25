@@ -1,6 +1,6 @@
 {#
     The live line of one "Add" or one Undo (docs/features/data-import/adding-screens.md "The live line"): "Adding…
-    320 of 1,240" with a bar, moved by the player's private Mercure topic and by asking the JSON endpoint
+    320 of 1240" with a bar, moved by the player's private Mercure topic and by asking the JSON endpoint
     (data_import_adding_controller.js); when the work is through the page is loaded again. Numbers only.
     Variables: url, batch_id ('' for an Undo), total, done, line (the translation key of "Adding…"),
     finishing (key), paused (bool), refresh_url.
@@ -17,7 +17,7 @@
      data-data-import-adding-finishing-text-value="{{ finishing|trans }}">
     {# The name is told when it changes, the number is not read out again at every step #}
     {% set name %}<span role="status" data-data-import-adding-target="line">{{ (done >= total ? finishing : line)|trans }}</span>{% endset %}
-    {% set number %}<span data-data-import-adding-target="number">{{ 'data_import.done_of_total'|trans({'%done%': done|format_number, '%total%': total|format_number}) }}</span>{% endset %}
+    {% set number %}<span data-data-import-adding-target="number">{{ 'data_import.done_of_total'|trans({'%done%': done|plain_number, '%total%': total|plain_number}) }}</span>{% endset %}
     <div data-testid="import-adding-line">
         {{ include('_progress.html.twig', {name: name, number: number, percent: percent, you: true, fill: {'data-data-import-adding-target': 'bar'}}, with_context = false) }}
     </div>

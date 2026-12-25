@@ -106,23 +106,23 @@
                                 {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
                                 {% if code in wavable %}
                                     {% for other in row.alsoWaitsWith %}<input type="hidden" name="anyway_also[]" value="{{ other }}">{% endfor %}
-                                    <button type="submit" name="anyway" value="{{ code }}" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-not-added-anyway">
+                                    <button type="submit" name="anyway" value="{{ code }}" class="btn btn-outline-primary btn-sm text-wrap" style="min-height: 44px;" data-testid="import-not-added-anyway">
                                         <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ (code == 'unusual_time' ? 'data_import.not_added.right' : 'data_import.not_added.anyway')|trans }}
                                     </button>
                                 {% else %}
-                                    <button type="submit" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-not-added-again">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm text-wrap" style="min-height: 44px;" data-testid="import-not-added-again">
                                         <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'data_import.not_added.again'|trans }}
                                     </button>
                                 {% endif %}
                             </form>
                         {% endif %}
                         {% if code in to_row and row.state == 'waiting' %}
-                            <a href="{{ path('data_import_row', {importId: import.importId, rowId: row.rowId, return: app.request.requestUri}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-not-added-open">
+                            <a href="{{ path('data_import_row', {importId: import.importId, rowId: row.rowId, return: app.request.requestUri}) }}" class="btn btn-outline-primary btn-sm text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-not-added-open">
                                 {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.row.open'|trans }}
                             </a>
                         {% endif %}
                         {% if code in to_puzzle and row.importPuzzleId is not null %}
-                            <a href="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: row.importPuzzleId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-not-added-choose">
+                            <a href="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: row.importPuzzleId}) }}" class="btn btn-outline-primary btn-sm text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-not-added-choose">
                                 <i class="bi bi-hand-index-thumb me-1" aria-hidden="true"></i>{{ 'data_import.not_added.choose_again'|trans }}
                             </a>
                         {% endif %}

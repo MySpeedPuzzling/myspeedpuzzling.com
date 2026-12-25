@@ -29,7 +29,7 @@
     {# ---------------------------------------------------------------- One question ---------------------------------------------------------------- #}
     {% set sheet_name = question_sheet.title != '' ? question_sheet.title : 'data_import.sheets.untitled'|trans %}
     {% set column_name = question.header != '' ? question.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': question.letter}) %}
-    <p class="fs-sm text-muted mb-1" data-testid="import-check-question-of">{{ 'data_import.check.question_of'|trans({'%number%': question_number|format_number, '%total%': question_total|format_number}) }}</p>
+    <p class="fs-sm text-muted mb-1" data-testid="import-check-question-of">{{ 'data_import.check.question_of'|trans({'%number%': question_number|plain_number, '%total%': question_total|plain_number}) }}</p>
     <p class="fw-medium text-break mb-1" data-testid="import-check-question-sheet">{{ 'data_import.check.sheet'|trans({'%sheet%': sheet_name}) }}</p>
 
     <form action="{{ path('data_import_sheet_confirm', {importId: import.importId, sheetId: question_sheet.sheetId}) }}" method="post" data-testid="import-check-question" data-question="{{ question.id }}" data-type="{{ question.type }}">
@@ -86,7 +86,7 @@
     </form>
 
     {% if question.rows > 0 %}
-        <p class="fw-medium mt-3 mb-1" data-testid="import-check-decides" data-rows="{{ question.rows }}">{{ 'data_import.check.decides'|trans({'%count%': question.rows, '%number%': question.rows|format_number}) }}</p>
+        <p class="fw-medium mt-3 mb-1" data-testid="import-check-decides" data-rows="{{ question.rows }}">{{ 'data_import.check.decides'|trans({'%count%': question.rows, '%number%': question.rows|plain_number}) }}</p>
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_for_answer'|trans, testid: 'import-explain-wait'}, with_context = false) }}
     {% endif %}
 
@@ -144,16 +144,16 @@
                                 </div>
                             {% endif %}
                         {% elseif not sheet.kindSure %}
-                            <div class="fs-sm" data-testid="check-sheet-line">{{ 'data_import.check.unsure_kind'|trans({'%count%': sheet.rows, '%number%': sheet.rows|format_number}) }}</div>
+                            <div class="fs-sm" data-testid="check-sheet-line">{{ 'data_import.check.unsure_kind'|trans({'%count%': sheet.rows, '%number%': sheet.rows|plain_number}) }}</div>
                         {% else %}
                             {# The ONE sentence: what the sheet's rows are added as #}
                             {% if added_as is not null %}
-                                <div class="fs-sm" data-testid="check-sheet-line">{{ ('data_import.check.as.' ~ added_as)|trans({'%count%': rows, '%number%': rows|format_number}) }}</div>
+                                <div class="fs-sm" data-testid="check-sheet-line">{{ ('data_import.check.as.' ~ added_as)|trans({'%count%': rows, '%number%': rows|plain_number}) }}</div>
                             {% endif %}
                             {% if sheet.asksThePlayer %}
-                                <div class="fs-sm fw-medium" data-testid="check-sheet-questions">{{ 'data_import.check.questions_wait'|trans({'%count%': sheet.questions, '%number%': sheet.questions|format_number}) }}</div>
+                                <div class="fs-sm fw-medium" data-testid="check-sheet-questions">{{ 'data_import.check.questions_wait'|trans({'%count%': sheet.questions, '%number%': sheet.questions|plain_number}) }}</div>
                             {% elseif sheet.columnsToCheck > 0 %}
-                                <div class="fs-sm fw-medium" data-testid="check-sheet-columns">{{ 'data_import.check.unsure_columns'|trans({'%count%': sheet.columnsToCheck, '%number%': sheet.columnsToCheck|format_number}) }}</div>
+                                <div class="fs-sm fw-medium" data-testid="check-sheet-columns">{{ 'data_import.check.unsure_columns'|trans({'%count%': sheet.columnsToCheck, '%number%': sheet.columnsToCheck|plain_number}) }}</div>
                             {% endif %}
                             {% if sheet.knownExport is not null %}
                                 <div class="fs-sm text-muted" data-testid="check-sheet-known">{{ ('data_import.columns.sheet.known_export.' ~ sheet.knownExport)|trans }}</div>
@@ -186,7 +186,7 @@
                 <li data-testid="check-not-imported" data-sheets="{{ not_imported|length }}">
                     {%- set names = not_imported|slice(0, 2)|map(sheet => 'data_import.add_review.quoted'|trans({'%text%': sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans}))|join(', ') %}
                     {% embed '_fold.html.twig' with {fold: {
-                        title: not_imported|length > 2 ? 'data_import.check.and_more'|trans({'%names%': names, '%count%': not_imported|length - 2, '%number%': (not_imported|length - 2)|format_number}) : names,
+                        title: not_imported|length > 2 ? 'data_import.check.and_more'|trans({'%names%': names, '%count%': not_imported|length - 2, '%number%': (not_imported|length - 2)|plain_number}) : names,
                         note: 'data_import.check.not_imported'|trans,
                         wide: true,
                         class: 'border-0',
@@ -240,7 +240,7 @@
         {% if summary.look > 0 %}
             {# The other half of step 2 (§5.5) - "Continue" leads there by itself #}
             <p class="fs-sm mb-3" data-testid="import-check-rows">
-                <a href="{{ path('data_import_to_fix', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.columns.summary_line.look'|trans({'%count%': summary.look, '%number%': summary.look|format_number}) }}</a>
+                <a href="{{ path('data_import_to_fix', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.columns.summary_line.look'|trans({'%count%': summary.look, '%number%': summary.look|plain_number}) }}</a>
             </p>
         {% endif %}
 
@@ -249,7 +249,7 @@
             {{ include('data_import/_flow_footer.html.twig', {import: import}, with_context = false) }}
         {% elseif questions > 0 %}
             {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {
-                label: 'data_import.flow.primary.questions'|trans({'%count%': questions, '%number%': questions|format_number}),
+                label: 'data_import.flow.primary.questions'|trans({'%count%': questions, '%number%': questions|plain_number}),
                 url: path('data_import_columns', {importId: import.importId}),
                 icon: 'bi-question-circle',
                 testid: 'import-flow-answer',
@@ -283,7 +283,7 @@
     {% if saved_layouts > 0 %}
         <a href="{{ path('data_import_layouts', {return: path('data_import_columns', {importId: import.importId})}) }}"
            class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-saved-layouts">
-            <i class="bi bi-bookmarks me-1" aria-hidden="true"></i>{{ 'data_import.layouts.link'|trans({'%number%': saved_layouts|format_number}) }}
+            <i class="bi bi-bookmarks me-1" aria-hidden="true"></i>{{ 'data_import.layouts.link'|trans({'%number%': saved_layouts|plain_number}) }}
         </a>
     {% endif %}
 {% endif %}

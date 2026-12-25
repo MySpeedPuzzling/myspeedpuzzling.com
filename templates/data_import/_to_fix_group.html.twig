@@ -24,7 +24,7 @@
                 <h2 class="part-title mb-1">
                     {%- if group.field != '' %}{{ ('data_import.columns.field.' ~ group.field)|trans }}{% else %}{{ 'data_import.to_fix.no_field'|trans }}{% endif -%}
                 </h2>
-                {{ include('_label.html.twig', {label: 'data_import.puzzles.card.rows'|trans({'%number%': group.rows|format_number}), class: 'flex-shrink-0', attributes: {'data-testid': 'import-to-fix-rows'}}, with_context = false) }}
+                {{ include('_label.html.twig', {label: 'data_import.puzzles.card.rows'|trans({'%number%': group.rows|plain_number}), class: 'flex-shrink-0', attributes: {'data-testid': 'import-to-fix-rows'}}, with_context = false) }}
             </div>
             <p class="mb-2 text-break">
                 {% if group.value != '' %}<mark class="px-1 rounded" data-testid="import-to-fix-value">{{ group.value }}</mark>{% endif %}
@@ -59,12 +59,12 @@
                         id: 'answer-help-' ~ group.key,
                     }, with_context: false) }}
                     <button type="submit" name="action" value="answer" class="btn btn-outline-primary w-100 mt-2 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-use">
-                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.use'|trans({'%number%': group.rows|format_number}) }}
+                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.use'|trans({'%number%': group.rows|plain_number}) }}
                     </button>
                     {% if group.field == 'time' %}
                         {# Solved, but not timed: every row of the group becomes a result without a time #}
                         <button type="submit" name="action" value="no_time" class="btn btn-outline-secondary w-100 mt-2 text-wrap" style="min-height: 44px;" formnovalidate data-testid="import-to-fix-no-time">
-                            {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.no_time'|trans({'%number%': group.rows|format_number}) }}
+                            {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.no_time'|trans({'%number%': group.rows|plain_number}) }}
                         </button>
                     {% endif %}
                 </form>
@@ -78,7 +78,7 @@
                     <input type="hidden" name="group" value="{{ group.key }}">
                     <input type="hidden" name="page" value="{{ page }}">
                     <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-to-fix-leave-out"
-                            data-turbo-confirm="{{ 'data_import.to_fix.leave_out_confirm'|trans({'%number%': group.rows|format_number}) }}" data-native-confirm-button="{{ 'data_import.to_fix.leave_out'|trans }}">
+                            data-turbo-confirm="{{ 'data_import.to_fix.leave_out_confirm'|trans({'%number%': group.rows|plain_number}) }}" data-native-confirm-button="{{ 'data_import.to_fix.leave_out'|trans }}">
                         <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.leave_out'|trans }}
                     </button>
                 </form>

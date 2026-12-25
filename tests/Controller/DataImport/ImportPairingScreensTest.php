@@ -176,7 +176,7 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertSame('catalogue', $card->attr('data-choice'));
         self::assertSame('Zq5b Found Harbour', self::spaced($card->filter('[data-testid="import-puzzle-name"]')->text()));
-        self::assertSame('Zq5bbrand · Pieces: 1,000 · Rows: 2', self::spaced($card->filter('[data-testid="import-puzzle-said"]')->text()));
+        self::assertSame('Zq5bbrand · Pieces: 1000 · Rows: 2', self::spaced($card->filter('[data-testid="import-puzzle-said"]')->text()));
         self::assertSame($scenario['found'], $card->filter('[data-testid="catalogue-puzzle"]')->attr('data-puzzle-id'));
         self::assertSame('Same name, pieces and brand.', self::spaced($card->filter('[data-testid="catalogue-puzzle-why"]')->text()));
         self::assertSame('Matched', self::spaced($card->filter('[data-testid="import-puzzle-state"]')->text()));
@@ -512,7 +512,7 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertSame([$survivor], $candidates->each(static fn (Crawler $button): string => (string) $button->attr('data-puzzle-id')));
         self::assertSame('Zq5b Survivor Castle', self::spaced($candidates->filter('[data-testid="catalogue-puzzle-name"]')->text()));
         self::assertSame('Similar name.', self::spaced($candidates->filter('[data-testid="catalogue-puzzle-why"]')->text()));
-        self::assertSame('Another piece count: your file says 300, this puzzle has 2,000.', self::spaced($candidates->filter('[data-testid="catalogue-puzzle-pieces-differ"]')->text()));
+        self::assertSame('Another piece count: your file says 300, this puzzle has 2000.', self::spaced($candidates->filter('[data-testid="catalogue-puzzle-pieces-differ"]')->text()));
         // ... and the file's brand is another one than the candidate's: said as prominently
         self::assertSame('Another brand: Zq5bsurvivor', self::spaced($candidates->filter('[data-testid="catalogue-puzzle-brand-differs"]')->text()));
         self::assertNull($candidates->attr('data-turbo-confirm'));
@@ -528,7 +528,7 @@ final class ImportPairingScreensTest extends WebTestCase
         $crawler = $this->browser->request('POST', '/en/import/' . $importId . '/puzzles/decide', $choice);
         self::assertResponseStatusCodeSame(422);
         $question = $crawler->filter('[data-testid="import-chooser-ask-pieces"]');
-        self::assertStringContainsString('Your file says 300 pieces, this puzzle has 2,000. Pick it anyway?', self::spaced($question->text()));
+        self::assertStringContainsString('Your file says 300 pieces, this puzzle has 2000. Pick it anyway?', self::spaced($question->text()));
         self::assertSame('1', $question->filter('input[name="confirmed_other_pieces"]')->attr('value'));
         self::assertSame($survivor, $question->filter('input[name="catalogue"]')->attr('value'));
         self::assertSame('undecided', $this->importPuzzle($importId, 'Zq5b Nothing Like This Qxv')['choice']);
@@ -538,7 +538,7 @@ final class ImportPairingScreensTest extends WebTestCase
         $streams = self::streams($this->browser);
         self::assertSame(['import-chooser', 'import-answer-said'], array_keys($streams));
         $question = $streams['import-chooser']['part']->filter('#import-chooser[data-import-answers-show] [data-testid="import-chooser-ask-pieces"]');
-        self::assertStringContainsString('Your file says 300 pieces, this puzzle has 2,000. Pick it anyway?', self::spaced($question->text()));
+        self::assertStringContainsString('Your file says 300 pieces, this puzzle has 2000. Pick it anyway?', self::spaced($question->text()));
         self::assertSame([$survivor, '1'], [$question->filter('form[data-import-answer] input[name="catalogue"]')->attr('value'), $question->filter('input[name="confirmed_other_pieces"]')->attr('value')]);
         self::assertSame('undecided', $this->importPuzzle($importId, 'Zq5b Nothing Like This Qxv')['choice']);
 

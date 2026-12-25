@@ -12,7 +12,7 @@
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) %}
 {% set scope = batch_id is null ? {importId: import.importId} : {importId: import.importId, batch: batch_id} %}
 
-{% block title %}{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|format_number}) }} - {{ import_name }}{% endblock %}
+{% block title %}{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|plain_number}) }} - {{ import_name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
@@ -22,19 +22,19 @@
     <turbo-frame id="import-group-times">
         <div class="card card-body mb-3" data-testid="import-group-times-summary"
              data-rows="{{ summary.rows }}" data-looked-at="{{ summary.lookedAt }}" data-faster="{{ summary.faster }}" data-slower="{{ summary.slower }}" data-most="{{ summary.most }}">
-            <h2 class="part-title mb-2">{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|format_number}) }}</h2>
+            <h2 class="part-title mb-2">{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|plain_number}) }}</h2>
             {% if summary.rows == 0 %}
                 <p class="fs-sm text-muted mb-0">{{ 'data_import.group.flash.nothing'|trans }}</p>
             {% else %}
                 <p class="fs-sm mb-1">{{ 'data_import.group.times.hint'|trans }}</p>
                 {% if summary.faster + summary.slower > 0 %}
-                    <p class="fs-sm text-muted mb-1">{{ 'data_import.group.times.looked'|trans({'%looked%': summary.lookedAt|format_number, '%number%': summary.rows|format_number}) }}</p>
-                    <p class="fw-medium mb-1" data-testid="import-group-times-split">{{ 'data_import.group.times.split'|trans({'%faster%': summary.faster|format_number, '%slower%': summary.slower|format_number}) }}</p>
+                    <p class="fs-sm text-muted mb-1">{{ 'data_import.group.times.looked'|trans({'%looked%': summary.lookedAt|plain_number, '%number%': summary.rows|plain_number}) }}</p>
+                    <p class="fw-medium mb-1" data-testid="import-group-times-split">{{ 'data_import.group.times.split'|trans({'%faster%': summary.faster|plain_number, '%slower%': summary.slower|plain_number}) }}</p>
                     {% if summary.fasterFrom is not null %}
-                        <p class="fs-sm mb-1" data-testid="import-group-times-faster">{{ 'data_import.group.times.faster_range'|trans({'%from%': summary.fasterFrom|format_number({max_fraction_digit: 1}), '%to%': summary.fasterTo|format_number({max_fraction_digit: 1})}) }}</p>
+                        <p class="fs-sm mb-1" data-testid="import-group-times-faster">{{ 'data_import.group.times.faster_range'|trans({'%from%': summary.fasterFrom|round(1)|plain_number, '%to%': summary.fasterTo|round(1)|plain_number}) }}</p>
                     {% endif %}
                     {% if summary.slowerFrom is not null %}
-                        <p class="fs-sm mb-1" data-testid="import-group-times-slower">{{ 'data_import.group.times.slower_range'|trans({'%from%': summary.slowerFrom|format_number({max_fraction_digit: 1}), '%to%': summary.slowerTo|format_number({max_fraction_digit: 1})}) }}</p>
+                        <p class="fs-sm mb-1" data-testid="import-group-times-slower">{{ 'data_import.group.times.slower_range'|trans({'%from%': summary.slowerFrom|round(1)|plain_number, '%to%': summary.slowerTo|round(1)|plain_number}) }}</p>
                     {% endif %}
                     {% if summary.most is not null %}
                         <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: ('data_import.group.times.most_' ~ summary.most)|trans, testid: 'import-group-times-most'}, with_context = false) }}</div>
@@ -70,9 +70,9 @@
                     {% if also > 0 %}
                         <fieldset class="mb-3" data-testid="import-group-times-also" data-rows="{{ also }}" data-stands="{{ said_stands|default(false) ? 1 : 0 }}">
                             {% if said_stands|default(false) %}
-                                <p class="fs-sm mb-0">{{ 'data_import.once.also_said.stands'|trans({'%number%': also|format_number}) }}</p>
+                                <p class="fs-sm mb-0">{{ 'data_import.once.also_said.stands'|trans({'%number%': also|plain_number}) }}</p>
                             {% else %}
-                                {{ include('form/_label.html.twig', {tag: 'legend', words: 'data_import.once.also_said.line'|trans({'%number%': also|format_number})}, with_context: false) }}
+                                {{ include('form/_label.html.twig', {tag: 'legend', words: 'data_import.once.also_said.line'|trans({'%number%': also|plain_number})}, with_context: false) }}
                                 {% for value, key in {add_anyway: 'add', leave_out: 'leave_out'} %}
                                     {{ include('form/_choice.html.twig', {
                                         kind: 'circle',
@@ -80,7 +80,7 @@
                                         name: 'also[said_already_on_profile]',
                                         value: value,
                                         required: true,
-                                        words: ('data_import.once.also_said.' ~ key)|trans({'%number%': also|format_number}),
+                                        words: ('data_import.once.also_said.' ~ key)|trans({'%number%': also|plain_number}),
                                         input_attributes: {'data-testid': 'import-group-times-also-' ~ key},
                                     }, with_context: false) }}
                                 {% endfor %}
@@ -89,11 +89,11 @@
                     {% endif %}
                     <div class="d-flex flex-wrap gap-2">
                         <button type="submit" name="action" value="add_anyway" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-group-times-right">
-                            {{ 'data_import.group.times.right'|trans({'%number%': summary.rows|format_number}) }}
+                            {{ 'data_import.group.times.right'|trans({'%number%': summary.rows|plain_number}) }}
                         </button>
                         <button type="submit" name="action" value="leave_out" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-group-times-leave_out" formnovalidate
                                 formaction="{{ path('data_import_group_answer_start', {importId: import.importId, request: request_ids.leave_out}) }}">
-                            {{ 'data_import.group.times.leave_out'|trans({'%number%': summary.rows|format_number}) }}
+                            {{ 'data_import.group.times.leave_out'|trans({'%number%': summary.rows|plain_number}) }}
                         </button>
                         <a href="{{ path('data_import_not_added', scope) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top">
                             {{ 'data_import.group.times.one_by_one'|trans }}

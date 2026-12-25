@@ -25,7 +25,7 @@
 <h1 class="page-title mb-1">{{ group_title }}</h1>
 {% if tiles is not empty %}
     <p class="fs-sm fw-medium mb-2" data-testid="import-grid-position" data-part="{{ part }}" data-waiting="{{ waiting }}">
-        {{- 'data_import.puzzles.bulk.grid.position'|trans({'%from%': (before + 1)|format_number, '%to%': (before + tiles|length)|format_number, '%total%': waiting|format_number}) -}}
+        {{- 'data_import.puzzles.bulk.grid.position'|trans({'%from%': (before + 1)|plain_number, '%to%': (before + tiles|length)|plain_number, '%total%': waiting|plain_number}) -}}
     </p>
 {% endif %}
 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.looks_like_a_match'|trans, testid: 'import-explain-looks-like'}, with_context = false) }}
@@ -36,7 +36,7 @@
         {% if waiting > 0 %}
             {{ include('_notice.html.twig', {
                 kind: 'info',
-                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': waiting, '%number%': waiting|format_number}),
+                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': waiting, '%number%': waiting|plain_number}),
                 link: {url: path('data_import_puzzle_group', here), label: 'data_import.puzzles.bulk.grid.again'|trans, attributes: {rel: 'nofollow', 'data-testid': 'import-grid-again'}},
                 testid: 'import-grid-left-for-later',
             }, with_context = false) }}
@@ -44,7 +44,7 @@
             {# Nothing to look at closer - but tiles of the grid were left for later: they still wait, said with the way to them #}
             {{ include('_notice.html.twig', {
                 kind: 'info',
-                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': counts.same, '%number%': counts.same|format_number}),
+                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': counts.same, '%number%': counts.same|plain_number}),
                 link: {url: path('data_import_puzzle_group', {importId: import.importId, group: 'probably', part: 'same'}), label: 'data_import.puzzles.bulk.grid.again'|trans, attributes: {rel: 'nofollow', 'data-testid': 'import-grid-again'}},
                 testid: 'import-grid-left-for-later',
             }, with_context = false) }}
@@ -55,7 +55,7 @@
 
     {% if is_same and counts.differs > 0 %}
         {{ include('data_import/_flow_footer.html.twig', {import: import, offer_add: true, back: back_to_summary, primary: {
-            label: 'data_import.puzzles.bulk.grid.closer_button'|trans({'%count%': counts.differs, '%number%': counts.differs|format_number}),
+            label: 'data_import.puzzles.bulk.grid.closer_button'|trans({'%count%': counts.differs, '%number%': counts.differs|plain_number}),
             url: path('data_import_puzzle_group', {importId: import.importId, group: 'probably', part: 'differs'}),
             nofollow: true, testid: 'import-grid-closer',
         }}, with_context = false) }}
@@ -68,7 +68,7 @@
     {# What the button says for each number of ticked boxes - worked out here, so a script needs no plural rules #}
     {% set labels = ['data_import.puzzles.bulk.grid.none_ticked'|trans] %}
     {% for number in 1..tiles|length %}
-        {% set labels = labels|merge(['data_import.puzzles.list.tick_all'|trans({'%count%': number, '%number%': number|format_number})]) %}
+        {% set labels = labels|merge(['data_import.puzzles.list.tick_all'|trans({'%count%': number, '%number%': number|plain_number})]) %}
     {% endfor %}
 
     <form action="{{ path('data_import_puzzles_decide', {importId: import.importId}) }}" method="post" data-import-answer data-testid="import-puzzle-tick-all"
@@ -90,7 +90,7 @@
                 <i class="bi bi-check-all me-1" aria-hidden="true"></i><span data-data-import-ticks-target="label">{{ 'data_import.puzzles.bulk.grid.confirm_plain'|trans }}</span>
             </button>
             <a href="{{ path('data_import_puzzle_group', here|merge({after: last})) }}" class="d-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="import-grid-next">
-                {{ more ? 'data_import.puzzles.bulk.grid.next'|trans({'%number%': min(tiles_per_screen, waiting - before - tiles|length)|format_number}) : 'data_import.puzzles.bulk.grid.later'|trans }}
+                {{ more ? 'data_import.puzzles.bulk.grid.next'|trans({'%number%': min(tiles_per_screen, waiting - before - tiles|length)|plain_number}) : 'data_import.puzzles.bulk.grid.later'|trans }}
             </a>
         </div>
     </form>
@@ -109,7 +109,7 @@
 
     {% if more %}
         <a href="{{ path('data_import_puzzle_group', here|merge({after: last})) }}" class="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center mt-2" style="min-height: 44px;" rel="nofollow" data-testid="import-grid-next">
-            {{ 'data_import.puzzles.bulk.grid.next'|trans({'%number%': min(tiles_per_screen, waiting - before - tiles|length)|format_number}) }}
+            {{ 'data_import.puzzles.bulk.grid.next'|trans({'%number%': min(tiles_per_screen, waiting - before - tiles|length)|plain_number}) }}
         </a>
     {% endif %}
 
@@ -119,7 +119,7 @@
 {% if total > 0 %}
     <p class="fs-sm mt-2 mb-0">
         <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: 'probably', page: 1}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-pile-see">
-            <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|format_number}) }}
+            <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|plain_number}) }}
         </a>
     </p>
 {% endif %}

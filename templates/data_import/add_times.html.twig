@@ -27,14 +27,14 @@
                 <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" class="mb-3" data-turbo-frame="_top" data-testid="import-add-times-stands" data-unusual="{{ unusual|length }}">
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <input type="hidden" name="code" value="unusual_time">
-                    {% embed '_notice.html.twig' with {kind: 'done', inside: true, text: 'data_import.once.times.stands'|trans({'%number%': unusual|length|format_number, '%checked%': checked|format_number})} only %}
+                    {% embed '_notice.html.twig' with {kind: 'done', inside: true, text: 'data_import.once.times.stands'|trans({'%number%': unusual|length|plain_number, '%checked%': checked|plain_number})} only %}
                         {% block actions %}<button type="submit" class="notice-link" data-testid="import-add-times-change">{{ 'data_import.once.change'|trans }}</button>{% endblock %}
                     {% endembed %}
                 </form>
             {% endif %}
             {% if unusual is empty %}
                 <p class="fs-sm text-muted mb-0" data-testid="import-add-times-none">
-                    <i class="bi bi-check-circle me-1 text-success" aria-hidden="true"></i>{{ (all_checked ? 'data_import.add.times.none' : 'data_import.add.times.none_so_far')|trans({'%number%': checked|format_number}) }}
+                    <i class="bi bi-check-circle me-1 text-success" aria-hidden="true"></i>{{ (all_checked ? 'data_import.add.times.none' : 'data_import.add.times.none_so_far')|trans({'%number%': checked|plain_number}) }}
                 </p>
             {% else %}
                 <p class="fs-sm text-muted mb-2">{{ 'data_import.add.times.hint'|trans }}</p>
@@ -73,12 +73,12 @@
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         {% for item in unusual %}<input type="hidden" name="rows[]" value="{{ item.row.rowId }}">{% endfor %}
                         <button type="submit" name="action" value="right" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-add-unusual-all-right">
-                            <i class="bi bi-check2-all me-1" aria-hidden="true"></i>{{ 'data_import.add.times.all_right'|trans({'%number%': unusual|length|format_number}) }}
+                            <i class="bi bi-check2-all me-1" aria-hidden="true"></i>{{ 'data_import.add.times.all_right'|trans({'%number%': unusual|length|plain_number}) }}
                         </button>
                     </form>
                 {% endif %}
                 {% if not all_checked %}
-                    <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.add.times.more_later'|trans({'%number%': checked|format_number}) }}</p>
+                    <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.add.times.more_later'|trans({'%number%': checked|plain_number}) }}</p>
                 {% endif %}
             {% endif %}
 

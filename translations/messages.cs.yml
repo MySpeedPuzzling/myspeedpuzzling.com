@@ -16269,7 +16269,7 @@ import_guide:
         results: "Výsledky - složená puzzle, s časem i bez něj. Výsledek potřebuje datum - den, nebo jen měsíc či rok; výsledek bez data počká, dokud mu ho nedoplníš."
         owned: "Puzzle, která vlastníš - přidají se do tvé hlavní sbírky."
         wish_list: "Seznam přání - řádky, které máš v souboru označené jako přání."
-        formats: "Z excelového souboru (.xlsx), souboru CSV nebo TSV, nebo z odkazu na Google tabulku. Soubor může mít až 25 MB, 50 000 řádků a 100 listů."
+        formats: "Z excelového souboru (.xlsx), souboru CSV nebo TSV, nebo z odkazu na Google tabulku. Soubor může mít až 25 MB, 50000 řádků a 100 listů."
         apps: "Přecházíš z aplikace Puzzle Tracker? Její export do CSV poznáme sami, stejně jako vlastní export výsledků z MySpeedPuzzling - žádné sloupce nenastavuješ."
         fields: "Tvoje vlastní poznámky - hodnocení, cena, kde se puzzle koupilo: takové sloupce můžou jít do připravených soukromých polí, která vidíš jen ty."
     file:
@@ -16384,7 +16384,7 @@ import_guide:
         q8: "Dostanou moji sledující stovky oznámení?"
         a8: "Ne. Nikdo nedostane oznámení a výsledky si nechávají den složení - neobjeví se jako nová aktivita."
         q9: "Mám tisíce výsledků."
-        a9: "Přidá se až 2 000 za den; zbytek je připraven další den - stiskni Přidat znovu. Můžeš také přidávat po částech a kdykoli se vrátit."
+        a9: "Přidá se až 2000 za den; zbytek je připraven další den - stiskni Přidat znovu. Můžeš také přidávat po částech a kdykoli se vrátit."
         q10: "Musím to dokončit najednou?"
         a10: "Ne. Všechno se průběžně ukládá. Odejdi a vrať se - import na tebe počká, dokud soubor uchováváme."
         q11: "Bude čas, který vypadá příliš rychle, odmítnut?"

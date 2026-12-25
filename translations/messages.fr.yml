@@ -16265,7 +16265,7 @@ import_guide:
         results: "Résultats - les puzzles que vous avez faits, avec ou sans temps. Un résultat a besoin d'une date - un jour, ou seulement le mois ou l'année ; sans aucune date, il attend que vous lui en donniez une."
         owned: "Les puzzles que vous possédez - ils vont dans votre collection principale."
         wish_list: "Votre liste de souhaits - les lignes que votre fichier marque comme souhaitées."
-        formats: "Depuis un fichier Excel (.xlsx), un fichier CSV ou TSV, ou le lien d'une feuille Google Sheets. Un fichier peut faire jusqu'à 25 Mo, 50 000 lignes et 100 feuilles."
+        formats: "Depuis un fichier Excel (.xlsx), un fichier CSV ou TSV, ou le lien d'une feuille Google Sheets. Un fichier peut faire jusqu'à 25 Mo, 50000 lignes et 100 feuilles."
         apps: "Vous venez de l'application Puzzle Tracker ? Son export CSV est reconnu tout seul, comme l'export de résultats de MySpeedPuzzling - aucune colonne à régler."
         fields: "Vos propres notes - une note, un prix, le lieu d'achat : ces colonnes peuvent aller dans des champs privés prêts à l'emploi, que vous seul voyez."
     file:
@@ -16380,7 +16380,7 @@ import_guide:
         q8: "Mes abonnés vont-ils recevoir des centaines de notifications ?"
         a8: "Non. Personne n'est prévenu, et les résultats gardent le jour où vous les avez faits - ils n'apparaissent pas comme une nouvelle activité."
         q9: "J'ai des milliers de résultats."
-        a9: "Jusqu'à 2 000 par jour sont ajoutés ; le reste est prêt le lendemain - appuyez de nouveau sur Ajouter. Vous pouvez aussi ajouter en plusieurs fois et revenir quand vous voulez."
+        a9: "Jusqu'à 2000 par jour sont ajoutés ; le reste est prêt le lendemain - appuyez de nouveau sur Ajouter. Vous pouvez aussi ajouter en plusieurs fois et revenir quand vous voulez."
         q10: "Dois-je tout finir d'un coup ?"
         a10: "Non. Tout est enregistré au fur et à mesure. Partez et revenez - l'import vous attend tant que le fichier est conservé."
         q11: "Un temps qui paraît trop rapide sera-t-il refusé ?"

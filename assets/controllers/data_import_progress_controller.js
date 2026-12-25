@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
+import { plainNumber } from '../plain_number.js';
 
 /**
  * The live line of an import whose Google sheet is being fetched, or whose file waits for the worker or is being read
@@ -46,7 +47,6 @@ export default class extends Controller {
         this.stopped = false;
         this.failures = 0;
         this.failingSince = 0;
-        this.numbers = new Intl.NumberFormat(document.documentElement.lang || undefined);
 
         this.onMessage = (event) => {
             const data = event.detail;
@@ -168,13 +168,13 @@ export default class extends Controller {
 
         if (this.hasSheetsTarget && Number.isInteger(data.sheetsTotal)) {
             this.sheetsTarget.textContent = this.sheetsTextValue
-                .replace('%done%', this.numbers.format(data.sheetsRead || 0))
-                .replace('%total%', this.numbers.format(data.sheetsTotal));
+                .replace('%done%', plainNumber(data.sheetsRead || 0))
+                .replace('%total%', plainNumber(data.sheetsTotal));
             this.sheetsTarget.hidden = false;
         }
 
         if (this.hasRowsTarget && data.status === 'reading') {
-            this.rowsTarget.textContent = this.rowsTextValue.replace('%count%', this.numbers.format(data.rowsRead || 0));
+            this.rowsTarget.textContent = this.rowsTextValue.replace('%count%', plainNumber(data.rowsRead || 0));
             this.rowsTarget.hidden = false;
         }
     }

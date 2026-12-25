@@ -5,7 +5,7 @@
         <span class="d-block fw-medium text-break">{{ ('import_guide.sample.puzzle' ~ row.number)|trans }}</span>
         <span class="d-block fs-sm text-muted">
             {%- if row.brand is not null %}{{ row.brand }} · {% elseif row.own_brand %}{{ 'import_guide.sample.own_brand'|trans }} · {% endif -%}
-            {{ 'data_import.columns.row.pieces'|trans({'%number%': row.pieces|format_number}) }}
+            {{ 'data_import.columns.row.pieces'|trans({'%number%': row.pieces|plain_number}) }}
         </span>
     </span>
     {% if state|default('') != '' %}

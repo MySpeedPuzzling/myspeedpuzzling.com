@@ -22,8 +22,8 @@
     {% if places_taken %}
         {# Three in progress: the sentence instead of the button - each card leads to where one is finished or discarded #}
         <div data-testid="import-places-taken">
-            <p class="fw-medium mb-1">{{ 'data_import.after.home.places_taken'|trans({'%count%': limit, '%number%': limit|format_number}) }}</p>
-            {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.places'|trans({'%count%': limit, '%number%': limit|format_number}), testid: 'import-explain-places'}, with_context = false) }}
+            <p class="fw-medium mb-1">{{ 'data_import.after.home.places_taken'|trans({'%count%': limit, '%number%': limit|plain_number}) }}</p>
+            {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.places'|trans({'%count%': limit, '%number%': limit|plain_number}), testid: 'import-explain-places'}, with_context = false) }}
         </div>
     {% else %}
         {# The page's own action; while an import waits for the player its card carries the filled button #}

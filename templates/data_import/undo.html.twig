@@ -36,16 +36,16 @@
              data-rows="{{ undo.rowsUndone }}" data-results="{{ undo.resultsDeleted }}" data-kept="{{ undo.resultsKeptEdited }}">
             <ul class="list-unstyled mb-0">
                 {# "Results removed 0" next to rows that were only kept just for the player would say nothing was removed #}
-                {% if undo.resultsDeleted > 0 or undo.keptRowsRemoved == 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.results'|trans }}</span><strong>{{ undo.resultsDeleted|format_number }}</strong></li>{% endif %}
-                {% if undo.keptRowsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1" data-testid="import-undo-kept-removed" data-rows="{{ undo.keptRowsRemoved }}"><span>{{ 'data_import.undo.outcome.kept_removed'|trans }}</span><strong>{{ undo.keptRowsRemoved|format_number }}</strong></li>{% endif %}
-                {% if undo.collectionItemsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.collection'|trans }}</span><strong>{{ undo.collectionItemsRemoved|format_number }}</strong></li>{% endif %}
-                {% if undo.wishListItemsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.wish_list'|trans }}</span><strong>{{ undo.wishListItemsRemoved|format_number }}</strong></li>{% endif %}
-                {% if undo.wishListItemsRestored > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.confirm.restores'|trans }}</span><span>{{ undo.wishListItemsRestored|format_number }}</span></li>{% endif %}
-                {% if undo.resultsKeptEdited > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ (kept is not empty and kept_matched|length == kept|length and kept|length == undo.resultsKeptEdited ? 'data_import.undo.outcome.kept_matched' : 'data_import.undo.outcome.kept_edited')|trans }}</span><strong>{{ undo.resultsKeptEdited|format_number }}</strong></li>{% endif %}
-                {% if undo.collectionItemsKept > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.outcome.kept_moved'|trans }}</span><span>{{ undo.collectionItemsKept|format_number }}</span></li>{% endif %}
-                {% if undo.rowsFailed > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.outcome.failed'|trans }}</span><span>{{ undo.rowsFailed|format_number }}</span></li>{% endif %}
+                {% if undo.resultsDeleted > 0 or undo.keptRowsRemoved == 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.results'|trans }}</span><strong>{{ undo.resultsDeleted|plain_number }}</strong></li>{% endif %}
+                {% if undo.keptRowsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1" data-testid="import-undo-kept-removed" data-rows="{{ undo.keptRowsRemoved }}"><span>{{ 'data_import.undo.outcome.kept_removed'|trans }}</span><strong>{{ undo.keptRowsRemoved|plain_number }}</strong></li>{% endif %}
+                {% if undo.collectionItemsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.collection'|trans }}</span><strong>{{ undo.collectionItemsRemoved|plain_number }}</strong></li>{% endif %}
+                {% if undo.wishListItemsRemoved > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.undo.outcome.wish_list'|trans }}</span><strong>{{ undo.wishListItemsRemoved|plain_number }}</strong></li>{% endif %}
+                {% if undo.wishListItemsRestored > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.confirm.restores'|trans }}</span><span>{{ undo.wishListItemsRestored|plain_number }}</span></li>{% endif %}
+                {% if undo.resultsKeptEdited > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ (kept is not empty and kept_matched|length == kept|length and kept|length == undo.resultsKeptEdited ? 'data_import.undo.outcome.kept_matched' : 'data_import.undo.outcome.kept_edited')|trans }}</span><strong>{{ undo.resultsKeptEdited|plain_number }}</strong></li>{% endif %}
+                {% if undo.collectionItemsKept > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.outcome.kept_moved'|trans }}</span><span>{{ undo.collectionItemsKept|plain_number }}</span></li>{% endif %}
+                {% if undo.rowsFailed > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.outcome.failed'|trans }}</span><span>{{ undo.rowsFailed|plain_number }}</span></li>{% endif %}
             </ul>
-            <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.undo.outcome.ready_again'|trans({'%number%': undo.rowsUndone|format_number}) }}</p>
+            <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.undo.outcome.ready_again'|trans({'%number%': undo.rowsUndone|plain_number}) }}</p>
         </div>
 
         {% set kept_edited = kept|filter(row => kept_matched[row.rowId] is not defined) %}

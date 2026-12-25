@@ -1,8 +1,9 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { plainNumber } from '../plain_number.js';
 
 /**
- * The live line of one "Add" - "Adding… 320 of 1,240" - and of one Undo of a spreadsheet import
+ * The live line of one "Add" - "Adding… 320 of 1240" - and of one Undo of a spreadsheet import
  * (docs/features/data-import/adding-screens.md "The live line").
  *
  * The same mechanism as the reading's and the set-up's lines (data_import_progress_controller.js,
@@ -47,7 +48,6 @@ export default class extends Controller {
         this.failures = 0;
         this.failingSince = 0;
         this.paused = false;
-        this.numbers = new Intl.NumberFormat(document.documentElement.lang || undefined);
 
         this.onMessage = (event) => {
             const data = event.detail;
@@ -176,8 +176,8 @@ export default class extends Controller {
 
         if (this.hasNumberTarget) {
             this.numberTarget.textContent = this.numberTextValue
-                .replace('%done%', this.numbers.format(done))
-                .replace('%total%', this.numbers.format(total));
+                .replace('%done%', plainNumber(done))
+                .replace('%total%', plainNumber(total));
         }
 
         if (this.hasBarTarget) {

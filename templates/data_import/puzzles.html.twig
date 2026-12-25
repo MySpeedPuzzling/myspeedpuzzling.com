@@ -32,26 +32,26 @@
         {% set held = held_sheet_id|default(null) is null ? 0 : held|default(0) %}
         {% if held > 0 %}
             {# Sheets whose columns were guessed: none of their puzzles is matched before the player has looked #}
-            <div data-testid="import-puzzles-held" data-sheets="{{ held }}">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-eye', text: 'data_import.flow.puzzles.held'|trans({'%count%': held, '%number%': held|format_number})}, with_context = false) }}</div>
+            <div data-testid="import-puzzles-held" data-sheets="{{ held }}">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-eye', text: 'data_import.flow.puzzles.held'|trans({'%count%': held, '%number%': held|plain_number})}, with_context = false) }}</div>
         {% endif %}
         <p class="fw-medium mb-1" data-testid="import-puzzles-count" data-puzzles="{{ overview.puzzles }}" data-matched="{{ overview.matched }}"{% if overview.puzzles == 0 and (held > 0 or live.working) %} hidden{% endif %}>
             {%- if overview.puzzles > 0 and overview.matched == overview.puzzles -%}
-                {{ 'data_import.flow.puzzles.all_matched'|trans({'%count%': overview.puzzles, '%number%': overview.puzzles|format_number}) }}
+                {{ 'data_import.flow.puzzles.all_matched'|trans({'%count%': overview.puzzles, '%number%': overview.puzzles|plain_number}) }}
             {%- else -%}
-                {{ 'data_import.puzzles.we_found'|trans({'%found%': overview.matched|format_number, '%puzzles%': overview.puzzles|format_number}) }}
+                {{ 'data_import.puzzles.we_found'|trans({'%found%': overview.matched|plain_number, '%puzzles%': overview.puzzles|plain_number}) }}
             {%- endif -%}
         </p>
         {% if overview.puzzles > 0 %}
             {{ include('_progress.html.twig', {percent: overview.matched * 100 / overview.puzzles, you: true, class: 'mb-2'}, with_context = false) }}
         {% endif %}
         {% if overview.searching > 0 %}
-            <p class="fs-sm text-muted mb-1" data-testid="import-puzzles-searching">{{ 'data_import.flow.puzzles.searching'|trans({'%count%': overview.searching, '%number%': overview.searching|format_number}) }}</p>
+            <p class="fs-sm text-muted mb-1" data-testid="import-puzzles-searching">{{ 'data_import.flow.puzzles.searching'|trans({'%count%': overview.searching, '%number%': overview.searching|plain_number}) }}</p>
         {% endif %}
 
         {# One clear next step - the first pile that needs the player: it is the screen's ONE primary, at its end #}
         <div class="my-3" data-testid="import-puzzles-next" data-next="{{ next ?? (overview.rowsNeedLook > 0 ? 'to-fix' : 'nothing') }}">
             {% if waiting > 0 %}
-                <p class="mb-0" data-testid="import-puzzles-waiting">{{ 'data_import.puzzles.bulk.overview.wait'|trans({'%count%': waiting, '%number%': waiting|format_number}) }}</p>
+                <p class="mb-0" data-testid="import-puzzles-waiting">{{ 'data_import.puzzles.bulk.overview.wait'|trans({'%count%': waiting, '%number%': waiting|plain_number}) }}</p>
             {% elseif overview.puzzles > 0 and overview.searching == 0 and not live.working %}
                 {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.next.nothing'|trans}, with_context = false) }}
             {% endif %}
@@ -67,11 +67,11 @@
                             <span class="flex-grow-1" style="min-width: 0;">
                                 <span class="d-flex justify-content-between align-items-baseline gap-2">
                                     <span class="fw-semibold">{{ (group == 'found' ? 'data_import.puzzles.bulk.pile.found.title' : 'data_import.puzzles.group.' ~ group|replace({'-': '_'}) ~ '.title')|trans }}</span>
-                                    <span class="fw-semibold text-nowrap" data-testid="import-puzzle-group-open">{{ counts.open|format_number }}{% if group == 'not-found' and overview.searching > 0 %}…{% endif %}</span>
+                                    <span class="fw-semibold text-nowrap" data-testid="import-puzzle-group-open">{{ counts.open|plain_number }}{% if group == 'not-found' and overview.searching > 0 %}…{% endif %}</span>
                                 </span>
                                 <span class="d-block fs-sm" data-testid="import-puzzle-group-cost">
                                     {{- ('data_import.puzzles.bulk.pile.' ~ group|replace({'-': '_'}) ~ '.cost')|trans -}}
-                                    {%- if group == 'probably' %} {% set minutes = max(1, (counts.open / 40)|round(0, 'ceil')) %}{{ 'data_import.puzzles.bulk.pile.minutes'|trans({'%count%': minutes, '%number%': minutes|format_number}) }}{% endif -%}
+                                    {%- if group == 'probably' %} {% set minutes = max(1, (counts.open / 40)|round(0, 'ceil')) %}{{ 'data_import.puzzles.bulk.pile.minutes'|trans({'%count%': minutes, '%number%': minutes|plain_number}) }}{% endif -%}
                                 </span>
                             </span>
                             <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
@@ -87,7 +87,7 @@
         {% if overview.rowsNeedLook > 0 %}
             <p class="fs-sm mb-2">
                 <a href="{{ path('data_import_to_fix', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-puzzles-to-fix" data-rows="{{ overview.rowsNeedLook }}">
-                    <i class="bi bi-eye me-2" aria-hidden="true"></i>{{ 'data_import.puzzles.need_look'|trans({'%number%': overview.rowsNeedLook|format_number}) }}
+                    <i class="bi bi-eye me-2" aria-hidden="true"></i>{{ 'data_import.puzzles.need_look'|trans({'%number%': overview.rowsNeedLook|plain_number}) }}
                 </a>
             </p>
         {% endif %}
@@ -121,25 +121,25 @@
         <div class="mt-3 fs-sm" data-testid="import-puzzles-settled">
             {% if overview.groups.found.total > 0 %}
                 <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: 'found'}) }}" class="d-flex align-items-center" style="min-height: 44px;" data-testid="import-puzzles-matched-link" data-total="{{ overview.groups.found.total }}">
-                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.see_matched'|trans({'%number%': overview.groups.found.total|format_number}) }}
+                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.see_matched'|trans({'%number%': overview.groups.found.total|plain_number}) }}
                 </a>
             {% endif %}
             {% if overview.groups.remembered.total > 0 %}
                 <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: 'remembered'}) }}" class="d-flex align-items-center" style="min-height: 44px;" data-testid="import-puzzles-remembered-link" data-total="{{ overview.groups.remembered.total }}">
-                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.see_remembered'|trans({'%number%': overview.groups.remembered.total|format_number}) }}
+                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.see_remembered'|trans({'%number%': overview.groups.remembered.total|plain_number}) }}
                 </a>
             {% endif %}
             {% if overview.unlisted > 0 %}
                 <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: 'not-found', page: 1}) }}" class="d-flex align-items-center" style="min-height: 44px;" data-testid="import-puzzles-kept-link" data-total="{{ overview.unlisted }}">
-                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.kept'|trans({'%number%': overview.unlisted|format_number}) }}
+                    <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.overview.kept'|trans({'%number%': overview.unlisted|plain_number}) }}
                 </a>
             {% endif %}
             {% if overview.leftOut > 0 %}
-                <p class="text-muted d-flex align-items-center mb-0" style="min-height: 44px;" data-testid="import-puzzles-not-imported" data-total="{{ overview.leftOut }}">{{ 'data_import.puzzles.bulk.overview.not_imported'|trans({'%number%': overview.leftOut|format_number}) }}</p>
+                <p class="text-muted d-flex align-items-center mb-0" style="min-height: 44px;" data-testid="import-puzzles-not-imported" data-total="{{ overview.leftOut }}">{{ 'data_import.puzzles.bulk.overview.not_imported'|trans({'%number%': overview.leftOut|plain_number}) }}</p>
             {% endif %}
             {% if overview.rowsAlreadyYours > 0 %}
                 {# Nothing to do: folded, with the count #}
-                {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.already_yours'|trans({'%number%': overview.rowsAlreadyYours|format_number}), more: true, test_id: 'import-puzzles-already-yours', attr: {'data-rows': overview.rowsAlreadyYours}}} %}{% block body %}
+                {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.already_yours'|trans({'%number%': overview.rowsAlreadyYours|plain_number}), more: true, test_id: 'import-puzzles-already-yours', attr: {'data-rows': overview.rowsAlreadyYours}}} %}{% block body %}
                     <p>{{ 'data_import.puzzles.already_yours_hint'|trans }}</p>
                 {% endblock %}{% endembed %}
             {% endif %}

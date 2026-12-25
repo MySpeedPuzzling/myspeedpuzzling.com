@@ -57,10 +57,6 @@ export default class extends Controller {
                                 addPhotoTools(fileArea[i], input);
                             }
 
-                        } else if (fileData.startsWith('data:video')) {
-                            showDropIcon(icon, 'bi-film');
-                            removeEditButton(fileArea[i]);
-
                         } else {
                             showDropIcon(icon, 'bi-file-earmark-text');
                             removeEditButton(fileArea[i]);

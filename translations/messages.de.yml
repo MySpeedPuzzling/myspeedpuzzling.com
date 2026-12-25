@@ -17961,6 +17961,7 @@ public_standing:
         unfinished: "* nicht beendet: das Zeitlimit der Runde plus die Strafe."
         incomplete: "Ohne Ergebnis in einer der Runden – steht nach allen anderen, ohne Platz."
         not_published: "– = die Ergebnisse dieser Runde sind noch nicht veröffentlicht."
+        no_result: "– = kein Ergebnis in dieser Runde."
         stages: "Nach erreichter Phase sortiert - die weiteste zuerst; (n.) = der Platz in dieser Runde."
         dropped: "Durchgestrichen = zählt nicht: Nur die besten Runden jeder Person oder jedes Teams werden zusammengezählt."
     organiser:
@@ -20764,7 +20765,7 @@ league_public:
         behind: "%value% hinter dem ersten Platz"
 league_link:
     teams:
-        title: "Teams (%count%)"
+        title: "Teams"
         none: "Noch keine Teams."
         help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend der Woche."
         empty: "Füge sie einzeln hinzu oder lade die Ticketliste deines Ticketsystems hoch."
@@ -21504,7 +21505,7 @@ league_wizard:
         home_new_managed_under: "Die Veranstalter von „%name%“ können sie auch verwalten."
         home_kind_series: "Regelmäßige Events"
         home_kind_organization: "Organisation"
-        home_rest: "Alle anderen Seiten (%count%)"
+        home_rest: "Alle anderen Seiten"
         home_find: "Nach Namen suchen"
         home_not_found: "Keine deiner Seiten hat diesen Namen."
         logo: "Logo"

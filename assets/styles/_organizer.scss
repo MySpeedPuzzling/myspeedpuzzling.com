@@ -2028,6 +2028,16 @@ html:has(.has-bar) {
     }
 }
 
+.mng-toolbar > .search-field {
+    flex: 1 1 14rem;
+    max-width: 22rem;
+
+    @include media-breakpoint-down(md) {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}
+
 .mng-chips {
     display: flex;
     flex-wrap: wrap;
@@ -2062,23 +2072,6 @@ html:has(.has-bar) {
         border-color: $mng-ink;
         background: $mng-ink;
         color: $white;
-    }
-}
-
-// A second row of pills under another one: what is chosen inside the first row's choice, so quieter than it
-.mng-chips--second .mng-chip {
-    border-color: transparent;
-    background: $gray-200;
-
-    &:hover {
-        background: $gray-300;
-    }
-
-    &[aria-pressed='true'],
-    &[aria-current='true'] {
-        background: $mng-coral-soft;
-        color: $mng-coral-ink;
-        font-weight: 600;
     }
 }
 
@@ -2279,34 +2272,7 @@ html:has(.has-bar) {
     }
 }
 
-.mng-table {
-    width: 100%;
-    font-size: .9375rem;
-    font-variant-numeric: tabular-nums;
-
-    th,
-    td {
-        padding: .5625rem .625rem;
-        border-top: 1px solid $mng-line;
-        vertical-align: middle;
-
-        &:first-child {
-            padding-left: 1.25rem;
-        }
-
-        &:last-child {
-            padding-right: 1.25rem;
-        }
-    }
-
-    thead th {
-        border-top: 0;
-        color: $mng-muted;
-        font-size: .8125rem;
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
+@mixin mng-table-cells {
     .is-number {
         text-align: right;
         white-space: nowrap;
@@ -2341,7 +2307,9 @@ html:has(.has-bar) {
     .is-waiting {
         color: $mng-muted;
     }
+}
 
+@mixin mng-table-on-a-phone {
     @include media-breakpoint-down(lg) {
         display: block;
 
@@ -2417,6 +2385,64 @@ html:has(.has-bar) {
         .is-week.is-none {
             display: none;
         }
+    }
+}
+
+.mng-table {
+    width: 100%;
+    font-size: .9375rem;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+        padding: .5625rem .625rem;
+        border-top: 1px solid $mng-line;
+        vertical-align: middle;
+
+        &:first-child {
+            padding-left: 1.25rem;
+        }
+
+        &:last-child {
+            padding-right: 1.25rem;
+        }
+    }
+
+    thead th {
+        border-top: 0;
+        color: $mng-muted;
+        font-size: .8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    @include mng-table-cells;
+    @include mng-table-on-a-phone;
+}
+
+// A league's season and a standing: the site's small table (_small-table.scss), a team or a person a row
+.mng-table--season,
+.mng-table--standing {
+    --small-table-side: 1.25rem;
+    --small-table-line: .5625rem;
+    --small-table-gap: 1.25rem;
+    font-size: .9375rem;
+
+    @include mng-table-cells;
+    @include mng-table-on-a-phone;
+
+    thead .is-name {
+        font-weight: $font-weight-normal;
+    }
+
+    tbody .is-name {
+        color: $headings-color;
+    }
+
+    td.is-total,
+    td.is-total .lb-time-value {
+        color: $headings-color;
+        font-weight: $font-weight-bold;
     }
 }
 
@@ -2515,16 +2541,19 @@ html:has(.has-bar) {
     }
 }
 
-.mng-side-row {
-    display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-    gap: .5rem;
-    padding: .375rem 0;
-    font-size: .9375rem;
-    font-variant-numeric: tabular-nums;
+// The sides of a league under their division's table
+.mng-table--sides {
+    margin-top: .25rem;
 
-    > :first-child {
+    > * > tr > :first-child {
+        width: 2rem;
         color: $mng-muted;
+        font-weight: $font-weight-normal;
+    }
+
+    > * > tr > :last-child {
+        text-align: right;
+        white-space: nowrap;
     }
 }
 

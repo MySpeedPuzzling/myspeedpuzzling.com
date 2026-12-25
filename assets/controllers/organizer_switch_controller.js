@@ -16,7 +16,7 @@ export default class extends Controller {
     }
 
     all({ currentTarget }) {
-        const table = currentTarget.closest('.mng-card').querySelector('.mng-table');
+        const table = currentTarget.closest('.mng-card').querySelector('table');
 
         table.classList.add('is-all');
         currentTarget.parentElement.remove();

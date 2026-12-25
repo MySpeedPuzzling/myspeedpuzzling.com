@@ -18210,6 +18210,7 @@ public_standing:
         unfinished: "* not finished: the round's time limit plus the penalty."
         incomplete: "Without a result in one of the rounds - listed after everybody else, without a place."
         not_published: "– = results of that round are not published yet."
+        no_result: "– = no result in that round."
         stages: "Listed by the stage reached - the furthest first; (n.) = the place in that round."
         dropped: "Struck through = not counted: only the best rounds of each player or team add up."
     organiser:
@@ -21017,7 +21018,7 @@ league_public:
         behind: "%value% behind first place"
 league_link:
     teams:
-        title: "Teams (%count%)"
+        title: "Teams"
         none: "No teams yet."
         help: "Who plays in the league. Their results count from any night of the week."
         empty: "Add them one by one, or upload the ticket list of your ticketing tool."
@@ -21757,7 +21758,7 @@ league_wizard:
         home_new_managed_under: "The organisers of %name% can manage it too."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
-        home_rest: "All other pages (%count%)"
+        home_rest: "All other pages"
         home_find: "Find it by name"
         home_not_found: "No page of yours has this name."
         logo: "Logo"

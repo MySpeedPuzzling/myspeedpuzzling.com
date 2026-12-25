@@ -4,7 +4,8 @@
     provisional / final line, the rules, the table and its legend. Included by the page and by the `public_standing_table`
     fragment the open page reloads on a standings signal (standing/table_fragment.html.twig).
 
-    Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params.
+    Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params, calm (true on our
+    own page: the small table, DESIGN.md "Tables"; without it the look the embed keeps on other sites).
 #}
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
@@ -21,8 +22,8 @@
     {% if table.rows is empty %}
         <p class="text-muted" data-standing-empty>{{ (table.roundsCounted == 0 ? 'public_standing.nothing_published' : 'public_standing.no_results')|trans }}</p>
     {% else %}
-        <div class="custom-table-wrapper lb-wrapper mb-2">
-            <table class="table custom-table lb-table standing-table mb-0" data-standing-table>
+        <div class="{{ calm|default(false) ? 'small-table-card' : 'custom-table-wrapper lb-wrapper' }} mb-2">
+            <table class="{{ calm|default(false) ? 'small-table lb-table standing-table' : 'table custom-table lb-table standing-table mb-0' }}" data-standing-table>
                 <caption class="visually-hidden">{{ standing.name }}</caption>
                 <thead>
                 <tr>
@@ -43,7 +44,7 @@
                 <tbody>
                 {% for public_row in table.rows %}
                     {% set row = public_row.row %}
-                    <tr class="{{ public_row.isViewers ? 'table-active-player' }}" data-standing-row data-standing-rank="{{ row.rank }}">
+                    <tr class="{{ public_row.isViewers ? (calm|default(false) ? 'small-table-lit' : 'table-active-player') }}" data-standing-row data-standing-rank="{{ row.rank }}">
                         <td class="rank">
                             {% if row.rank is not null %}
                                 <span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank }}</span>
@@ -54,7 +55,7 @@
 
                         <td class="lb-solver">
                             {% for entrant in public_row.entrants %}
-                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: public_row.isTeam, show_tier: false}) }}
+                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: public_row.isTeam, show_tier: false, says_you: calm|default(false)}) }}
                             {% endfor %}
 
                             {% if (public_row.isTeam and public_row.teamName is not null) or not row.complete %}
@@ -72,7 +73,8 @@
                             <ol class="standing-round-line list-inline small text-muted mb-0 mt-1 d-lg-none" data-standing-round-line>
                                 {% for round in table.table.rounds %}
                                     {% set score = row.perRound[round.id] %}
-                                    <li class="list-inline-item text-nowrap me-2"><span class="fw-semibold">{{ 'public_standing.round_short'|trans({'%number%': loop.index}) }}</span> {{ include('standing/_score.html.twig') }}</li>
+                                    {% if not calm|default(false) or score.status.value != 'not_counted' %}<li class="list-inline-item text-nowrap me-2"><span class="fw-semibold">{{ 'public_standing.round_short'|trans({'%number%': loop.index}) }}</span> {{ include('standing/_score.html.twig') }}</li>{% endif %}
+
                                 {% endfor %}
                             </ol>
                             {# Pieces missing (competition toolkit T6): the total's parts under the name on phones #}
@@ -84,7 +86,7 @@
                             <td class="text-end text-nowrap d-none d-lg-table-cell" data-standing-score="{{ score.status.value }}"><span class="lb-time-value small">{{ include('standing/_score.html.twig') }}</span></td>
                         {% endfor %}
 
-                        <td class="lb-time">
+                        <td class="lb-time{{ calm|default(false) ? ' small-table-ranked-by' }}">
                             {{ include('standing/_total.html.twig', {breakdown_class: 'd-none d-lg-block'}) }}
                         </td>
                     </tr>
@@ -93,13 +95,13 @@
             </table>
         </div>
 
-        <ul class="small text-muted list-unstyled mb-4" data-standing-legend>
+        {% set without_result = table.rows|filter(item => item.row.perRound|filter(score => score.status.value in ['no_result', 'did_not_start', 'not_in_round']) is not empty) is not empty %}<ul class="small text-muted list-unstyled mb-4{{ calm|default(false) ? ' standing-legend' }}" data-standing-legend>
             <li class="d-lg-none">{{ 'public_standing.legend.rounds'|trans }}
-                {%- for round in table.table.rounds %}{{ loop.first ? ' ' : ', ' }}{{ 'public_standing.round_short'|trans({'%number%': loop.index}) }} = {% if round.slug is not null and round.counted %}<a href="{{ path(round_route, route_params|merge({roundSlug: round.slug})) }}">{{ round.name }}</a>{% else %}{{ round.name }}{% endif %}{% endfor %}</li>
+                {%- set between = ' ' %}{% for round in table.table.rounds %}{% if not calm|default(false) or round.counted %}{{ between }}{% set between = ', ' %}{{ 'public_standing.round_short'|trans({'%number%': loop.index}) }} = {% if round.slug is not null and round.counted %}<a href="{{ path(round_route, route_params|merge({roundSlug: round.slug})) }}">{{ round.name }}</a>{% else %}{{ round.name }}{% endif %}{% endif %}{% endfor %}</li>
             <li>{{ 'public_standing.legend.places'|trans }}</li>
             {% if table.hasUnfinishedScores %}<li>{{ 'finished_missing.standing.legend_unfinished'|trans }}</li>{% endif %}
             {% if table.hasIncomplete %}<li>{{ 'public_standing.legend.incomplete'|trans }}</li>{% endif %}
             {%- if table.hasDroppedScores %}<li data-standing-legend-dropped>{{ 'public_standing.legend.dropped'|trans }}</li>{% endif %}
-            {% if table.provisional %}<li>{{ 'public_standing.legend.not_published'|trans }}</li>{% endif %}
+            {% if table.provisional and not calm|default(false) %}<li>{{ 'public_standing.legend.not_published'|trans }}</li>{% endif %}{% if calm|default(false) and without_result %}<li data-standing-legend-no-result>{{ 'public_standing.legend.no_result'|trans }}</li>{% endif %}
         </ul>
     {% endif %}

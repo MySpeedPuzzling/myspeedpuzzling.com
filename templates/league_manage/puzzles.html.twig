@@ -49,12 +49,10 @@
                         |merge(by_hand is empty ? [] : [{tag: 'by-hand', label: 'league_manage.puzzles.by_hand'|trans, count: by_hand|length}]) %}
                     <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
                     <div class="mng-toolbar mng-toolbar--filter">
-                        <label class="mng-search">{{ own_icon('search', 'line', 'bi') }}
-                            <input type="search" class="form-control" placeholder="{{ 'league_manage.puzzles.search'|trans }}" aria-label="{{ 'league_manage.puzzles.search'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
-                        </label>
+                        {{ include('filters/_search.html.twig', {id: 'league-puzzles-search', value: null, placeholder: 'league_manage.puzzles.search'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}
                         {% if chips|length > 1 %}
-                            <div class="mng-chips" role="group">
-                                {% for chip in chips %}<button type="button" class="mng-chip" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose">{{ chip.label }} <span class="mng-chip-count">{{ chip.count }}</span></button>{% endfor %}
+                            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group">
+                                {% for chip in chips %}<button type="button" class="filter-pill" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose">{{ chip.label }} <span class="filter-pill-n">{{ chip.count }}</span></button>{% endfor %}
                             </div>
                         {% endif %}
                     </div>

@@ -71,7 +71,8 @@
                     {%- set chosen = rest|filter(home => views[home.value].vars.checked)|first -%}
                     {% if rest is not empty %}
                         {% embed '_fold.html.twig' with {fold: {
-                            title: 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}),
+                            title: 'league_wizard.basics.home_rest'|trans,
+                            count: rest|length,
                             note: chosen is not empty ? chosen.name ~ ' · ' ~ _self.home(chosen) : ' ',
                             note_attr: {'data-wizard-fold-target': 'now'},
                             wide: true,
@@ -81,10 +82,7 @@
                         }} %}{% block body %}
                             {% import 'league_wizard/basics.html.twig' as macros %}
                             <div class="wz-rest-find">
-                                <div class="mng-search">
-                                    <i class="bi bi-search" aria-hidden="true"></i>
-                                    <input type="search" class="form-control" placeholder="{{ 'league_wizard.basics.home_find'|trans }}" aria-label="{{ 'league_wizard.basics.home_find'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
-                                </div>
+                                {{ include('filters/_search.html.twig', {id: 'league-wizard-homes-search', value: null, placeholder: 'league_wizard.basics.home_find'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}
                             </div>
                             <ul class="wz-rest-list">
                                 {% for home in homes|filter(home => home.value in first_homes) %}

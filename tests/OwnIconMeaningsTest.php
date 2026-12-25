@@ -79,7 +79,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/insights/frames/_partner_names.html.twig' => 1,
         'templates/league/_tables.html.twig' => 1,
         'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
-        'templates/league_wizard/basics.html.twig' => 1,
         'templates/league_wizard/teams.html.twig' => 1,
         'templates/membership/_subscription_discount.html.twig' => 1,
         'templates/membership/_subscription_plans.html.twig' => 1,

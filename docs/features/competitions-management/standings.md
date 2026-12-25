@@ -248,9 +248,12 @@ Design of record: `toolkit/` v2 note `displays-standings.md` §4.2. As built 202
 - **Fragment `public_standing_table`:** `GET /{_locale}/standing-table/{standingId}` (main firewall,
   `PublicStandingTableController`) = `standing/table_fragment.html.twig`: `<turbo-frame id="standing-table" target="_top">`
   around `standing/_public_table.html.twig` - the page's table part (state line, rules, table, legend) extracted from
-  `standing.html.twig`; the page includes the same partial, its output is unchanged apart from the live wrapper
+  `standing.html.twig`; the page includes the same partial with `calm: true` (the site's small table; the embed passes
+  nothing and keeps the look it has on other sites), its output is otherwise unchanged apart from the live wrapper
   (`PublicStandingsTest::testTheTablePartRendersAsBeforeTheExtraction` renders the pre-S4 template copy
-  `tests/fixtures/standing-page-before-v2-s4.html.twig` against the new one). 404 like the page through
+  `tests/fixtures/standing-page-before-v2-s4.html.twig` against the new one).
+  With `calm` a dash means one thing, no result in that round (a line under the table says it); a round not published yet shows
+  nothing, only words for a screen reader, and is left out of the phone's line of rounds. The viewer's own row says "You". 404 like the page through
   `StandingPageBuilder::buildById()` (unknown, unpublished, not public - drafts for their team too); visibility read on
   every request. **Guests** (nobody signed in): the HTML cached per generation and locale
   (`PublicStandingSnapshots::guestHtml()`, `html_v1_{standingId}_{locale}_{gen}`, 60 s) - warm 1 statement; **signed in**:

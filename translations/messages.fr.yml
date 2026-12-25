@@ -17957,6 +17957,7 @@ public_standing:
         unfinished: "* non terminé : la limite de temps de la manche plus la pénalité."
         incomplete: "Sans résultat dans l'une des manches - classé après tous les autres, sans place."
         not_published: "– = les résultats de cette manche ne sont pas encore publiés."
+        no_result: "– = pas de résultat dans cette manche."
         stages: "Classé par phase atteinte - la plus lointaine d’abord ; (n.) = la place dans cette manche."
         dropped: "Barré = ne compte pas : seules les meilleures manches de chaque joueur ou équipe s’additionnent."
     organiser:
@@ -20760,7 +20761,7 @@ league_public:
         behind: "À %value% de la première place"
 league_link:
     teams:
-        title: "Équipes (%count%)"
+        title: "Équipes"
         none: "Pas encore d'équipes."
         help: "Qui joue dans la ligue. Leurs résultats comptent pour n’importe quelle soirée de la semaine."
         empty: "Ajoutez-les une par une ou importez la liste des billets de votre billetterie."
@@ -21500,7 +21501,7 @@ league_wizard:
         home_new_managed_under: "Les organisateurs de %name% peuvent aussi la gérer."
         home_kind_series: "Événements réguliers"
         home_kind_organization: "Organisation"
-        home_rest: "Toutes les autres pages (%count%)"
+        home_rest: "Toutes les autres pages"
         home_find: "Chercher par nom"
         home_not_found: "Aucune de vos pages ne porte ce nom."
         logo: "Logo"

@@ -77,6 +77,11 @@ export default class extends Controller {
             parent.open = true;
         }
 
+        // A row that is a fold itself (a team): who follows a link to it wants to see what is in it
+        if (element.matches('details.fold')) {
+            element.open = true;
+        }
+
         // A finished week's nights are folded by the <details> in its head
         element.parentElement?.closest('.mng-card')?.querySelector('.mng-fold:not([open])')?.setAttribute('open', '');
 

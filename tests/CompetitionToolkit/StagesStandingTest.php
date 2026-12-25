@@ -134,6 +134,10 @@ final class StagesStandingTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         self::assertSame(['1', '3', '4', '4', '6', '7'], array_map(static fn (array $row): string => $row[1], self::rows($crawler)));
         self::assertStringNotContainsString('Gina Quick', (string) $this->browser->getResponse()->getContent());
+        // The viewer's own row says it in words, not only by its ground
+        self::assertCount(1, $crawler->filter('[data-standing-row] .label-pill--you'));
+        self::assertStringContainsString('Hugo Slow', $crawler->filter('.small-table-lit')->text());
+        self::assertSame('You', $crawler->filter('.small-table-lit .label-pill--you')->text());
 
         // The table fragment an open page reloads (v2 S4) shows the same classification
         $this->browser->restart();

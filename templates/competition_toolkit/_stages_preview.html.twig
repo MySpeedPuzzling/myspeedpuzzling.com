@@ -18,7 +18,7 @@
         {{ include('competition_toolkit/_standing_seen.html.twig', {table: table}, with_context: false) }}
         {% set numbered = table.standing.numberedAcrossStages %}
         {% set now = {section: null, round: null} %}
-        <table class="mng-table mng-table--standing mng-table--stages" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
+        <table class="small-table mng-table--standing mng-table--stages" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
             <thead>
                 <tr>
                     <th scope="col" class="is-rank"><span class="visually-hidden">{{ 'public_standing.rank'|trans }}</span><span aria-hidden="true">#</span></th>

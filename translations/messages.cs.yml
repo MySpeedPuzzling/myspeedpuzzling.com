@@ -17960,6 +17960,7 @@ public_standing:
         unfinished: "* nedokončeno: časový limit kola plus penalizace."
         incomplete: "Bez výsledku v některém z kol - uvedeni za všemi ostatními, bez umístění."
         not_published: "– = výsledky daného kola ještě nejsou zveřejněné."
+        no_result: "– = v daném kole bez výsledku."
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
         dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
     organiser:
@@ -20763,7 +20764,7 @@ league_public:
         behind: "%value% za prvním místem"
 league_link:
     teams:
-        title: "Týmy (%count%)"
+        title: "Týmy"
         none: "Zatím žádné týmy."
         help: "Kdo hraje v lize. Jejich výsledky se počítají z kteréhokoli večera v týdnu."
         empty: "Přidej je po jednom, nebo nahraj seznam vstupenek ze svého prodejního nástroje."
@@ -21503,7 +21504,7 @@ league_wizard:
         home_new_managed_under: "Spravovat ji mohou i pořadatelé „%name%“."
         home_kind_series: "Pravidelné akce"
         home_kind_organization: "Organizace"
-        home_rest: "Všechny ostatní stránky (%count%)"
+        home_rest: "Všechny ostatní stránky"
         home_find: "Najdi podle názvu"
         home_not_found: "Žádná tvoje stránka se tak nejmenuje."
         logo: "Logo"

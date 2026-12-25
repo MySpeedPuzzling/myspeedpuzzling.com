@@ -68,7 +68,6 @@
 
         {% if not together.isEmpty %}
             {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.find.title'|trans, more: true, class: 'ins-find', test_id: 'insights-find'}} %}
-                {% block lead %}{{ own_icon('search', 'line', 'bi') }}{% endblock %}
                 {% block body %}
                     {{ include('filters/_search.html.twig', {
                         id: 'insights-pairs-search',

@@ -269,6 +269,17 @@ export default class extends Controller {
         this.timers = [0, 150, 450].map((delay) => setTimeout(() => this.fit(), delay));
     }
 
+    // The iOS app: the words over a picker ("Artist") stay with it when it goes to the top, unless the list would be left
+    // with less than three rows. By the free part alone, never by the list: it must not move again when results come
+    labelAbove(field, room) {
+        if (!this.keepValue) return 0;
+
+        const label = [...(document.activeElement.labels ?? [])].find((words) => words.offsetHeight > 1);
+        const height = label ? Math.ceil(field.top - label.getBoundingClientRect().top) : 0;
+
+        return height > 0 && height <= 80 && room - height - (field.bottom - field.top) >= 160 ? height : 0;
+    }
+
     fit() {
         try {
             const wrapper = this.pickerOf(document.activeElement);
@@ -282,7 +293,7 @@ export default class extends Controller {
             // iOS has panned the page, its client coordinates no longer start at the layout viewport
             const sheet = this.keyboardUp() ? wrapper.closest(OWN_SCROLLER) : null;
             const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
-            const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? this.viewport.offsetTop : 0);
+            const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? visibleClientTop(this.viewport, window.scrollY) : 0);
             const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
             const margin = 8;
 
@@ -300,12 +311,13 @@ export default class extends Controller {
 
             const wrapperRect = wrapper.getBoundingClientRect();
             const wanted = Math.min(content.scrollHeight, 320);
+            const above = margin + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
 
-            if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + margin) {
+            if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
                 // modal's) moves, never the page behind a modal. Older shells still show the sticky web header
                 // (--header-height, 0 with native bar buttons): the field stops below it
-                wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${margin}px)`;
+                wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${above}px)`;
                 wrapper.scrollIntoView({ block: 'start', behavior: 'instant' });
                 wrapper.style.scrollMarginTop = '';
             }

@@ -34,6 +34,8 @@ const html = '<!doctype html><html><body><main>'
     + '<button type="submit" class="rc-post" data-result-comments-target="submit">Post</button></div></form></section>'
     + '<form class="qa-composer" id="qa"><textarea id="qa-field"></textarea><div class="qa-composer-foot"><button type="submit" id="qa-submit">Answer</button></div></form>'
     + '<form class="keyboard-keep"><input type="text" id="code-field"><button type="submit" id="code-submit">Turn on</button></form>'
+    // The add form's picker: its words stand over it
+    + '<label for="page-picker-input" id="page-picker-label">Artist</label><div class="ts-wrapper dropdown-active" id="page-picker"><input type="text" id="page-picker-input"><div class="ts-dropdown" id="page-picker-list"><div class="ts-dropdown-content" id="page-picker-content"></div></div></div>'
     + '<form class="other-form"><textarea id="other-field"></textarea><button type="submit">Save</button></form>'
     + '<div class="modal show" id="sheet"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form>'
     + '<div class="ts-wrapper dropdown-active" id="picker"><input type="text" id="picker-input"><div class="ts-dropdown" id="picker-list"><div class="ts-dropdown-content" id="picker-content"></div></div></div></div>'
@@ -79,6 +81,9 @@ const placed = {
     'code-submit': [634, 678],
     'other-field': [600, 640],
     'modal-field': [600, 640],
+    'page-picker-label': [470, 490],
+    'page-picker': [496, 546],
+    'page-picker-list': [550, 870],
 };
 window.HTMLElement.prototype.getBoundingClientRect = function () {
     const key = this.id || this.className;
@@ -300,6 +305,37 @@ if (input.scenario === 'composer') {
     await keyboard(true);
     window.document.dispatchEvent(new window.Event('turbo:before-cache'));
     facts.cached = up();
+} else if (input.scenario === 'page-picker') {
+    // iOS has panned the page by 246 px: boxes start at the visible part, `offsetTop` still tells the pan
+    const picker = window.document.getElementById('page-picker');
+    const content = window.document.getElementById('page-picker-content');
+    Object.defineProperty(content, 'scrollHeight', { value: 1500 });
+    Object.defineProperty(window.document.getElementById('page-picker-label'), 'offsetHeight', { value: 20 });
+    const margins = [];
+    picker.scrollIntoView = () => {
+        margins.push(picker.style.scrollMarginTop);
+        scrollY = placed['page-picker'][0] - parseInt(picker.style.scrollMarginTop.split('+')[1], 10);
+        viewport.pageTop = scrollY;
+    };
+    scrollY = 300;
+    viewport.pageTop = 300;
+    viewport.offsetTop = input.keep ? 246 : 0;
+    await keyboard(true);
+    await focus('page-picker-input');
+    await wait(500);
+    window.document.getElementById('page-picker-input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.margins = [...margins];
+    facts.listHeight = content.style.maxHeight;
+    // A field high with chosen people: the list keeps the room, not the words
+    placed['page-picker'] = [496, 686];
+    placed['page-picker-list'] = [690, 1010];
+    margins.length = 0;
+    scrollY = 300;
+    viewport.pageTop = 300;
+    window.document.getElementById('page-picker-input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.marginsOfAHighField = margins;
 } else if (input.scenario === 'sheet-posted') {
     // The result detail as a web modal in the iOS app: the keyboard up, the field kept focused on Post, the streamed
     // comment pushes the composer under the sheet's end - nothing but the stream tells about it

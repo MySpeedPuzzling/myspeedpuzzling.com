@@ -158,6 +158,23 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertNull($facts['roomWithKeyboard']);
     }
 
+    public function testAPickersWordsStayOverItAndItsListEndsAboveTheKeyboard(): void
+    {
+        $facts = $this->scenario('page-picker');
+
+        self::assertSame(['calc(var(--header-height, 0px) + 34px)'], $facts['margins'], 'to the top once, 26 px of it for the words over the field');
+        self::assertSame('266px', $facts['listHeight'], '362 px are left, the list starts at 88 and ends 8 px above the keyboard - not the 246 px lower that iOS panned');
+        self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
+    }
+
+    public function testOnAndroidAPickerGoesToTheTopAsBefore(): void
+    {
+        $facts = $this->scenario('page-picker', keep: false);
+
+        self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['margins']);
+        self::assertSame('292px', $facts['listHeight']);
+    }
+
     public function testACopyKeptForBackHasNoSpacer(): void
     {
         $facts = $this->scenario('cache');

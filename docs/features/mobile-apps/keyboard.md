@@ -258,8 +258,7 @@ sit right above the accessory bar. Walked with real key taps on iOS 27.2 (iPhone
 three comments in a row on a 20-comment thread, a reply (the composer back above the bar, "Replying to" gone). No iOS 18
 runtime on the walking Mac. Web only - every installed app version gets it with the deploy. The Q&A answer composer has
 no keep-focus on any platform (its keyboard closes on Post as before); only the visible-top math reaches it, which is the
-same as before until iOS has panned. `fit()` (the add form's pickers) still uses `offsetTop` - likely the same cause as
-the open TODO "the puzzle picker's list ends under the keyboard once iOS has panned"; not changed here.
+same as before until iOS has panned. `fit()` (the add form's pickers) had the same cause, repaired 2026-12-25 (below).
 
 **The same composer in the web modal** (a result opened from a card; review of #1076): `keep()` leaves fields inside
 `.modal` alone, and the sheet's `reveal()` ran only on a keyboard change or a focus - with the field kept focused on Post
@@ -337,9 +336,11 @@ result detail's composer (✕ stays in reach), New gallery. Outside sheets, wher
 brand and puzzle pickers and the composer on a result's comments page. Android: not walked - nothing changes there (no class, no new
 variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScriptTest` (`sheet`).
 
-**Seen on the add form, the same without this change (open, TODO):** once iOS has panned the page for the puzzle picker,
-its list is measured too tall and ends under the keyboard (list 59-541, 345-362 px visible) - `fit()` adds
-`viewport.offsetTop` to client coordinates that already start at the visible part. And right after picking a brand, a tap
+**Seen on the add form, repaired 2026-12-25:** once iOS had panned the page for the puzzle picker, its list was measured
+too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as a new puzzle" with it - `fit()` added
+`viewport.offsetTop` to client coordinates that already start at the visible part; it asks `visibleClientTop()` now, like
+`keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
+unless the list would be left with less than 160 px. **Still open:** right after picking a brand, a tap
 on the puzzle field often brought no keyboard in the simulator (3 of 4 walks on main, 1 of 4 with this change) - not
 known whether a finger sees it too.
 

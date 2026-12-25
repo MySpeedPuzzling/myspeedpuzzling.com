@@ -28,34 +28,22 @@
     {# The hub link lives in the trail above #}
     <p class="page-intro">{{ 'puzzle_intelligence.methodology.subtitle'|trans }}</p>
 
-    {# Quick overview cards #}
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card h-100 border-0">
-                <div class="card-body text-center">
-                    {{ own_icon('difficulty', 'line', 'bi fs-1 text-primary mb-2 d-block') }}
-                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
-                    <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_difficulty_desc'|trans }}</p>
-                </div>
-            </div>
+    {# What it is about: on a phone one card with three lines, from 768 px three cards (_progression-pages.scss) #}
+    <div class="method-overview">
+        <div class="method-overview-part">
+            {{ own_icon('difficulty', 'line', 'bi method-overview-icon') }}
+            <h2 class="part-title">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
+            <p>{{ 'puzzle_intelligence.methodology.overview_difficulty_desc'|trans }}</p>
         </div>
-        <div class="col-md-4">
-            <div class="card h-100 border-0">
-                <div class="card-body text-center">
-                    <i class="bi bi-trophy fs-1 text-warning mb-2 d-block"></i>
-                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.skill.title'|trans }}</h2>
-                    <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_skill_desc'|trans }}</p>
-                </div>
-            </div>
+        <div class="method-overview-part">
+            <i class="bi bi-trophy method-overview-icon" aria-hidden="true"></i>
+            <h2 class="part-title">{{ 'puzzle_intelligence.skill.title'|trans }}</h2>
+            <p>{{ 'puzzle_intelligence.methodology.overview_skill_desc'|trans }}</p>
         </div>
-        <div class="col-md-4">
-            <div class="card h-100 border-0">
-                <div class="card-body text-center">
-                    <i class="bi bi-lightning fs-1 text-danger mb-2 d-block"></i>
-                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.elo.title'|trans }}</h2>
-                    <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_elo_desc'|trans }}</p>
-                </div>
-            </div>
+        <div class="method-overview-part">
+            <i class="bi bi-lightning method-overview-icon" aria-hidden="true"></i>
+            <h2 class="part-title">{{ 'puzzle_intelligence.elo.title'|trans }}</h2>
+            <p>{{ 'puzzle_intelligence.methodology.overview_elo_desc'|trans }}</p>
         </div>
     </div>
 

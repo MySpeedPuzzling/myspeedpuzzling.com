@@ -82,7 +82,7 @@
                 <form method="post" action="{{ path('admin_reject_oauth2_client_request', {requestId: request.id}) }}">
                     <div class="input-group">
                         <input type="text" class="form-control" name="reason" placeholder="Rejection reason..." required>
-                        <button type="submit" class="btn btn-danger" onclick="return confirm('Reject this application?')">Reject</button>
+                        <button type="submit" class="btn btn-delete" onclick="return confirm('Reject this application?')">Reject</button>
                     </div>
                 </form>
             </div>

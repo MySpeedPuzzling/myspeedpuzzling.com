@@ -88,6 +88,68 @@ $progression-muted: $text-soft;
     color: $gray-700;
 }
 
+// --- Methodology: difficulty, skill tier and rating in one sentence each ----------------------------------------------
+
+// Phones: one card with three lines, the small icon in front of the name. From 768 px three cards side by side
+.method-overview {
+    margin-bottom: 1.5rem;
+
+    @include media-breakpoint-down(md) {
+        @include white-card;
+    }
+
+    @include media-breakpoint-up(md) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+.method-overview-part {
+    > .part-title {
+        margin-bottom: .25rem;
+    }
+
+    > p {
+        margin-bottom: 0;
+        color: $text-soft;
+        font-size: $font-size-sm;
+    }
+
+    @include media-breakpoint-down(md) {
+        display: grid;
+        grid-template-columns: 1.25rem minmax(0, 1fr);
+        column-gap: .75rem;
+        padding: .875rem 1rem;
+
+        & + & {
+            border-top: 1px solid $gray-300;
+        }
+
+        > p {
+            grid-column: 2;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        @include white-card;
+
+        padding: 1.25rem;
+        text-align: center;
+    }
+}
+
+.method-overview-icon {
+    color: $primary;
+    font-size: 1.25rem;
+
+    @include media-breakpoint-up(md) {
+        display: block;
+        margin-bottom: .5rem;
+        @include font-size($h1-font-size);
+    }
+}
+
 // --- Achievement Points chip: amber, never the indigo level chip -----------------------------------------------------
 
 .ap-chip {

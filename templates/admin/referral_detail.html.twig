@@ -31,7 +31,7 @@
                 {% else %}
                     <form method="post" action="{{ path('admin_suspend_affiliate', {playerId: affiliate.player_id}) }}" class="d-inline"
                           onsubmit="return confirm('Suspend this player from the referral program?')">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Suspend</button>
+                        <button type="submit" class="btn btn-sm btn-delete">Suspend</button>
                     </form>
                 {% endif %}
             </div>

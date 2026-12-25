@@ -168,7 +168,7 @@
                                                     <input type="hidden" name="path" value="{{ photo }}">
                                                     <input type="hidden" name="tab" value="{{ active_tab }}">
                                                     <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger mt-1" data-testid="remove-result-photo">Remove photo</button>
+                                                    <button type="submit" class="btn btn-sm btn-delete mt-1" data-testid="remove-result-photo">Remove photo</button>
                                                 </form>
                                             {% endif %}
                                         </div>
@@ -201,7 +201,7 @@
                                     <input type="hidden" name="from" value="moderation">
                                     <input type="hidden" name="tab" value="{{ active_tab }}">
                                     <input type="hidden" name="report" value="{{ report.reportId }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-result-comment">Remove comment</button>
+                                    <button type="submit" class="btn btn-sm btn-delete" data-testid="remove-result-comment">Remove comment</button>
                                 </form>
                             {% elseif report.subjectType.value == 'puzzle_qa_entry' %}
                                 {# docs/features/home-feed/phase-5-puzzle-qa.md: the text is in the copy above; Remove = soft, kept 30 days #}
@@ -209,7 +209,7 @@
                                     <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
                                     <input type="hidden" name="report" value="{{ report.reportId }}">
                                     <input type="hidden" name="return" value="{{ path('admin_moderation_dashboard', {tab: active_tab}) }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-puzzle-qa-entry">Remove entry</button>
+                                    <button type="submit" class="btn btn-sm btn-delete" data-testid="remove-puzzle-qa-entry">Remove entry</button>
                                 </form>
                             {% elseif report.subjectType.value == 'event_photo' %}
                                 {# docs/features/galleries.md §7: the photo as it is now - Remove photo deletes it #}
@@ -231,7 +231,7 @@
                                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\AdminRemoveEventPhotoController::CSRF_TOKEN_ID')) }}">
                                     <input type="hidden" name="tab" value="{{ active_tab }}">
                                     <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-event-photo">Remove photo</button>
+                                    <button type="submit" class="btn btn-sm btn-delete" data-testid="remove-event-photo">Remove photo</button>
                                 </form>
                             </div>
                         {% endif %}
@@ -242,7 +242,7 @@
                                 <input type="hidden" name="tab" value="{{ active_tab }}">
                                 <input type="hidden" name="hide" value="{{ report.gallery.hidden ? '0' : '1' }}">
                                 <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
-                                <button type="submit" class="btn btn-sm {{ report.gallery.hidden ? 'btn-outline-secondary' : 'btn-outline-danger' }}" data-testid="{{ report.gallery.hidden ? 'show-gallery-again' : 'hide-gallery' }}">{{ report.gallery.hidden ? 'Show again' : 'Hide gallery' }}</button>
+                                <button type="submit" class="btn btn-sm {{ report.gallery.hidden ? 'btn-outline-secondary' : 'btn-delete' }}" data-testid="{{ report.gallery.hidden ? 'show-gallery-again' : 'hide-gallery' }}">{{ report.gallery.hidden ? 'Show again' : 'Hide gallery' }}</button>
                             </form>
                         {% endif %}
 
@@ -251,7 +251,7 @@
                                 {% if report.subjectType.value == 'listing' %}
                                     <form action="{{ path('admin_remove_listing', {itemId: report.subjectId}) }}" method="post" onsubmit="return confirm('Remove this listing?')">
                                         <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove listing</button>
+                                        <button type="submit" class="btn btn-sm btn-delete">Remove listing</button>
                                     </form>
                                 {% endif %}
                                 <form action="{{ path('admin_resolve_content_report', {reportId: report.reportId}) }}" method="post" class="d-flex flex-wrap gap-2 align-items-end">

@@ -9,8 +9,7 @@
         <div class="card-body">
             {{ form_start(form) }}
                 {{ form_widget(form) }}
-                <button type="submit" class="btn btn-primary">Create vouchers</button>
-                <a class="btn btn-link" href="{{ path('admin_vouchers') }}">Cancel</a>
+                {{ include('form/_end.html.twig', {form: form, main: 'Create vouchers', cancel: {href: path('admin_vouchers')}}, with_context: false) }}
             {{ form_end(form) }}
         </div>
     </div>

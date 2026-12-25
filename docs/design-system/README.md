@@ -173,9 +173,9 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 - **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
   buttons beside them). `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden;
   `.btn-icon-md-until-xxl`: only between the two
-- **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" outside a form) beside or
-  under another button, and "Select all". In a form it is the `cancel` of `form/_end.html.twig`. What leads to another page
-  ("How the import works") is a link, never this
+- **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" under the main button), and
+  "Select all". "Cancel" beside another button is `.btn-outline-secondary`. In a form both are the `cancel` of
+  `form/_end.html.twig`. What leads to another page ("How the import works") is a link, never this
 - **A word that does something** (`.link-button`, on an `<a>` or a `<button>`): inside a sentence or a line, it looks like every
   link. `.link-button--quiet`: dark and underlined, what can be done in a row but need not be ("Withdraw", "Not this person")
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 px in the Android app) around what is

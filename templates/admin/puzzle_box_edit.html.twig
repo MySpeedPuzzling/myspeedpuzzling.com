@@ -44,7 +44,7 @@
                 <form method="post" action="{{ app.request.requestUri }}" class="mt-2">
                     <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-edit') }}">
                     <p class="small text-muted mb-2">The puzzles are no longer linked. They stay in the catalogue with everything recorded on them.</p>
-                    <button type="submit" class="btn btn-outline-danger" name="answer" value="undo">Undo the box</button>
+                    <button type="submit" class="btn btn-delete" name="answer" value="undo">Undo the box</button>
                 </form>
             </details>
         </div>

@@ -72,7 +72,7 @@
                         <form method="post" action="{{ path('admin_artist_claim_decide', {claimId: claim.claimId, decision: 'reject'}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('artist-claim-' ~ claim.claimId) }}">
                             <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" placeholder="Why - shown to the player in the e-mail" aria-label="Reason for the rejection e-mail"></textarea>
-                            <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="artist-claim-reject">Reject</button>
+                            <button type="submit" class="btn btn-sm btn-delete" data-testid="artist-claim-reject">Reject</button>
                         </form>
                     </div>
                 </div>
@@ -103,7 +103,7 @@
                             <td class="text-end">
                                 <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
                                     <input type="hidden" name="_token" value="{{ csrf_token('artist-maintainer-' ~ row.artistId ~ '-' ~ row.playerId) }}">
-                                    <button type="submit" class="btn btn-xs btn-outline-danger">Remove</button>
+                                    <button type="submit" class="btn btn-xs btn-delete">Remove</button>
                                 </form>
                             </td>
                         </tr>

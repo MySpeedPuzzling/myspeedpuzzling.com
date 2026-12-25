@@ -109,7 +109,7 @@
                                 <form method="post" action="{{ path('admin_revoke_moderator', {playerId: moderator.playerId}) }}" class="d-inline"
                                       onsubmit="return confirm('{{ 'admin.moderators.revoke_confirm'|trans|e('js') }}')">
                                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\RevokeModeratorController::CSRF_TOKEN_ID')) }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'admin.moderators.revoke'|trans }}</button>
+                                    <button type="submit" class="btn btn-sm btn-delete">{{ 'admin.moderators.revoke'|trans }}</button>
                                 </form>
                             </td>
                         </tr>

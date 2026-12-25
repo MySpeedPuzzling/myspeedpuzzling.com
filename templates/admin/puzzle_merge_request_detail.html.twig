@@ -105,7 +105,7 @@
                 {# Admins only: undo the merge from its audit (RevertPuzzleMergeRequestHandler) #}
                 <div class="mb-3" data-role="revert">
                     {% if request.isRevertible() %}
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#revertMergeModal">
+                        <button type="button" class="btn btn-sm btn-delete" data-bs-toggle="modal" data-bs-target="#revertMergeModal">
                             <i class="bi bi-arrow-counterclockwise me-1"></i>Revert this merge
                         </button>
                     {% elseif request.auditedMergedCount is null %}
@@ -145,7 +145,7 @@
                     It closes as already done with the next daily check, or reject it now.
                 </div>
                 <button type="button"
-                        class="btn btn-outline-danger mb-4"
+                        class="btn btn-delete mb-4"
                         data-bs-toggle="modal"
                         data-bs-target="#rejectModal">
                     <i class="bi bi-x-lg me-1"></i> Reject
@@ -461,7 +461,7 @@
                             </button>
 
                             <button type="button"
-                                    class="btn btn-outline-danger"
+                                    class="btn btn-delete"
                                     data-bs-toggle="modal"
                                     data-bs-target="#rejectModal">
                                 <i class="bi bi-x-lg me-1"></i> Reject

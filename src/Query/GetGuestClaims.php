@@ -252,6 +252,7 @@ SQL,
          *     time_id: string, seconds_to_solve: null|int, solved_at: string, finished_at_precision: null|string, first_attempt: bool, unboxed: bool, suspicious: bool,
          *     pieces_placed: null|int, finished_later_seconds: null|int,
          *     puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: string,
+         *     relay_total_seconds: null|int, relay_puzzle_count: int,
          * }> $times
          */
         $times = $this->database->fetchAllAssociative(
@@ -270,12 +271,16 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.pieces_count,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image END AS puzzle_image,
-    manufacturer.name AS manufacturer_name
+    manufacturer.name AS manufacturer_name,
+    -- A relay result has no time of its own: the team's total and how many puzzles (GetPuzzlingTeamDetail::times())
+    relay_result.seconds AS relay_total_seconds,
+    CASE WHEN time.relay_result_id IS NOT NULL THEN (SELECT COUNT(*) FROM puzzle_solving_time leg WHERE leg.relay_result_id = time.relay_result_id) ELSE 0 END AS relay_puzzle_count
 FROM puzzling_team_member guest
 INNER JOIN puzzling_team_member member ON member.team_id = guest.team_id AND member.player_id = :memberId
 INNER JOIN puzzle_solving_time time ON time.puzzling_team_id = guest.team_id
 INNER JOIN puzzle ON puzzle.id = time.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+LEFT JOIN relay_result ON relay_result.id = time.relay_result_id
 WHERE guest.member_key = :guestKey AND guest.player_id IS NULL
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS TIMESTAMP))
     {$unverified}
@@ -306,6 +311,8 @@ SQL,
             datePrecision: DatePrecision::ofStored($time['finished_at_precision']),
             piecesPlaced: $time['pieces_placed'],
             finishedLaterSeconds: $time['finished_later_seconds'],
+            relayTotalSeconds: $time['relay_total_seconds'],
+            relayPuzzleCount: $time['relay_puzzle_count'],
         ), $times);
     }
 

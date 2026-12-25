@@ -58,7 +58,7 @@
                             <span class="ec-row-image">{{ lazy_puzzle_image(search ? puzzle.puzzleImage : puzzle.image, 'puzzle_small', '', loop.index, 56, 'rounded', 56, search ? puzzle.puzzleImageRatio : puzzle.imageRatio) }}</span>
                             <span class="ec-row-text">
                                 <span class="ec-card-name" id="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}">{{ puzzle.puzzleName }}</span>
-                                <span class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</span>
+                                <span class="ec-card-facts facts-line facts-line--auto"><span><span class="lb-pcs-long">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="lb-pcs-short">{{ 'pieces_count_short'|trans({'%count%': puzzle.piecesCount})|raw }}</span></span>{% if puzzle.manufacturerName %} <span>{{ puzzle.manufacturerName }}</span>{% endif %}</span>
                             </span>
                             {{ include('shared_collection/_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id, on_list: state is not null, mine: state is not null and state.addedByViewer, search: search}, with_context: false) }}
                         </li>

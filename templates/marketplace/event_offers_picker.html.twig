@@ -107,9 +107,10 @@
 
                                     <span class="event-offers-picker-info">
                                         <span class="event-offers-picker-name">{{ choice.puzzleName }}</span>
-                                        <span class="event-offers-picker-sub">
-                                            {%- if choice.manufacturerName %}{{ choice.manufacturerName }} · {% endif -%}
-                                            {{ choice.piecesCount }} {{ 'marketplace.pcs'|trans }} · {{ ('sell_swap_list.condition.' ~ choice.condition.value)|trans }}
+                                        <span class="event-offers-picker-sub facts-line facts-line--auto">
+                                            {% if choice.manufacturerName %}<span>{{ choice.manufacturerName }}</span>{% endif %}
+                                            <span>{{ choice.piecesCount }} {{ 'marketplace.pcs'|trans }}</span>
+                                            <span>{{ ('sell_swap_list.condition.' ~ choice.condition.value)|trans }}</span>
                                         </span>
                                     </span>
 

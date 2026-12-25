@@ -9745,7 +9745,7 @@ marketplace_events:
         intro: "Tick the ones you'll pack. People going will see them, and they can ask you about anything else on your list. You can change this any time."
         search: "Search your %count% offer…|Search your %count% offers…"
         select_all: "Select all"
-        clear: "Clear"
+        clear: "Clear selection"
         selected: "%count% selected"
         skip: "Skip for now"
         save: "Save"

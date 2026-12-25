@@ -9310,7 +9310,7 @@ marketplace_events:
         intro: "Cochez ceux que vous emporterez. Les participants les verront et pourront aussi vous demander n'importe quel autre puzzle de votre liste. Vous pouvez modifier ce choix à tout moment."
         search: "Rechercher dans votre %count% offre…|Rechercher dans vos %count% offres…"
         select_all: "Tout sélectionner"
-        clear: "Effacer"
+        clear: "Effacer la sélection"
         selected: "%count% sélectionné|%count% sélectionnés"
         skip: "Passer pour l'instant"
         save: "Enregistrer"

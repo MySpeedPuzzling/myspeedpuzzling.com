@@ -86,10 +86,13 @@ a.ec-card-name:hover {
     color: $primary;
 }
 
+.ec-card-facts:not(.facts-line) {
+    display: block;
+}
+
 .ec-card-facts,
 .ec-bringers {
-    display: block;
-    margin: .125rem 0 0;
+    margin-block: .125rem 0;
     color: $ev-muted;
     font-size: .8125rem;
     line-height: 1.4;
@@ -258,6 +261,12 @@ a.ec-card-name:hover {
     gap: .75rem;
     padding: .625rem .75rem;
 
+    // Room for the brand beside a long button (German)
+    @media (max-width: 359.98px) {
+        gap: .5rem;
+        padding-inline: .5rem;
+    }
+
     + .ec-row {
         border-top: 1px solid $ev-line;
     }
@@ -272,6 +281,7 @@ a.ec-card-name:hover {
 .ec-row-text {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .ec-row-action {
@@ -286,6 +296,10 @@ a.ec-card-name:hover {
     .ec-add {
         min-width: 5rem;
         min-height: 44px;
+
+        @media (max-width: 359.98px) {
+            padding-inline: .75rem;
+        }
     }
 }
 

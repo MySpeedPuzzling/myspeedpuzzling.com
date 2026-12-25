@@ -5431,6 +5431,7 @@ feature_requests:
     comment_placeholder: "Share your thoughts on this feature idea..."
     comment_members_only: "Join as a member to participate in the discussion"
     add_comment_button: "Add Comment"
+    count: "{1}1 request|[0,Inf[%formatted_count% requests"
     no_requests_yet: "No feature suggestions yet. Be the first to share your idea!"
     no_comments_yet: "No comments yet."
     no_comments_yet_write: "No comments yet. Write the first one."

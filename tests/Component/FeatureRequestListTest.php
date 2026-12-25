@@ -31,6 +31,7 @@ final class FeatureRequestListTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.nothing-here'));
         self::assertGreaterThan(0, $crawler->filter('.card')->count());
         self::assertSame('Newest', $crawler->filter('#feature-requests-sort .filter-sort-words')->text(), 'The order is no filter');
+        self::assertSame($crawler->filter('.card')->count() . ' requests', $crawler->filter('#feature-requests-count')->text());
     }
 
     public function testMyRequestsAndTheOrderAreOneTapEach(): void

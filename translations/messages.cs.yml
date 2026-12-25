@@ -5188,6 +5188,7 @@ feature_requests:
     comment_placeholder: "Napiš, co si o tomto návrhu myslíš..."
     comment_members_only: "Staň se členem a zapoj se do diskuze"
     add_comment_button: "Přidat komentář"
+    count: "{1}1 návrh|[2,4]%formatted_count% návrhy|[0,Inf[%formatted_count% návrhů"
     no_requests_yet: "Zatím žádné návrhy. Buď první, kdo se podělí o svůj nápad!"
     no_comments_yet: "Zatím žádné komentáře."
     no_comments_yet_write: "Zatím žádné komentáře. Napiš první."

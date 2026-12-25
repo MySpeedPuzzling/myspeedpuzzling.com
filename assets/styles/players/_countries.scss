@@ -89,6 +89,7 @@ $players-countries-muted: $text-soft;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: break-word;
+    hyphens: auto; // one long word on half a 320 px phone
     line-height: 1.25;
 }
 

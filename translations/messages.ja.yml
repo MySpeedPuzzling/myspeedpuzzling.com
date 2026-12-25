@@ -4783,6 +4783,7 @@ feature_requests:
     comment_placeholder: "この機能アイデアについてのご意見を共有..."
     comment_members_only: "メンバーになってディスカッションに参加"
     add_comment_button: "コメントを追加"
+    count: "提案%formatted_count%件"
     no_requests_yet: "まだ提案はありません。最初のアイデアを共有しましょう！"
     no_comments_yet: "まだコメントはありません。"
     no_comments_yet_write: "まだコメントはありません。最初のコメントを書いてみましょう。"

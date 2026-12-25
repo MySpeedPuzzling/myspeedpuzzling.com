@@ -4793,6 +4793,7 @@ feature_requests:
     comment_placeholder: "Teile deine Gedanken zu diesem Feature-Vorschlag..."
     comment_members_only: "Werde Mitglied, um an der Diskussion teilzunehmen"
     add_comment_button: "Kommentar hinzufügen"
+    count: "{1}1 Vorschlag|[0,Inf[%formatted_count% Vorschläge"
     no_requests_yet: "Noch keine Vorschläge. Sei der Erste, der eine Idee teilt!"
     no_comments_yet: "Noch keine Kommentare."
     no_comments_yet_write: "Noch keine Kommentare. Schreib den ersten."

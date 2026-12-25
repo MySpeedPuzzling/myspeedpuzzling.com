@@ -4864,6 +4864,7 @@ feature_requests:
     comment_placeholder: "Partagez vos réflexions sur cette idée..."
     comment_members_only: "Devenez membre pour participer à la discussion"
     add_comment_button: "Ajouter un commentaire"
+    count: "[0,1]%formatted_count% suggestion|]1,Inf[%formatted_count% suggestions"
     no_requests_yet: "Aucune suggestion pour le moment. Soyez le premier à partager votre idée !"
     no_comments_yet: "Pas encore de commentaires."
     no_comments_yet_write: "Pas encore de commentaires. Écrivez le premier."

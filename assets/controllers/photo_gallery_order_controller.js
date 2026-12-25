@@ -36,7 +36,7 @@ export default class extends Controller {
 
         this.sortable = Sortable.create(this.listTarget, {
             draggable: '[data-result-id]',
-            filter: 'button, form, input, a',
+            filter: 'button, form, input, a, .dropdown-menu',
             preventOnFilter: false,
             animation: 150,
             delay: 250,

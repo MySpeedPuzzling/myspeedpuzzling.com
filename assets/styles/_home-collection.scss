@@ -260,6 +260,7 @@
         aspect-ratio: 1 / 1;
         width: 100%;
         margin: 0;
+        padding-inline: .375rem;
         border: 2px dashed var(--#{$prefix}border-color);
         border-radius: var(--copy-photos-radius);
         color: $gray-600;

@@ -20787,7 +20787,7 @@ league_link:
         add_partners: "Añadir a las parejas"
         all: "Todos"
         chip_one_person: "Solo una persona"
-        search: "Buscar un equipo o jugador"
+        search: "Buscar equipo o jugador"
         none_found: "No hay ningún equipo así."
     team:
         add: "Añadir un equipo"

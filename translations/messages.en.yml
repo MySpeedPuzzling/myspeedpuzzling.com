@@ -8063,7 +8063,7 @@ auth:
         or: "or"
         new_here: "New to MySpeedPuzzling?"
         submitting: "Signing in…"
-        link_instead: "Email me a sign-in code instead"
+        link_instead: "Email me a sign-\u2060in code instead" # a word joiner: "sign-in" stays on one line
         or_continue_with: "or continue with"
         check_needed: "Please confirm you're not a robot, then enter your password again."
         check_not_loaded: "The robot check didn't load. Reload the page, or get a sign-in code by email."

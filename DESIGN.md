@@ -316,6 +316,9 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
 - After a tap the focus stands on the first new row and nothing scrolls.
 - A link to another page that has the whole list: the words and › (`_show_all.html.twig`), at the right of the part's name or under its
   first rows. Never an arrow →, never a button.
+- The one exception to "never a button": a row of photos that slides sideways on a phone ends with a tile as large as a photo,
+  "Show all" and the number under it (`.rp-tile-all` in `result_photos/_strip.html.twig`), only when there are more photos than the
+  row holds and always besides the link in the part's head, never instead of it; on a computer the last photo in the row says "+N".
 
 **The Page Numbers Rule.** A list whose pages have addresses of their own (the catalogue, photos, a history) ends with "‹ Page 3 of 24 ›":
 two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.

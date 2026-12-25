@@ -61,6 +61,17 @@
         font-weight: $font-weight-normal;
     }
 
+    // A finger needs 44 px: the link is as high as its row, never into the next one
+    @media (max-width: #{map-get($grid-breakpoints, md) - .02px}), (pointer: coarse) {
+        .small-table & {
+            padding-block: 0;
+        }
+
+        a {
+            min-height: 44px;
+        }
+    }
+
     .fi {
         flex: none;
         border-radius: 2px;

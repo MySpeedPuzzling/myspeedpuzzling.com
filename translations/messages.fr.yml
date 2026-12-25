@@ -20780,7 +20780,7 @@ league_link:
         add_partners: "Ajouter les partenaires"
         all: "Toutes"
         chip_one_person: "Une seule personne"
-        search: "Trouver une équipe ou un joueur"
+        search: "Équipe ou joueur"
         none_found: "Aucune équipe ne correspond."
     team:
         add: "Ajouter une équipe"

@@ -8980,7 +8980,7 @@ duplicate_check:
         teammate: "%name% hat für dieses Puzzle bereits genau %time% vom %date%"
         teammate_other_day: "%name% hat %time% für dieses Puzzle vom %date%"
 copy_photos:
-    add: "Foto hinzufügen"
+    add: "Neues Foto"
     caption:
         label: "Bildunterschrift von Foto %number%"
         placeholder: "Bildunterschrift hinzufügen"
@@ -11203,7 +11203,7 @@ restructure:
         fact_times: "Jede Lösungszeit der Runde wird mitverschoben und bleibt in der Runde."
         fact_refused: "Eine Runde mit eingetragenen Teilnehmern kann noch nicht verschoben werden."
         competition: "Veranstaltung"
-        competition_placeholder: "Veranstaltung auswählen"
+        competition_placeholder: "Veranstaltung wählen"
         submit: "Runde verschieben"
         no_choices: "Du verwaltest keine andere Veranstaltung. Leg zuerst eine an und verschiebe dann die Runde."
         refused:

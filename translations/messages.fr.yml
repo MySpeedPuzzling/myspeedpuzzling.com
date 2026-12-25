@@ -21919,7 +21919,7 @@ gallery:
     manage:
         edit: "Modifier"
         shown_photos: "{1}1 photo visible par les autres|[0,Inf[%count% photos visibles par les autres"
-        hidden_by_moderators: "Les modérateurs ont masqué cette galerie. Vous seul la voyez."
+        hidden_by_moderators: "Les modérateurs ont masqué cette galerie. Pour l'instant, vous seul pouvez la voir."
         link_shows: "{1}le lien montre 1 photo|[0,Inf[le lien montre %count% photos"
         only_me_state: "Vous seul voyez cette galerie."
         share_by_link: "Partager par lien"
@@ -21949,10 +21949,9 @@ gallery:
         no_photo: "Plus de photo"
         needs_verification: "En attente de vérification"
         hidden_puzzle: "Masqué jusqu'à la révélation du puzzle"
-        only_you: "Vous seul le voyez"
+        only_you: "Vous seul"
         teammate_decides: "C'est à la personne qui a ajouté ce résultat de décider"
         private_teammate: "Une personne de ce résultat a un profil privé"
-        only_you_short: "Vous seul"
     select:
         title: "Sélectionner des photos"
         lead: "{1}1 puzzle terminé avec photo|[0,Inf[%count% puzzles terminés avec photo"
@@ -22020,7 +22019,8 @@ photo_wall:
     edit_profile:
         stop_working: "{1}Si votre profil devient privé, 1 lien que vous partagez cesse de fonctionner jusqu'à ce que vous le confirmiez.|[0,Inf[Si votre profil devient privé, %count% liens que vous partagez cessent de fonctionner jusqu'à ce que vous les confirmiez."
         paused: "{1}1 lien que vous partagez est en pause jusqu'à ce que vous le confirmiez.|[0,Inf[%count% liens que vous partagez sont en pause jusqu'à ce que vous les confirmiez."
-    hidden_by_moderators: "Les modérateurs ont masqué votre lien de photos. Vous seul le voyez."
+    hidden_by_moderators: "Les modérateurs ont masqué la page avec vos photos. Pour l'instant, vous seul pouvez la voir."
+    hidden_stop_confirm: "Arrêter le partage ? Vous seul la verrez, même si les modérateurs l'affichent de nouveau."
 gallery_sharing:
     title: "Qui peut voir « %name% »"
     native_title: "Qui la voit"

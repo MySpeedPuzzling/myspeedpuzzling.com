@@ -22176,7 +22176,7 @@ gallery:
     manage:
         edit: "Edit"
         shown_photos: "1 photo shown to others|%count% photos shown to others"
-        hidden_by_moderators: "Moderators hid this gallery. Only you see it."
+        hidden_by_moderators: "Moderators hid this gallery. Only you can see it for now."
         link_shows: "the link shows 1 photo|the link shows %count% photos"
         only_me_state: "Only you see this gallery."
         share_by_link: "Share by link"
@@ -22206,10 +22206,9 @@ gallery:
         no_photo: "No photo any more"
         needs_verification: "Needs verification"
         hidden_puzzle: "Hidden until the puzzle is revealed"
-        only_you: "Only you see this"
+        only_you: "Only you"
         teammate_decides: "The player who added this result decides"
         private_teammate: "A player of this result keeps their profile private"
-        only_you_short: "Only you"
     select:
         title: "Select photos"
         lead: "1 finish with a photo|%count% finishes with a photo"
@@ -22277,7 +22276,8 @@ photo_wall:
     edit_profile:
         stop_working: "If your profile turns private, 1 link you share stops working until you confirm it.|If your profile turns private, %count% links you share stop working until you confirm them."
         paused: "1 link you share is paused until you confirm it.|%count% links you share are paused until you confirm them."
-    hidden_by_moderators: "Moderators hid your photo link. Only you see it."
+    hidden_by_moderators: "Moderators hid the page with your photos. Only you can see it for now."
+    hidden_stop_confirm: "Stop sharing? Then only you see it, even when moderators show it again."
 gallery_sharing:
     title: "Who can see “%name%”"
     native_title: "Who can see it"

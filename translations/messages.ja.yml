@@ -21887,7 +21887,7 @@ gallery:
     manage:
         edit: "編集"
         shown_photos: "他の人に表示される写真%count%枚"
-        hidden_by_moderators: "このギャラリーはモデレーターにより非表示になっています。見られるのはあなただけです。"
+        hidden_by_moderators: "このギャラリーはモデレーターにより非表示になっています。今のところ、見られるのはあなただけです。"
         link_shows: "リンクで見られる写真%count%枚"
         only_me_state: "このギャラリーはあなただけが見られます。"
         share_by_link: "リンクで共有"
@@ -21917,10 +21917,9 @@ gallery:
         no_photo: "写真がありません"
         needs_verification: "確認待ち"
         hidden_puzzle: "パズルの公開まで非表示"
-        only_you: "あなただけに表示"
+        only_you: "自分のみ"
         teammate_decides: "この記録を追加した人が決めます"
         private_teammate: "この記録のメンバーに非公開プロフィールの人がいます"
-        only_you_short: "自分のみ"
     select:
         title: "写真を選択"
         lead: "写真のある完成記録%count%件"
@@ -21988,7 +21987,8 @@ photo_wall:
     edit_profile:
         stop_working: "プロフィールを非公開にすると、共有中のリンク%count%件は確認するまで使えなくなります。"
         paused: "共有中のリンク%count%件は、確認するまで一時停止中です。"
-    hidden_by_moderators: "写真のリンクはモデレーターにより非表示になっています。見られるのはあなただけです。"
+    hidden_by_moderators: "写真のページはモデレーターにより非表示になっています。今のところ、見られるのはあなただけです。"
+    hidden_stop_confirm: "共有を停止しますか？モデレーターが再び表示しても、見られるのはあなただけになります。"
 gallery_sharing:
     title: "「%name%」を見られる人"
     native_title: "見られる人"

@@ -270,6 +270,32 @@ final class PhotoWallFlowTest extends WebTestCase
         $this->open($browser, $token);
     }
 
+    /**
+     * Hidden by moderators: the notice instead of every way to share, only "Stop sharing" stays while it is shared
+     */
+    public function testAHiddenPhotoWallOffersNothingButToStopSharing(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        TestingLogin::asPlayer($browser, self::JOHN);
+        $this->submit($browser, $this->page($browser, '/en/share-my-photos'), 'photo-wall-share');
+        $token = $this->token(self::JOHN);
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = ' . TestClock::SQL_NOW . ' WHERE share_token = :token', ['token' => $token]);
+
+        $page = $this->page($browser, '/en/share-my-photos');
+        self::assertSame(['photo-wall-hidden'], $page->filter('.notice')->extract(['data-testid']));
+        self::assertCount(0, $page->filter('[data-testid="photo-wall-sharing"]'));
+        self::assertStringNotContainsString($token, $page->html());
+        self::assertSame('Hidden by moderators', trim($this->page($browser, '/en/my-galleries')->filter('[data-testid="my-galleries-wall-state"]')->text()));
+
+        $this->submit($browser, $page, 'photo-wall-stop');
+        self::assertCount(0, $this->page($browser, '/en/share-my-photos')->filter('[data-testid="photo-wall-stop"], [data-testid="photo-wall-share"]'));
+
+        // Shown again by moderators: still nobody else's
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = NULL WHERE share_token = :token', ['token' => $token]);
+        $this->goneForAGuest($browser, '/g/' . $token, self::JOHN);
+    }
+
     public function testAMemberSeesNextToThePrivateSwitchWhichLinksWouldStop(): void
     {
         $browser = $this->browser();

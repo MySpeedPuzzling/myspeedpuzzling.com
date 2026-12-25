@@ -21922,7 +21922,7 @@ gallery:
     manage:
         edit: "Upravit"
         shown_photos: "1 fotka viditelná pro ostatní|%count% fotky viditelné pro ostatní|%count% fotek viditelných pro ostatní"
-        hidden_by_moderators: "Moderátoři tuhle galerii skryli. Vidíš ji jen ty."
+        hidden_by_moderators: "Moderátoři tuhle galerii skryli. Zatím ji vidíš jen ty."
         link_shows: "odkaz ukazuje 1 fotku|odkaz ukazuje %count% fotky|odkaz ukazuje %count% fotek"
         only_me_state: "Tuhle galerii vidíš jen ty."
         share_by_link: "Sdílet odkazem"
@@ -21952,10 +21952,9 @@ gallery:
         no_photo: "Už bez fotky"
         needs_verification: "Čeká na ověření"
         hidden_puzzle: "Skryto do odhalení puzzle"
-        only_you: "Vidíš jen ty"
+        only_you: "Jen ty"
         teammate_decides: "Rozhoduje hráč, který výsledek přidal"
         private_teammate: "Hráč z tohoto výsledku má soukromý profil"
-        only_you_short: "Jen ty"
     select:
         title: "Vybrat fotky"
         lead: "1 složení s fotkou|%count% složení s fotkou|%count% složení s fotkou"
@@ -22023,7 +22022,8 @@ photo_wall:
     edit_profile:
         stop_working: "Když bude tvůj profil soukromý, 1 odkaz, který sdílíš, přestane fungovat, dokud ho nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazy, které sdílíš, přestanou fungovat, dokud je nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazů, které sdílíš, přestane fungovat, dokud je nepotvrdíš."
         paused: "1 odkaz, který sdílíš, je pozastavený, dokud ho nepotvrdíš.|%count% odkazy, které sdílíš, jsou pozastavené, dokud je nepotvrdíš.|%count% odkazů, které sdílíš, je pozastavených, dokud je nepotvrdíš."
-    hidden_by_moderators: "Moderátoři tvůj odkaz na fotky skryli. Vidíš ho jen ty."
+    hidden_by_moderators: "Moderátoři stránku s tvými fotkami skryli. Zatím ji vidíš jen ty."
+    hidden_stop_confirm: "Zastavit sdílení? Uvidíš ji jen ty, i když ji moderátoři zase zobrazí."
 gallery_sharing:
     title: "Kdo uvidí „%name%“"
     native_title: "Kdo ji uvidí"

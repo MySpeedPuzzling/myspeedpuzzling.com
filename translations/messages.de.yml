@@ -21894,8 +21894,8 @@ gallery:
         with_results: "1 gelegtes Puzzle kommt hinein.|%count% gelegte Puzzles kommen hinein."
     private_warning:
         title: "Dein Profil ist privat. Diese Galerie trotzdem per Link teilen?"
-        text: "Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen dieses 1 Foto, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit zurücksetzen, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben.|Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen diese %count% Fotos, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit zurücksetzen, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben."
-        text_new: "Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen die Fotos dieser Galerie, die du anderen zeigst, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit zurücksetzen, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben."
+        text: "Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen dieses 1 Foto, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit erneuern, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben.|Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen diese %count% Fotos, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit erneuern, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben."
+        text_new: "Alle, die den Link haben (auch Menschen ohne Konto und Menschen, die nicht auf deiner Liste stehen), sehen die Fotos dieser Galerie, die du anderen zeigst, deinen Namen und dein Profilbild. Sie können den Link weitergeben. Du kannst den Link jederzeit erneuern, dann funktioniert der alte nicht mehr, aber ein Foto, das jemand schon gespeichert oder geöffnet hat, kann bei ihm bleiben."
         confirm: "Per Link teilen"
     lock:
         never_member: "Ohne Mitgliedschaft hast du bis zu %free% Galerien. Mitglieder haben unbegrenzt viele."
@@ -21923,7 +21923,7 @@ gallery:
     manage:
         edit: "Bearbeiten"
         shown_photos: "1 Foto für andere sichtbar|%count% Fotos für andere sichtbar"
-        hidden_by_moderators: "Moderatoren haben diese Galerie ausgeblendet. Nur du siehst sie."
+        hidden_by_moderators: "Moderatoren haben diese Galerie ausgeblendet. Im Moment kannst nur du sie sehen."
         link_shows: "der Link zeigt 1 Foto|der Link zeigt %count% Fotos"
         only_me_state: "Nur du siehst diese Galerie."
         share_by_link: "Per Link teilen"
@@ -21953,10 +21953,9 @@ gallery:
         no_photo: "Kein Foto mehr"
         needs_verification: "Muss überprüft werden"
         hidden_puzzle: "Verborgen, bis das Puzzle enthüllt wird"
-        only_you: "Nur du siehst das"
+        only_you: "Nur du"
         teammate_decides: "Das entscheidet, wer das Ergebnis eingetragen hat"
         private_teammate: "Jemand aus diesem Ergebnis hat ein privates Profil"
-        only_you_short: "Nur du"
     select:
         title: "Fotos auswählen"
         lead: "1 gelegtes Puzzle mit Foto|%count% gelegte Puzzles mit Foto"
@@ -22024,7 +22023,8 @@ photo_wall:
     edit_profile:
         stop_working: "Wenn dein Profil privat wird, funktioniert 1 Link, den du teilst, erst wieder, wenn du ihn bestätigst.|Wenn dein Profil privat wird, funktionieren %count% Links, die du teilst, erst wieder, wenn du sie bestätigst."
         paused: "1 Link, den du teilst, ist pausiert, bis du ihn bestätigst.|%count% Links, die du teilst, sind pausiert, bis du sie bestätigst."
-    hidden_by_moderators: "Moderatoren haben deinen Fotolink ausgeblendet. Nur du siehst ihn."
+    hidden_by_moderators: "Moderatoren haben die Seite mit deinen Fotos ausgeblendet. Im Moment kannst nur du sie sehen."
+    hidden_stop_confirm: "Teilen beenden? Dann siehst nur du sie, auch wenn Moderatoren sie wieder einblenden."
 gallery_sharing:
     title: "Wer „%name%“ sehen kann"
     native_title: "Wer sie sieht"

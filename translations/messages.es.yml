@@ -21926,7 +21926,7 @@ gallery:
     manage:
         edit: "Editar"
         shown_photos: "1 foto visible para los demás|%count% fotos visibles para los demás"
-        hidden_by_moderators: "Los moderadores ocultaron esta galería. Solo tú la ves."
+        hidden_by_moderators: "Los moderadores ocultaron esta galería. Por ahora solo tú puedes verla."
         link_shows: "el enlace muestra 1 foto|el enlace muestra %count% fotos"
         only_me_state: "Solo tú ves esta galería."
         share_by_link: "Compartir por enlace"
@@ -21956,10 +21956,9 @@ gallery:
         no_photo: "Ya sin foto"
         needs_verification: "Pendiente de verificación"
         hidden_puzzle: "Oculto hasta que se revele el puzzle"
-        only_you: "Solo tú lo ves"
+        only_you: "Solo tú"
         teammate_decides: "Decide quien añadió este resultado"
         private_teammate: "Alguien de este resultado tiene el perfil privado"
-        only_you_short: "Solo tú"
     select:
         title: "Seleccionar fotos"
         lead: "1 puzzle terminado con foto|%count% puzzles terminados con foto"
@@ -22027,7 +22026,8 @@ photo_wall:
     edit_profile:
         stop_working: "Si tu perfil pasa a ser privado, 1 enlace que compartes deja de funcionar hasta que lo confirmes.|Si tu perfil pasa a ser privado, %count% enlaces que compartes dejan de funcionar hasta que los confirmes."
         paused: "1 enlace que compartes está en pausa hasta que lo confirmes.|%count% enlaces que compartes están en pausa hasta que los confirmes."
-    hidden_by_moderators: "Los moderadores ocultaron tu enlace de fotos. Solo tú lo ves."
+    hidden_by_moderators: "Los moderadores ocultaron la página con tus fotos. Por ahora solo tú puedes verla."
+    hidden_stop_confirm: "¿Dejar de compartir? Entonces solo la verás tú, aunque los moderadores vuelvan a mostrarla."
 gallery_sharing:
     title: "Quién puede ver «%name%»"
     native_title: "Quién la ve"

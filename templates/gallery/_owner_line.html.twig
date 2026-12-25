@@ -8,7 +8,7 @@
 {% set visibility = gallery.visibility.value %}
 {% set manage = {url: manage_url, label: 'gallery.page.manage'|trans} %}
 {% if gallery.hiddenByModerators %}
-    {{ include('_notice.html.twig', {kind: 'problem', text: 'gallery.manage.hidden_by_moderators'|trans, button: manage, testid: 'gallery-hidden-banner'}, with_context = false) }}
+    {{ include('gallery/_hidden_notice.html.twig', {text: 'gallery.manage.hidden_by_moderators'|trans, page_url: absolute_url(manage_url), button: manage, testid: 'gallery-hidden-banner'}, with_context = false) }}
 {% elseif gallery.linkPaused() %}
     {{ include('_notice.html.twig', {kind: 'waiting', text: 'photo_wall.paused_text'|trans, button: manage, testid: 'gallery-owner-bar'}, with_context = false) }}
 {% else %}

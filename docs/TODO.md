@@ -23,6 +23,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
 - [ ] The same in one of the apps with a piece count of Records and the filter of a player's achievements: one Back leaves the page
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
+- [ ] "Position your photo" in both apps (Settings, Edit profile): drag with a finger (neither the window nor the page moves along), pinch, turn the phone while the window is open (the chosen part of the photo stays), once with the phone's larger text - Save photo stays in view
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
@@ -3881,7 +3882,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
       returns, so `photo_wall` would flash "Your photos are shared by link." while the link 404s - decide what sharing a
       hidden wall answers ("As built (G1)", review fixes) - G3: nothing changes, the flash and a banner on `photo_wall` say
-      "Moderators hid your photo link. Only you see it." ("As built (G3)")
+      "Moderators hid the page with your photos. Only you can see it for now." ("As built (G3)")
 - [x] "Report gallery" and the owner's readiness count on the gallery page come with G3 (G1: no report on a photo wall,
       a masked private owner's wall offers no "Report photo" either - "As built (G1)")
 - [ ] The card's texts are not in `CardVersion`: a reworded `gallery.card.*` translation shows only on cards drawn after

@@ -141,7 +141,8 @@ never real data, not even hidden.)
 
 - **Shown by:** an empty list invites instead of saying "empty"; "Verification needed" instead of a doubt; organisers are
   spoken to like players; one page never says two opposite things (the tips for a photo).
-- **Stops where** it is about money or law: e-mails and legal texts stay formal, and French stays "vous" on the site's pages.
+- **Stops where** it is about money or law: e-mails and legal texts stay formal, and French says "vous", except in the warm
+  words of the predictions.
 
 ### 14. One main action per screen, and each thing said once
 

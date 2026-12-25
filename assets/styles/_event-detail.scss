@@ -135,6 +135,56 @@
     }
 }
 
+// The quiet row of links under the buttons, on a computer under the facts: "Website ↗" and the icons of the social links
+.ev-detail-links {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 .75rem;
+    margin-top: -.375rem;
+    font-size: .9375rem;
+
+    > a {
+        font-weight: 500;
+        line-height: 44px;
+
+        html.platform-android & {
+            line-height: 48px;
+        }
+    }
+}
+
+.ev-detail-header:has(> .ev-detail-links) {
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto 1fr;
+        gap: 0;
+
+        > .ev-detail-logo {
+            grid-row: 1 / span 2;
+            grid-column: 1;
+            margin-right: .875rem;
+        }
+
+        > .ev-detail-head,
+        > .ev-detail-links {
+            grid-column: 2;
+        }
+
+        > .ev-detail-links {
+            margin-top: 0;
+        }
+
+        > .ev-detail-actions {
+            grid-row: 1 / span 2;
+            grid-column: 3;
+            max-width: 30rem;
+        }
+    }
+}
+
 .ev-detail-description {
     margin: .875rem 0 0;
     color: $ev-ink-2;
@@ -246,11 +296,6 @@
 
 .ev-time {
     white-space: nowrap;
-
-    // Beside the place on a row: it wraps rather than run under "Online" or out of the row (a phone at 360 px, ja)
-    .ev-row-meta & {
-        white-space: normal;
-    }
 }
 
 .ev-time-yours {
@@ -259,13 +304,5 @@
     // Tied to the zone before it by a no-break space: a wrapped line starts with the visitor's time, never with the dot
     &::before {
         content: "\00a0· ";
-    }
-}
-
-// On a phone a dot stands between them (ev-flow)
-.ev-row-meta > .ev-time,
-.ev-row-tba {
-    @include media-breakpoint-up(lg) {
-        margin-left: .5rem;
     }
 }

@@ -813,7 +813,7 @@ export class RoundDialog {
 
     windowHtml() {
         const { title, description, picker, form, content, closeLabel, clearLabel = '' } = this.options;
-        const field = (id, label, input) => `<div class="field"><label class="field-label" for="${this.id}-${id}">${escapeHtml(label)}</label>${input}</div>`;
+        const field = (id, label, input, optional = null) => `<div class="field"><label class="field-label" for="${this.id}-${id}">${escapeHtml(label)}${optional ? ` <span class="field-optional">${escapeHtml(optional)}</span>` : ''}</label>${input}</div>`;
         let body = content;
         let end = '';
 
@@ -821,7 +821,7 @@ export class RoundDialog {
             body = field('field', form.label, `<input type="text" class="form-control" id="${this.id}-field" autocomplete="off" value="${escapeHtml(form.value ?? '')}" placeholder="${escapeHtml(form.placeholder ?? '')}">`);
             end = windowEndHtml({ main: { words: form.submitLabel, attributes: 'type="submit"' }, cancel: { words: form.cancelLabel, attributes: 'data-dialog-close' } });
         } else if (picker) {
-            body = `${picker.extra ? field('extra', picker.extra.label, `<input type="text" class="form-control sheet-round-dialog-extra" id="${this.id}-extra" autocomplete="off" placeholder="${escapeHtml(picker.extra.placeholder ?? '')}">`) : ''}
+            body = `${picker.extra ? field('extra', picker.extra.label, `<input type="text" class="form-control sheet-round-dialog-extra" id="${this.id}-extra" autocomplete="off" placeholder="${escapeHtml(picker.extra.placeholder ?? '')}">`, picker.extra.optional) : ''}
                 ${field('input', picker.label, searchFieldHtml(`type="text" id="${this.id}-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${this.id}-list"`, { placeholder: picker.placeholder ?? ' ', clear: clearLabel, classes: 'sheet-round-dialog-input' }))}
                 <ul class="sheet-round-dialog-options list-unstyled" role="listbox" id="${this.id}-list" aria-label="${escapeHtml(picker.label)}"></ul>
                 <p class="sheet-round-dialog-hint small text-body-secondary mb-0" aria-live="polite"></p>`;

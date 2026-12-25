@@ -1060,8 +1060,8 @@ $hf-chips-fade: 28px;
     }
 }
 
-// "Show all", "Results →", "Community →": one link style (the Community page's "See all →" shape) - primary, semi-bold, a
-// trailing arrow (a chevron that turns when it opens in place), underlined on hover and focus, 44 pt tall
+// What shows more right here: one link style - primary, semi-bold (a chevron that turns when it opens in place), underlined on
+// hover and focus, 44 pt tall. A link to another page is _show_all.html.twig
 .hf-link-more {
     position: relative;
     display: inline-flex;

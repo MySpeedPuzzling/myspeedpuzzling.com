@@ -31,22 +31,7 @@
     }
 }
 
-// ---- events page: the series directory's "Organizations →" and "by …" ----------------------------------------------------
-
-.ev-block-link {
-    @include ev-hit-area(12px);
-    margin-left: auto;
-    color: $ev-coral-ink;
-    font-size: .8125rem;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-        color: $ev-coral-ink;
-        text-decoration: underline;
-    }
-}
+// ---- events page: the series directory's "by …" ----------------------------------------------------
 
 .ev-series-by {
     display: block;

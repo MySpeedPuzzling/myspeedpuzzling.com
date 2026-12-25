@@ -192,7 +192,7 @@ final class InsightsControllerTest extends WebTestCase
 
         $this->assertEverySection($page);
         self::assertCount(0, $page->filter('.ins-lock'), 'no locks for a member');
-        self::assertStringContainsString('0 % is your own usual', $page->filter('[data-testid="insights-habits-baseline"]')->text());
+        self::assertStringContainsString('0% is your own usual', $page->filter('[data-testid="insights-habits-baseline"]')->text());
         self::assertCount(1, $page->filter('#insights-filters input[name="insights-results"][value="first"]'));
         self::assertCount(0, $page->filter('#insights-filters [data-bs-target="#membersExclusiveModal"]'));
 

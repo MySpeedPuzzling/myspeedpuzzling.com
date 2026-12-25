@@ -53,7 +53,10 @@ export default class extends Controller {
         }
 
         this.linkTarget.href = url;
-        this.linkTarget.textContent = `${label} →`;
+        const arrow = document.createElement('i');
+        arrow.className = 'bi bi-chevron-right';
+        arrow.setAttribute('aria-hidden', 'true');
+        this.linkTarget.replaceChildren(`${label} `, arrow);
         this.linkTarget.dataset.localePreferenceLocaleParam = preferred;
         this.bannerTarget.classList.remove('d-none');
     }

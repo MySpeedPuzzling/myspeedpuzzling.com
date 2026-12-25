@@ -353,4 +353,20 @@
         flex: none;
         margin-block: -.75rem;
     }
+
+    // Words long enough for a second line on a phone: the › is the last letter of the text, not a column of its own
+    &.is-sentence {
+        display: inline-block;
+        margin-block: -.75rem;
+        padding-block: .75rem;
+
+        > .bi {
+            display: inline;
+            margin-left: .25rem;
+
+            &::before {
+                display: inline;
+            }
+        }
+    }
 }

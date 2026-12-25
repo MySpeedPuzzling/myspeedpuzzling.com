@@ -650,11 +650,11 @@
 
             {% if related.samePiecesCount and catalogue_links.linksBrandPiecesPage %}
                 <p class="puzzle-related-more">
-                    <a class="puzzle-related-all" href="{{ pieces_page.url }}">{{ 'brand_pieces_hub.all_puzzles'|trans({'%brand%': puzzle.manufacturerName, '%pieces%': catalogue_links.piecesCount}) }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: pieces_page.url, words: 'brand_pieces_hub.all_puzzles'|trans({'%brand%': puzzle.manufacturerName, '%pieces%': catalogue_links.piecesCount}), class: 'is-sentence'}, with_context = false) }}
                 </p>
             {% elseif catalogue_links.linksBrandHub %}
                 <p class="puzzle-related-more">
-                    <a class="puzzle-related-all" href="{{ path('brand_puzzles', {slug: catalogue_links.brandSlug}) }}">{{ 'puzzle_detail.related.view_all'|trans({'%brand%': puzzle.manufacturerName}) }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    {{ include('_show_all.html.twig', {url: path('brand_puzzles', {slug: catalogue_links.brandSlug}), words: 'puzzle_detail.related.view_all'|trans({'%brand%': puzzle.manufacturerName}), class: 'is-sentence'}, with_context = false) }}
                 </p>
             {% endif %}
         </section>

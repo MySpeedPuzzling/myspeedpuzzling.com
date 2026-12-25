@@ -74,7 +74,7 @@
         {% if round.isPick %}
             {% if round.slots|length > 1 %}
                 <p class="small mb-1 fw-medium" data-competitor-pick>
-                    {{- round.puzzlesToSolve == round.slots|length ? 'competitor_page.round.pick_all'|trans({'%total%': round.slots|length}) : 'competitor_page.round.pick'|trans({'%count%': round.puzzlesToSolve, '%total%': round.slots|length}) -}}
+                    {{- round.puzzlesToSolve == round.slots|length ? 'competitor_page.round.pick_all'|trans({'%count%': round.slots|length}) : 'competitor_page.round.pick'|trans({'%count%': round.puzzlesToSolve, '%total%': round.slots|length}) -}}
                 </p>
             {% endif %}
             <ul class="competitor-round-puzzle-list">

@@ -215,10 +215,11 @@ participants                          (the CompetitionParticipants component, un
 - **Status**: *past* (start + time limit before now), *live* (running: "Live" with the dot), *next* (the first round not
   over, with "Today", "Tomorrow", "This weekend" or "In 13 days"), *later*. A screen reader hears "Next round:" before
   the next one.
-- **The viewer's own round of the moment** (`GetOwnRoundsNow`) is found at a glance, as on their competitor page: while it
-  runs a white card whose head (date, name, facts) is a pale coral band; later today the label "Next". Everybody else sees
-  an ordinary row with "Live now" or "Today". One statement, only for somebody who is going while a round is of the moment;
-  none where the event has a single round. A round they are not entered in is never marked. Test: `EventPageOwnRoundTest`.
+- **The viewer's own rounds of today** (`GetOwnRoundsToday`): every round of today they are entered in and that is not over
+  says "You're in it", not only the next one - a missing label would read as "you are not in it". The running one is also a
+  white card whose head (date, name, facts) is a pale coral band, as on their competitor page. Everybody else sees an
+  ordinary row with "Live now" or "Today". One statement, only for somebody who is going while such a round exists; none
+  where the event has a single round. Test: `EventPageOwnRoundTest`.
 - **Folding**: with a next round and two or more past rounds before it, the past rounds except the latest fold behind
   "Show N earlier rounds" (a native `<details>`). A link to `#round-<id>` of a folded round opens it. An event that is
   over, or not started, folds nothing.

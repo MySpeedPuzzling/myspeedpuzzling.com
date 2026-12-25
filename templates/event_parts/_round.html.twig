@@ -10,9 +10,9 @@
     studio live, results, its analytics studio, add a time, registration). A screen reader hears "Next round:" and the
     date in words first.
 
-    The viewer's own round of the moment (own_rounds_now, GetOwnRoundsNow) is found at a glance, as on their competitor
-    page: a card whose head is a pale coral band while it runs, the label "Next" before it later today. Everybody else sees
-    an ordinary row with "Live now" or "Today".
+    Every round of today the viewer is in and that is not over (own_rounds_today, GetOwnRoundsToday) says "You're in it"; the
+    running one is also a card whose head is a pale coral band, as on their competitor page. Everybody else sees an ordinary
+    row with "Live now" or "Today".
 
     A round with results (item.resultsUrl) is a card that leads to them as a whole (detail-pages.md "Results on the
     event page"): its name is a link stretched over the row, the puzzles' thumbnails and names lead there too, and the
@@ -22,7 +22,7 @@
 {%- set round_heading = round_heading|default(3) -%}
 {%- set status = item.status.value -%}
 {%- set dated = status == 'next' or status == 'live' -%}
-{%- set own = round.id in own_rounds_now|default([]) -%}
+{%- set own = round.id in own_rounds_today|default([]) -%}
 {%- set same_day = previous is not null and not dated and previous.leaf.from|date('Y-m-d', false) == item.leaf.from|date('Y-m-d', false) -%}
 <li id="round-{{ round.id }}" class="ev-round ev-round-{{ status }}{{ same_day ? ' ev-round-same-day' }}{{ item.resultsUrl ? ' ev-round-has-results' }}{{ own and status == 'live' ? ' ev-round-own-now' }}" data-round-status="{{ status }}">
     {{ include('event_parts/_date_leaf.html.twig', {leaf: item.leaf}) }}
@@ -40,8 +40,9 @@
                 {{ include('_label.html.twig', {label: ('competition.round.category.' ~ round.category.value)|trans, attributes: {'data-round-category': round.category.value}}, with_context = false) }}
                 {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
                 {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
-                {% if own and status == 'next' %}{{ include('_label.html.twig', {kind: 'you', label: 'competitor_page.round.next'|trans, attributes: {'data-round-own-next': ''}}, with_context = false) }}{% endif %}
+                {% if own and status != 'live' %}{{ include('_label.html.twig', {kind: 'you', label: 'event_rounds.youre_in_it'|trans, attributes: {'data-round-own': ''}}, with_context = false) }}{% endif %}
                 {% if item.when %}{{ include('event_parts/_when.html.twig', {when: item.when}) }}{% endif %}
+                {% if own and status == 'live' %}{{ include('_label.html.twig', {kind: 'you', label: 'event_rounds.youre_in_it'|trans, attributes: {'data-round-own': ''}}, with_context = false) }}{% endif %}
             </p>
         </div>
         {% if round.puzzles is not empty %}

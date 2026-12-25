@@ -3990,13 +3990,6 @@ html:has(.has-bar) {
 
 // ---- A round's puzzles (manage_round_puzzles.html.twig) -----------------------------------------------------------
 
-.mng-legend {
-    margin-bottom: .5rem;
-    color: $mng-ink;
-    font-size: .9375rem;
-    font-weight: 600;
-}
-
 // The puzzle's letter, or the organiser's own label for it
 .mng-letter {
     flex: none;

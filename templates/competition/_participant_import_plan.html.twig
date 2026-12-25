@@ -124,10 +124,12 @@
                                 <div class="text-muted">{{ (prefix ~ 'removed_on')|trans({'%date%': row.removedAt|format_date('medium')}) }}</div>
                             {% endif %}
                             {% for change in row.changes|filter(change => row.profile is null or change.field != 'msp_player_id') %}
+                                {# A country by its name, a value that is no country as it is #}
+                                {% set shown = {before: change.before, after: change.after}|map(value => (change.field == 'country' ? enum('SpeedPuzzling\\Web\\Value\\CountryCode').fromCode(value) : null).localizedName(app.request.locale)|default(value)) %}
                                 <div>
                                     <span class="text-muted">{{ ('competition.participants.import.field.' ~ change.field)|trans }}:</span>
-                                    {% if change.before is not empty %}<del>{{ change.before }}</del> →{% endif %}
-                                    <strong>{{ change.after is empty ? '–' : change.after }}</strong>
+                                    {% if shown.before is not empty %}<del>{{ shown.before }}</del> →{% endif %}
+                                    <strong>{{ shown.after is empty ? '–' : shown.after }}</strong>
                                 </div>
                             {% endfor %}
                             {% if row.profile is not null %}

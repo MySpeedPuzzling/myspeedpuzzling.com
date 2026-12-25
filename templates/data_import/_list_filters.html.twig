@@ -22,14 +22,16 @@
 
     {# "All" alone is no choice #}
     {% if tabs|length > 1 %}
-        <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ title }}" data-testid="{{ test_id }}-tabs">
-            {% for tab in tabs %}
-                <a class="filter-pill" href="{{ path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})) }}" rel="nofollow"
-                   {%- if filters.makes|default(null) == tab.makes %} aria-current="true"{% endif %}{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="{{ test_id }}-tab" data-makes="{{ tab.makes ?? 'all' }}" data-count="{{ tab.count }}">
-                    <span>{{ tab.label }}</span> <span class="filter-pill-n">{{ tab.count|plain_number }}</span>
-                </a>
-            {% endfor %}
-        </div>
+        {{ include('filters/_one_of_few.html.twig', {
+            attributes: {role: 'group', 'aria-label': title, 'data-testid': test_id ~ '-tabs'},
+            pills: tabs|map(tab => {
+                words: tab.label,
+                count: tab.count|plain_number,
+                url: path(route, address|merge(filters|filter((value, name) => name != 'makes'))|merge(tab.makes is null ? {} : {makes: tab.makes})),
+                chosen: filters.makes|default(null) == tab.makes,
+                attributes: {rel: 'nofollow', 'data-testid': test_id ~ '-tab', 'data-makes': tab.makes ?? 'all', 'data-count': tab.count}|merge(in_app),
+            }),
+        }, with_context = false) }}
     {% endif %}
 {% endset %}
 

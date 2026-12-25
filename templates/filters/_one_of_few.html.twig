@@ -1,0 +1,20 @@
+{#
+    A few choices side by side that are always in sight, one of them usually chosen: years, countries, the piece counts of an artist,
+    the values of a player's own field (docs/design-system/filters.md). Links are a <nav>, buttons a group.
+
+    Inputs:
+      - pills (list): the inputs of _row_pill.html.twig, one each
+      - slides (bool): one line that slides on a phone, in place of wrapping
+      - attributes (array): `aria-label` or `aria-labelledby`, the hooks of scripts and tests, a `class` of the page's own
+        (a margin). `role: 'group'` where links are no navigation
+#}
+{%- set attributes = attributes|default({}) -%}
+{%- set look = slides|default(false) ? 'filter-bar' : 'filter-pills' -%}
+{%- set named = attributes['aria-label'] is defined or attributes['aria-labelledby'] is defined -%}
+{%- set links = pills is not empty and (pills|first).url|default(null) is not null -%}
+{%- set tag = named and links and attributes.role is not defined ? 'nav' : 'div' -%}
+<{{ tag }} {{ html_attr(named and not links ? {role: 'group'} : {}, attributes, {class: (look ~ (is_android() ? ' ' ~ look ~ '--android') ~ ' ' ~ attributes.class|default(''))|trim}) }}>
+    {% for pill in pills %}
+        {{ include('filters/_row_pill.html.twig', pill, with_context = false) }}
+    {% endfor %}
+</{{ tag }}>

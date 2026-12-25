@@ -17,13 +17,19 @@
                 <p class="ev-note">{{ 'events_page.archive.none'|trans }}</p>
             {% else %}
                 {% set newest = page.archiveYears|first %}
-                <nav class="filter-pills{{ is_android() ? ' filter-pills--android' }} ev-years" aria-labelledby="ev-archive-title">
-                    {% for archive_year in page.archiveYears %}
-                        <a class="filter-pill" href="{{ path('events_archive', {year: archive_year.year}) }}" data-ev-year="{{ archive_year.year }}" data-action="events-page#toggleYear" aria-current="{{ archive_year.year == newest.year ? 'true' : 'false' }}">
-                            {{- archive_year.year }} <span class="filter-pill-n">{{ archive_year.occurrenceCount }}</span>
-                        </a>
-                    {% endfor %}
-                </nav>
+                {{ include('filters/_one_of_few.html.twig', {
+                    attributes: {class: 'ev-years', 'aria-labelledby': 'ev-archive-title'},
+                    pills: page.archiveYears|map(archive_year => {
+                        words: archive_year.year,
+                        count: archive_year.occurrenceCount,
+                        url: path('events_archive', {year: archive_year.year}),
+                        attributes: {
+                            'data-ev-year': archive_year.year,
+                            'data-action': 'events-page#toggleYear',
+                            'aria-current': archive_year.year == newest.year ? 'true' : 'false',
+                        },
+                    }),
+                }, with_context = false) }}
                 <ul class="ev-lines ev-archive-lines">
                     {% for line in newest.lines|slice(0, preview) %}
                         {{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false}) }}

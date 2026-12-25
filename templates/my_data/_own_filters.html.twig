@@ -21,11 +21,12 @@
             {% if filter.field.type.value == 'date' %}
                 {{ include('filters/_dates.html.twig', {id_prefix: input_id, from: from, to: to, name_from: 'f[' ~ filter.id ~ '][from]', name_to: 'f[' ~ filter.id ~ '][to]', any_day: true}, with_context = false) }}
             {% else %}
-                <div class="filter-range d-flex align-items-center">
-                    <input class="form-control pieces-filter-bound" type="number" step="any" inputmode="decimal" name="f[{{ filter.id }}][from]" value="{{ from }}" aria-label="{{ filter.label }}: {{ 'own_field_filter.from'|trans }}" placeholder="{{ 'own_field_filter.from'|trans }}">
-                    <span class="text-muted" aria-hidden="true">–</span>
-                    <input class="form-control pieces-filter-bound" type="number" step="any" inputmode="decimal" name="f[{{ filter.id }}][to]" value="{{ to }}" aria-label="{{ filter.label }}: {{ 'own_field_filter.to'|trans }}" placeholder="{{ 'own_field_filter.to'|trans }}">
-                </div>
+                {{ include('filters/_range.html.twig', {
+                    label: filter.label,
+                    attributes: {step: 'any'},
+                    from: {name: 'f[' ~ filter.id ~ '][from]', value: from ?? '', placeholder: 'own_field_filter.from'|trans, 'aria-label': filter.label ~ ': ' ~ 'own_field_filter.from'|trans},
+                    to: {name: 'f[' ~ filter.id ~ '][to]', value: to ?? '', placeholder: 'own_field_filter.to'|trans, 'aria-label': filter.label ~ ': ' ~ 'own_field_filter.to'|trans},
+                }, with_context = false) }}
             {% endif %}
         {% else %}
             {{ include('filters/_choices.html.twig', {

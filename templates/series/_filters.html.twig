@@ -34,14 +34,14 @@
     {% endset %}
     {% set filters_bar %}
         {% if page.showsCategories %}
-            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ 'series_pages.categories_label'|trans }}">
-                <button type="button" class="filter-pill" aria-pressed="true" data-category="" data-series-filter-target="chip" data-action="series-filter#chooseCategory">{{ 'series_pages.all'|trans }}</button>
-                {% for category in page.categories %}
-                    <button type="button" class="filter-pill" aria-pressed="false" data-category="{{ category }}" data-series-filter-target="chip" data-action="series-filter#chooseCategory">
-                        {{- ({solo: 'series_pages.solo', duo: 'series_pages.pairs', team: 'series_pages.teams'}[category] ?? category)|trans -}}
-                    </button>
-                {% endfor %}
-            </div>
+            {% set chip = {'data-series-filter-target': 'chip', 'data-action': 'series-filter#chooseCategory'} %}
+            {{ include('filters/_one_of_few.html.twig', {
+                attributes: {'aria-label': 'series_pages.categories_label'|trans},
+                pills: [{words: 'series_pages.all'|trans, chosen: true, attributes: {'data-category': ''}|merge(chip)}]|merge(page.categories|map(category => {
+                    words: ({solo: 'series_pages.solo', duo: 'series_pages.pairs', team: 'series_pages.teams'}[category] ?? category)|trans,
+                    attributes: {'data-category': category}|merge(chip),
+                })),
+            }, with_context = false) }}
         {% endif %}
     {% endset %}
     {% set filters_nothing %}

@@ -10,6 +10,6 @@
 <div class="filter-range">
     {% for side, own in {from: from, to: to} %}
         <input {{ html_attr({type: 'number', class: 'form-control', inputmode: 'decimal', placeholder: ('pieces_filter.' ~ side)|trans, 'aria-label': label ~ ': ' ~ ('pieces_filter.' ~ side)|trans}, attributes|default({}), own) }}>
-        {% if loop.first %}<span aria-hidden="true">–</span>{% endif %}
+        {% if loop.first %}<span class="text-muted" aria-hidden="true">–</span>{% endif %}
     {% endfor %}
 </div>

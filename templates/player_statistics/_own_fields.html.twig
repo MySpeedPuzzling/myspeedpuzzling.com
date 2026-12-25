@@ -12,17 +12,26 @@
         {% for line in lines %}
             <div class="pstats-own" data-testid="statistics-own-field" data-field="{{ line.field.id }}">
                 <h3 class="pstats-own__label">{{ line.field.label }}</h3>
-                <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}">
-                    {% for chip in line.chips %}
-                        <button type="button" class="filter-pill"
-                                data-action="live#action" data-live-action-param="toggleOwn"
-                                data-live-field-param="{{ line.field.id }}" data-live-token-param="{{ chip.token }}"
-                                aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="statistics-own-chip" data-count="{{ chip.count }}" title="{{ chip.label }}">
-                            <span class="text-truncate">{{ chip.label }}</span> <span class="filter-pill-n">{{ chip.count|plain_number }}</span>
-                            {%- if chip.active %} <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif %}
-                        </button>
-                    {% endfor %}
-                </div>
+                {% set pills = [] %}
+                {% for chip in line.chips %}
+                    {% set words %}<span class="text-truncate">{{ chip.label }}</span>{% endset %}
+                    {% set pills = pills|merge([{
+                        words: words,
+                        count: chip.count|plain_number,
+                        chosen: chip.active,
+                        taken_away: true,
+                        attributes: {
+                            'data-action': 'live#action',
+                            'data-live-action-param': 'toggleOwn',
+                            'data-live-field-param': line.field.id,
+                            'data-live-token-param': chip.token,
+                            'data-testid': 'statistics-own-chip',
+                            'data-count': chip.count,
+                            title: chip.label,
+                        },
+                    }]) %}
+                {% endfor %}
+                {{ include('filters/_one_of_few.html.twig', {pills: pills}, with_context = false) }}
             </div>
         {% endfor %}
         <p class="pstats-card__hint">{{ 'own_field_filter.statistics_hint'|trans }}</p>

@@ -17,7 +17,7 @@ and My data.
   (`FilterPill::chosen()`) it is two buttons side by side in one frame: the words open it again, the × takes the choice away.
 - **One of a few that is always chosen and always in sight** is the same pill, pale coral with `aria-current` or `aria-pressed`, without
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
-  what a page of achievements shows. In a row of their own `.filter-pills` wraps them, `.filter-bar` slides on a phone. How many there
+  what a page of achievements shows. The row is `_one_of_few.html.twig`: it wraps, or slides on a phone (`slides`). How many there
   are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
 - **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
   plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
@@ -43,6 +43,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 | A list to pick from, one number to another, one day to another | `_select`, `_range`, `_dates` |
 | A line under a field | `_hint` |
 | A period or a jump to a month, before the pills | `_period` |
+| A few choices always in sight (years, countries, piece counts), one of them | `_one_of_few`, `_row_pill` |
 | A setting that opens a list | `_setting` |
 | A list filtered in the browser, all of it | `_list`, `_list_nothing_found` |
 

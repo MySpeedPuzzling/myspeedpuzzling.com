@@ -406,6 +406,8 @@ puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
     puzzle.pieces_count AS puzzle_pieces_count,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image END AS puzzle_image,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
+    COALESCE(puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP), false) AS puzzle_image_hidden,
     manufacturer.name AS manufacturer_name
 SQL;
     }
@@ -473,6 +475,8 @@ SQL;
             manufacturerName: $this->string($row, 'manufacturer_name'),
             piecesCount: is_int($pieces) ? $pieces : 0,
             image: is_string($row['puzzle_image'] ?? null) ? $row['puzzle_image'] : null,
+            imageRatio: is_numeric($row['puzzle_image_ratio'] ?? null) ? (float) $row['puzzle_image_ratio'] : null,
+            imageHidden: ($row['puzzle_image_hidden'] ?? false) === true,
         );
     }
 

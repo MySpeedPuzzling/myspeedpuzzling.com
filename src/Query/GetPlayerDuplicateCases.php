@@ -195,6 +195,8 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.pieces_count AS puzzle_pieces_count,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image END AS puzzle_image,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
+    COALESCE(puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP), false) AS puzzle_image_hidden,
     manufacturer.name AS manufacturer_name
 FROM result_duplicate_case c
 INNER JOIN puzzle_solving_time a ON a.id = c.time_a_id
@@ -206,7 +208,7 @@ WHERE c.player_id = :playerId
 ORDER BY CASE c.tier WHEN :certain THEN 0 WHEN :strong THEN 1 ELSE 2 END, b.tracked_at DESC, c.id
 SQL;
 
-        /** @var list<array{case_id: string, tier: string, kind: string, time_a_id: string, time_b_id: string, puzzle_id: string, puzzle_name: string, puzzle_pieces_count: int, puzzle_image: null|string, manufacturer_name: string}> $rows */
+        /** @var list<array{case_id: string, tier: string, kind: string, time_a_id: string, time_b_id: string, puzzle_id: string, puzzle_name: string, puzzle_pieces_count: int, puzzle_image: null|string, puzzle_image_ratio: null|float|string, puzzle_image_hidden: bool, manufacturer_name: string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'open' => DuplicateCaseStatus::Open->value,
@@ -262,6 +264,8 @@ SQL;
                     manufacturerName: $strongest['manufacturer_name'],
                     piecesCount: $strongest['puzzle_pieces_count'],
                     image: $strongest['puzzle_image'],
+                    imageRatio: $strongest['puzzle_image_ratio'] !== null ? (float) $strongest['puzzle_image_ratio'] : null,
+                    imageHidden: $strongest['puzzle_image_hidden'],
                 ),
                 copies: $setCopies,
             );

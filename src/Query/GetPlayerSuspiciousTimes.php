@@ -120,6 +120,8 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.pieces_count AS puzzle_pieces_count,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image END AS puzzle_image,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
+    COALESCE(puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS TIMESTAMP), false) AS puzzle_image_hidden,
     manufacturer.name AS manufacturer_name,
     import_row.batch_id AS import_batch_id
 FROM suspicious_time_notice notice
@@ -144,7 +146,7 @@ SQL;
      */
     private function fetch(string $query, array $parameters): array
     {
-        /** @var list<array{case_id: string, reasons_shown: string, moderator_note: null|string, marked_at: string, response: null|string, response_text: null|string, answer: null|string, answer_note: null|string, answered_at: null|string, time_id: string, tracker_id: string, seconds_to_solve: null|int, solved_at: string, finished_at_precision: null|string, puzzling_type: string, puzzle_id: string, puzzle_name: string, puzzle_pieces_count: int, puzzle_image: null|string, manufacturer_name: string, import_batch_id: null|string}> $rows */
+        /** @var list<array{case_id: string, reasons_shown: string, moderator_note: null|string, marked_at: string, response: null|string, response_text: null|string, answer: null|string, answer_note: null|string, answered_at: null|string, time_id: string, tracker_id: string, seconds_to_solve: null|int, solved_at: string, finished_at_precision: null|string, puzzling_type: string, puzzle_id: string, puzzle_name: string, puzzle_pieces_count: int, puzzle_image: null|string, puzzle_image_ratio: null|float|string, puzzle_image_hidden: bool, manufacturer_name: string, import_batch_id: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             ...$parameters,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -174,6 +176,8 @@ SQL;
                     manufacturerName: $row['manufacturer_name'],
                     piecesCount: $row['puzzle_pieces_count'],
                     image: $row['puzzle_image'],
+                    imageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                    imageHidden: $row['puzzle_image_hidden'],
                 ),
                 secondsToSolve: $row['seconds_to_solve'],
                 solvedAt: new DateTimeImmutable($row['solved_at']),

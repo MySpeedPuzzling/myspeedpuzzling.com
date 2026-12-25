@@ -63,6 +63,29 @@ final class ReviewResultsControllerTest extends WebTestCase
         self::assertStringContainsString('Delete my copy', $cases->text());
     }
 
+    public function testEachCardNamesItsPuzzleInTheSharedRowAndASecretOneIsNotLinked(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::DANA);
+
+        $set = $browser->request('GET', '/en/review-results')->filter('[data-testid="duplicate-set"]')->first();
+        self::assertMatchesRegularExpression('/^\d+\spieces /u', $set->filter('.puzzle-row-meta')->text());
+        self::assertCount(1, $set->filter('.puzzle-row-picture'));
+        $name = $set->filter('a.puzzle-row-name')->text();
+        $puzzleId = basename((string) $set->filter('a.puzzle-row-name')->attr('href'));
+        self::assertTrue(Uuid::isValid($puzzleId));
+
+        $this->database($browser)->executeStatement(
+            'UPDATE puzzle SET hide_image_until = :until WHERE id = :puzzleId',
+            ['until' => TestClock::now()->modify('+30 days')->format('Y-m-d H:i:s'), 'puzzleId' => $puzzleId],
+        );
+        $set = $browser->request('GET', '/en/review-results')->filter('[data-testid="duplicate-set"]')->first();
+
+        self::assertSame($name, $set->filter('span.puzzle-row-name')->text());
+        self::assertCount(0, $set->filter('.puzzle-row-picture'));
+        self::assertStringNotContainsString($puzzleId, $set->outerHtml());
+    }
+
     public function testNothingToReview(): void
     {
         $browser = self::createClient();

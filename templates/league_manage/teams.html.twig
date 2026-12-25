@@ -120,6 +120,7 @@
                                 {{ include('league_manage/teams_entry_form.html.twig', {
                                     league_id: league_id,
                                     entry_ref: item.entryRef,
+                                    entry_id: 'look-' ~ loop.index,
                                     label: names,
                                     teams: live_teams,
                                     team_divisions: item.teamDivisionIds,
@@ -188,6 +189,7 @@
                             {{ include('league_manage/teams_entry_form.html.twig', {
                                 league_id: league_id,
                                 entry_ref: entry.entryRef,
+                                entry_id: 'left-' ~ loop.index,
                                 label: names,
                                 teams: live_teams,
                                 team_divisions: item.teamDivisionIds,

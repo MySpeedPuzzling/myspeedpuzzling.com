@@ -323,16 +323,7 @@
 }
 
 .rk-answer {
-    display: flex;
-    gap: .625rem;
-    align-items: flex-start;
-    padding: .5rem 0;
     border-top: 1px solid $lg-line;
-    cursor: pointer;
-
-    .form-check-input {
-        flex: 0 0 auto;
-    }
 
     strong {
         font-weight: 500;
@@ -355,11 +346,7 @@
 .rk-mapping {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    gap: .75rem 1rem;
-
-    .form-label {
-        margin-bottom: .25rem;
-    }
+    gap: 0 1rem;
 }
 
 // Two things side by side with the answers under them: one event from two sources, two people who may be one

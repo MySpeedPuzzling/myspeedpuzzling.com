@@ -91,10 +91,7 @@
                         {% if incomplete is not empty %}<li class="rk-off" data-ranking-import-ignored>{{ 'league_ranking.import.sum_ignored'|trans({'%count%': incomplete|length}) }}</li>{% endif %}
                         {% if preview.takenOut is not empty %}<li data-ranking-import-taken-out>{{ 'league_ranking.import.sum_taken_out'|trans({'%count%': preview.takenOut|length, '%names%': preview.takenOutNames|slice(0, 5)|join(', ')}) }}</li>{% endif %}
                     </ul>
-                    <div class="form-check mb-3">
-                        <input type="checkbox" class="form-check-input" id="ranking-names" name="names_may_be_shown" value="1"{{ preview.replaces and preview.replaces.import.namesPublicAt ? ' checked' }}>
-                        <label class="form-check-label" for="ranking-names">{{ 'league_ranking.import.names'|trans }}<span class="form-text d-block">{{ 'league_ranking.import.names_help'|trans }}</span></label>
-                    </div>
+                    <div class="field">{{ include('form/_choice.html.twig', {id: 'ranking-names', name: 'names_may_be_shown', checked: preview.replaces and preview.replaces.import.namesPublicAt, words: 'league_ranking.import.names'|trans, help: 'league_ranking.import.names_help'|trans}, with_context: false) }}</div>
                     <div class="mng-edit-actions"><button type="submit" class="btn btn-primary">{{ (preview.replaces ? 'league_ranking.import.apply_same' : 'league_ranking.import.apply')|trans({'%count%': lines|length}) }}</button></div>
                 </form>
             {% elseif preview.takenOut is not empty and missing is empty %}
@@ -163,30 +160,31 @@
             <form method="post" action="{{ choices_url }}" class="mng-card" data-ranking-import-choices>
                 <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
                 {% if sheets|length > 1 %}
-                    <div class="mb-3"><label class="form-label" for="ranking-sheet">{{ 'league_ranking.import.sheet'|trans }}</label>
+                    <div class="field">{{ include('form/_label.html.twig', {words: 'league_ranking.import.sheet'|trans, for: 'ranking-sheet'}, with_context: false) }}
                         <input type="hidden" name="sheet_was" value="{{ sheet }}">
                         <select class="form-select" id="ranking-sheet" name="sheet">{% for item in sheets %}<option value="{{ loop.index0 }}"{{ loop.index0 == sheet ? ' selected' }}>{{ item.name }}</option>{% endfor %}</select></div>
                 {% endif %}
+                {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
                 <div class="rk-mapping">
                     {% for field in enum_cases('SpeedPuzzling\\Web\\Value\\League\\Ranking\\RankingImportField') %}
-                        <div><label class="form-label" for="ranking-column-{{ field.value }}">{{ ('league_ranking.import.field.' ~ field.value)|trans }}{% if field.required %} *{% endif %}</label>
+                        <div class="field">{{ include('form/_label.html.twig', {words: ('league_ranking.import.field.' ~ field.value)|trans, for: 'ranking-column-' ~ field.value, mark: field.required ? 'needed' : 'optional'}, with_context: false) }}
                             <select class="form-select" id="ranking-column-{{ field.value }}" name="columns[{{ field.value }}]">
                                 <option value="">{{ 'league_ranking.import.no_column'|trans }}</option>
                                 {% for header in preview.sheet.headers %}<option value="{{ loop.index0 }}"{{ (preview.columns[field.value] ?? null) is same as(loop.index0) ? ' selected' }}>{{ header ?: 'league_ranking.import.column'|trans({'%number%': loop.index}) }}</option>{% endfor %}
                             </select></div>
                     {% endfor %}
                 </div>
-                <div class="mt-3"><label class="form-label" for="ranking-day-first">{{ 'league_ranking.import.day_order'|trans }}</label>
+                <div class="field">{{ include('form/_label.html.twig', {words: 'league_ranking.import.day_order'|trans, for: 'ranking-day-first'}, with_context: false) }}
                     <select class="form-select" id="ranking-day-first" name="day_first">
                         <option value="1"{{ preview.reading.dayFirst is same as(false) ? '' : ' selected' }}>{{ 'league_ranking.import.day_first'|trans }}</option>
                         <option value="0"{{ preview.reading.dayFirst is same as(false) ? ' selected' }}>{{ 'league_ranking.import.month_first'|trans }}</option>
                     </select></div>
-                <div class="mt-3"><label class="form-label" for="ranking-surname-first">{{ 'league_ranking.import.name_order'|trans }}</label>
+                <div class="field">{{ include('form/_label.html.twig', {words: 'league_ranking.import.name_order'|trans, for: 'ranking-surname-first'}, with_context: false) }}
                     <select class="form-select" id="ranking-surname-first" name="surname_first">
                         <option value="0"{{ preview.reading.surnameFirst ? '' : ' selected' }}>{{ 'league_ranking.import.name_as_written'|trans }}</option>
                         <option value="1"{{ preview.reading.surnameFirst ? ' selected' }}>{{ 'league_ranking.import.surname_first'|trans }}</option>
                     </select></div>
-                <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.import.read_again'|trans }}</button></div>
+                <div class="mng-edit-actions"><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.import.read_again'|trans }}</button></div>
             </form>
             <div class="mt-3">{{ discard }}</div>
         </section>

@@ -86,15 +86,17 @@
                                     <details class="mng-edit" data-organizer-edit-form-panel{{ errors[list] and row.name != name ? ' open' }}>
                                         {{ include('organizer/_edit_summary.html.twig', {of: name}, with_context: false) }}
                                         <div class="mng-edit-panel">
-                                            <label class="d-block"><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|league_trans }}</span>
-                                                <input type="text" class="form-control mng-field-narrow" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
-                                            </label>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: ('league_manage.divisions.' ~ list ~ '_name')|league_trans, for: list ~ '-' ~ n ~ '-name'}, with_context: false) }}
+                                                <input type="text" class="form-control mng-field-narrow" id="{{ list }}-{{ n }}-name" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
+                                            </div>
                                             {% if list == 'divisions' %}
                                                 {% set short = row.shortName is defined and row.shortName is not same as(false) ? row.shortName : (short_names[row.id] ?? '') %}
-                                                <label class="d-block mt-2"><span class="form-label d-block">{{ 'league_manage.divisions.short_name'|trans }}</span>
-                                                    <input type="text" class="form-control mng-field-narrow" name="items[{{ n }}][shortName]" value="{{ short }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueDivision::SHORT_NAME_MAX_LENGTH') }}" data-league-division-short-input>
-                                                    <span class="form-text d-block">{{ 'league_manage.divisions.short_name_help'|league_trans }}</span>
-                                                </label>
+                                                <div class="field">
+                                                    {{ include('form/_label.html.twig', {words: 'league_manage.divisions.short_name'|trans, for: list ~ '-' ~ n ~ '-shortName'}, with_context: false) }}
+                                                    <input type="text" class="form-control mng-field-narrow" id="{{ list }}-{{ n }}-shortName" name="items[{{ n }}][shortName]" aria-describedby="{{ list }}-{{ n }}-shortName-help" value="{{ short }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueDivision::SHORT_NAME_MAX_LENGTH') }}" data-league-division-short-input>
+                                                    {{ include('form/_help.html.twig', {words: 'league_manage.divisions.short_name_help'|league_trans, id: list ~ '-' ~ n ~ '-shortName-help'}, with_context: false) }}
+                                                </div>
                                             {% endif %}
                                             <div class="mng-edit-actions">
                                                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
@@ -127,9 +129,10 @@
                                     <div class="mng-edit-panel">
                                         <div class="mng-fields">
                                             {% for row in new %}
-                                                <label><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|league_trans }}</span>
-                                                    <input type="text" class="form-control" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ ('league_manage.divisions.' ~ list ~ '_placeholder' ~ (rows is empty and loop.index == 2 ? '_2' : ''))|league_trans }}">
-                                                </label>
+                                                <div class="field">
+                                                    {{ include('form/_label.html.twig', {words: ('league_manage.divisions.' ~ list ~ '_name')|league_trans, for: list ~ '-' ~ n ~ '-name'}, with_context: false) }}
+                                                    <input type="text" class="form-control" id="{{ list }}-{{ n }}-name" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ ('league_manage.divisions.' ~ list ~ '_placeholder' ~ (rows is empty and loop.index == 2 ? '_2' : ''))|league_trans }}">
+                                                </div>
                                                 {% set n = n + 1 %}
                                             {% endfor %}
                                         </div>
@@ -160,18 +163,16 @@
                 <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card" data-league-moving-form>
                     <input type="hidden" name="_token" value="{{ csrf_token('league-divisions-' ~ league_id) }}">
                     <input type="hidden" name="list" value="settings">
-                    <fieldset>
-                        <legend class="form-label">{{ 'league_manage.divisions.moving.question'|trans }}</legend>
+                    <fieldset class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_manage.divisions.moving.question'|trans, tag: 'legend'}, with_context: false) }}
                         {% for value, key in {team: 'stay', event: 'move'} %}
-                            <label class="mng-check d-flex"><input type="radio" class="form-check-input" name="divisionsFrom" value="{{ value }}"{{ (value == 'event') == moving.fromEvent ? ' checked' }} data-league-moving-from="{{ value }}">
-                                <span><strong>{{ ('league_manage.divisions.moving.' ~ key)|league_trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.' ~ key ~ '_help')|league_trans }}</span></span></label>
+                            {{ include('form/_choice.html.twig', {kind: 'circle', id: 'divisionsFrom-' ~ value, name: 'divisionsFrom', value: value, checked: (value == 'event') == moving.fromEvent, words: ('league_manage.divisions.moving.' ~ key)|league_trans, help: ('league_manage.divisions.moving.' ~ key ~ '_help')|league_trans, input_attributes: {'data-league-moving-from': value}}, with_context: false) }}
                         {% endfor %}
                     </fieldset>
-                    <fieldset class="mt-3" data-league-moving-tables>
-                        <legend class="form-label">{{ 'league_manage.divisions.moving.tables'|trans }}</legend>
+                    <fieldset class="field" data-league-moving-tables>
+                        {{ include('form/_label.html.twig', {words: 'league_manage.divisions.moving.tables'|trans, tag: 'legend'}, with_context: false) }}
                         {% for value in ['played_here', 'now_here', 'now_all'] %}
-                            <label class="mng-check d-flex"><input type="radio" class="form-check-input" name="divisionTables" value="{{ value }}"{{ moving.tables == value ? ' checked' }}>
-                                <span><strong>{{ ('league_manage.divisions.moving.tables_' ~ value)|league_trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.tables_' ~ value ~ '_help')|league_trans }}</span></span></label>
+                            {{ include('form/_choice.html.twig', {kind: 'circle', id: 'divisionTables-' ~ value, name: 'divisionTables', value: value, checked: moving.tables == value, words: ('league_manage.divisions.moving.tables_' ~ value)|league_trans, help: ('league_manage.divisions.moving.tables_' ~ value ~ '_help')|league_trans}, with_context: false) }}
                         {% endfor %}
                     </fieldset>
                     <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-primary" data-league-moving-save>{{ 'organizer.save'|trans }}</button></div>

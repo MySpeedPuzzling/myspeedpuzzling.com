@@ -13,13 +13,14 @@
 {% set active = 'teams' %}
 
 {% macro select(name, label, items, selected, empty_label, disabled = false, missing = false) %}
-    <label class="mng-field">
-        <span class="form-label">{{ label }}</span>
-        <select name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
+    {% set id = 'roster-' ~ name|url_encode %}
+    <div class="field">
+        {{ include('form/_label.html.twig', {words: label, for: id}, with_context: false) }}
+        <select id="{{ id }}" name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
             <option value="">{{ empty_label }}</option>
             {% for item in items %}<option value="{{ item.id }}"{{ item.id == selected ? ' selected' }}>{{ item.name }}</option>{% endfor %}
         </select>
-    </label>
+    </div>
 {% endmacro %}
 
 {% block league_content %}
@@ -91,10 +92,7 @@
                                         <li>{{ row.team.externalId }}: {% if row.knownName is not null and row.knownName != row.team.name %}<s>{{ row.knownName }}</s> → {% endif %}{{ row.team.name }}</li>
                                     {% endfor %}
                                 </ul>
-                                <label class="mng-check">
-                                    <input type="checkbox" class="form-check-input" name="orders[{{ order|lower|trim }}]" value="confirmed">
-                                    <span>{{ 'league_roster.preview.order_right'|trans }}</span>
-                                </label>
+                                {{ include('form/_choice.html.twig', {id: 'roster-order-' ~ loop.index, name: 'orders[' ~ order|lower|trim ~ ']', value: 'confirmed', words: 'league_roster.preview.order_right'|trans}, with_context: false) }}
                             </div>
                         </li>
                     {% endfor %}

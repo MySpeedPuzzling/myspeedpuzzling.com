@@ -39,16 +39,12 @@
                         <p class="rk-why mb-2">{{ ('league_ranking.who.wait.' ~ question.wait.value)|trans({'%name%': question.name}) }}</p>
                         {% for candidate in question.candidates %}
                             {% set candidate_name = view.find(candidate.personId).name ?? people[candidate.personId].shownName ?? people[candidate.personId].name %}
-                            <label class="rk-answer" data-ranking-candidate="{{ candidate.personId }}">
-                                <input type="radio" class="form-check-input" name="who[{{ question.lineId }}]" value="{{ candidate.personId }}">
-                                <span><strong>{{ 'league_ranking.who.same'|trans({'%name%': candidate_name}) }}</strong>{{ parts.flag(candidate.country) }}{% if question.mostLikely == candidate.personId %} {{ include('_label.html.twig', {label: 'league_ranking.who.likely_country'|trans, attributes: {'data-ranking-likely': ''}}, with_context = false) }}{% endif %}
-                                    {{ parts.facts(candidate, view) }}</span>
-                            </label>
+                            {% set words %}<strong>{{ 'league_ranking.who.same'|trans({'%name%': candidate_name}) }}</strong>{{ parts.flag(candidate.country) }}{% if question.mostLikely == candidate.personId %} {{ include('_label.html.twig', {label: 'league_ranking.who.likely_country'|trans, attributes: {'data-ranking-likely': ''}}, with_context = false) }}{% endif %}{% endset %}
+                            {% set facts %}{{ parts.facts(candidate, view) }}{% endset %}
+                            {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-' ~ question.lineId ~ '-' ~ candidate.personId, name: 'who[' ~ question.lineId ~ ']', value: candidate.personId, words: words, help: facts, class: 'rk-answer', attributes: {'data-ranking-candidate': candidate.personId}}, with_context: false) }}
                         {% endfor %}
-                        <label class="rk-answer">
-                            <input type="radio" class="form-check-input" name="who[{{ question.lineId }}]" value="{{ somebody_else }}">
-                            <span><strong>{{ (question.candidates is empty ? 'league_ranking.who.new' : 'league_ranking.who.somebody_else')|trans }}</strong><span class="rk-sub d-block">{{ 'league_ranking.who.somebody_else_help'|trans }}</span></span>
-                        </label>
+                        {% set words %}<strong>{{ (question.candidates is empty ? 'league_ranking.who.new' : 'league_ranking.who.somebody_else')|trans }}</strong>{% endset %}
+                        {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-' ~ question.lineId ~ '-' ~ somebody_else, name: 'who[' ~ question.lineId ~ ']', value: somebody_else, words: words, help: 'league_ranking.who.somebody_else_help'|trans, class: 'rk-answer'}, with_context: false) }}
                     </fieldset>
                 {% endfor %}
                 {{ include('organizer/_save_bar.html.twig', {label: 'league_ranking.who.save'|trans}, with_context: false) }}

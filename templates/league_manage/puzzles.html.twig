@@ -106,10 +106,7 @@
         {% endif %}
 
         <div class="mng-card">
-            <label class="mng-check">
-                <input type="checkbox" class="form-check-input" name="show_top_times" value="1"{{ show_top_times ? ' checked' }} data-league-puzzles-top-times>
-                <span>{{ ('league_manage.puzzles.top_times.' ~ noun)|trans }}<small>{{ 'league_manage.puzzles.top_times_help'|trans }}</small></span>
-            </label>
+            {{ include('form/_choice.html.twig', {id: 'league-top-times', name: 'show_top_times', checked: show_top_times, words: ('league_manage.puzzles.top_times.' ~ noun)|trans, help: 'league_manage.puzzles.top_times_help'|trans, input_attributes: {'data-league-puzzles-top-times': ''}}, with_context: false) }}
         </div>
 
         {{ include('organizer/_save_bar.html.twig', {on_change: true}, with_context: false) }}

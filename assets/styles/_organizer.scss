@@ -1031,6 +1031,15 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     max-width: 36rem;
 }
 
+.field:has(+ .mng-edit-actions) {
+    margin-bottom: 0;
+}
+
+// A question after the answers of another one
+fieldset.field:has(> .field-choice) + fieldset.field {
+    margin-top: .875rem;
+}
+
 .mng-edit-actions {
     display: flex;
     flex-wrap: wrap;
@@ -3110,24 +3119,9 @@ html:has(.has-bar) {
     gap: .75rem;
     align-items: flex-end;
 
-    > label {
+    > .field {
         min-width: 0;
         margin: 0;
-    }
-
-    .form-label {
-        display: block;
-        margin-bottom: .25rem;
-        font-size: .8125rem;
-    }
-
-    > .mng-check {
-        align-items: center;
-        min-height: 2.75rem;
-
-        .form-check-input {
-            margin-top: 0;
-        }
     }
 
     @include media-breakpoint-up(md) {
@@ -3144,14 +3138,14 @@ html:has(.has-bar) {
         flex: 1 0 100%;
         gap: .5rem;
 
-        > label:not(.mng-check) {
+        > .field {
             display: flex;
             flex: 1 0 100%;
             gap: .75rem;
             align-items: center;
         }
 
-        .form-label {
+        .field-label {
             flex: 0 0 5rem;
             margin: 0;
         }
@@ -3173,8 +3167,14 @@ html:has(.has-bar) {
     }
 
     @include media-breakpoint-down(md) {
-        > label:not(.mng-check) {
+        gap: .875rem;
+
+        > .field {
             display: block;
+        }
+
+        .field-label {
+            margin-bottom: $form-label-margin-bottom;
         }
     }
 }
@@ -3190,8 +3190,14 @@ html:has(.has-bar) {
     }
 
     @include media-breakpoint-down(md) {
-        > label:not(.mng-check) {
+        gap: .875rem;
+
+        > .field {
             display: block;
+        }
+
+        .field-label {
+            margin-bottom: $form-label-margin-bottom;
         }
     }
 }

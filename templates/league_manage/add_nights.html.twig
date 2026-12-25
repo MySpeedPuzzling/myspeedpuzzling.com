@@ -27,8 +27,8 @@
         {% else %}
             {# "Make-up" needs a chosen week - with "Choose for me" the placement decides (puzzle-first) #}
             <style>
-                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .mng-check,
-                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ new_week }}"]:checked) .mng-check,
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .field-choice,
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ new_week }}"]:checked) .field-choice,
                 [data-league-add-night]:has(select[name$="[weekId]"] option:not([value="{{ automatic }}"]):checked) [data-league-add-night-placement],
                 [data-league-add-night]:has(input[name$="[add]"]:not(:checked)) .mng-row-choices { display: none; }
             </style>
@@ -38,6 +38,7 @@
                     <ul class="mng-list">
                         {% for round in rounds %}
                             {% set name = 'nights[' ~ round.roundId ~ ']' %}
+                            {% set id = 'night-' ~ round.roundId %}
                             {% set chosen = choices[round.roundId] %}
                             {% set division_missing = error and chosen.add and chosen.divisionId == '' %}
                             <li class="mng-row" data-league-add-night="{{ round.roundId }}">
@@ -50,21 +51,23 @@
                                 </label>
                                 <div class="mng-row-choices mng-row-choices--fit">
                                     {% if divisions is not empty %}
-                                        <label><span class="form-label d-block">{{ 'league_manage.weeks.division'|trans }}</span>
-                                            <select class="form-select{{ division_missing ? ' is-invalid' }}" name="{{ name }}[divisionId]"{{ division_missing ? ' aria-invalid="true"' }}>
+                                        <div class="field">
+                                            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.division'|trans, for: id ~ '-divisionId'}, with_context: false) }}
+                                            <select class="form-select{{ division_missing ? ' is-invalid' }}" id="{{ id }}-divisionId" name="{{ name }}[divisionId]"{{ division_missing ? ' aria-invalid="true"' }}>
                                                 {% if chosen.divisionId == '' %}<option value="">{{ 'league_manage.form.home_placeholder'|trans }}</option>{% endif %}
                                                 {% for division in divisions %}<option value="{{ division.id.toString }}"{{ chosen.divisionId == division.id.toString ? ' selected' }}>{{ division.name }}</option>{% endfor %}
                                                 {% if divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}"{{ chosen.divisionId == constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') ? ' selected' }}>{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
                                             </select>
-                                        </label>
+                                        </div>
                                     {% endif %}
-                                    <label><span class="form-label d-block">{{ 'league_manage.add_nights.week'|league_trans }}</span>
-                                        <select class="form-select" name="{{ name }}[weekId]">
+                                    <div class="field">
+                                        {{ include('form/_label.html.twig', {words: 'league_manage.add_nights.week'|league_trans, for: id ~ '-weekId'}, with_context: false) }}
+                                        <select class="form-select" id="{{ id }}-weekId" name="{{ name }}[weekId]">
                                             <option value="{{ automatic }}">{{ 'league_manage.add_nights.week_automatic'|trans }}</option>
                                             <option value="{{ new_week }}"{{ chosen.weekId == new_week ? ' selected' }}>{{ 'league_manage.add_nights.week_new'|league_trans }}</option>
                                             {% for week in weeks %}<option value="{{ week.id.toString }}"{{ chosen.weekId == week.id.toString ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|events_date('MMMd') }}){% endif %}</option>{% endfor %}
                                         </select>
-                                    </label>
+                                    </div>
                                     {% set placed = placements[round.roundId] ?? null %}
                                     {% if placed and chosen.weekId == automatic %}
                                         {% set week_label = placed.name ?: 'league_manage.week_label'|league_trans({'%n%': placed.position}) %}
@@ -74,7 +77,7 @@
                                             {%- else -%}{{ 'league_manage.add_nights.placed_week'|trans({'%week%': week_label}) }}{%- endif -%}
                                         </p>
                                     {% endif %}
-                                    <label class="mng-check"><input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ chosen.makeUp ? ' checked' }}><span>{{ 'league_manage.weeks.make_up'|trans }}</span></label>
+                                    {{ include('form/_choice.html.twig', {id: id ~ '-makeUp', name: name ~ '[makeUp]', checked: chosen.makeUp, words: 'league_manage.weeks.make_up'|trans}, with_context: false) }}
                                 </div>
                             </li>
                         {% endfor %}

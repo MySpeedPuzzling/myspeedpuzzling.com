@@ -152,7 +152,7 @@ whose set-up was given up: saving it as it is, is how it is tried again.
 ### The live line
 
 After a save the sheet is read again in the background. `_setup_live.html.twig` + `data_import_setup_controller.js`
-show "Reading your rows… 1,200 of 3,400" (or "Working out what your sheets hold…" while sheets are still
+show "Reading your rows… 1200 of 3400" (or "Working out what your sheets hold…" while sheets are still
 recognised) through 3b's mechanism: the player's private Mercure topic, and asking `GET …/progress` every 4 seconds
 whenever no event came - with the same back-off, the same giving up after ten minutes, the same reload when signed
 out.

@@ -25,7 +25,7 @@
         {{ include('puzzle/_name.html.twig', {name: puzzle.name, alternative_names: puzzle.alternativeNames, class: 'd-block fs-sm text-break'}, with_context = false) }}
         <span class="d-block fs-sm text-muted text-break">
             {%- if puzzle.brandName is not null %}{{ puzzle.brandName }} · {% endif -%}
-            {{ 'data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|format_number}) }}
+            {{ 'data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|plain_number}) }}
         </span>
         {% set why = ('data_import.puzzles.why.' ~ puzzle.how)|trans %}
         <span class="d-block fs-sm mt-1" data-testid="catalogue-puzzle-why"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ why == 'data_import.puzzles.why.' ~ puzzle.how ? 'data_import.puzzles.why.chosen'|trans : why }}</span>
@@ -37,7 +37,7 @@
         {% endif %}
         {% if puzzle.piecesDiffer and file_pieces is not null %}
             <span class="d-block fs-sm fw-semibold text-danger mt-1" data-testid="catalogue-puzzle-pieces-differ">
-                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.pieces_differ'|trans({'%file%': file_pieces|format_number, '%puzzle%': puzzle.piecesCount|format_number}) }}
+                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.pieces_differ'|trans({'%file%': file_pieces|plain_number, '%puzzle%': puzzle.piecesCount|plain_number}) }}
             </span>
         {% endif %}
         {% if puzzle.brandDiffers and puzzle.brandName is not null %}

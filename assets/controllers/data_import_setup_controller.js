@@ -1,9 +1,10 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { createReloadGuard } from '../data_import_reload_guard';
+import { plainNumber } from '../plain_number.js';
 
 /**
- * The live line of an import that is being set up - "Reading your rows… 1,200 of 3,400" - on the "Sheets and columns"
+ * The live line of an import that is being set up - "Reading your rows… 1200 of 3400" - on the "Sheets and columns"
  * screen (docs/features/data-import/columns-screen.md "The live line").
  *
  * The same mechanism as the reading's line (data_import_progress_controller.js, docs/features/data-import/reading.md
@@ -69,7 +70,6 @@ export default class extends Controller {
         if (!this.working) {
             this.dropSavedFlash();
         }
-        this.numbers = new Intl.NumberFormat(document.documentElement.lang || undefined);
 
         this.onMessage = (event) => {
             const data = event.detail;
@@ -249,12 +249,12 @@ export default class extends Controller {
             if (reading || pairing === null) {
                 this.lineTarget.textContent = Number.isInteger(data.rowsToParse) && data.rowsToParse > 0
                     ? this.rowsTextValue
-                        .replace('%done%', this.numbers.format(data.rowsParsed || 0))
-                        .replace('%total%', this.numbers.format(data.rowsToParse))
+                        .replace('%done%', plainNumber(data.rowsParsed || 0))
+                        .replace('%total%', plainNumber(data.rowsToParse))
                     : this.workingTextValue;
             } else {
                 this.lineTarget.textContent = Number.isInteger(pairing.searching) && pairing.searching > 0 && this.searchingTextValue
-                    ? this.searchingTextValue.replace('%left%', this.numbers.format(pairing.searching))
+                    ? this.searchingTextValue.replace('%left%', plainNumber(pairing.searching))
                     : this.pairingTextValue;
             }
         }

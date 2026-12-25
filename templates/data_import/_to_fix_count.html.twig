@@ -8,6 +8,6 @@
     {% if total == 0 or shown == 0 %}
         {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.to_fix.empty'|trans, testid: 'import-to-fix-empty'}, with_context = false) }}
     {% else %}
-        <p class="fs-sm fw-medium" role="status">{{ 'data_import.to_fix.groups_left'|trans({'%count%': total, '%number%': total|format_number}) }}</p>
+        <p class="fs-sm fw-medium" role="status">{{ 'data_import.to_fix.groups_left'|trans({'%count%': total, '%number%': total|plain_number}) }}</p>
     {% endif %}
 </div>

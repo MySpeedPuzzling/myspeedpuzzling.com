@@ -8,7 +8,7 @@
     Variables: rows (list<ImportAddRow>), total, open (optional), testid (optional), title (optional), hint (optional).
 #}
 {% embed '_fold.html.twig' with {fold: {
-    title: title|default('data_import.add.known.title'|trans({'%number%': total|format_number})),
+    title: title|default('data_import.add.known.title'|trans({'%number%': total|plain_number})),
     card: true,
     class: 'mb-3',
     open: open|default(false),
@@ -26,7 +26,7 @@
         {% endfor %}
     </div>
     {% if total - rows|length > 0 %}
-        <p class="fs-sm text-muted mt-3">{{ 'data_import.add.known.more'|trans({'%number%': (total - rows|length)|format_number}) }}</p>
+        <p class="fs-sm text-muted mt-3">{{ 'data_import.add.known.more'|trans({'%number%': (total - rows|length)|plain_number}) }}</p>
     {% endif %}
 {% endblock %}
 {% endembed %}

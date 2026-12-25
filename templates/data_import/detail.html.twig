@@ -59,7 +59,7 @@
                 {%- if import.sheetsTotal is not null %}{{ 'data_import.reading.sheets'|trans({'%done%': import.sheetsRead, '%total%': import.sheetsTotal}) }}{% endif -%}
             </div>
             <div class="fs-sm text-muted" data-data-import-progress-target="rows" data-testid="import-reading-rows"{% if status != 'reading' %} hidden{% endif %}>
-                {%- if status == 'reading' %}{{ 'data_import.reading.rows'|trans({'%count%': import.rowsRead|format_number}) }}{% endif -%}
+                {%- if status == 'reading' %}{{ 'data_import.reading.rows'|trans({'%count%': import.rowsRead|plain_number}) }}{% endif -%}
             </div>
             <p class="fs-sm text-muted mb-0 mt-2">{{ 'data_import.reading.leave'|trans }}</p>
             {# Shown by the script when the progress could not be asked for ten minutes #}
@@ -162,13 +162,13 @@
             {% endif %}
             {% if add.unlisted > 0 and import_flow.stage == 'steps' %}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-ready-unlisted" data-rows="{{ add.unlisted }}">
-                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.add.ready'|trans({'%number%': add.unlisted|format_number}) }}
+                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.add.ready'|trans({'%number%': add.unlisted|plain_number}) }}
                 </p>
             {% endif %}
             {{ include('unlisted_puzzles/_import_link.html.twig', {show: add.keptNow > 0}, with_context = false) }}
             {% if add.hasAdded %}
                 <p class="fs-sm text-muted mt-3 mb-0" data-testid="{{ import_flow.stage == 'finished' ? 'import-finished-added' : 'import-ready-added' }}">
-                    {{ 'data_import.add.added_so_far'|trans({'%results%': add.resultsAdded|format_number, '%owned%': add.collectionItemsAdded|format_number, '%wish_list%': add.wishListItemsAdded|format_number}) }}
+                    {{ 'data_import.add.added_so_far'|trans({'%results%': add.resultsAdded|plain_number, '%owned%': add.collectionItemsAdded|plain_number, '%wish_list%': add.wishListItemsAdded|plain_number}) }}
                     {% if import_flow.primary is null or import_flow.primary.route != 'data_import_added' %}
                         <a href="{{ path('data_import_added', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.add.see_added'|trans }}</a>
                     {% endif %}

@@ -22,7 +22,7 @@
 
 {% if cards and people > 0 %}
     <div class="card card-body mb-3" data-testid="import-group-people" data-rows="{{ people }}">
-        <p class="mb-2">{{ 'data_import.after.done.card.people'|trans({'%count%': people, '%number%': people|format_number}) }}</p>
+        <p class="mb-2">{{ 'data_import.after.done.card.people'|trans({'%count%': people, '%number%': people|plain_number}) }}</p>
         <a href="{{ path('data_import_not_added', scope) }}#import-not-added-people" class="btn {{ first == 'people' ? 'btn-primary' : 'btn-outline-primary' }} w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-group-people-open" rel="nofollow">
             {{ 'data_import.after.done.card.people_button'|trans }}
         </a>
@@ -32,7 +32,7 @@
 {% if times > 0 %}
     {% if cards %}
         <div class="card card-body mb-3" data-testid="import-group-times" data-rows="{{ times }}">
-            <p class="mb-1">{{ 'data_import.after.done.card.times'|trans({'%count%': times, '%number%': times|format_number}) }}</p>
+            <p class="mb-1">{{ 'data_import.after.done.card.times'|trans({'%count%': times, '%number%': times|plain_number}) }}</p>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unusual_time'|trans, fold: true, summary: 'data_import.explain.unusual_time_summary'|trans, testid: 'import-explain-unusual-time'}, with_context = false) }}
             <a href="{{ path('data_import_not_added_times', scope) }}" class="btn {{ first == 'times' ? 'btn-primary' : 'btn-outline-primary' }} w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-group-times-open" rel="nofollow">
                 {{ 'data_import.group.times.open'|trans }}
@@ -43,7 +43,7 @@
         <div data-controller="data-import-times-frame" data-testid="import-group-times" data-rows="{{ times }}">
             <turbo-frame id="import-group-times" src="{{ path('data_import_not_added_times', scope) }}" loading="lazy">
                 <div class="card card-body mb-3">
-                    <h2 class="part-title mb-1">{{ 'data_import.group.times.title'|trans({'%number%': times|format_number}) }}</h2>
+                    <h2 class="part-title mb-1">{{ 'data_import.group.times.title'|trans({'%number%': times|plain_number}) }}</h2>
                     <p class="fs-sm text-muted mb-2">{{ 'data_import.group.times.loading'|trans }}</p>
                     <a href="{{ path('data_import_not_added_times', scope) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center align-self-start" style="min-height: 44px;" data-turbo-frame="_top" rel="nofollow">
                         {{ 'data_import.group.times.open'|trans }}
@@ -57,10 +57,10 @@
 {% if said > 0 %}
     <div class="card card-body mb-3" data-testid="import-group-said" data-rows="{{ said }}">
         {% if cards %}
-            <p class="mb-1">{{ 'data_import.after.done.card.said'|trans({'%count%': said, '%number%': said|format_number}) }}</p>
+            <p class="mb-1">{{ 'data_import.after.done.card.said'|trans({'%count%': said, '%number%': said|plain_number}) }}</p>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.said_already'|trans, testid: 'import-explain-said'}, with_context = false) }}
         {% else %}
-            <h2 class="part-title mb-1">{{ 'data_import.group.said.title'|trans({'%number%': said|format_number}) }}</h2>
+            <h2 class="part-title mb-1">{{ 'data_import.group.said.title'|trans({'%number%': said|plain_number}) }}</h2>
             <p class="fs-sm text-muted mb-2">{{ 'data_import.group.said.hint'|trans }}</p>
         {% endif %}
         <div class="d-flex flex-wrap gap-2">
@@ -72,7 +72,7 @@
                     <input type="hidden" name="action" value="{{ action }}">
                     {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
                     <button type="submit" class="btn {{ action == 'add_anyway' ? (first == 'said' ? 'btn-primary' : 'btn-outline-primary') : 'btn-outline-secondary' }} text-wrap{{ cards and action == 'add_anyway' ? ' w-100' : '' }}" style="min-height: {{ cards and action == 'add_anyway' ? 48 : 44 }}px;" data-testid="import-group-said-{{ key }}">
-                        {{ ('data_import.group.said.' ~ key)|trans({'%number%': said|format_number}) }}
+                        {{ ('data_import.group.said.' ~ key)|trans({'%number%': said|plain_number}) }}
                     </button>
                 </form>
             {% endfor %}
@@ -83,7 +83,7 @@
 {% if duplicates > 0 %}
     {% if cards %}
         <div class="card card-body mb-3" data-testid="import-group-one-by-one" data-rows="{{ duplicates }}">
-            <p class="mb-1">{{ 'data_import.after.done.card.duplicates'|trans({'%count%': duplicates, '%number%': duplicates|format_number}) }}</p>
+            <p class="mb-1">{{ 'data_import.after.done.card.duplicates'|trans({'%count%': duplicates, '%number%': duplicates|plain_number}) }}</p>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.possible_duplicate'|trans, fold: true, testid: 'import-explain-duplicate'}, with_context = false) }}
             <a href="{{ path('data_import_not_added', scope) }}" class="btn {{ first == 'duplicates' ? 'btn-primary' : 'btn-outline-primary' }} w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-group-one-by-one-open" rel="nofollow">
                 {{ 'data_import.after.done.card.duplicates_button'|trans }}
@@ -91,13 +91,13 @@
         </div>
     {% else %}
         <p class="fs-sm text-muted" data-testid="import-group-one-by-one" data-rows="{{ duplicates }}">
-            <i class="bi bi-files me-2" aria-hidden="true"></i>{{ 'data_import.group.one_by_one'|trans({'%number%': duplicates|format_number}) }}
+            <i class="bi bi-files me-2" aria-hidden="true"></i>{{ 'data_import.group.one_by_one'|trans({'%number%': duplicates|plain_number}) }}
         </p>
     {% endif %}
 {% endif %}
 
 {% if twins > 0 %}
     <p class="fs-sm text-muted" data-testid="import-group-twins" data-rows="{{ twins }}">
-        <i class="bi bi-link-45deg me-2" aria-hidden="true"></i>{{ 'data_import.group.equal_note'|trans({'%number%': twins|format_number}) }}
+        <i class="bi bi-link-45deg me-2" aria-hidden="true"></i>{{ 'data_import.group.equal_note'|trans({'%number%': twins|plain_number}) }}
     </p>
 {% endif %}

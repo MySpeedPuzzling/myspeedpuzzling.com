@@ -31,12 +31,12 @@
             {{ include('puzzle/_name.html.twig', {name: shown.name, alternative_names: shown.alternativeNames, class: 'd-block fs-sm text-break'}, with_context = false) }}
             <span class="d-block fs-sm text-muted text-break">
                 {%- if shown.brandName is not null %}{{ shown.brandName }} · {% endif -%}
-                {{ 'data_import.columns.row.pieces'|trans({'%number%': shown.piecesCount|format_number}) }}
+                {{ 'data_import.columns.row.pieces'|trans({'%number%': shown.piecesCount|plain_number}) }}
             </span>
             <span class="d-block fs-sm text-muted text-break mt-1" data-testid="import-puzzle-tile-file">
                 {{- 'data_import.puzzles.bulk.grid.file'|trans({'%name%': card.name}) -}}
                 {%- if card.brandText is not null and card.brandText != '' %} · {{ card.brandText }}{% endif -%}
-                {%- if card.piecesCount is not null %} · {{ 'data_import.columns.row.pieces'|trans({'%number%': card.piecesCount|format_number}) }}{% endif -%}
+                {%- if card.piecesCount is not null %} · {{ 'data_import.columns.row.pieces'|trans({'%number%': card.piecesCount|plain_number}) }}{% endif -%}
             </span>
             {% set why = ('data_import.puzzles.why.' ~ shown.how)|trans %}
             <span class="d-block fs-xs text-muted mt-1" data-testid="import-puzzle-tile-why">{{ why == 'data_import.puzzles.why.' ~ shown.how ? '' : why }}</span>

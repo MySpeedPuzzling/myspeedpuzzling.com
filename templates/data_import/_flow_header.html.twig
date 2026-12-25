@@ -98,7 +98,7 @@
         {% set waiting = flow_step is not null ? flow_step.waiting : 0 %}
         {% set is_current = current == number %}
         {% set name = ('data_import.flow.step.' ~ keys[number])|trans %}
-        {% set waiting_words = waiting > 0 ? 'data_import.flow.state.waiting'|trans({'%number%': waiting|format_number}) : '' %}
+        {% set waiting_words = waiting > 0 ? 'data_import.flow.state.waiting'|trans({'%number%': waiting|plain_number}) : '' %}
         {% if waiting > 0 and not is_current %}
             {% set steps_waiting = steps_waiting + 1 %}
             {% set most_waiting = max(most_waiting, waiting) %}

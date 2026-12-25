@@ -28,9 +28,9 @@
                     {%- if layout.name != '' %}{{ layout.name }}{% else %}{{ 'data_import.layouts.unnamed'|trans }}{% endif -%}
                 </h2>
                 <p class="fs-sm text-muted mb-0" data-testid="import-layout-facts">
-                    {{ 'data_import.layouts.columns'|trans({'%number%': layout.columns|format_number}) }}
+                    {{ 'data_import.layouts.columns'|trans({'%number%': layout.columns|plain_number}) }}
                     · {{ 'data_import.layouts.last_used'|trans({'%date%': layout.lastUsedAt|format_date('long')}) }}
-                    · {{ 'data_import.layouts.times_used'|trans({'%number%': layout.timesUsed|format_number}) }}
+                    · {{ 'data_import.layouts.times_used'|trans({'%number%': layout.timesUsed|plain_number}) }}
                 </p>
 
                 <details class="mt-2" data-testid="import-layout-rename">

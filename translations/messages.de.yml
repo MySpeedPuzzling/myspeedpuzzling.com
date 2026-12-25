@@ -16270,7 +16270,7 @@ import_guide:
         results: "Ergebnisse - die Puzzles, die du gelegt hast, mit oder ohne Zeit. Ein Ergebnis braucht ein Datum - einen Tag oder nur den Monat oder das Jahr; eines ganz ohne wartet, bis du ihm eines gibst."
         owned: "Puzzles, die du besitzt - sie kommen in deine Hauptsammlung."
         wish_list: "Deine Wunschliste - Zeilen, die deine Datei als Wunsch kennzeichnet."
-        formats: "Aus einer Excel-Datei (.xlsx), einer CSV- oder TSV-Datei oder über den Link zu einer Google-Tabelle. Eine Datei darf bis zu 25 MB, 50.000 Zeilen und 100 Blätter haben."
+        formats: "Aus einer Excel-Datei (.xlsx), einer CSV- oder TSV-Datei oder über den Link zu einer Google-Tabelle. Eine Datei darf bis zu 25 MB, 50000 Zeilen und 100 Blätter haben."
         apps: "Du kommst von der App Puzzle Tracker? Ihr CSV-Export wird von selbst erkannt, ebenso der eigene Ergebnis-Export von MySpeedPuzzling - du musst keine Spalten einrichten."
         fields: "Deine eigenen Notizen - eine Bewertung, ein Preis, wo du es gekauft hast: Solche Spalten können in vorbereitete private Felder gehen, die nur du siehst."
     file:
@@ -16385,7 +16385,7 @@ import_guide:
         q8: "Bekommen meine Follower Hunderte Benachrichtigungen?"
         a8: "Nein. Niemand wird benachrichtigt, und Ergebnisse behalten den Tag, an dem du sie gelegt hast - sie erscheinen nicht als neue Aktivität."
         q9: "Ich habe Tausende Ergebnisse."
-        a9: "Bis zu 2.000 pro Tag werden hinzugefügt; der Rest ist am nächsten Tag bereit - drücke noch einmal auf Hinzufügen. Du kannst auch in Teilen hinzufügen und jederzeit zurückkommen."
+        a9: "Bis zu 2000 pro Tag werden hinzugefügt; der Rest ist am nächsten Tag bereit - drücke noch einmal auf Hinzufügen. Du kannst auch in Teilen hinzufügen und jederzeit zurückkommen."
         q10: "Muss ich in einem Zug fertig werden?"
         a10: "Nein. Alles wird laufend gespeichert. Geh weg und komm zurück - der Import wartet auf dich, solange die Datei aufbewahrt wird."
         q11: "Wird eine Zeit, die zu schnell aussieht, abgelehnt?"

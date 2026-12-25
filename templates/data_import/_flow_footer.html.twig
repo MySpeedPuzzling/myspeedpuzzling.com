@@ -36,7 +36,7 @@
     {% if ready|default(0) > 0 %}
         <p class="fs-sm mt-3 mb-0" data-testid="import-flow-add-ready" data-ready="{{ ready }}">
             <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">
-                {{- 'data_import.flow.add_ready_now'|trans({'%count%': ready, '%number%': ready|format_number}) -}}
+                {{- 'data_import.flow.add_ready_now'|trans({'%count%': ready, '%number%': ready|plain_number}) -}}
             </a>
         </p>
     {% elseif offer_add|default(false) %}

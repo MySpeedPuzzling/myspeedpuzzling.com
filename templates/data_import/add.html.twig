@@ -82,21 +82,21 @@
         {% else %}
             <ul class="list-unstyled mb-0" data-testid="import-add-lines">
                 {% if add.results > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-results">{{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-results">{{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|plain_number}) }}</li>
                 {% endif %}
                 {% if add.resultsWithoutTime > 0 %}
                     {# Said before the Add: a sheet without a column for the time adds its results without one #}
-                    <li class="py-1 ps-4 fs-sm text-warning" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|format_number}) }}</li>
+                    <li class="py-1 ps-4 fs-sm text-warning" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|plain_number}) }}</li>
                 {% endif %}
                 {% if add.owned > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-owned">{{ own_icon('box', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-owned">{{ own_icon('box', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|plain_number}) }}</li>
                 {% endif %}
                 {% if add.wishList > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list">{{ own_icon('wish', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list">{{ own_icon('wish', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|plain_number}) }}</li>
                 {% endif %}
                 {% if add.unlisted > 0 %}
                     {# Kept with the player's unlisted puzzles: nothing of them is public (docs/features/data-import/unlisted-puzzles.md) #}
-                    <li class="py-1 fw-medium" data-testid="import-add-unlisted" data-rows="{{ add.unlisted }}"><i class="bi bi-bookmark me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.unlisted'|trans({'%count%': add.unlisted, '%number%': add.unlisted|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-unlisted" data-rows="{{ add.unlisted }}"><i class="bi bi-bookmark me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.unlisted'|trans({'%count%': add.unlisted, '%number%': add.unlisted|plain_number}) }}</li>
                     <li class="ps-4">{{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, fold: true, summary: 'data_import.explain.unlisted_summary'|trans, testid: 'import-explain-unlisted'}, with_context = false) }}</li>
                 {% endif %}
             </ul>
@@ -105,17 +105,17 @@
             {% set rows_that_add = add.rowsThatAdd %}
             {% if rows_that_add > 0 %}
                 <a href="{{ path('data_import_add_list', {importId: import.importId}) }}" class="d-inline-flex align-items-center fw-medium mt-1" style="min-height: 44px;" data-testid="import-add-see-all">
-                    {{ 'data_import.add_review.see_all'|trans({'%count%': rows_that_add, '%number%': rows_that_add|format_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+                    {{ 'data_import.add_review.see_all'|trans({'%count%': rows_that_add, '%number%': rows_that_add|plain_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
                 </a>
             {% endif %}
 
             {% if add.onProfileAlready > 0 %}
-                <p class="fs-sm {{ add.toAdd == 0 ? 'fw-medium' : 'text-muted' }} mt-2 mb-0" data-testid="import-add-line-already-yours">{{ 'data_import.flow.add.already_yours'|trans({'%count%': add.onProfileAlready, '%number%': add.onProfileAlready|format_number}) }}</p>
+                <p class="fs-sm {{ add.toAdd == 0 ? 'fw-medium' : 'text-muted' }} mt-2 mb-0" data-testid="import-add-line-already-yours">{{ 'data_import.flow.add.already_yours'|trans({'%count%': add.onProfileAlready, '%number%': add.onProfileAlready|plain_number}) }}</p>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.on_profile'|trans, fold: true, summary: 'data_import.explain.on_profile_summary'|trans, testid: 'import-explain-on-profile'}, with_context = false) }}
             {% endif %}
             {% if add.equalRows > 0 %}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-add-line-equal-rows">
-                    {{ 'data_import.add_review.line.equal_rows'|trans({'%count%': add.equalRows, '%number%': add.equalRows|format_number}) }}
+                    {{ 'data_import.add_review.line.equal_rows'|trans({'%count%': add.equalRows, '%number%': add.equalRows|plain_number}) }}
                     <a href="#equal-rows">{{ 'data_import.add_review.line.show'|trans }}</a>
                 </p>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.repeat'|trans, fold: true, summary: 'data_import.explain.repeat_summary'|trans, testid: 'import-explain-repeat'}, with_context = false) }}
@@ -123,9 +123,9 @@
 
             {% if add.overDailyLimit > 0 %}
                 <p class="fs-sm mt-2 mb-1" data-testid="import-add-daily-limit">
-                    {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.add.daily_limit'|trans({'%limit%': daily_limit|format_number, '%today%': add.resultsLeftToday|format_number, '%later%': add.overDailyLimit|format_number}) }}
+                    {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.add.daily_limit'|trans({'%limit%': daily_limit|plain_number, '%today%': add.resultsLeftToday|plain_number, '%later%': add.overDailyLimit|plain_number}) }}
                 </p>
-                {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|format_number}), testid: 'import-explain-daily-limit'}, with_context = false) }}
+                {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|plain_number}), testid: 'import-explain-daily-limit'}, with_context = false) }}
             {% endif %}
         {% endif %}
     </div>
@@ -148,13 +148,13 @@
                         {# What its rows are added as - and with whom #}
                         <ul class="list-unstyled mb-1" data-testid="import-add-sheet-as" data-results="{{ sheet.results }}" data-solo="{{ sheet.solo }}" data-duo="{{ sheet.duo }}" data-team="{{ sheet.team }}" data-owned="{{ sheet.owned }}" data-wish="{{ sheet.wish }}">
                             {% if sheet.solo > 0 %}
-                                <li data-testid="import-add-as-solo">{{ 'data_import.add_review.as.solo'|trans({'%count%': sheet.solo, '%number%': sheet.solo|format_number}) }}</li>
+                                <li data-testid="import-add-as-solo">{{ 'data_import.add_review.as.solo'|trans({'%count%': sheet.solo, '%number%': sheet.solo|plain_number}) }}</li>
                             {% endif %}
                             {% for type in ['duo', 'team'] %}
                                 {% set of_type = attribute(sheet, type) %}
                                 {% if of_type > 0 %}
                                     <li class="text-break" data-testid="import-add-as-{{ type }}">
-                                        {{- ('data_import.add_review.as.' ~ type)|trans({'%count%': of_type, '%number%': of_type|format_number}) -}}
+                                        {{- ('data_import.add_review.as.' ~ type)|trans({'%count%': of_type, '%number%': of_type|plain_number}) -}}
                                         {%- if people is not empty %}
                                             {%- set named = [] -%}
                                             {%- for person in people|slice(0, 3) -%}
@@ -167,16 +167,16 @@
                                 {% endif %}
                             {% endfor %}
                             {% if untyped > 0 %}
-                                <li data-testid="import-add-as-results">{{ 'data_import.add_review.line.results'|trans({'%count%': untyped, '%number%': untyped|format_number}) }}</li>
+                                <li data-testid="import-add-as-results">{{ 'data_import.add_review.line.results'|trans({'%count%': untyped, '%number%': untyped|plain_number}) }}</li>
                             {% endif %}
                             {% if sheet.both > 0 %}
-                                <li data-testid="import-add-as-both">{{ 'data_import.add_review.as.also_owned'|trans({'%count%': sheet.both, '%number%': sheet.both|format_number}) }}</li>
+                                <li data-testid="import-add-as-both">{{ 'data_import.add_review.as.also_owned'|trans({'%count%': sheet.both, '%number%': sheet.both|plain_number}) }}</li>
                             {% endif %}
                             {% if sheet.onlyOwned > 0 %}
-                                <li data-testid="import-add-as-owned">{{ 'data_import.add_review.as.owned'|trans({'%count%': sheet.onlyOwned, '%number%': sheet.onlyOwned|format_number}) }}</li>
+                                <li data-testid="import-add-as-owned">{{ 'data_import.add_review.as.owned'|trans({'%count%': sheet.onlyOwned, '%number%': sheet.onlyOwned|plain_number}) }}</li>
                             {% endif %}
                             {% if sheet.wish > 0 %}
-                                <li data-testid="import-add-as-wish">{{ 'data_import.add_review.line.wish_list'|trans({'%count%': sheet.wish, '%number%': sheet.wish|format_number}) }}</li>
+                                <li data-testid="import-add-as-wish">{{ 'data_import.add_review.line.wish_list'|trans({'%count%': sheet.wish, '%number%': sheet.wish|plain_number}) }}</li>
                             {% endif %}
                         </ul>
 
@@ -202,7 +202,7 @@
                                 {% endif %}
                                 {% if sheet.coarseDates > 0 %}
                                     {% set has_coarse = true %}
-                                    <li data-testid="import-add-reading" data-reading="coarse_dates" data-value="{{ sheet.coarseDates }}">{{ 'data_import.add_review.read.coarse'|trans({'%count%': sheet.coarseDates, '%number%': sheet.coarseDates|format_number}) }}</li>
+                                    <li data-testid="import-add-reading" data-reading="coarse_dates" data-value="{{ sheet.coarseDates }}">{{ 'data_import.add_review.read.coarse'|trans({'%count%': sheet.coarseDates, '%number%': sheet.coarseDates|plain_number}) }}</li>
                                 {% endif %}
                             </ul>
                         {% endif %}
@@ -212,7 +212,7 @@
                         {% if example is not null %}
                             <div class="grey-tile p-2 mt-2" data-testid="import-add-example">
                                 <p class="fs-xs text-muted mb-1 text-break">
-                                    {{ 'data_import.add_review.read.example'|trans({'%row%': example.said.rowNumber|format_number}) }}
+                                    {{ 'data_import.add_review.read.example'|trans({'%row%': example.said.rowNumber|plain_number}) }}
                                     {% set in_file = [sheet.exampleSaid.time, sheet.exampleSaid.date]|filter(value => value is not null) %}
                                     {% if in_file is not empty %}
                                         <span data-testid="import-add-example-said">{{ 'data_import.add_review.read.in_file'|trans({'%said%': in_file|map(value => 'data_import.add_review.quoted'|trans({'%text%': value}))|join(' · ')}) }}</span>
@@ -267,7 +267,7 @@
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.sample.hint'|trans }}</p>
             {{ include('data_import/_add_row.html.twig', {row: sample|first}) }}
             {% if sample|length > 1 %}
-                {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|format_number}), more: true, class: 'mt-2', test_id: 'import-add-sample-more'}} %}{% block body %}
+                {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.sample_more'|trans({'%count%': sample|length - 1, '%number%': (sample|length - 1)|plain_number}), more: true, class: 'mt-2', test_id: 'import-add-sample-more'}} %}{% block body %}
                     <div class="d-flex flex-column gap-3">
                         {% for row in sample|slice(1) %}
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
@@ -313,13 +313,13 @@
                     <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-add-equal-group" data-rows="{{ row.equalRows }}" data-separate="{{ row.addAsSeparate ? 'true' : 'false' }}">
                         {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         <p class="fs-sm fw-medium mt-2 mb-2" data-testid="import-add-equal-state">
-                            {{ (row.addAsSeparate ? 'data_import.add.equal.separate' : 'data_import.add.equal.one')|trans({'%number%': row.equalRows|format_number}) }}
+                            {{ (row.addAsSeparate ? 'data_import.add.equal.separate' : 'data_import.add.equal.one')|trans({'%number%': row.equalRows|plain_number}) }}
                         </p>
                         <form action="{{ path('data_import_add_confirm', {importId: import.importId}) }}" method="post">
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="group" value="{{ row.rowId }}">
                             <button type="submit" name="action" value="{{ row.addAsSeparate ? 'one' : 'separate' }}" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-add-equal-switch">
-                                {{ (row.addAsSeparate ? 'data_import.add.equal.make_one' : 'data_import.add.equal.make_separate')|trans({'%number%': row.equalRows|format_number}) }}
+                                {{ (row.addAsSeparate ? 'data_import.add.equal.make_one' : 'data_import.add.equal.make_separate')|trans({'%number%': row.equalRows|plain_number}) }}
                             </button>
                         </form>
                     </div>
@@ -371,9 +371,9 @@
                 {# Not everything is on the profile: said neutrally, with what the rows are instead #}
                 <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="mixed">{{ own_icon('info', 'line', 'bi text-muted me-1') }}{{ 'data_import.add.nothing_right_now'|trans }}</p>
                 <ul class="fs-sm mb-2 ps-3" data-testid="import-add-nothing-why">
-                    {% if add.onProfileAlready > 0 %}<li>{{ 'data_import.add.known.title'|trans({'%number%': add.onProfileAlready|format_number}) }}</li>{% endif %}
-                    {% if add.repeats > 0 %}<li>{{ 'data_import.add.nothing_why.repeats'|trans({'%number%': add.repeats|format_number}) }}</li>{% endif %}
-                    {% if add.notImported > 0 %}<li>{{ 'data_import.add.nothing_why.not_imported'|trans({'%number%': add.notImported|format_number}) }}</li>{% endif %}
+                    {% if add.onProfileAlready > 0 %}<li>{{ 'data_import.add.known.title'|trans({'%number%': add.onProfileAlready|plain_number}) }}</li>{% endif %}
+                    {% if add.repeats > 0 %}<li>{{ 'data_import.add.nothing_why.repeats'|trans({'%number%': add.repeats|plain_number}) }}</li>{% endif %}
+                    {% if add.notImported > 0 %}<li>{{ 'data_import.add.nothing_why.not_imported'|trans({'%number%': add.notImported|plain_number}) }}</li>{% endif %}
                 </ul>
             {% endif %}
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.nothing_to_add_hint'|trans }}</p>
@@ -396,12 +396,12 @@
                 <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>
                 {%- if add.toAdd > 0 and add.later > 0 -%}
                     {# The daily guard: the button says what this tap adds #}
-                    {{ 'data_import.add.button_part'|trans({'%number%': add.toAdd|format_number, '%total%': (add.toAdd + add.later)|format_number}) }}
+                    {{ 'data_import.add.button_part'|trans({'%number%': add.toAdd|plain_number, '%total%': (add.toAdd + add.later)|plain_number}) }}
                 {%- elseif add.toAdd > 0 and add.unlisted == add.toAdd -%}
                     {# Nothing of this tap goes to the profile: the rows are kept just for the player #}
-                    {{ 'data_import.add.button_keep'|trans({'%number%': add.toAdd|format_number}) }}
+                    {{ 'data_import.add.button_keep'|trans({'%number%': add.toAdd|plain_number}) }}
                 {%- else -%}
-                    {{ 'data_import.add.button'|trans({'%number%': add.toAdd|format_number}) }}
+                    {{ 'data_import.add.button'|trans({'%number%': add.toAdd|plain_number}) }}
                 {%- endif -%}
             </button>
             <p class="fs-sm text-muted mt-2 mb-2">{{ 'data_import.add.button_hint'|trans }}</p>
@@ -414,7 +414,7 @@
         {# Nothing is ready: the way on is the step that holds the rows back #}
         {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.puzzles.open'|trans, url: path('data_import_puzzles', {importId: import.importId}), icon: 'puzzle', testid: 'import-flow-primary'}}, with_context = false) }}
     {% elseif add.needLook > 0 %}
-        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.flow.primary.rows'|trans({'%count%': add.needLook, '%number%': add.needLook|format_number}), url: path('data_import_to_fix', {importId: import.importId}), testid: 'import-flow-primary'}}, with_context = false) }}
+        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.flow.primary.rows'|trans({'%count%': add.needLook, '%number%': add.needLook|plain_number}), url: path('data_import_to_fix', {importId: import.importId}), testid: 'import-flow-primary'}}, with_context = false) }}
     {% else %}
         {{ include('data_import/_flow_footer.html.twig', {import: import, continue_after: 'add', continue_label: 'data_import.flow.where_you_are'|trans}, with_context = false) }}
     {% endif %}

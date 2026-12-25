@@ -11,7 +11,7 @@
 {% set back_url = scope == 'batch' ? path('data_import_batch', {importId: import.importId, batchId: batch.id}) : (scope == 'rows' ? path('data_import_added', {importId: import.importId}) : path('data_import_detail', {importId: import.importId})) %}
 
 {% set several = several|default([]) %}
-{% set heading = several is empty ? ('data_import.undo.confirm.title_' ~ scope)|trans : 'data_import.after.list.confirm.title'|trans({'%count%': counts.added, '%number%': counts.added|format_number}) %}
+{% set heading = several is empty ? ('data_import.undo.confirm.title_' ~ scope)|trans : 'data_import.after.list.confirm.title'|trans({'%count%': counts.added, '%number%': counts.added|plain_number}) %}
 
 {% block title %}{{ heading }} - {{ import_name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -36,11 +36,11 @@
              data-results="{{ counts.results }}" data-owned="{{ counts.collectionItems }}" data-wish-list="{{ counts.wishListItems }}">
             <h2 class="part-title mb-2">{{ 'data_import.undo.confirm.removes'|trans }}</h2>
             <ul class="list-unstyled mb-0">
-                {% if counts.results > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.results'|trans }}</span><strong>{{ counts.results|format_number }}</strong></li>{% endif %}
-                {% if counts.collectionItems > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.owned'|trans }}</span><strong>{{ counts.collectionItems|format_number }}</strong></li>{% endif %}
-                {% if counts.wishListItems > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.wish_list'|trans }}</span><strong>{{ counts.wishListItems|format_number }}</strong></li>{% endif %}
-                {% if counts.wishListItemsToRestore > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.confirm.restores'|trans }}</span><span>{{ counts.wishListItemsToRestore|format_number }}</span></li>{% endif %}
-                {% if kept_just_for_you_removed > 0 %}<li class="d-flex justify-content-between gap-2 py-1" data-testid="import-undo-removes-kept" data-rows="{{ kept_just_for_you_removed }}"><span>{{ 'data_import.undo.confirm.removes_kept'|trans }}</span><strong>{{ kept_just_for_you_removed|format_number }}</strong></li>{% endif %}
+                {% if counts.results > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.results'|trans }}</span><strong>{{ counts.results|plain_number }}</strong></li>{% endif %}
+                {% if counts.collectionItems > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.owned'|trans }}</span><strong>{{ counts.collectionItems|plain_number }}</strong></li>{% endif %}
+                {% if counts.wishListItems > 0 %}<li class="d-flex justify-content-between gap-2 py-1"><span>{{ 'data_import.add.kind.wish_list'|trans }}</span><strong>{{ counts.wishListItems|plain_number }}</strong></li>{% endif %}
+                {% if counts.wishListItemsToRestore > 0 %}<li class="d-flex justify-content-between gap-2 py-1 text-muted"><span>{{ 'data_import.undo.confirm.restores'|trans }}</span><span>{{ counts.wishListItemsToRestore|plain_number }}</span></li>{% endif %}
+                {% if kept_just_for_you_removed > 0 %}<li class="d-flex justify-content-between gap-2 py-1" data-testid="import-undo-removes-kept" data-rows="{{ kept_just_for_you_removed }}"><span>{{ 'data_import.undo.confirm.removes_kept'|trans }}</span><strong>{{ kept_just_for_you_removed|plain_number }}</strong></li>{% endif %}
             </ul>
         </div>
 
@@ -48,7 +48,7 @@
             <h2 class="part-title mb-2">{{ 'data_import.undo.confirm.keeps'|trans }}</h2>
             <p class="mb-1"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_edited'|trans }}</p>
             <p class="mb-1"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_moved'|trans }}</p>
-            {% if kept_just_for_you_staying > 0 %}<p class="mb-1" data-testid="import-undo-keeps-matched" data-rows="{{ kept_just_for_you_staying }}"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_matched'|trans({'%number%': kept_just_for_you_staying|format_number}) }}</p>{% endif %}
+            {% if kept_just_for_you_staying > 0 %}<p class="mb-1" data-testid="import-undo-keeps-matched" data-rows="{{ kept_just_for_you_staying }}"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_matched'|trans({'%number%': kept_just_for_you_staying|plain_number}) }}</p>{% endif %}
             <p class="mb-0"><i class="bi bi-arrow-repeat me-1 text-muted" aria-hidden="true"></i>{{ 'data_import.undo.confirm.ready_again'|trans }}</p>
         </div>
 
@@ -60,7 +60,7 @@
             {% for id in several %}<input type="hidden" name="rows[]" value="{{ id }}">{% endfor %}
             {% if batch is not null %}<input type="hidden" name="batch" value="{{ batch.id }}">{% endif %}
             <button type="submit" class="btn btn-primary btn-lg text-wrap" style="min-height: 52px;" data-testid="import-undo-button">
-                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ several is empty ? ('data_import.undo.confirm.button_' ~ scope)|trans : 'data_import.after.list.confirm.button'|trans({'%count%': counts.added, '%number%': counts.added|format_number}) }}
+                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ several is empty ? ('data_import.undo.confirm.button_' ~ scope)|trans : 'data_import.after.list.confirm.button'|trans({'%count%': counts.added, '%number%': counts.added|plain_number}) }}
             </button>
             <a href="{{ back_url }}" class="btn btn-outline-secondary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">{{ 'data_import.undo.confirm.cancel'|trans }}</a>
         </form>

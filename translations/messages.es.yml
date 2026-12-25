@@ -16270,7 +16270,7 @@ import_guide:
         results: "Resultados: los puzzles que has resuelto, con o sin tiempo. Un resultado necesita una fecha: un día, o solo el mes o el año; uno sin fecha espera hasta que se la pongas."
         owned: "Puzzles que tienes: van a tu colección principal."
         wish_list: "Tu lista de deseos: las filas que tu archivo marca como deseadas."
-        formats: "Desde un archivo de Excel (.xlsx), un archivo CSV o TSV, o el enlace de una hoja de Google. Un archivo puede tener hasta 25 MB, 50.000 filas y 100 hojas."
+        formats: "Desde un archivo de Excel (.xlsx), un archivo CSV o TSV, o el enlace de una hoja de Google. Un archivo puede tener hasta 25 MB, 50000 filas y 100 hojas."
         apps: "¿Vienes de la app Puzzle Tracker? Su exportación en CSV se reconoce sola, igual que la exportación de resultados de MySpeedPuzzling: no hay columnas que configurar."
         fields: "Tus propias notas: una valoración, un precio, dónde lo compraste. Esas columnas pueden ir a campos privados ya preparados que solo ves tú."
     file:
@@ -16385,7 +16385,7 @@ import_guide:
         q8: "¿Recibirán mis seguidores cientos de notificaciones?"
         a8: "No. No se avisa a nadie, y los resultados conservan el día en que los resolviste: no aparecen como actividad nueva."
         q9: "Tengo miles de resultados."
-        a9: "Se añaden hasta 2.000 al día; el resto queda listo al día siguiente: pulsa Añadir otra vez. También puedes añadir por partes y volver cuando quieras."
+        a9: "Se añaden hasta 2000 al día; el resto queda listo al día siguiente: pulsa Añadir otra vez. También puedes añadir por partes y volver cuando quieras."
         q10: "¿Tengo que terminar de una vez?"
         a10: "No. Todo se guarda sobre la marcha. Sal y vuelve: la importación te espera mientras se conserve el archivo."
         q11: "¿Se rechazará un tiempo que parezca demasiado rápido?"

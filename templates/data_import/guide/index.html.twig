@@ -154,7 +154,7 @@
                 <span class="btn btn-primary w-100 text-wrap mt-2" aria-disabled="true">{{ 'data_import.add.button'|trans({'%number%': 5}) }}</span>
             </figure>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.dont_import'|trans, testid: 'guide-explain-dont-import'}, with_context = false) }}
-            {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|format_number}), testid: 'guide-explain-daily-limit'}, with_context = false) }}
+            {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|plain_number}), testid: 'guide-explain-daily-limit'}, with_context = false) }}
         </section>
 
         {# What ends up on the profile #}
@@ -234,7 +234,7 @@
                 <li class="mb-1">{{ 'data_import.explain.no_photo'|trans }}</li>
                 <li class="mb-1">{{ 'import_guide.result.partners'|trans }}</li>
                 <li class="mb-1">{{ 'data_import.explain.unusual_time'|trans }}</li>
-                <li class="mb-1">{{ 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|format_number}) }}</li>
+                <li class="mb-1">{{ 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|plain_number}) }}</li>
             </ul>
         </section>
 

@@ -11,7 +11,7 @@
 <div class="fs-sm text-muted text-break" data-testid="import-puzzle-said">
     {%- set said = [] -%}
     {%- if card.brandText is not null and card.brandText != '' %}{% set said = said|merge([card.brandText]) %}{% endif -%}
-    {%- if card.piecesCount is not null %}{% set said = said|merge(['data_import.columns.row.pieces'|trans({'%number%': card.piecesCount|format_number})]) %}{% endif -%}
-    {%- set said = said|merge(['data_import.puzzles.card.rows'|trans({'%number%': card.rows|format_number})]) -%}
+    {%- if card.piecesCount is not null %}{% set said = said|merge(['data_import.columns.row.pieces'|trans({'%number%': card.piecesCount|plain_number})]) %}{% endif -%}
+    {%- set said = said|merge(['data_import.puzzles.card.rows'|trans({'%number%': card.rows|plain_number})]) -%}
     {{ said|join(' · ') }}
 </div>

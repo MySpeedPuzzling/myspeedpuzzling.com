@@ -31,7 +31,7 @@
                 {% if stands %}
                     {# The answer stands for the file: what it covers this time is still said, with the way to change it #}
                     <p class="fs-sm mb-2" data-testid="import-add-said-stands">
-                        <i class="bi bi-check-circle me-1 text-success" aria-hidden="true"></i>{{ 'data_import.once.said.stands'|trans({'%number%': check.notFound|format_number}) }}
+                        <i class="bi bi-check-circle me-1 text-success" aria-hidden="true"></i>{{ 'data_import.once.said.stands'|trans({'%number%': check.notFound|plain_number}) }}
                     </p>
                     <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" data-turbo-frame="_top">
                         <input type="hidden" name="_token" value="{{ csrf }}">
@@ -40,7 +40,7 @@
                     </form>
                 {% else %}
                     <p class="fw-medium mb-1" data-testid="import-add-said-count">
-                        {{ (check.allChecked ? 'data_import.once.said.count' : 'data_import.once.said.count_so_far')|trans({'%number%': check.notFound|format_number, '%checked%': check.said|format_number}) }}
+                        {{ (check.allChecked ? 'data_import.once.said.count' : 'data_import.once.said.count_so_far')|trans({'%number%': check.notFound|plain_number, '%checked%': check.said|plain_number}) }}
                     </p>
                     <p class="fs-sm text-muted mb-2">{{ 'data_import.once.said.hint'|trans }}</p>
                     <div class="d-flex flex-wrap gap-2">
@@ -66,7 +66,7 @@
     {# The page opened by itself: the rows of the file that are on the profile already #}
     {% if on_profile_total|default(0) > 0 %}
         {% set heading = asks ? 'h2' : 'h1' %}
-        <{{ heading }} class="{{ asks ? 'part' : 'page' }}-title mb-2">{{ 'data_import.flow.add.already_yours'|trans({'%count%': on_profile_total, '%number%': on_profile_total|format_number}) }}</{{ heading }}>
+        <{{ heading }} class="{{ asks ? 'part' : 'page' }}-title mb-2">{{ 'data_import.flow.add.already_yours'|trans({'%count%': on_profile_total, '%number%': on_profile_total|plain_number}) }}</{{ heading }}>
         {{ include('data_import/_on_profile_rows.html.twig', {rows: on_profile, total: on_profile_total, open: true}, with_context = false) }}
     {% elseif on_profile_total is defined and not asks %}
         <p class="text-muted" data-testid="import-on-profile-none">{{ 'data_import.add.none_on_profile'|trans }}</p>

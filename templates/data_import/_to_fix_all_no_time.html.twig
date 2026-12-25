@@ -14,9 +14,9 @@
         <form action="{{ path('data_import_rows_answer', {importId: import_id}) }}" method="post" class="card card-body mb-3" data-testid="import-to-fix-all-no-time" data-rows="{{ time_groups.rows }}" data-groups="{{ time_groups.groups }}">
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="page" value="{{ page }}">
-            <p class="mb-2">{{ 'data_import.to_fix.all_no_time.text'|trans({'%number%': time_groups.rows|format_number}) }}</p>
+            <p class="mb-2">{{ 'data_import.to_fix.all_no_time.text'|trans({'%number%': time_groups.rows|plain_number}) }}</p>
             <button type="submit" name="action" value="no_time_all" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-all-no-time-use">
-                {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.all_no_time.use'|trans({'%number%': time_groups.rows|format_number}) }}
+                {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.all_no_time.use'|trans({'%number%': time_groups.rows|plain_number}) }}
             </button>
         </form>
     {% endif %}

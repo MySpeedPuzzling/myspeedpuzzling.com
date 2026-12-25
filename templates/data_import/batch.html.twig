@@ -48,14 +48,14 @@
             {% endif %}
             {% if batch.results + batch.collectionItems + batch.wishListItems > 0 %}
                 <ul class="list-unstyled fs-5 mb-0" data-testid="import-batch-made">
-                    {% if batch.results > 0 %}<li data-testid="import-batch-made-results"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.results'|trans({'%count%': batch.results, '%number%': batch.results|format_number}) }}</li>{% endif %}
-                    {% if batch.collectionItems > 0 %}<li data-testid="import-batch-made-owned"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.made.collection'|trans({'%count%': batch.collectionItems, '%number%': batch.collectionItems|format_number}) }}</li>{% endif %}
-                    {% if batch.wishListItems > 0 %}<li data-testid="import-batch-made-wish"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.made.wish_list'|trans({'%count%': batch.wishListItems, '%number%': batch.wishListItems|format_number}) }}</li>{% endif %}
+                    {% if batch.results > 0 %}<li data-testid="import-batch-made-results"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.results'|trans({'%count%': batch.results, '%number%': batch.results|plain_number}) }}</li>{% endif %}
+                    {% if batch.collectionItems > 0 %}<li data-testid="import-batch-made-owned"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.made.collection'|trans({'%count%': batch.collectionItems, '%number%': batch.collectionItems|plain_number}) }}</li>{% endif %}
+                    {% if batch.wishListItems > 0 %}<li data-testid="import-batch-made-wish"><i class="bi bi-check-lg text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.made.wish_list'|trans({'%count%': batch.wishListItems, '%number%': batch.wishListItems|plain_number}) }}</li>{% endif %}
                 </ul>
             {% elseif batch.unlisted > 0 %}
                 {# Only rows kept just for the player: that is what this "Add" did - never "nothing new" #}
                 <p class="fs-5 mb-0" data-testid="import-batch-only-kept" data-rows="{{ batch.unlisted }}">
-                    <i class="bi bi-bookmark text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.only_kept'|trans({'%count%': batch.unlisted, '%number%': batch.unlisted|format_number}) }}
+                    <i class="bi bi-bookmark text-success me-2" aria-hidden="true"></i>{{ 'data_import.after.done.only_kept'|trans({'%count%': batch.unlisted, '%number%': batch.unlisted|plain_number}) }}
                 </p>
                 <p class="mt-2 mb-0"><a href="{{ path('unlisted_puzzles') }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-batch-unlisted-link">{{ 'unlisted_puzzles.link'|trans }}</a></p>
             {% else %}
@@ -64,7 +64,7 @@
             {% if batch.unlisted > 0 and batch.results + batch.collectionItems + batch.wishListItems > 0 %}
                 {# Rows kept with the player's unlisted puzzles (docs/features/data-import/unlisted-puzzles.md) #}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-batch-unlisted" data-rows="{{ batch.unlisted }}">
-                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.batch.kept'|trans({'%number%': batch.unlisted|format_number}) }}
+                    <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.batch.kept'|trans({'%number%': batch.unlisted|plain_number}) }}
                     <a href="{{ path('unlisted_puzzles') }}" class="d-inline-block py-1" data-testid="import-batch-unlisted-link">{{ 'unlisted_puzzles.link'|trans }}</a>
                 </p>
             {% endif %}
@@ -75,7 +75,7 @@
 
         {# ---- What waits for an answer: question cards, ordered by what the player can do ---- #}
         {% if batch.notAdded > 0 %}
-            <h2 class="part-title mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|format_number}) }}</h2>
+            <h2 class="part-title mb-1" data-testid="import-batch-wait">{{ 'data_import.flow.add.rows_wait'|trans({'%count%': batch.notAdded, '%number%': batch.notAdded|plain_number}) }}</h2>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_after_add'|trans, testid: 'import-explain-wait'}, with_context = false) }}
             {{ include('data_import/_group_cards.html.twig', {
                 import_id: import.importId,
@@ -94,7 +94,7 @@
                     {% for code, count in reasons %}
                         {% set sentence = ('data_import.reason.' ~ code)|trans %}
                         <li class="d-flex gap-2 py-1" data-testid="import-batch-reason" data-code="{{ code }}" data-rows="{{ count }}">
-                            <strong class="flex-shrink-0">{{ count|format_number }} ×</strong>
+                            <strong class="flex-shrink-0">{{ count|plain_number }} ×</strong>
                             <span>{{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.error'|trans : sentence }}</span>
                         </li>
                     {% endfor %}
@@ -127,19 +127,19 @@
             {% if left.undecided > 0 %}
                 <li>
                     <a href="{{ path('data_import_puzzles', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-batch-to-match" data-rows="{{ left.undecided }}">
-                        {{ 'data_import.flow.puzzles.rows_wait'|trans({'%count%': left.undecided, '%number%': left.undecided|format_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+                        {{ 'data_import.flow.puzzles.rows_wait'|trans({'%count%': left.undecided, '%number%': left.undecided|plain_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
                     </a>
                 </li>
             {% endif %}
             {% if left.tomorrow > 0 %}
                 <li data-testid="import-batch-tomorrow" data-rows="{{ left.tomorrow }}">
-                    <span class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.after.done.tomorrow'|trans({'%count%': left.tomorrow, '%number%': left.tomorrow|format_number}) }}</span>
-                    {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': results_a_day|format_number}), testid: 'import-explain-daily-limit'}, with_context = false) }}
+                    <span class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.after.done.tomorrow'|trans({'%count%': left.tomorrow, '%number%': left.tomorrow|plain_number}) }}</span>
+                    {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': results_a_day|plain_number}), testid: 'import-explain-daily-limit'}, with_context = false) }}
                 </li>
             {% elseif left.ready > 0 %}
                 <li>
                     <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-batch-more-ready" data-ready="{{ left.ready }}">
-                        {{ 'data_import.after.done.more_ready'|trans({'%count%': left.ready, '%number%': left.ready|format_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+                        {{ 'data_import.after.done.more_ready'|trans({'%count%': left.ready, '%number%': left.ready|plain_number}) }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
                     </a>
                 </li>
             {% endif %}
@@ -158,7 +158,7 @@
                     {% for code, count in batch.skipped %}
                         {% set sentence = ('data_import.reason.' ~ code)|trans %}
                         <li class="d-flex gap-2 py-1" data-testid="import-batch-skipped-reason" data-code="{{ code }}">
-                            <strong class="flex-shrink-0">{{ count|format_number }} ×</strong>
+                            <strong class="flex-shrink-0">{{ count|plain_number }} ×</strong>
                             <span>{{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.not_ready'|trans : sentence }}</span>
                         </li>
                     {% endfor %}
@@ -168,12 +168,12 @@
 
         {% if batch.alreadyYours > 0 %}
             {# Rows that added nothing because the player had it already - and how #}
-            {% embed '_fold.html.twig' with {fold: {title: 'data_import.after.done.added_nothing'|trans({'%count%': batch.alreadyYours, '%number%': batch.alreadyYours|format_number}), wide: true, test_id: 'import-batch-already-yours', attr: {'data-rows': batch.alreadyYours}}} %}{% block body %}
+            {% embed '_fold.html.twig' with {fold: {title: 'data_import.after.done.added_nothing'|trans({'%count%': batch.alreadyYours, '%number%': batch.alreadyYours|plain_number}), wide: true, test_id: 'import-batch-already-yours', attr: {'data-rows': batch.alreadyYours}}} %}{% block body %}
                 <ul class="list-unstyled fs-sm mb-2">
                     {% for how, count in outcomes.alreadyYours %}
-                        {% set line = ('data_import.batch.how.' ~ how)|trans({'%number%': count|format_number}) %}
+                        {% set line = ('data_import.batch.how.' ~ how)|trans({'%number%': count|plain_number}) %}
                         <li class="py-1" data-testid="import-batch-how" data-how="{{ how }}" data-rows="{{ count }}">
-                            {{- line == 'data_import.batch.how.' ~ how ? 'data_import.batch.how.owned'|trans({'%number%': count|format_number}) : line -}}
+                            {{- line == 'data_import.batch.how.' ~ how ? 'data_import.batch.how.owned'|trans({'%number%': count|plain_number}) : line -}}
                         </li>
                     {% endfor %}
                 </ul>

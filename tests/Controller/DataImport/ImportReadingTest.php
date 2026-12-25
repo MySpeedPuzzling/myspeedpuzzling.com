@@ -228,13 +228,13 @@ final class ImportReadingTest extends WebTestCase
             return self::bytesOf($workbook);
         }, 'too_many_sheets', 'more than 100 sheets'];
 
-        yield 'more rows than an import takes' => ['long.csv', static fn (): string => str_repeat("made-up\n", self::LIMITS['rows'] + 1), 'too_many_rows', 'more than 50 000 rows'];
+        yield 'more rows than an import takes' => ['long.csv', static fn (): string => str_repeat("made-up\n", self::LIMITS['rows'] + 1), 'too_many_rows', 'more than 50000 rows'];
 
         yield 'more cells than an import takes' => [
             'wide.csv',
             static fn (): string => str_repeat(rtrim(str_repeat('x;', 10), ';') . "\n", intdiv(self::LIMITS['cells'], 10) + 1),
             'too_many_cells',
-            'more than 1 000 000 filled cells',
+            "more than 1\u{A0}000\u{A0}000 filled cells",
         ];
 
         yield 'protected by a password' => [

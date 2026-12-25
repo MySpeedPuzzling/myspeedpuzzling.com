@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetImportPeople;
 use SpeedPuzzling\Web\Services\DataImport\ImportFlow;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImportLimits;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -119,8 +120,8 @@ final class ImportDetailController extends AbstractController
             'limits' => [
                 '%megabytes%' => intdiv(DataImportLimits::MAX_FILE_BYTES, 1024 * 1024),
                 '%sheets%' => DataImportLimits::MAX_SHEETS,
-                '%rows%' => number_format(DataImportLimits::MAX_ROWS, 0, '.', ' '),
-                '%cells%' => number_format(DataImportLimits::MAX_CELLS, 0, '.', ' '),
+                '%rows%' => PlainNumber::format(DataImportLimits::MAX_ROWS),
+                '%cells%' => PlainNumber::format(DataImportLimits::MAX_CELLS),
             ],
         ]);
     }

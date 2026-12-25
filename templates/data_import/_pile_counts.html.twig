@@ -3,5 +3,5 @@
     list can put the new numbers in its place. Variables: total, open.
 #}
 <p class="fs-sm fw-medium" id="import-puzzle-group-counts" data-testid="import-puzzle-group-counts" data-total="{{ total }}" data-open="{{ open }}">
-    {{ (open > 0 ? 'data_import.puzzles.group_counts' : 'data_import.puzzles.group_all_done')|trans({'%total%': total|format_number, '%open%': open|format_number}) }}
+    {{ (open > 0 ? 'data_import.puzzles.group_counts' : 'data_import.puzzles.group_all_done')|trans({'%total%': total|plain_number, '%open%': open|plain_number}) }}
 </p>

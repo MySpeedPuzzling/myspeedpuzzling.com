@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ConfirmImportRows;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImport\AddImportRowsOutcome;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\DataImportLimits;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -106,7 +107,7 @@ final class StartImportAddController extends AbstractController
             AddImportRowsOutcome::RATE_LIMITED => $this->translator->trans('data_import.add.flash.rate_limited'),
             AddImportRowsOutcome::NOT_ADDABLE => $this->translator->trans('data_import.add.flash.not_addable'),
             default => isset($outcome->skipped['over_daily_limit'])
-                ? $this->translator->trans('data_import.add.flash.daily_limit', ['%number%' => number_format(DataImportLimits::MAX_RESULTS_ADDED_PER_DAY, 0, '.', ' ')])
+                ? $this->translator->trans('data_import.add.flash.daily_limit', ['%number%' => PlainNumber::format(DataImportLimits::MAX_RESULTS_ADDED_PER_DAY)])
                 : $this->translator->trans('data_import.add.flash.nothing_ready'),
         });
 

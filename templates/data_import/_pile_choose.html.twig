@@ -18,11 +18,11 @@
     {% elseif open > 0 %}
         <div class="mb-3" data-testid="import-pile-rest" data-done="{{ done }}" data-open="{{ open }}">
             {% if done > 0 %}
-                {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.choose.done'|trans({'%count%': done, '%number%': done|format_number}), testid: 'import-pile-done'}, with_context = false) }}
+                {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.choose.done'|trans({'%count%': done, '%number%': done|plain_number}), testid: 'import-pile-done'}, with_context = false) }}
             {% endif %}
-            <p class="fw-medium mb-1" data-testid="import-pile-left">{{ 'data_import.puzzles.bulk.choose.left'|trans({'%count%': open, '%number%': open|format_number}) }}</p>
+            <p class="fw-medium mb-1" data-testid="import-pile-left">{{ 'data_import.puzzles.bulk.choose.left'|trans({'%count%': open, '%number%': open|plain_number}) }}</p>
             {% if round.puzzles > 0 %}
-                <p class="fs-sm text-muted mb-0" data-testid="import-pile-round" data-rows="{{ round.rows }}">{{ 'data_import.puzzles.bulk.choose.next_rows'|trans({'%count%': round.puzzles, '%number%': round.puzzles|format_number, '%rows%': round.rows|format_number}) }}</p>
+                <p class="fs-sm text-muted mb-0" data-testid="import-pile-round" data-rows="{{ round.rows }}">{{ 'data_import.puzzles.bulk.choose.next_rows'|trans({'%count%': round.puzzles, '%number%': round.puzzles|plain_number, '%rows%': round.rows|plain_number}) }}</p>
             {% endif %}
         </div>
     {% else %}
@@ -36,7 +36,7 @@
         ready: ready,
         hint: 'data_import.puzzles.list.one_by_one_hint'|trans,
         primary: {
-            label: done > 0 ? 'data_import.puzzles.bulk.choose.more'|trans({'%number%': min(portion, open)|format_number}) : (open < portion ? 'data_import.puzzles.list.next_n'|trans({'%count%': open, '%number%': open|format_number}) : 'data_import.puzzles.list.next_20'|trans),
+            label: done > 0 ? 'data_import.puzzles.bulk.choose.more'|trans({'%number%': min(portion, open)|plain_number}) : (open < portion ? 'data_import.puzzles.list.next_n'|trans({'%count%': open, '%number%': open|plain_number}) : 'data_import.puzzles.list.next_20'|trans),
             url: path('data_import_puzzle_next', {importId: import.importId, group: group}),
             icon: 'bi-play-fill', nofollow: true, testid: 'import-puzzle-next-20',
         },
@@ -46,7 +46,7 @@
     {# The one bulk answer of this pile - folded: it is never a button beside "Do the next 20" #}
     <details class="mt-3" data-testid="import-pile-keep-rest">
         <summary class="d-flex align-items-center" style="min-height: 44px; cursor: pointer;">
-            <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.choose.keep_rest'|trans({'%count%': open, '%number%': open|format_number}) }}
+            <i class="bi bi-chevron-right me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.choose.keep_rest'|trans({'%count%': open, '%number%': open|plain_number}) }}
         </summary>
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, testid: 'import-explain-unlisted'}, with_context = false) }}
         <form action="{{ path('data_import_puzzles_decide', {importId: import.importId}) }}" method="post" data-import-answer data-testid="import-pile-answer" data-pile="choose" data-open="{{ open }}">
@@ -67,7 +67,7 @@
 
 {% if total > 0 %}
     <div class="fold-list mt-3">
-        {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|format_number}), wide: true, open: list_open|default(false), test_id: 'import-pile-see'}} %}{% block body %}
+        {% embed '_fold.html.twig' with {fold: {title: 'data_import.puzzles.bulk.see_all'|trans({'%number%': total|plain_number}), wide: true, open: list_open|default(false), test_id: 'import-pile-see'}} %}{% block body %}
             {{ include('data_import/_pile_list.html.twig') }}
         {% endblock %}{% endembed %}
     </div>

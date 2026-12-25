@@ -701,7 +701,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         $counts = $crawler->filter('[data-testid="import-add-counts"]');
         self::assertSame(['3', '3', '2'], [$counts->attr('data-rows'), $counts->attr('data-results'), $counts->attr('data-later')]);
         self::assertSame('Add 3 of 5 now - the rest tomorrow', self::spaced($crawler->filter('[data-testid="import-add-button"]')->text()));
-        self::assertStringContainsString('We add up to 2,000 results a day. Today: 3. The other 2 can be added tomorrow - nothing is lost.', self::spaced($crawler->filter('[data-testid="import-add-daily-limit"]')->text()));
+        self::assertStringContainsString('We add up to 2000 results a day. Today: 3. The other 2 can be added tomorrow - nothing is lost.', self::spaced($crawler->filter('[data-testid="import-add-daily-limit"]')->text()));
 
         $this->browser->request('POST', '/en/import/' . $importId . '/add', ['_token' => $this->token($crawler), 'request_id' => (string) $crawler->filter('input[name="request_id"]')->attr('value')]);
         $batchId = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_batch WHERE import_id = :id', ['id' => $importId]);

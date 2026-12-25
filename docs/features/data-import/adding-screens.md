@@ -216,7 +216,7 @@ It only writes the answer. Nothing is added by it - "Add" reads the answers (`Im
 ## The button
 
 **Add N to my profile** - N is what **this tap** makes (results + collection puzzles + wishes, after the daily
-guard): with more ready than today's guard allows it reads **"Add 2,000 of 5,000 now - the rest tomorrow"**. **No
+guard): with more ready than today's guard allows it reads **"Add 2000 of 5000 now - the rest tomorrow"**. **No
 button when the tap would make nothing** ("Already on your profile", below - it used to read "Go through these rows
 (N)"). Below it: "Everything that is ready when you
 press it is added" - the selection is resolved when the form arrives, not when the page was rendered. It is not shown while adding is paused, while an "Add" of the
@@ -348,7 +348,7 @@ under its fold (`docs/TODO.md`).
 
 `GET …/batches/{batchId}` (`batch.html.twig`).
 
-**While it runs**: "Adding… 320 of 1,240" with a bar (the live line, below), "You can leave this page - the work
+**While it runs**: "Adding… 320 of 1240" with a bar (the live line, below), "You can leave this page - the work
 goes on in the background", "We tell you in your notifications, and by e-mail, when it is done"; when the safety
 switch is flipped meanwhile: "…paused for a moment… It goes on by itself - nothing is lost." When every row is
 through and what is owed for the results is being done: "Finishing…".
@@ -609,7 +609,7 @@ Still to look at on production (not run there):
 
 | README | Built | Why |
 |---|---|---|
-| "Add all Found" on the Found list; "Add 1,790 results and 359 collection puzzles" straight from the Puzzles step | one review page, reached from the card; one button for everything that is ready | one place that says what will happen before it does; adding rows of chosen puzzles only (`importPuzzleIds`) is the engine's and has no button yet |
+| "Add all Found" on the Found list; "Add 1790 results and 359 collection puzzles" straight from the Puzzles step | one review page, reached from the card; one button for everything that is ready | one place that says what will happen before it does; adding rows of chosen puzzles only (`importPuzzleIds`) is the engine's and has no button yet |
 | "Before the first Add, once: results appear on your profile…" | the lines stand on every review | no "seen" state to keep; it is two lines |
 | Step 4 of "never twice": one question per puzzle before adding ("Your profile has 14 Sep… The same one?"), with yes / no / leave out, and the file's values offered as a change | after the "Add": the row waits under "could not be added" with **Add it anyway** | the engine refuses per row (adding.md); "yes, the same one" is leaving it there; offering the file's values as a change is My data's |
 | "144 results are on two sheets - counted once" as a line of the summary | every group of equal rows is listed with its switch, whichever sheets they are on | one control for both cases |
@@ -618,7 +618,7 @@ Still to look at on production (not run there):
 | A notification and an e-mail for a finished Undo | none for the player's own | the engine's rule |
 | Undo "in My data" | on the import's own pages | My data is a later stage |
 | "12 results were edited after the import - kept" as a list | the same, with "Remove it too" per result | the brief's "asked only when that row was edited since" |
-| Imports home: "2,105 of 4,764 puzzles added · 310 waiting for you", **Continue**, **Undo** on the card | "Added so far - results · owned · wish list · date", "Adding now"; Undo on the import's page | the card links to the import, where the numbers and the buttons are |
+| Imports home: "2105 of 4764 puzzles added · 310 waiting for you", **Continue**, **Undo** on the card | "Added so far - results · owned · wish list · date", "Adding now"; Undo on the import's page | the card links to the import, where the numbers and the buttons are |
 | Discarding an import that added | not offered - the page says why and offers "Take back everything" | the engine keeps such an import |
 | A free player's sheet name as a custom field, a member's choice of collection | not built | the engine adds to the system collection (adding.md) |
 | "Forget that these puzzles were paired this way" after an Undo of rows | for a single row's take-back; a batch's / an import's leads to the Puzzles summary | forgetting hundreds of pairings with one tap would undo the player's own work; "Not this one" on the wrong ones does the same per puzzle |

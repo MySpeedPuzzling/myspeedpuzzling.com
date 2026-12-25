@@ -961,7 +961,7 @@ SQL, ['player' => self::ORGANISER]);
         self::assertIsString($series['id']);
         self::assertIsString($series['slug']);
 
-        foreach (['/en/you-organize' => '[data-organized-id="' . $series['id'] . '"] [data-event-wizard-continue]', '/en/series/' . $series['slug'] => '[data-draft-banner-own] [data-event-wizard-continue]'] as $page => $link) {
+        foreach (['/en/you-organize' => '[data-organized-id="' . $series['id'] . '"] [data-event-wizard-continue]', '/en/series/' . $series['slug'] => '[data-draft-banner] [data-event-wizard-continue]'] as $page => $link) {
             $href = (string) $this->browser->request('GET', $page)->filter($link)->attr('href');
             $this->browser->request('GET', $href);
             self::assertResponseRedirects('/en/league-wizard/' . $leagueId, message: $page);

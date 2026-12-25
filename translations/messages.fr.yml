@@ -11086,6 +11086,7 @@ drafts:
         own: "Brouillon : cette page n'est visible que par vous et votre équipe."
         series: "Cette série est un brouillon : cette page n'est visible que par vous et votre équipe."
         publish: "Publier"
+        publish_date: "Publier cette date"
         publish_series: "Publier la série"
     hint:
         page_sections: "Ceci est un brouillon – il n'est visible que par vous et votre équipe. Les visiteurs verront ces sections une fois qu'il sera publié ; d'ici là, vous pouvez les préparer ici."

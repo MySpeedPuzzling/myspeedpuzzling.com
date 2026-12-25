@@ -1,7 +1,6 @@
 // Marketplace at events: the "What will you bring?" picker and the listing form field. See docs/features/marketplace/11-events.md
 
 $event-offers-line: $gray-300;
-$event-offers-soft: $gray-200;
 $event-offers-dark: $gray-900;
 // "Bringing" in the listing form
 $event-offers-success: $success-ink;
@@ -160,26 +159,16 @@ $event-offers-success: $success-ink;
     font-size: .8125rem;
 }
 
+// The reminder is a hint beside one choice: the help text's size and grey
+.marketplace-events-form > .status-line {
+    color: $text-soft;
+    font-size: $form-text-font-size;
+}
+
 .marketplace-events-form-hint {
     margin-top: .375rem;
     color: $gray-600;
     font-size: .75rem;
-}
-
-.marketplace-events-form-note {
-    display: flex;
-    gap: .625rem;
-    align-items: flex-start;
-    padding: .625rem .75rem;
-    border-radius: .375rem;
-    background: $event-offers-soft;
-    font-size: .8125rem;
-
-    .bi {
-        flex: none;
-        margin-top: .125rem;
-        color: $primary-ink;
-    }
 }
 
 // ---- "Bring to event" in a conversation (templates/messaging/_conversation_bring_to_event.html.twig) ----

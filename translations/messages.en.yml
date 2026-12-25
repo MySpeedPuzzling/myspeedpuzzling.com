@@ -11335,6 +11335,7 @@ drafts:
         own: "Draft: only you and your team can see this page."
         series: "This series is a draft: only you and your team can see this page."
         publish: "Publish"
+        publish_date: "Publish this date"
         publish_series: "Publish series"
     hint:
         page_sections: "This is a draft - only you and your team can see it. Visitors see these sections once you publish it; until then you can prepare them here."

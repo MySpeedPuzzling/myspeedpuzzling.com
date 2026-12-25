@@ -15,7 +15,7 @@
                   {%- if error is not null %} aria-describedby="rc-edit-error-{{ comment_id }}"{% endif %}
                   data-action="input->result-comments#growEdit">{{ content }}</textarea>
         {% if is_notice %}
-            <p class="rc-notice" id="rc-edit-error-{{ comment_id }}" role="status">{{ own_icon('wait', 'line', 'bi') }}<span>{{ error|trans }}</span></p>
+            <div id="rc-edit-error-{{ comment_id }}" role="status">{{ include('_notice.html.twig', {kind: 'info', icon: 'wait', inside: true, text: error|trans, testid: 'comment-wait'}, with_context = false) }}</div>
         {% elseif error is not null %}
             <p class="rc-error" id="rc-edit-error-{{ comment_id }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
         {% endif %}

@@ -10999,6 +10999,7 @@ drafts:
         own: "Entwurf: Nur Sie und Ihr Team können diese Seite sehen."
         series: "Diese Serie ist ein Entwurf: Nur Sie und Ihr Team können diese Seite sehen."
         publish: "Veröffentlichen"
+        publish_date: "Diesen Termin veröffentlichen"
         publish_series: "Serie veröffentlichen"
     hint:
         page_sections: "Dies ist ein Entwurf – nur du und dein Team könnt ihn sehen. Besucher sehen diese Abschnitte, sobald du ihn veröffentlichst; bis dahin kannst du sie hier vorbereiten."

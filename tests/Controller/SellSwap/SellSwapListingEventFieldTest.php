@@ -104,8 +104,8 @@ final class SellSwapListingEventFieldTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter(self::FIELD));
-        self::assertStringContainsString('Heading to a puzzle event?', $crawler->filter('.marketplace-events-form-note')->text());
-        self::assertCount(1, $crawler->filter('.marketplace-events-form-note a[href="/en/events"]'));
+        self::assertStringContainsString('Heading to a puzzle event?', $crawler->filter('[data-testid="offer-events-reminder"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="offer-events-reminder"] a[href="/en/events"]'));
     }
 
     public function testNonMemberPaysNoQuery(): void

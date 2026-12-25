@@ -541,27 +541,20 @@
 
 // What Favorite / Compare just did
 .players-card-notice {
-    margin: 0 0 .75rem;
-    padding: .4375rem .75rem;
-    border-radius: .5rem;
-    background: rgba($success, .12);
-    color: $success-ink;
-    font-size: .8125rem;
+    margin-bottom: .75rem;
 
-    a {
-        font-weight: 500;
-        white-space: nowrap;
+    > .notice {
+        margin-top: 0;
     }
-}
 
-.players-card-notice-warning {
-    background: rgba($warning, .16);
-    color: #7a4a14;
-}
+    // The card is too narrow for a link beside the words, on a computer too
+    .notice-main {
+        display: block;
+    }
 
-.players-card-notice-danger {
-    background: rgba($danger, .1);
-    color: $danger-ink;
+    .notice-actions.is-link-only {
+        margin-bottom: -.625rem;
+    }
 }
 
 .players-card-action-form {

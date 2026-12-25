@@ -13,15 +13,6 @@ $ev-cal-muted: $text-soft;
     margin-top: .75rem;
 }
 
-.ev-cal-noscript {
-    margin: 0 0 1rem;
-    padding: .75rem 1rem;
-    border-radius: .625rem;
-    background: $gray-200;
-    color: $ev-cal-ink;
-    font-size: .875rem;
-}
-
 // ‹ October 2026 › Today
 .ev-cal-head {
     display: flex;

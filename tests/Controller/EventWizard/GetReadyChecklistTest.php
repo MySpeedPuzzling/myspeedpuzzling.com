@@ -154,7 +154,7 @@ final class GetReadyChecklistTest extends WebTestCase
 
         $crawler = $this->browser()->request('GET', '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG);
         self::assertResponseIsSuccessful();
-        self::assertSame($continue, $crawler->filter('[data-draft-banner-own] [data-event-wizard-continue]')->attr('href'));
+        self::assertSame($continue, $crawler->filter('[data-draft-banner] [data-event-wizard-continue]')->attr('href'));
 
         $crawler = $this->browser()->request('GET', '/en/you-organize');
         self::assertResponseIsSuccessful();

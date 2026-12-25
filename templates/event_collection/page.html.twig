@@ -39,10 +39,10 @@
         }, with_context = false) }}
 
         {% if collection.isOver %}
-            <p class="ec-note" data-event-collection-over>{{ own_icon('info', 'line', 'bi') }}<span>{{ 'event_collection.over'|trans }}</span></p>
+            <div data-event-collection-over>{{ include('_status_line.html.twig', {icon: 'info', text: 'event_collection.over'|trans}, with_context = false) }}</div>
         {% endif %}
         {% if collection.hasLeft %}
-            <p class="ec-note" data-event-collection-left>{{ own_icon('hidden', 'line', 'bi') }}<span>{{ 'event_collection.left'|trans }}</span></p>
+            <div data-event-collection-left>{{ include('_status_line.html.twig', {icon: 'hidden', text: 'event_collection.left'|trans}, with_context = false) }}</div>
         {% endif %}
 
         {% if puzzles.total > 0 %}

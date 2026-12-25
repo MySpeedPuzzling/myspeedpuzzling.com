@@ -71,24 +71,6 @@
     }
   }
 
-  &__warning {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .4rem .75rem;
-    padding: .45rem .65rem;
-    border-radius: $border-radius;
-    background: rgba($warning, .14);
-    color: shade-color($warning, 55%);
-    font-size: .85rem;
-
-    .btn {
-      font-size: .8rem;
-      padding: .15rem .75rem;
-      background: $white;
-    }
-  }
-
   &__rows {
     display: flex;
     flex-direction: column;

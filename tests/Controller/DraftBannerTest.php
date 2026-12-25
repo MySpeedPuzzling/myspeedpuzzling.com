@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -40,7 +41,7 @@ final class DraftBannerTest extends WebTestCase
         self::assertSelectorTextContains('[data-draft-banner-own]', 'Draft: only you and your team can see this page.');
         self::assertSelectorNotExists('[data-draft-banner-series]');
 
-        $form = $crawler->filter('[data-draft-banner-own] form');
+        $form = $crawler->filter('[data-draft-publish="own"]');
         self::assertSame($publishAction, $form->attr('action'));
         self::assertSame('post', $form->attr('method'));
         self::assertNotEmpty($form->filter('input[name="_token"]')->attr('value'));
@@ -86,7 +87,7 @@ final class DraftBannerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-draft-banner-own]');
         self::assertSelectorTextContains('[data-draft-banner-series]', 'This series is a draft: only you and your team can see this page.');
-        $form = $crawler->filter('[data-draft-banner-series] form');
+        $form = $crawler->filter('[data-draft-publish="series"]');
         self::assertSame('/en/publish-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $form->attr('action'));
         self::assertSame('Publish series', trim($form->filter('button')->text()));
     }
@@ -104,8 +105,9 @@ final class DraftBannerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-draft-banner]'));
-        self::assertSame('/en/publish-event/' . OrganizationFixture::EDITION_QUIET_PINES_1, $crawler->filter('[data-draft-banner-own] form')->attr('action'));
-        self::assertSame('/en/publish-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $crawler->filter('[data-draft-banner-series] form')->attr('action'));
+        self::assertSame('/en/publish-event/' . OrganizationFixture::EDITION_QUIET_PINES_1, $crawler->filter('[data-draft-publish="own"]')->attr('action'));
+        self::assertSame('/en/publish-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $crawler->filter('[data-draft-publish="series"]')->attr('action'));
+        self::assertSame(['Publish this date', 'Publish series'], $crawler->filter('[data-draft-banner] button')->each(static fn (Crawler $button): string => trim($button->text())), 'side by side each button says what it publishes');
     }
 
     public function testAPublishedPageHasNoBanner(): void
@@ -126,7 +128,7 @@ final class DraftBannerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $crawler = $browser->request('GET', self::DRAFT_NIGHT);
-        $browser->submit($crawler->filter('[data-draft-banner-own] form')->form());
+        $browser->submit($crawler->filter('[data-draft-publish="own"]')->form());
 
         self::assertResponseRedirects(self::DRAFT_NIGHT);
         $browser->followRedirect();
@@ -144,7 +146,7 @@ final class DraftBannerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $crawler = $browser->request('GET', self::QUIET_PINES_EDITION);
-        $browser->submit($crawler->filter('[data-draft-banner-series] form')->form());
+        $browser->submit($crawler->filter('[data-draft-publish="series"]')->form());
 
         self::assertResponseRedirects(self::QUIET_PINES_EDITION);
 

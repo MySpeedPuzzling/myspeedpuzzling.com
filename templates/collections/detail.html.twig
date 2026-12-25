@@ -160,7 +160,7 @@
     {% endif %}
 
     {% if event_collection_id|default(null) and can_tick and items is not empty %}
-        <p class="ec-note" data-event-collection-tick><i class="bi bi-basket" aria-hidden="true"></i><span>{{ 'event_collection.selected.hint'|trans }}</span></p>
+        <div data-event-collection-tick>{{ include('_notice.html.twig', {kind: 'tip', icon: 'bi-basket', text: 'event_collection.selected.hint'|trans}, with_context = false) }}</div>
     {% endif %}
 
     <div id="collection-list-container">

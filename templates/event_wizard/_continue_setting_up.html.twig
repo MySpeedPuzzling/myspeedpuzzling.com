@@ -9,7 +9,7 @@
 {%- if layout == 'action' -%}
     <a class="mng-menu-item" href="{{ url }}" data-turbo-frame="_top" data-event-wizard-continue><i class="bi bi-magic" aria-hidden="true"></i>{{ 'event_wizard.get_ready.continue'|trans }}</a>
 {%- elseif layout == 'banner' -%}
-    <a class="btn btn-outline-primary ev-draft-banner-button" href="{{ url }}" data-event-wizard-continue>{{ 'event_wizard.get_ready.continue'|trans }}</a>
+    <a class="notice-link" href="{{ url }}" data-event-wizard-continue>{{ 'event_wizard.get_ready.continue'|trans }}</a>
 {%- else -%}
     {% embed 'organizer/_notice.html.twig' with {title: 'event_wizard.get_ready.continue_text'|trans, icon: 'bi-magic', attr: 'data-event-wizard-continue-line', wizard_url: url} only %}
         {% block actions %}<a class="btn btn-primary" href="{{ wizard_url }}" data-event-wizard-continue>{{ 'event_wizard.get_ready.continue'|trans }}</a>{% endblock %}

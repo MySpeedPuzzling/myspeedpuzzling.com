@@ -1,26 +1,31 @@
 {#
     The organisers' preview banner of an unpublished league's public page (LeagueDetailController - only whoever may
-    edit the league ever gets here, so no access check of its own). The look of the draft banner
-    (event_parts/_draft_banner.html.twig, `ev-draft-banner*`). Publish = the manage page's POST (`league_publish`, its
+    edit the league ever gets here, so no access check of its own). The same notice as a draft's
+    (event_parts/_draft_banner.html.twig). Publish = the manage page's POST (`league_publish`, its
     CSRF id), back to this page - unless the home is not public yet: then the page would still be a 404, so the
     redirect goes to the manage page, which explains it.
 
-    Variables: head (LeaguePublicHead).
+    Variables: head (LeaguePublicHead); hidden_lists (int, a ranking: lists that are not in the table yet)
 #}
-<div class="ev-draft-banner" role="status" data-league-preview-banner>
-    <div class="ev-draft-banner-line">
-        <p class="ev-draft-banner-text">
-            {{ own_icon('hidden', 'line', 'bi') }}
-            <span>{{ (head.ranking ? 'league_ranking.preview.banner' : 'league_public.preview.banner')|trans }}</span>
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ path(head.ranking ? 'ranking_manage' : 'league_manage', {leagueId: head.id}) }}" class="btn btn-outline-secondary ev-draft-banner-button d-inline-flex align-items-center" data-league-preview-manage>{% if head.ranking %}{{ 'league_ranking.preview.back_to_manage'|trans }}{% else %}{{ 'league_public.preview.back_to_manage'|trans }}{% endif %}</a>
-            <form method="post" action="{{ path('league_publish', {leagueId: head.id}) }}" class="ev-draft-banner-form" data-league-preview-publish>
+<div role="status" data-league-preview-banner>
+    {% embed '_notice.html.twig' with {
+        kind: 'waiting',
+        icon: 'hidden',
+        title: (head.ranking ? 'league_ranking.preview.banner' : 'league_public.preview.banner')|trans,
+        head: head,
+        hidden_lists: hidden_lists|default(0),
+    } only %}
+        {% block body %}
+            {% if hidden_lists > 0 %}<p data-ranking-hidden-names>{{ 'league_ranking.preview.hidden_names'|trans({'%count%': hidden_lists}) }} <a class="status-line-link" href="{{ path('ranking_import', {leagueId: head.id}) }}">{{ 'league_ranking.preview.hidden_names_link'|trans }}</a></p>{% endif %}
+        {% endblock %}
+        {% block actions %}
+            <form method="post" action="{{ path('league_publish', {leagueId: head.id}) }}" data-league-preview-publish>
                 <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ head.id) }}">
                 <input type="hidden" name="publish" value="1">
                 {% if head.home.publiclyVisible %}<input type="hidden" name="return" value="{{ app.request.requestUri }}">{% endif %}
-                <button type="submit" class="btn btn-primary ev-draft-banner-button">{{ 'league_public.preview.publish'|trans }}</button>
+                <button type="submit" class="btn btn-primary">{{ 'league_public.preview.publish'|trans }}</button>
             </form>
-        </div>
-    </div>
+            <a href="{{ path(head.ranking ? 'ranking_manage' : 'league_manage', {leagueId: head.id}) }}" class="notice-link" data-league-preview-manage>{% if head.ranking %}{{ 'league_ranking.preview.back_to_manage'|trans }}{% else %}{{ 'league_public.preview.back_to_manage'|trans }}{% endif %}</a>
+        {% endblock %}
+    {% endembed %}
 </div>

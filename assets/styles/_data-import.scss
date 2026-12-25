@@ -46,7 +46,7 @@ html:has(.import-saved-notice) {
 }
 
 // The rows of a file one under another: one card with lines (`card list-group list-group-flush`), from edge to edge on a phone
-.import-rows {
+.card.import-rows {
     @include list-edge-to-edge('> .list-group-item');
 
     @media (max-width: 575.98px) {

@@ -5,7 +5,7 @@
     under the leaders with its real position when it is not among them.
 #}
 {% macro row(row, per_puzzler, minimum, board_key) %}
-    <tr id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope' }}">
+    <tr id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope small-table-lit' }}">
         <td class="players-cup-position">{{ row.position ?? '–' }}</td>
         <th scope="row" class="players-cup-country">
             <a href="{{ path('players', {scope: row.country.name}) }}" title="{{ row.country.localizedName(app.request.locale) }}">
@@ -17,13 +17,13 @@
         <td class="players-cup-bar" aria-hidden="true">
             {%- if row.position is not null %}<span style="width: {{ row.barPercent }}%"></span>{% endif -%}
         </td>
-        <td class="players-cup-value">
+        <td class="players-cup-value{{ row.value is not null ? ' small-table-ranked-by' }}">
             {%- if row.value is null -%}
                 {{ 'players.cup.below_minimum'|trans({'%active%': row.active|plain_number, '%minimum%': minimum}) }}
             {%- elseif per_puzzler -%}
-                {{ row.value|plain_number }}<span class="players-cup-detail"> {{ 'players.cup.per_puzzler_detail'|trans({'%active%': row.active|plain_number}) }}</span>
+                {{ row.value|plain_number }}<span class="players-cup-detail"> · {{ 'players.cup.per_puzzler_detail'|trans({'%active%': row.active|plain_number}) }}</span>
             {%- else -%}
-                {{ row.value|plain_number }}<span class="players-cup-detail"> {{ 'players.cup.pieces'|trans }}</span>
+                {{ row.value|plain_number }}
             {%- endif -%}
         </td>
     </tr>
@@ -143,14 +143,14 @@
                             class: 'players-cup-empty mb-0',
                         }, with_context = false) }}
                     {% else %}
-                        <table class="players-cup-table">
+                        <table class="small-table small-table-tight players-cup-table">
                             <caption class="visually-hidden">{{ measure_labels[board.measure.value] }} · {{ period_labels[board.period.value] }}</caption>
-                            <thead class="visually-hidden">
+                            <thead>
                                 <tr>
-                                    <th scope="col">{{ 'players.cup.position'|trans }}</th>
+                                    <th scope="col" class="players-cup-position"><abbr title="{{ 'players.cup.position'|trans }}">#</abbr></th>
                                     <th scope="col">{{ 'players.cup.country'|trans }}</th>
-                                    <td></td>
-                                    <th scope="col">{{ (per_puzzler ? 'players.cup.column_per_puzzler' : 'players.cup.column_total')|trans }}</th>
+                                    {# Over the bar too: the bar draws the same number, and a phone has no room for these words over the number alone #}
+                                    <th scope="col" colspan="2" class="players-cup-value">{{ (per_puzzler ? 'players.cup.column_per_puzzler' : 'players.cup.column_total')|trans }}</th>
                                 </tr>
                             </thead>
                             <tbody>

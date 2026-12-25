@@ -11,14 +11,14 @@
 #}
 {#
     The change against the previous window, the card's last line: an arrow and the amount ("12 %", or a difference -
-    "3", "1.2K" - for people, countries and small volumes), green up, warm down; its words for screen readers go into
+    "3", "1.2K" - for people, countries and small volumes), green up, red down as in every number (.numbers-change); its words for screen readers go into
     the card's sentence. `amount` comes formatted, without a sign.
 #}
 {% macro delta(change, amount) %}
     {%- if change is not null -%}
         {%- set direction = change > 0 ? 'up' : (change < 0 ? 'down' : 'same') -%}
-        <span class="community-fact-delta is-{{ direction }}" aria-hidden="true">
-            {%- if direction == 'up' %}<i class="bi bi-arrow-up-short"></i>{% elseif direction == 'down' %}<i class="bi bi-arrow-down-short"></i>{% else %}<span class="community-fact-delta-same">±</span>{% endif -%}
+        <span class="community-fact-delta numbers-change is-{{ direction }}" aria-hidden="true">
+            {%- if direction == 'same' %}<span>±</span>{% else %}<span class="numbers-change__arrow">{{ direction == 'up' ? '▲' : '▼' }}</span>{% endif -%}
             {{- amount -}}
         </span>
     {%- endif -%}

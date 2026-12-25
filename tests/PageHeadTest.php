@@ -81,7 +81,7 @@ final class PageHeadTest extends KernelTestCase
         $head = $this->render("{{ include('_part_head.html.twig', {title: 'Popular', level: 3, id: 'popular', link: {url: '/all'}}, with_context = false) }}");
 
         self::assertSame('Popular', $head->filter('h3#popular.part-title')->text());
-        self::assertSame('Show all', $head->filter('a.part-head-link[href="/all"]')->text());
+        self::assertSame('Show all - Popular', $head->filter('a.show-all-link[href="/all"]')->text());
     }
 
     private function render(string $template): Crawler

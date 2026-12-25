@@ -20,7 +20,6 @@ final class SmallTableGuardTest extends TestCase
         'components/CompetitionParticipants.html.twig' => 4,
         'components/LadderTable.html.twig' => 2,
         'components/MspRatingLadder.html.twig' => 2,
-        'data_import/guide/_sample.html.twig' => 2,
         'league/_tables.html.twig' => 2,
         'league/_week_ranking.html.twig' => 2,
         'lend-borrow/history.html.twig' => 1,

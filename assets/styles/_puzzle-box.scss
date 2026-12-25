@@ -634,10 +634,16 @@
   color: $gray-800;
 }
 
-.same-box-loading {
-  height: 12rem;
-  border-radius: .75rem;
-  background: $gray-100;
+// What stands there until the tab has come: about as high as the question with the search
+.same-box-shapes {
+  display: grid;
+  gap: .75rem;
+  align-content: start;
+  min-height: 12rem;
+
+  .ls-block {
+    height: 44px;
+  }
 }
 
 // "Is it the same picture?" - two boxes with one barcode, as big as the screen lets them

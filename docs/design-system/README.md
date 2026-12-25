@@ -231,7 +231,8 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
 - A table that ranks: the number it is ranked by is the strongest one, `small-table-ranked-by` on each of its cells (the wins in
   Compare's league table). The column's name stays as quiet as the others.
 - Nothing scrolls sideways. On a phone the card runs from edge to edge.
-- The one exception is My data on a computer: one's own data in many columns slides sideways inside its card. The row of column
+- A sample of a spreadsheet (import guide, results import) slides sideways inside its card: it shows how the file looks.
+- The other exception is My data on a computer: one's own data in many columns slides sideways inside its card. The row of column
   names stays at the top; the first column slides away with the others.
 
 Who solved it and how fast is the list of times (`docs/features/list-of-times.md`).

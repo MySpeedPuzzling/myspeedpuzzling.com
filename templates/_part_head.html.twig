@@ -8,9 +8,9 @@
       level   2 by default; 3 inside a part that has a name of its own. Never skip one
       id      for aria-labelledby
       note    a few quiet words under the name
-      link    {url, label (default "Show all"), attr ({name: value})}
-      aside   markup for the right side when it is no link: the part's own switch or button; the owner's two links in a
-              .part-head-links
+      link    {url, label (default "Show all"), attr ({name: value})}: _show_all.html.twig
+      aside   markup for the right side when it is no link: the part's own switch or button; the owner's links in a
+              .part-head-links, what they do as .part-head-link
       attr    {name: value} of the heading, for scripts
       class   a class for the whole head
 #}
@@ -20,6 +20,6 @@
         <h{{ level }} class="part-title"{% if id|default %} id="{{ id }}"{% endif %}{% for name, value in attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ title }}</h{{ level }}>
         {% if note|default %}<p class="part-head-note">{{ note }}</p>{% endif %}
     </div>
-    {% if link|default %}<a class="part-head-link" href="{{ link.url }}"{% for name, value in link.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ link.label|default('page_head.show_all'|trans) }}</a>{% endif %}
+    {% if link|default %}{{ include('_show_all.html.twig', {url: link.url, words: link.label|default(null), of: link.label|default ? null : title, class: 'is-in-head', attr: link.attr|default({})}, with_context = false) }}{% endif %}
     {{ aside|default('') }}
 </div>

@@ -1,11 +1,11 @@
-{# The sample as a small spreadsheet: grey header row, row numbers, scrolls sideways inside its card - never the page. Variables: sample. #}
+{# The sample as a small spreadsheet: the shared small table with row numbers, scrolls sideways inside its card - never the page. Variables: sample. #}
 {{ include('data_import/guide/_figure_open.html.twig', {name: 'sample'}, with_context = false) }}
     {# Focusable, so it scrolls from the keyboard too #}
     <div class="table-responsive" tabindex="0">
-        <table class="table table-sm bg-white fs-sm mb-2 text-nowrap">
-            <thead class="table-secondary">
+        <table class="small-table small-table-tight small-table-words fs-sm mb-2 text-nowrap">
+            <thead>
                 <tr>
-                    <th scope="col" class="text-muted fw-normal"></th>
+                    <td></td>
                     {% for column in ['puzzle', 'brand', 'pieces', 'time', 'date', 'with'] %}
                         <th scope="col">{{ ('import_guide.sample.col.' ~ column)|trans }}</th>
                     {% endfor %}
@@ -14,7 +14,7 @@
             <tbody>
                 {% for row in sample %}
                     <tr data-testid="guide-sample-row">
-                        <th scope="row" class="table-secondary text-muted fw-normal">{{ row.number }}</th>
+                        <th scope="row" class="text-muted fw-normal">{{ row.number }}</th>
                         <td>{{ ('import_guide.sample.puzzle' ~ row.number)|trans }}</td>
                         <td>{{ row.own_brand ? 'import_guide.sample.own_brand'|trans : row.brand }}</td>
                         <td>{{ row.pieces }}</td>

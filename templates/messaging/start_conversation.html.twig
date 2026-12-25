@@ -23,16 +23,15 @@
                  data-conversation-realtime-conversation-id-value="{{ conversation.id }}"
                  data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
                  data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
-                <div class="card-header d-flex align-items-center" style="background-color: var(--cz-gray-200);">
-                    {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
-                    <div>
-                        <a href="{{ path('player_profile', {playerId: recipient.playerId}) }}" class="fw-bold text-decoration-none">
-                            {{ recipient.name }}
+                {# Who it is with: the page's heading, as on the conversation's own page #}
+                <div class="card-body border-bottom py-2 px-3">
+                    <h1 class="conversation-name">
+                        <a href="{{ path('player_profile', {playerId: recipient.playerId}) }}" class="d-flex align-items-center text-reset text-decoration-none">
+                            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
+                            <span class="text-truncate">{{ recipient.name }}</span>
+                            {% if recipient.country %}<span class="fi fi-{{ recipient.country }} shadow-custom flex-shrink-0 ms-2"></span>{% endif %}
                         </a>
-                        {% if recipient.country %}
-                            <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
-                        {% endif %}
-                    </div>
+                    </h1>
                 </div>
 
                 {% if puzzle is defined and puzzle is not null %}

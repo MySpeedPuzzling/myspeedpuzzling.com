@@ -105,6 +105,10 @@
                                             {% endembed %}
                                         {% endfor %}
                                     </div>
+                                    {# One more tick than that is taken back: the words say why, where the finger is #}
+                                    <div role="status">
+                                        <div data-listing-ask-sheet-target="full" hidden>{{ include('_status_line.html.twig', {icon: 'info', text: 'listing_request.sheet.offer_full'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_OFFERS_PER_SELLER')}), class: 'mt-2'}, with_context = false) }}</div>
+                                    </div>
                                 {% endblock %}
                             {% endembed %}
                         {% endif %}

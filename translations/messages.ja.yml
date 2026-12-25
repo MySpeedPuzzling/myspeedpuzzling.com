@@ -14602,6 +14602,7 @@ listing_request:
         plus_shipping: "＋送料"
         offer_in_exchange: "自分の販売/交換リストのパズルを交換に提案する"
         offer_hint: "最大%count%個まで。あなたのリストでは何も予約されません。出品者には提案内容だけが表示されます。"
+        offer_full: "提案できるパズルは%count%個までです。"
         note_label: "%name%さんへのメモ"
         note_placeholder: "例：送料についての質問"
         truncated: "一度にリクエストできるのは%count%個までです。ここには最初の%count%個だけが表示されています。"

@@ -4495,7 +4495,7 @@ recap_progress:
     "description": "Navrhni opravy nebo vylepšení informací o tomto puzzle. Všechny změny zkontroluje administrátor."
   "report_duplicate":
     "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Administrátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
-    "max_puzzles_info": "Můžeš najednou nahlásit až %max% puzzle jako duplikáty."
+    "max_puzzles_info": "Můžeš najednou nahlásit až %max% puzzlí jako duplikáty."
   "scan":
     "button": "Naskenovat čárový kód druhého puzzle"
     "not_found": "Jiné puzzle s EAN %ean% jsme nenašli. Zkus ho najít podle značky a názvu."
@@ -14580,7 +14580,7 @@ listing_request:
         ask: "Požádat o tyto"
         count: "{1}1 puzzle|[0,Inf[%count% puzzle"
         sellers: "{1}od 1 prodejce|[0,Inf[od %count% prodejců"
-        full: "Najednou můžeš vybrat nejvýše %count% puzzle."
+        full: "Najednou můžeš vybrat nejvýše %count% puzzlí."
     settings:
         emails_label: "Pošli mi e-mail, když si někdo řekne o puzzle z mého seznamu na prodej/výměnu"
         emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
@@ -14609,7 +14609,8 @@ listing_request:
         total: "Celkem:"
         plus_shipping: "+ poštovné"
         offer_in_exchange: "Nabídnout výměnou puzzle z mého seznamu na prodej/výměnu"
-        offer_hint: "Nejvýše %count% puzzle. Na tvém seznamu se nic nerezervuje - prodejce jen uvidí, co nabízíš."
+        offer_hint: "Nejvýše %count% puzzlí. Na tvém seznamu se nic nerezervuje - prodejce jen uvidí, co nabízíš."
+        offer_full: "Nabídnout můžeš nejvýše %count% puzzlí."
         note_label: "Poznámka pro %name%"
         note_placeholder: "Třeba dotaz na poštovné"
         truncated: "Najednou můžeš požádat nejvýše o %count% puzzle - na tomto přehledu je jen prvních %count%."
@@ -14627,7 +14628,7 @@ listing_request:
         skipped: "{1}1 puzzle bylo vynecháno.|[0,Inf[Vynecháno puzzle: %count%."
         open: "Moje žádosti"
         limit_reached: "Za poslední hodinu jsi poslal(a) hodně žádostí. Zkus to prosím později."
-        too_large: "To je najednou moc - požádej nejvýše %sellers% prodejců o nejvýše %listings% puzzle."
+        too_large: "To je najednou moc - požádej nejvýše %sellers% prodejců o nejvýše %listings% puzzlí."
         muted: "Tvé zprávy jsou pozastavené, žádosti teď posílat nemůžeš."
         expired: "Platnost stránky vypršela - zkus to prosím znovu."
         chat_muted: "Tvé zprávy jsou pozastavené, chat nejde otevřít."

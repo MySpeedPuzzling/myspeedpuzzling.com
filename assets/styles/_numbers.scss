@@ -24,6 +24,8 @@ $numbers-down:  #a8393b;
     background: $gray-300;
 
     > div {
+        // For a link that lies over the whole number
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: 1px;
@@ -121,6 +123,52 @@ $numbers-down:  #a8393b;
     }
 }
 
+// What the number is about, beside it: the label stays on top, the number and its line stand right of the picture
+.numbers__grid > .has-picture {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: .6rem;
+
+    dt {
+        grid-column: 1 / -1;
+    }
+
+    .numbers__picture {
+        grid-row: 2 / span 2;
+        align-self: start;
+        padding-top: .2rem;
+    }
+
+    .numbers__value,
+    .numbers__sub {
+        grid-column: 2;
+    }
+
+    // The name of a thing stands here, in what is left beside the picture
+    .numbers__sub {
+        @include long-name-wraps;
+    }
+}
+
+// Three on a phone, one of them with a picture: that one has a line of its own under the other two
+.numbers__grid--3:has(> .has-picture) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+
+    > .has-picture {
+        grid-column: 1 / -1;
+    }
+
+    @container (min-width: 34rem) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        > .has-picture {
+            grid-column: auto;
+        }
+    }
+}
+
 // Inside a white card: only the lines. The words stand under the card's own, so the lines reach out a little to both sides
 .numbers--bare {
     margin-inline: -.75rem;
@@ -132,7 +180,6 @@ $numbers-down:  #a8393b;
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) auto;
-    position: relative;
     align-items: center;
     align-content: center;
     column-gap: .75rem;

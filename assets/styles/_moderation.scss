@@ -244,6 +244,11 @@
     pointer-events: none;
 }
 
+// Two of them in lines under each other never touch
+.moderator-guide p:has(> .mg-btn) {
+    line-height: 2;
+}
+
 // The guide's text stands further in than a page's own (a container in the container), and so do its questions
 .moderator-guide .fold-list {
     @include list-edge-room(calc(1rem + #{$grid-gutter-width * .5}));

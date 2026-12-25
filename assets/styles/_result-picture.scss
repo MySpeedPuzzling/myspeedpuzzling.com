@@ -626,13 +626,9 @@
         border-color: mix($primary, $white, 50%); // as the filter pills
     }
 
+    // "Whole photo" and the photo's filters: no tick says that they are on
     &--tool[aria-pressed="true"] {
-        background: var(--rpe-ink);
-        border-color: var(--rpe-ink);
-
-        .rpe & {
-            color: #fff;
-        }
+        @include filter-pill-on-alone;
     }
 
     &--locked {

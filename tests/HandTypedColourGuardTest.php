@@ -121,7 +121,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card
         'assets/styles/_range-bar.scss' => 2, // its own: the zones of a prediction
         'assets/styles/_recap-prediction.scss' => 1, // its own: the zones of a prediction
-        'assets/styles/_result-picture.scss' => 27, // its own: the greys of the picture editor, lines and shadows over the picture
+        'assets/styles/_result-picture.scss' => 26, // its own: the greys of the picture editor, lines and shadows over the picture
         'assets/styles/_records.scss' => 1,
         'assets/styles/_registration-rounds.scss' => 2,
         'assets/styles/_seating.scss' => 1,

@@ -3051,6 +3051,8 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 - [x] Global search scanner layout on iPhone (Jan, 2026-10-19 screenshot): the video is narrower than the box and
       centred while the guide corners sit at the box's edges - make the video fill the width (`object-fit: cover` on
       a full-width video, as in multiscan) so picture, guide and decoded band line up.
+- [ ] Real-device check, iPhone and Android: the small words of the add form with a thumb ("What is it?", "+ name in another
+      language", the line below the puzzle field, "Remove" of a kept photo), and the field beside each still opens.
 - [ ] Real-device check, iPhone and Android: light and zoom over the camera picture and the round buttons of "Scan many
       boxes", each hit with a thumb (the test camera has neither light nor zoom).
 - [x] The scanner HUD's zoom − / + buttons are not round on iPhone (`_barcode_scanner_hud.html.twig`) - 32×32 now. Every scanner shares `_barcode_scanner_viewfinder.html.twig` (multiscan `compact`), global search with `data-live-ignore` (2026-10-19).

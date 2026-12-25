@@ -50,7 +50,7 @@
     {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller, pointer devices only) #}
     <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
         <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>{{ 'result_photos.drop'|trans }}
-        <button type="button" class="link-button" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>
+        <button type="button" class="link-button link-button--quiet" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>
     </div>
 
     <template data-result-photos-target="photoIcon">{{ own_icon('photo', 'line', 'bi') }}</template>

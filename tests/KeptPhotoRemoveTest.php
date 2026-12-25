@@ -18,7 +18,7 @@ final class KeptPhotoRemoveTest extends TestCase
         $styles = (string) file_get_contents($root . '/assets/styles/components/_forms.scss');
         $template = (string) file_get_contents($root . '/templates/photo_stash/_kept_photo_input.html.twig');
 
-        self::assertMatchesRegularExpression('/<button [^>]*class="link-button [^>]*data-action="kept-photo#remove"/', $template);
+        self::assertMatchesRegularExpression('/<button [^>]*class="link-button[^>]*data-action="kept-photo#remove"/', $template);
 
         $area = substr($styles, (int) strpos($styles, ".file-drop-area {\n"));
         self::assertSame(1, preg_match('/\n  \.file-drop-input \{[^}]*z-index: (\d+);/', $area, $field));

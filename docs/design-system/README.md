@@ -159,6 +159,7 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 | Chosen: always one coral line, 2 px, no glow. Inside; with the lift of a switch's plate | `$line-chosen`; `$shadow-chosen` |
 | Chosen and with a grey edge of its own: the edge turns coral, 1 px more inside, so nothing moves | `@include line-chosen` |
 | A chosen colour or picture: a white gap before the line | `$ring-chosen` |
+| Today in a calendar: its number white in a coral circle, never the line (today is not chosen) | `@include today-number` |
 | A quiet grey edge inside a tile or a chip | `$line-inside` |
 | The bar at the side of a row: this is you, or next | `$bar-coral` |
 

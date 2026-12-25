@@ -176,6 +176,21 @@ $list-edge-gap: .5rem;
   box-shadow: inset 0 0 0 1px $primary;
 }
 
+// Today in a calendar, as on a phone: its number white in a coral circle. Never the coral line, that means "chosen"
+@mixin today-number($size: 1.375rem) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  background: $primary;
+  color: $white;
+  font-weight: 600;
+  line-height: 1;
+}
+
 // Where the keyboard is (DESIGN.md "The Focus Rule"): one ring for everything that is pressed, only in :focus-visible. Inside
 // where it would be cut off or lie over a neighbour. A real outline, so it stays in the high contrast colours of Windows
 

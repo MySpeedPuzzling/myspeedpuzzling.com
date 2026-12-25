@@ -75,9 +75,11 @@ final class ManageRoundStopwatchController extends AbstractController
             'round' => $round,
             'competition' => $round->competition,
             'round_overview' => $roundOverview,
-            'stopwatch' => RoundStopwatchState::ofRound($round, $now),
+            'stopwatch' => RoundStopwatchState::ofRound($round, $now, $onlineRound?->extraMinutes),
             'server_now_ms' => RoundClock::milliseconds($now),
             'state_url' => $this->generateUrl('round_stopwatch_state', ['roundId' => $round->id->toString()]),
+            // "Extra time 1:48 · 3 still going" while an online round's extra time runs (extra-time.md)
+            'still_going_url' => $onlineRound?->extraMinutes === null ? null : $this->generateUrl('round_stopwatch_still_going', ['roundId' => $round->id->toString()]),
             // An ended online round is never resumed - no Start while it is stopped, only Reset (README §5.1)
             'online_timing' => $onlineTiming,
             // Without the "I'm ready" step "ready" means nothing: the line counts who has the page open (ready-step.md)

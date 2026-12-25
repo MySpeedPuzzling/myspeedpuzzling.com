@@ -7,8 +7,10 @@
       - placed (int): pieces placed
       - limit_seconds (null|int): the time limit they were placed in
       - people (int, optional): puzzlers of a pair/team - adds the per-person value, like a finished pair's "3.9 PPM (2× 2.0)"
+      - kept_going (bool, optional): limit_seconds is the time solved into the extra time after the limit
+        (online-competitions/extra-time.md) - the tooltip says so
 #}
 {%- set people = people|default(1) -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
-<span class="unfinished-result-ppm" title="{{ 'unfinished_result.ppm_title'|trans }}" data-testid="unfinished-result-ppm"><span class="tabular-nums text-nowrap">{{ ppm(limit_seconds, placed)|plain_number(1) }} PPM</span>{% if people > 1 %} <span class="tabular-nums text-nowrap">({{ people }}× {{ ppm(limit_seconds, placed, people)|plain_number(1) }})</span>{% endif %}</span>
+<span class="unfinished-result-ppm" title="{{ (kept_going|default(false) ? 'unfinished_result.ppm_title_kept_going' : 'unfinished_result.ppm_title')|trans }}" data-testid="unfinished-result-ppm"><span class="tabular-nums text-nowrap">{{ ppm(limit_seconds, placed)|plain_number(1) }} PPM</span>{% if people > 1 %} <span class="tabular-nums text-nowrap">({{ people }}× {{ ppm(limit_seconds, placed, people)|plain_number(1) }})</span>{% endif %}</span>
 {%- endif -%}

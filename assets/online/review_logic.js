@@ -272,6 +272,42 @@ export function splitByRun(items) {
 }
 
 /**
+ * The round's own moments on an entry's timeline: the start, and once the round has ended the end - in a round with extra
+ * time after the limit (docs/features/online-competitions/extra-time.md, the server's `round.extraEndsAtMs`) that end
+ * is the limit, and the extra time's end follows once it has passed (a host's "End now" inside it included: the server
+ * moves the end there). Text keys of review_texts.html.twig.
+ *
+ * @param {{status?: string, startedAtMs?: number|null, endsAtMs?: number|null, extraEndsAtMs?: number}|null} round
+ * @param {number|null} asOfMs  when the server read the entry
+ * @returns {Array<{atMs: number, key: string}>}
+ */
+export function roundMarks(round, asOfMs) {
+    const marks = [];
+
+    if (Number.isFinite(round?.startedAtMs)) {
+        marks.push({ atMs: round.startedAtMs, key: 'timeline_start' });
+    }
+
+    if (round?.status !== 'ended' || !Number.isFinite(round?.endsAtMs)) {
+        return marks;
+    }
+
+    if (!Number.isFinite(round.extraEndsAtMs)) {
+        marks.push({ atMs: round.endsAtMs, key: 'timeline_end' });
+
+        return marks;
+    }
+
+    marks.push({ atMs: round.endsAtMs, key: 'timeline_limit' });
+
+    if (Number.isFinite(asOfMs) && asOfMs >= round.extraEndsAtMs) {
+        marks.push({ atMs: round.extraEndsAtMs, key: 'timeline_extra_end' });
+    }
+
+    return marks;
+}
+
+/**
  * A `page.reloaded` event's line in the timeline (stream RP): "Page reloaded - gone for 00:00:02.3" (with tenths, like
  * the timeline's moments) when the phone knew how long the page was gone (`goneMs`), else "Page reloaded" - the text's
  * key and its parameters.

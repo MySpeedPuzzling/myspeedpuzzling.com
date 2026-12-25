@@ -18,7 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The round's stopwatch for a big screen (docs/features/competitions-management/README.md "Round Stopwatch"): public,
  * the clock every device of the round shows - a countdown before a scheduled start ("Starts in 0:00:09", the last ten
- * seconds big), then the time since the start until the round's time limit.
+ * seconds big), then the time since the start until the round's time limit. An online round's extra time after the limit
+ * (docs/features/online-competitions/extra-time.md) says "Extra time 1:48 · 3 still going" while it runs.
  */
 final class RoundStopwatchController extends AbstractController
 {
@@ -52,16 +53,19 @@ final class RoundStopwatchController extends AbstractController
         }
 
         $now = $this->clock->now();
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
 
         return $this->render('round_stopwatch.html.twig', [
             'round' => $round,
             'competition' => $round->competition,
             'canManage' => $canManage,
-            // Its Start button: an ended online round is never resumed - asked only for an organiser, who sees the button
-            'onlineTiming' => $canManage && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null,
-            'stopwatch' => RoundStopwatchState::ofRound($round, $now),
+            // Its Start button: an ended online round is never resumed
+            'onlineTiming' => $canManage && $onlineRound !== null,
+            // With an online round's extra time after the limit (extra-time.md): "Extra time 1:48 · 3 still going"
+            'stopwatch' => RoundStopwatchState::ofRound($round, $now, $onlineRound?->extraMinutes),
             'serverNowMs' => RoundClock::milliseconds($now),
             'stateUrl' => $this->generateUrl('round_stopwatch_state', ['roundId' => $round->id->toString()]),
+            'stillGoingUrl' => $onlineRound?->extraMinutes === null ? null : $this->generateUrl('round_stopwatch_still_going', ['roundId' => $round->id->toString()]),
         ]);
     }
 }

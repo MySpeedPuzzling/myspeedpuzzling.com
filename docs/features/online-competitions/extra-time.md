@@ -225,10 +225,31 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
   as final. A finish within the limit is settled once the limit passed (every extra-time finish ranks after it): no "so
   far" then; before the limit everything is as it was.
 
+## As built: the hosts' leftovers (2026-12-25)
+
+- **Review page.** A result in the extra time carries an "Extra time" pill (the shared `_label.html.twig` kind
+  `extra_time`, drawn by the server into the controller's `extraTimeLabel` value, as the desk does) beside the name in the
+  list and in the detail. The pill follows the mark the confirmation will write: an official result's own mark wins
+  (a host's word at the desk), else the suggestion - a finish in the extra time (`OnlineExtraTime::finishedInExtraTime()`),
+  or an unfinished result that kept going (`keptGoing()` over `standingStop()`). `OnlineReviewEntry::$inExtraTime`, in
+  the JSON only when true (a round without extra time keeps its keys; `GetOnlineReviewData` selects
+  `result_in_extra_time` of the row / team). The timeline names the limit "Time limit" and adds "Extra time ended" once
+  that moment has passed (`review_logic.js roundMarks()`); a round without extra time keeps "End".
+- **Stopwatch screen and Round stopwatch page.** In the extra time the clock counts on past the limit and the line says
+  "Extra time 7:47 · 1 still going" instead of "Time's up!": m:ss to the extra time's end (`extraLeftText()`), N =
+  the live board's `counts.stillGoing` - the control room's rule, never a copy (`round_stopwatch_extra.js` asks
+  `deriveView()` + `extraPhase()` of the control room's modules). The state (endpoint + every Mercure push,
+  `GetRoundStopwatchState`, still one statement) carries `extraEndsAtMs` only in a round with extra time, the hash is
+  unchanged. The count comes from its own endpoint `round_stopwatch_still_going` (`/round-stopwatch-still-going/{id}`,
+  `OnlineBoard::of()` - cached 2 s, `no-store`), asked every 5 s while the page is shown and the extra time runs. After
+  the extra time the clock stays at its end and the line says "Time's up!". Not on the competitor's phone.
+- **Tooltips.** A kept-going unfinished row's PPM and estimate say "over the time solved, into the extra time after the
+  limit" (`unfinished_result.*_title_kept_going`), never "within the time limit": `PublishedRoundResults::placedPastTheLimit()`
+  (the mark + a known solved time) - the same rule that picks the seconds.
+
 ## Left for later PRs
 
 - **PR 3 left over:** a leave guard (the compete page has none today); practice with a short extra time.
-- **PR 4 left over:** the review page ("Extra time" badge, both moments on the timeline - the timeline already names the
-  two new events); the hall stopwatch's "Extra time 1:48 · N still going" (its clock says "Time's up" at the limit); the
-  studio's "Extra time" tag beside a result (`stage_panel.js`, the stage builder's files).
+- **PR 4 left over:** the toolkit's hall displays (`assets/displays/render.js` `statusText`, `GetCompetitionDisplayState`
+  builds its stopwatch state without the extra minutes) still say "Time's up" at the limit.
 - **PR 5:** solves in advance with the extra time (they keep the hard limit).

@@ -94,6 +94,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `view.inExtraTime`; the stop that stands = `pageStop()`; `extraEndsAtMs` / `runStops` only with extra time.
   Hosts' pages ("As built: PR 4"): the control room's phase `extraPhase()` beside `screen`; nobody still going gets a
   board row (every reader takes a row for done - `counts.stillGoing`); lounge clocks only via `LoungeDay::clockOf()`.
+  Review pill + "Time limit" / "Extra time ended" on the timeline, the stopwatch pages' "Extra time m:ss · N still going"
+  (`round_stopwatch_extra.js` over `extraPhase()`, N from `round_stopwatch_still_going`), kept-going tooltips
+  (`placedPastTheLimit()`): "As built: the hosts' leftovers".
 - **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
   pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll
   begun on the button) drops it; a click alone (keyboard) = now. Never a finish on pointerdown (a tester's scroll did, 2026-12-22).

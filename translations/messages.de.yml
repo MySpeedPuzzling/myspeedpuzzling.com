@@ -5511,6 +5511,7 @@ qr_code:
     "running": "Läuft"
     "stopped": "Gestoppt"
     "times_up": "Zeit abgelaufen!"
+    "extra_time": "Nachspielzeit %time%"
     "start": "Stoppuhr starten"
     "stop": "Stoppuhr anhalten"
     "reset": "Stoppuhr zurücksetzen"
@@ -12847,6 +12848,8 @@ online_rounds:
         timeline:
             start: "Start"
             end: "Ende"
+            limit: "Zeitlimit"
+            extra_end: "Ende der Nachspielzeit"
             earlier_runs: "{1}Vor einem Zurücksetzen oder abgesagten Start: 1 Eintrag|[0,Inf[Vor einem Zurücksetzen oder abgesagten Start: %count% Einträge"
             event:
                 consent_given: "Hinweis zu den Fotos bestätigt"
@@ -16764,6 +16767,8 @@ unfinished_result:
     ppm_title: "Teile pro Minute innerhalb des Zeitlimits"
     estimate: "≈ %low%–%high% geschätzt"
     estimate_title: "Geschätzte Endzeit nach dem Tempo innerhalb des Zeitlimits - die letzten Teile gehen meist schneller"
+    ppm_title_kept_going: "Teile pro Minute über die ganze gepuzzelte Zeit, auch in der Nachspielzeit nach dem Limit"
+    estimate_title_kept_going: "Geschätzte Endzeit nach dem Tempo über die ganze gepuzzelte Zeit, auch in der Nachspielzeit nach dem Limit - die letzten Teile gehen meist schneller"
     title: "Nicht innerhalb des Zeitlimits fertig geworden"
     finished_later: "fertig in %time%"
     section: "Nicht innerhalb des Zeitlimits fertig geworden"

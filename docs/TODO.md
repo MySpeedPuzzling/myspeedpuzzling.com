@@ -75,7 +75,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's
   PPM there (and in "puzzlers' own times" under the official results) is still over the limit - needs a per-result
   limit the round's limit change does not overwrite (`UnfinishedResultsFollowRoundLimit`)
-- [ ] The PPM / estimate tooltips say "within the time limit" on a kept-going row
 - [ ] Next sandbox walk: a finish in the extra time gets its place within a few seconds (the walk's missing place was
   read as the board answered before the finish arrived, not reproduced); stop → pieces → the "go back" line, then
   "Your result is saved." after 10 s; a pair/team kept going shows its pace over the time solved

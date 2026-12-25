@@ -21,6 +21,7 @@ import {
     resultRemoved,
     resultSeconds,
     reviewKey,
+    roundMarks,
     splitByRun,
     stepIndex,
     summarize,
@@ -948,6 +949,32 @@ scenarios['control room without extra time: every view and word as before'] = ()
     assert.equal('finishInExtraTime' in view, false);
     assert.equal('stop' in view, false);
     assert.equal('stillGoing' in summaryOf(countsOf([view]), 'running', [view]), false);
+};
+
+scenarios['the timeline names the limit and the extra time\'s end, once it has passed'] = () => {
+    const LIMIT = START + 45 * 60_000;
+    const EXTRA_END = LIMIT + 10 * 60_000;
+    const round = { status: 'ended', startedAtMs: START, endsAtMs: LIMIT, extraEndsAtMs: EXTRA_END };
+
+    assert.deepEqual(roundMarks(round, LIMIT + 60_000), [
+        { atMs: START, key: 'timeline_start' },
+        { atMs: LIMIT, key: 'timeline_limit' },
+    ], 'during the extra time only the limit');
+    assert.deepEqual(roundMarks(round, EXTRA_END + 1), [
+        { atMs: START, key: 'timeline_start' },
+        { atMs: LIMIT, key: 'timeline_limit' },
+        { atMs: EXTRA_END, key: 'timeline_extra_end' },
+    ]);
+
+    // Without extra time: the start and the end, as before
+    assert.deepEqual(roundMarks({ status: 'ended', startedAtMs: START, endsAtMs: LIMIT }, LIMIT + 60_000), [
+        { atMs: START, key: 'timeline_start' },
+        { atMs: LIMIT, key: 'timeline_end' },
+    ]);
+    assert.deepEqual(roundMarks({ status: 'running', startedAtMs: START, endsAtMs: LIMIT, extraEndsAtMs: EXTRA_END }, START + 60_000), [
+        { atMs: START, key: 'timeline_start' },
+    ], 'running: no end yet');
+    assert.deepEqual(roundMarks(null, null), []);
 };
 
 function document() {

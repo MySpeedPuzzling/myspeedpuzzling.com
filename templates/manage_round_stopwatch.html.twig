@@ -37,7 +37,10 @@
              data-round-stopwatch-mercure-url-value="{{ mercure_public_url }}"
              data-round-stopwatch-topic-value="/round-stopwatch/{{ round.id }}"
              data-round-stopwatch-state-url-value="{{ state_url }}"
-             data-label-starts-in="{{ 'competition.stopwatch.starts_in'|trans({'%time%': '%time%'}) }}"
+             data-label-starts-in="{{ 'competition.stopwatch.starts_in'|trans({'%time%': '%time%'}) }}"{% if still_going_url %}
+             data-round-stopwatch-still-going-url-value="{{ still_going_url }}"
+             data-label-extra-time="{{ 'competition.stopwatch.extra_time'|trans({'%time%': '%time%'}) }}"
+             data-label-still-going="{{ browser_translation('compete.board.still_going')|json_encode|e('html_attr') }}"{% endif %}
              data-stopwatch-phase="{{ phase }}"{% if stopwatch_reveal is not empty %}
              data-action="submit->round-stopwatch-reveal#submit"
              data-round-stopwatch-reveal-hash-value="{{ stopwatch_reveal_hash }}"
@@ -51,7 +54,7 @@
                     <span data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ 'competition.stopwatch.not_started'|trans }}</span>
                     <span data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>{{ 'competition.stopwatch.scheduled'|trans }}</span>
                     <span class="is-running" data-stopwatch-when="running" {{ phase != 'running' ? 'hidden' }}>{{ 'competition.stopwatch.running'|trans }}</span>
-                    <span class="is-over" data-stopwatch-when="times_up" hidden>{{ 'competition.stopwatch.times_up'|trans }}</span>
+                    <span class="is-over" data-stopwatch-when="times_up" data-round-stopwatch-target="timesUp" data-label-times-up="{{ 'competition.stopwatch.times_up'|trans }}" hidden>{{ 'competition.stopwatch.times_up'|trans }}</span>
                     <span data-stopwatch-when="stopped" {{ phase != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.stopped'|trans }}</span>
                 </p>
                 <div class="round-clock-card-ways">

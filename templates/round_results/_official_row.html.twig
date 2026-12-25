@@ -25,8 +25,9 @@
         {#- Pieces placed within the round's limit: their PPM (UnfinishedPace); kept going into the extra time = over the time solved -#}
         {%- set placed_in = full ? official.unfinishedSeconds(entry, round.minutesLimit) : null -%}
         {%- if placed_in is not null and entry.puzzleChips is empty and round.minutesLimit is not null -%}
-            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in}, with_context = false) }}</span>
-            {%- if official.piecesCount is not null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: placed_in}, with_context = false) }}</span>{% endif -%}
+            {%- set kept_going = official.placedPastTheLimit(entry) -%}
+            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>
+            {%- if official.piecesCount is not null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>{% endif -%}
         {%- endif -%}
     {%- endif -%}
 {%- endset -%}

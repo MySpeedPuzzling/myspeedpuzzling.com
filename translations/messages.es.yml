@@ -5512,6 +5512,7 @@ fair_use_policy:
     "running": "En marcha"
     "stopped": "Detenido"
     "times_up": "¡Se acabó el tiempo!"
+    "extra_time": "Tiempo extra %time%"
     "start": "Iniciar el cronómetro"
     "stop": "Parar el cronómetro"
     "reset": "Reiniciar el cronómetro"
@@ -12847,6 +12848,8 @@ online_rounds:
         timeline:
             start: "Inicio"
             end: "Fin"
+            limit: "Límite de tiempo"
+            extra_end: "Fin del tiempo extra"
             earlier_runs: "{1}Antes de un reinicio o de una salida cancelada: 1 momento|[0,Inf[Antes de un reinicio o de una salida cancelada: %count% momentos"
             event:
                 consent_given: "Confirmó el aviso sobre las fotos"
@@ -16767,6 +16770,8 @@ unfinished_result:
     ppm_title: "Piezas por minuto dentro del límite de tiempo"
     estimate: "≈ %low%–%high% estimado"
     estimate_title: "Tiempo final estimado según el ritmo dentro del límite de tiempo: las últimas piezas suelen ir más rápido"
+    ppm_title_kept_going: "Piezas por minuto en todo el tiempo de montaje, también en el tiempo extra después del límite"
+    estimate_title_kept_going: "Tiempo final estimado según el ritmo en todo el tiempo de montaje, también en el tiempo extra después del límite: las últimas piezas suelen ir más rápido"
     title: "No terminado dentro del límite de tiempo"
     finished_later: "terminado en %time%"
     section: "No terminaron dentro del límite de tiempo"

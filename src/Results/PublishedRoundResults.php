@@ -67,11 +67,20 @@ readonly final class PublishedRoundResults
      */
     public function unfinishedSeconds(PublishedRoundEntry $entry, null|int $minutesLimit): null|int
     {
-        if ($entry->result->inExtraTime && isset($this->keptGoingSeconds[$entry->ref->toString()])) {
+        if ($this->placedPastTheLimit($entry)) {
             return $this->keptGoingSeconds[$entry->ref->toString()];
         }
 
         return $minutesLimit !== null ? $minutesLimit * 60 : null;
+    }
+
+    /**
+     * Whether unfinishedSeconds() is the time solved into the extra time, not the limit - its PPM and estimate say so in
+     * their tooltips (a marked entry whose solved time is not known keeps the limit, and the limit's words)
+     */
+    public function placedPastTheLimit(PublishedRoundEntry $entry): bool
+    {
+        return $entry->result->inExtraTime && isset($this->keptGoingSeconds[$entry->ref->toString()]);
     }
 
     /**

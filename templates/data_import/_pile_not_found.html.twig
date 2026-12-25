@@ -58,7 +58,8 @@
                 {%- endif -%}
             </button>
         </form>
-    {% else %}
+    {% elseif not step_done %}
+        {# Every pile done: the page says so above, once #}
         {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.nothing_left'|trans, testid: 'import-pile-nothing-left'}, with_context = false) }}
     {% endif %}
 

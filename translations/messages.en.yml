@@ -1092,7 +1092,7 @@ events_page:
         none_yet: "None on MySpeedPuzzling yet."
         know_one: "Know about one?"
     home_callout:
-        nothing_planned: "Nothing planned in %country% yet."
+        nothing_planned: "Nothing planned yet: %country%."
         know_one: "Know about an event?"
         add_it: "Add it to the calendar"
     when:
@@ -1949,7 +1949,7 @@ players:
     spotlight:
         small:
             title: "A small community."
-            active: "{0}Every puzzle logged here puts %country% on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
+            active: "{0}Every puzzle logged here puts this country on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
         full_list: "See the full list"
         followed:
             title: "Most followed"
@@ -1963,10 +1963,10 @@ players:
             empty: "Nobody new in the last 14 days."
             country_note: "Public players with at least one result"
         fastest_world: "Fastest puzzlers: the leaderboard"
-        fastest_country: "Fastest in %country%: the leaderboard"
+        fastest_country: "Leaderboard of the fastest: %country%"
         members_only: "(members only)"
         browse_world: "Browse all puzzlers"
-        browse_country: "Browse all puzzlers from %country%"
+        browse_country: "Browse all puzzlers: %country%"
 
 
     suggestions:
@@ -2024,7 +2024,7 @@ players:
         empty_per_puzzler: "No country with %minimum% active puzzlers in %month% so far."
         empty_total: "No pieces in %month% so far."
         note_minimum: "Countries with at least %minimum% active puzzlers."
-        note_your_country: "Every puzzle you log adds its pieces to %country%."
+        note_your_country: "Every puzzle you log adds its pieces to your country."
         note_no_country: "Add your country and your pieces count for it."
         note_guest: "Sign in and log a puzzle to add your pieces to your country."
 
@@ -2072,7 +2072,7 @@ players:
         unknown_country: "We couldn't find that country. Please choose it from the list."
         back: "Back to puzzlers"
         flash:
-            saved: "Saved: you're now among %country%'s puzzlers."
+            saved: "Saved. Your country: %country%."
             try_again: "That didn't go through. Please try again."
     period:
       label: "Period"
@@ -2126,21 +2126,21 @@ players:
         sentence: "%pieces% pieces was the favourite piece count %window%: %share%% of the puzzles"
       country_rank:
         caption: "{1}of 1 country|]1,Inf[of %number% countries|{0}of %number% countries"
-        sentence: "%country% is number %rank% of %number% countries by puzzles finished %window%"
+        sentence: "Number %rank% of %number% countries by puzzles finished %window%"
       world_share:
         value: "%share%%"
         caption: "of the world's puzzles"
-        sentence: "%share%% of the world's puzzles %window% were finished in %country%"
+        sentence: "%share%% of the world's puzzles %window% were finished in this country"
       upcoming_events: "{1}1 upcoming event|]1,Inf[%number% upcoming events|{0}No upcoming events"
       empty: "No puzzles finished %window% yet."
       below_floor:
-        week: "Fewer than 5 puzzlers from %country% were active in the last 7 days."
-        month: "Fewer than 5 puzzlers from %country% were active in the last 30 days."
-        last_month: "Fewer than 5 puzzlers from %country% were active in %month%."
-        all_time: "Fewer than 5 puzzlers from %country% have finished a puzzle so far."
+        week: "Fewer than 5 puzzlers from this country were active in the last 7 days."
+        month: "Fewer than 5 puzzlers from this country were active in the last 30 days."
+        last_month: "Fewer than 5 puzzlers from this country were active in %month%."
+        all_time: "Fewer than 5 puzzlers from this country have finished a puzzle so far."
     most_active:
       title: "Most active"
-      title_country: "Most active in %country%"
+      title_country: "Most active: %country%"
       value: "{1}1 puzzle|]1,Inf[%count% puzzles|{0}no puzzles"
       kind_label: "Results counted"
       all: "All"
@@ -2161,10 +2161,10 @@ players:
 
 players_per_country:
     meta:
-        title: "Speed Puzzlers from %country% – Rankings & Times"
-        description: "Meet speed puzzlers from %country%: player profiles, fastest jigsaw times and national rankings on MySpeedPuzzling."
-    title: "Speed Puzzlers from %country%"
-    empty: "No speed puzzler from %country% has a public profile yet."
+        title: "Speed Puzzlers: %country% – Rankings & Times"
+        description: "%country%: speed puzzlers' profiles, fastest jigsaw times and national rankings on MySpeedPuzzling."
+    title: "Speed Puzzlers: %country%"
+    empty: "No speed puzzler from this country has a public profile yet."
 
 player_profile:
     meta:
@@ -11845,7 +11845,7 @@ page_crumbs:
 leaderboards:
     position:
         rank_scoped: "#%rank% of %total% %scope%"
-        in_country: "in %country%"
+        in_country: "(%country%)"
         in_favorites: "among you and your favorites"
         rank_world: "#%rank% of %total% worldwide"
         top_share: "top %percent%"
@@ -11859,13 +11859,13 @@ leaderboards:
         level: "Lv %level%"
         achievements: "1 achievement|%count% achievements"
         karma_total: "%count% in total"
-    empty_country: "Nobody from %country% here yet"
+    empty_country: "Nobody here yet: %country%"
     rating:
         gap: "%value% rating points"
         private_note: "Your profile is private, so you are not listed on the leaderboards."
     times:
         empty: "No times yet. Add yours and be the first on this board."
-        empty_country: "No times from %country% yet"
+        empty_country: "No times yet: %country%"
         around_you: "See the full board around you"
         goal: "%gap% faster for the top %rank%"
         private_note: "Your profile is private, so your solo times are not listed on the leaderboards."
@@ -11884,7 +11884,7 @@ leaderboards:
         karma: "Your first accepted contribution to the puzzle database puts you on this board."
         karma_filtered: "Nothing of yours counts in this list yet."
         not_member: "Achievement Points are a membership feature: members are listed here."
-        other_country: "This list shows puzzlers from %country% only."
+        other_country: "This list shows one country only: %country%."
         settings: "Change in settings"
         membership: "Membership"
         sign_in: "Sign in"
@@ -14948,7 +14948,7 @@ sandbox_gate:
     image_alt: "Puzzle pieces playing in a sandbox next to a Test area sign"
 player_country:
     placeholder: "Choose your country"
-    suggested: "We think you're from %country% - change it if not. It is saved once you save your profile."
+    suggested: "We think you're from: %country%. If not, change it - it is saved once you save your profile."
 
 event_result_claim:
     button: "This was my team"

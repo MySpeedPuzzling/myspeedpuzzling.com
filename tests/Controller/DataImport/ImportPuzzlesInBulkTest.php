@@ -1182,6 +1182,7 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
             $pile = $this->browser->request('GET', $base . '/puzzles/' . $screen);
             self::assertSame('true', $pile->filter('#import-pile')->attr('data-step-done'), $screen);
             self::assertCount(1, $pile->filter('[data-testid="import-step-done"]'), $screen);
+            self::assertCount(0, $pile->filter('[data-testid="import-pile-nothing-left"]'), $screen . ': said once');
             self::assertSame($base . '?after=puzzles', $pile->filter('[data-testid="import-flow-continue"]')->attr('href'), $screen);
         }
     }

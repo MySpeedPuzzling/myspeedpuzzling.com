@@ -152,7 +152,7 @@ final class MspRatingLadderWindowTest extends WebTestCase
         // Filtered by Great Britain (the viewer's country): one row, rank 1 - the list's own rank, not the world's #151
         $british = $this->browserLiveRequest($this->client, $revealed, updated: ['country' => 'gb']);
         self::assertSame([1], $this->ranks($british));
-        self::assertStringContainsString('#1 of 1 in United Kingdom', $british->filter('[data-testid="lb-position"]')->text());
+        self::assertStringContainsString('#1 of 1 (United Kingdom)', $british->filter('[data-testid="lb-position"]')->text());
     }
 
     public function testCountryAndFavoritesFromTheUrlAreDroppedForNonMembers(): void

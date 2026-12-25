@@ -1444,7 +1444,7 @@ competition_referees:
   "spotlight":
     "small":
       "title": "Eine kleine Community."
-      "active": "{0}Jedes hier eingetragene Puzzle bringt %country% auf die Karte.|{1}1 Puzzler hat in den letzten 30 Tagen ein Puzzle gelöst.|]1,Inf[%count% Puzzler haben in den letzten 30 Tagen ein Puzzle gelöst."
+      "active": "{0}Jedes hier eingetragene Puzzle bringt dieses Land auf die Karte.|{1}1 Puzzler hat in den letzten 30 Tagen ein Puzzle gelöst.|]1,Inf[%count% Puzzler haben in den letzten 30 Tagen ein Puzzle gelöst."
     "full_list": "Ganze Liste ansehen"
     "followed":
       "title": "Am meisten gefolgt"
@@ -1515,7 +1515,7 @@ competition_referees:
     "empty_per_puzzler": "Bisher kein Land mit %minimum% aktiven Puzzlern im %month%."
     "empty_total": "Bisher keine Teile im %month%."
     "note_minimum": "Länder mit mindestens %minimum% aktiven Puzzlern."
-    "note_your_country": "Jedes Puzzle, das du einträgst, zählt mit seinen Teilen für %country%."
+    "note_your_country": "Jedes Puzzle, das du einträgst, zählt mit seinen Teilen für dein Land."
     "note_no_country": "Gib dein Land an, damit deine Teile dafür zählen."
     "note_guest": "Melde dich an und trag ein Puzzle ein, damit deine Teile für dein Land zählen."
   "directory":
@@ -1560,7 +1560,7 @@ competition_referees:
     "unknown_country": "Dieses Land haben wir nicht gefunden. Wähle es bitte aus der Liste."
     "back": "Zurück zu den Puzzlern"
     "flash":
-      "saved": "Gespeichert: Du gehörst jetzt zu den Puzzlern aus %country%."
+      "saved": "Gespeichert. Dein Land: %country%."
       "try_again": "Das hat nicht geklappt. Bitte versuche es noch einmal."
   "period":
     "label": "Zeitraum"
@@ -1614,18 +1614,18 @@ competition_referees:
       "sentence": "%pieces% Teile waren %window% die beliebteste Teilezahl: %share% % der Puzzles"
     "country_rank":
       "caption": "{1}von 1 Land|]1,Inf[von %number% Ländern|{0}von %number% Ländern"
-      "sentence": "%country% ist Nummer %rank% von %number% Ländern nach fertigen Puzzles %window%"
+      "sentence": "Nummer %rank% von %number% Ländern nach fertigen Puzzles %window%"
     "world_share":
       "value": "%share% %"
       "caption": "aller Puzzles weltweit"
-      "sentence": "%share% % aller Puzzles weltweit %window% wurden in %country% beendet"
+      "sentence": "%share% % aller Puzzles weltweit %window% wurden in diesem Land beendet"
     "upcoming_events": "{1}1 kommende Veranstaltung|]1,Inf[%number% kommende Veranstaltungen|{0}Keine kommenden Veranstaltungen"
     "empty": "Noch keine fertigen Puzzles %window%."
     "below_floor":
-      "week": "In den letzten 7 Tagen waren weniger als 5 Puzzler aus %country% aktiv."
-      "month": "In den letzten 30 Tagen waren weniger als 5 Puzzler aus %country% aktiv."
-      "last_month": "Im %month% waren weniger als 5 Puzzler aus %country% aktiv."
-      "all_time": "Bisher haben weniger als 5 Puzzler aus %country% ein Puzzle beendet."
+      "week": "In den letzten 7 Tagen waren weniger als 5 Puzzler aus diesem Land aktiv."
+      "month": "In den letzten 30 Tagen waren weniger als 5 Puzzler aus diesem Land aktiv."
+      "last_month": "Im %month% waren weniger als 5 Puzzler aus diesem Land aktiv."
+      "all_time": "Bisher haben weniger als 5 Puzzler aus diesem Land ein Puzzle beendet."
   "most_active":
     "title": "Am aktivsten"
     "title_country": "Am aktivsten: %country%"
@@ -1649,7 +1649,7 @@ competition_referees:
 "players_per_country":
   "meta":
     "title": "Speed Puzzler: %country% – Rankings & Zeiten"
-    "description": "Triff die Speed Puzzler dieses Landes (%country%): Spielerprofile, schnellste Puzzle-Zeiten und nationale Rankings auf MySpeedPuzzling."
+    "description": "%country%: Profile der Speed Puzzler, schnellste Puzzle-Zeiten und nationale Rankings auf MySpeedPuzzling."
   "title": "Speed Puzzler: %country%"
   "empty": "Aus diesem Land hat noch kein Speed Puzzler ein öffentliches Profil."
 "player_profile":
@@ -6660,7 +6660,7 @@ name_tags:
   print: "Drucken"
   table: "Tisch"
   empty: "Noch niemand zum Drucken – fügen Sie zuerst Teilnehmer hinzu."
-  hint: "Drucke auf A4 mit 100 % (ohne „An Seite anpassen“) und schneide entlang der gestrichelten Linien. Auf dem Handy eines Veranstalters öffnet der QR-Code die Person, bereit für ihre Zeit; wer ihn sonst scannt, landet auf der Veranstaltungsseite."
+  hint: "Drucken Sie auf A4 mit 100 % (ohne „An Seite anpassen“) und schneiden Sie entlang der gestrichelten Linien. Auf dem Handy eines Veranstalters öffnet der QR-Code die Person, bereit für ihre Zeit; wer ihn sonst scannt, landet auf der Veranstaltungsseite."
   toolkit:
     kind: "Drucken"
     kinds:
@@ -6707,7 +6707,7 @@ name_tags:
     time: "Zeit"
     missing: "Fehlend"
   print_count: "{0}Drucken|{1}1 Schild drucken|]1,Inf[%count% Schilder drucken"
-  how: "So druckst du"
+  how: "So drucken Sie"
 results_replace:
   title_published: "{1}Ein veröffentlichtes Ergebnis ersetzen?|[0,Inf[%count% veröffentlichte Ergebnisse ersetzen?"
   title_saved: "{1}Ein gespeichertes Ergebnis ersetzen?|[0,Inf[%count% gespeicherte Ergebnisse ersetzen?"
@@ -7204,7 +7204,7 @@ seating:
       seat_style: "Links / rechts geht nur bei 2 Plätzen."
       changed_meanwhile: "Jemand anderes hat die Tischnamen dieser Runde inzwischen geändert - laden Sie die Seite neu."
       too_few: "Dort sitzt jemand an Tisch %highest% - geben Sie mindestens %highest% Namen an."
-      no_rounds: "Wähle mindestens eine Runde."
+      no_rounds: "Wählen Sie mindestens eine Runde."
 official_results:
   entered_automatically: "Automatisch (online)"
   qualified: "Qualifiziert"
@@ -9448,7 +9448,7 @@ participants_sheet:
       participant_removed: "Diese Person wurde aus der Veranstaltung entfernt. Stellen Sie sie zuerst wieder her."
       registration_not_managed: "Diese Veranstaltung verwaltet die Anmeldung (nicht mehr) über MySpeedPuzzling."
       waitlisted_paid: "Diese Person steht auf der Warteliste. Geben Sie ihr einen Platz, um sie als bezahlt zu markieren."
-      round_needed: "Diese Veranstaltung führt Plätze und Check-ins pro Runde. Wähle zuerst die Runde über der Liste."
+      round_needed: "Diese Veranstaltung führt Plätze und Check-ins pro Runde. Wählen Sie zuerst die Runde über der Liste."
       waitlisted_check_in: "Diese Person steht auf der Warteliste. Geben Sie ihr einen Platz, bevor Sie sie einchecken."
 
 participants_sheet_server:
@@ -10503,7 +10503,7 @@ participants_sheet_people:
     "none_yet": "Noch keine auf MySpeedPuzzling."
     "know_one": "Kennst du eine?"
   "home_callout":
-    "nothing_planned": "In %country% ist noch nichts geplant."
+    "nothing_planned": "Noch nichts geplant: %country%."
     "know_one": "Kennst du eine Veranstaltung?"
     "add_it": "Zum Kalender hinzufügen"
   "when":
@@ -11603,7 +11603,7 @@ page_crumbs:
 leaderboards:
     position:
         rank_scoped: "Platz %rank% von %total% %scope%"
-        in_country: "in %country%"
+        in_country: "(%country%)"
         in_favorites: "unter dir und deinen Favoriten"
         rank_world: "Platz %rank% von %total% weltweit"
         top_share: "Top %percent%"
@@ -11617,13 +11617,13 @@ leaderboards:
         level: "Lv %level%"
         achievements: "1 Erfolg|%count% Erfolge"
         karma_total: "insgesamt %count%"
-    empty_country: "Noch niemand aus %country% hier"
+    empty_country: "Noch niemand hier: %country%"
     rating:
         gap: "%value% Rating-Punkte"
         private_note: "Dein Profil ist privat, deshalb stehst du nicht in den Bestenlisten."
     times:
         empty: "Noch keine Zeiten. Trag deine ein und eröffne diese Bestenliste."
-        empty_country: "Noch keine Zeiten aus %country%"
+        empty_country: "Noch keine Zeiten: %country%"
         around_you: "Ganze Bestenliste rund um dich"
         goal: "%gap% schneller für die Top %rank%"
         private_note: "Dein Profil ist privat, deshalb stehen deine Solo-Zeiten nicht in den Bestenlisten."
@@ -11642,7 +11642,7 @@ leaderboards:
         karma: "Dein erster angenommener Beitrag zur Puzzle-Datenbank bringt dich in diese Bestenliste."
         karma_filtered: "In dieser Auswahl zählt noch nichts von dir."
         not_member: "Erfolgspunkte gehören zur Mitgliedschaft: Hier stehen Mitglieder."
-        other_country: "Diese Liste zeigt nur Puzzler aus %country%."
+        other_country: "Diese Liste zeigt nur ein Land: %country%."
         settings: "In den Einstellungen ändern"
         membership: "Mitgliedschaft"
         sign_in: "Anmelden"

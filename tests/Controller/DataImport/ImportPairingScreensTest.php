@@ -339,7 +339,7 @@ final class ImportPairingScreensTest extends WebTestCase
             array_map(array_values(...), $this->database->fetchAllAssociative('SELECT choice, puzzle_id FROM data_import_puzzle WHERE import_id = :id ORDER BY name', ['id' => $importId])),
         );
         self::assertCount(0, $crawler->filter('[data-testid="import-puzzle-tick-all"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="import-pile-nothing-left"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="import-step-done"]'));
         // The pile's list: a decided card says so and can be changed
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/puzzles/probably?page=1');
         self::assertCount(3, $crawler->filter('[data-testid="import-puzzle-change"]'));
@@ -419,7 +419,7 @@ final class ImportPairingScreensTest extends WebTestCase
         // After twenty in a row the round rests on the pile's screen (ImportPuzzlesInBulkTest)
         $this->browser->request('GET', '/en/import/' . $importId . '/puzzles/choose/next?done=20');
         self::assertResponseRedirects('/en/import/' . $importId . '/puzzles/choose?done=20');
-        self::assertCount(1, $this->browser->followRedirect()->filter('[data-testid="import-pile-nothing-left"]'));
+        self::assertCount(1, $this->browser->followRedirect()->filter('[data-testid="import-step-done"]'));
 
         // Taking a decision back in the chooser stays on the puzzle
         $beaconNow = $this->importPuzzle($importId, 'Zq5b Twin Beacon');

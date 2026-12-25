@@ -107,7 +107,7 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertSame('12', trim($viewerRow->filter('.players-cup-position')->text()));
         self::assertStringContainsString('Czechia', $viewerRow->text());
 
-        self::assertSelectorTextContains('.players-cup-note', 'Every puzzle you log adds its pieces to Czechia.');
+        self::assertSelectorTextContains('.players-cup-note', 'Every puzzle you log adds its pieces to your country.');
     }
 
     public function testACountryBelowTheMinimumIsShownWithoutAPosition(): void

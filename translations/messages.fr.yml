@@ -1491,7 +1491,7 @@ competition_referees:
   "spotlight":
     "small":
       "title": "Une petite communauté."
-      "active": "{0}Chaque puzzle enregistré ici met %country% sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
+      "active": "{0}Chaque puzzle enregistré ici met ce pays sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
     "full_list": "Voir la liste complète"
     "followed":
       "title": "Les plus suivis"
@@ -1562,7 +1562,7 @@ competition_referees:
     "empty_per_puzzler": "Aucun pays avec %minimum% puzzleurs actifs en %month% pour l'instant."
     "empty_total": "Aucune pièce en %month% pour l'instant."
     "note_minimum": "Pays comptant au moins %minimum% puzzleurs actifs."
-    "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score du pays %country%."
+    "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score de votre pays."
     "note_no_country": "Ajoutez votre pays et vos pièces compteront pour lui."
     "note_guest": "Connectez-vous et enregistrez un puzzle pour ajouter vos pièces au score de votre pays."
   "directory":
@@ -1607,7 +1607,7 @@ competition_referees:
     "unknown_country": "Nous n'avons pas trouvé ce pays. Veuillez le choisir dans la liste."
     "back": "Retour aux puzzleurs"
     "flash":
-      "saved": "C'est enregistré : vous figurez maintenant parmi les puzzleurs du pays %country%."
+      "saved": "C'est enregistré. Votre pays : %country%."
       "try_again": "Cela n'a pas fonctionné. Veuillez réessayer."
   "period":
     "label": "Période"
@@ -1661,18 +1661,18 @@ competition_referees:
       "sentence": "%pieces% pièces a été le nombre de pièces préféré %window% : %share% % des puzzles"
     "country_rank":
       "caption": "{1}sur 1 pays|]1,Inf[sur %number% pays|{0}sur %number% pays"
-      "sentence": "%country% est n° %rank% sur %number% pays en puzzles terminés %window%"
+      "sentence": "N° %rank% sur %number% pays en puzzles terminés %window%"
     "world_share":
       "value": "%share% %"
       "caption": "des puzzles du monde"
-      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans le pays %country%"
+      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans ce pays"
     "upcoming_events": "{1}1 événement à venir|]1,Inf[%number% événements à venir|{0}Aucun événement à venir"
     "empty": "Aucun puzzle terminé %window% pour l’instant."
     "below_floor":
-      "week": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 7 derniers jours."
-      "month": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 30 derniers jours."
-      "last_month": "Moins de 5 puzzleurs du pays %country% ont été actifs en %month%."
-      "all_time": "Jusqu’ici, moins de 5 puzzleurs du pays %country% ont terminé un puzzle."
+      "week": "Moins de 5 puzzleurs de ce pays ont été actifs ces 7 derniers jours."
+      "month": "Moins de 5 puzzleurs de ce pays ont été actifs ces 30 derniers jours."
+      "last_month": "Moins de 5 puzzleurs de ce pays ont été actifs en %month%."
+      "all_time": "Jusqu’ici, moins de 5 puzzleurs de ce pays ont terminé un puzzle."
   "most_active":
     "title": "Les plus actifs"
     "title_country": "Les plus actifs : %country%"
@@ -1696,7 +1696,7 @@ competition_referees:
 "players_per_country":
   "meta":
     "title": "Speed puzzleurs : %country% – Classements et temps"
-    "description": "Découvrez les speed puzzleurs de ce pays (%country%) : profils de joueurs, meilleurs temps de puzzle et classements nationaux sur MySpeedPuzzling."
+    "description": "%country% : profils des speed puzzleurs, meilleurs temps de puzzle et classements nationaux sur MySpeedPuzzling."
   "title": "Speed puzzleurs : %country%"
   "empty": "Aucun speed puzzleur de ce pays n'a encore de profil public."
 "player_profile":
@@ -10590,7 +10590,7 @@ participants_sheet_people:
     "none_yet": "Aucun sur MySpeedPuzzling pour l'instant."
     "know_one": "Vous en connaissez un ?"
   "home_callout":
-    "nothing_planned": "Rien de prévu en %country% pour l'instant."
+    "nothing_planned": "Rien de prévu pour l'instant : %country%."
     "know_one": "Vous connaissez un événement ?"
     "add_it": "Ajoutez-le au calendrier"
   "when":
@@ -11612,13 +11612,13 @@ leaderboards:
         level: "Niv. %level%"
         achievements: "%count% succès"
         karma_total: "%count% au total"
-    empty_country: "Personne du pays %country% ici pour l'instant"
+    empty_country: "Personne ici pour l'instant : %country%"
     rating:
         gap: "%value% points de rating"
         private_note: "Votre profil est privé, vous n'apparaissez donc pas dans les classements."
     times:
         empty: "Pas encore de temps. Ajoutez le vôtre et soyez le premier de ce classement."
-        empty_country: "Pas encore de temps du pays %country%"
+        empty_country: "Pas encore de temps : %country%"
         around_you: "Voir le classement complet autour de vous"
         goal: "%gap% plus vite pour le top %rank%"
         private_note: "Votre profil est privé, vos temps en solo n'apparaissent donc pas dans les classements."
@@ -11637,7 +11637,7 @@ leaderboards:
         karma: "Votre première contribution acceptée à la base de données de puzzles vous fera entrer dans ce classement."
         karma_filtered: "Rien de votre part ne compte encore dans cette liste."
         not_member: "Les points de succès font partie de l'adhésion : ce classement affiche les membres."
-        other_country: "Cette liste n'affiche que les puzzleurs du pays %country%."
+        other_country: "Cette liste n'affiche qu'un pays : %country%."
         settings: "Modifier dans les réglages"
         membership: "Adhésion"
         sign_in: "Se connecter"

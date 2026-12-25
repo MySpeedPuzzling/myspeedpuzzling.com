@@ -10,11 +10,11 @@
         ? 'insights.line_up.estimates_for.solo_short'|trans
         : (solving.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel})) -%}
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
-        <div class="dropdown">
-            <button class="lu-estimates-for" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
-                {{ own_icon(solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team'), 'line', 'bi') }}
-                <span class="lu-estimates-for__label">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label}) }}</span>
-                <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+        <div class="dropdown filter-pills{{ is_android() ? ' filter-pills--android' }}">
+            <button class="filter-pill" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
+                {{ own_icon(solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team')) }}
+                <span class="filter-pill-words">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label}) }}</span>
+                <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
             </button>
             <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
                 {{ include('action_list/_choice.html.twig', {

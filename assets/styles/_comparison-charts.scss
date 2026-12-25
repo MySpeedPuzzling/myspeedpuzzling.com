@@ -446,10 +446,10 @@ $cmp-divider: $gray-300;
 
 .cmp-similar-profile {
     display: block;
-    margin-top: .25rem;
+    width: fit-content;
+    margin: .25rem auto 0;
     padding: .625rem 0;
     font-size: .875rem;
-    text-align: center;
 }
 
 .cmp-similar-foot {

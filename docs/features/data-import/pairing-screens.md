@@ -38,7 +38,7 @@ page. Every POST checks the CSRF token `data_import` and answers a redirect or a
 | `data_import_progress` | `GET …/progress` (3b) | gained `pairing` |
 
 Ways in: the import's own page (the pairing card's "Look at the puzzles"), the "Sheets and columns" list ("We found
-N of the M different puzzles of your file in the database"), each row of "rows that need a look" ("Open this row").
+N of the M different puzzles of your file in the database"), each row of "rows that need a look" (the whole line opens it).
 No other page of the site links to the import yet.
 
 Code: `src/Controller/DataImport/{ImportPuzzles,ImportPuzzleGroup,NextImportPuzzle,ImportPuzzleChooser,SearchImportPuzzle,DecideImportPuzzles,ImportRowsToFix,AnswerImportRows,ImportRow,SaveImportRow}Controller.php`,

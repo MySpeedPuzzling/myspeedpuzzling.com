@@ -18530,6 +18530,7 @@ event_wizard_series:
         with_rounds: "S koly"
         no_rounds: "Bez kol – jen termíny v kalendáři"
         start_time_required: "Zvol, kdy každý termín začíná."
+        start_time_example: "např. 19:00"
         minutes_limit_required: "Napiš časový limit v minutách."
         team_size_range: "Tým má %min% až %max% lidí."
         create: "{1}Uložit 1 termín a pokračovat|[2,4]Uložit %count% termíny a pokračovat|[0,Inf[Uložit %count% termínů a pokračovat"

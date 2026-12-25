@@ -18531,6 +18531,7 @@ event_wizard_series:
         with_rounds: "Mit Runden"
         no_rounds: "Keine Runden – nur Termine im Kalender"
         start_time_required: "Wähle, wann jeder Termin beginnt."
+        start_time_example: "z. B. 19:00"
         minutes_limit_required: "Gib das Zeitlimit in Minuten ein."
         team_size_range: "Ein Team hat %min% bis %max% Personen."
         create: "{1}1 Termin speichern & weiter|[0,Inf[%count% Termine speichern & weiter"

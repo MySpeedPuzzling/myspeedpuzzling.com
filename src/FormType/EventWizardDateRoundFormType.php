@@ -35,7 +35,7 @@ final class EventWizardDateRoundFormType extends AbstractType
         $builder->add('startTime', TextType::class, [
             'label' => 'event_wizard.basics.start_time',
             'required' => false,
-            'attr' => ['placeholder' => '19:00', 'autocomplete' => 'off', 'class' => 'date-picker', 'data-datepicker-options' => EventWizardDatesFormType::TIME_PICKER_OPTIONS],
+            'attr' => ['placeholder' => 'event_wizard_series.dates.start_time_example', 'autocomplete' => 'off', 'class' => 'date-picker', 'data-datepicker-options' => EventWizardDatesFormType::TIME_PICKER_OPTIONS],
         ]);
 
         $builder->add('minutesLimit', IntegerType::class, [

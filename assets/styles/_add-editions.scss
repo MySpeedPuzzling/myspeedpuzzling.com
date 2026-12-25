@@ -78,6 +78,11 @@
 
 .ev-round-row-time {
     grid-area: time;
+
+    // An empty time has no ×: its room goes to "e.g. 19:00"
+    .date-picker-box > .date-picker:placeholder-shown {
+        padding-right: .5rem;
+    }
 }
 
 .ev-round-row-limit {
@@ -87,6 +92,11 @@
 .ev-round-row-team {
     grid-area: team;
     max-width: 7rem;
+
+    // "People in a team" on one line, "optional" under it
+    @include media-breakpoint-up(md) {
+        max-width: 8.5rem;
+    }
 }
 
 // A phone: the team size gets a line of its own, "Personen pro Team" is wider than the × above it
@@ -131,6 +141,12 @@
 
 .ev-round-row-alert {
     grid-column: 1 / -1;
+    // Closer to its own round than to the next one
+    margin-bottom: .5rem;
+
+    .notice.is-inside {
+        margin-top: 0;
+    }
 }
 
 .ev-round-row-errors {

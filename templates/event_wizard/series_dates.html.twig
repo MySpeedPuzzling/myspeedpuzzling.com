@@ -86,7 +86,9 @@
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="withRounds" data-show-values="1" data-event-wizard-round-template{{ form.withRounds.vars.value == '1' ? '' : ' hidden' }}
                      data-controller="round-rows" data-round-rows-prefix-value="moreRounds" data-round-rows-max-value="{{ max_rounds_per_date }}">
                     <h3 class="field-group-title mb-1">{{ 'event_wizard_series.dates.rounds_on_each_date'|trans }}</h3>
-                    <p class="field-legend">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}{% if rounds_like is not null %} <span data-dates-rounds-like>{{ 'event_wizard_series.dates.rounds_like'|trans({'%date%': rounds_like|events_date('yMMMEd')}) }}</span>{% endif %}</p>
+                    <p class="field-legend mb-2">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}{% if rounds_like is not null %} <span data-dates-rounds-like>{{ 'event_wizard_series.dates.rounds_like'|trans({'%date%': rounds_like|events_date('yMMMEd')}) }}</span>{% endif %}</p>
+                    {#- Here, not above the whole form: only a round has a star, and "No rounds" hides both -#}
+                    {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context = false) }}
                     <div data-round-rows-target="list">
                         {{ include('event_wizard/_date_round_row.html.twig', {
                             row: {category: form.category.vars.value ?: 'solo', startTime: form.startTime.vars.value, minutesLimit: form.minutesLimit.vars.value, teamSize: form.teamSize.vars.value},

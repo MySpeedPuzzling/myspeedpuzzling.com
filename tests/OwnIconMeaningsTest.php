@@ -92,7 +92,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/event_parts/_link_my_results.html.twig' => 1,
         'templates/event_wizard/_date_field.html.twig' => 1,
         'templates/event_wizard/_review_rounds.html.twig' => 1,
-        'templates/event_wizard/entry.html.twig' => 1,
         'templates/event_wizard/online_evening.html.twig' => 1,
         'templates/event_wizard/review.html.twig' => 1,
         'templates/event_wizard/structure.html.twig' => 1,

@@ -8,9 +8,10 @@
     - Team tab: the people ticked are one team - chips "You + Anna + Tom" on top and a button that stays at the bottom
       of the sheet ("Show for your team (3)"), so it never needs scrolling to.
 
-    Back returns to the list in place (a frame navigation). A filter field from 8 people.
+    Back returns to the list in place (a frame navigation); opened as a page of its own the apps have their own way back
+    (`web-back`). A filter field from 8 people.
     Inputs: puzzle, kind, people (list<LineUpMember>), line_ups + estimates + fastest + current (the Pair tab's rows),
-    has_line_ups, shown_codes, shown_team, in_frame
+    has_line_ups, shown_codes, shown_team, in_frame, is_step (bool: came from the list, in its place)
 #}
 {%- set radio = is_android() -%}
 {%- set filterable = people|length >= 8 -%}
@@ -20,7 +21,7 @@
      data-line-up-people-pick-more-label-value="{{ 'insights.line_up.people.pick_more'|trans }}"
      data-testid="line-up-people">
     {%- if has_line_ups -%}
-        <a class="lu-people__back" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, with: shown_codes, team: shown_team}) }}" data-testid="line-up-people-back">
+        <a class="lu-people__back{{ is_step ? '' : ' web-back' }}" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, with: shown_codes, team: shown_team}) }}" data-testid="line-up-people-back">
             <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'insights.line_up.people.back'|trans }}
         </a>
     {%- endif -%}
@@ -31,8 +32,12 @@
         <p class="lu-people__hint">{{ (kind.value == 'pair' ? 'insights.line_up.people.pair_hint' : 'insights.line_up.people.team_hint')|trans }}</p>
 
         {%- if filterable -%}
-            <input type="search" class="form-control form-control-sm lu-people__filter" placeholder="{{ 'insights.line_up.people.filter'|trans }}" aria-label="{{ 'insights.line_up.people.filter'|trans }}"
-                   autocomplete="off" enterkeyhint="search" data-action="input->line-up-people#filter" data-testid="line-up-people-filter">
+            {{ include('filters/_search.html.twig', {
+                id: 'line-up-people-search-' ~ kind.value,
+                value: '',
+                placeholder: 'insights.line_up.people.filter'|trans,
+                attributes: {'data-action': 'input->line-up-people#filter', 'data-testid': 'line-up-people-filter'},
+            }, with_context = false) }}
         {%- endif -%}
 
         {%- if kind.value == 'pair' -%}

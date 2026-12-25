@@ -302,6 +302,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
     page wraps its content in the same frame (`chooser.html.twig`), so "Choose people…" and Back are frame navigations,
     never a screen pushed inside the sheet. A frame request from the apps gets the full page (Turbo takes the frame
     out of it) and app links (`_top` + `replace` visits of the puzzle page); only the web gets `_chooser_frame`.
+    Opened as a page of its own, "Choose people…" has no Back in the apps (`web-back`): only the step inside the sheet does.
   - **Pair tab = each person is a pair** (Jan: ticking several people under "Pair" meant comparing pairs, never one
     team): every person as a row with its own range (`ViewerLineUps::pairsWith()` - an existing pair keeps its
     history, a new one travels as `with=CODE`), one tap shows it; all of them in one estimate statement (59 pairs of

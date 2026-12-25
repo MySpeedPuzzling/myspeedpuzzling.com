@@ -13953,7 +13953,7 @@ insights:
         how_counted: "Comment est-ce calculé ?"
         find:
             title: "Trouver quelqu'un ou former une équipe"
-            placeholder: "Nom d'une personne ou d'une équipe"
+            placeholder: "Rechercher par nom"
             set_up: "Former un duo ou une équipe"
             no_match: "Personne ni aucune équipe de ce nom."
         compare:

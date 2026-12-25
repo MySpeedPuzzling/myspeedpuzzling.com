@@ -13949,7 +13949,7 @@ insights:
         how_counted: "計算方法"
         find:
             title: "人を探す・チームを組む"
-            placeholder: "人またはチームの名前"
+            placeholder: "名前で検索"
             set_up: "ペアまたはチームを組む"
             no_match: "その名前の人やチームは見つかりません。"
         compare:

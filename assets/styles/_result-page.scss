@@ -1033,7 +1033,7 @@
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
   .recap-xp-plus { order: 5; color: $dark; font-size: .875rem; }
 
-  .recap-bar-fill {
+  .recap-bar .progress-line__fill {
     --new: calc(var(--from) / max(var(--to), .0001) * 100%);
 
     background: linear-gradient(90deg, tint-color($primary, 50%) var(--new), $primary var(--new));
@@ -1050,7 +1050,7 @@
   &:hover { background: none; }
 }
 
-.rp-tiles .recap-row-pending .recap-bar-fill { animation: rp-counting 1.4s infinite ease-in-out; }
+.rp-tiles .recap-row-pending .recap-bar .progress-line__fill { animation: rp-counting 1.4s infinite ease-in-out; }
 
 .rp-tiles .recap-receipt {
   margin-top: .25rem;
@@ -1216,5 +1216,5 @@
 @keyframes rp-settle { 40% { transform: scale(1.022); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-tiles .recap-row-pending .recap-bar-fill { animation: none; }
+  .rp-tiles .recap-row-pending .recap-bar .progress-line__fill { animation: none; }
 }

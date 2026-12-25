@@ -381,7 +381,8 @@ an event with steps has a bracket.
   stage columns with equal slots (rows `1fr`, columns stretched), an inline SVG per gap (`preserveAspectRatio="none"`,
   non-scaling strokes) - no JS, no library. Below md the stages stack with an arrow between them (375 px: no horizontal
   scroll). Box: name, start (round's zone), status (`BracketRoundStatus`: upcoming / live now / results coming / results
-  via `RoundStopwatchStatus::at()`), the feed line.
+  via `RoundStopwatchStatus::at()`) as the shared label, the feed line. White cards without coloured edges; the viewer's own row
+  is pale coral and has the label "You" behind their name.
 - **Public page:** `event_bracket` `/{_locale}/events/{slug}/bracket` (cs `/eventy/{slug}/pavouk`; an edition's event URL
   redirects 301) and `edition_bracket` `/{_locale}/series/{s}/{e}/bracket`, through `BracketPageBuilder`: 404 for an event
   that is not public (drafts, unapproved - its team too) and for an event without steps; every step broken = an empty

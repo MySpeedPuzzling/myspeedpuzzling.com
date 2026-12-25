@@ -18080,7 +18080,6 @@ bracket:
     qualified_mark: "通過"
     more: "＋他%count%人"
     no_results: "順位付きの結果はありません。"
-    not_published: "結果はまだ公開されていません。"
     all_results: "すべての結果"
     legend:
         qualified: "次のステージに通過。"

@@ -186,7 +186,7 @@
 
             {% if suggested is not null %}
                 <div class="grey-tile p-2 mb-3" data-testid="unlisted-suggestion">
-                    <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.suggested.title'|trans }}</p>
+                    <p class="fw-medium mb-2">{{ own_icon('puzzle', 'line', 'bi text-primary me-1') }}{{ 'unlisted_puzzles.suggested.title'|trans }}</p>
                     {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: pair_url, csrf: csrf, request_id: request_id, catalogue: suggested, file_pieces: puzzle.piecesCount, testid: 'unlisted-suggestion-yes', class: 'mb-2'}, with_context = false) }}
                     <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post">
                         <input type="hidden" name="_token" value="{{ csrf }}">

@@ -11,7 +11,7 @@
 {% if sharing_url|default(null) is not null and is_shared|default(false) %}
     <p class="form-text mb-0">
         <a href="{{ sharing_url }}" data-turbo-frame="_top" class="link-button" data-testid="collection-sharing-choose-link">
-            <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.choose_people'|trans }}
+            {{ own_icon('shared', 'line', 'bi me-1') }}{{ 'collection_sharing.choose_people'|trans }}
         </a>
     </p>
 {% endif %}

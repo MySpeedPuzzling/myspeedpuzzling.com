@@ -86,7 +86,7 @@
     {%- endif -%}
 {%- elseif n.isUnlistedPuzzlesNotification -%}
     {#- The daily look found catalogue puzzles for the reader's unlisted puzzles - they confirm each themselves -#}
-    {%- set who = {name: null, icon: 'bi-bookmark-check'} -%}
+    {%- set who = {name: null, icon: 'puzzle'} -%}
     {%- set text = m.sentence(path('unlisted_puzzles'), 'unlisted_puzzles.notification.found'|trans) -%}
 {%- elseif n.isGuestLinkNotification -%}
     {#- "This guest of mine is you" / "That guest was me" (guest-claims.md) - asked, or agreed to -#}
@@ -395,7 +395,7 @@
 {%- elseif type in ['HiddenResultShown', 'HiddenResultNeedsAttention'] -%}
     {#- The player's own hidden result (docs/features/hidden-results.md): shown now, or its release needs a look -#}
     {%- set result_shown = type == 'HiddenResultShown' -%}
-    {%- set who = {name: null, icon: result_shown ? 'bi-eye' : 'hidden', tone: result_shown ? 'good' : 'bad'} -%}
+    {%- set who = {name: null, icon: result_shown ? 'public' : 'hidden', tone: result_shown ? 'good' : 'bad'} -%}
     {%- set words = ('hidden_results.notification.' ~ (result_shown ? 'shown' : 'needs_attention'))|trans({'%puzzle%': ((n.manufacturerName ?? '') ~ ' ' ~ (n.puzzleName ?? ''))|trim}) -%}
     {%- set text = result_shown and n.resultTimeId is null ? words : m.sentence(result_shown ? path('puzzle_result_detail', {timeId: n.resultTimeId}) : path('my_profile', {_fragment: 'hidden-results'}), words) -%}
     {%- set image = result_shown ? n.puzzleImage : null -%}

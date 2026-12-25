@@ -581,7 +581,7 @@
                         {{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_detail.moderation.history'|trans }}
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
-                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}
+                        {{ own_icon('several', 'line', 'bi me-1') }} {{ 'puzzle_box.same_box.tab'|trans }}
                     </a>
                 </div>
             {% endif %}

@@ -88,7 +88,7 @@
                             <form class="rp-tile-hide-form" method="post" action="{{ path(result.hiddenFromProfile ? 'profile_result_photos_show' : 'profile_result_photos_hide', {resultId: result.timeId}) }}" data-turbo-action="replace">
                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotos\\AbstractProfileHiddenResultPhotosController::CSRF_TOKEN_ID')) }}">
                                 <input type="hidden" name="return" value="{{ return_url }}">
-                                <button type="submit" class="rp-tile-hide" title="{{ hide_label }}" aria-label="{{ hide_label }}" data-testid="{{ result.hiddenFromProfile ? 'result-photos-show-on-profile' : 'result-photos-hide-from-profile' }}">{{ include('_icon_named.html.twig', {name: result.hiddenFromProfile ? 'bi-eye' : 'hidden'}, with_context = false) }}</button>
+                                <button type="submit" class="rp-tile-hide" title="{{ hide_label }}" aria-label="{{ hide_label }}" data-testid="{{ result.hiddenFromProfile ? 'result-photos-show-on-profile' : 'result-photos-hide-from-profile' }}">{{ include('_icon_named.html.twig', {name: result.hiddenFromProfile ? 'public' : 'hidden'}, with_context = false) }}</button>
                             </form>
                         {%- endif -%}
                     </div>

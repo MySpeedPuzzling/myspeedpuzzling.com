@@ -245,7 +245,7 @@
                         {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
                             <div class="topbar-text dropdown disable-autohide me-2 me-sm-3">
                                 <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                                    <i class="ci-key"></i>
+                                    {{ own_icon('shield', 'line', 'bi topbar-moderation') }}
                                 </a>
 
                                 {# The backlog of every queue - one statement, only for admins and moderators (GetAdminQueueCounts) #}
@@ -322,7 +322,7 @@
 
                             <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" href="{{ path('my_profile') }}" aria-label="{{ 'menu.sign_in'|trans }}">
                                 <div class="navbar-tool-icon-box">
-                                    <i class="navbar-tool-icon ci-sign-in" aria-hidden="true"></i>
+                                    {{ own_icon('signin', 'line', 'bi navbar-tool-icon navbar-tool-door') }}
                                 </div>
                                 <div class="navbar-tool-text ms-n3"><small>{{ 'menu.sign_in'|trans }}</small></div>
                             </a>
@@ -564,6 +564,7 @@
 
         {# The icons many scripts put into what they build (assets/own_icon.js) #}
         <template data-own-icon="plus">{{ own_icon('plus', 'line', 'bi') }}</template>
+        <template data-own-icon="several">{{ own_icon('several', 'line', 'bi') }}</template>
 
         {# What stands in a player's card until it is there (players_card_controller.js) #}
         <template id="player-card-waiting">{{ include('players/_card_waiting.html.twig', with_context = false) }}</template>

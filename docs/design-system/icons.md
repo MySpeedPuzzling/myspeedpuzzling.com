@@ -1,6 +1,6 @@
 # Our own icon set
 
-100 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
+106 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
@@ -63,7 +63,7 @@ A controller that builds its own rows clones an icon the page printed - there is
 if (this.hasFavoriteIconTarget) row.prepend(this.favoriteIconTarget.content.cloneNode(true));
 ```
 
-An icon that many scripts need (the plus) is printed once for all pages, as `<template data-own-icon="plus">` in `base.html.twig`:
+An icon that scripts of many pages need (`plus`, `several`) is printed once for all pages, as `<template data-own-icon="plus">` in `base.html.twig`:
 `ownIconHtml('plus', 'me-1')` or `ownIcon('plus')` of `assets/own_icon.js` clones it.
 
 The words for a screen reader stand in the same `<template>`. Without the template (a page from the cache of an older version) the
@@ -92,16 +92,17 @@ an icon that has one.
 | `wish` | wishlist, nothing else (a player may still pick a heart as the picture of an own collection) |
 | `fav` | favourite player, nothing else (a seller's rating keeps its yellow star with a number) |
 | `first` | 1st try |
+| `firstsmall` | the same in the calendar's yellow pill (10 - 13 px): one ring less, stronger lines |
 | `unboxed` | Unboxed: solved without the picture on the box |
 | `relax` | Relax |
-| `time` | time, stopwatch: how long |
+| `time` | time, stopwatch: how long; getting faster and the time between two people |
 | `period` | period, history: when |
 | `place` | place, fastest time, leaderboards - how far behind it is `crown` |
 | `one` | one person: solo, Me |
 | `pair` | pair |
 | `team` | team, community |
-| `photo` | photo |
-| `event` | event, competition, league (never the cup; a plain calendar, `cal`, is a date) |
+| `photo` | photo; the picture on the front of a gallery |
+| `event` | event, competition (never the cup; a plain calendar, `cal`, is a date) |
 | `compare` | compare |
 | `thumb` | helpful, karma; for now also what somebody is good at (partner finder), waits for Jan |
 | `hidden` | hidden, private, secret - a private **player** in place of a photo is `private` |
@@ -122,14 +123,14 @@ an icon that has one.
 | `video` | live video, the camera on or off |
 | `saved` | reserved |
 | `stats` | statistics |
-| `medal` | achievements |
+| `medal` | achievements, milestones and first times |
 | `pin` | in person, a place on the map |
 | `online` | online |
 | `cal` | calendar |
 | `year` | the year in review (Puzzled) |
 | `xp` | the XP history page - XP itself has no icon, only the letters |
 | `world` | the world championship (WJPC) |
-| `data` | My data; a sheet of a file (the import's lists) |
+| `data` | My data, my own fields; a sheet of a file (the import's lists) |
 | `import` | import |
 | `export` | export |
 | `pplus` | partner finder |
@@ -138,14 +139,14 @@ an icon that has one.
 | `sign` | getting started |
 | `book` | guides, documentation |
 | `faq` | FAQ |
-| `help` | help |
+| `help` | help; a question that waits for your answer |
 | `lang` | language, never a flag |
 | `info` | about, information |
-| `shield` | moderation |
+| `shield` | moderation: the team's menu at the top of the page and what is in it. Not "What we ask of you" in the moderators' guide, right above "Your tools": there it would stand for two things |
 | `security` | sign-in settings: the password, the key to the account |
 | `token` | an access token for the API: a key on a card |
 | `wrench` | improve puzzles |
-| `insights` | Insights, a predicted time and why |
+| `insights` | Insights, a predicted time and why; a player's skill |
 | `next` | What next? |
 | `code` | developers |
 | `default` | the list new puzzles go to |
@@ -156,6 +157,11 @@ an icon that has one.
 | `borrowed` | borrowed, borrow, ask to borrow |
 | `several` | one box with several puzzles |
 | `series` | a series of events |
+| `league` | a league |
+| `referee` | referees, judges |
+| `nametag` | name tags |
+| `checkin` | check-in at an event |
+| `participants` | the people of an event; 18 px or more, the heads are small |
 | `organization` | an organisation, a club; 20 px or more where the line has room |
 | `public` | visible to everybody |
 | `shared` | shared with chosen people |
@@ -165,21 +171,21 @@ an icon that has one.
 | `skillgap` | how much skill matters |
 | `predictable` | how well we can predict it |
 | `boxhelp` | how much the picture on the box helps |
-| `say` | speaking up: feedback, announcements (no page of the design shows it yet - ask Jan at its first use) |
+| `say` | speaking up: our answer, announcements |
 
 ### Only a line
 
 | Name | The one meaning |
 |---|---|
 | `times` | how many times solved ("122×"), always with the number |
-| `best` | personal best |
+| `best` | personal best, faster than my own time before |
 | `gem` | membership |
 | `lock` | members only - never "private" |
 | `crown` | behind the fastest: the gap to it, always with the time (the arrow up beside it is the gap to the time above) |
 | `wait` | waiting, needs verification, something that comes by itself (votes next month, a daily limit) |
 | `swap` | swap |
 | `search` | search |
-| `bell` | notifications |
+| `bell` | notifications; follow an event, a series, an organisation (filled in the button's own colour while followed) |
 | `edit` | edit |
 | `plus` | add: always the plain plus, the button around it is the circle |
 | `private` | a private player, in place of a photo, from 32 px |

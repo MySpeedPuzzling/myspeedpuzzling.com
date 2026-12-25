@@ -29,7 +29,7 @@
                     <span class="d-block fs-sm fw-medium text-body text-truncate mt-1" data-testid="profile-gallery-title">{{ gallery.title }}</span>
                     <span class="d-block fs-xs text-muted">
                         {{- 'gallery.page.photos'|trans({'%count%': gallery.photos}) -}}
-                        {%- if is_own_profile and gallery.visibility.value == 'chosen' %} · <i class="bi bi-people" aria-hidden="true"></i> {{ 'gallery.visibility.chosen'|trans }}{% endif -%}
+                        {%- if is_own_profile and gallery.visibility.value == 'chosen' %} · {{ own_icon('shared', 'line', 'bi') }} {{ 'gallery.visibility.chosen'|trans }}{% endif -%}
                     </span>
                 </a>
             {% endfor %}

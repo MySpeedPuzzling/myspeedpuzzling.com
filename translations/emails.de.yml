@@ -146,10 +146,10 @@ moderator_role_granted:
             <li><a href="%changeRequestsUrl%">Puzzle-Änderungsanfragen</a> - Korrekturen von Namen, Marken, Teileanzahl, Codes und Fotos</li>
             <li><a href="%mergeRequestsUrl%">Puzzle-Zusammenführungsanfragen</a> - Meldungen, dass zwei Einträge dasselbe Puzzle sind</li>
         </ul>
-        <p>Beides findest du unter dem Schlüsselsymbol in der oberen Leiste, sobald du angemeldet bist.</p>
+        <p>Beides findest du unter dem Schildsymbol in der oberen Leiste, sobald du angemeldet bist.</p>
         <p><strong>Ein Wort zur Vorsicht bei Zusammenführungen:</strong> Wenn du eine Zusammenführung genehmigst, werden die doppelten Einträge gelöscht und die Zeiten und Sammlungen aller auf den verbleibenden Eintrag übertragen. Das lässt sich nicht rückgängig machen. Im Zweifel - andere Teileanzahl, anderes Motiv, eine andere Ausgabe - lass die Anfrage also lieber liegen oder lehne sie ab. Ein Puzzle kann mehrere EAN-Codes haben; das ist in Ordnung.</p>
         <p>Wenn etwas unklar ist, schreib uns über den Feedback-Link oben auf der Website.</p>
-    guide: "<p>Zum <a href=\"%guideUrl%\">Moderatoren-Leitfaden</a> kannst du jederzeit zurückkehren - du findest ihn auch im Schlüssel-Menü.</p>"
+    guide: "<p>Zum <a href=\"%guideUrl%\">Moderatoren-Leitfaden</a> kannst du jederzeit zurückkehren - du findest ihn auch im Schild-Menü.</p>"
 
 moderator_invitation:
     subject: "Du bist eingeladen, Community-Moderator bei MySpeedPuzzling zu werden"

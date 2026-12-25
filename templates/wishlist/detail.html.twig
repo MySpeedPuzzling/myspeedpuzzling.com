@@ -90,7 +90,7 @@
     </div>
 
     {% if can_tick %}
-        {% set ask_action = can_ask ? [{label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'bi bi-box-arrow-in-down', url: path('borrow_ask_sheet')}] : [] %}
+        {% set ask_action = can_ask ? [{label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'borrowed', url: path('borrow_ask_sheet')}] : [] %}
         {% set member_actions = can_select ? [
             {label: 'puzzle_selection.add_to_collection'|trans, short: 'puzzle_selection.add_to_collection_short'|trans, icon: 'list', url: path('puzzle_list_selected_add_to_collection', {list: 'wishlist'})},
             {label: 'collection_selection.remove'|trans, icon: 'bi-trash', url: path('puzzle_list_selected_action', {list: 'wishlist', action: 'remove'}), danger: true},

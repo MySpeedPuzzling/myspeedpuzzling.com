@@ -127,7 +127,7 @@
 
                 {% for ean, box in boxes_of_ean|default({}) %}
                     <div class="alert alert-info small text-break" data-role="box-barcode">
-                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i>The barcode {{ ean }} belongs to a box with several puzzles, <a href="{{ path('admin_puzzle_box_edit', {boxId: box.boxId, return: app.request.requestUri, return_title: 'Change request'}) }}">{{ box.name }}</a>. If this puzzle is one of them, approve the barcode and add the puzzle to the box.
+                        {{ own_icon('several', 'line', 'bi me-1') }}The barcode {{ ean }} belongs to a box with several puzzles, <a href="{{ path('admin_puzzle_box_edit', {boxId: box.boxId, return: app.request.requestUri, return_title: 'Change request'}) }}">{{ box.name }}</a>. If this puzzle is one of them, approve the barcode and add the puzzle to the box.
                     </div>
                 {% endfor %}
 
@@ -136,7 +136,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-picture') }}">
                         <input type="hidden" name="box" value="{{ box.boxId }}">
                         {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
-                        <span class="flex-grow-1 text-break"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>This puzzle comes in the box <a href="{{ path('puzzle_box', {boxId: box.boxId}) }}">{{ box.name }}</a>. Does the proposed photo show the whole box?</span>
+                        <span class="flex-grow-1 text-break">{{ own_icon('several', 'line', 'bi me-1') }}This puzzle comes in the box <a href="{{ path('puzzle_box', {boxId: box.boxId}) }}">{{ box.name }}</a>. Does the proposed photo show the whole box?</span>
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Use it for the box</button>
                     </form>
                 {% endfor %}

@@ -19,7 +19,7 @@
             <span class="d-block mt-1">
                 {% if puzzle.owned %}{{ include('_label.html.twig', {kind: 'owned', label: 'unlisted_puzzles.mark.owned'|trans, attributes: {'data-testid': 'unlisted-puzzle-owned'}}, with_context = false) }}{% endif %}
                 {% if puzzle.wishList %}{{ include('_label.html.twig', {kind: 'wishlist', label: 'unlisted_puzzles.mark.wish_list'|trans, attributes: {'data-testid': 'unlisted-puzzle-wish'}}, with_context = false) }}{% endif %}
-                {% if puzzle.suggested %}{{ include('_label.html.twig', {icon: 'bi-bookmark-check', label: 'unlisted_puzzles.suggested.badge'|trans, attributes: {'data-testid': 'unlisted-puzzle-suggested'}}, with_context = false) }}{% endif %}
+                {% if puzzle.suggested %}{{ include('_label.html.twig', {icon: 'puzzle', label: 'unlisted_puzzles.suggested.badge'|trans, attributes: {'data-testid': 'unlisted-puzzle-suggested'}}, with_context = false) }}{% endif %}
                 {% if puzzle.paired %}{{ include('_label.html.twig', {kind: 'waiting', label: 'unlisted_puzzles.paired.left_badge'|trans, attributes: {'data-testid': 'unlisted-puzzle-left'}}, with_context = false) }}{% endif %}
             </span>
         </span>

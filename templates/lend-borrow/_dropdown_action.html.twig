@@ -70,7 +70,7 @@
     {% elseif not hasMembership %}
         <li>
             <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-right', label: 'lend_borrow.lend.button'|trans, members: true}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'lent', label: 'lend_borrow.lend.button'|trans, members: true}, with_context = false) }}
             </a>
         </li>
     {% elseif puzzle_id in puzzle_statuses.collection %}
@@ -79,13 +79,13 @@
                href="{{ path('lend_puzzle', {puzzleId: puzzle_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-right', label: 'lend_borrow.lend.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'lent', label: 'lend_borrow.lend.button'|trans}, with_context = false) }}
             </a>
         </li>
     {% else %}
         <li>
             <span class="dropdown-item disabled">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-right', label: 'lend_borrow.lend.button'|trans, note: 'lend_borrow.not_in_collection'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'lent', label: 'lend_borrow.lend.button'|trans, note: 'lend_borrow.not_in_collection'|trans}, with_context = false) }}
             </span>
         </li>
     {% endif %}
@@ -97,13 +97,13 @@
                href="{{ path('borrow_puzzle', {puzzleId: puzzle_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: 'lend_borrow.borrow.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'borrowed', label: 'lend_borrow.borrow.button'|trans}, with_context = false) }}
             </a>
         </li>
     {% else %}
         <li>
             <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: 'lend_borrow.borrow.button'|trans, members: true}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'borrowed', label: 'lend_borrow.borrow.button'|trans, members: true}, with_context = false) }}
             </a>
         </li>
     {% endif %}

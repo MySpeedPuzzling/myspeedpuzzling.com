@@ -159,10 +159,10 @@
                         {% if show_redeem_link|default(false) or is_web() %}
                             <p class="membership-card-links small mt-3 mb-0">
                                 {% if show_redeem_link|default(false) %}
-                                    <a href="{{ path('claim_voucher') }}" class="text-decoration-none" data-testid="membership-redeem-voucher"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a>
+                                    <a href="{{ path('claim_voucher') }}" class="text-decoration-none" data-testid="membership-redeem-voucher">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'membership.redeem_voucher'|trans }}</a>
                                 {% endif %}
                                 {% if is_web() %}
-                                    <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="bi bi-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
+                                    <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'gift_voucher.buy_button'|trans }}</a>
                                 {% endif %}
                             </p>
                         {% endif %}
@@ -306,14 +306,14 @@
                 {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.voucher.question'|trans}} %}
                     {% block body %}
                         <p>{{ 'membership.faq.voucher.answer'|trans }}</p>
-                        <p><a href="{{ path('claim_voucher') }}"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a></p>
+                        <p><a href="{{ path('claim_voucher') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'membership.redeem_voucher'|trans }}</a></p>
                     {% endblock %}
                 {% endembed %}
                 {% if is_web() %}
                     {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.gift.question'|trans}} %}
                         {% block body %}
                             <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
-                            <p><a href="{{ path('gift_membership') }}"><i class="bi bi-gift me-1" aria-hidden="true"></i> {{ 'gift_voucher.buy_button'|trans }}</a></p>
+                            <p><a href="{{ path('gift_membership') }}">{{ own_icon('voucher', 'line', 'bi me-1') }} {{ 'gift_voucher.buy_button'|trans }}</a></p>
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

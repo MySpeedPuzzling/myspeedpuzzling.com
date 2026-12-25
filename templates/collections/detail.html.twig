@@ -56,7 +56,7 @@
         {% set facts = facts|merge([profile_name(player)]) %}
         {% if shared_with_you|default(false) %}
             {# Only a chosen viewer gets this far on a shared collection (CollectionAccess) #}
-            {% set fact %}<span data-testid="collection-shared-with-you">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'collection_sharing.shared_with_you'|trans }}</span>{% endset %}
+            {% set fact %}<span data-testid="collection-shared-with-you">{{ own_icon('shared', 'line', 'bi me-1') }}{{ 'collection_sharing.shared_with_you'|trans }}</span>{% endset %}
             {% set facts = facts|merge([fact]) %}
         {% endif %}
     {% endif %}

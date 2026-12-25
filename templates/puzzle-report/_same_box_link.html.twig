@@ -1,2 +1,2 @@
 {# A box can be suggested whatever else waits for this puzzle #}
-<p class="small mb-0 mt-3"><a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" rel="nofollow"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}><i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ 'puzzle_box.same_box.comes_with_others'|trans }}</a></p>
+<p class="small mb-0 mt-3"><a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" rel="nofollow"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>{{ own_icon('several', 'line', 'bi me-1') }}{{ 'puzzle_box.same_box.comes_with_others'|trans }}</a></p>

@@ -336,10 +336,10 @@ HTTP/1.1 200 OK
         {% for section in endpoint_sections %}
             {% if section.title is not null %}<h3 class="api-list-title">{{ section.title|trans }}</h3>{% endif %}
             <ul class="api-list-access" data-api-access>
-                {% for way in [{icon: 'bi-key', label: 'PAT'}, {icon: 'bi-person-badge', label: 'Auth Code'}, {icon: 'bi-hdd-network', label: 'Client Credentials'}] %}
+                {% for way in [{icon: 'token', label: 'PAT'}, {icon: 'bi-person-badge', label: 'Auth Code'}, {icon: 'bi-hdd-network', label: 'Client Credentials'}] %}
                     {% set allowed = section.access[loop.index0] %}
                     <li>
-                        <i class="bi {{ way.icon }}" aria-hidden="true"></i> {{ way.label }}
+                        {{ include('_icon_named.html.twig', {name: way.icon}, with_context = false) }} {{ way.label }}
                         {% if allowed %}<i class="bi bi-check-lg text-success" aria-hidden="true"></i>{% else %}<span aria-hidden="true">&mdash;</span>{% endif %}
                         <span class="visually-hidden">{{ (allowed ? 'forms.yes' : 'forms.no')|trans }}</span>
                     </li>
@@ -355,7 +355,7 @@ HTTP/1.1 200 OK
 
     <div class="row g-3 mb-5">
         <div class="col-md-4">
-            <div class="card border-0 h-100"><div class="card-body fs-sm">{{ 'for_developers.summary_pat'|trans|raw }}</div></div>
+            <div class="card border-0 h-100"><div class="card-body fs-sm">{{ own_icon('token', 'line', 'bi me-1 text-primary') }}{{ 'for_developers.summary_pat'|trans|raw }}</div></div>
         </div>
         <div class="col-md-4">
             <div class="card border-0 h-100"><div class="card-body fs-sm">{{ 'for_developers.summary_auth_code'|trans|raw }}</div></div>
@@ -391,7 +391,7 @@ HTTP/1.1 200 OK
                         </a>
                     {% else %}
                         <a href="{{ path('my_profile') }}" class="btn btn-primary btn-sm text-wrap">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> {{ 'for_developers.sign_in'|trans }}
+                            {{ own_icon('signin', 'line', 'bi me-1') }} {{ 'for_developers.sign_in'|trans }}
                         </a>
                     {% endif %}
                 </div>
@@ -408,7 +408,7 @@ HTTP/1.1 200 OK
                         </a>
                     {% else %}
                         <a href="{{ path('my_profile') }}" class="btn btn-primary btn-sm text-wrap">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> {{ 'for_developers.sign_in_to_request'|trans }}
+                            {{ own_icon('signin', 'line', 'bi me-1') }} {{ 'for_developers.sign_in_to_request'|trans }}
                         </a>
                     {% endif %}
                 </div>

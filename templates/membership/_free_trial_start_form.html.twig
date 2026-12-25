@@ -10,7 +10,7 @@
 
     {% if id is not defined %}
         <button type="submit" class="{{ button_class|default('btn btn-primary') }}">
-            <i class="bi bi-gift me-1" aria-hidden="true"></i> {{ label }}
+            {{ own_icon('voucher', 'line', 'bi me-1') }} {{ label }}
         </button>
     {% endif %}
 </form>

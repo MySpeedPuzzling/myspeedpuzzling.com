@@ -18,7 +18,7 @@
         {% endif %}
         <div class="collection-box-head">
             <a class="collection-box-title" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
+                {{ own_icon('several', 'line', 'bi') }}
                 <span>{{ box.name }}</span>
             </a>
             <button type="button" class="link-button link-button--quiet collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">

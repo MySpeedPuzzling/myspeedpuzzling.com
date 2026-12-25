@@ -226,7 +226,7 @@
                 {% if show_my_times %}
                     <div class="fs-xs mt-1 collection-my-times">
                         {% if my_time is null or my_time.solveCountAny == 0 %}
-                            <span class="text-muted collection-my-times-unsolved"><i class="bi bi-hourglass me-1"></i>{{ 'collections.display.not_solved_yet'|trans }}</span>
+                            <span class="text-muted collection-my-times-unsolved">{{ own_icon('unsolved', 'line', 'bi me-1') }}{{ 'collections.display.not_solved_yet'|trans }}</span>
                         {% else %}
                             <span class="collection-my-times-solved">{{ 'collections.display.solved_times'|trans({'%count%': my_time.solveCountAny}) }}</span>
                             {% if my_time.lastSolvedAt is not null %}
@@ -308,7 +308,7 @@
                 {% if is_own_list_page and list_type.canArrive %}
                     <a class="btn btn-sm btn-outline-primary mt-2" rel="nofollow" data-turbo-frame="modal-frame" data-testid="collection-item-arrived"
                        href="{{ path('collection_item_arrived', {itemId: item.collectionItemId}) }}">
-                        <i class="bi bi-box2-heart me-1" aria-hidden="true"></i>{{ 'collections.arrived.button'|trans }}
+                        {{ own_icon('arrived', 'line', 'bi me-1') }}{{ 'collections.arrived.button'|trans }}
                     </a>
                 {% endif %}
 

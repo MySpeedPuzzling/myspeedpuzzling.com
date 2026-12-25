@@ -118,10 +118,10 @@ moderator_role_granted:
             <li><a href="%changeRequestsUrl%">Žádosti o změnu puzzlí</a> - opravy názvů, značek, počtu dílků, kódů a fotek</li>
             <li><a href="%mergeRequestsUrl%">Žádosti o sloučení puzzlí</a> - hlášení, že dva záznamy jsou stejné puzzle</li>
         </ul>
-        <p>Obojí najdete po přihlášení pod ikonou klíče v horní liště.</p>
+        <p>Obojí najdete po přihlášení pod ikonou štítu v horní liště.</p>
         <p><strong>Pozor na slučování:</strong> schválením sloučení se duplicitní záznamy smažou a časy i sbírky všech hráčů se přesunou na záznam, který zůstává. Nelze to vrátit zpět, takže v případě pochybností - jiný počet dílků, jiný obrázek, jiná edice - to raději nechte být nebo zamítněte. Jedno puzzle může mít několik EAN kódů; to je v pořádku.</p>
         <p>Pokud by cokoli nebylo jasné, napište nám přes odkaz Zpětná vazba v horní části webu.</p>
-    guide: "<p>K <a href=\"%guideUrl%\">průvodci pro moderátory</a> se můžete kdykoli vrátit - najdete ho i v menu pod ikonou klíče.</p>"
+    guide: "<p>K <a href=\"%guideUrl%\">průvodci pro moderátory</a> se můžete kdykoli vrátit - najdete ho i v menu pod ikonou štítu.</p>"
 
 moderator_invitation:
     subject: "Zveme vás mezi komunitní moderátory MySpeedPuzzling"

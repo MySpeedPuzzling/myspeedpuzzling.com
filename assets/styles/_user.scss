@@ -492,6 +492,11 @@ $skill-legend: #1a1a2e;
             background-color: #f2b705;
             color: $white;
             gap: 2px;
+
+            // In the middle of the pill, not on the line of a number beside it
+            > .own-icon {
+                display: inline-flex;
+            }
         }
 
         // Neither solo, pair nor team: the grey line of a label
@@ -513,7 +518,7 @@ $skill-legend: #1a1a2e;
         vertical-align: middle;
     }
 
-    // Gold star glyph used in the legend next to the "First attempt" label.
+    // The gold mark of a 1st try in the legend next to the "First attempt" label.
     &-first-attempt {
         color: #f2b705;
         font-size: 0.85rem;

@@ -79,7 +79,7 @@ $dr-meter-track: #cde2fb;
   border-radius: $border-radius-lg;
   background-color: $white;
 
-  // Something waits for the admin - the same warning colour as the queue count in the key menu
+  // Something waits for the admin - the same warning colour as the queue count in the shield menu
   &.dr-stat-attention {
     border-color: rgba($warning, .8);
     box-shadow: inset 4px 0 0 $warning;

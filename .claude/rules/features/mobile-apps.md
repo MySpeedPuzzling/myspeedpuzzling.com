@@ -221,7 +221,7 @@ progress: `STATUS.md` there.
   menu", `native_unsaved_work.js`); iOS "Back after a deploy". "Your account" + two chips come
   from `_account_menu_items.html.twig`, the web dropdown's own list (`_account_menu_macros.html.twig` `item()`, modes
   dropdown / tiles / chips - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
-  `NativeAccountMenuParityTest`; the sheet's Moderation + Admin = the key menu's `_admin_menu_items.html.twig`,
+  `NativeAccountMenuParityTest`; the sheet's Moderation + Admin = shield menu's `_admin_menu_items.html.twig`,
   `NativeAdminMenuParityTest`), the player's picture as the Me tab icon (auth-state `avatar`/`initials`);
   older shells keep `native_top_bar_variant` ("Top bar"). Unread **count badges** for shells
   advertising `nav-badges`: `button` fields `badge` / `badgeLabel` from the web header's own count queries (Messages

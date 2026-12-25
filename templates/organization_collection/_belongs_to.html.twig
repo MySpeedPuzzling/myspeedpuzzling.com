@@ -3,7 +3,7 @@
    Variables: organization (Organization), is_team #}
 {% if is_team or organization.isPubliclyVisible %}
 <a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="text-muted" data-testid="collection-organization">
-    <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'organization_collection.belongs_to'|trans({'%organization%': organization.name}) }}</a>
+    {{ own_icon('organization', 'line', 'bi me-1') }}{{ 'organization_collection.belongs_to'|trans({'%organization%': organization.name}) }}</a>
 {% else %}
-<span data-testid="collection-organization"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'organization_collection.belongs_to'|trans({'%organization%': organization.name}) }}</span>
+<span data-testid="collection-organization">{{ own_icon('organization', 'line', 'bi me-1') }}{{ 'organization_collection.belongs_to'|trans({'%organization%': organization.name}) }}</span>
 {% endif %}

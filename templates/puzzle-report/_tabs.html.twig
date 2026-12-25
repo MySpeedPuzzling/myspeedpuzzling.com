@@ -3,7 +3,7 @@
 {% for tab, option in {
     propose: {label: 'puzzle_report.tab.suggestions', icon: 'edit'},
     report: {label: 'puzzle_report.tab.report_duplicate', glyph: 'bi-files'},
-    'same-box': {label: 'puzzle_box.same_box.tab', glyph: 'bi-box-seam'},
+    'same-box': {label: 'puzzle_box.same_box.tab', icon: 'several'},
 } %}
     {% set tab_options = tab_options|merge([{
         label: option.label|trans,

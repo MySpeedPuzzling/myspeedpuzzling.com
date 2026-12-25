@@ -80,7 +80,7 @@
         {{ include('_puzzle_selection_bar.html.twig', {actions: [
             {label: 'puzzle_selection.add_to_collection'|trans, short: 'puzzle_selection.add_to_collection_short'|trans, icon: 'list', url: path('puzzle_list_selected_add_to_collection', {list: 'unsolved'})},
             {label: 'mark_solved.action'|trans, icon: 'solved', url: path('puzzle_list_selected_mark_solved', {list: 'unsolved'})},
-            {label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('puzzle_list_selected_lend', {list: 'unsolved'})},
+            {label: 'collection_selection.lend'|trans, icon: 'lent', url: path('puzzle_list_selected_lend', {list: 'unsolved'})},
             {label: 'puzzle_selection.remove_from_collections'|trans, icon: 'bi-trash', url: path('puzzle_list_selected_action', {list: 'unsolved', action: 'remove'}), danger: true},
         ]}) }}
     {% endif %}

@@ -1223,7 +1223,7 @@ its name line (`home_feed/_menu.html.twig`); the result detail's opened attempt 
 glyph is the box with the arrow up (`bi-box-arrow-up`) on every platform, the recap's and the share page's too.
 
 **Icons**: `_applause_icon.html.twig` (Phosphor `hands-clapping` regular + fill, both inline, the CSS swaps them on
-`.is-on`) and `_comment_icon.html.twig` (Phosphor `chat-circle`), `assets/icons/phosphor/` with the MIT licence - the
+`.is-on`) and `_comment_icon.html.twig` (`comment` of our own set since 2026-12-25), `assets/icons/phosphor/` with the MIT licence - the
 16 / 256 line weighs as the Lucide puzzle piece and Bootstrap Icons. 2 px bigger than the site's 1.25 rem glyphs, the
 pencil too (Jan: "slightly bigger, like 2 px" - `--post-icon`), the row 1 px further from the text above ("an extra
 1 px margin top"); the 20 px between icons and the 44 px targets stay. Idle `$gray-700`, applauded `$primary`; a 280 ms

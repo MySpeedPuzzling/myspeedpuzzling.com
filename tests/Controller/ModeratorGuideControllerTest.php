@@ -89,7 +89,7 @@ final class ModeratorGuideControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#accept');
-        // ... and finds it in the key menu
+        // ... and finds it in the shield menu
         self::assertCount(1, $crawler->filter('.dropdown-menu a[href="/en/moderator-guide"]'));
     }
 

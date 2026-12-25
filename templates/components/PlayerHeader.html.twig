@@ -82,7 +82,7 @@
                     {#- The organizations the viewer runs, on their OWN profile only: one click to each, as the organization's page leads back here (ViewerOrganizing) #}
                     {%- if this.isOwnProfile %}
                         {%- for organization in viewer_organizing.organizations %}
-                            <span><span class="facts-dot" aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization><i class="bi bi-building" aria-hidden="true"></i> {{ organization.name }}</a></span>
+                            <span><span class="facts-dot" aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization>{{ own_icon('organization', 'line', 'bi') }} {{ organization.name }}</a></span>
                         {%- endfor %}
                     {%- endif %}
                     {%- if show_private %}

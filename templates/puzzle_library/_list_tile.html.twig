@@ -3,11 +3,11 @@
     for the owner who sees it and ⋯. Built-in lists keep one look for everybody.
     Parameters: list (CollectionOverviewWithCount), player, isOwnProfile.
 #}
-{% set kind = list.isLendBorrowList ? {name: 'lend-borrow', color: 'purple', icon: 'bi bi-box-arrow-right', url: path('lend_borrow_list_detail', {playerId: player.playerId}), edit: 'edit_lend_borrow_list_settings'}
+{% set kind = list.isLendBorrowList ? {name: 'lend-borrow', color: 'purple', icon: 'lent', url: path('lend_borrow_list_detail', {playerId: player.playerId}), edit: 'edit_lend_borrow_list_settings'}
     : list.isSellSwapList ? {name: 'sell-swap', color: 'success', icon: 'offer', url: path('sell_swap_list_detail', {playerId: player.playerId}), edit: 'edit_sell_swap_list_settings'}
     : list.isWishList ? {name: 'wish-list', color: 'info', icon: 'wish', url: path('wish_list_detail', {playerId: player.playerId}), edit: 'edit_wish_list'}
     : list.isSolvedPuzzles ? {name: 'solved', color: 'teal', icon: 'solved', url: path('solved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_solved_puzzles'}
-    : {name: 'unsolved', color: 'warning', icon: 'bi-clock', url: path('unsolved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_unsolved_puzzles'} %}
+    : {name: 'unsolved', color: 'warning', icon: 'unsolved', url: path('unsolved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_unsolved_puzzles'} %}
 {# Lending and selling are for members: the settings behind ⋯ would only open the same offer #}
 {% set locked = isOwnProfile and (list.isLendBorrowList or list.isSellSwapList) and not logged_user.profile.activeMembership %}
 <li class="library-item library-tile" data-testid="library-list-{{ kind.name }}">
@@ -17,7 +17,7 @@
         <span class="library-meta">
             {% if isOwnProfile %}
                 {% set visibility = ('collections.visibility.' ~ (list.isPublic ? 'public' : 'private'))|trans %}
-                <span title="{{ visibility }}">{% if list.isPublic %}<i class="bi bi-eye" aria-hidden="true"></i>{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %}</span><span class="visually-hidden">{{ visibility }}, </span>
+                <span title="{{ visibility }}">{% if list.isPublic %}{{ own_icon('public', 'line', 'bi') }}{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %}</span><span class="visually-hidden">{{ visibility }}, </span>
             {% endif %}
             {% if list.isLendBorrowList %}
                 {{ 'lend_borrow.lent_count'|trans({'%count%': list.lentCount}) }} · {{ 'lend_borrow.borrowed_count'|trans({'%count%': list.borrowedCount}) }}

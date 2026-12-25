@@ -96,7 +96,7 @@
                 {% endif %}
                 {% if add.unlisted > 0 %}
                     {# Kept with the player's unlisted puzzles: nothing of them is public (docs/features/data-import/unlisted-puzzles.md) #}
-                    <li class="py-1 fw-medium" data-testid="import-add-unlisted" data-rows="{{ add.unlisted }}"><i class="bi bi-bookmark me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.unlisted'|trans({'%count%': add.unlisted, '%number%': add.unlisted|plain_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-unlisted" data-rows="{{ add.unlisted }}">{{ own_icon('unlisted', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.unlisted'|trans({'%count%': add.unlisted, '%number%': add.unlisted|plain_number}) }}</li>
                     <li class="ps-4">{{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, fold: true, summary: 'data_import.explain.unlisted_summary'|trans, testid: 'import-explain-unlisted'}, with_context = false) }}</li>
                 {% endif %}
             </ul>

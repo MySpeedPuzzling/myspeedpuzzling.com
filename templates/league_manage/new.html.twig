@@ -22,7 +22,7 @@
         {{ include('organizer/_header.html.twig', {title: 'league_manage.new.title'|trans}, with_context: false) }}
 
         {% if not has_homes %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'league_manage.new.no_home_title'|trans, text: 'league_manage.new.no_home'|trans, attr: 'data-league-new-no-home'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'organization', title: 'league_manage.new.no_home_title'|trans, text: 'league_manage.new.no_home'|trans, attr: 'data-league-new-no-home'} %}
                 {% block actions %}<a href="{{ path('add_organization') }}" class="btn btn-primary">{{ 'league_manage.new.add_organization'|trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}

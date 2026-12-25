@@ -16,11 +16,11 @@
     {%- if mode == 'dropdown' -%}
 <li>
                                         <a class="dropdown-item pb-1 {{ i.active|default(false) ? 'active' }}" href="{{ i.href }}">
-                                            {% if i.dropdown_icon|default(false) %}<i class="bi {{ i.icon }} me-1" aria-hidden="true"></i> {% endif %}{{ i.label }}{{ i.experimental|default(false) ? ' <span class="badge bg-secondary ms-1">experimental</span>'|raw : '' }}
+                                            {% if i.dropdown_icon|default(false) %}{{ include('_icon_named.html.twig', {name: i.icon, class: 'me-1'}, with_context = false) }} {% endif %}{{ i.label }}{{ i.experimental|default(false) ? ' <span class="badge bg-secondary ms-1">experimental</span>'|raw : '' }}
 {% if i.queue is defined %}                                            {% if i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif %}{% endif %}                                        </a>
                                     </li>
     {%- elseif mode == i.group|default('moderation') -%}
-        <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item><i class="bi {{ i.icon }}" aria-hidden="true"></i><span>{{ i.label }}</span>
+        <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item>{{ include('_icon_named.html.twig', {name: i.icon}, with_context = false) }}<span>{{ i.label }}</span>
             {%- if i.queue is defined and i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} native-menu-tile-badge" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif -%}
         </a></li>
     {%- endif -%}

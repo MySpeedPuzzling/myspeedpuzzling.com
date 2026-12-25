@@ -20,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The moderator guide (docs/features/community-moderators.md): how moderation works, what we ask of moderators and
  * where everything is. Invited players read it and agree to its pledge at the end - that is what makes them a
- * moderator; moderators and admins come back to it any time (key menu). English only, like the review pages.
+ * moderator; moderators and admins come back to it any time (shield menu). English only, like the review pages.
  * Nobody else may open it.
  */
 final class ModeratorGuideController extends AbstractController
@@ -58,7 +58,7 @@ final class ModeratorGuideController extends AbstractController
             if ($form->isSubmitted() && $form->isValid()) {
                 $this->messageBus->dispatch(new AcceptModeratorInvitation($profile->playerId));
 
-                $this->addFlash('success', 'Welcome to the moderator team! The key icon in the top bar leads to everything in this guide.');
+                $this->addFlash('success', 'Welcome to the moderator team! The shield icon in the top bar leads to everything in this guide.');
 
                 return $this->redirectToRoute('moderator_guide', ['_fragment' => 'tools']);
             }

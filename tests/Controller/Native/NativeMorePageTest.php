@@ -253,7 +253,7 @@ final class NativeMorePageTest extends WebTestCase
     }
 
     /**
-     * The routes linked by the web header (menus, top bar with the key menu's list), the footer and the apps' old menu.
+     * The routes linked by the web header (menus, top bar with the shield menu's list), the footer and the apps' old menu.
      *
      * @return list<string>
      */

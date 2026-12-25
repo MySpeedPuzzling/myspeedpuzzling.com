@@ -60,8 +60,8 @@ enum MultiscanAction: string
             self::MoveToCollection => 'bi-arrow-left-right',
             self::RemoveFromCollection => 'bi-folder-minus',
             self::AddToWishlist => 'wish',
-            self::Lend => 'bi-box-arrow-up-right',
-            self::Borrow => 'bi-box-arrow-in-down-left',
+            self::Lend => 'lent',
+            self::Borrow => 'borrowed',
             self::Return => 'bi-box-arrow-in-left',
             self::MarkSolved => 'solved',
         };

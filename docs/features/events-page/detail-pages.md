@@ -11,7 +11,7 @@ made up** (the fixtures' "Moonlight Sprint League", "Harbor Jigsaw Nights", "Lak
 
 ## Goal
 
-The events page speaks one visual language: date leaves, status tags, a star to follow, one ⋯ menu for organisers.
+The events page speaks one visual language: date leaves, status tags, a bell to follow, one ⋯ menu for organisers.
 The three detail pages still use the old cards, Bootstrap badges and a dd.mm. date format. Visitors open them to ask
 "when is the next one, and can I join?" and, afterwards, "where are the results?". Today:
 
@@ -49,7 +49,7 @@ Everything below is built from the events page's parts, moved to shared names (`
 | Tags (Registration states, Going, N going, Results, Runs until, Waiting for approval) | rows, the Next card, archive lines |
 | When label ("Live" with the pulsing `.live-dot`, "Today", "Tomorrow", "This weekend", "In 13 days") | rows, the Next card, the next round |
 | Archive line (date · name · place · Results) | the series page's past, by year |
-| Follow star (stateless CSRF, flips in place) | in a labelled variant in every page header |
+| Follow bell (stateless CSRF, flips in place) | in a labelled variant in every page header |
 | ⋯ button + the lazily loaded menu (`event_manage_menu`) | page headers, series rows |
 | Place (`[flag] City, Country` / `[flag] Online` - the flag only when the online event has a country) | header facts, rows, lines |
 
@@ -89,7 +89,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
   for its team (creator, maintainers, the series' and organization's teams, admins) - everybody else gets 404
   (`DraftNotVisible`) - with "Draft: only you and your team can see this page." and **Publish**; an edition of a draft
   series says "This series is a draft: only you and your team can see this page." with **Publish series** (both lines
-  when both apply). A draft page is `noindex, nofollow` and shows nothing that needs a public page (follow star, I'm
+  when both apply). A draft page is `noindex, nofollow` and shows nothing that needs a public page (follow bell, I'm
   going, Add my time, Results links, page sections). Design: [../organizations/README.md](../organizations/README.md#drafts).
 - **Logo**: the event's own logo, else (edition) the series logo; series page: the series logo. 56 px (64 px from
   992 px), contained, decorative (`alt=""`, the H1 follows). No logo, no tile - nothing is invented.
@@ -102,7 +102,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
   1. **I'm going** - not past, registration not managed: "I'm going!" (`join_competition`), or "✓ You're going!"
      linking down to "Taking part". Managed registration: **Registration** links down to the registration card
      (`#registration`). Past: **Add my time** when `can_add_time`.
-  2. **Follow** - the labelled star: an edition follows its series ("Follow series" / "Following series"), a one-time
+  2. **Follow** - the labelled bell: an edition follows its series ("Follow series" / "Following series"), a one-time
      event itself ("Follow" / "Following", not when past), a series itself. Only on publicly visible pages. Guests get
      the sign-in note, as on the events page.
   3. **Registration ↗** (external link, registration not managed), **Website ↗**, **Results ↗** (external results link,
@@ -139,7 +139,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 - **One list of sessions.** Every dated occurrence of the series (`GetEventOccurrences::forSeries()`): editions, and
   every session of an edition whose rounds fall on separate days. A monthly contest stored as six editions and one
   stored as six rounds of one edition look the same. Rows on this page carry no "Recurring" tag (it is the series
-  page), no per-row star (every row would follow the same series - the header star does), and the ⋯ of the edition
+  page), no per-row bell (every row would follow the same series - the header bell does), and the ⋯ of the edition
   for organisers.
 - **Row text**: the edition's name and the session's round name ("Season One · Sprint 3"), else the edition name;
   under it the place (in person) and the start time in the event's zone - one line of facts; a time that does not fit
@@ -176,7 +176,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   still to come (a series without editions, or with undated ones only, offers it too):
   `puzzle_add?series=<id>` - a series pick, MySpeedPuzzling finds the edition.
 - **A series without editions**: header, "No editions yet.", sections. Organisers find "Add edition" in ⋯.
-- **An unapproved or rejected series** is reachable at its URL as today (`noindex, nofollow`), without the follow star.
+- **An unapproved or rejected series** is reachable at its URL as today (`noindex, nofollow`), without the follow bell.
 - **Drafts on the series page**: a draft series answers 404 except for its team (banner + Publish). Its team also sees
   the series' draft editions as rows (and past lines) tagged **Draft** - never anyone else; such a row can be the team's
   Next card.
@@ -357,7 +357,7 @@ participants                          (the CompetitionParticipants component, un
 | External registration link | "Registration" tag, Next card "Registration ↗" | Header and next round "Registration ↗" |
 | Official results published | Past line "Results" | Round link "Official results"; the title says Results (unchanged rule) |
 | Secret puzzles | - | Dropped or picture hidden by the read model; "Puzzles not announced yet"; no per-puzzle "Add my time" while hidden |
-| Not public (pending/rejected) | `noindex`; no star; organisers' ⋯ (admins: Approve/Reject) | `noindex`; no star, no Results links, no Add my time (as today) |
+| Not public (pending/rejected) | `noindex`; no bell; organisers' ⋯ (admins: Approve/Reject) | `noindex`; no bell, no Results links, no Add my time (as today) |
 | Draft | 404 except for its team: draft banner + Publish, `noindex` | 404 except for its team: banner + Publish (an edition of a draft series: "This series is a draft" + Publish series), `noindex`, nothing that needs a public page |
 | Draft editions of a public series | Team only: rows and past lines tagged Draft | - |
 | Under an organization | Byline "Organized by …", crumb "Events › {organization}", JSON-LD `organizer` (public organizations; team: shown, "Not public") | The same ("Events › {organization} › {series}" on an edition) |
@@ -494,7 +494,7 @@ Resolved here (flag to Jan in the PR):
 6. **JSON-LD dating** moves from `date_from` to `OccurrenceDates` (equal in the common case) and editions dated only
    by rounds gain an `Event`. `subEvent` URLs carry `#round-<id>`.
 7. **Breadcrumb vs the back button**: both - the breadcrumb always, with a `?return=` the round Back in front of it.
-8. **Series page rows have no star** (they would all follow the same series); the header star does it.
+8. **Series page rows have no bell** (they would all follow the same series); the header bell does it.
 9. **Signed-in series page +1 statement** (viewer rows + permissions vs today's none); guests save one.
 
 Open questions for Jan:

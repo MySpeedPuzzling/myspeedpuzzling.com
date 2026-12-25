@@ -14,7 +14,7 @@
                 <span class="library-text">
                     <a class="library-name stretched-link" title="{{ shared_name }}"
                        href="{{ shared.collectionId is null ? path('system_collection_detail', {playerId: shared.ownerId}) : path('collection_detail', {collectionId: shared.collectionId}) }}">{{ shared_name }}</a>
-                    <span class="library-meta library-owner">{% if shared.organizationName is null %}{{ include('messaging/_avatar.html.twig', {avatar: shared.ownerAvatar, size: 18}) }}{% else %}<i class="bi bi-people" aria-hidden="true"></i>{% endif %}<span class="text-truncate">{{ shared.organizationName ?? player_display_name(shared.ownerName, shared.ownerCode) }}{% if shared.level.adds %} · {{ 'shared_collection.you_can_add'|trans }}{% endif %}</span></span>
+                    <span class="library-meta library-owner">{% if shared.organizationName is null %}{{ include('messaging/_avatar.html.twig', {avatar: shared.ownerAvatar, size: 18}) }}{% else %}{{ own_icon('organization', 'line', 'bi') }}{% endif %}<span class="text-truncate">{{ shared.organizationName ?? player_display_name(shared.ownerName, shared.ownerCode) }}{% if shared.level.adds %} · {{ 'shared_collection.you_can_add'|trans }}{% endif %}</span></span>
                 </span>
                 <span class="library-count" title="{{ 'collections.items_count'|trans({'%count%': shared.itemCount}) }}"><span aria-hidden="true">{{ shared.itemCount }}</span><span class="visually-hidden">{{ 'collections.items_count'|trans({'%count%': shared.itemCount}) }}</span></span>
             </li>

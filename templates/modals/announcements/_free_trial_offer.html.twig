@@ -31,7 +31,7 @@
                 <p class="text-muted small mt-3 mb-0">{{ 'free_trial.offer_modal.find_it_later'|trans }}</p>
             </div>
             <div class="modal-footer">
-                {% set main %}<i class="bi bi-gift" aria-hidden="true"></i>{{ 'free_trial.offer.button'|trans }}{% endset %}
+                {% set main %}{{ own_icon('voucher', 'line', 'bi') }}{{ 'free_trial.offer.button'|trans }}{% endset %}
                 {{ include('form/_end.html.twig', {
                     main: main,
                     main_attributes: {form: 'free-trial-offer'},

@@ -90,6 +90,7 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertCount(1, OwnIconFinder::find($crawler->filter('#participant-import-rows td:nth-child(2) .label-pill'), 'plus'));
         self::assertSame('1 unchanged', trim($crawler->filter('#participant-import-summary [data-import-action="unchanged"]')->text()));
         self::assertStringContainsString('Alex Example', $crawler->filter('#participant-import-rows')->text());
+        self::assertStringContainsString('Country: United Kingdom', $crawler->filter('#participant-import-rows')->text());
         self::assertStringContainsString('On the site but not in the file – kept', $crawler->filter('#participant-import-removals')->text());
 
         // The confirm form carries the previewed state

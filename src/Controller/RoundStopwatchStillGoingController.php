@@ -30,6 +30,7 @@ final class RoundStopwatchStillGoingController extends AbstractController
     #[Route(
         path: '/round-stopwatch-still-going/{roundId}',
         name: 'round_stopwatch_still_going',
+        requirements: ['roundId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],
         methods: ['GET'],
     )]
     public function __invoke(string $roundId): JsonResponse

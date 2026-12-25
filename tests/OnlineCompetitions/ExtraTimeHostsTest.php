@@ -149,6 +149,10 @@ final class ExtraTimeHostsTest extends KernelTestCase
         self::assertArrayNotHasKey('extraEndsAtMs', $state, 'A round without extra time keeps its keys');
         self::assertSame($hash, $state['stateHash']);
         self::assertNull($this->stillGoing());
+
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+        self::assertSame(404, $kernel->handle(Request::create('/round-stopwatch-still-going/not-a-round'))->getStatusCode());
     }
 
     private function stillGoing(): mixed

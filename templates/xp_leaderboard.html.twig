@@ -87,12 +87,13 @@
 
     {# The board's own name, like the MSP Rating's header (docs/features/leaderboards.md "Progress boards"): what is
        ranked and how it works, one line each - the tab row above already says these are the leaderboards #}
+    {% set explained_url = path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) %}
     <div class="lb-board-head">
         <h1 class="page-title mb-0">{{ (board ~ '.heading')|trans }}</h1>
         <p class="text-muted fs-sm mb-0">
             {{ (board ~ '.subtitle')|trans }}
             <a
-                href="{{ path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) }}"
+                href="{{ explained_url }}"
                 class="text-nowrap"
                 rel="nofollow"
             >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
@@ -218,7 +219,7 @@
                     button: selected_country_name is not null
                         ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans, attributes: is_native_app() ? {'data-turbo-action': 'replace'} : {}}
                         : (tab.hasKarmaFilters()
-                            ? {url: path('karma_explainer'), label: 'karma.history.how_it_works'|trans}
+                            ? {url: explained_url, label: 'karma.history.how_it_works'|trans, attributes: {rel: 'nofollow'}}
                             : {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'}),
                 }, with_context = false) }}
             {% endif %}

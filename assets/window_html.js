@@ -16,7 +16,7 @@ function escape(text) {
 }
 
 /** The iPhone app: a <dialog> lies above the page's own edge, so the strip behind the glass menu stands in it (_window.scss) */
-function edgeHtml() {
+export function edgeHtml() {
     const app = document.documentElement.classList;
 
     return app.contains('native-app') && !app.contains('platform-android') ? '<div class="bottom-edge" aria-hidden="true"></div>' : '';

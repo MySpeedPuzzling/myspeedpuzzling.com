@@ -9604,7 +9604,6 @@ entry_divisions:
     sheet:
         column: "Division"
         none: "Sans division"
-        current: "actuelle"
         change: "Modifier"
         set: "Division définie sur %division%."
         all_set: "Chaque concurrent a une division"

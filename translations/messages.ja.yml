@@ -9508,7 +9508,6 @@ entry_divisions:
     sheet:
         column: "部門"
         none: "部門なし"
-        current: "現在"
         change: "変更"
         set: "部門を%division%に設定しました。"
         all_set: "すべてのエントリーに部門があります"

@@ -579,8 +579,8 @@ Round tab (375 px)
 └───────────────────────────────┘
 ```
 
-- **The person editor** is a full-height `<dialog>`: previous/next arrows (NocoDB), every change saved like a cell
-  edit (same changesets), sticky title. On desktop the same editor opens as a side panel (Space on a row).
+- **The person editor** is a full-height `<dialog>`: previous/next arrows (NocoDB) under the name and its ×, every change
+  saved like a cell edit (same changesets), sticky title. On desktop the same editor opens as a side panel (Space on a row).
 - **Pair/team cards** with member chips, `✕` targets ≥ 24 px with spacing (2.5.8; we aim for 44 px rows), and a
   typeahead sheet for "+ Add partner". Moving a person is "tap chip → Move to…", never drag-only. Drag between cards
   (Smartsheet lanes) can come later as an extra.
@@ -1273,8 +1273,9 @@ people (headless Chromium 124): the desktop grid renders in 220 ms (970 ms at 4�
 
 Shared pieces: `round/round_common.js` (O1 labels, where a person is in a round, the people/team pickers' options with
 `+ Add "Jo Do" as a new participant`, size texts (O7), row order and order by rank, member slots, the round's results
-entries, when the results columns show, the `RoundResultsCells` helper of both grids, the `RoundDialog` menu/picker - a
-native modal `<dialog>`, a bottom sheet / full-screen search on phones -, `feedback()`, `takeTeamOutAction()`, the
+entries, when the results columns show, the `RoundResultsCells` helper of both grids, the `RoundDialog` list/picker - a
+native modal `<dialog>`: a list follows the List Rule of `DESIGN.md`, a picker, the rename and "Puzzles" are the shared
+window of `window_html.js`, both next to their cell or button from 576 px -, `feedback()`, `takeTeamOutAction()`, the
 results paste preview and `matchPreview()`), `sheet_results.js` (the result grammar, table numbers, the "Swap them"
 write, ranks) and `round_paste.js` (pastes); pinned by `tests/ParticipantsSheetRoundScriptsTest.php` →
 `tests/participants-sheet-round-harness.mjs` → `tests/participants-sheet-round/{results,paste,common,views}.mjs`

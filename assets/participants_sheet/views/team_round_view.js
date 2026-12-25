@@ -1552,7 +1552,7 @@ export class TeamRoundView {
         const membersHold = this.model.membersOf(teamId).find((person) => this.model.holdsDataInRound(person.id, this.roundId)) ?? null;
         const items = [
             { value: 'rename', label: this.tk('menu_rename'), icon: 'bi-pencil' },
-            { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
+            { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), danger: true, disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
             {
                 value: 'out',
                 label: this.tk('menu_take_out'),

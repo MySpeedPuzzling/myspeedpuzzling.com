@@ -1060,6 +1060,29 @@ export default function (test) {
         assert.deepEqual(view.ids, ['p-jo']);
     });
 
+    test('the person editor\'s ×: before the name beside the table and in the Android app, after it on every other phone; Escape, × and Back give the focus back', async () => {
+        for (const [phone, app, first] of [[false, '', 'BUTTON'], [true, '', 'H2'], [true, 'platform-android', 'BUTTON']]) {
+            const { editor } = await setup();
+            window.matchMedia = () => ({ matches: phone, addEventListener() {}, removeEventListener() {} });
+            window.HTMLDialogElement.prototype.show ??= window.HTMLDialogElement.prototype.showModal;
+            document.documentElement.className = app;
+            const personEditor = editor();
+            const back = [];
+
+            for (const close of [(dialog) => dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })), (dialog) => dialog.querySelector('[data-person-close]').click(), (dialog) => dialog.close()]) {
+                personEditor.open('p-jo', { returnFocus: (id) => back.push(id) });
+                const dialog = document.querySelector('.sheet-person');
+                assert.equal(dialog.classList.contains('is-modal'), phone);
+                assert.equal(dialog.querySelector('.sheet-person-head').firstElementChild.tagName, first);
+                assert.equal(document.activeElement, dialog.querySelector(phone ? 'h2' : '[data-field="name"]'));
+                close(dialog);
+                assert.equal(dialog.open, false);
+            }
+
+            assert.deepEqual(back, ['p-jo', 'p-jo', 'p-jo'], 'the Android app\'s Back closes the <dialog> alone');
+        }
+    });
+
     test('follow-ups FU-L: the person editor offers [Link] per candidate - a merge is one group, a refused merge is disabled, nothing pre-chosen', async () => {
         const state = smallState();
         state.people.push(person('p-jo-self', 'jo do', { source: 'self_joined', connectedAt: '2026-10-01T10:00:00+00:00', player: { id: 'pl-jo', visible: true, name: 'Jo D.', code: 'jo01', country: null, avatar: null, profileUrl: null } }));

@@ -123,17 +123,17 @@ export function divisionToolbarHtml(model, roundId, texts) {
         + (without > 0 ? ` <button type="button" class="btn btn-sm btn-outline-secondary" data-fill-divisions aria-haspopup="dialog"><i class="bi bi-tags" aria-hidden="true"></i> ${escapeHtml(texts.t('division_fill_empty'))}</button>` : '');
 }
 
-/** The items of a division picker (the phone's and "Fill empty with …"). */
+/** The lines of a list of divisions: the phone's, where `current` has the tick, and "Fill empty with …" (no `current`). */
 export function divisionItems(model, roundId, texts, { none = true, current = null } = {}) {
     const items = roundDivisions(model, roundId).map((division) => ({
         value: division.id,
         label: division.name,
-        detail: division.id === current ? texts.t('division_current') : (division.shortName ?? ''),
-        icon: 'bi-tag',
+        detail: division.shortName ?? '',
+        chosen: current === null ? undefined : division.id === current,
     }));
 
     if (none) {
-        items.push({ value: NO_DIVISION, label: texts.t('division_none'), icon: 'bi-x-circle', detail: current === NO_DIVISION ? texts.t('division_current') : '' });
+        items.push({ value: NO_DIVISION, label: texts.t('division_none'), chosen: current === null ? undefined : current === NO_DIVISION });
     }
 
     return items;

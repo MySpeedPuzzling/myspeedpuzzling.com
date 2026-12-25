@@ -10131,7 +10131,6 @@ entry_divisions:
     sheet:
         column: "Division"
         none: "No division"
-        current: "now"
         change: "Change"
         set: "Division set to %division%."
         all_set: "Every entry has a division"

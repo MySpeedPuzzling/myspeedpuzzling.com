@@ -144,6 +144,19 @@ export default function (test) {
         view.destroy();
     });
 
+    test('the Android app\'s Back closes the <dialog> itself: nothing is done, nothing stays behind', async () => {
+        const { view, root, log } = await mount('cards', { phone: true });
+        const menu = () => root.querySelector('[data-key="menu:t-corners"]');
+        menu().click();
+        await tick();
+        dialogOf(root).close();
+        await tick();
+        assert.equal(dialogOf(root), null);
+        assert.equal(document.activeElement, menu());
+        assert.deepEqual(log.acted, []);
+        view.destroy();
+    });
+
     test('a phone: "New pair" goes from the name to the first person with Enter, and can be made with the name alone', async () => {
         const { view, root, changes } = await mount('cards', { phone: true, state: smallState() });
         root.querySelector('[data-key="new"]').click();

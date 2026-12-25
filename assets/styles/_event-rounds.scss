@@ -451,11 +451,7 @@ a.ev-round-puzzle-name {
 // "Coming up" / "Past" over the rounds of a timeline by dates
 .ev-rounds-group-title {
     margin: 1rem 0 0;
-    color: $ev-ink-2;
-    font-size: .8125rem;
-    font-weight: 600;
-    letter-spacing: .02em;
-    text-transform: uppercase;
+    @include ev-small-title;
 
     &:first-of-type {
         margin-top: .25rem;

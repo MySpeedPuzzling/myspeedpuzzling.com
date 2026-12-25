@@ -63,23 +63,6 @@ $ev-cal-muted: $text-soft;
 
 .ev-cal-today-btn {
     flex: none;
-    min-height: 44px;
-    padding: 0 .875rem;
-    border: 1px solid $gray-300;
-    border-radius: 999px;
-    background: $white;
-    color: $ev-cal-ink;
-    font-size: .875rem;
-    font-weight: 500;
-
-    &:hover:not(:disabled) {
-        background: $gray-200;
-    }
-
-    &:disabled {
-        opacity: .5;
-        cursor: default;
-    }
 }
 
 // The grid: Monday first, 7 columns that never overflow a 320 px phone

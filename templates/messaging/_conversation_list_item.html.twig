@@ -47,7 +47,8 @@
                 {# The apps: a dot - the top bar's badge counts conversations, not messages (R4-22) #}
                 <span class="badge bg-primary rounded-pill p-1 d-inline-block" style="width: .625rem; height: .625rem;"{% if conversation.status.value == 'accepted' %} data-unread-badge{% endif %}><span class="visually-hidden">{{ 'native_app.messages.unread'|trans }}</span></span>
             {% elseif conversation.unreadCount > 0 %}
-                {{ include('_label.html.twig', {kind: 'unread', label: conversation.unreadCount}, with_context = false) }}
+                {% set unread %}{{ conversation.unreadCount }}<span class="visually-hidden"> {{ 'native_app.messages.unread'|trans }}</span>{% endset %}
+                {{ include('_label.html.twig', {kind: 'unread', label: unread}, with_context = false) }}
             {% endif %}
 
             {% if conversation_ratings is defined and conversation.conversationId in conversation_ratings|keys %}

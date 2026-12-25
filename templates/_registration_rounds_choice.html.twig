@@ -1,6 +1,6 @@
 {#
     The rounds to tick, inside a form of round_choice_controller.js (docs/features/competitions-management/registration.md
-    "Per round"): place chips, months and the division question. The yes to give up a payment is
+    "Per round"): the places (pills, docs/design-system/filters.md), months and the division question. The yes to give up a payment is
     in the bar (_registration_rounds_paid_question.html.twig).
     Variables: choice (RoundChoice), registration_open, event_full (somebody new waits everywhere), division_question
     (`off`, `optional`, `required`), ticked (round ids), division_id, division_error (optional: what is wrong with the division),
@@ -12,9 +12,10 @@
 {% set asks_division = divisions is not empty and division_question != 'off' %}
 {% set division_required = division_question == 'required' %}
 {% if places %}
-    <div class="rr-chips" role="group" aria-label="{{ 'round_registration.page.place'|trans }}" hidden data-round-choice-target="chips">
-        <button type="button" class="rr-chip is-on" data-action="round-choice#place" data-place="" aria-pressed="true">{{ 'round_registration.page.all_places'|trans }}</button>
-        {% for place in places %}<button type="button" class="rr-chip" data-action="round-choice#place" data-place="{{ place }}" aria-pressed="false">{{ place }}</button>{% endfor %}
+    {# `data-refused`: the page came back with what is wrong, the script shows the place chosen before again #}
+    <div class="filter-bar{{ is_android() ? ' filter-bar--android' }} rr-places" role="group" aria-label="{{ 'round_registration.page.place'|trans }}" hidden data-round-choice-target="chips"{{ app.request.isMethod('POST') ? ' data-refused' }}>
+        <button type="button" class="filter-pill" data-action="round-choice#place" data-place="" aria-pressed="true">{{ 'round_registration.page.all_places'|trans }}</button>
+        {% for place in places %}<button type="button" class="filter-pill" data-action="round-choice#place" data-place="{{ place }}" aria-pressed="false">{{ place }}</button>{% endfor %}
     </div>
 {% endif %}
 

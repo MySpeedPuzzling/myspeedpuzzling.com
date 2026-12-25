@@ -92,25 +92,45 @@
         </ol>
     </nav>
 
-    {% if countries|length > 0 %}
-        <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
-            {# A filter change keeps where Back goes (docs/features/return-url.md) #}
-            {% if safe_return_url(app.request.query.get('return')) is not null %}
-                <input type="hidden" name="return" value="{{ app.request.query.get('return') }}">
-                <input type="hidden" name="return_title" value="{{ app.request.query.get('return_title')|default('') }}">
+    {% if countries|length > 0 or selected_country is not null %}
+        {% set country_name = selected_country is not null ? filter_pills[0].label : null %}
+        {% set country_options %}
+            <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
+            {# Nobody from there holds it: without its option the form would drop the country #}
+            {% if selected_country is not null and countries|filter(country => country.code == selected_country) is empty %}
+                <option value="{{ selected_country }}" data-icon="fi fi-{{ selected_country }}" selected>{{ country_name }}</option>
             {% endif %}
-            <label for="holder-country" class="form-label fs-sm mb-0 text-nowrap">{{ 'badges.detail.country_filter'|trans }}</label>
+            {% for country in countries %}
+                <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}"{{ selected_country == country.code ? ' selected' }}>{{ country.name }}</option>
+            {% endfor %}
+        {% endset %}
+        {% set field_country %}
             {# Type to find a country - the site's country picker (country_select_controller.js, TomSelect with flags) #}
-            <div class="country-select-wrapper progression-country-select">
-                <select id="holder-country" name="country" class="form-select" data-controller="country-select">
-                    <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
-                    {% for country in countries %}
-                        <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" {{ selected_country == country.code ? 'selected' }}>{{ country.name }}</option>
-                    {% endfor %}
-                </select>
+            <select id="holder-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">{{ country_options }}</select>
+        {% endset %}
+
+        <div class="filter-place filter-place--has-plain mb-3" data-controller="filter-sheet" data-nosnippet>
+            <div class="filter-row">
+                {{ include('filters/_bar.html.twig', {pills: filter_pills, sheet: 'holder-filters', only_pills: true}, with_context = false) }}
             </div>
-            <button type="submit" class="btn btn-outline-secondary" data-auto-submit-target="fallback">{{ 'badges.detail.apply_filter'|trans }}</button>
-        </form>
+            {{ include('filters/_sheet.html.twig', {
+                id: 'holder-filters',
+                parts: include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: country_name, field: field_country}, with_context = false),
+                show: 'records.show'|trans,
+                is_filtered: selected_country is not null,
+                clear_url: filters_clear_url,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+                form: {action: path('achievement_detail', {type: type.value}), hidden: way_back, at_once: true},
+            }, with_context = false) }}
+        </div>
+        {# The panel needs the script: without it a plain field with its button #}
+        <noscript>
+            <form method="get" action="{{ path('achievement_detail', {type: type.value}) }}" class="mb-3 d-flex flex-wrap align-items-center gap-2">
+                {% for name, value in way_back %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                <select name="country" class="form-select w-auto" aria-label="{{ 'badges.detail.country_filter'|trans }}">{{ country_options }}</select>
+                <button type="submit" class="btn btn-outline-secondary">{{ 'badges.detail.apply_filter'|trans }}</button>
+            </form>
+        </noscript>
     {% endif %}
 
     {% for section in tier_sections %}

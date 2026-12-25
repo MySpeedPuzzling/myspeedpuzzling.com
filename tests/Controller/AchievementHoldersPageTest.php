@@ -218,6 +218,27 @@ final class AchievementHoldersPageTest extends WebTestCase
         self::assertSame('1', trim($crawler->filter('.achievement-ladder-count')->last()->text()));
         $options = $crawler->filter('#holder-country option')->each(static fn (Crawler $option): string => $option->text());
         self::assertContains('Czechia', $options);
+        self::assertCount(0, $crawler->filter('#filter-all'), 'One filter alone needs no "Filters"');
+        self::assertSame('Czechia', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
+        self::assertSame(self::PAGE, $crawler->filter('#filter-country-on a.filter-pill-remove')->attr('href'));
+
+        // Without a script: the field and its button
+        self::assertSame('cz', $crawler->filter('noscript select[name="country"] option[selected]')->attr('value'));
+        self::assertCount(1, $crawler->filter('noscript button[type="submit"]'));
+    }
+
+    public function testAChangeOfTheCountryKeepsWhereBackGoes(): void
+    {
+        $crawler = self::createClient()->request('GET', self::PAGE . '?country=fr&return=%2Fen%2Fpuzzlers&return_title=Community');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::PAGE . '?return=/en/puzzlers&return_title=Community', $crawler->filter('#filter-country-on a.filter-pill-remove')->attr('href'));
+
+        foreach (['#holder-filters form', 'noscript form'] as $form) {
+            // Nobody from France holds it: the country is still the one that is chosen
+            self::assertSame('fr', $crawler->filter($form . ' option[selected]')->attr('value'), $form);
+            self::assertSame(['/en/puzzlers', 'Community'], $crawler->filter($form . ' input[type="hidden"]')->each(static fn (Crawler $field): string => (string) $field->attr('value')), $form);
+        }
     }
 
     public function testTheHoldersPageSitsUnderTheAchievementsCatalogue(): void

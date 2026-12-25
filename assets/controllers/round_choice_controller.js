@@ -2,8 +2,10 @@
 import { Controller } from '@hotwired/stimulus';
 import { chooseTranslation } from '../translation_choice.js';
 
+const PLACE_KEY = 'round-choice-place';
+
 /**
- * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the place chips, what the button will do in words
+ * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the places above the rounds, what the button will do in words
  * ("1 place · 2 waitlists · You give up: Evening 2"), the question about what is paid - asked only while it is being given
  * back - and a quiet note on two ticked rounds with the same start. Without JavaScript every round, the question and an
  * enabled button are there and the server decides.
@@ -18,6 +20,7 @@ export default class extends Controller {
 
         if (this.hasChipsTarget) {
             this.chipsTarget.hidden = false;
+            this.showPlaceOfBefore();
         }
 
         this.update();
@@ -127,12 +130,41 @@ export default class extends Controller {
     }
 
     place(event) {
-        const place = event.currentTarget.dataset.place;
+        const { place } = event.currentTarget.dataset;
 
+        this.showPlace(place);
+
+        try {
+            sessionStorage.setItem(PLACE_KEY, place);
+        } catch {
+            // No storage: a refused form comes back with every place
+        }
+    }
+
+    // A refused form comes back as a new page: the place chosen before is chosen again. Any other visit starts with every place
+    showPlaceOfBefore() {
+        let place = null;
+
+        try {
+            place = sessionStorage.getItem(PLACE_KEY);
+            sessionStorage.removeItem(PLACE_KEY);
+        } catch {
+            return;
+        }
+
+        const isThere = [...this.chipsTarget.querySelectorAll('button')].some(chip => chip.dataset.place === place);
+
+        if (place && isThere && 'refused' in this.chipsTarget.dataset) {
+            this.showPlace(place);
+
+            // Refused once more: still the same place
+            sessionStorage.setItem(PLACE_KEY, place);
+        }
+    }
+
+    showPlace(place) {
         for (const chip of this.chipsTarget.querySelectorAll('button')) {
-            const on = chip.dataset.place === place;
-            chip.classList.toggle('is-on', on);
-            chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+            chip.setAttribute('aria-pressed', chip.dataset.place === place ? 'true' : 'false');
         }
 
         // What is sent is never hidden: a ticked round of another place, and one of theirs also while it is being given up

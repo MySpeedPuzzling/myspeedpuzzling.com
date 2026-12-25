@@ -12,6 +12,9 @@ use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Services\Badges\LaunchStampWindow;
 use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
+use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -97,6 +100,13 @@ final class AchievementDetailController extends AbstractController
             }
         }
 
+        // A change of the country keeps where Back goes (docs/features/return-url.md)
+        $wayBack = ReturnUrl::tryFrom($request->query->getString('return')) !== null
+            ? ['return' => $request->query->getString('return'), 'return_title' => $request->query->getString('return_title')]
+            : [];
+        $everyCountryUrl = $this->generateUrl('achievement_detail', ['type' => $badgeType->value, ...$wayBack]);
+        $countryCode = CountryCode::fromCode($country);
+
         $response = $this->render('achievement_detail.html.twig', [
             'type' => $badgeType,
             'hero_tier' => $viewerMedal->tier ?? BadgeTier::Bronze,
@@ -106,6 +116,13 @@ final class AchievementDetailController extends AbstractController
             'tier_sections' => $sections,
             'countries' => CountryFilterOptions::fromCodes($this->getAchievementHolders->countries($badgeType), $request->getLocale()),
             'selected_country' => $country,
+            'filter_pills' => [
+                $country === null
+                    ? FilterPill::opens('country', 'country', 'ladder.country')
+                    : FilterPill::chosen('country', 'country', $countryCode?->localizedName($request->getLocale()) ?? $country, isName: true, flag: $countryCode?->name, removeUrl: $everyCountryUrl),
+            ],
+            'filters_clear_url' => $everyCountryUrl,
+            'way_back' => $wayBack,
             'more_step' => self::MORE_STEP,
         ]);
 

@@ -75,7 +75,7 @@
 
         <div class="pstats-stepper">
             {% if period.kind in ['month', 'year'] %}
-                <button type="button" class="pstats-stepper__arrow"
+                <button type="button" class="pstats-stepper__arrow btn-hit"
                         data-action="live#action" data-live-action-param="step" data-live-direction-param="-1"
                         aria-label="{{ 'statistics.page.previous_period'|trans }}"
                         {{ this.canStepBack ? '' : 'disabled' }}>
@@ -139,7 +139,7 @@
             </div>
 
             {% if period.kind in ['month', 'year'] %}
-                <button type="button" class="pstats-stepper__arrow"
+                <button type="button" class="pstats-stepper__arrow btn-hit"
                         data-action="live#action" data-live-action-param="step" data-live-direction-param="1"
                         aria-label="{{ 'statistics.page.next_period'|trans }}"
                         {{ this.canStepForward ? '' : 'disabled' }}>

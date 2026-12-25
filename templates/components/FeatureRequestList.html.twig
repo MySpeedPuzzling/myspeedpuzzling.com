@@ -1,42 +1,33 @@
 <div {{ attributes }}>
-    {# Filter & Sort Bar #}
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        {% set status_options = [] %}
-        {% for status, label in {'': 'filter.all_statuses', open: 'status.open', completed: 'status.completed', declined: 'status.declined'} %}
-            {% set status_options = status_options|merge([{
-                label: ('feature_requests.' ~ label)|trans,
-                selected: this.status == status,
-                input: {name: 'status-filter', id: 'status-filter-' ~ (status ?: 'all'), value: status},
-                attributes: {'data-model': 'status'},
-            }]) %}
-        {% endfor %}
+    {# The state of a request, one of four always chosen; "My requests" is a filter, the order is none (docs/design-system/filters.md) #}
+    {% set status_options = [] %}
+    {% for status, label in {'': 'filter.all_statuses', open: 'status.open', completed: 'status.completed', declined: 'status.declined'} %}
+        {% set status_options = status_options|merge([{
+            label: ('feature_requests.' ~ label)|trans,
+            selected: this.status == status,
+            input: {name: 'status-filter', id: 'status-filter-' ~ (status ?: 'all'), value: status},
+            attributes: {'data-model': 'status'},
+        }]) %}
+    {% endfor %}
+    <div class="mb-3">
         {{ include('_seg_switch.html.twig', {options: status_options, label: 'feature_requests.filter.all_statuses'|trans, fit: true}, with_context = false) }}
+    </div>
 
-        {# My Requests toggle #}
-        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-            <div class="form-check mb-0">
-                <input
-                    type="checkbox"
-                    data-model="my"
-                    class="form-check-input"
-                    id="myRequestsFilter"
-                    {{ this.my ? 'checked' }}
-                >
-                <label class="form-check-label small" for="myRequestsFilter">
-                    {{ own_icon('one', 'line', 'bi me-1') }}{{ 'feature_requests.filter.my_requests'|trans }}
-                </label>
-            </div>
+    <div class="d-flex align-items-center gap-2 mb-3">
+        {% set pills = this.filterPills %}
+        {% if pills is not empty %}
+            {{ include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter'}, with_context = false) }}
         {% endif %}
-
-        {# Sort dropdown #}
         <div class="ms-auto">
-            <select data-model="sort" class="form-select form-select-sm" style="width: auto;">
-                <option value="most_votes" {{ this.sort == 'most_votes' ? 'selected' }}>{{ 'feature_requests.sort.most_votes'|trans }}</option>
-                <option value="least_votes" {{ this.sort == 'least_votes' ? 'selected' }}>{{ 'feature_requests.sort.least_votes'|trans }}</option>
-                <option value="newest" {{ this.sort == 'newest' ? 'selected' }}>{{ 'feature_requests.sort.newest'|trans }}</option>
-                <option value="oldest" {{ this.sort == 'oldest' ? 'selected' }}>{{ 'feature_requests.sort.oldest'|trans }}</option>
-                <option value="recently_completed" {{ this.sort == 'recently_completed' ? 'selected' }}>{{ 'feature_requests.sort.recently_completed'|trans }}</option>
-            </select>
+            {{ include('filters/_sort.html.twig', {
+                id: 'feature-requests-sort',
+                chosen: ('feature_requests.sort.' ~ this.chosenSort)|trans,
+                choices: this.sorts|map(sort => {
+                    label: ('feature_requests.sort.' ~ sort)|trans,
+                    chosen: this.chosenSort == sort,
+                    attributes: {'data-action': 'live#action', 'data-live-action-param': 'sortBy', 'data-live-sort-param': sort},
+                }),
+            }, with_context = false) }}
         </div>
     </div>
 

@@ -40,7 +40,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::earnable() . ' achievements · 2 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertSelectorExists('.achievements-summary .ap-chip');
         // Default = All: every type on the shelf, the unrevealed one (an empty puzzle) first (it is an action), then the earned one
-        self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All · ' . AchievementCounts::earnable());
+        self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All ' . AchievementCounts::earnable());
         $cells = $crawler->filter('.achievement-shelf > .achievement-cell');
         self::assertCount(AchievementCounts::earnable(), $cells);
         self::assertCount(1, $cells->eq(0)->filter('a[href="/en/my/achievement-reveals"] .achievement-cell-tray'));
@@ -103,10 +103,10 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
         self::assertCount(4, $filters);
-        self::assertSame('All · ' . AchievementCounts::earnable(), $filters[0]);
-        self::assertSame('Earned · 1', $filters[1]);
+        self::assertSame('All ' . AchievementCounts::earnable(), $filters[0]);
+        self::assertSame('Earned 1', $filters[1]);
         self::assertStringStartsWith('Next up', $filters[2]);
-        self::assertSame('Rarest first · ' . AchievementCounts::earnable(), $filters[3]);
+        self::assertSame('Rarest first ' . AchievementCounts::earnable(), $filters[3]);
         self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All');
     }
 
@@ -274,8 +274,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         // What it means to its holder, not our word for it ("One-off")
         self::assertStringContainsString('believed in MySpeedPuzzling early', $crawler->filter('.achievement-shelf a[href^="/en/achievements/supporter/info"]')->text());
         $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
-        self::assertSame('All · ' . AchievementCounts::totalHolding(1), $filters[0]);
-        self::assertSame('Earned · 2', $filters[1]);
+        self::assertSame('All ' . AchievementCounts::totalHolding(1), $filters[0]);
+        self::assertSame('Earned 2', $filters[1]);
     }
 
     public function testAHeldSantaClausIsShelvedWithItsHintAndCounts(): void
@@ -295,8 +295,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertStringContainsString('Someone was a very good puzzler this year.', $santa->text());
         self::assertCount(1, $crawler->filter('.achievement-shelf a[href^="/en/achievements/supporter/info"]'));
         $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
-        self::assertSame('All · ' . AchievementCounts::totalHolding(2), $filters[0]);
-        self::assertSame('Earned · 3', $filters[1]);
+        self::assertSame('All ' . AchievementCounts::totalHolding(2), $filters[0]);
+        self::assertSame('Earned 3', $filters[1]);
     }
 
     public function testTheOwnersUnrevealedSantaClausIsTheRevealCellNeverTheBadge(): void

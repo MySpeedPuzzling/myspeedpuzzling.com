@@ -16,7 +16,7 @@
         keeps the Directory's bytes (Twig drops the newline right after a tag)
 #}
 {% set placeholder = placeholder|default(null) %}
-<select id="{{ id }}" name="{{ name }}" class="form-select form-select-sm country-typeahead"
+<select id="{{ id }}" name="{{ name }}" class="form-select country-typeahead"
         data-controller="country-typeahead"
         data-country-typeahead-no-results-value="{{ 'players.scope.no_country'|trans }}"
         {%- if placeholder is not null %} data-country-typeahead-placeholder-value="{{ placeholder }}"{% endif %}

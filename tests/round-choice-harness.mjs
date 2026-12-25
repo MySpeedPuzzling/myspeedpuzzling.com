@@ -29,7 +29,7 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/choose-rounds/1', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'sessionStorage']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
@@ -54,7 +54,7 @@ const texts = {
 };
 
 // The page as templates/choose_registration_rounds.html.twig renders it: rounds of two places in two months
-async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false, adds = null } = {}) {
+async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false, adds = null, refused = false } = {}) {
     const row = (round) => `
         <label data-round-choice-target="row" data-place="${round.place ?? ''}">
             <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had ?? false}"
@@ -64,7 +64,7 @@ async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false
     const months = [...new Set(rounds.map((round) => round.month ?? 1))];
     document.body.innerHTML = `
         <form data-controller="round-choice" data-action="change->round-choice#update" data-round-choice-paid-ahead-value="${paidAhead}">
-            <div data-round-choice-target="chips" hidden>${['', 'Mill', 'Harbour'].map((place) => `<button type="button" data-action="round-choice#place" data-place="${place}"></button>`).join('')}</div>
+            <div data-round-choice-target="chips" hidden${refused ? ' data-refused' : ''}>${['', 'Mill', 'Harbour'].map((place) => `<button type="button" data-action="round-choice#place" data-place="${place}"></button>`).join('')}</div>
             ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthTicked" hidden><span></span></span><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
             ${asksPaid ? '<div data-round-choice-target="paid"><input type="checkbox" id="paid"><label for="paid">I give back a paid round.</label></div>' : ''}
             ${ends ? '<div data-round-choice-target="ends"><input type="checkbox" id="ends"><label for="ends">My registration ends.</label></div>' : ''}
@@ -216,6 +216,28 @@ const scenarios = {
         show('');
 
         return { harbour, everywhere: { shown: shown(), months: months() } };
+    },
+
+    // A refused form is a new page: the place chosen before is chosen on it again. A visit of its own starts with every place
+    async refused() {
+        const rounds = [{ name: 'Evening 1', place: 'Mill' }, { name: 'Night', place: 'Harbour' }];
+        const facts = () => ({ chosen: [...document.querySelectorAll('button[data-place][aria-pressed="true"]')].map((chip) => chip.dataset.place), shown: shown() });
+        await mount(rounds);
+        show('Harbour');
+        const before = facts();
+        await mount(rounds, { refused: true });
+        const once = facts();
+        await mount(rounds, { refused: true });
+        const twice = facts();
+        show('');
+        await mount(rounds, { refused: true });
+        const everywhere = shown();
+        show('Mill');
+        await mount(rounds);
+        const visit = shown();
+        await mount(rounds.slice(1), { refused: true });
+
+        return { before, once, twice, everywhere, visit, gone: shown() };
     },
 
     async sameTime() {

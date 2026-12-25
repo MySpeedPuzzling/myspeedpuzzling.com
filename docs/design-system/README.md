@@ -167,7 +167,7 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 - **`.btn-outline-secondary`**: the same button without coral - the icon has the words' colour, the filling is grey. Side by side
   the two weigh the same, so a row that needs a leader needs one `.btn-primary`
 - **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
-  buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden;
+  buttons beside them). `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden;
   `.btn-icon-md-until-xxl`: only between the two
 - **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" outside a form) beside or
   under another button, and "Select all". In a form it is the `cancel` of `form/_end.html.twig`. What leads to another page

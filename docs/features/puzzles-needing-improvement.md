@@ -92,12 +92,17 @@ book, a chalkboard, an arcade screen (a player's report, 2026-12). `crop_trust` 
 
 ## Row layout (phone first, Vroni's feedback 2026-11)
 
-The thumbnail opens the picture big in the lightbox (the list is one `.gallery` for `gallery_controller.js`, as on the
-puzzle page; the arrows walk the page's pictures) - `puzzle_large`, which never enlarges, so a small picture shows small.
-A puzzle without a picture has no link there; the name is the way to the puzzle page. The name gets the whole middle column with a 2-line clamp (one line cut it to "Curious Ca…" on phones), under it
-pieces · brand · solved count, then all badges in one wrapping row (`#improvement-badges-<puzzleId>`). The right side
-holds only the icon "Suggest a change" button (`#improvement-action-<puzzleId>`, its text from 992 px up) - always,
-also with a suggestion waiting: the proposal form shows the pending proposals itself.
+The shared row of a puzzle (`.puzzle-rows` / `.puzzle-row`, `puzzle-search-filters.md` "A puzzle in a list"): edge to edge on a
+phone, two columns of white cards from 992 px, "9×" of the shared facts, then all badges in one wrapping row
+(`#improvement-badges-<puzzleId>`). What is different here:
+
+- The picture opens big in the lightbox (`zoom` of `puzzle/_row_picture`; the list is one `.gallery` for `gallery_controller.js`, as on
+  the puzzle page; the arrows walk the page's pictures) - `puzzle_large`, which never enlarges, so a small picture shows small.
+  A puzzle without a picture has no link there; the name is the way to the puzzle page.
+- In place of the ⋯ the row's two buttons stand above each other in its side column (`.puzzle-row-side`): "Scan barcode" and
+  "Suggest a change" (`#improvement-action-<puzzleId>`) - circles of 44 px, 48 in the Android app; from 1200 px with their words.
+  "Suggest a change" is always there, also with a suggestion waiting: the proposal form shows the pending proposals itself.
+- How it works stands below the list, so that a phone shows the first puzzles at once.
 
 ## Action
 
@@ -116,7 +121,7 @@ so ask owners to scan the boxes they have at home, and encourage a barcode on ne
 anybody: no extra click, nothing that blocks**.
 
 - **"Scan barcode" on a row** (signed-in players, every filter): rows with "EAN missing" and no EAN suggestion waiting
-  get a primary icon button `#improvement-scan-<puzzleId>` (text from 992 px up) next to "Suggest a change". One
+  get a button `#improvement-scan-<puzzleId>` above "Suggest a change". One
   scanner modal for the page (the add form's: `barcode_scanner_controller.js`, full screen and the shell's own scanner
   in the apps - `data-native-scanner-sheet`), driven by `improvement_scan_controller.js`: the row's button opens it for
   that puzzle (its name under the title), the first code read closes it and is posted (stateless CSRF

@@ -11,6 +11,8 @@
       - place (null|int): the place in a chart; move (null|PopularMove, optional): its change since the window before,
         behind the number in the same pill ("3 ▲ 2", puzzle/_popular_move.html.twig)
       - href (null|string): the picture links the puzzle (null: the row's stretched name link covers it)
+      - zoom (null|{url, label}, optional): instead of `href`: a tap opens the picture big, in the lightbox of the .gallery
+        around the list; `label` says so to a screen reader
       - small (bool, optional): 56 px, in a .puzzle-row-small
       - position (int): the first 4 of a page load at once; first (bool, optional): the likely LCP picture
 #}
@@ -27,9 +29,10 @@
     first|default(false),
     true
 ) -}}{%- endset -%}
-{%- set link = href|default(null) -%}
+{%- set zoom = zoom|default(null) -%}
+{%- set link = zoom is not null ? zoom.url : href|default(null) -%}
 {#- The link holds the discs too: the apps lift a row's links above its stretched name link, the picture alone would cover them -#}
-<{{ link is not null ? 'a' : 'span' }} class="puzzle-row-picture"{% if link is not null %} data-turbo-frame="_top" href="{{ link }}"{% endif %}>
+<{{ link is not null ? 'a' : 'span' }} class="puzzle-row-picture{{ zoom is not null ? ' gallery-item' }}"{% if link is not null %}{% if zoom is null %} data-turbo-frame="_top"{% else %} aria-label="{{ zoom.label }}"{% endif %} href="{{ link }}"{% endif %}>
     {{- picture -}}
     {%- if place|default(null) is not null -%}
         {%- set move = move|default(null) -%}

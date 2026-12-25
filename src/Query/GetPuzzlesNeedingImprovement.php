@@ -149,6 +149,7 @@ SELECT
     page.puzzle_id,
     page.puzzle_name,
     page.puzzle_image,
+    page.image_ratio,
     page.pieces_count,
     manufacturer.name AS manufacturer_name,
     page.solved_times_count,
@@ -164,6 +165,7 @@ FROM (
         puzzle.id AS puzzle_id,
         puzzle.name AS puzzle_name,
         puzzle.image AS puzzle_image,
+        puzzle.image_ratio,
         puzzle.pieces_count,
         puzzle.manufacturer_id,
         puzzle.picture_confirmed_fingerprint,
@@ -195,7 +197,7 @@ LEFT JOIN manufacturer ON manufacturer.id = page.manufacturer_id
 ORDER BY page.priority DESC, page.puzzle_id
 SQL;
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, pieces_count: int|string, manufacturer_name: null|string, solved_times_count: int|string, ean_missing: bool, image_needs_improvement: bool, wrong_picture: bool, ean_proposed: bool, image_proposed: bool, artwork_pixels: null|string, original_size: null|string}> $rows */
+        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, pieces_count: int|string, manufacturer_name: null|string, solved_times_count: int|string, ean_missing: bool, image_needs_improvement: bool, wrong_picture: bool, ean_proposed: bool, image_proposed: bool, artwork_pixels: null|string, original_size: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, $parameters + [
             'limit' => $limit,
             'offset' => $offset,
@@ -210,6 +212,7 @@ SQL;
                 puzzleId: $row['puzzle_id'],
                 puzzleName: $row['puzzle_name'],
                 puzzleImage: $row['puzzle_image'],
+                puzzleImageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 piecesCount: (int) $row['pieces_count'],
                 manufacturerName: $row['manufacturer_name'],
                 solvedTimesCount: (int) $row['solved_times_count'],

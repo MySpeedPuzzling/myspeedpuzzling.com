@@ -58,7 +58,7 @@ final class CompetitionRoundFormData
         // category must not keep the form from saving
         #[Assert\When(
             expression: 'this.category.value === "team"',
-            constraints: [new Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
+            constraints: [new Assert\Range(notInRangeMessage: 'organizer_form.team_size_range', min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
         )]
         public null|int $teamSize = null,
         // How the round's puzzles are solved (competition toolkit A2) - on the form only for whom COMPETITION_TOOLKIT_MANAGE

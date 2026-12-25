@@ -71,6 +71,7 @@ organizer_form:
     positive: "Enter a number above 0."
     number_required: "Enter a number."
     number_range: "Enter a number from {{ min }} to {{ max }}."
+    team_size_range: "Enter how many people are in a team: {{ min }} to {{ max }}."
     minutes_required: "Enter how many minutes people have."
     reveal_minutes_required: "Enter how many minutes, or 0."
     puzzles_to_solve_required: "Enter how many puzzles each competitor solves."

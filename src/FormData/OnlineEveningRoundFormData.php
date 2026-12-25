@@ -26,7 +26,7 @@ final class OnlineEveningRoundFormData
     #[Assert\Range(min: 1, max: 1440, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $minutesLimit = EventWizardDefaults::MINUTES_LIMIT;
 
-    #[Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX, notInRangeMessage: 'organizer_form.number_range')]
+    #[Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX, notInRangeMessage: 'organizer_form.team_size_range')]
     public null|int $teamSize = EventWizardDefaults::TEAM_SIZE;
 
     #[Assert\Valid]

@@ -145,10 +145,10 @@ final class EventWizardStructureFormData
         }
 
         if (($this->teamsRounds ?? 0) > 0 && $this->teamSize !== null && ($this->teamSize < CompetitionRound::TEAM_SIZE_MIN || $this->teamSize > CompetitionRound::TEAM_SIZE_MAX)) {
-            $context->buildViolation('event_wizard.structure.team_size_invalid')
-                ->setParameter('%min%', (string) CompetitionRound::TEAM_SIZE_MIN)
-                ->setParameter('%max%', (string) CompetitionRound::TEAM_SIZE_MAX)
-                ->setTranslationDomain('messages')->atPath('teamSize')->addViolation();
+            $context->buildViolation('organizer_form.team_size_range')
+                ->setParameter('{{ min }}', (string) CompetitionRound::TEAM_SIZE_MIN)
+                ->setParameter('{{ max }}', (string) CompetitionRound::TEAM_SIZE_MAX)
+                ->atPath('teamSize')->addViolation();
         }
     }
 
@@ -190,10 +190,10 @@ final class EventWizardStructureFormData
             }
 
             if ($block->category === RoundCategory::Team && $block->teamSize !== null && ($block->teamSize < CompetitionRound::TEAM_SIZE_MIN || $block->teamSize > CompetitionRound::TEAM_SIZE_MAX)) {
-                $context->buildViolation('event_wizard.structure.team_size_invalid')
-                    ->setParameter('%min%', (string) CompetitionRound::TEAM_SIZE_MIN)
-                    ->setParameter('%max%', (string) CompetitionRound::TEAM_SIZE_MAX)
-                    ->setTranslationDomain('messages')->atPath($path . 'teamSize')->addViolation();
+                $context->buildViolation('organizer_form.team_size_range')
+                    ->setParameter('{{ min }}', (string) CompetitionRound::TEAM_SIZE_MIN)
+                    ->setParameter('{{ max }}', (string) CompetitionRound::TEAM_SIZE_MAX)
+                    ->atPath($path . 'teamSize')->addViolation();
             }
         }
     }

@@ -71,6 +71,7 @@ organizer_form:
     positive: "0より大きい数を入力してください。"
     number_required: "数字を入力してください。"
     number_range: "{{ min }}から{{ max }}までの数を入力してください。"
+    team_size_range: "1チームの人数を入力してください（{{ min }}〜{{ max }}人）。"
     minutes_required: "制限時間を分で入力してください。"
     reveal_minutes_required: "分数を入力してください（なければ0）。"
     puzzles_to_solve_required: "解くパズルの数を入力してください。"

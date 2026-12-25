@@ -26,12 +26,17 @@
     minutesLimit: template ? null : (prefix is null ? 'minutesLimit' : prefix ~ '[minutesLimit]'),
     teamSize: template ? null : (prefix is null ? 'teamSize' : prefix ~ '[teamSize]'),
 } -%}
+{#- A refused field points at its own words, they stand together under the row -#}
+{%- set wrong = {} -%}
+{%- for field in errors|keys -%}
+    {%- set wrong = wrong|merge({(field): {'aria-invalid': 'true', 'aria-describedby': id ~ '_' ~ field ~ '_error'}}) -%}
+{%- endfor -%}
 {%- set labels = labels|default(false) -%}
 {%- set label_class = labels ? '' : 'visually-hidden' -%}
 <div class="ev-round-row{% if labels %} has-labels{% endif %}" data-round-row{% if hint is defined %} {{ start_time_hint.controller(hint) }}{% endif %}>
     <div class="ev-round-row-category">
         {{ include('form/_label.html.twig', {words: 'event_wizard.puzzle.who_competes'|trans, for: id ~ '_category', mark: 'none', class: label_class, attributes: {'data-for-field': 'category'}}, with_context = false) }}
-        <select class="form-select{% if errors.category is defined %} is-invalid{% endif %}" id="{{ id }}_category"{% if name_of.category %} name="{{ name_of.category }}"{% endif %} data-field="category" data-action="change->round-rows#category">
+        <select class="form-select{% if errors.category is defined %} is-invalid{% endif %}" id="{{ id }}_category" {{ html_attr(wrong.category ?? {}) }}{% if name_of.category %} name="{{ name_of.category }}"{% endif %} data-field="category" data-action="change->round-rows#category">
             {% for value, label in {solo: 'competition.round.category.solo', duo: 'event_wizard.puzzle.category_pairs', team: 'event_wizard.puzzle.category_teams'} %}
                 <option value="{{ value }}"{% if row.category == value %} selected{% endif %}>{{ label|trans }}</option>
             {% endfor %}
@@ -39,21 +44,21 @@
     </div>
     <div class="ev-round-row-time" data-controller="datepicker">
         {{ include('form/_label.html.twig', {words: 'event_wizard.basics.start_time'|trans, for: id ~ '_startTime', mark: labels ? 'needed' : 'none', class: label_class, attributes: {'data-for-field': 'startTime'}}, with_context = false) }}
-        <input type="text" class="form-control date-picker{% if errors.startTime is defined %} is-invalid{% endif %}" id="{{ id }}_startTime"{% if name_of.startTime %} name="{{ name_of.startTime }}"{% endif %} data-field="startTime"{% if hint is defined %} data-start-time-hint-target="field"{% endif %}
+        <input type="text" class="form-control date-picker{% if errors.startTime is defined %} is-invalid{% endif %}" id="{{ id }}_startTime" {{ html_attr(wrong.startTime ?? {}) }}{% if name_of.startTime %} name="{{ name_of.startTime }}"{% endif %} data-field="startTime"{% if hint is defined %} data-start-time-hint-target="field"{% endif %}
                value="{{ row.startTime }}" placeholder="{{ 'event_wizard_series.dates.start_time_example'|trans }}" autocomplete="off" inputmode="numeric"
                data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\EventWizardDatesFormType::TIME_PICKER_OPTIONS') }}">
     </div>
     <div class="ev-round-row-limit">
         {{ include('form/_label.html.twig', {words: 'competition.round.form.minutes_limit'|trans, for: id ~ '_minutesLimit', mark: 'none', class: label_class, attributes: {'data-for-field': 'minutesLimit'}}, with_context = false) }}
         <div class="input-group">
-            <input type="number" min="1" step="1" inputmode="numeric" class="form-control{% if errors.minutesLimit is defined %} is-invalid{% endif %}" id="{{ id }}_minutesLimit"{% if name_of.minutesLimit %} name="{{ name_of.minutesLimit }}"{% endif %} data-field="minutesLimit" value="{{ row.minutesLimit }}">
+            <input type="number" min="1" step="1" inputmode="numeric" class="form-control{% if errors.minutesLimit is defined %} is-invalid{% endif %}" id="{{ id }}_minutesLimit" {{ html_attr(wrong.minutesLimit ?? {}) }}{% if name_of.minutesLimit %} name="{{ name_of.minutesLimit }}"{% endif %} data-field="minutesLimit" value="{{ row.minutesLimit }}">
             <span class="input-group-text">{{ 'event_wizard_series.dates.minutes_short'|trans }}</span>
         </div>
     </div>
     {% if team_visible|default(false) %}
         <div class="ev-round-row-team" data-team-size{% if row.category != 'team' %} hidden{% endif %}>
             {{ include('form/_label.html.twig', {words: 'event_wizard.puzzle.team_size'|trans, for: id ~ '_teamSize', mark: labels ? 'optional' : 'none', class: label_class, attributes: {'data-for-field': 'teamSize'}}, with_context = false) }}
-            <input type="number" min="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionRound::TEAM_SIZE_MIN') }}" max="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionRound::TEAM_SIZE_MAX') }}" step="1" inputmode="numeric" class="form-control{% if errors.teamSize is defined %} is-invalid{% endif %}" id="{{ id }}_teamSize"{% if name_of.teamSize %} name="{{ name_of.teamSize }}"{% endif %} data-field="teamSize" value="{{ row.teamSize }}">
+            <input type="number" min="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionRound::TEAM_SIZE_MIN') }}" max="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionRound::TEAM_SIZE_MAX') }}" step="1" inputmode="numeric" class="form-control{% if errors.teamSize is defined %} is-invalid{% endif %}" id="{{ id }}_teamSize" {{ html_attr(wrong.teamSize ?? {}) }}{% if name_of.teamSize %} name="{{ name_of.teamSize }}"{% endif %} data-field="teamSize" value="{{ row.teamSize }}">
         </div>
     {% else %}
         {#- The team size of the template's team round - kept when a round of this date is switched to Teams -#}
@@ -67,10 +72,12 @@
             </button>
         </div>
     {% endif %}
+    {% if errors is not empty %}
+        <div class="ev-round-row-errors">
+            {% for field, message in errors %}{{ include('form/_error.html.twig', {words: message, id: id ~ '_' ~ field ~ '_error'}, with_context = false) }}{% endfor %}
+        </div>
+    {% endif %}
     {% if hint is defined %}
         {{ start_time_hint.alert(template ? null : row.startTime, hint.label, 'ev-round-row-alert', true) }}
-    {% endif %}
-    {% if errors is not empty %}
-        <div class="ev-round-row-errors invalid-feedback d-block">{{ errors|join(' ') }}</div>
     {% endif %}
 </div>

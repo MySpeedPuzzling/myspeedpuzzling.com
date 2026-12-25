@@ -137,6 +137,10 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         self::assertSame('25:00', $crawler->filter('input[name="date_rounds[2027-01-23][1][startTime]"]')->attr('value'));
         self::assertStringContainsString('is-invalid', (string) $crawler->filter('input[name="date_rounds[2027-01-23][1][startTime]"]')->attr('class'));
         self::assertStringContainsString('is-invalid', (string) $crawler->filter('input[name="date_rounds[2027-01-30][1][minutesLimit]"]')->attr('class'));
+        // The field names its own words, one line per refusal
+        $limit = $crawler->filter('input[name="date_rounds[2027-01-30][1][minutesLimit]"]');
+        self::assertSame('true', $limit->attr('aria-invalid'));
+        self::assertSame('Type the time limit in minutes.', trim($crawler->filter('#' . (string) $limit->attr('aria-describedby'))->text()));
         self::assertSame('09:15', $crawler->filter('input[name="date_rounds[2027-01-30][0][startTime]"]')->attr('value'));
         self::assertStringNotContainsString('is-invalid', (string) $crawler->filter('input[name="date_rounds[2027-01-16][0][startTime]"]')->attr('class'));
 
